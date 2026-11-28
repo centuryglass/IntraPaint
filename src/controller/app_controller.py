@@ -501,8 +501,8 @@ class AppController(MenuBuilder):
             self._tool_controller.active_tool = last_active_tool
 
         def _update_last_active_tool(new_active_tool: BaseTool) -> None:
-            tool_value = '' if not isinstance(new_active_tool, BaseTool) else new_active_tool.get_activation_config_key()
-            cache.set(Cache.LAST_ACTIVE_TOOL, tool_value)
+            tool_key = new_active_tool.get_activation_config_key() if isinstance(new_active_tool, BaseTool) else ''
+            cache.set(Cache.LAST_ACTIVE_TOOL, tool_key)
 
         self._tool_controller.active_tool_changed.connect(_update_last_active_tool)
 
