@@ -5,7 +5,7 @@
     "new_image_background_color": "#ffffffff",
     "text_background_color": "#ffffffff",
     "text_tool_params": "{\"text\": \"\", \"font\": \"Sans Serif,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0\", \"text_color\": \"#ff000000\", \"bg_color\": \"#ffffffff\", \"size\": [0, 0, 100, 100], \"alignment\": 1, \"fill_background\": false, \"scale_mode\": \"none\"}",
-    "last_active_tool": "brush",
+    "last_active_tool": "",
     "recent_tools": [],
     "last_nav_panel_tool": "",
     "fill_threshold": 0.0,
