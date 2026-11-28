@@ -100,6 +100,8 @@ Coordinators that connect the image model, tools, UI, config and generators arou
 - `src/controller/generation_area_controller.py`: Keeps the generation resolution, recent frame sizes and generation
   area position in step with the image.
 - `src/controller/image_io.py`: ImageIO owns opening and saving image files for the application.
+- `src/controller/menu_requirements.py`: Names the image-state requirements menu actions declare with
+  `@menu_action(requires=...)`, and computes them.
 - `src/controller/tool_controller.py`: Manages available tools and handles tool input events.
 
 ## `src/controller/image_generation`
@@ -262,8 +264,8 @@ Editing tools driven by canvas input: brushes, selection, shapes, text, fill, tr
 - `src/tools/generation_area_tool.py`: An image editing tool that moves the selected editing region.
 - `src/tools/layer_transform_state.py`: The layer transform tool's state: one immutable value that holds a layer's
   transform as editable fields.
-- `src/tools/layer_transform_tool.py`: An image editing tool that moves, scales and rotates the active layer, through
-  one TransformState.
+- `src/tools/layer_transform_tool.py`: An image editing tool that moves, scales, rotates and skews the active layer,
+  through one TransformState.
 - `src/tools/magic_wand_tool.py`: Fill areas within an image.
 - `src/tools/mypaint_brush_tool.py`: Implements brush controls using a MyPaint surface.
 - `src/tools/qt_paint_brush_tool.py`: Base implementation for BrushTool classes that use a QtPaintBrush.
@@ -333,8 +335,8 @@ QGraphicsItem subclasses drawn on the canvas: outlines, handles, pins, markers a
 - `src/ui/graphics_items/toast_message.py`: A graphics item that briefly displays a message, then removes itself from
   the scene.
 - `src/ui/graphics_items/transform_handle.py`: Draggable GraphicsItem used to reposition scene elements.
-- `src/ui/graphics_items/transform_outline.py`: Draws the layer transform tool's outline and handles, and turns mouse
-  input on them into edit intents.
+- `src/ui/graphics_items/transform_outline.py`: Draws the transform tool's outline with corner, edge and origin handles,
+  and turns drags on them into intents.
 - `src/ui/graphics_items/viewport_highlight.py`: Shows another view's visible region within a scene: everything outside
   it dims, and it gets an accent outline.
 
@@ -350,8 +352,8 @@ Widgets that edit one value: number fields, sliders, combo boxes, segmented cont
 - `src/ui/input_fields/field_factory.py`: Builds input widgets for `Parameter` and `Config` values, keeping the model
   layer free of UI imports.
 - `src/ui/input_fields/fill_style_combo_box.py`: QComboBox used to select between brush/fill patterns.
-- `src/ui/input_fields/geometry_block.py`: The X, Y, W and H fields, ratio lock and optional scale and angle rows that
-  several tool panels share.
+- `src/ui/input_fields/geometry_block.py`: The X, Y, W and H fields, ratio lock and optional scale, angle and skew
+  fields that several tool panels share.
 - `src/ui/input_fields/line_edit.py`: A simple wrapper for QLineEdit to give it an interface consistent with other input
   widgets.
 - `src/ui/input_fields/number_field.py`: A one-line numeric field that scrubs by dragging and types an exact value on

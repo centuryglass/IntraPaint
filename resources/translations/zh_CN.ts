@@ -3331,6 +3331,16 @@
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
+        <source>Canvas extras</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/key_config_definitions.json"/>
+        <source>Show or hide the selection, generation area, guides and other markers drawn over the image. While hidden, the active tool's markers still show while the cursor is over the image.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/key_config_definitions.json"/>
         <source>Reset panel layout</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6588,8 +6598,8 @@ Please remember to include the traceback from the Details expander.</source>
     </message>
     <message>
         <location filename="../../src/tools/layer_transform_tool.py"/>
-        <source>Move, scale, or rotate the active layer.</source>
-        <translation>移动、缩放或旋转当前图层。</translation>
+        <source>Move, scale, rotate or skew the active layer.</source>
+        <translation>移动、缩放、旋转或倾斜当前图层。</translation>
     </message>
     <message>
         <location filename="../../src/tools/layer_transform_tool.py"/>
@@ -7174,6 +7184,11 @@ Please remember to include the traceback from the Details expander.</source>
     </message>
     <message>
         <location filename="../../src/ui/input_fields/geometry_block.py"/>
+        <source>Skew</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/input_fields/geometry_block.py"/>
         <source>Horizontal position</source>
         <translation>水平位置</translation>
     </message>
@@ -7206,6 +7221,11 @@ Please remember to include the traceback from the Details expander.</source>
         <location filename="../../src/ui/input_fields/geometry_block.py"/>
         <source>Rotation angle</source>
         <translation>旋转角度</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/input_fields/geometry_block.py"/>
+        <source>Skew angle: positive values lean the top edge right</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../src/ui/input_fields/geometry_block.py"/>
@@ -9646,8 +9666,8 @@ Please remember to include the traceback from the Details expander.</source>
     </message>
     <message>
         <location filename="../../src/ui/panel/tool_control_panels/layer_transform_tool_panel.py"/>
-        <source>Remove all movement, scaling and rotation from this layer</source>
-        <translation>移除此图层的所有移动、缩放和旋转</translation>
+        <source>Remove all movement, scaling, rotation and skew from this layer</source>
+        <translation>移除此图层的所有移动、缩放、旋转和倾斜</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/tool_control_panels/layer_transform_tool_panel.py"/>
@@ -10311,6 +10331,21 @@ Turns red when the text does not fit.</source>
     <message>
         <location filename="../../src/ui/widget/canvas_bar.py"/>
         <source>When hidden, only the selection outline is drawn</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/widget/canvas_bar.py"/>
+        <source>Extras</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/widget/canvas_bar.py"/>
+        <source>Show canvas extras</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/widget/canvas_bar.py"/>
+        <source>While hidden, markers the active tool uses still show while the cursor is over the image</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

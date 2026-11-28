@@ -138,6 +138,7 @@
       "Rulers [checkable]",
       "Tool control hints [checkable]",
       "Selection overlay [checkable]",
+      "Canvas extras [checkable]",
       "Full screen [checkable]"
     ],
     "&Window": [
