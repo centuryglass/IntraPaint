@@ -9751,7 +9751,7 @@ Please remember to include the traceback from the Details expander.</source>
     <message>
         <location filename="../../src/ui/panel/tool_control_panels/selection_panel.py"/>
         <source>Remove all context pins. Right-click in the image with any selection tool to add, move or remove pins.</source>
-        <translation>移除所有周边范围锚点。使用任意选区工具在图像中右键单击，可添加、移动或删除锚点。</translation>
+        <translation>删除所有周边范围锚点。使用任意选区工具在图像中右键单击，可添加、移动或删除锚点。</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/tool_control_panels/selection_panel.py"/>
