@@ -495,14 +495,14 @@ class AppController(MenuBuilder):
                     self.load_image_generator(self._null_generator)
 
         # Restore previous active tool, save future active tool changes
-        last_active_tool_name = cache.get(Cache.LAST_ACTIVE_TOOL)
-        last_active_tool = self._tool_controller.find_tool_by_label(last_active_tool_name)
+        last_active_tool_key = cache.get(Cache.LAST_ACTIVE_TOOL)
+        last_active_tool = self._tool_controller.find_tool_by_key(last_active_tool_key)
         if last_active_tool is not None:
             self._tool_controller.active_tool = last_active_tool
 
         def _update_last_active_tool(new_active_tool: BaseTool) -> None:
-            tool_value = '' if not isinstance(new_active_tool, BaseTool) else new_active_tool.label
-            cache.set(Cache.LAST_ACTIVE_TOOL, tool_value)
+            tool_key = new_active_tool.get_activation_config_key() if isinstance(new_active_tool, BaseTool) else ''
+            cache.set(Cache.LAST_ACTIVE_TOOL, tool_key)
 
         self._tool_controller.active_tool_changed.connect(_update_last_active_tool)
 

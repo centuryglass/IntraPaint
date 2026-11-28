@@ -325,8 +325,8 @@ class RecentToolStrip(QWidget):
         self._buttons: dict[BaseTool, ToolButton] = {}
         self._recent: list[BaseTool] = []
         self._max_count = AppConfig().get(AppConfig.TOOLBAR_TOOL_BUTTON_COUNT)
-        for tool_name in Cache().get(Cache.RECENT_TOOLS):
-            tool = tool_controller.find_tool_by_label(tool_name)
+        for tool_key in Cache().get(Cache.RECENT_TOOLS):
+            tool = tool_controller.find_tool_by_key(tool_key)
             if tool is not None and tool not in self._recent:
                 self._recent.append(tool)
         for tool in tool_controller.tools:
@@ -402,7 +402,7 @@ class RecentToolStrip(QWidget):
             self._recent.remove(active_tool)
         self._recent.insert(0, active_tool)
         self._recent = self._recent[:max(self._max_count, 0)]
-        Cache().set(Cache.RECENT_TOOLS, [tool.label for tool in self._recent])
+        Cache().set(Cache.RECENT_TOOLS, [tool.get_activation_config_key() for tool in self._recent])
         self._layout_buttons()
 
     def _set_max_count(self, count: int) -> None:

@@ -139,16 +139,16 @@
     "last_active_tool": {
         "label": "Last active tool:",
         "category": "Cache",
-        "description": "Label of the last active tool, to restore after restart",
+        "description": "Activation key of the last active tool, to restore after restart",
         "type": "string",
-        "default": "brush",
+        "default": "",
         "saved": true,
         "translate": false
     },
     "recent_tools": {
         "label": "Recent tools:",
         "category": "Cache",
-        "description": "Cached list of recent active tools",
+        "description": "Cached list of recent active tools, as activation keys",
         "type": "list",
         "default": [],
         "saved": true,

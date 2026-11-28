@@ -148,10 +148,10 @@ class ToolController(QObject):
                 return tool
         return None
 
-    def find_tool_by_label(self, tool_label: str) -> Optional[BaseTool]:
-        """Finds a tool using its label string"""
+    def find_tool_by_key(self, activation_config_key: str) -> Optional[BaseTool]:
+        """Finds a tool using its activation config key, which is the same in every interface language."""
         for tool in self._all_tools:
-            if tool.label == tool_label:
+            if tool.get_activation_config_key() == activation_config_key:
                 return tool
         return None
 

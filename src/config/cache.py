@@ -1,13 +1,13 @@
 """Use the Config module's data sharing capabilities to cache temporary values."""
 from argparse import Namespace
-from typing import Optional
+from typing import Any, Callable, Optional
 
 from PySide6.QtCore import QRect, QTimer
 from PySide6.QtWidgets import QWidget, QApplication
 
 from src.app_context import AppService
 from src.config.config import Config
-from src.config.generated_keys import CacheKeys
+from src.config.generated_keys import CacheKeys, KeyConfigKeys
 from src.util.shared_constants import PROJECT_DIR, DATA_DIR
 
 CONFIG_DEFINITIONS = f'{PROJECT_DIR}/resources/config/cache_value_definitions.json'
@@ -26,6 +26,28 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
 SCALING_OPTION_NONE = _tr('None')
 
 
+# English tool labels saved by earlier versions in `Cache.LAST_ACTIVE_TOOL` and `Cache.RECENT_TOOLS`, mapped to the
+# activation key those values hold now.
+_LEGACY_TOOL_LABELS = {
+    'Brush': KeyConfigKeys.BRUSH_TOOL_KEY,
+    'Clone stamp': KeyConfigKeys.CLONE_STAMP_TOOL_KEY,
+    'Draw': KeyConfigKeys.DRAW_TOOL_KEY,
+    'Erase': KeyConfigKeys.ERASER_TOOL_KEY,
+    'Color picker': KeyConfigKeys.EYEDROPPER_TOOL_KEY,
+    'Color fill': KeyConfigKeys.FILL_TOOL_KEY,
+    'Filter brush': KeyConfigKeys.FILTER_TOOL_KEY,
+    'Free selection': KeyConfigKeys.FREE_SELECTION_TOOL_KEY,
+    'Generation area': KeyConfigKeys.GENERATION_AREA_TOOL_KEY,
+    'Transform layers': KeyConfigKeys.TRANSFORM_TOOL_KEY,
+    'Magic wand': KeyConfigKeys.SELECTION_FILL_TOOL_KEY,
+    'Selection brush': KeyConfigKeys.SELECTION_BRUSH_TOOL_KEY,
+    'Rectangle/Ellipse selection': KeyConfigKeys.SHAPE_SELECTION_TOOL_KEY,
+    'Draw shapes': KeyConfigKeys.SHAPE_TOOL_KEY,
+    'Smudge': KeyConfigKeys.SMUDGE_TOOL_KEY,
+    'Text': KeyConfigKeys.TEXT_TOOL_KEY,
+}
+
+
 class Cache(CacheKeys, Config, metaclass=AppService):
     """Use the Config module's data sharing capabilities to cache temporary values."""
 
@@ -37,6 +59,27 @@ class Cache(CacheKeys, Config, metaclass=AppService):
         self._geometry_timer.timeout.connect(self._check_bounds)
         self._final_bounds: dict[QWidget, QRect] = {}
         self._last_bounds: dict[QWidget, QRect] = {}
+
+    def _migrations(self) -> list[Callable[[dict[str, Any]], None]]:
+        return super()._migrations() + [self._migrate_tool_labels]
+
+    @staticmethod
+    def _migrate_tool_labels(json_data: dict[str, Any]) -> None:
+        """Migration from version 1 to 2: replaces saved tool labels with tool activation keys.
+
+        Labels are translated, so a saved label only matched while the interface language stayed the same. Unknown
+        values are dropped.
+        """
+        last_tool = json_data.get(CacheKeys.LAST_ACTIVE_TOOL)
+        if last_tool is not None:
+            if last_tool in _LEGACY_TOOL_LABELS:
+                json_data[CacheKeys.LAST_ACTIVE_TOOL] = _LEGACY_TOOL_LABELS[last_tool]
+            else:
+                del json_data[CacheKeys.LAST_ACTIVE_TOOL]
+        recent_tools = json_data.get(CacheKeys.RECENT_TOOLS)
+        if isinstance(recent_tools, list):
+            json_data[CacheKeys.RECENT_TOOLS] = [_LEGACY_TOOL_LABELS[label] for label in recent_tools
+                                                 if label in _LEGACY_TOOL_LABELS]
 
     def close(self) -> None:
         """Discards pending saves and connections, as `Config.close` does, and stops restoring window bounds."""
