@@ -173,7 +173,7 @@ class ImageStack(QObject):
         self._render_timer = QTimer()
         self._render_timer.setSingleShot(True)
         self._render_timer.setInterval(RENDER_DELAY_MS)
-        self._render_timer.timeout.connect(self._emit_content_changed)
+        self._render_timer.timeout.connect(self.emit_content_changed)
         self._active_layer_id = self._layer_stack.id
         # IDs of the selected layers. See `selected_layers` for the rules the set follows.
         self._selected_layer_ids: set[int] = {self._active_layer_id}
@@ -242,10 +242,10 @@ class ImageStack(QObject):
             return
 
         def _set_active(layer=new_active_layer):
-            self._set_active_layer_internal(layer)
+            self.set_active_layer_without_undo(layer)
 
         def _undo_set_active(layer=last_active):
-            self._set_active_layer_internal(layer)
+            self.set_active_layer_without_undo(layer)
 
         self.undo_stack.commit_action(_set_active, _undo_set_active, 'ImageStack.active_layer')
 
@@ -319,7 +319,7 @@ class ImageStack(QObject):
     def apply_layer_selection(self, layers: Iterable[Layer], active_layer: Optional[Layer] = None) -> None:
         """Selects layers like `select_layers` without touching the undo history, for use inside undo closures."""
         layers, active_layer = self._valid_selection(layers, active_layer)
-        self._set_active_layer_internal(active_layer)
+        self.set_active_layer_without_undo(active_layer)
         self._set_selected_ids({layer.id for layer in layers})
 
     def _valid_selection(self, layers: Iterable[Layer],
@@ -414,7 +414,7 @@ class ImageStack(QObject):
         self._size = QSize(new_size)
         # Re-apply bounds to make sure they still fit:
         if not QRect(QPoint(0, 0), new_size).contains(self._generation_area):
-            self._set_generation_area_internal(self._generation_area)
+            self.set_generation_area_without_undo(self._generation_area)
         self.size_changed.emit(self.size)
 
     @property
@@ -438,7 +438,7 @@ class ImageStack(QObject):
         assert isinstance(new_min, QSize)
         self._min_generation_area_size = new_min
         if new_min.width() > self._generation_area.width() or new_min.height() > self._generation_area.height():
-            self._set_generation_area_internal(self._generation_area)
+            self.set_generation_area_without_undo(self._generation_area)
 
     @property
     def max_generation_area_size(self) -> QSize:
@@ -451,7 +451,7 @@ class ImageStack(QObject):
         assert isinstance(new_max, QSize)
         self._max_generation_area_size = new_max
         if new_max.width() < self._generation_area.width() or new_max.height() < self._generation_area.height():
-            self._set_generation_area_internal(self._generation_area)
+            self.set_generation_area_without_undo(self._generation_area)
 
     @property
     def generation_area(self) -> QRect:
@@ -559,65 +559,65 @@ class ImageStack(QObject):
 
             layer_state = self._layer_stack.save_state()
 
-            @self._with_batch_content_update
             def _resize(bounds=canvas_image_bounds, translate=transform):
-                self.size = bounds.size()
-                self.selection_layer.set_transform(self.selection_layer.transform * translate)
-                moved_pins = [translate.map(pin) for pin in self.selection_layer.context_pins]
-                self.selection_layer.set_context_pins([pin for pin in moved_pins if bounds.contains(pin)], False)
-                deleted_layer_names = []
-                mapped_bounds = self.selection_layer.map_rect_from_image(bounds)
-                self.selection_layer.adjust_local_bounds(mapped_bounds, False)
-                for layer in self.image_layers:
-                    with layer.with_alpha_lock_disabled(), layer.with_lock_disabled():
-                        if expand_mode == LayerResizeMode.FULL_IMAGE_LAYERS_ONLY:
-                            transformed_bounds = layer.transformed_bounds
-                            expand_bounds = transformed_bounds.topLeft() == QPoint(0, 0) \
-                                    and transformed_bounds.size() == last_size
-                        else:
-                            expand_bounds = expand_mode == LayerResizeMode.RESIZE_ALL
-                        layer.set_transform(layer.transform * translate)
-                        if layer.locked or layer.parent_locked:
-                            continue
-                        if transform_needs_smooth_sampling(layer.transform):
-                            # Expanding a smoothly sampled layer either softens its edge pixels or bakes in its
-                            # transformation, so it keeps its bounds.
-                            expand_bounds = False
-                            # Flatten the transformation when the cropped canvas would cut off part of the layer:
+                with self.batching_content_updates():
+                    self.size = bounds.size()
+                    self.selection_layer.set_transform(self.selection_layer.transform * translate)
+                    moved_pins = [translate.map(pin) for pin in self.selection_layer.context_pins]
+                    self.selection_layer.set_context_pins([pin for pin in moved_pins if bounds.contains(pin)], False)
+                    deleted_layer_names = []
+                    mapped_bounds = self.selection_layer.map_rect_from_image(bounds)
+                    self.selection_layer.adjust_local_bounds(mapped_bounds, False)
+                    for layer in self.image_layers:
+                        with layer.with_alpha_lock_disabled(), layer.with_lock_disabled():
+                            if expand_mode == LayerResizeMode.FULL_IMAGE_LAYERS_ONLY:
+                                transformed_bounds = layer.transformed_bounds
+                                expand_bounds = transformed_bounds.topLeft() == QPoint(0, 0) \
+                                        and transformed_bounds.size() == last_size
+                            else:
+                                expand_bounds = expand_mode == LayerResizeMode.RESIZE_ALL
+                            layer.set_transform(layer.transform * translate)
+                            if layer.locked or layer.parent_locked:
+                                continue
+                            if transform_needs_smooth_sampling(layer.transform):
+                                # Expanding a smoothly sampled layer either softens its edge pixels or bakes in its
+                                # transformation, so it keeps its bounds.
+                                expand_bounds = False
+                                # Flatten the transformation when the cropped canvas would cut off part of the layer:
+                                if should_crop_layers:
+                                    layer_transform_poly = layer.transform.map(QRectF(layer.bounds))
+                                    assert isinstance(layer_transform_poly, QPolygonF)
+                                    if not bounds.contains(layer_transform_poly.boundingRect().toAlignedRect()):
+                                        layer.apply_transform()
+                            new_bounds = layer.transformed_bounds
+                            final_bounds = QRect(new_bounds)
+                            if expand_bounds:
+                                final_bounds = final_bounds.united(bounds)
                             if should_crop_layers:
-                                layer_transform_poly = layer.transform.map(QRectF(layer.bounds))
-                                assert isinstance(layer_transform_poly, QPolygonF)
-                                if not bounds.contains(layer_transform_poly.boundingRect().toAlignedRect()):
-                                    layer.apply_transform()
-                        new_bounds = layer.transformed_bounds
-                        final_bounds = QRect(new_bounds)
-                        if expand_bounds:
-                            final_bounds = final_bounds.united(bounds)
-                        if should_crop_layers:
-                            final_bounds = final_bounds.intersected(bounds)
-                        if final_bounds.isEmpty():
-                            deleted_layer_names.append(layer.name)
-                            self._remove_layer_internal(layer)
-                        elif final_bounds != new_bounds:
-                            mapped_bounds = layer.map_rect_from_image(final_bounds)
-                            layer.adjust_local_bounds(mapped_bounds, False)
-                for layer in self.non_destructive_layers:
-                    with layer.with_lock_disabled():
-                        layer.set_transform(layer.transform * translate)
+                                final_bounds = final_bounds.intersected(bounds)
+                            if final_bounds.isEmpty():
+                                deleted_layer_names.append(layer.name)
+                                self.remove_layer_without_undo(layer)
+                            elif final_bounds != new_bounds:
+                                mapped_bounds = layer.map_rect_from_image(final_bounds)
+                                layer.adjust_local_bounds(mapped_bounds, False)
+                    for layer in self.non_destructive_layers:
+                        with layer.with_lock_disabled():
+                            layer.set_transform(layer.transform * translate)
 
-                if len(deleted_layer_names) > 0:
-                    warning_message = WARNING_MESSAGE_CROP_DELETED_LAYERS.format(
-                        layer_names=''.join(f'<li>{escape_rich_text(name)}</li>' for name in deleted_layer_names))
-                    show_warning_dialog(None, WARNING_TITLE_CROP_DELETED_LAYERS, warning_message,
-                                        AppConfig.WARN_WHEN_CROP_DELETES_LAYERS)
+                    if len(deleted_layer_names) > 0:
+                        warning_message = WARNING_MESSAGE_CROP_DELETED_LAYERS.format(
+                            layer_names=''.join(f'<li>{escape_rich_text(name)}</li>' for name in deleted_layer_names))
+                        show_warning_dialog(None, WARNING_TITLE_CROP_DELETED_LAYERS, warning_message,
+                                            AppConfig.WARN_WHEN_CROP_DELETES_LAYERS)
 
-            @self._with_batch_content_update
             def _undo_resize(size=last_size, sel_state=selection_state, stack_state=layer_state):
-                self.size = size
-                self._layer_stack.restore_state(stack_state)
-                # restore_state reinserts deleted layers without updating z-values.
-                self._update_z_values()
-                self._selection_layer.restore_state(sel_state)
+                with self.batching_content_updates():
+                    self.size = size
+                    self._layer_stack.restore_state(stack_state)
+                    # restore_state reinserts deleted layers without updating z-values.
+                    self.update_z_values()
+                    self._selection_layer.restore_state(sel_state)
 
             self.undo_stack.commit_action(_resize, _undo_resize, 'ImageStack.resize_canvas')
 
@@ -675,7 +675,7 @@ class ImageStack(QObject):
                 selection_layer.set_transform(last_selection_transform * transform)
                 selection_layer.apply_transform()
                 selection_layer.set_context_pins(new_pins, False)
-                self._set_generation_area_internal(new_generation_area)
+                self.set_generation_area_without_undo(new_generation_area)
 
         def _undo() -> None:
             with self.batching_content_updates():
@@ -683,7 +683,7 @@ class ImageStack(QObject):
                 for layer, last_transform in zip(layers, last_transforms):
                     layer.set_transform(last_transform)
                 self.selection_layer.restore_state(selection_state)
-                self._set_generation_area_internal(last_generation_area)
+                self.set_generation_area_without_undo(last_generation_area)
 
         self.undo_stack.commit_action(_apply, _undo, 'ImageStack.transform_image')
 
@@ -780,7 +780,7 @@ class ImageStack(QObject):
             Optional initial transform to apply to the new layer.
         """
         if layer_parent is None or layer_index is None:
-            layer_parent, layer_index = self._get_new_layer_placement(layer_parent)
+            layer_parent, layer_index = self.new_layer_placement(layer_parent)
         if image_data is None:
             image_data = create_transparent_image(self.size)
         if isinstance(image_data, QPixmap):
@@ -788,18 +788,18 @@ class ImageStack(QObject):
         if isinstance(image_data, Image.Image):
             image_data = pil_image_to_qimage(image_data)
         if layer_name is None:
-            layer_name = self._get_default_new_layer_name()
+            layer_name = self.default_new_layer_name()
         layer = ImageLayer(image_data, layer_name, self.undo_stack)
         if transform is not None:
             layer.set_transform(transform)
 
-        @self._with_batch_content_update
         def _create_new(parent=layer_parent, new_layer=layer, i=layer_index) -> None:
-            self._insert_layer_internal(new_layer, parent, i)
+            with self.batching_content_updates():
+                self.insert_layer_without_undo(new_layer, parent, i)
 
-        @self._with_batch_content_update
         def _remove_new(new_layer=layer):
-            self._remove_layer_internal(new_layer)
+            with self.batching_content_updates():
+                self.remove_layer_without_undo(new_layer)
 
         self.undo_stack.commit_action(_create_new, _remove_new, 'ImageStack.create_layer')
         return layer
@@ -820,16 +820,16 @@ class ImageStack(QObject):
             Index where the layer will be inserted into the stack. If None, it will be inserted above the active layer,
             or at the last index if the active layer isn't in the same group."""
         if layer_parent is None or layer_index is None:
-            layer_parent, layer_index = self._get_new_layer_placement(layer_parent)
+            layer_parent, layer_index = self.new_layer_placement(layer_parent)
         if layer_name is None:
-            layer_name = self._get_default_new_layer_name()
+            layer_name = self.default_new_layer_name()
         layer = LayerGroup(layer_name, self.undo_stack)
 
         def _create_new(group=layer, parent=layer_parent, idx=layer_index) -> None:
-            self._insert_layer_internal(group, parent, idx)
+            self.insert_layer_without_undo(group, parent, idx)
 
         def _remove_new(group=layer) -> None:
-            self._remove_layer_internal(group)
+            self.remove_layer_without_undo(group)
 
         self.undo_stack.commit_action(_create_new, _remove_new, 'ImageStack.create_layer_group')
         return layer
@@ -850,14 +850,14 @@ class ImageStack(QObject):
             Index where the layer will be inserted into the stack. If None, it will be inserted above the active layer,
             or at the last index if the active layer isn't in the same group."""
         if layer_parent is None or layer_index is None:
-            layer_parent, layer_index = self._get_new_layer_placement(layer_parent)
+            layer_parent, layer_index = self.new_layer_placement(layer_parent)
         layer = TextLayer(layer_data, self.undo_stack)
 
         def _create_new(group=layer, parent=layer_parent, idx=layer_index) -> None:
-            self._insert_layer_internal(group, parent, idx)
+            self.insert_layer_without_undo(group, parent, idx)
 
         def _remove_new(group=layer) -> None:
-            self._remove_layer_internal(group)
+            self.remove_layer_without_undo(group)
 
         self.undo_stack.commit_action(_create_new, _remove_new, 'ImageStack.create_text_layer')
         return layer
@@ -881,10 +881,10 @@ class ImageStack(QObject):
         layer_copy.set_name(layer.name + ' copy')
 
         def _add_copy(parent=layer_parent, new_layer=layer_copy, idx=layer_index):
-            self._insert_layer_internal(new_layer, parent, idx)
+            self.insert_layer_without_undo(new_layer, parent, idx)
 
         def _remove_copy(new_layer=layer_copy):
-            self._remove_layer_internal(new_layer)
+            self.remove_layer_without_undo(new_layer)
 
         self.undo_stack.commit_action(_add_copy, _remove_copy, 'ImageStack.copy_layer')
 
@@ -906,12 +906,12 @@ class ImageStack(QObject):
         last_active_id = self.active_layer_id
 
         def _remove(removed=layer):
-            self._remove_layer_internal(removed)
+            self.remove_layer_without_undo(removed)
 
         def _undo_remove(parent=layer_parent, restored=layer, idx=layer_index, active_id=last_active_id):
-            self._insert_layer_internal(restored, parent, idx)
+            self.insert_layer_without_undo(restored, parent, idx)
             if active_id != self.active_layer_id:
-                self._set_active_layer_internal(active_id)
+                self.set_active_layer_without_undo(active_id)
 
         self.undo_stack.commit_action(_remove, _undo_remove, 'ImageStack.remove_layer')
 
@@ -926,12 +926,12 @@ class ImageStack(QObject):
             assert isinstance(layer_parent, LayerGroup)
             layer_index = layer_parent.get_layer_index(to_remove)
             assert layer_index is not None
-            self._insert_layer_internal(to_insert, layer_parent, layer_index)
+            self.insert_layer_without_undo(to_insert, layer_parent, layer_index)
             assert self._layer_stack.contains_recursive(to_insert)
             if self.active_layer == to_remove or (isinstance(to_remove, LayerGroup) and
                                                   to_remove.contains_recursive(self.active_layer)):
-                self._set_active_layer_internal(to_insert)
-            self._remove_layer_internal(to_remove)
+                self.set_active_layer_without_undo(to_insert)
+            self.remove_layer_without_undo(to_remove)
 
         def _install_replacement(old: Layer = removed_layer, new: Layer = replacement_layer) -> None:
             _replace(old, new)
@@ -985,31 +985,31 @@ class ImageStack(QObject):
         layer_index = layer_parent.get_layer_index(layer)
         assert layer_index is not None
 
-        @self._with_batch_content_update
         def _move(moving=layer, parent=new_parent, idx=new_index):
-            if parent == moving.layer_parent:
-                parent.move_layer(moving, idx)
-                self._update_z_values()
-            else:
-                is_active = layer.id == self.active_layer_id
-                self._remove_layer_internal(moving)
-                self._insert_layer_internal(moving, parent, idx)
-                if is_active:
-                    self._set_active_layer_internal(moving)
+            with self.batching_content_updates():
+                if parent == moving.layer_parent:
+                    parent.move_layer(moving, idx)
+                    self.update_z_values()
+                else:
+                    is_active = layer.id == self.active_layer_id
+                    self.remove_layer_without_undo(moving)
+                    self.insert_layer_without_undo(moving, parent, idx)
+                    if is_active:
+                        self.set_active_layer_without_undo(moving)
 
-        @self._with_batch_content_update
         def _move_back(moving=layer, parent=layer_parent, idx=layer_index):
-            if parent == moving.layer_parent:
-                assert isinstance(parent, LayerGroup)
-                parent.move_layer(moving, idx)
-                self._update_z_values()
-            else:
-                is_active = layer.id == self.active_layer_id
-                self._remove_layer_internal(moving)
-                assert isinstance(parent, LayerGroup)
-                self._insert_layer_internal(moving, parent, idx)
-                if is_active:
-                    self._set_active_layer_internal(moving)
+            with self.batching_content_updates():
+                if parent == moving.layer_parent:
+                    assert isinstance(parent, LayerGroup)
+                    parent.move_layer(moving, idx)
+                    self.update_z_values()
+                else:
+                    is_active = layer.id == self.active_layer_id
+                    self.remove_layer_without_undo(moving)
+                    assert isinstance(parent, LayerGroup)
+                    self.insert_layer_without_undo(moving, parent, idx)
+                    if is_active:
+                        self.set_active_layer_without_undo(moving)
 
         self.undo_stack.commit_action(_move, _move_back, 'ImageStack.move_layer')
 
@@ -1235,20 +1235,20 @@ class ImageStack(QObject):
         assert all(idx is not None for idx in removed_indices)
         last_active_id = self.active_layer_id
 
-        @self._with_batch_content_update
         def _do_merge(to_remove=removed_layers, replacement=new_layer, idx=insert_index) -> None:
-            for layer in to_remove:
-                self._remove_layer_internal(layer)
-            self._insert_layer_internal(replacement, self._layer_stack, idx)
-            self._set_active_layer_internal(replacement)
+            with self.batching_content_updates():
+                for layer in to_remove:
+                    self.remove_layer_without_undo(layer)
+                self.insert_layer_without_undo(replacement, self._layer_stack, idx)
+                self.set_active_layer_without_undo(replacement)
 
-        @self._with_batch_content_update
         def _undo_merge(to_restore=removed_layers, indices=removed_indices, replacement=new_layer,
                         active_id=last_active_id) -> None:
-            self._remove_layer_internal(replacement)
-            for layer, idx in sorted(zip(to_restore, indices), key=lambda item: cast(int, item[1])):
-                self._insert_layer_internal(layer, self._layer_stack, cast(int, idx))
-            self._set_active_layer_internal(active_id)
+            with self.batching_content_updates():
+                self.remove_layer_without_undo(replacement)
+                for layer, idx in sorted(zip(to_restore, indices), key=lambda item: cast(int, item[1])):
+                    self.insert_layer_without_undo(layer, self._layer_stack, cast(int, idx))
+                self.set_active_layer_without_undo(active_id)
 
         self.undo_stack.commit_action(_do_merge, _undo_merge, 'ImageStack.merge_all_visible')
 
@@ -1356,25 +1356,25 @@ class ImageStack(QObject):
 
             def _do_merge(removed=top_layer, base=base_layer, matrix=final_transform,
                           img=merged_image, update_active=is_active_layer) -> None:
-                self._remove_layer_internal(removed)
+                self.remove_layer_without_undo(removed)
                 with base.with_alpha_lock_disabled():
                     base.set_image(img)
                 base.set_transform(matrix)
                 base.set_opacity(1.0)
                 if removed.shown != base.shown:
-                    self._emit_content_changed()
+                    self.emit_content_changed()
                 if update_active:
-                    self._set_active_layer_internal(base)
+                    self.set_active_layer_without_undo(base)
 
             assert layer_index is not None
             def _undo_merge(parent=layer_parent, restored=top_layer, base=base_layer, state=base_layer_state,
                             idx=layer_index, update_active=is_active_layer) -> None:
                 base.restore_state(state)
-                self._insert_layer_internal(restored, parent, idx)
+                self.insert_layer_without_undo(restored, parent, idx)
                 if update_active:
-                    self._set_active_layer_internal(restored)
+                    self.set_active_layer_without_undo(restored)
                 if restored.shown != base.shown:
-                    self._emit_content_changed()
+                    self.emit_content_changed()
 
             self.undo_stack.commit_action(_do_merge, _undo_merge, 'ImageStack.merge_layer_down')
 
@@ -1428,12 +1428,12 @@ class ImageStack(QObject):
                 resized.set_image(img)
                 resized.set_transform(QTransform())
             if changed:
-                self._emit_content_changed()
+                self.emit_content_changed()
 
         def _undo_resize(restored=layer, state=base_state, changed=content_changed) -> None:
             restored.restore_state(state)
             if changed:
-                self._emit_content_changed()
+                self.emit_content_changed()
 
         self.undo_stack.commit_action(_resize, _undo_resize, 'ImageStack.layer_to_image_size')
 
@@ -1711,7 +1711,7 @@ class ImageStack(QObject):
         offset = QTransform.fromTranslate(self._generation_area.x(), self.generation_area.y())
         data_transform = scale * offset
         if not isinstance(layer, ImageLayer):
-            new_layer = ImageLayer(image_data, self._get_default_new_layer_name(), self.undo_stack)
+            new_layer = ImageLayer(image_data, self.default_new_layer_name(), self.undo_stack)
             new_layer.set_transform(data_transform)
             if isinstance(layer, LayerGroup):
                 parent: Optional[LayerParent] = layer
@@ -1725,10 +1725,10 @@ class ImageStack(QObject):
 
             assert isinstance(parent, LayerGroup)
             def _insert(added=new_layer, layer_parent=parent, index=insert_index):
-                self._insert_layer_internal(added, layer_parent, index)
+                self.insert_layer_without_undo(added, layer_parent, index)
 
             def _remove(removed=new_layer):
-                self._remove_layer_internal(removed)
+                self.remove_layer_without_undo(removed)
 
             self.undo_stack.commit_action(_insert, _remove, 'ImageStack.set_generation_area_content')
         else:
@@ -1759,22 +1759,22 @@ class ImageStack(QObject):
         else:
             new_active_id = self._layer_stack.id
 
-        @self._with_batch_content_update
         def _load():
-            self._clear_for_load(new_size)
-            self._layer_stack.set_name(layer_stack.name)
-            self._layer_stack.set_visible(layer_stack.visible)
-            self._layer_stack.set_composition_mode(layer_stack.composition_mode)
-            self._layer_stack.set_opacity(layer_stack.opacity)
-            self._layer_stack.set_isolate(layer_stack.isolate)
-            self.size = new_size
-            for new_layer in new_layers:
-                self._insert_layer_internal(new_layer, self._layer_stack, self._layer_stack.count)
-            active_layer = self._layer_stack.get_layer_by_id(new_active_id)
-            assert active_layer is not None, f'failed to find layer {new_active_id}'
-            self._active_layer_id = new_active_id
-            self.active_layer_changed.emit(active_layer)
-            self._set_selected_ids({new_active_id})
+            with self.batching_content_updates():
+                self._clear_for_load(new_size)
+                self._layer_stack.set_name(layer_stack.name)
+                self._layer_stack.set_visible(layer_stack.visible)
+                self._layer_stack.set_composition_mode(layer_stack.composition_mode)
+                self._layer_stack.set_opacity(layer_stack.opacity)
+                self._layer_stack.set_isolate(layer_stack.isolate)
+                self.size = new_size
+                for new_layer in new_layers:
+                    self.insert_layer_without_undo(new_layer, self._layer_stack, self._layer_stack.count)
+                active_layer = self._layer_stack.get_layer_by_id(new_active_id)
+                assert active_layer is not None, f'failed to find layer {new_active_id}'
+                self._active_layer_id = new_active_id
+                self.active_layer_changed.emit(active_layer)
+                self._set_selected_ids({new_active_id})
 
         _load()
         self._finish_load()
@@ -1795,17 +1795,17 @@ class ImageStack(QObject):
         new_gen_area = self._get_closest_valid_generation_area(QRect(self._generation_area),
                                                                new_layer.transformed_bounds)
 
-        @self._with_batch_content_update
         def _load():
-            self._clear_for_load(new_size)
-            self._layer_stack.set_visible(True)
-            self._layer_stack.set_opacity(1.0)
-            self._layer_stack.set_composition_mode(CompositeMode.NORMAL)
-            self._insert_layer_internal(new_layer, self._layer_stack, 0)
-            assert self.has_image
-            self._set_generation_area_internal(new_gen_area)
-            self._set_active_layer_internal(new_layer)
-            self.size = new_size
+            with self.batching_content_updates():
+                self._clear_for_load(new_size)
+                self._layer_stack.set_visible(True)
+                self._layer_stack.set_opacity(1.0)
+                self._layer_stack.set_composition_mode(CompositeMode.NORMAL)
+                self.insert_layer_without_undo(new_layer, self._layer_stack, 0)
+                assert self.has_image
+                self.set_generation_area_without_undo(new_gen_area)
+                self.set_active_layer_without_undo(new_layer)
+                self.size = new_size
 
         _load()
         self._finish_load()
@@ -1821,7 +1821,7 @@ class ImageStack(QObject):
         self._active_layer_id = self._layer_stack.id
         self._set_selected_ids({self._active_layer_id})
         while self._layer_stack.count > 0:
-            self._remove_layer_internal(self._layer_stack.child_layers[0])
+            self.remove_layer_without_undo(self._layer_stack.child_layers[0])
 
     def _finish_load(self) -> None:
         """Clears the undo history, which holds actions on the replaced document, and emits `document_changed`.
@@ -1837,7 +1837,7 @@ class ImageStack(QObject):
         self._layer_stack.flush_render()
         if self._render_timer.isActive():
             self._render_timer.stop()
-            self._emit_content_changed()
+            self.emit_content_changed()
 
     # INTERNAL:
 
@@ -1852,7 +1852,7 @@ class ImageStack(QObject):
                 self._last_change_timestamp = layer.content_change_timestamp
                 self._trigger_content_render()
 
-    def _get_default_new_layer_name(self) -> str:
+    def default_new_layer_name(self) -> str:
         """Returns "layer N", numbered one past the highest default-named layer, starting at
         `FIRST_DEFAULT_LAYER_NUMBER`."""
         next_number = FIRST_DEFAULT_LAYER_NUMBER
@@ -1862,7 +1862,7 @@ class ImageStack(QObject):
                 next_number = max(next_number, int(match.group(1)) + 1)
         return DEFAULT_LAYER_NAME.format(number=next_number)
 
-    def _get_new_layer_placement(self, layer_parent: Optional[LayerGroup] = None) -> tuple[LayerGroup, int]:
+    def new_layer_placement(self, layer_parent: Optional[LayerGroup] = None) -> tuple[LayerGroup, int]:
         """Default layer placement:
         1. If no parent is provided, use the active layer if it is a layer group, otherwise use the active layer's
            parent
@@ -1910,7 +1910,7 @@ class ImageStack(QObject):
     def _selection_layer_updated(self, *_args) -> None:
         """Refresh appropriate caches and send on signals if the selection layer changes."""
         if self._selection_layer.visible:
-            self._emit_content_changed()
+            self.emit_content_changed()
 
     def _connect_layer(self, layer: Layer) -> None:
         assert layer == self._layer_stack or self._layer_stack.contains_recursive(layer), (f'layer {layer.name}:'
@@ -1951,13 +1951,15 @@ class ImageStack(QObject):
             self._has_layers = has_layers
             self.has_layers_changed.emit(has_layers)
 
-    def _insert_layer_internal(self, layer: Layer, parent: LayerParent, index: int):
+    def insert_layer_without_undo(self, layer: Layer, parent: LayerParent, index: int):
+        """Inserts a layer into the stack. It records no undo step, so the caller runs it inside the do and undo
+        functions of an `UndoStack.commit_action`."""
         assert layer is not None and layer.layer_parent is None and not self._layer_stack.contains_recursive(layer)
         assert parent is not None and (parent == self._layer_stack or self._layer_stack.contains_recursive(parent))
         layer.z_value = parent.z_value - (index + 1)
         parent.insert_layer(layer, index)
         self._connect_layer(layer)
-        self._update_z_values()
+        self.update_z_values()
         if self._layer_stack.count == 1:
             if self._active_layer_id is self._layer_stack.id:
                 self._active_layer_id = layer.id
@@ -1967,9 +1969,11 @@ class ImageStack(QObject):
             self._last_change_timestamp = datetime.datetime.now().timestamp()
             self._trigger_content_render()
 
-    def _remove_layer_internal(self, layer: Layer) -> None:
-        """Removes a layer from the stack, optionally disconnect layer signals, and emit all required image stack
-           signals. This does not alter the undo history."""
+    def remove_layer_without_undo(self, layer: Layer) -> None:
+        """Removes a layer from the stack and emits the required image stack signals.
+
+        It records no undo step, so the caller runs it inside the do and undo functions of an
+        `UndoStack.commit_action`."""
         assert layer is not None
         layer_parent = layer.layer_parent
         assert layer_parent is not None
@@ -1995,18 +1999,20 @@ class ImageStack(QObject):
         else:
             next_active_id = self.active_layer_id
         if next_active_id != self.active_layer_id:
-            self._set_active_layer_internal(next_active_id)
+            self.set_active_layer_without_undo(next_active_id)
         layer_parent.remove_layer(layer)
         removed_ids = {layer.id}
         if isinstance(layer, LayerGroup):
             removed_ids.update(child.id for child in layer.recursive_child_layers)
         self._set_selected_ids(self._selected_layer_ids - removed_ids)
-        self._update_z_values()
+        self.update_z_values()
         if layer.shown and not layer.empty:
             self._last_change_timestamp = datetime.datetime.now().timestamp()
             self._trigger_content_render()
 
-    def _set_active_layer_internal(self, new_active_layer: Layer | int) -> None:
+    def set_active_layer_without_undo(self, new_active_layer: Layer | int) -> None:
+        """Makes a layer active. It records no undo step, so the caller runs it inside the do and undo functions of
+        an `UndoStack.commit_action`."""
         if isinstance(new_active_layer, Layer):
             layer = new_active_layer
             layer_id = new_active_layer.id
@@ -2038,9 +2044,12 @@ class ImageStack(QObject):
         adjusted_area = adjusted_area.intersected(QRect(adjusted_area.topLeft(), max_size))
         return adjusted_placement_in_bounds(adjusted_area, image_bounds)
 
-    def _set_generation_area_internal(self, bounds_rect: QRect) -> None:
-        """Updates the generation area, adjusting as needed based on image bounds, and sending the
-           selection_changed signal if any changes happened. Does not update undo history."""
+    def set_generation_area_without_undo(self, bounds_rect: QRect) -> None:
+        """Updates the generation area, adjusting it to fit the image bounds and emitting
+        `generation_area_bounds_changed` on a change.
+
+        It records no undo step, so the caller runs it inside the do and undo functions of an
+        `UndoStack.commit_action`."""
         assert isinstance(bounds_rect, QRect)
         bounds_rect = self._get_closest_valid_generation_area(bounds_rect)
         if bounds_rect != self._generation_area:
@@ -2050,7 +2059,8 @@ class ImageStack(QObject):
                 Cache().set(Cache.EDIT_SIZE, QSize(bounds_rect.size()))
             self.generation_area_bounds_changed.emit(bounds_rect)
 
-    def _update_z_values(self) -> None:
+    def update_z_values(self) -> None:
+        """Reassigns every layer's z-value from its position in the flattened stack."""
         changed_values = False
         visible_changes = False
         flattened_stack = self.all_layers()
@@ -2146,22 +2156,10 @@ class ImageStack(QObject):
             return last_layer, last_layer.count
         return parent, current_index - 1
 
-    def _emit_content_changed(self) -> None:
+    def emit_content_changed(self) -> None:
+        """Emits `content_changed`. Does nothing inside a `batching_content_updates` block, whose exit emits once."""
         if self._content_change_signal_enabled:
             self.content_changed.emit()
-
-    def _with_batch_content_update(self, func):
-        """Decorator for wrapping functions that trigger a lot of redundant content change signals.  This will
-           suppress the signal while the function is executing, then emit it once at the end."""
-
-        def _wrapper():
-            if self._content_change_signal_enabled:
-                self._content_change_signal_enabled = False
-                func()
-                self._content_change_signal_enabled = True
-                self._emit_content_changed()
-
-        return _wrapper
 
     def confirm_no_locked_layers(self, error_title: Optional[str] = None,
                                  locked_layer_validator: Optional[Callable[[Layer], bool]] = None) -> bool:
@@ -2198,7 +2196,7 @@ class ImageStack(QObject):
             yield
         finally:
             self._content_change_signal_enabled = True
-            self._emit_content_changed()
+            self.emit_content_changed()
 
     def validate_layer_showing_errors(self, layer: Layer, allow_lock=False, allow_parent_lock=False,
                                       allow_layer_stack=False) -> bool:
