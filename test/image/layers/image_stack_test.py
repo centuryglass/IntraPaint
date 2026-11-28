@@ -261,7 +261,7 @@ class ImageStackTest(IntraPaintTestCase):
         self.layer_added_mock.reset_mock()
         self.content_changed_mock.reset_mock()
         inner_group.z_value = 44
-        self.image_stack._update_z_values()
+        self.image_stack.update_z_values()
 
         # Validate z-values and active layer state:
         self.assertEqual(layer_0.id, self.image_stack.active_layer_id)
