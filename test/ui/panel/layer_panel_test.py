@@ -1099,8 +1099,8 @@ class LayerPanelTest(IntraPaintTestCase):
         self._click(self.inner_top, button=Qt.MouseButton.RightButton)
         self.assertEqual(['inner_top', 'bottom'], self.selected_names())
         menu = self.row(self.inner_top).build_menu()
-        self.assertEqual(['Duplicate 2 layers', 'Group selected layers', 'Select contents of selected layers',
-                          'Delete 2 layers'],
+        self.assertEqual(['Duplicate 2 layers', 'Group selected layers', 'Merge 2 layers',
+                          'Select contents of selected layers', 'Delete 2 layers'],
                          [action.text() for action in menu.actions() if not action.isSeparator()])
         self._click(self.nested, button=Qt.MouseButton.RightButton)
         self.assertEqual(['nested'], self.selected_names())
@@ -1141,6 +1141,25 @@ class LayerPanelTest(IntraPaintTestCase):
         self.assertEqual(self.panel.header.description(), '6 layers')
         self.assertEqual(self.panel._duplicate_button.accessibleName(), DUPLICATE_BUTTON_TITLE)
         self.assert_panel_matches_stack()
+
+    def test_merge_button_follows_the_selection(self) -> None:
+        """With several layers selected, the merge button names the count and merges them, and with one it is merge
+        down again."""
+        self.image_stack.select_layers([self.inner_top, self.bottom], self.bottom)
+        self.assertEqual(self.panel._merge_down_button.accessibleName(), 'Merge 2 layers')
+        self.assertIn('Merge 2 layers', self.panel._merge_down_button.toolTip())
+        self.assertTrue(self.panel._merge_down_button.isEnabled())
+        self.panel._merge_down_button.click()
+        self.assertEqual(['inner_top'], self.selected_names())
+        self.assertNotIn(self.bottom, self.image_stack.layer_stack.recursive_child_layers)
+        self.assertEqual(self.panel._merge_down_button.accessibleName(), MERGE_DOWN_BUTTON_TITLE)
+        self.assert_panel_matches_stack()
+
+    def test_merge_button_disabled_with_a_locked_layer_selected(self) -> None:
+        """Merge refuses a selection holding a locked layer, so its button is disabled."""
+        self.inner_top.locked = True
+        self.image_stack.select_layers([self.inner_top, self.bottom], self.bottom)
+        self.assertFalse(self.panel._merge_down_button.isEnabled())
 
     def test_delete_button_disabled_with_a_locked_layer_selected(self) -> None:
         """Delete refuses a selection holding a locked layer, so its button is disabled."""
