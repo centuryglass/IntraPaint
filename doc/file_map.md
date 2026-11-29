@@ -131,6 +131,8 @@ Image generator backends behind `ImageGenerator`, and the session that applies t
 - `src/controller/image_generation/sd_webui_generator.py`: Generates images through the Stable Diffusion WebUI (A1111 or
   Forge).
 - `src/controller/image_generation/test_generator.py`: Mock generator for testing and development.
+- `src/controller/image_generation/variation_sweep.py`: Describes a fixed-seed test variations run: one generation
+  setting swept across a list of values.
 
 ## `src/controller/image_generation/backend_install`
 
@@ -436,6 +438,8 @@ Modal dialogs: settings, new image, resize and scale, filters, login, dock layou
   page of sections per category.
 - `src/ui/modal/stroke_selection_modal.py`: Popup modal window that sets the width, color and position of the line Edit
   > Stroke selection draws.
+- `src/ui/modal/variation_sweep_modal.py`: Popup modal that sets up a test variations run for one numeric generation
+  setting.
 
 ## `src/ui/panel`
 
@@ -476,6 +480,8 @@ Control panels for each image generator, and the prompt and advanced-option cont
   backends.
 - `src/ui/panel/generators/testing_panel.py`: Control panel for the test generator (`--mode mock`), which exists for
   developers and for mock-mode captures.
+- `src/ui/panel/generators/variation_hook.py`: Gives generation setting fields a "Test variations..." context menu
+  entry.
 - `src/ui/panel/generators/webui_advanced_controls.py`: The WebUI generator's settings for the Advanced section: seed
   variation and resizing, tiling and face restoration.
 

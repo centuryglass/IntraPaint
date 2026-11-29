@@ -16,6 +16,7 @@ from src.config.application_config import AppConfig
 from src.config.cache import Cache
 from src.controller.image_generation.sd_adapters.soft_inpainting_adapter import save_parameter_defs, save_value
 from src.controller.image_generation.sd_webui_generator import SDWebUIGenerator
+from src.controller.image_generation.variation_sweep import VariationSweep
 from src.undo_stack import UndoStack
 from src.util.application_state import AppStateTracker
 from src.util.shared_constants import EDIT_MODE_TXT2IMG, EDIT_MODE_IMG2IMG, EDIT_MODE_INPAINT
@@ -279,3 +280,53 @@ class SDWebUIGeneratorTest(SdGeneratorTestCase):
         self.generator.upscale_image(self.image_stack.qimage(), UPSCALE_SIZE, self.status, self.status)
         self.assert_requests_match_snapshot('upscale_stable_diffusion')
         self.assertEqual(self.status.emitted[-1].size(), UPSCALE_SIZE)
+
+    def _generation_bodies(self) -> list[dict[str, Any]]:
+        return [request.arguments['body'] for request in self.backend.posts()
+                if request.endpoint in (Endpoints.TXT2IMG, Endpoints.IMG2IMG)]
+
+    def test_variations_change_only_the_swept_field(self) -> None:
+        """Each value's request matches a normal one-image request except for the swept field, and `Cache` is
+        unchanged."""
+        cache = Cache()
+        cache.set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
+        cache.set(Cache.BATCH_COUNT, 1)
+        cache.set(Cache.BATCH_SIZE, 1)
+        self.run_generate()
+        normal_body = self._generation_bodies()[0]
+        self.generated_images.clear()
+        cache_before = self.cache_values()
+
+        self.run_generate(VariationSweep(Cache.DENOISING_STRENGTH, 'Denoising strength', (0.25, 0.5), 1, TEST_SEED,
+                                         2))
+        sweep_bodies = self._generation_bodies()[1:]
+        self.assertEqual(sweep_bodies, [{**normal_body, 'denoising_strength': value} for value in (0.25, 0.5)])
+        self.assertEqual(sorted(self.generated_images), [0, 1])
+        self.assertEqual(self.cache_values(), cache_before)
+
+    def test_variations_give_every_value_the_same_seeds(self) -> None:
+        """Several images per value make one batch per value, each starting from the sweep's seed."""
+        Cache().set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)
+        self.run_generate(VariationSweep(Cache.GUIDANCE_SCALE, 'CFG scale', (3.0, 9.0), 3, 4321, 1))
+        bodies = self._generation_bodies()
+        self.assertEqual([(body['seed'], body['batch_size'], body['n_iter'], body['cfg_scale']) for body in bodies],
+                         [(4321, 3, 1, 3.0), (4321, 3, 1, 9.0)])
+        self.assertEqual(sorted(self.generated_images), list(range(6)))
+        self.assertIn({'seed': '4321', 'subseed': '5678'}, self.status.emitted)
+
+    def test_variations_leave_out_controlnet_previews(self) -> None:
+        """Images a request returns past the value's own, such as ControlNet previews, are not results."""
+        Cache().set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)
+        Cache().set(Cache.BATCH_SIZE, 4)
+        assert isinstance(self.generator, SDWebUIGenerator)
+        self.assertNotIn(Cache.CLIP_SKIP, self.generator.sweep_keys())
+        self.backend.route('POST', Endpoints.TXT2IMG, _response_with_extra_image)
+        self.run_generate(VariationSweep(Cache.SAMPLING_STEPS, 'Steps', (10, 20), 1, TEST_SEED))
+        self.assertEqual(sorted(self.generated_images), [0, 1])
+
+
+def _response_with_extra_image(arguments: dict[str, Any]) -> dict[str, Any]:
+    """Returns a txt2img response with one image more than the request asked for, like a ControlNet preview."""
+    response = SDWebUIGeneratorTest._image_response(arguments)  # pylint: disable=protected-access
+    response['images'].append(response['images'][0])
+    return response

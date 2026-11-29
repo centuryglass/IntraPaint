@@ -12,6 +12,7 @@ from PySide6.QtWidgets import QApplication, QLabel, QMenu
 from src.config.cache import Cache
 from src.controller.image_generation.generation_session import GenerationSession
 from src.controller.image_generation.test_generator import TestGenerator
+from src.controller.image_generation.variation_sweep import VariationSweep
 from src.hotkey_filter import HotkeyFilter
 from src.image.layers.image_stack import ImageStack
 from src.ui.generated_image_selector import CURRENT_CONTENT_LABEL, GeneratedImageSelector, LABEL_TEXT_IMAGE_OPTION, \
@@ -646,10 +647,10 @@ class _RunScreenTestCase(IntraPaintTestCase):
         self.session.store_result(_option_image(idx), idx)
         self.session.deliver_result(idx)
 
-    def _run(self, action) -> None:
+    def _run(self, action, variation: Optional[VariationSweep] = None) -> None:
         select_rect(self.image_stack, QRect(QPoint(0, 0), QSize(16, 16)))
         image = self.image_stack.qimage_generation_area_content()
-        self.session.generate(lambda _status, _image, _mask: action(), image, None, None)
+        self.session.generate(lambda _status, _image, _mask: action(), image, None, None, variation=variation)
 
 class GeneratedImageSelectorRunTest(_RunScreenTestCase):
     """Tests how a run's Cancel, Stop and end close or keep the selection screen.
@@ -1095,3 +1096,59 @@ class GeneratedImageSelectorGridLayoutTest(IntraPaintTestCase):
         view = selector._view
         image_height = view.scene_rect_to_widget_rect(QRectF(selector._option_items[0].bounds)).height()
         self.assertGreater(image_height, 40)
+
+
+class GeneratedImageSelectorVariationTest(_RunScreenTestCase):
+    """Tests how a test variations run labels its options and names its parameter and seed."""
+
+    SWEEP = VariationSweep(Cache.GUIDANCE_SCALE, 'CFG scale', (4.0, 7.5, 11.0), 2, 4321, 1)
+
+    def _labels(self) -> list[str]:
+        return [item.text for item in self.selector._option_items]
+
+    def test_options_are_labeled_by_value(self) -> None:
+        """Each option, and each placeholder while it waits, is captioned with its value, and the header names the
+        parameter and the seed."""
+        def _action() -> None:
+            self.assertEqual(self._labels()[1:], ['CFG scale 4', 'CFG scale 4', 'CFG scale 7.5', 'CFG scale 7.5',
+                                                  'CFG scale 11', 'CFG scale 11'])
+            for idx in range(self.SWEEP.image_count):
+                self._deliver(idx)
+        self._run(_action, self.SWEEP)
+        self.assertEqual(self._labels(), [ORIGINAL_CONTENT_LABEL, 'CFG scale 4', 'CFG scale 4', 'CFG scale 7.5',
+                                          'CFG scale 7.5', 'CFG scale 11', 'CFG scale 11'])
+        status = self.selector._top_bar._status_label.text()
+        self.assertIn('CFG scale', status)
+        self.assertIn('4321', status)
+
+    def test_stop_keeps_finished_labeled_results_and_reopens_with_them(self) -> None:
+        """Stopping partway keeps the finished options with their labels, and re-opening the batch keeps both."""
+        def _action() -> None:
+            for idx in range(3):
+                self._deliver(idx)
+            self.selector._button_bar.stop_button.click()
+        self._run(_action, self.SWEEP)
+        expected = [ORIGINAL_CONTENT_LABEL, 'CFG scale 4', 'CFG scale 4', 'CFG scale 7.5']
+        self.assertEqual(self._labels(), expected)
+        self.assertEqual(self.session.current.option_values, {1: 4.0, 2: 4.0, 3: 7.5})
+
+        self.selector._button_bar.close_button.click()
+        self.assertFalse(self.window.is_image_selector_visible())
+        self.image_stack.active_layer.image = _solid(QColor(90, 90, 90))
+        self.image_stack.flush_render()
+        self.window.restore_previous_image_selection_options()
+        self.assertEqual(self._labels(), [CURRENT_CONTENT_LABEL] + expected)
+        self.assertEqual(self.session.current.option_values, {2: 4.0, 3: 4.0, 4: 7.5})
+        self.assertIn('4321', self.selector._top_bar._status_label.text())
+
+    def test_normal_run_after_a_sweep_is_unlabeled(self) -> None:
+        """The next normal run numbers its options again and expects the cached batch size."""
+        self._run(lambda: self._deliver(0), self.SWEEP)
+        self.selector._button_bar.close_button.click()
+
+        def _action() -> None:
+            self.assertEqual(len(self.selector._option_items), self.BATCH + 1)
+            self._deliver(0)
+        self._run(_action)
+        self.assertIsNone(self.session.current.variation)
+        self.assertEqual(self._labels(), [ORIGINAL_CONTENT_LABEL, LABEL_TEXT_IMAGE_OPTION.format(index=1)])

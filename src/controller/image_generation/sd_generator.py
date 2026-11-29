@@ -1,6 +1,7 @@
 """Shared base for the Stable Diffusion generators, with optional ControlNet and upscaling support."""
 import logging
 import weakref
+from functools import partial
 from abc import ABC, abstractmethod
 from argparse import Namespace
 from typing import Optional, cast, Any, Protocol, Dict
@@ -8,7 +9,7 @@ from typing import Optional, cast, Any, Protocol, Dict
 from PIL import Image
 from PySide6.QtCore import Signal, QSize, SignalInstance, QRect, QPoint
 from PySide6.QtGui import QImage, QPainter, QTransform
-from PySide6.QtWidgets import QInputDialog, QApplication, QWidget
+from PySide6.QtWidgets import QDialog, QInputDialog, QApplication, QWidget
 from sd_backend_client import AuthError, BackendCapabilities, CONTROLNET_MODEL_NONE, ControlNetModel, \
     ControlNetPreprocessor, \
     ControlNetUnit, ControlTypeDef, GenerationError, GenerationHandle, GenerationProgress, GenerationResult, \
@@ -23,10 +24,13 @@ from src.controller.image_generation.sd_adapters.controlnet_adapter import CONTR
 from src.controller.image_generation.sd_adapters.image_adapter import pil_to_qimage, qimage_to_pil
 from src.controller.image_generation.sd_adapters.soft_inpainting_adapter import save_parameter_defs
 from src.controller.image_generation.sd_adapters.progress_adapter import progress_status_update
+from src.controller.image_generation.variation_sweep import VariationSweep
 from src.image.layers.image_stack import ImageStack
 from src.image.layers.image_stack_utils import scale_all_layers
 from src.ui.modal.modal_utils import show_error_dialog
 from src.ui.modal.settings_modal import SettingsModal
+from src.ui.modal.variation_sweep_modal import VariationSweepModal
+from src.ui.layout.panel_fit import held_weakly
 from src.ui.panel.controlnet_panel import ControlNetPanel
 from src.ui.panel.generators.stable_diffusion_panel import AdvancedControls, StableDiffusionPanel
 from src.ui.window.extra_network_window import ExtraNetworkWindow
@@ -272,8 +276,33 @@ class SDGenerator(ImageGenerator, ABC):
         panel.lora_requested.connect(self.show_lora_window)
         panel.lcm_mode_requested.connect(self.set_lcm_mode)
         panel.lcm_available_check = lambda: _check_lcm_mode_available(self)
+        panel.variation_hook.available_check = held_weakly(self.can_sweep)
+        panel.variation_hook.requested.connect(self.show_variation_popup)
         panel.set_advanced_content(advanced_controls)
         return panel
+
+    @abstractmethod
+    def sweep_keys(self) -> set[str]:
+        """Returns the `Cache` keys a test variations run can sweep on this backend in the current edit mode."""
+
+    def can_sweep(self, key: str) -> bool:
+        """Returns whether a test variations run can start for config value `key` now."""
+        return not self._session.generating and key in self.sweep_keys()
+
+    def show_variation_popup(self, key: str, label: str) -> None:
+        """Opens the test variations popup for config value `key`, and runs the sweep if the user confirms it."""
+        if not self.can_sweep(key):
+            return
+        popup = VariationSweepModal(Cache(), key, label, Cache().get(Cache.SEED), self._window)
+        accepted = popup.exec() == QDialog.DialogCode.Accepted
+        sweep = popup.sweep() if accepted else None
+        popup.deleteLater()
+        if sweep is not None:
+            self.start_variation_sweep(sweep)
+
+    def start_variation_sweep(self, sweep: VariationSweep) -> None:
+        """Generates a test variations run on the current generation inputs, labeling each result with its value."""
+        self._start_generation(partial(self.generate, variation=sweep), sweep)
 
     @abstractmethod
     def get_webservice(self) -> Optional[SDClient]:
@@ -917,7 +946,7 @@ class SDGenerator(ImageGenerator, ABC):
 
     def _load_generated_image_for_selection(self, index: int) -> None:
         cache = Cache()
-        expected_count = cache.get(Cache.BATCH_COUNT) * cache.get(Cache.BATCH_SIZE)
+        expected_count = self._session.expected_count
         if index < expected_count:
             super()._load_generated_image_for_selection(index)
             return

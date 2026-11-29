@@ -27,6 +27,16 @@ WEBUI_SCHEDULER_AUTOMATIC = 'Automatic'
 # Seam-fix padding for WebUI "Ultimate SD Upscale" requests. ComfyUI requests use the library default.
 WEBUI_SEAM_FIX_PADDING = 32
 
+# The request field each sweepable `Cache` key sets, by backend. See `apply_sweep_value`. The WebUI applies CLIP skip
+# through a server setting, not the request, so it can't be swept there.
+_SHARED_SWEEP_FIELDS = {
+    Cache.SAMPLING_STEPS: 'steps',
+    Cache.GUIDANCE_SCALE: 'cfg_scale',
+    Cache.DENOISING_STRENGTH: 'denoising_strength',
+}
+COMFYUI_SWEEP_FIELDS = {**_SHARED_SWEEP_FIELDS, Cache.CLIP_SKIP: 'clip_skip'}
+WEBUI_SWEEP_FIELDS = dict(_SHARED_SWEEP_FIELDS)
+
 
 def _comfyui_control_keys() -> list[str]:
     return [Cache.CONTROLNET_ARGS_0_COMFYUI, Cache.CONTROLNET_ARGS_1_COMFYUI, Cache.CONTROLNET_ARGS_2_COMFYUI]
@@ -170,6 +180,29 @@ def build_webui_body(edit_mode: str, source_image: Optional[QImage] = None,
         body.seed_resize_from_w = seed_resize.width()
         body.seed_resize_from_h = seed_resize.height()
     return body
+
+
+def backend_sweep_keys(edit_mode: str, webui: bool) -> set[str]:
+    """Returns the `Cache` keys a test variations run can sweep on a backend, in an edit mode.
+
+    Denoising strength is left out of text to image, which has no source image to denoise.
+    """
+    keys = set(WEBUI_SWEEP_FIELDS if webui else COMFYUI_SWEEP_FIELDS)
+    if edit_mode == EDIT_MODE_TXT2IMG:
+        keys.discard(Cache.DENOISING_STRENGTH)
+    return keys
+
+
+def apply_sweep_value(params: DiffusionParams, key: str, value: int | float) -> None:
+    """Sets the request field a sweepable `Cache` key controls to `value`, leaving `Cache` unchanged.
+
+    Raises
+    ------
+    KeyError
+        If `params` is for a backend that can't sweep `key`.
+    """
+    fields = WEBUI_SWEEP_FIELDS if isinstance(params, DiffusionRequestBody) else COMFYUI_SWEEP_FIELDS
+    setattr(params, fields[key], value)
 
 
 def build_upscale_params(diffusion_params: DiffusionParams) -> DiffusionUpscalingParams:
