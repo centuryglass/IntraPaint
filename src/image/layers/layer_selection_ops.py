@@ -11,11 +11,14 @@ from PySide6.QtCore import QRect
 from PySide6.QtGui import QTransform
 
 from src.image.layers.image_layer import ImageLayer
-from src.image.layers.image_stack import ImageStack, ACTION_NAME_MERGE_LAYERS
+from src.image.layers.image_stack import ImageStack, ACTION_NAME_MERGE_LAYERS, WARNING_MESSAGE_HIDDEN_LAYERS_LOST, \
+    WARNING_TITLE_HIDDEN_LAYERS_LOST
 from src.image.layers.layer import Layer
 from src.image.layers.layer_group import LayerGroup
 from src.image.layers.non_destructive_layer import NonDestructiveLayer
 from src.image.layers.transform_layer import TransformLayer
+from src.ui.modal.modal_utils import request_confirmation
+from src.util.rich_text import rich_text_format
 from src.util.visual.image_utils import create_transparent_image
 
 
@@ -93,6 +96,21 @@ def _merged_layers_shown(layers: list[Layer]) -> list[Layer]:
     return shown
 
 
+def _merged_layers_hidden(layers: list[Layer]) -> list[Layer]:
+    """Returns the layers a merge deletes without drawing: each layer that isn't shown, and each hidden layer inside a
+    shown group. A hidden group stands for the layers inside it."""
+    hidden: list[Layer] = []
+    for layer in layers:
+        if not layer.shown:
+            hidden.append(layer)
+        elif isinstance(layer, LayerGroup):
+            for child in layer.recursive_child_layers:
+                if not child.visible and not any(isinstance(hidden_layer, LayerGroup)
+                                                 and hidden_layer.contains_recursive(child) for hidden_layer in hidden):
+                    hidden.append(child)
+    return hidden
+
+
 def merge_selected_layers(image_stack: ImageStack) -> Optional[ImageLayer]:
     """Merges the selected layers into one image layer, which becomes the only selected layer and is active.
 
@@ -102,11 +120,11 @@ def merge_selected_layers(image_stack: ImageStack) -> Optional[ImageLayer]:
     - Unselected layers between selected ones end up below it.
     - Each layer is drawn with its own opacity and blend mode, a selected group with its own as well. The opacity and
       blend mode of the groups the selected layers are in don't apply.
-    - Hidden layers, and layers in hidden groups, are removed without being drawn and without a warning.
+    - Hidden layers, and layers in hidden groups, are removed without being drawn, once the user confirms it.
 
     With one layer selected, this merges it down (`ImageStack.merge_layer_down`) and returns None. It also changes
     nothing and returns None if a layer is locked or in a locked group, or the user cancels converting non-destructive
-    layers.
+    layers or deleting hidden ones.
     """
     layers = image_stack.effective_selected_layers()
     if len(layers) == 1:
@@ -121,6 +139,12 @@ def merge_selected_layers(image_stack: ImageStack) -> Optional[ImageLayer]:
     if len(non_destructive_names) > 0 and not NonDestructiveLayer.confirm_or_cancel_render_to_image(
             non_destructive_names, ACTION_NAME_MERGE_LAYERS):
         return None
+    hidden = _merged_layers_hidden(layers)
+    if len(hidden) > 0:
+        hidden_names = ', '.join(f'"{layer.name}"' for layer in hidden)
+        warning_message = rich_text_format(WARNING_MESSAGE_HIDDEN_LAYERS_LOST, layer_names=hidden_names)
+        if not request_confirmation(None, WARNING_TITLE_HIDDEN_LAYERS_LOST, warning_message, discards_work=True):
+            return None
 
     bounds = QRect()
     for layer in layers:

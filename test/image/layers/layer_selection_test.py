@@ -12,6 +12,7 @@ from src.image.layers.layer_selection_ops import delete_selected_layers, duplica
 from src.undo_stack import UndoStack
 from test.image.layers.image_stack_state import ImageStackOpTestCase
 
+CONFIRMATION = 'src.image.layers.layer_selection_ops.request_confirmation'
 MERGE_GOLDEN = 'test/resources/test_images/layer_selection/merge_selected.png'
 
 
@@ -220,13 +221,16 @@ class LayerSelectionTest(ImageStackOpTestCase):
 
     def test_merge_composite(self) -> None:
         """The result draws each selected layer with its own opacity and blend mode, leaves out the unselected layer
-        between them, and discards a hidden selected layer."""
+        between them, and discards a hidden selected layer after a prompt naming it."""
         self.top.opacity = 0.6
         self.inner_b.composition_mode = CompositeMode.MULTIPLY
         hidden = self.add_layer('hidden', 5, QSize(8, 8), QPoint(1, 12))
         hidden.visible = False
         self.image_stack.select_layers([self.top, self.inner_b, self.bottom, hidden], self.inner_b)
-        merged = self.merged_result()
+        with patch(CONFIRMATION, return_value=True) as confirmation:
+            merged = self.merged_result()
+        confirmation.assert_called_once()
+        self.assertIn('&quot;hidden&quot;', confirmation.call_args.args[2])
         self.assertEqual([merged, self.group], self.stack.child_layers)
         self.assertEqual(QPoint(), merged.transformed_bounds.topLeft())
         self.assert_image_matches_golden(merged.image, MERGE_GOLDEN)
@@ -286,6 +290,35 @@ class LayerSelectionTest(ImageStackOpTestCase):
         error_dialog.assert_called_once()
         self.capture().assert_matches(before, 'refused merge')
         self.assertEqual(0, UndoStack().undo_count())
+
+    def test_cancelled_hidden_layer_prompt_changes_nothing(self) -> None:
+        """Cancelling the prompt about deleting hidden layers changes nothing."""
+        self.bottom.visible = False
+        UndoStack().clear()
+        self.image_stack.select_layers([self.top, self.bottom], self.top)
+        before = self.capture()
+        with patch(CONFIRMATION, return_value=False) as confirmation:
+            self.assertIsNone(merge_selected_layers(self.image_stack))
+        confirmation.assert_called_once()
+        self.capture().assert_matches(before, 'cancelled merge')
+        self.assertEqual(0, UndoStack().undo_count())
+        self.assert_selection([self.top, self.bottom], self.top)
+
+    def test_hidden_layer_prompt_lists_hidden_layers_in_selected_groups(self) -> None:
+        """The prompt names hidden layers inside a selected group, and a hidden group without the layers in it."""
+        self.inner_a.visible = False
+        self.image_stack.select_layers([self.top, self.group], self.top)
+        with patch(CONFIRMATION, return_value=True) as confirmation:
+            self.merged_result()
+        self.assertIn('&quot;inner a&quot;', confirmation.call_args.args[2])
+        UndoStack().undo()
+        self.group.visible = False
+        self.image_stack.select_layers([self.top, self.group], self.top)
+        with patch(CONFIRMATION, return_value=True) as confirmation:
+            self.merged_result()
+        message = confirmation.call_args.args[2]
+        self.assertIn('&quot;group&quot;', message)
+        self.assertNotIn('&quot;inner a&quot;', message)
 
     def test_cancelled_non_destructive_merge_changes_nothing(self) -> None:
         """Merging a text layer asks once for the whole selection, and cancelling changes nothing."""

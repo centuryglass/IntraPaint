@@ -5760,7 +5760,7 @@ Please remember to include the traceback from the Details expander.</source>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
-        <source>Merging will delete the following hidden layers within groups: {layer_names}. Continue?</source>
+        <source>Merging will delete the following hidden layers: {layer_names}. Continue?</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
