@@ -370,9 +370,10 @@ class TestMetadataLossWarning(ImageIOTestCase):
             calls.append(losses)
             return SAVE_ANYWAY
 
-        with patch('src.controller.image_io.request_save_loss_choice', side_effect=_answer):
+        with patch('src.controller.image_io.request_save_loss_choice', side_effect=_answer) as dialog:
             self.image_io.save_as(os.path.join(self.temp_dir.name, f'out.{extension}'))
             self.image_io.wait_for_pending_save()
+        self._forget_calls(dialog)
         self.assertEqual(1, len(calls))
         return [loss for loss in calls[0] if loss.config_key == AppConfig.WARN_BEFORE_METADATA_LOSS]
 
@@ -501,6 +502,7 @@ class TestUnsavedChanges(ImageIOTestCase):
                 self.assertEqual(self.image_io.confirm_unsaved_changes('Quit without saving'), expected)
             choice.assert_called_once_with(self.window, 'layer_move_test.ora', 'Quit without saving')
             save.assert_not_called()
+            self._forget_calls(choice)
         self.assertFalse(UndoStack().is_clean())
 
     def test_prompt_save_proceeds_after_save(self) -> None:
@@ -512,6 +514,7 @@ class TestUnsavedChanges(ImageIOTestCase):
                 patch('src.controller.image_io.open_image_file', return_value=save_path):
             self.assertTrue(self.image_io.confirm_unsaved_changes('Quit without saving'))
         self.assertEqual(choice.call_args.args[1], UNTITLED_FILE_NAME)
+        self._forget_calls(choice)
         self.assertTrue(os.path.isfile(save_path))
         self.assertTrue(UndoStack().is_clean())
 
@@ -538,6 +541,7 @@ class TestUnsavedChanges(ImageIOTestCase):
             self.image_stack.create_layer('edit')
             self.image_io.reload()
             choice.assert_called_once_with(self.window, 'layer_move_test.ora', RELOAD_CONFIRMATION_BUTTON)
+        self._forget_calls(choice)
         self.assertEqual(self.image_stack.layer_stack.count, layer_count + 1)
 
     def test_open_prompts_only_when_modified(self) -> None:
@@ -550,14 +554,16 @@ class TestUnsavedChanges(ImageIOTestCase):
             layer_count = self.image_stack.layer_stack.count
             self.image_io.load(self.gif_path)
             choice.assert_called_once_with(self.window, 'anim.gif', OPEN_CONFIRMATION_BUTTON)
+        self._forget_calls(choice)
         self.assertEqual(self.image_stack.layer_stack.count, layer_count)
 
     def test_open_discard_replaces_image(self) -> None:
         """Discarding the unsaved changes opens the chosen file."""
         self.image_io.load(LAYER_IMAGE)
         self.image_stack.create_layer('edit')
-        with patch(self.CHOICE, return_value=UNSAVED_DISCARD):
+        with patch(self.CHOICE, return_value=UNSAVED_DISCARD) as choice:
             self.image_io.load(self.gif_path)
+        self._forget_calls(choice)
         self.assertEqual(self.image_stack.size, QSize(16, 16))
 
     def test_open_dialog_cancel_does_not_prompt(self) -> None:
