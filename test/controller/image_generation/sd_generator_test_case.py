@@ -174,6 +174,7 @@ class SdGeneratorTestCase(IntraPaintTestCase):
         self.assertEqual(self.image_stack.size, initial_size)
         self.assertEqual(self.image_stack.all_layers(), initial_layers)
         self.assertEqual(source_layer.transform, initial_transform)
+        self.assertIs(self.image_stack.active_layer, source_layer)
         UndoStack().redo()
         self.assertEqual(self.image_stack.size, UPSCALE_SIZE)
         self.assertEqual(len(self.image_stack.all_layers()), len(initial_layers) + 1)

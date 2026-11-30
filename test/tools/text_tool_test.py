@@ -56,7 +56,9 @@ class TextToolTest(ToolTestCase):
         self.assertEqual(self.outline.offset, layer.offset)
 
     def test_drag_creates_layer(self) -> None:
-        """Dragging over empty canvas creates one text layer covering the dragged area, in one undo step."""
+        """Dragging over empty canvas creates one text layer covering the dragged area, in one undo step that restores
+        the previous active layer."""
+        previous_active = self.image_stack.active_layer
         layer = self._drag_new_layer()
         self.assertEqual(self.image_stack.text_layers, [layer])
         self.assertEqual(layer.transformed_bounds, DRAG_BOUNDS.adjusted(0, 0, -1, -1))
@@ -66,6 +68,7 @@ class TextToolTest(ToolTestCase):
         self.assertEqual(UndoStack().undo_count(), 1)
         UndoStack().undo()
         self.assertEqual(self.image_stack.text_layers, [])
+        self.assertIs(self.image_stack.active_layer, previous_active)
         self.assertIsNone(self.tool._text_layer)
         self.assertFalse(self.outline.isVisible())
 

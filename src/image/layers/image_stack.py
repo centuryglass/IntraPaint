@@ -228,15 +228,25 @@ class ImageStack(QObject):
 
     @active_layer.setter
     def active_layer(self, new_active_layer: Layer) -> None:
-        """Updates the active layer as an undo step, collapsing `selected_layers` to it."""
+        """Updates the active layer without recording an undo step, collapsing `selected_layers` to it.
+
+        A command that makes a layer active as part of an edit calls `activate_layer_as_undo_step` instead, so undoing
+        the edit restores the previous active layer.
+        """
+        self._assert_in_stack(new_active_layer)
+        if new_active_layer == self.active_layer:
+            self._set_selected_ids({new_active_layer.id})
+            return
+        self.set_active_layer_without_undo(new_active_layer)
+
+    def activate_layer_as_undo_step(self, new_active_layer: Layer) -> None:
+        """Makes a layer active as an undo step, collapsing `selected_layers` to it.
+
+        For commands that make a layer active as part of an edit, inside the edit's `combining_actions` group. Layer
+        panel clicks, tools and other selection changes use the `active_layer` setter, which records nothing.
+        """
+        self._assert_in_stack(new_active_layer)
         last_active = self.active_layer
-        parent_iter: Layer = new_active_layer
-        next_parent: Optional[LayerParent] = parent_iter.layer_parent
-        while next_parent is not None:
-            parent_iter = next_parent
-            next_parent = parent_iter.layer_parent
-        assert parent_iter == self._layer_stack, (f'active layer {new_active_layer.name}:{new_active_layer.id} not '
-                                                  'found in layer stack.')
         if last_active == new_active_layer:
             self._set_selected_ids({new_active_layer.id})
             return
@@ -248,6 +258,15 @@ class ImageStack(QObject):
             self.set_active_layer_without_undo(layer)
 
         self.undo_stack.commit_action(_set_active, _undo_set_active, 'ImageStack.active_layer')
+
+    def _assert_in_stack(self, layer: Layer) -> None:
+        """Asserts that a layer is the root or one of its descendants."""
+        parent_iter: Layer = layer
+        next_parent: Optional[LayerParent] = parent_iter.layer_parent
+        while next_parent is not None:
+            parent_iter = next_parent
+            next_parent = parent_iter.layer_parent
+        assert parent_iter == self._layer_stack, f'active layer {layer.name}:{layer.id} not found in layer stack.'
 
     @property
     def active_layer_id(self) -> int:
@@ -268,7 +287,8 @@ class ImageStack(QObject):
         - Setting the active layer any other way than `select_layers` collapses the set to the active layer.
         - Removing a layer, including by undo or redo, removes it and its descendants from the set.
         - The root is selected only alone.
-        - Changing the set is not an undo step. Only the active layer change inside `select_layers` is one.
+        - Changing the set or the active layer is not an undo step. Undoing a command restores the selection it acted
+          on.
         """
         return set(self.selected_layers_in_order())
 
@@ -300,8 +320,7 @@ class ImageStack(QObject):
     def select_layers(self, layers: Iterable[Layer], active_layer: Optional[Layer] = None) -> None:
         """Selects a set of layers, making one of them active.
 
-        Changing the active layer is an undo step, as with the `active_layer` setter. Selecting the other layers is not.
-        The root is dropped from a set of more than one layer.
+        Records no undo step. The root is dropped from a set of more than one layer.
 
         Parameters
         ----------
@@ -314,12 +333,6 @@ class ImageStack(QObject):
         layers, active_layer = self._valid_selection(layers, active_layer)
         if active_layer != self.active_layer:
             self.active_layer = active_layer
-        self._set_selected_ids({layer.id for layer in layers})
-
-    def apply_layer_selection(self, layers: Iterable[Layer], active_layer: Optional[Layer] = None) -> None:
-        """Selects layers like `select_layers` without touching the undo history, for use inside undo closures."""
-        layers, active_layer = self._valid_selection(layers, active_layer)
-        self.set_active_layer_without_undo(active_layer)
         self._set_selected_ids({layer.id for layer in layers})
 
     def _valid_selection(self, layers: Iterable[Layer],
@@ -1675,7 +1688,7 @@ class ImageStack(QObject):
                 opacity, mode = self._copy_buffer_layer_properties
                 new_layer.set_opacity(opacity)
                 new_layer.set_composition_mode(mode)
-                self.active_layer = new_layer
+                self.activate_layer_as_undo_step(new_layer)
 
     def paste_image(self, image: QImage, transform: Optional[QTransform] = None) -> None:
         """Creates a new layer from image content that didn't come from the copy buffer, and makes it active.
@@ -1684,7 +1697,7 @@ class ImageStack(QObject):
         """
         with self.undo_stack.combining_actions('ImageStack.paste'):
             new_layer = self.create_layer(PASTE_LAYER_NAME, image, transform=transform)
-            self.active_layer = new_layer
+            self.activate_layer_as_undo_step(new_layer)
 
     def set_generation_area_content(self,
                                     image_data: QImage,
