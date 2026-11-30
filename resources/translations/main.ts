@@ -5769,7 +5769,7 @@ Please remember to include the traceback from the Details expander.</source>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
-        <source>Merging will delete the following hidden layers within groups: {layer_names}. Continue?</source>
+        <source>Merging will delete the following hidden layers: {layer_names}. Continue?</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -8652,6 +8652,11 @@ Please remember to include the traceback from the Details expander.</source>
     </message>
     <message numerus="yes">
         <location filename="../../src/ui/panel/layer_ui/layer_menu.py"/>
+        <source>Merge %n layer(s)</source>
+        <translation type="unfinished"><numerusform></numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../src/ui/panel/layer_ui/layer_menu.py"/>
         <source>%n layer(s)</source>
         <translation type="unfinished"><numerusform></numerusform></translation>
     </message>
@@ -8746,6 +8751,11 @@ Please remember to include the traceback from the Details expander.</source>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_panel.py"/>
         <source>Merge the active layer with the one below it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/panel/layer_ui/layer_panel.py"/>
+        <source>Merge the selected layers into one layer.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

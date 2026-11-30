@@ -578,6 +578,161 @@ def read_ora_image(image_stack: ImageStack, file_path: str) -> ImageMetadata:
         shutil.rmtree(tmpdir, ignore_errors=True)
 
 
+class _OraStackParser:
+    """Builds the layer tree from one extracted .ora archive's stack XML, recording what IntraPaint doesn't understand.
+
+    `_read_ora_image` drops the parser when it returns. Its methods recurse through `self`, so they hold no reference
+    cycle that would keep the read context, or Qt objects reached from it, alive until a garbage collection.
+    """
+
+    def __init__(self, directory: str, archive_entries: dict[str, zipfile.ZipInfo], read_context: OraReadContext,
+                 extended_data: dict[str, dict[str, Any]], consumed_paths: set[str]) -> None:
+        self._directory = directory
+        self._archive_entries = archive_entries
+        self._read_context = read_context
+        self._extended_data = extended_data
+        self.consumed_paths = consumed_paths
+        self.foreign_records: list[OraForeignLayerData] = []
+
+    def archive_file(self, archive_path: str) -> Optional[OraArchiveFile]:
+        """Returns an archive member's content and zip settings, or None if it's missing or its path is unsafe."""
+        entry = self._archive_entries.get(archive_path)
+        data = self._read_context.read_file(archive_path)
+        if entry is None or data is None:
+            return None
+        return OraArchiveFile(data, entry.compress_type, entry.date_time)
+
+    def _capture_foreign_data(self, element: Element, known_attributes: frozenset[str],
+                              known_children: frozenset[str]) -> OraForeignLayerData:
+        """Returns a record of an element's unrecognized attributes and children."""
+        record = OraForeignLayerData(
+            attributes={key: value for key, value in element.attrib.items() if key not in known_attributes},
+            elements=[(index, child) for index, child in enumerate(element) if child.tag not in known_children])
+        self.foreign_records.append(record)
+        return record
+
+    @staticmethod
+    def _parse_common_attributes(layer: Layer, element: Element, record: OraForeignLayerData) -> bool:
+        """Parse shared attributes, return whether this layer is selected. An unsupported composite op is kept in
+        the layer's foreign data record."""
+        layer_name = element.get(ATTR_TAG_NAME, 'layer')
+        layer.set_name(layer_name)
+        if ATTR_TAG_VISIBILITY in element.keys():
+            visible = element.get(ATTR_TAG_VISIBILITY) == ATTR_VISIBLE
+            layer.set_visible(visible)
+        if element.get(ATTR_TAG_EDIT_LOCKED) == BOOLEAN_TRUE_STR:
+            layer.set_locked(True)
+        if ATTR_TAG_OPACITY in element.keys():
+            opacity = float(str(element.get(ATTR_TAG_OPACITY)))
+            layer.set_opacity(opacity)
+        if ATTR_TAG_COMPOSITE in element.keys():
+            composite_op = str(element.get(ATTR_TAG_COMPOSITE))
+            try:
+                comp_mode = CompositeMode.from_ora_name(composite_op)
+                if comp_mode is None:
+                    logger.error(f'Unsupported layer composite mode {composite_op} ignored')
+                else:
+                    layer.set_composition_mode(comp_mode)
+            except ValueError:
+                logger.warning(f'Unsupported layer composite mode {composite_op} rendered as Normal')
+                record.composite_op = composite_op
+        return element.get(ATTR_TAG_SELECTED) == BOOLEAN_TRUE_STR
+
+    @staticmethod
+    def _attach_foreign_data(layer: Layer, record: OraForeignLayerData) -> None:
+        """Stores the record on the layer if it holds anything foreign."""
+        if (len(record.attributes) > 0 or len(record.elements) > 0 or record.composite_op is not None
+                or record.source is not None):
+            layer.ora_foreign_data = record
+
+    def _claim_with_loader(self, extension_attributes: dict[str, str], layer_name: Optional[str]) -> Optional[Layer]:
+        """Returns the layer built by the first registered loader whose attribute is present, if any."""
+        for attribute_tag, loader in layer_loaders().items():
+            if attribute_tag in extension_attributes:
+                try:
+                    return loader(extension_attributes, self._read_context)
+                except (ValueError, KeyError, TypeError, AssertionError) as err:
+                    logger.error(f'Invalid "{attribute_tag}" data for layer "{layer_name}", loading it as an image'
+                                 f' layer: {err}')
+                    return None
+        return None
+
+    def _parse_image_element(self, element: Element) -> tuple[ImageLayer | Layer, bool]:
+        """Load a layer from its saved XML definition, return whether this layer is selected."""
+        assert element.tag == LAYER_ELEMENT
+        base_image_path = element.get(LAYER_TAG_SRC)
+        assert base_image_path is not None
+        base_image_path = _normalize_archive_path(base_image_path)
+        self.consumed_paths.add(base_image_path)
+        record = self._capture_foreign_data(element, LAYER_KNOWN_ATTRIBUTES, frozenset())
+        try:
+            # A kept path is written under the save's temporary directory, so it must stay inside it:
+            if safe_relative_path(base_image_path) == base_image_path:
+                record.src = base_image_path
+        except ValueError:
+            pass
+        source_file = self.archive_file(base_image_path)
+        if source_file is not None and not source_file.data.startswith(_PNG_SIGNATURE):
+            record.source = source_file
+        layer_image = QImage()
+        layer_transform = QTransform()
+        alpha_locked = None
+        extension_attributes: dict[str, str] = {}
+        if base_image_path in self._extended_data:
+            extended_layer_load_data = self._extended_data[base_image_path]
+            if TRANSFORM_SRC_TAG in extended_layer_load_data:
+                layer_image = extended_layer_load_data[TRANSFORM_SRC_TAG]
+                layer_transform = extended_layer_load_data[TRANSFORM_TAG]
+            if ATTR_TAG_ALPHA_LOCKED in extended_layer_load_data:
+                alpha_locked = extended_layer_load_data[ATTR_TAG_ALPHA_LOCKED]
+            extension_attributes = extended_layer_load_data[EXTENSION_ATTRIBUTES]
+        layer: Optional[Layer] = self._claim_with_loader(extension_attributes, element.get(ATTR_TAG_NAME))
+        if layer is None:
+            if layer_image.isNull():
+                layer_image = read_qimage(os.path.join(self._directory, base_image_path))
+            layer = ImageLayer(layer_image, '', self._read_context.undo_stack)
+        is_active = self._parse_common_attributes(layer, element, record)
+        if isinstance(layer, ImageLayer) and alpha_locked == BOOLEAN_TRUE_STR:
+            layer.set_alpha_locked(True)
+        assert isinstance(layer, TransformLayer)
+        if not layer_transform.isIdentity():
+            layer.set_transform(layer_transform)
+        elif ATTR_TAG_X_POS in element.keys() and ATTR_TAG_Y_POS in element.keys():
+            x = float(str(element.get(ATTR_TAG_X_POS)))
+            y = float(str(element.get(ATTR_TAG_Y_POS)))
+            layer_transform = QTransform.fromTranslate(x, y)
+            layer.set_transform(layer_transform)
+        record.fingerprint = pixel_fingerprint(layer.get_qimage(), layer.transform)
+        self._attach_foreign_data(layer, record)
+        return layer, is_active
+
+    def parse_stack_element(self, element: Element) -> tuple[LayerGroup, Optional[Layer]]:
+        """Load a layer group from its saved XML definition, return the selected layer (if found)"""
+        assert element.tag == STACK_ELEMENT
+        layer = LayerGroup('', self._read_context.undo_stack)
+        active_layer = None
+        record = self._capture_foreign_data(element, STACK_KNOWN_ATTRIBUTES, frozenset({STACK_ELEMENT, LAYER_ELEMENT}))
+        if self._parse_common_attributes(layer, element, record):
+            active_layer = layer
+        if STACK_TAG_ISOLATION in element.keys() and element.get(STACK_TAG_ISOLATION) == ISOLATION_ISOLATE:
+            layer.isolate = True
+        for child_element in element:
+            is_active = False
+            if child_element.tag == STACK_ELEMENT:
+                child_layer, nested_active_layer = self.parse_stack_element(child_element)
+                if nested_active_layer is not None:
+                    active_layer = nested_active_layer
+            elif child_element.tag == LAYER_ELEMENT:
+                child_layer, is_active = self._parse_image_element(child_element)
+            else:
+                continue
+            if is_active:
+                active_layer = child_layer
+            layer.insert_layer(child_layer, layer.count)
+        self._attach_foreign_data(layer, record)
+        return layer, active_layer
+
+
 def _read_ora_image(image_stack: ImageStack, file_path: str, tmpdir: str) -> ImageMetadata:
     """Extracts a .ora file into `tmpdir` and loads it. Nothing may read from `tmpdir` after this returns."""
     with zipfile.ZipFile(file_path) as zip_file:
@@ -586,25 +741,6 @@ def _read_ora_image(image_stack: ImageStack, file_path: str, tmpdir: str) -> Ima
     read_context = OraReadContext(tmpdir, image_stack.undo_stack)
     # Archive paths that IntraPaint reads itself, which aren't kept as foreign files:
     consumed_paths: set[str] = set(_REBUILT_ARCHIVE_FILES)
-    foreign_records: list[OraForeignLayerData] = []
-
-    def _archive_file(archive_path: str) -> Optional[OraArchiveFile]:
-        """Returns an archive member's content and zip settings, or None if it's missing or its path is unsafe."""
-        entry = archive_entries.get(archive_path)
-        data = read_context.read_file(archive_path)
-        if entry is None or data is None:
-            return None
-        return OraArchiveFile(data, entry.compress_type, entry.date_time)
-
-    def _capture_foreign_data(element: Element, known_attributes: frozenset[str],
-                              known_children: frozenset[str]) -> OraForeignLayerData:
-        """Returns a record of an element's unrecognized attributes and children."""
-        record = OraForeignLayerData(
-            attributes={key: value for key, value in element.attrib.items() if key not in known_attributes},
-            elements=[(index, child) for index, child in enumerate(element) if child.tag not in known_children])
-        foreign_records.append(record)
-        return record
-
     extended_xml_path = os.path.join(tmpdir, EXTENDED_DATA_XML_FILE_NAME)
     metadata_json = None
     extended_data: dict[str, dict[str, Any]] = {}
@@ -642,125 +778,7 @@ def _read_ora_image(image_stack: ImageStack, file_path: str, tmpdir: str) -> Ima
                                                          if key not in RESERVED_EXTENDED_TAGS}
             extended_data[flattened_image_path] = extended_layer_data
 
-    def _parse_common_attributes(layer: Layer, element: Element, record: OraForeignLayerData) -> bool:
-        """Parse shared attributes, return whether this layer is selected. An unsupported composite op is kept in
-        the layer's foreign data record."""
-        layer_name = element.get(ATTR_TAG_NAME, 'layer')
-        layer.set_name(layer_name)
-        if ATTR_TAG_VISIBILITY in element.keys():
-            visible = element.get(ATTR_TAG_VISIBILITY) == ATTR_VISIBLE
-            layer.set_visible(visible)
-        if element.get(ATTR_TAG_EDIT_LOCKED) == BOOLEAN_TRUE_STR:
-            layer.set_locked(True)
-        if ATTR_TAG_OPACITY in element.keys():
-            opacity = float(str(element.get(ATTR_TAG_OPACITY)))
-            layer.set_opacity(opacity)
-        if ATTR_TAG_COMPOSITE in element.keys():
-            composite_op = str(element.get(ATTR_TAG_COMPOSITE))
-            try:
-                comp_mode = CompositeMode.from_ora_name(composite_op)
-                if comp_mode is None:
-                    logger.error(f'Unsupported layer composite mode {composite_op} ignored')
-                else:
-                    layer.set_composition_mode(comp_mode)
-            except ValueError:
-                logger.warning(f'Unsupported layer composite mode {composite_op} rendered as Normal')
-                record.composite_op = composite_op
-        return element.get(ATTR_TAG_SELECTED) == BOOLEAN_TRUE_STR
-
-    def _attach_foreign_data(layer: Layer, record: OraForeignLayerData) -> None:
-        """Stores the record on the layer if it holds anything foreign."""
-        if (len(record.attributes) > 0 or len(record.elements) > 0 or record.composite_op is not None
-                or record.source is not None):
-            layer.ora_foreign_data = record
-
-    def _claim_with_loader(extension_attributes: dict[str, str], layer_name: Optional[str]) -> Optional[Layer]:
-        """Returns the layer built by the first registered loader whose attribute is present, if any."""
-        for attribute_tag, loader in layer_loaders().items():
-            if attribute_tag in extension_attributes:
-                try:
-                    return loader(extension_attributes, read_context)
-                except (ValueError, KeyError, TypeError, AssertionError) as err:
-                    logger.error(f'Invalid "{attribute_tag}" data for layer "{layer_name}", loading it as an image'
-                                 f' layer: {err}')
-                    return None
-        return None
-
-    def parse_image_element(element: Element) -> tuple[ImageLayer | Layer, bool]:
-        """Load a layer from its saved XML definition, return whether this layer is selected."""
-        assert element.tag == LAYER_ELEMENT
-        base_image_path = element.get(LAYER_TAG_SRC)
-        assert base_image_path is not None
-        base_image_path = _normalize_archive_path(base_image_path)
-        consumed_paths.add(base_image_path)
-        record = _capture_foreign_data(element, LAYER_KNOWN_ATTRIBUTES, frozenset())
-        try:
-            # A kept path is written under the save's temporary directory, so it must stay inside it:
-            if safe_relative_path(base_image_path) == base_image_path:
-                record.src = base_image_path
-        except ValueError:
-            pass
-        source_file = _archive_file(base_image_path)
-        if source_file is not None and not source_file.data.startswith(_PNG_SIGNATURE):
-            record.source = source_file
-        layer_image = QImage()
-        layer_transform = QTransform()
-        alpha_locked = None
-        extension_attributes: dict[str, str] = {}
-        if base_image_path in extended_data:
-            extended_layer_load_data = extended_data[base_image_path]
-            if TRANSFORM_SRC_TAG in extended_layer_load_data:
-                layer_image = extended_layer_load_data[TRANSFORM_SRC_TAG]
-                layer_transform = extended_layer_load_data[TRANSFORM_TAG]
-            if ATTR_TAG_ALPHA_LOCKED in extended_layer_load_data:
-                alpha_locked = extended_layer_load_data[ATTR_TAG_ALPHA_LOCKED]
-            extension_attributes = extended_layer_load_data[EXTENSION_ATTRIBUTES]
-        layer: Optional[Layer] = _claim_with_loader(extension_attributes, element.get(ATTR_TAG_NAME))
-        if layer is None:
-            if layer_image.isNull():
-                layer_image = read_qimage(os.path.join(tmpdir, base_image_path))
-            layer = ImageLayer(layer_image, '', read_context.undo_stack)
-        is_active = _parse_common_attributes(layer, element, record)
-        if isinstance(layer, ImageLayer) and alpha_locked == BOOLEAN_TRUE_STR:
-            layer.set_alpha_locked(True)
-        assert isinstance(layer, TransformLayer)
-        if not layer_transform.isIdentity():
-            layer.set_transform(layer_transform)
-        elif ATTR_TAG_X_POS in element.keys() and ATTR_TAG_Y_POS in element.keys():
-            x = float(str(element.get(ATTR_TAG_X_POS)))
-            y = float(str(element.get(ATTR_TAG_Y_POS)))
-            layer_transform = QTransform.fromTranslate(x, y)
-            layer.set_transform(layer_transform)
-        record.fingerprint = pixel_fingerprint(layer.get_qimage(), layer.transform)
-        _attach_foreign_data(layer, record)
-        return layer, is_active
-
-    def parse_stack_element(element: Element) -> tuple[LayerGroup, Optional[Layer]]:
-        """Load a layer group from its saved XML definition, return the selected layer (if found)"""
-        assert element.tag == STACK_ELEMENT
-        layer = LayerGroup('', read_context.undo_stack)
-        active_layer = None
-        record = _capture_foreign_data(element, STACK_KNOWN_ATTRIBUTES, frozenset({STACK_ELEMENT, LAYER_ELEMENT}))
-        if _parse_common_attributes(layer, element, record):
-            active_layer = layer
-        if STACK_TAG_ISOLATION in element.keys() and element.get(STACK_TAG_ISOLATION) == ISOLATION_ISOLATE:
-            layer.isolate = True
-        for child_element in element:
-            is_active = False
-            if child_element.tag == STACK_ELEMENT:
-                child_layer, nested_active_layer = parse_stack_element(child_element)
-                if nested_active_layer is not None:
-                    active_layer = nested_active_layer
-            elif child_element.tag == LAYER_ELEMENT:
-                child_layer, is_active = parse_image_element(child_element)
-            else:
-                continue
-            if is_active:
-                active_layer = child_layer
-            layer.insert_layer(child_layer, layer.count)
-        _attach_foreign_data(layer, record)
-        return layer, active_layer
-
+    parser = _OraStackParser(tmpdir, archive_entries, read_context, extended_data, consumed_paths)
     xml_path = os.path.join(tmpdir, XML_FILE_NAME)
     namespaces: dict[str, str] = {}
     xml_events = iterparse(xml_path, events=('start-ns',))
@@ -774,19 +792,19 @@ def _read_ora_image(image_stack: ImageStack, file_path: str, tmpdir: str) -> Ima
     image_record = OraForeignLayerData(
         attributes={key: value for key, value in xml_root.attrib.items() if key not in IMAGE_KNOWN_ATTRIBUTES},
         elements=[(index, child) for index, child in enumerate(xml_root) if child is not root_stack_element])
-    layer_stack, saved_active_layer = parse_stack_element(root_stack_element)
+    layer_stack, saved_active_layer = parser.parse_stack_element(root_stack_element)
     root_record = layer_stack.ora_foreign_data or OraForeignLayerData()
     layer_stack.ora_foreign_data = None
 
     # A file named by a foreign layer or stack attribute belongs to that element. Other files nobody reads, including
     # files named by `<image>` attributes, belong to the document:
     owned_paths: set[str] = set()
-    for foreign_record in foreign_records:
+    for foreign_record in parser.foreign_records:
         for value in foreign_record.attributes.values():
             owned_path = _normalize_archive_path(value)
             if owned_path in consumed_paths:
                 continue
-            owned_file = _archive_file(owned_path)
+            owned_file = parser.archive_file(owned_path)
             if owned_file is not None:
                 foreign_record.files[owned_path] = owned_file
                 owned_paths.add(owned_path)
@@ -798,7 +816,7 @@ def _read_ora_image(image_stack: ImageStack, file_path: str, tmpdir: str) -> Ima
         if archive_path in consumed_paths or archive_path in owned_paths \
                 or archive_path.startswith(f'{EXTENSION_DIRECTORY}/'):
             continue
-        foreign_file = _archive_file(archive_path)
+        foreign_file = parser.archive_file(archive_path)
         if foreign_file is not None:
             foreign_document.files[archive_path] = foreign_file
     image_stack.load_layer_stack(layer_stack, img_size, saved_active_layer)

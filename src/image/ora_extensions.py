@@ -86,7 +86,7 @@ class OraReadContext:
 
     def __init__(self, extracted_directory: str, undo_stack: Optional['UndoStack']) -> None:
         self._directory = extracted_directory
-        # Weak, since `open_raster`'s recursive parse closures hold this context in a reference cycle:
+        # Weak, since a loader or extension may keep this context in an object the undo stack reaches (`UndoStackRef`):
         self._undo_stack_ref = None if undo_stack is None else ref(undo_stack)
 
     @property

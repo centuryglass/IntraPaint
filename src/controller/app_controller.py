@@ -104,7 +104,7 @@ from src.ui.modal.stroke_selection_modal import StrokeSelectionModal
 from src.ui.panel.color_panel import ColorControlPanel
 from src.ui.panel.generators.stable_diffusion_panel import StableDiffusionPanel
 from src.ui.panel.layer_ui.layer_panel import LayerPanel
-from src.ui.panel.layer_ui.layer_menu import delete_layers_text, duplicate_layers_text
+from src.ui.panel.layer_ui.layer_menu import delete_layers_text, duplicate_layers_text, merge_layers_text
 from src.ui.panel.tool_panel import ToolPanel
 from src.ui.theme import apply_appearance_config
 from src.ui.window import saved_layouts
@@ -750,28 +750,31 @@ class AppController(MenuBuilder):
         for gen_area_method in (self.crop_image_to_gen_area, self.clear_context_pins):
             self.get_action_for_method(gen_area_method).setVisible(generation_available)
 
-        # "Merge down" should also check the next layer:
-        merge_down_action = self.get_action_for_method(self.merge_layer_down)
-        if merge_down_action.isEnabled():
-            next_layer = self._image_stack.next_layer(active_layer)
-            if next_layer is None or next_layer.locked or next_layer.parent_locked or not next_layer.shown \
-                    or not isinstance(next_layer, TransformLayer) \
-                    or next_layer.layer_parent != active_layer.layer_parent:
-                merge_down_action.setEnabled(False)
-
-        # Duplicate and delete act on every selected layer, and delete refuses a selection with any locked layer:
+        # Duplicate, merge and delete act on every selected layer. Merge and delete refuse a selection with any locked
+        # layer, which replaces merge down's single-layer checks:
         selected_count = self._image_stack.selected_layer_count
         copy_action = self.get_action_for_method(self.copy_layer)
+        merge_down_action = self.get_action_for_method(self.merge_layer_down)
         delete_action = self.get_action_for_method(self.delete_layer)
         if selected_count > 1:
+            selection_editable = all(not layer.locked and not layer.parent_locked
+                                     for layer in self._image_stack.effective_selected_layers())
             copy_action.setText(duplicate_layers_text(selected_count))
+            merge_down_action.setText(merge_layers_text(selected_count))
+            merge_down_action.setEnabled(_test_state(self.merge_layer_down) and selection_editable)
             delete_action.setText(delete_layers_text(selected_count))
-            delete_action.setEnabled(_test_state(self.delete_layer) and all(
-                not layer.locked and not layer.parent_locked
-                for layer in self._image_stack.effective_selected_layers()))
+            delete_action.setEnabled(_test_state(self.delete_layer) and selection_editable)
         else:
             copy_action.setText(KeyConfig().get_label(KeyConfig.COPY_LAYER_SHORTCUT))
+            merge_down_action.setText(KeyConfig().get_label(KeyConfig.MERGE_LAYER_DOWN_SHORTCUT))
             delete_action.setText(KeyConfig().get_label(KeyConfig.DELETE_LAYER_SHORTCUT))
+            # "Merge down" should also check the next layer:
+            if merge_down_action.isEnabled():
+                next_layer = self._image_stack.next_layer(active_layer)
+                if next_layer is None or next_layer.locked or next_layer.parent_locked or not next_layer.shown \
+                        or not isinstance(next_layer, TransformLayer) \
+                        or next_layer.layer_parent != active_layer.layer_parent:
+                    merge_down_action.setEnabled(False)
 
         # "Merge group" should also be disabled for empty/flat groups:
         merge_group_action = self.get_action_for_method(self.merge_group)
@@ -1510,8 +1513,8 @@ class AppController(MenuBuilder):
                  valid_app_states=[APP_STATE_EDITING], separator_before=True,
                  requires={UNLOCKED_LAYER, HAS_NEXT_LAYER, NOT_LAYER_GROUP})
     def merge_layer_down(self) -> None:
-        """Merge the active layer with the one beneath it."""
-        self._image_stack.merge_layer_down()
+        """Merge the selected layers, or with one layer selected, merge it with the one beneath it."""
+        layer_selection_ops.merge_selected_layers(self._image_stack)
 
     @menu_action(MENU_LAYER, 'merge_group_shortcut', 441, valid_app_states=[APP_STATE_EDITING],
                  requires={UNLOCKED_LAYER, NOT_LAYER_STACK, LAYER_GROUP})

@@ -1,4 +1,5 @@
 """Tests ImageScaleModal's size fields, scaling modes and Stable Diffusion upscaling controls."""
+from typing import cast
 from unittest.mock import patch
 
 from PySide6.QtCore import QLocale, QSize
@@ -7,6 +8,7 @@ from sd_backend_client import CONTROLNET_MODEL_NONE, ControlNetModel, ControlNet
     PreprocessorParams
 
 from src.controller.image_generation.sd_adapters.controlnet_adapter import SavedControlNetUnit
+from src.config.application_config import AppConfig
 from src.config.cache import Cache
 from src.ui.input_fields import geometry_block
 from src.ui.input_fields.number_field import NumberField
@@ -117,6 +119,19 @@ class ImageScaleModalTest(IntraPaintTestCase):
         modal.resize(10, modal.height())
         self.assertGreaterEqual(modal._scroll.viewport().width(), modal._controls.minimumSizeHint().width())
         modal.hide()
+
+    def test_maximum_size_keeps_the_dialog_narrow(self) -> None:
+        """At the largest image size the size label wraps, so the dialog still fits a 1024 px wide screen."""
+        max_size = cast(QSize, AppConfig().get(AppConfig.MAX_IMAGE_SIZE))
+        for multi_layer in (False, True):
+            modal = ImageScaleModal(512, 512, multi_layer=multi_layer)
+            for mode in (MODE_BASIC, MODE_AI):
+                if modal._mode_control is not None:
+                    modal._mode_control.set_value(mode)
+                modal._geometry.field(geometry_block.WIDTH).set_value(max_size.width())
+                modal._geometry.field(geometry_block.HEIGHT).set_value(max_size.height())
+                self.assertIn(f'{max_size.width()} x {max_size.height()}', modal._size_label.text())
+                self.assertLessEqual(modal.sizeHint().width(), 800, (multi_layer, mode))
 
     def test_long_option_names_do_not_widen_the_dialog(self) -> None:
         """Dropdowns in every mode stay at their clamped width however long their options are."""

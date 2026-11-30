@@ -3,11 +3,17 @@ from unittest.mock import patch
 
 from PySide6.QtCore import QPoint, QSize
 
+from src.image.composite_mode import CompositeMode
 from src.image.layers import layer_selection_ops
+from src.image.layers.image_layer import ImageLayer
+from src.image.layers.image_stack import ImageStack
 from src.image.layers.layer_selection_ops import delete_selected_layers, duplicate_selected_layers, \
-    extend_layer_selection, group_selected_layers, move_selected_layers, select_all_layers
+    extend_layer_selection, group_selected_layers, merge_selected_layers, move_selected_layers, select_all_layers
 from src.undo_stack import UndoStack
 from test.image.layers.image_stack_state import ImageStackOpTestCase
+
+CONFIRMATION = 'src.image.layers.layer_selection_ops.request_confirmation'
+MERGE_GOLDEN = 'test/resources/test_images/layer_selection/merge_selected.png'
 
 
 class LayerSelectionTest(ImageStackOpTestCase):
@@ -200,6 +206,139 @@ class LayerSelectionTest(ImageStackOpTestCase):
         self.capture().assert_matches(before, 'refused delete')
         self.assertEqual(0, UndoStack().undo_count())
         self.assert_selection([self.top, self.inner_a], self.top)
+
+    # Merge:
+
+    def merged_result(self) -> ImageLayer:
+        """Merges the selection, and returns the result after checking that it is the only selected layer and active,
+        at full opacity and normal blend."""
+        merged = merge_selected_layers(self.image_stack)
+        assert merged is not None
+        self.assert_selection([merged], merged)
+        self.assertEqual(1.0, merged.opacity)
+        self.assertEqual(CompositeMode.NORMAL, merged.composition_mode)
+        return merged
+
+    def test_merge_composite(self) -> None:
+        """The result draws each selected layer with its own opacity and blend mode, leaves out the unselected layer
+        between them, and discards a hidden selected layer after a prompt naming it."""
+        self.top.opacity = 0.6
+        self.inner_b.composition_mode = CompositeMode.MULTIPLY
+        hidden = self.add_layer('hidden', 5, QSize(8, 8), QPoint(1, 12))
+        hidden.visible = False
+        self.image_stack.select_layers([self.top, self.inner_b, self.bottom, hidden], self.inner_b)
+        with patch(CONFIRMATION, return_value=True) as confirmation:
+            merged = self.merged_result()
+        confirmation.assert_called_once()
+        self.assertIn('&quot;hidden&quot;', confirmation.call_args.args[2])
+        self.assertEqual([merged, self.group], self.stack.child_layers)
+        self.assertEqual(QPoint(), merged.transformed_bounds.topLeft())
+        self.assert_image_matches_golden(merged.image, MERGE_GOLDEN)
+
+    def test_merge_structure(self) -> None:
+        """The result takes the topmost selected layer's place and name, and the unselected layer between the selected
+        ones sits just below it."""
+        self.image_stack.select_layers([self.top, self.bottom], self.bottom)
+        merged = self.merged_result()
+        self.assertEqual('top', merged.name)
+        self.assertEqual([merged, self.group], self.stack.child_layers)
+        self.assertEqual([self.inner_a, self.inner_b], self.group.child_layers)
+
+    def test_merge_across_groups_ignores_parent_opacity(self) -> None:
+        """A selection from two groups lands in the topmost layer's parent, and that parent's opacity and blend mode
+        don't change the result."""
+        self.image_stack.select_layers([self.inner_a, self.bottom], self.inner_a)
+        full_opacity = self.merged_result().image
+        UndoStack().undo()
+        self.group.opacity = 0.5
+        self.group.composition_mode = CompositeMode.SCREEN
+        self.image_stack.select_layers([self.inner_a, self.bottom], self.inner_a)
+        merged = self.merged_result()
+        self.assertIs(self.group, merged.layer_parent)
+        self.assertEqual(['inner a', 'inner b'], [layer.name for layer in self.group.child_layers])
+        self.assertEqual([self.top, self.group], self.stack.child_layers)
+        self.assert_images_equal(merged.image, full_opacity)
+
+    def test_merge_selected_group_applies_its_opacity(self) -> None:
+        """A group selected with one of its children is drawn once, with its own opacity, so with nothing else shown
+        the image is unchanged."""
+        self.top.visible = False
+        self.group.opacity = 0.5
+        self.inner_a.composition_mode = CompositeMode.MULTIPLY
+        before = self.image_stack.qimage()
+        self.image_stack.select_layers([self.group, self.inner_a, self.bottom], self.inner_a)
+        merged = self.merged_result()
+        self.assertEqual([self.top, merged], self.stack.child_layers)
+        self.assertEqual('group', merged.name)
+        self.assert_images_equal(self.image_stack.qimage(), before)
+
+    def test_undo_merge_restores_selection(self) -> None:
+        """The merge is one undo step, and undo restores the selection and active layer."""
+        self.image_stack.select_layers([self.top, self.inner_a, self.bottom], self.inner_a)
+        self.assert_undo_redo(lambda: merge_selected_layers(self.image_stack))
+        UndoStack().undo()
+        self.assert_selection([self.top, self.inner_a, self.bottom], self.inner_a)
+
+    def test_merge_with_a_locked_layer_changes_nothing(self) -> None:
+        """A locked layer in the selection refuses the whole merge and shows the locked-layer error."""
+        self.inner_a.locked = True
+        UndoStack().clear()
+        self.image_stack.select_layers([self.top, self.inner_a], self.top)
+        before = self.capture()
+        with patch('src.image.layers.image_stack.show_error_dialog') as error_dialog:
+            self.assertIsNone(merge_selected_layers(self.image_stack))
+        error_dialog.assert_called_once()
+        self.capture().assert_matches(before, 'refused merge')
+        self.assertEqual(0, UndoStack().undo_count())
+
+    def test_cancelled_hidden_layer_prompt_changes_nothing(self) -> None:
+        """Cancelling the prompt about deleting hidden layers changes nothing."""
+        self.bottom.visible = False
+        UndoStack().clear()
+        self.image_stack.select_layers([self.top, self.bottom], self.top)
+        before = self.capture()
+        with patch(CONFIRMATION, return_value=False) as confirmation:
+            self.assertIsNone(merge_selected_layers(self.image_stack))
+        confirmation.assert_called_once()
+        self.capture().assert_matches(before, 'cancelled merge')
+        self.assertEqual(0, UndoStack().undo_count())
+        self.assert_selection([self.top, self.bottom], self.top)
+
+    def test_hidden_layer_prompt_lists_hidden_layers_in_selected_groups(self) -> None:
+        """The prompt names hidden layers inside a selected group, and a hidden group without the layers in it."""
+        self.inner_a.visible = False
+        self.image_stack.select_layers([self.top, self.group], self.top)
+        with patch(CONFIRMATION, return_value=True) as confirmation:
+            self.merged_result()
+        self.assertIn('&quot;inner a&quot;', confirmation.call_args.args[2])
+        UndoStack().undo()
+        self.group.visible = False
+        self.image_stack.select_layers([self.top, self.group], self.top)
+        with patch(CONFIRMATION, return_value=True) as confirmation:
+            self.merged_result()
+        message = confirmation.call_args.args[2]
+        self.assertIn('&quot;group&quot;', message)
+        self.assertNotIn('&quot;inner a&quot;', message)
+
+    def test_cancelled_non_destructive_merge_changes_nothing(self) -> None:
+        """Merging a text layer asks once for the whole selection, and cancelling changes nothing."""
+        text_layer = self.image_stack.create_text_layer(layer_parent=self.group, layer_index=0)
+        UndoStack().clear()
+        self.image_stack.select_layers([self.top, text_layer, self.bottom], self.top)
+        before = self.capture()
+        with patch('src.image.layers.non_destructive_layer.request_confirmation',
+                   return_value=False) as confirmation:
+            self.assertIsNone(merge_selected_layers(self.image_stack))
+        confirmation.assert_called_once()
+        self.capture().assert_matches(before, 'cancelled merge')
+        self.assertEqual(0, UndoStack().undo_count())
+
+    def test_merge_one_layer_merges_down(self) -> None:
+        """With one layer selected, merge selected is merge down."""
+        self.image_stack.active_layer = self.inner_a
+        with patch.object(ImageStack, 'merge_layer_down') as merge_down:
+            self.assertIsNone(merge_selected_layers(self.image_stack))
+        merge_down.assert_called_once_with(self.inner_a)
 
     # Move:
 
