@@ -30,6 +30,16 @@ class VariationSweepModalTest(IntraPaintTestCase):
         self.assertEqual(sweep.seed, TEST_SEED)
         self.assertEqual(sweep.key, Cache.GUIDANCE_SCALE)
 
+    def test_minimum_size_fits_every_field(self) -> None:
+        """The dialog can't be shrunk below the size where each field shows its widest value."""
+        for key, label in ((Cache.GUIDANCE_SCALE, 'CFG scale'), (Cache.SAMPLING_STEPS, 'Steps')):
+            modal = self._modal(key, label)
+            for field in modal.range_fields():
+                self.assertGreaterEqual(field.minimumWidth(), field.sizeHint().width())
+                self.assertGreaterEqual(field.minimumHeight(), field.sizeHint().height())
+            self.assertGreaterEqual(modal.minimumSizeHint().width(),
+                                    max(field.sizeHint().width() for field in modal.range_fields()))
+
     def test_fields_set_the_run(self) -> None:
         """The run tests the values the fields give, and the Generate button names the image count."""
         modal = self._modal(Cache.SAMPLING_STEPS, 'Steps')

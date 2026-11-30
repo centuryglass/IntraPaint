@@ -88,6 +88,9 @@ class VariationSweepModal(QDialog):
             grid.addWidget(QLabel(row_label, self), row, 0)
             grid.addWidget(box, row, 1)
             box.valueChanged.connect(self._update_values)
+            # A spin box's minimum size hint is smaller than the size its widest value needs, so without this the
+            # dialog's minimum size lets the layout clip the numbers.
+            box.setMinimumSize(box.sizeHint())
 
         images_label = QLabel(DESCRIPTION_IMAGES_PER_VALUE.format(seed=self._seed), self)
         images_label.setWordWrap(True)
