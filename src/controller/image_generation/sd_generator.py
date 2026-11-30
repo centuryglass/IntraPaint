@@ -831,7 +831,7 @@ class SDGenerator(ImageGenerator, ABC):
                                                            'SDWebUIGenerator.upscale_resize')
             new_layer = self._image_stack.create_layer(layer_name=UPSCALED_LAYER_NAME,
                                                        layer_parent=self._image_stack.layer_stack, image_data=img)
-            self._image_stack.active_layer = new_layer
+            self._image_stack.activate_layer_as_undo_step(new_layer)
 
     @menu_action(MENU_GENERATION, 'lora_shortcut', 511, [APP_STATE_EDITING],
                  condition_check=_check_lora_available)

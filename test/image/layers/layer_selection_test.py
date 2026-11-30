@@ -50,14 +50,32 @@ class LayerSelectionTest(ImageStackOpTestCase):
         self.image_stack.select_layers([self.bottom, self.inner_b])
         self.assert_selection([self.inner_b, self.bottom], self.inner_b)
 
-    def test_selecting_extra_layers_is_not_an_undo_step(self) -> None:
-        """Only the active layer change is undoable, and undoing it collapses the selection."""
+    def test_selection_changes_are_not_undo_steps(self) -> None:
+        """Selecting layers and changing the active layer record nothing, so undo leaves the selection alone."""
+        self.image_stack.create_layer('new', layer_parent=self.stack, layer_index=0)
+        UndoStack().clear()
+        self.image_stack.active_layer = self.bottom
         self.image_stack.select_layers([self.top, self.bottom], self.top)
+        self.image_stack.select_layers([self.top, self.inner_a, self.bottom], self.bottom)
+        self.image_stack.offset_active_selection(-1)
+        select_all_layers(self.image_stack)
+        extend_layer_selection(self.image_stack, 1)
         self.assertEqual(0, UndoStack().undo_count())
-        self.image_stack.select_layers([self.top, self.bottom], self.bottom)
-        self.assertEqual(1, UndoStack().undo_count())
+        self.image_stack.select_layers([self.top, self.inner_a, self.bottom], self.inner_a)
+        self.image_stack.create_layer('undone', layer_parent=self.stack, layer_index=0)
         UndoStack().undo()
-        self.assert_selection([self.top], self.top)
+        self.assert_selection([self.top, self.inner_a, self.bottom], self.inner_a)
+
+    def test_selection_changes_keep_redo(self) -> None:
+        """Changing the active layer or selection between an undo and a redo leaves the redo available."""
+        new_layer = self.image_stack.create_layer('new', layer_parent=self.stack, layer_index=0)
+        UndoStack().undo()
+        self.image_stack.active_layer = self.bottom
+        self.image_stack.offset_active_selection(-1)
+        self.image_stack.select_layers([self.top, self.bottom], self.top)
+        self.assertEqual(1, UndoStack().redo_count())
+        UndoStack().redo()
+        self.assertIn(new_layer, self.image_stack.all_layers())
 
     def test_setting_the_active_layer_collapses_the_selection(self) -> None:
         """Setting the active layer from anywhere else, even to the layer already active, selects it alone."""

@@ -82,6 +82,23 @@ class ApplyOptionTest(IntraPaintTestCase):
         self.assertIsNot(other, self.layer)
         self.assertIs(self.image_stack.active_layer, self.layer)
 
+    def test_one_undo_step_restores_the_active_layer(self) -> None:
+        """Applying an option is one undo step, which restores the content and the active layer, on the requested
+        layer and on a fallback layer."""
+        other = self.image_stack.create_layer('other')
+        for hidden in (False, True):
+            with self.subTest(hidden=hidden):
+                self.image_stack.active_layer = other
+                self.layer.visible = not hidden
+                UndoStack().clear()
+                layers = self.image_stack.all_layers()
+                self._apply()
+                self.assertEqual(1, UndoStack().undo_count())
+                UndoStack().undo()
+                self.assertIs(self.image_stack.active_layer, other)
+                self.assertEqual(self.image_stack.all_layers(), layers)
+                self.assertEqual(self.layer.image.pixelColor(GENERATION_AREA.center()), SOURCE_COLOR)
+
     def test_blocked_layers_fall_back_to_a_new_layer(self) -> None:
         """Locked, hidden and non-image layers get the content on a new layer named by the caller."""
         for expected, attribute, value in ((ApplyResult.BLOCKED_LOCKED, 'locked', True),
