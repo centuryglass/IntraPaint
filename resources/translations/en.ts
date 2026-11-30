@@ -39,6 +39,19 @@ Choose "No" to open only the first frame.</numerusform></translation>
     </message>
 </context>
 <context>
+    <name>ui.modal.variation_sweep_modal</name>
+    <message numerus="yes">
+        <location filename="../../src/ui/modal/variation_sweep_modal.py"/>
+        <source>Generate %n image(s)</source>
+        <translation><numerusform>Generate %n image</numerusform><numerusform>Generate %n images</numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../src/ui/modal/variation_sweep_modal.py"/>
+        <source>%n image(s) in total.</source>
+        <translation><numerusform>%n image in total.</numerusform><numerusform>%n images in total.</numerusform></translation>
+    </message>
+</context>
+<context>
     <name>ui.panel.layer_ui.layer_list</name>
     <message numerus="yes">
         <location filename="../../src/ui/panel/layer_ui/layer_list.py"/>

@@ -18,6 +18,7 @@ from src.controller.image_generation.apply_option import apply_generated_image, 
     blocking_result, create_top_layer
 from src.controller.image_generation.generated_image_batch import GeneratedImageBatch
 from src.controller.image_generation.result_patch import make_exact_result_patch, make_result_patch, ResultLayers
+from src.controller.image_generation.variation_sweep import VariationSweep
 from src.image.layers.image_stack import ImageStack
 from src.image.layers.layer import Layer
 from src.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_LOADING
@@ -76,6 +77,8 @@ class GenerationSession(QObject):
         self._generating = False
         self._stopped = False
         self._failed = False
+        # The test variations run the last `generate` call started, or None for normal generation:
+        self._variation: Optional[VariationSweep] = None
         self._results: list[QImage] = []
         # The backend's unblended output and blend mask for results that have them, by result index:
         self._result_layers: dict[int, ResultLayers] = {}
@@ -107,6 +110,20 @@ class GenerationSession(QObject):
         return self._generating
 
     @property
+    def variation(self) -> Optional[VariationSweep]:
+        """The test variations run the last `generate` call started, or None if it started normal generation."""
+        return self._variation
+
+    @property
+    def expected_count(self) -> int:
+        """The number of images the last `generate` call asked for: the sweep's image count during a test variations
+        run, and `Cache.BATCH_COUNT` x `Cache.BATCH_SIZE` otherwise. Backends route results past it elsewhere, such as
+        ControlNet previews."""
+        if self._variation is not None:
+            return self._variation.image_count
+        return Cache().get(Cache.BATCH_COUNT) * Cache().get(Cache.BATCH_SIZE)
+
+    @property
     def stopped(self) -> bool:
         """Whether `stop` was called during the last task `generate` started."""
         return self._stopped
@@ -128,18 +145,20 @@ class GenerationSession(QObject):
 
     def generate(self, action: GenerateAction, image: QImage, mask: Optional[QImage],
                  paste_mask: Optional[QImage], blend_estimate: Optional[QImage] = None,
-                 source_alpha: Optional[QImage] = None) -> bool:
+                 source_alpha: Optional[QImage] = None, variation: Optional[VariationSweep] = None) -> bool:
         """Runs `action(status_signal, image, mask)` in a background task and reports through the session's signals.
 
         `action` passes each image it produces to `store_result` from the worker thread, then `deliver_result` on the
         main thread. In inpainting mode, `paste_mask` clips the previews shown and the options applied, and each
         result becomes a patch over `image`. A result stored with `ResultLayers` uses `make_exact_result_patch`, and
-        any other uses `make_result_patch`, which explains `blend_estimate` and `source_alpha`. Returns False without
+        any other uses `make_result_patch`, which explains `blend_estimate` and `source_alpha`. Pass `variation` when
+        `action` runs a test variations sweep, so the batch labels each option with its value. Returns False without
         starting anything if a task is already running.
         """
         if self._generating:
             logger.error('Caught and ignored duplicate image generation request.')
             return False
+        self._variation = variation
         self._results.clear()
         self._result_layers.clear()
         self._patches.clear()
@@ -186,7 +205,7 @@ class GenerationSession(QObject):
             # Disconnecting by slot would make this closure refer to itself, a cycle that holds the task:
             for signal in (inpaint_task.error_signal, inpaint_task.status_signal, inpaint_task.finish_signal):
                 signal.disconnect()
-            expected_count = Cache().get(Cache.BATCH_COUNT) * Cache().get(Cache.BATCH_SIZE)
+            expected_count = self.expected_count
             for idx, result in enumerate(self._results):
                 if result.isNull() or idx >= expected_count:
                     continue
@@ -262,11 +281,12 @@ class GenerationSession(QObject):
     def begin(self, paste_mask: Optional[QImage] = None) -> GeneratedImageBatch:
         """Starts a batch from the current image content, with placeholders for the images to come.
 
-        Inpainted options are clipped by `paste_mask` when they are applied, or by the selection if it is None.
+        Inpainted options are clipped by `paste_mask` when they are applied, or by the selection if it is None. The
+        batch takes `variation` from the last `generate` call.
         """
         self._accepting_results = True
         self._current_archived = False
-        self._current = GeneratedImageBatch(self._image_stack, paste_mask)
+        self._current = GeneratedImageBatch(self._image_stack, paste_mask, self._variation)
         return self._current
 
     def add_image(self, image: QImage, idx: int) -> bool:
@@ -284,6 +304,8 @@ class GenerationSession(QObject):
             batch.patches[slot] = patch
         else:
             batch.patches.pop(slot, None)
+        if batch.variation is not None and idx < batch.variation.image_count:
+            batch.option_values[slot] = batch.variation.value_for_result(idx)
         if slot == len(batch.option_images):
             batch.option_images.append(image)
         else:

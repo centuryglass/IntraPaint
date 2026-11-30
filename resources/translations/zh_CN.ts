@@ -5526,6 +5526,15 @@
     </message>
 </context>
 <context>
+    <name>controller.image_generation.variation_sweep</name>
+    <message>
+        <location filename="../../src/controller/image_generation/variation_sweep.py"/>
+        <source>{parameter} {value}</source>
+        <comment>Test variations option caption, such as "CFG scale 7.5"</comment>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>controller.image_io</name>
     <message>
         <location filename="../../src/controller/image_io.py"/>
@@ -6726,6 +6735,12 @@ Please remember to include the traceback from the Details expander.</source>
         <location filename="../../src/ui/generated_image_selector.py"/>
         <source>{ready} of {total} ready - {progress}</source>
         <translation>已就绪 {ready}/{total} - {progress}</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/generated_image_selector.py"/>
+        <source>Testing {parameter}, seed {seed} - {status}</source>
+        <comment>Selection screen header while showing a test variations run</comment>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../src/ui/generated_image_selector.py"/>
@@ -8212,6 +8227,64 @@ Please remember to include the traceback from the Details expander.</source>
     </message>
 </context>
 <context>
+    <name>ui.modal.variation_sweep_modal</name>
+    <message>
+        <location filename="../../src/ui/modal/variation_sweep_modal.py"/>
+        <source>Test {parameter} variations</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/modal/variation_sweep_modal.py"/>
+        <source>From:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/modal/variation_sweep_modal.py"/>
+        <source>To:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/modal/variation_sweep_modal.py"/>
+        <source>Values:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/modal/variation_sweep_modal.py"/>
+        <source>Images per value:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/modal/variation_sweep_modal.py"/>
+        <source>Every value uses seed {seed}, so only {parameter} changes between them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/modal/variation_sweep_modal.py"/>
+        <source>Each value gets the same images: image 1 of every value uses seed {seed}, image 2 uses the next seed, and so on.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/modal/variation_sweep_modal.py"/>
+        <source>Values: {values}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/modal/variation_sweep_modal.py"/>
+        <source>That is more than {limit} images. Test fewer values or fewer images per value.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../src/ui/modal/variation_sweep_modal.py"/>
+        <source>Generate %n image(s)</source>
+        <translation type="unfinished"><numerusform></numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../src/ui/modal/variation_sweep_modal.py"/>
+        <source>%n image(s) in total.</source>
+        <translation type="unfinished"><numerusform></numerusform></translation>
+    </message>
+</context>
+<context>
     <name>ui.panel.color_panel</name>
     <message>
         <location filename="../../src/ui/panel/color_panel.py"/>
@@ -8809,6 +8882,14 @@ Please remember to include the traceback from the Details expander.</source>
         <location filename="../../src/ui/panel/generators/testing_panel.py"/>
         <source>Txt2img</source>
         <translation>文生图</translation>
+    </message>
+</context>
+<context>
+    <name>ui.panel.generators.variation_hook</name>
+    <message>
+        <location filename="../../src/ui/panel/generators/variation_hook.py"/>
+        <source>Test variations...</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>

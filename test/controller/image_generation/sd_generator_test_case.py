@@ -25,6 +25,7 @@ from src.config.cache import Cache
 from src.controller.image_generation.image_generator import ImageGenerator
 from src.controller.image_generation.result_patch import ResultLayers
 from src.controller.image_generation.sd_generator import SDGenerator
+from src.controller.image_generation.variation_sweep import VariationSweep
 from src.controller.image_generation.sd_adapters.controlnet_adapter import CONTROLNET_REUSE_IMAGE_CODE, \
     SavedControlNetUnit
 from src.image.layers.image_stack import ImageStack
@@ -132,11 +133,21 @@ class SdGeneratorTestCase(IntraPaintTestCase):
 
         generator._cache_generated_image = _cache_generated_image  # type: ignore # pylint: disable=protected-access
 
-    def run_generate(self) -> None:
-        """Runs the generator's generate method on the current settings, in the calling thread."""
+    def run_generate(self, variation: Optional[VariationSweep] = None) -> None:
+        """Runs the generator's generate method on the current settings, in the calling thread, as a test variations
+        run if `variation` is given."""
         assert self.generator is not None
         image, mask = self.generator.get_generation_inputs()
-        self.generator.generate(self.status, image, mask)  # type: ignore
+        if variation is None:
+            self.generator.generate(self.status, image, mask)  # type: ignore
+        else:
+            self.generator.generate(self.status, image, mask, variation=variation)  # type: ignore
+
+    @staticmethod
+    def cache_values() -> dict[str, Any]:
+        """Returns every `Cache` value by key, to check that a run left `Cache` unchanged."""
+        cache = Cache()
+        return {key: cache.get(key) for key in cache.get_keys()}
 
     def run_upscale(self, new_size: QSize) -> None:
         """Runs the generator's upscale method to completion in the calling thread, applying the result."""

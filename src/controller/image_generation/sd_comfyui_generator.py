@@ -14,9 +14,11 @@ from sd_backend_client.api.comfyui_webservice import ComfyModelType
 from src.config.application_config import AppConfig
 from src.config.cache import Cache
 from src.controller.image_generation.result_patch import ResultLayers
+from src.controller.image_generation.variation_sweep import VariationSweep
 from src.controller.image_generation.sd_adapters.image_adapter import pil_mask_to_qimage, pil_to_qimage, \
     qimage_to_pil
-from src.controller.image_generation.sd_adapters.params_adapter import build_comfy_params, build_upscale_params
+from src.controller.image_generation.sd_adapters.params_adapter import apply_sweep_value, backend_sweep_keys, \
+    build_comfy_params, build_upscale_params
 from src.controller.image_generation.image_generator import GENERATION_BACKDROP_COLOR
 from src.controller.image_generation.sd_generator import SDGenerator, SD_BASE_DESCRIPTION, \
     STABLE_DIFFUSION_CONFIG_CATEGORY, GETTING_SD_MODELS, INSTALLATION_STABILITY_MATRIX, MENU_GENERATION, \
@@ -429,11 +431,20 @@ class SDComfyUIGenerator(SDGenerator):
             self._control_panel.clear_memory_requested.connect(self.clear_comfyui_memory)
         return self._control_panel
 
+    def sweep_keys(self) -> set[str]:
+        """Returns the `Cache` keys a test variations run can sweep on ComfyUI in the current edit mode."""
+        return backend_sweep_keys(Cache().get(Cache.EDIT_MODE), False)
+
     def generate(self,
                  status_signal: SignalInstance,
                  source_image: QImage,
-                 mask_image: Optional[QImage] = None) -> None:
+                 mask_image: Optional[QImage] = None,
+                 variation: Optional[VariationSweep] = None) -> None:
         """Generates new images. Image size, image count, prompts, etc. are loaded from AppConfig as needed.
+
+        Normal generation queues one workflow per batch, and later batches continue from the first batch's seed. A
+        test variations run queues one single-image workflow per value and image, with seed `variation.seed + n` for
+        image `n` of every value.
 
         Parameters
         ----------
@@ -444,6 +455,8 @@ class SDComfyUIGenerator(SDGenerator):
             mode is text-to-image and there are no ControlNet units using the generation area.
         mask_image : QImage, optional
             Mask marking the edited image region.
+        variation : VariationSweep, optional
+            The test variations run to generate, in place of the cached batch settings.
         """
         webservice = self._webservice
         assert webservice is not None
@@ -478,20 +491,30 @@ class SDComfyUIGenerator(SDGenerator):
             assert edit_mode == EDIT_MODE_TXT2IMG
             submit = webservice.submit_txt2img
 
-        num_batches = cache.get(Cache.BATCH_COUNT)
-        seed: Optional[int] = None
+        num_jobs = cache.get(Cache.BATCH_COUNT) if variation is None else variation.image_count
+        seed: Optional[int] = None if variation is None else variation.seed
         first_image_idx = 0
-        for batch_num in range(num_batches):
+        for job_num in range(num_jobs):
             try:
-                # Later batches continue from the first batch's seed, which the library picks when Cache.SEED is -1:
-                sequence_seed = None if seed is None else (seed + batch_num) % COMFYUI_SEED_LIMIT
-                diffusion_params = build_comfy_params(edit_mode, source_image, mask_image, sequence_seed)
-                result = self._wait_for_job(submit(diffusion_params), status_signal, batch_num, num_batches)
+                if variation is None:
+                    # Later batches continue from the first batch's seed, which the library picks when Cache.SEED
+                    # is -1:
+                    job_seed = None if seed is None else (seed + job_num) % COMFYUI_SEED_LIMIT
+                else:
+                    job_seed = (variation.seed + job_num % variation.images_per_value) % COMFYUI_SEED_LIMIT
+                diffusion_params = build_comfy_params(edit_mode, source_image, mask_image, job_seed)
+                if variation is not None:
+                    diffusion_params.batch_size = 1
+                    apply_sweep_value(diffusion_params, variation.key, variation.value_for_result(job_num))
+                    first_image_idx = job_num
+                result = self._wait_for_job(submit(diffusion_params), status_signal, job_num, num_jobs)
                 if result is None:
                     return
                 if seed is None:
                     seed = result.seed
                 image_data = [pil_to_qimage(image) for image in result.images]
+                if variation is not None:
+                    image_data = image_data[:1]
                 uncomposited: list[QImage] = []
                 masks: list[QImage] = []
                 if result.uncomposited_images is not None and result.compositing_masks is not None:
