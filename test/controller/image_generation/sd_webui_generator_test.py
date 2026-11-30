@@ -8,6 +8,7 @@ from unittest import mock
 from unittest.mock import MagicMock
 
 from PySide6.QtCore import QSize, Qt
+from PySide6.QtGui import QColor
 from sd_backend_client import A1111Webservice, ParameterDef
 from sd_backend_client.api.a1111_webservice import ULTIMATE_UPSCALE_SCRIPT
 from sd_backend_client.api.webui.controlnet_webui_utils import get_all_preprocessors
@@ -159,6 +160,14 @@ class SDWebUIGeneratorTest(SdGeneratorTestCase):
         self.assertFalse(body['inpaint_full_res'])
         self.assertNotIn('inpaint_full_res_padding', body)
         self.assert_full_crops_reported()
+
+    def test_inpaint_full_res_crop_at_area_size_is_restored(self) -> None:
+        """A crop whose generation-resolution size happens to equal the generation area's size is still scaled back
+        and drawn into the source."""
+        self.select_crop_at_area_size()
+        Cache().set(Cache.BATCH_COUNT, 1)
+        self.run_generate()
+        self.assert_results_keep_source_outside_crop(QColor(Qt.GlobalColor.blue))
 
     def test_inpaint_full_res_context_pin(self) -> None:
         """With a pin stretching the crop, the image and mask are cropped locally and sent with inpaint_full_res off."""

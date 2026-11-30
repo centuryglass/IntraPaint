@@ -32,6 +32,7 @@ from src.image.layers.image_stack import ImageStack
 from src.undo_stack import UndoStack
 from src.util.application_state import AppStateTracker
 from src.util.async_task import AsyncTask
+from src.util.shared_constants import EDIT_MODE_INPAINT
 from src.util.shared_text import UPSCALED_LAYER_NAME
 from test.base_test_case import IntraPaintTestCase, TEST_IMAGE_DIR, PROJECT_ROOT
 from test.controller.image_generation.fake_sd_backend import FakeSdBackend, RecordedRequest, snapshot_requests
@@ -118,6 +119,38 @@ class SdGeneratorTestCase(IntraPaintTestCase):
             painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Clear)
             painter.fillRect(QRect(GENERATION_AREA.topLeft(), QSize(100, 100)), Qt.GlobalColor.black)
             painter.end()
+
+    def select_crop_at_area_size(self) -> None:
+        """Sets up limited-context inpainting whose crop, in generation-resolution coordinates, has the generation
+        area's size: a crop of half the area, at a generation size of twice the area."""
+        cache = Cache()
+        cache.set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
+        cache.set(Cache.INPAINT_FULL_RES, True)
+        cache.set(Cache.INPAINT_FULL_RES_PADDING, 0)
+        cache.set(Cache.GENERATION_SIZE, GENERATION_AREA.size() * 2)
+        AppConfig().set(AppConfig.MASK_BLUR, 0)
+        crop_in_area = QRect(GENERATION_AREA.topLeft() + QPoint(75, 75), GENERATION_AREA.size() / 2)
+        with self.image_stack.selection_layer.borrow_image() as mask_image:
+            mask_image.fill(Qt.GlobalColor.transparent)
+            painter = QPainter(mask_image)
+            painter.fillRect(crop_in_area, Qt.GlobalColor.black)
+            painter.end()
+        assert isinstance(self.generator, SDGenerator)
+        crop = self.generator._inpaint_gen_area_crop_bounds()  # pylint: disable=protected-access
+        self.assertEqual(crop.size(), GENERATION_AREA.size())
+        self.assertNotEqual(crop.size(), cache.get(Cache.GENERATION_SIZE))
+
+    def assert_results_keep_source_outside_crop(self, result_color: QColor) -> None:
+        """Asserts each generated image is at `Cache.GENERATION_SIZE`, shows result_color inside the inpaint crop, and
+        keeps the source image at its corner, outside the crop."""
+        assert isinstance(self.generator, SDGenerator)
+        crop = self.generator._inpaint_gen_area_crop_bounds()  # pylint: disable=protected-access
+        source, _ = self.generator.get_generation_inputs()
+        self.assertGreater(len(self.generated_images), 0)
+        for image in self.generated_images.values():
+            self.assertEqual(image.size(), Cache().get(Cache.GENERATION_SIZE))
+            self.assertEqual(image.pixelColor(crop.center()), result_color)
+            self.assertEqual(image.pixelColor(0, 0), source.pixelColor(0, 0))
 
     @staticmethod
     def server_args() -> Namespace:

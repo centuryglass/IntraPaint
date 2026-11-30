@@ -505,11 +505,14 @@ class SDGenerator(ImageGenerator, ABC):
 
     def _restore_cropped_inpainting_images(self, initial_image: QImage, crop_bounds: QRect,
                                            cropped_images: list[QImage]) -> list[QImage]:
-        """Scales generated crops back to crop_bounds and draws each into a copy of initial_image."""
-        assert QRect(QPoint(), initial_image.size()).contains(crop_bounds), (f'{crop_bounds} not in '
-                                                                             f'{initial_image.size()}')
-        gen_area = self._image_stack.generation_area
-        if gen_area.size() == crop_bounds.size():
+        """Scales generated crops back to crop_bounds and draws each into a copy of initial_image.
+
+        crop_bounds and initial_image share a coordinate space, which need not be the generation area's. Returns
+        cropped_images unchanged if crop_bounds covers all of initial_image.
+        """
+        image_bounds = QRect(QPoint(), initial_image.size())
+        assert image_bounds.contains(crop_bounds), f'{crop_bounds} not in {initial_image.size()}'
+        if crop_bounds == image_bounds:
             return cropped_images
         restored_images: list[QImage] = []
         for cropped_image in cropped_images:

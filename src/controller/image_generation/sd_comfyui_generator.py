@@ -470,8 +470,7 @@ class SDComfyUIGenerator(SDGenerator):
             raise RuntimeError(GENERATE_ERROR_MESSAGE_EMPTY_MASK)
 
         original_source_image: Optional[QImage] = None
-        gen_area = self._image_stack.generation_area
-        inpaint_inner_bounds = QRect(QPoint(), gen_area.size())
+        inpaint_inner_bounds = QRect(QPoint(), source_image.size())
 
         if edit_mode == EDIT_MODE_INPAINT and cache.limited_context_in_effect():
             inpaint_inner_bounds = self._inpaint_gen_area_crop_bounds()
@@ -521,8 +520,8 @@ class SDComfyUIGenerator(SDGenerator):
                     uncomposited = [pil_to_qimage(image) for image in result.uncomposited_images]
                     masks = [pil_mask_to_qimage(mask) for mask in result.compositing_masks]
                 full_crops: list[QImage] = []
-                # If context is limited, scale and pad images to make them match the gen. area size again.
-                if inpaint_inner_bounds.size() != gen_area.size() and original_source_image is not None:
+                # A limited-context crop is scaled back and drawn into the source, so results cover the whole area:
+                if original_source_image is not None:
                     full_crops = image_data
                     image_data = self._restore_cropped_inpainting_images(original_source_image, inpaint_inner_bounds,
                                                                          image_data)
