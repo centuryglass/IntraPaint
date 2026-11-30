@@ -6316,8 +6316,8 @@ Please remember to include the traceback from the Details expander.</source>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
-        <source>Merging will delete the following hidden layers within groups: {layer_names}. Continue?</source>
-        <translation>合并将删除组内的以下隐藏图层：{layer_names}。是否继续？</translation>
+        <source>Merging will delete the following hidden layers: {layer_names}. Continue?</source>
+        <translation>合并将删除以下隐藏图层：{layer_names}。是否继续？</translation>
     </message>
 </context>
 <context>
@@ -9060,7 +9060,7 @@ Please remember to include the traceback from the Details expander.</source>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_menu.py"/>
         <source>Layer to image size</source>
-        <translation>图层大小调整为图像大小</translation>
+        <translation>将图层大小调整为图像大小</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_menu.py"/>
@@ -9126,6 +9126,11 @@ Please remember to include the traceback from the Details expander.</source>
         <location filename="../../src/ui/panel/layer_ui/layer_menu.py"/>
         <source>Delete %n layer(s)</source>
         <translation><numerusform>删除 %n 个图层</numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../src/ui/panel/layer_ui/layer_menu.py"/>
+        <source>Merge %n layer(s)</source>
+        <translation><numerusform>合并 %n 个图层</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/ui/panel/layer_ui/layer_menu.py"/>
@@ -9227,13 +9232,18 @@ Please remember to include the traceback from the Details expander.</source>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_panel.py"/>
+        <source>Merge the selected layers into one layer.</source>
+        <translation>将所选图层合并为一个图层。</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/panel/layer_ui/layer_panel.py"/>
         <source>New</source>
         <translation>新建</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_panel.py"/>
         <source>Group</source>
-        <translation>编组</translation>
+        <translation>新建组</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_panel.py"/>
@@ -9337,13 +9347,13 @@ Please remember to include the traceback from the Details expander.</source>
         <location filename="../../src/ui/panel/layer_ui/layer_row.py"/>
         <source>{width} x {height} px at ({x}, {y})</source>
         <comment>layer thumbnail tooltip</comment>
-        <translation>{width} x {height} px，位于 ({x}, {y})</translation>
+        <translation>{width} x {height} px，位于（{x}, {y}）</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_row.py"/>
         <source>{width} x {height} px, transformed to cover {cover_w} x {cover_h} at ({x}, {y})</source>
         <comment>layer thumbnail tooltip</comment>
-        <translation>{width} x {height} px，经变换后覆盖 {cover_w} x {cover_h}，位于 ({x}, {y})</translation>
+        <translation>{width} x {height} px，经变换后覆盖 {cover_w} x {cover_h}，位于（{x}, {y}）</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_row.py"/>

@@ -102,7 +102,7 @@ WARNING_MESSAGE_CROP_DELETED_LAYERS = _tr('<p>Cropping the image deleted the fol
                                           '{layer_names}</ul>')
 WARNING_TITLE_HIDDEN_LAYERS_LOST = _tr('Hidden layers will be deleted')
 WARNING_MESSAGE_HIDDEN_LAYERS_LOST = _tr(
-    'Merging will delete the following hidden layers within groups: {layer_names}. Continue?')
+    'Merging will delete the following hidden layers: {layer_names}. Continue?')
 
 RenderAdjustFn: TypeAlias = Callable[[int, QImage, QRect, QPainter], Optional[QImage]]
 

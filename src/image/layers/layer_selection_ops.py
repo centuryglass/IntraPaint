@@ -1,4 +1,4 @@
-"""Commands that act on every selected layer: duplicate, delete, group, move, and selection changes.
+"""Commands that act on every selected layer: duplicate, delete, group, merge, move, and selection changes.
 
 The selection is `ImageStack.selected_layers`. Each bulk command acts on `ImageStack.effective_selected_layers` and is
 one undo step. Undoing it restores the selection it acted on, although changing the selection is not an undo step by
@@ -7,9 +7,19 @@ does.
 """
 from typing import Optional
 
-from src.image.layers.image_stack import ImageStack
+from PySide6.QtCore import QRect
+from PySide6.QtGui import QTransform
+
+from src.image.layers.image_layer import ImageLayer
+from src.image.layers.image_stack import ImageStack, ACTION_NAME_MERGE_LAYERS, WARNING_MESSAGE_HIDDEN_LAYERS_LOST, \
+    WARNING_TITLE_HIDDEN_LAYERS_LOST
 from src.image.layers.layer import Layer
 from src.image.layers.layer_group import LayerGroup
+from src.image.layers.non_destructive_layer import NonDestructiveLayer
+from src.image.layers.transform_layer import TransformLayer
+from src.ui.modal.modal_utils import request_confirmation
+from src.util.rich_text import rich_text_format
+from src.util.visual.image_utils import create_transparent_image
 
 
 def _restore_selection_on_undo(image_stack: ImageStack, action_type: str) -> None:
@@ -72,6 +82,96 @@ def group_selected_layers(image_stack: ImageStack) -> Optional[LayerGroup]:
             image_stack.move_layer(layer, group, group.count)
         _apply_selection(image_stack, [group], group, action_type)
     return group
+
+
+def _merged_layers_shown(layers: list[Layer]) -> list[Layer]:
+    """Returns the layers, and the layers inside them, whose content a merge draws: those that are shown."""
+    shown: list[Layer] = []
+    for layer in layers:
+        if not layer.shown:
+            continue
+        shown.append(layer)
+        if isinstance(layer, LayerGroup):
+            shown.extend(child for child in layer.recursive_child_layers if child.shown)
+    return shown
+
+
+def _merged_layers_hidden(layers: list[Layer]) -> list[Layer]:
+    """Returns the layers a merge deletes without drawing: each layer that isn't shown, and each hidden layer inside a
+    shown group. A hidden group stands for the layers inside it."""
+    hidden: list[Layer] = []
+    for layer in layers:
+        if not layer.shown:
+            hidden.append(layer)
+        elif isinstance(layer, LayerGroup):
+            for child in layer.recursive_child_layers:
+                if not child.visible and not any(isinstance(hidden_layer, LayerGroup)
+                                                 and hidden_layer.contains_recursive(child) for hidden_layer in hidden):
+                    hidden.append(child)
+    return hidden
+
+
+def merge_selected_layers(image_stack: ImageStack) -> Optional[ImageLayer]:
+    """Merges the selected layers into one image layer, which becomes the only selected layer and is active.
+
+    The result is the same as grouping the selection (`group_selected_layers`) and drawing that group onto
+    transparency:
+    - It takes the place and name of the topmost selected layer, at full opacity and normal blend.
+    - Unselected layers between selected ones end up below it.
+    - Each layer is drawn with its own opacity and blend mode, a selected group with its own as well. The opacity and
+      blend mode of the groups the selected layers are in don't apply.
+    - Hidden layers, and layers in hidden groups, are removed without being drawn, once the user confirms it.
+
+    With one layer selected, this merges it down (`ImageStack.merge_layer_down`) and returns None. It also changes
+    nothing and returns None if a layer is locked or in a locked group, or the user cancels converting non-destructive
+    layers or deleting hidden ones.
+    """
+    layers = image_stack.effective_selected_layers()
+    if len(layers) == 1:
+        image_stack.merge_layer_down(layers[0])
+        return None
+    if image_stack.layer_stack in layers:
+        return None
+    if not all(image_stack.validate_layer_showing_errors(layer) for layer in layers):
+        return None
+    drawn = _merged_layers_shown(layers)
+    non_destructive_names = [layer.name for layer in drawn if isinstance(layer, NonDestructiveLayer)]
+    if len(non_destructive_names) > 0 and not NonDestructiveLayer.confirm_or_cancel_render_to_image(
+            non_destructive_names, ACTION_NAME_MERGE_LAYERS):
+        return None
+    hidden = _merged_layers_hidden(layers)
+    if len(hidden) > 0:
+        hidden_names = ', '.join(f'"{layer.name}"' for layer in hidden)
+        warning_message = rich_text_format(WARNING_MESSAGE_HIDDEN_LAYERS_LOST, layer_names=hidden_names)
+        if not request_confirmation(None, WARNING_TITLE_HIDDEN_LAYERS_LOST, warning_message, discards_work=True):
+            return None
+
+    bounds = QRect()
+    for layer in layers:
+        if layer.shown:
+            bounds = bounds.united(layer.transformed_bounds if isinstance(layer, TransformLayer) else layer.bounds)
+    if bounds.isEmpty():
+        bounds = QRect(0, 0, 1, 1)
+    merged_image = create_transparent_image(bounds.size())
+    offset = QTransform.fromTranslate(-bounds.x(), -bounds.y())
+    for layer in reversed(layers):
+        if layer.shown:
+            layer.render(base_image=merged_image, transform=offset)
+
+    top_layer = layers[0]
+    parent = top_layer.layer_parent
+    assert isinstance(parent, LayerGroup)
+    index = parent.get_layer_index(top_layer)
+    assert index is not None
+    action_type = 'layer_selection_ops.merge_selected_layers'
+    with image_stack.undo_stack.combining_actions(action_type):
+        _restore_selection_on_undo(image_stack, action_type)
+        merged = image_stack.create_layer(top_layer.name, merged_image, parent, index,
+                                          QTransform.fromTranslate(bounds.x(), bounds.y()))
+        for layer in layers:
+            image_stack.remove_layer(layer)
+        _apply_selection(image_stack, [merged], merged, action_type)
+    return merged
 
 
 def _next_unselected(image_stack: ImageStack, layer: Layer, removed: list[Layer], below: bool) -> Optional[Layer]:

@@ -70,6 +70,11 @@ Choose "No" to open only the first frame.</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/ui/panel/layer_ui/layer_menu.py"/>
+        <source>Merge %n layer(s)</source>
+        <translation><numerusform>Merge %n layer</numerusform><numerusform>Merge %n layers</numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../src/ui/panel/layer_ui/layer_menu.py"/>
         <source>%n layer(s)</source>
         <translation><numerusform>%n layer</numerusform><numerusform>%n layers</numerusform></translation>
     </message>

@@ -198,6 +198,24 @@ class TestAppControllerLayerSelectionMenus(IntraPaintTestCase):
         self.lower = self.image_stack.create_layer('lower', layer_parent=root, layer_index=0)
         self.upper = self.image_stack.create_layer('upper', layer_parent=root, layer_index=0)
 
+    def test_merge_action_follows_a_multi_selection(self):
+        """Selecting several layers makes merge down "Merge 2 layers", enabled only while none is locked, and
+        triggering it merges them. One selected layer brings back merge down."""
+        merge_action = self.controller.get_action_for_method(self.controller.merge_layer_down)
+        single_merge_text = merge_action.text()
+        self.image_stack.select_layers([self.upper, self.lower], self.upper)
+        self.assertEqual(merge_action.text(), 'Merge 2 layers')
+        self.assertTrue(merge_action.isEnabled())
+        self.lower.locked = True
+        self.image_stack.select_layers([self.upper, self.lower], self.lower)
+        self.assertFalse(merge_action.isEnabled())
+        self.lower.locked = False
+        self.image_stack.select_layers([self.upper, self.lower], self.upper)
+        self.assertTrue(merge_action.isEnabled())
+        merge_action.trigger()
+        self.assertEqual(['upper', 'layer 1'], [layer.name for layer in self.image_stack.layer_stack.child_layers])
+        self.assertEqual(merge_action.text(), single_merge_text)
+
     def test_actions_follow_a_multi_selection(self):
         """Selecting several layers gives duplicate and delete plural labels, and the menu actions stay usable through
         later updates, a duplicate, an undo and a return to one selected layer."""

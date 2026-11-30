@@ -468,7 +468,7 @@ Selects the layer directly below the current active layer as the new active laye
 
 #### Extend layer selection up (Shift+Alt+])
 
-Adds the layer directly above the active layer to the selected layers in the layer panel, and makes it the active layer. Duplicate layer and Delete layer act on every selected layer.
+Adds the layer directly above the active layer to the selected layers in the layer panel, and makes it the active layer. Duplicate layer, Merge layer down and Delete layer act on every selected layer.
 
 #### Extend layer selection down (Shift+Alt+[)
 
@@ -517,6 +517,8 @@ Rotates the layer ninety degrees counter-clockwise.
 ### Merge layer down (Ctrl+E)
 
 Attempts to merge a layer with the one beneath it.  This will only be allowed when both layers are unlocked and visible, both are within the same group, and neither layer is also a group.
+
+With several layers selected in the [layer panel](#layers-panel-controls), this becomes "Merge selected", which merges them into one image layer. The result goes where the topmost selected layer was and takes its name, at full opacity and normal blend mode. Each selected layer is drawn with its own opacity and blend mode, but the opacity and blend mode of the groups they are in are not applied. Unselected layers between the selected ones are left out of the merge and end up below the result. Hidden selected layers, and hidden layers inside selected groups, are deleted without being merged, after a prompt that lists them. If any selected layer is locked, nothing is merged.
 
 ### Merge group (Ctrl+Shift+Alt+G)
 
