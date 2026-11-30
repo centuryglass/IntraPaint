@@ -1,9 +1,12 @@
 """Tests ResizeCanvasModal's size constraints, anchor grid and preview dragging."""
+from typing import cast
+
 from PySide6.QtCore import QLocale, QPoint, QSize
 
+from src.config.application_config import AppConfig
 from src.image.layers.image_stack import ImageStack
 from src.ui.input_fields import geometry_block
-from src.ui.modal.resize_canvas_modal import ResizeCanvasModal
+from src.ui.modal.resize_canvas_modal import CONTROLS_COLUMN_WIDTH, ResizeCanvasModal
 from src.undo_stack import UndoStack
 from test.base_test_case import IntraPaintTestCase
 
@@ -68,3 +71,21 @@ class ResizeCanvasModalTest(IntraPaintTestCase):
         self.assertEqual(modal.show_resize_modal(), (QSize(120, 80), QPoint(0, 0)))
         modal._cancel()  # pylint: disable=protected-access
         self.assertEqual(modal.show_resize_modal(), (None, None))
+
+    def test_maximum_size_label_fits_the_column(self) -> None:
+        """At the largest image size the size label wraps beside the anchor grid, so the controls fit the column and
+        the dialog needs no more width than at the default size."""
+        modal = _modal(QSize(1024, 768))
+        column = modal._controls  # pylint: disable=protected-access
+        default_minimum_width = modal.minimumSizeHint().width()
+        max_size = cast(QSize, AppConfig().get(AppConfig.MAX_IMAGE_SIZE))
+        modal._geometry.field(geometry_block.WIDTH).set_value(max_size.width())  # pylint: disable=protected-access
+        modal._geometry.field(geometry_block.HEIGHT).set_value(max_size.height())  # pylint: disable=protected-access
+        label_text = modal._size_label.text()  # pylint: disable=protected-access
+        self.assertIn(f'{max_size.width()} x {max_size.height()}', label_text)
+        controls = column.widget()
+        assert controls is not None
+        scroll_bar_width = column.verticalScrollBar().sizeHint().width()
+        self.assertLessEqual(controls.minimumSizeHint().width(), CONTROLS_COLUMN_WIDTH - scroll_bar_width)
+        self.assertEqual(column.fitted_width(), CONTROLS_COLUMN_WIDTH)
+        self.assertLessEqual(modal.minimumSizeHint().width(), default_minimum_width)
