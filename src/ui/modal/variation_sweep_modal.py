@@ -8,8 +8,8 @@ from typing import Optional
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QIcon, QKeyEvent
-from PySide6.QtWidgets import QAbstractSpinBox, QApplication, QDialog, QDoubleSpinBox, QGridLayout, QLabel, QSpinBox, \
-    QVBoxLayout, QWidget
+from PySide6.QtWidgets import QAbstractSpinBox, QApplication, QDialog, QDoubleSpinBox, QGridLayout, QLabel, \
+    QSpinBox, QVBoxLayout, QWidget
 
 from src.config.config import Config
 from src.controller.image_generation.variation_sweep import MAX_SWEEP_IMAGES, VariationSweep, resolve_seed, \
@@ -40,6 +40,8 @@ STATUS_TOO_MANY = _tr('That is more than {limit} images. Test fewer values or fe
 
 # The number of values the popup offers by default:
 DEFAULT_VALUE_COUNT = 5
+# The vertical space between the field rows, in pixels:
+ROW_SPACING = 4
 # The most values one run can test:
 MAX_VALUE_COUNT = MAX_SWEEP_IMAGES
 
@@ -63,6 +65,7 @@ class VariationSweepModal(QDialog):
         self._step = step
         self._decimals = step_decimals(step)
         self._seed = resolve_seed(seed)
+        self._min_width = 0
         self.setWindowIcon(QIcon(APP_ICON_PATH))
         self.setWindowTitle(TITLE_TEXT.format(parameter=label))
         self.setModal(True)
@@ -73,6 +76,7 @@ class VariationSweepModal(QDialog):
         layout.addWidget(seed_label)
 
         grid = QGridLayout()
+        grid.setVerticalSpacing(ROW_SPACING)
         add_layout(layout, grid)
         self._start_box = self._range_box(minimum, maximum, minimum)
         self._end_box = self._range_box(minimum, maximum, maximum)
@@ -111,6 +115,8 @@ class VariationSweepModal(QDialog):
             self._footer.cancel_button.setAutoDefault(False)
         layout.addWidget(self._footer)
         self._update_values()
+        self._min_width = self.sizeHint().width()
+        self._update_minimum_height()
 
     def _range_box(self, minimum: int | float, maximum: int | float, value: int | float) -> QSpinBox | QDoubleSpinBox:
         """Returns a field for one end of the range."""
@@ -173,6 +179,17 @@ class VariationSweepModal(QDialog):
         self._footer.confirm_button.setEnabled(within_limit)
         self._status_label.setText(_tr('%n image(s) in total.', None, total) if within_limit
                                    else STATUS_TOO_MANY.format(limit=MAX_SWEEP_IMAGES))
+        self._update_minimum_height()
+
+    def _update_minimum_height(self) -> None:
+        """Sets the minimum size to the preferred width and the height the layout needs at that width.
+
+        The labels wrap, so the layout's own minimum height is too small at narrow widths, and a longer values list
+        needs more of it.
+        """
+        layout = self.layout()
+        if layout is not None and self._min_width > 0:
+            self.setMinimumSize(self._min_width, layout.totalHeightForWidth(self._min_width))
 
     def _accept_sweep(self) -> None:
         """Accepts the dialog if the run is within the limit."""
