@@ -34,11 +34,12 @@ from src.config.cache import Cache
 from src.config.key_config import KeyConfig
 from src.image.layers.image_stack import ImageStack
 from src.image.layers.layer import Layer
-from src.image.layers.layer_selection_ops import delete_selected_layers, duplicate_selected_layers
+from src.image.layers.layer_selection_ops import delete_selected_layers, duplicate_selected_layers, \
+    merge_selected_layers
 from src.ui.layout.dock_panel import QWIDGETSIZE_MAX, DockPanel
 from src.ui.layout.panel_fit import REQUIRED, strip_section_max_width, FitItem, Orientation, fresh_minimum_size
 from src.ui.panel.layer_ui.layer_list import LayerList
-from src.ui.panel.layer_ui.layer_menu import delete_layers_text, duplicate_layers_text
+from src.ui.panel.layer_ui.layer_menu import delete_layers_text, duplicate_layers_text, merge_layers_text
 from src.ui.panel.layer_ui.layer_properties import LayerProperties
 from src.ui.panel.layer_ui.layer_row import LARGE_THUMBNAIL_SIZE, MEDIUM_THUMBNAIL_SIZE, SMALL_THUMBNAIL_SIZE
 from src.ui.widget.shortcut_tooltip import set_shortcut_tooltip
@@ -74,6 +75,7 @@ LAYER_DOWN_BUTTON_TITLE = _tr('Move layer down')
 LAYER_DOWN_BUTTON_TOOLTIP = _tr('Move the active layer down.')
 MERGE_DOWN_BUTTON_TITLE = _tr('Merge down')
 MERGE_DOWN_BUTTON_TOOLTIP = _tr('Merge the active layer with the one below it.')
+MERGE_DOWN_BUTTON_TOOLTIP_MULTIPLE = _tr('Merge the selected layers into one layer.')
 # The action bar's button text in its labeled form:
 ADD_BUTTON_LABEL = _tr('New')
 ADD_GROUP_BUTTON_LABEL = _tr('Group')
@@ -112,6 +114,11 @@ CONTROLS_STACKED = 1
 def duplicate_button_title(selected_count: int) -> str:
     """Returns the Duplicate button's title for a number of selected layers."""
     return DUPLICATE_BUTTON_TITLE if selected_count <= 1 else duplicate_layers_text(selected_count)
+
+
+def merge_button_title(selected_count: int) -> str:
+    """Returns the Merge button's title for a number of selected layers."""
+    return MERGE_DOWN_BUTTON_TITLE if selected_count <= 1 else merge_layers_text(selected_count)
 
 
 def delete_button_title(selected_count: int) -> str:
@@ -182,10 +189,12 @@ class LayerPanel(DockPanel):
         self._move_down_button = self._create_button(ICON_PATH_LAYER_DOWN_BUTTON, LAYER_DOWN_BUTTON_TITLE,
                                                      LAYER_DOWN_BUTTON_LABEL, LAYER_DOWN_BUTTON_TOOLTIP,
                                                      self._move_down, KeyConfig.MOVE_LAYER_DOWN_SHORTCUT)
-        self._merge_down_button = self._create_button(ICON_PATH_MERGE_BUTTON, MERGE_DOWN_BUTTON_TITLE,
-                                                      MERGE_DOWN_BUTTON_LABEL, MERGE_DOWN_BUTTON_TOOLTIP,
-                                                      image_stack.merge_layer_down,
-                                                      KeyConfig.MERGE_LAYER_DOWN_SHORTCUT)
+        self._merge_down_button = self._create_button(
+            ICON_PATH_MERGE_BUTTON, lambda: merge_button_title(image_stack.selected_layer_count),
+            MERGE_DOWN_BUTTON_LABEL,
+            lambda: (MERGE_DOWN_BUTTON_TOOLTIP if image_stack.selected_layer_count <= 1
+                     else MERGE_DOWN_BUTTON_TOOLTIP_MULTIPLE),
+            lambda: merge_selected_layers(image_stack), KeyConfig.MERGE_LAYER_DOWN_SHORTCUT)
         self._button_bar_layout.addStretch(1)
         self._delete_button = self._create_button(
             ICON_PATH_DELETE_BUTTON, lambda: delete_button_title(image_stack.selected_layer_count), DELETE_BUTTON_LABEL,
@@ -441,8 +450,12 @@ class LayerPanel(DockPanel):
         # The signal's arguments may describe a parent group's lock, so read the lock state from the layer instead.
         active_layer = self._image_stack.active_layer
         editable = not active_layer.locked and not active_layer.parent_locked
-        self._merge_down_button.setEnabled(editable and active_layer != self._image_stack.layer_stack)
-        # Delete refuses a selection with any locked layer, so it is enabled only while every one is editable:
+        # Merge and delete refuse a selection with any locked layer, so with several layers selected they are enabled
+        # only while every one is editable:
         selected = self._image_stack.effective_selected_layers()
-        self._delete_button.setEnabled(all(not layer.locked and not layer.parent_locked for layer in selected)
-                                       and active_layer != self._image_stack.layer_stack)
+        selection_editable = all(not layer.locked and not layer.parent_locked for layer in selected)
+        if len(selected) > 1:
+            self._merge_down_button.setEnabled(selection_editable)
+        else:
+            self._merge_down_button.setEnabled(editable and active_layer != self._image_stack.layer_stack)
+        self._delete_button.setEnabled(selection_editable and active_layer != self._image_stack.layer_stack)
