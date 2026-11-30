@@ -11,7 +11,7 @@ from PySide6.QtCore import Signal, QSize, SignalInstance, QRect
 from PySide6.QtGui import QImage
 from PySide6.QtWidgets import QApplication, QWidget
 from sd_backend_client import A1111Webservice, AuthError, BackendTimeoutError, ControlNetPreprocessor, ControlTypeDef, \
-    SDBackendError
+    DiffusionRequestBody, SDBackendError
 from sd_backend_client.api.webui.response_formats import GenerationInfoData
 
 from src.config.a1111_config import A1111Config
@@ -19,7 +19,9 @@ from src.config.application_config import AppConfig
 from src.config.cache import Cache
 from src.controller.image_generation.sd_adapters.credentials_adapter import create_webservice, login_without_prompt
 from src.controller.image_generation.sd_adapters.image_adapter import pil_to_qimage, qimage_to_pil
-from src.controller.image_generation.sd_adapters.params_adapter import build_webui_body, build_upscale_params
+from src.controller.image_generation.sd_adapters.params_adapter import apply_sweep_value, backend_sweep_keys, \
+    build_webui_body, build_upscale_params
+from src.controller.image_generation.variation_sweep import VariationSweep
 from src.controller.image_generation.sd_generator import SD_BASE_DESCRIPTION, STABLE_DIFFUSION_CONFIG_CATEGORY, \
     SDGenerator, INSTALLATION_STABILITY_MATRIX, GETTING_SD_MODELS, IMAGE_PREVIEW_STABILITY_MATRIX_PACKAGES, \
     MENU_GENERATION, STABILITY_MATRIX_ICONS
@@ -604,11 +606,19 @@ class SDWebUIGenerator(SDGenerator):
             self._control_panel.styles_requested.connect(self.show_style_window)
         return self._control_panel
 
+    def sweep_keys(self) -> set[str]:
+        """Returns the `Cache` keys a test variations run can sweep on the WebUI in the current edit mode."""
+        return backend_sweep_keys(Cache().get(Cache.EDIT_MODE), True)
+
     def generate(self,
                  status_signal: SignalInstance,
                  source_image: Optional[QImage] = None,
-                 mask_image: Optional[QImage] = None) -> None:
+                 mask_image: Optional[QImage] = None,
+                 variation: Optional[VariationSweep] = None) -> None:
         """Generates new images. Image size, image count, prompts, etc. are loaded from AppConfig as needed.
+
+        Normal generation sends one request. A test variations run sends one request per value, each with
+        `variation.images_per_value` images from `variation.seed`, which the WebUI advances by one for each image.
 
         Parameters
         ----------
@@ -619,6 +629,8 @@ class SDWebUIGenerator(SDGenerator):
             mode is text-to-image and there are no ControlNet units using the generation area.
         mask_image : QImage, optional
             Mask marking the edited image region.
+        variation : VariationSweep, optional
+            The test variations run to generate, in place of the cached batch settings.
         """
         webservice = self._webservice
         assert webservice is not None
@@ -654,21 +666,39 @@ class SDWebUIGenerator(SDGenerator):
             assert edit_mode == EDIT_MODE_TXT2IMG
             submit = webservice.submit_txt2img
 
+        requests: list[tuple[int, DiffusionRequestBody]] = []
+        if variation is None:
+            requests.append((0, request_body))
+        else:
+            for value_num, value in enumerate(variation.values):
+                value_body = request_body.model_copy(deep=True)
+                value_body.batch_size = variation.images_per_value
+                value_body.n_iter = 1
+                value_body.seed = variation.seed
+                apply_sweep_value(value_body, variation.key, value)
+                requests.append((value_num * variation.images_per_value, value_body))
         try:
-            result = self._wait_for_job(submit(request_body), status_signal)
-            if result is None:
-                return
-            image_data = [pil_to_qimage(image) for image in result.images]
-            full_crops: list[QImage] = []
-            if crop_bounds is not None:
-                assert original_source_image is not None
-                full_crops = image_data
-                image_data = self._restore_cropped_inpainting_images(original_source_image, crop_bounds, image_data)
-            for i, response_image in enumerate(image_data):
-                full_crop = full_crops[i] if i < len(full_crops) else None
-                self._cache_generated_image(response_image, i, full_crop=full_crop)
-            info = result.raw_info
-            if isinstance(info, GenerationInfoData):
+            info: Optional[GenerationInfoData] = None
+            for request_num, (first_image_idx, body) in enumerate(requests):
+                result = self._wait_for_job(submit(body), status_signal, request_num, len(requests))
+                if result is None:
+                    return
+                image_data = [pil_to_qimage(image) for image in result.images]
+                if variation is not None:
+                    # Images past the value's own are ControlNet previews:
+                    image_data = image_data[:variation.images_per_value]
+                full_crops: list[QImage] = []
+                if crop_bounds is not None:
+                    assert original_source_image is not None
+                    full_crops = image_data
+                    image_data = self._restore_cropped_inpainting_images(original_source_image, crop_bounds,
+                                                                         image_data)
+                for i, response_image in enumerate(image_data):
+                    full_crop = full_crops[i] if i < len(full_crops) else None
+                    self._cache_generated_image(response_image, i + first_image_idx, full_crop=full_crop)
+                if isinstance(result.raw_info, GenerationInfoData):
+                    info = result.raw_info
+            if info is not None:
                 status_signal.emit({'seed': str(info.seed), 'subseed': str(info.subseed)})
         except BackendTimeoutError as err:
             raise RuntimeError(ERROR_MESSAGE_TIMEOUT) from err

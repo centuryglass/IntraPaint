@@ -27,13 +27,13 @@ def _restore_selection_on_undo(image_stack: ImageStack, action_type: str) -> Non
     its undo runs after every other step's undo, once the selected layers are back in the stack."""
     selected = image_stack.selected_layers_in_order()
     active = image_stack.active_layer
-    image_stack.undo_stack.commit_action(lambda: None, lambda: image_stack.apply_layer_selection(selected, active),
+    image_stack.undo_stack.commit_action(lambda: None, lambda: image_stack.select_layers(selected, active),
                                          action_type)
 
 
 def _apply_selection(image_stack: ImageStack, layers: list[Layer], active: Layer, action_type: str) -> None:
     """Commits a step that selects layers, and does nothing on undo. A bulk command commits it after its last change."""
-    image_stack.undo_stack.commit_action(lambda: image_stack.apply_layer_selection(layers, active), lambda: None,
+    image_stack.undo_stack.commit_action(lambda: image_stack.select_layers(layers, active), lambda: None,
                                          action_type)
 
 

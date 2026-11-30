@@ -8,8 +8,9 @@ from PySide6.QtGui import QImage, QColor
 from PySide6.QtWidgets import QWidget
 
 from src.config.cache import Cache
-from src.controller.image_generation.generation_session import GenerationSession
+from src.controller.image_generation.generation_session import GenerateAction, GenerationSession
 from src.controller.image_generation.result_patch import ResultLayers
+from src.controller.image_generation.variation_sweep import VariationSweep
 from src.image.layers.image_stack import ImageStack
 from src.image.layers.image_stack_utils import scale_all_layers
 from src.ui.modal.settings_modal import SettingsModal
@@ -155,6 +156,11 @@ class ImageGenerator(MenuBuilder, ABC):
 
     def start_and_manage_image_generation(self) -> None:
         """Start inpainting/image editing based on the current state of the UI."""
+        self._start_generation(self.generate)
+
+    def _start_generation(self, action: GenerateAction, variation: Optional[VariationSweep] = None) -> None:
+        """Runs `action` through the session on the current generation inputs. `variation` is the test variations
+        run `action` performs, if any."""
         if self._session.generating:
             logger.error('Caught and ignored duplicate image generation request.')
             return
@@ -162,7 +168,7 @@ class ImageGenerator(MenuBuilder, ABC):
         paste_mask = self.get_paste_mask() if mask is not None else None
         blend_estimate = self.get_blend_estimate(mask) if mask is not None else None
         source_alpha = self._source_alpha(image.size()) if mask is not None else None
-        self._session.generate(self.generate, image, mask, paste_mask, blend_estimate, source_alpha)
+        self._session.generate(action, image, mask, paste_mask, blend_estimate, source_alpha, variation)
 
     def _source_alpha(self, size: QSize) -> QImage:
         """Returns the generation area content's transparency, scaled to `size`, before it was flattened."""

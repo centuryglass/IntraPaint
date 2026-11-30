@@ -10,6 +10,7 @@ from PySide6.QtCore import Qt, QRect, QSize
 from PySide6.QtGui import QImage, QTransform
 
 from src.config.cache import Cache
+from src.controller.image_generation.variation_sweep import VariationSweep
 from src.image.layers.image_stack import ImageStack
 from src.util.shared_constants import EDIT_MODE_INPAINT
 from src.util.visual.geometry_utils import map_rect_precise
@@ -68,16 +69,22 @@ class GeneratedImageBatch:
     Like generated options, the original is a composite of the visible layers, so choosing it bakes other visible
     layers' content inside the area into the target layer.
 
+    `variation` is the test variations run the batch came from, or None for normal generation, and `option_values`
+    holds each generated option's swept value by option index. Both stay with the batch when it is re-opened.
+
     `edit_mode` is the untranslated value `Cache.EDIT_MODE` holds. `mask_image` is the generator's paste
     mask when one is given, and the selection mask otherwise. `change_bounds` is relative to the generation area, or
     None when the whole area changed.
     """
 
-    def __init__(self, image_stack: ImageStack, paste_mask: Optional[QImage] = None) -> None:
+    def __init__(self, image_stack: ImageStack, paste_mask: Optional[QImage] = None,
+                 variation: Optional[VariationSweep] = None) -> None:
         self.option_images: list[QImage] = [image_stack.qimage_generation_area_content()]
         self._has_current_image = False
         # Inpainting results as patches over the image sent to the backend, by option index. See `make_result_patch`:
         self.patches: dict[int, QImage] = {}
+        self.variation = variation
+        self.option_values: dict[int, int | float] = {}
         # Limited-context results as generated, before scaling to fit the crop, by option index. See `full_frame`:
         self.full_crops: dict[int, QImage] = {}
         self.generation_area = image_stack.generation_area
@@ -144,13 +151,20 @@ class GeneratedImageBatch:
             if self._has_current_image:
                 del self.option_images[0]
                 self._has_current_image = False
-                self._shift_option_data(-1)
+                self._shift_option_entries(-1)
         elif self._has_current_image:
             self.option_images[0] = image
         else:
             self.option_images.insert(0, image)
             self._has_current_image = True
-            self._shift_option_data(1)
+            self._shift_option_entries(1)
+
+    def _shift_option_entries(self, offset: int) -> None:
+        """Moves every option's patch, swept value and full crop `offset` places, as when the current-content entry
+        comes or goes."""
+        self.patches = {i + offset: patch for i, patch in self.patches.items()}
+        self.option_values = {i + offset: value for i, value in self.option_values.items()}
+        self.full_crops = {i + offset: crop for i, crop in self.full_crops.items()}
 
     def edit_image(self, option_index: int) -> QImage:
         """Returns what applying option `option_index` draws, at the resolution it is applied at: the option's patch
@@ -180,10 +194,6 @@ class GeneratedImageBatch:
                 if i < self.reference_count or image is not self.loading_image]
         self.option_images = [self.option_images[i] for i in kept]
         self.patches = {new: self.patches[old] for new, old in enumerate(kept) if old in self.patches}
+        self.option_values = {new: self.option_values[old] for new, old in enumerate(kept) if old in self.option_values}
         self.full_crops = {new: self.full_crops[old] for new, old in enumerate(kept) if old in self.full_crops}
         return kept
-
-    def _shift_option_data(self, offset: int) -> None:
-        """Moves the per-option `patches` and `full_crops` by `offset` indices."""
-        self.patches = {i + offset: patch for i, patch in self.patches.items()}
-        self.full_crops = {i + offset: crop for i, crop in self.full_crops.items()}

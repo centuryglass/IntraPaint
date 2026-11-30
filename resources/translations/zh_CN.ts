@@ -5526,6 +5526,15 @@
     </message>
 </context>
 <context>
+    <name>controller.image_generation.variation_sweep</name>
+    <message>
+        <location filename="../../src/controller/image_generation/variation_sweep.py"/>
+        <source>{parameter} {value}</source>
+        <comment>Test variations option caption, such as "CFG scale 7.5"</comment>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>controller.image_io</name>
     <message>
         <location filename="../../src/controller/image_io.py"/>
@@ -6119,27 +6128,27 @@ Please remember to include the traceback from the Details expander.</source>
     <message>
         <location filename="../../src/image/layers/image_layer.py"/>
         <source>Layer cropping failed</source>
-        <translation type="unfinished"></translation>
+        <translation>裁剪图层失败</translation>
     </message>
     <message>
         <location filename="../../src/image/layers/image_layer.py"/>
         <source>Layer has no image content.</source>
-        <translation type="unfinished"></translation>
+        <translation>图层没有图像内容。</translation>
     </message>
     <message>
         <location filename="../../src/image/layers/image_layer.py"/>
         <source>Layer is already cropped to fit image content.</source>
-        <translation type="unfinished"></translation>
+        <translation>图层已裁剪到其图像内容。</translation>
     </message>
     <message>
         <location filename="../../src/image/layers/image_layer.py"/>
         <source>No layer content is selected.</source>
-        <translation type="unfinished"></translation>
+        <translation>未选中任何图层内容。</translation>
     </message>
     <message>
         <location filename="../../src/image/layers/image_layer.py"/>
         <source>Selection contains the entire layer.</source>
-        <translation type="unfinished"></translation>
+        <translation>选区包含整个图层。</translation>
     </message>
 </context>
 <context>
@@ -6147,177 +6156,177 @@ Please remember to include the traceback from the Details expander.</source>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
         <source>new image</source>
-        <translation type="unfinished"></translation>
+        <translation>新图像</translation>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
         <source>merge layers</source>
-        <translation type="unfinished"></translation>
+        <translation>合并图层</translation>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
         <source>merge visible layers</source>
-        <translation type="unfinished"></translation>
+        <translation>合并可见图层</translation>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
         <source>resize layer to image</source>
-        <translation type="unfinished"></translation>
+        <translation>将图层大小调整为图像大小</translation>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
         <source>cut/clear selection</source>
-        <translation type="unfinished"></translation>
+        <translation>剪切/清除选区内容</translation>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
         <source>fill selection</source>
-        <translation type="unfinished"></translation>
+        <translation>填充选区</translation>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
         <source>stroke selection</source>
-        <translation type="unfinished"></translation>
+        <translation>描边选区</translation>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
         <source>resize image canvas</source>
-        <translation type="unfinished"></translation>
+        <translation>调整图像画布大小</translation>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
         <source>crop layer to selection</source>
-        <translation type="unfinished"></translation>
+        <translation>将图层裁剪到选区</translation>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
         <source>Merged</source>
-        <translation type="unfinished"></translation>
+        <translation>合并结果</translation>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
         <source>Paste layer</source>
-        <translation type="unfinished"></translation>
+        <translation>粘贴的图层</translation>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
         <source>Resizing image canvas failed</source>
-        <translation type="unfinished"></translation>
+        <translation>调整图像画布大小失败</translation>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
         <source>Image scaling failed</source>
-        <translation type="unfinished"></translation>
+        <translation>缩放图像失败</translation>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
         <source>Locked layer {layer_name} would be affected, unlock the layer before retrying</source>
-        <translation type="unfinished"></translation>
+        <translation>已锁定的图层 {layer_name} 会受到影响，请先解锁该图层再重试</translation>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
         <source>Locked layers {comma_separated_layer_names} would be affected, unlock these layers before retrying.</source>
-        <translation type="unfinished"></translation>
+        <translation>已锁定的图层 {comma_separated_layer_names} 会受到影响，请先解锁这些图层再重试。</translation>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
         <source>Crop to selection bounds failed</source>
-        <translation type="unfinished"></translation>
+        <translation>裁剪到选区边界失败</translation>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
         <source>Nothing is selected, select an area in the image first.</source>
-        <translation type="unfinished"></translation>
+        <translation>未选择任何内容，请先在图像中选择一个区域。</translation>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
         <source>The selection does not cover any part of the layer.</source>
-        <translation type="unfinished"></translation>
+        <translation>选区未覆盖图层的任何部分。</translation>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
         <source>The selection does not cut out any part of the layer.</source>
-        <translation type="unfinished"></translation>
+        <translation>选区没有裁掉图层的任何部分。</translation>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
         <source>All selected layers are either fully covered by the selection or do not intersect with it at all.</source>
-        <translation type="unfinished"></translation>
+        <translation>所有选中的图层要么完全在选区内，要么与选区完全不相交。</translation>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
         <source>Error: tried to change a locked layer</source>
-        <translation type="unfinished"></translation>
+        <translation>错误：试图更改已锁定的图层</translation>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
         <source>Unlock the layer before attempting any changes.</source>
-        <translation type="unfinished"></translation>
+        <translation>请先解锁该图层，再进行更改。</translation>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
         <source>Merging layers failed</source>
-        <translation type="unfinished"></translation>
+        <translation>合并图层失败</translation>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
         <source>Only visible layers can be merged.</source>
-        <translation type="unfinished"></translation>
+        <translation>只能合并可见的图层。</translation>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
         <source>Flattening layer failed</source>
-        <translation type="unfinished"></translation>
+        <translation>拼合图层失败</translation>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
         <source>Only visible layers can be flattened.</source>
-        <translation type="unfinished"></translation>
+        <translation>只能拼合可见的图层。</translation>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
         <source>The layer below is a layer group, flatten the group into a single image layer first.</source>
-        <translation type="unfinished"></translation>
+        <translation>下方的图层是图层组，请先将该组拼合为单个图像图层。</translation>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
         <source>Layer "{layer_name}" is in a locked group</source>
-        <translation type="unfinished"></translation>
+        <translation>图层“{layer_name}”位于已锁定的组中</translation>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
         <source>Unlock the layer group before trying to change layers within the group.</source>
-        <translation type="unfinished"></translation>
+        <translation>请先解锁该图层组，再更改组内的图层。</translation>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
         <source>Blocked action on main layer group</source>
-        <translation type="unfinished"></translation>
+        <translation>已阻止对主图层组的操作</translation>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
         <source>To edit the main layer group, edit its layers individually or use the options under the Image menu.</source>
-        <translation type="unfinished"></translation>
+        <translation>要编辑主图层组，请逐个编辑其中的图层，或使用“图像”菜单中的选项。</translation>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
         <source>Warning: cropping deleted layer(s)</source>
-        <translation type="unfinished"></translation>
+        <translation>警告：裁剪删除了图层</translation>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
         <source>&lt;p&gt;Cropping the image deleted the following layers:&lt;/p&gt;&lt;ul&gt;{layer_names}&lt;/ul&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;p&gt;裁剪图像删除了以下图层：&lt;/p&gt;&lt;ul&gt;{layer_names}&lt;/ul&gt;</translation>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
         <source>Hidden layers will be deleted</source>
-        <translation type="unfinished"></translation>
+        <translation>隐藏的图层将被删除</translation>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
         <source>Merging will delete the following hidden layers: {layer_names}. Continue?</source>
-        <translation type="unfinished"></translation>
+        <translation>合并将删除以下隐藏图层：{layer_names}。是否继续？</translation>
     </message>
 </context>
 <context>
@@ -6325,22 +6334,22 @@ Please remember to include the traceback from the Details expander.</source>
     <message>
         <location filename="../../src/image/layers/non_destructive_layer.py"/>
         <source>Convert layer to image?</source>
-        <translation type="unfinished"></translation>
+        <translation>将图层转换为图像图层？</translation>
     </message>
     <message>
         <location filename="../../src/image/layers/non_destructive_layer.py"/>
         <source>Attempted action: &lt;b&gt;{action_name}&lt;/b&gt;. To complete this action, layer "{layer_name}" must be converted to an image layer, and you will no longer be able to edit its original content. Continue?</source>
-        <translation type="unfinished"></translation>
+        <translation>尝试的操作：&lt;b&gt;{action_name}&lt;/b&gt;。要完成此操作，必须将图层“{layer_name}”转换为图像图层，之后将无法再编辑其原始内容。是否继续？</translation>
     </message>
     <message>
         <location filename="../../src/image/layers/non_destructive_layer.py"/>
         <source>Convert layers to image?</source>
-        <translation type="unfinished"></translation>
+        <translation>将多个图层转换为图像图层？</translation>
     </message>
     <message>
         <location filename="../../src/image/layers/non_destructive_layer.py"/>
         <source>Attempted action: &lt;b&gt;{action_name}&lt;/b&gt;. To complete this action, {num_layers} layers must be converted to image layers, and you will no longer be able to edit their original content. Continue?</source>
-        <translation type="unfinished"></translation>
+        <translation>尝试的操作：&lt;b&gt;{action_name}&lt;/b&gt;。要完成此操作，必须将 {num_layers} 个图层转换为图像图层，之后将无法再编辑它们的原始内容。是否继续？</translation>
     </message>
 </context>
 <context>
@@ -6348,7 +6357,7 @@ Please remember to include the traceback from the Details expander.</source>
     <message>
         <location filename="../../src/image/layers/selection_layer.py"/>
         <source>Selection</source>
-        <translation type="unfinished"></translation>
+        <translation>选区</translation>
     </message>
 </context>
 <context>
@@ -6726,6 +6735,12 @@ Please remember to include the traceback from the Details expander.</source>
         <location filename="../../src/ui/generated_image_selector.py"/>
         <source>{ready} of {total} ready - {progress}</source>
         <translation>已就绪 {ready}/{total} - {progress}</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/generated_image_selector.py"/>
+        <source>Testing {parameter}, seed {seed} - {status}</source>
+        <comment>Selection screen header while showing a test variations run</comment>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../src/ui/generated_image_selector.py"/>
@@ -7508,7 +7523,7 @@ Please remember to include the traceback from the Details expander.</source>
     <message>
         <location filename="../../src/ui/modal/color_dialog.py"/>
         <source>Select Color</source>
-        <translation type="unfinished"></translation>
+        <translation>选择颜色</translation>
     </message>
 </context>
 <context>
@@ -8212,31 +8227,89 @@ Please remember to include the traceback from the Details expander.</source>
     </message>
 </context>
 <context>
+    <name>ui.modal.variation_sweep_modal</name>
+    <message>
+        <location filename="../../src/ui/modal/variation_sweep_modal.py"/>
+        <source>Test {parameter} variations</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/modal/variation_sweep_modal.py"/>
+        <source>From:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/modal/variation_sweep_modal.py"/>
+        <source>To:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/modal/variation_sweep_modal.py"/>
+        <source>Values:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/modal/variation_sweep_modal.py"/>
+        <source>Images per value:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/modal/variation_sweep_modal.py"/>
+        <source>Every value uses seed {seed}, so only {parameter} changes between them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/modal/variation_sweep_modal.py"/>
+        <source>Each value gets the same images: image 1 of every value uses seed {seed}, image 2 uses the next seed, and so on.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/modal/variation_sweep_modal.py"/>
+        <source>Values: {values}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/modal/variation_sweep_modal.py"/>
+        <source>That is more than {limit} images. Test fewer values or fewer images per value.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../src/ui/modal/variation_sweep_modal.py"/>
+        <source>Generate %n image(s)</source>
+        <translation type="unfinished"><numerusform></numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../src/ui/modal/variation_sweep_modal.py"/>
+        <source>%n image(s) in total.</source>
+        <translation type="unfinished"><numerusform></numerusform></translation>
+    </message>
+</context>
+<context>
     <name>ui.panel.color_panel</name>
     <message>
         <location filename="../../src/ui/panel/color_panel.py"/>
         <source>Wheel</source>
-        <translation type="unfinished"></translation>
+        <translation>色轮</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/color_panel.py"/>
         <source>Sliders</source>
-        <translation type="unfinished"></translation>
+        <translation>滑块</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/color_panel.py"/>
         <source>Recent</source>
-        <translation type="unfinished"></translation>
+        <translation>最近</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/color_panel.py"/>
         <source>Saved</source>
-        <translation type="unfinished"></translation>
+        <translation>已保存</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/color_panel.py"/>
         <source>H {hue}, S {saturation}%, V {value}%</source>
-        <translation type="unfinished"></translation>
+        <translation>H {hue}, S {saturation}%, V {value}%</translation>
     </message>
 </context>
 <context>
@@ -8812,6 +8885,14 @@ Please remember to include the traceback from the Details expander.</source>
     </message>
 </context>
 <context>
+    <name>ui.panel.generators.variation_hook</name>
+    <message>
+        <location filename="../../src/ui/panel/generators/variation_hook.py"/>
+        <source>Test variations...</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>ui.panel.generators.webui_advanced_controls</name>
     <message>
         <location filename="../../src/ui/panel/generators/webui_advanced_controls.py"/>
@@ -8888,12 +8969,12 @@ Please remember to include the traceback from the Details expander.</source>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_visibility_button.py"/>
         <source>Toggle layer visibility</source>
-        <translation type="unfinished"></translation>
+        <translation>切换图层可见性</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_visibility_button.py"/>
         <source>Toggle layer visibility. The layer is visible, but the group "{group_name}" hides it.</source>
-        <translation type="unfinished"></translation>
+        <translation>切换图层可见性。该图层本身可见，但被组“{group_name}”隐藏。</translation>
     </message>
 </context>
 <context>
@@ -8901,12 +8982,12 @@ Please remember to include the traceback from the Details expander.</source>
     <message>
         <location filename="../../src/ui/panel/layer_ui/blend_mode_combo_box.py"/>
         <source>Compositing (alpha only)</source>
-        <translation type="unfinished"></translation>
+        <translation>合成（仅 Alpha）</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/blend_mode_combo_box.py"/>
         <source>Layer blend mode</source>
-        <translation type="unfinished"></translation>
+        <translation>图层混合模式</translation>
     </message>
 </context>
 <context>
@@ -8914,37 +8995,37 @@ Please remember to include the traceback from the Details expander.</source>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_flags.py"/>
         <source>Lock</source>
-        <translation type="unfinished"></translation>
+        <translation>锁定</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_flags.py"/>
         <source>Toggle layer lock</source>
-        <translation type="unfinished"></translation>
+        <translation>切换图层锁定</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_flags.py"/>
         <source>Alpha lock</source>
-        <translation type="unfinished"></translation>
+        <translation>锁定透明区域</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_flags.py"/>
         <source>Toggle layer transparency lock</source>
-        <translation type="unfinished"></translation>
+        <translation>切换图层的锁定透明区域</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_flags.py"/>
         <source>Isolate</source>
-        <translation type="unfinished"></translation>
+        <translation>隔离</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_flags.py"/>
         <source>Toggle layer group isolation</source>
-        <translation type="unfinished"></translation>
+        <translation>切换图层组隔离</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_flags.py"/>
         <source>Layer groups below full opacity or outside Normal mode are always isolated</source>
-        <translation type="unfinished"></translation>
+        <translation>不透明度低于 100% 或混合模式不是“正常”的图层组始终隔离</translation>
     </message>
 </context>
 <context>
@@ -8952,42 +9033,42 @@ Please remember to include the traceback from the Details expander.</source>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_list.py"/>
         <source>{width} x {height}</source>
-        <translation type="unfinished"></translation>
+        <translation>{width} x {height}</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_list.py"/>
         <source>The whole image. Click to select it.</source>
-        <translation type="unfinished"></translation>
+        <translation>整个图像。单击可选中。</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_list.py"/>
         <source>Into {name}</source>
-        <translation type="unfinished"></translation>
+        <translation>放入“{name}”</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_list.py"/>
         <source>Above {name}</source>
-        <translation type="unfinished"></translation>
+        <translation>放到“{name}”上方</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_list.py"/>
         <source>Below {name}</source>
-        <translation type="unfinished"></translation>
+        <translation>放到“{name}”下方</translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/ui/panel/layer_ui/layer_list.py"/>
         <source>%n layer(s) into {name}</source>
-        <translation type="unfinished"><numerusform></numerusform></translation>
+        <translation><numerusform>将 %n 个图层放入“{name}”</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/ui/panel/layer_ui/layer_list.py"/>
         <source>%n layer(s) above {name}</source>
-        <translation type="unfinished"><numerusform></numerusform></translation>
+        <translation><numerusform>将 %n 个图层放到“{name}”上方</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/ui/panel/layer_ui/layer_list.py"/>
         <source>%n layer(s) below {name}</source>
-        <translation type="unfinished"><numerusform></numerusform></translation>
+        <translation><numerusform>将 %n 个图层放到“{name}”下方</numerusform></translation>
     </message>
 </context>
 <context>
@@ -8995,147 +9076,147 @@ Please remember to include the traceback from the Details expander.</source>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_menu.py"/>
         <source>Move up</source>
-        <translation type="unfinished"></translation>
+        <translation>上移</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_menu.py"/>
         <source>Move down</source>
-        <translation type="unfinished"></translation>
+        <translation>下移</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_menu.py"/>
         <source>Move to top</source>
-        <translation type="unfinished"></translation>
+        <translation>移到顶部</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_menu.py"/>
         <source>Duplicate</source>
-        <translation type="unfinished"></translation>
+        <translation>复制</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_menu.py"/>
         <source>Delete</source>
-        <translation type="unfinished"></translation>
+        <translation>删除</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_menu.py"/>
         <source>Group selected layers</source>
-        <translation type="unfinished"></translation>
+        <translation>将所选图层编组</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_menu.py"/>
         <source>Merge down</source>
-        <translation type="unfinished"></translation>
+        <translation>向下合并</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_menu.py"/>
         <source>Merge group</source>
-        <translation type="unfinished"></translation>
+        <translation>合并组</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_menu.py"/>
         <source>Merge all visible</source>
-        <translation type="unfinished"></translation>
+        <translation>合并所有可见图层</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_menu.py"/>
         <source>Flatten</source>
-        <translation type="unfinished"></translation>
+        <translation>拼合</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_menu.py"/>
         <source>Rename</source>
-        <translation type="unfinished"></translation>
+        <translation>重命名</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_menu.py"/>
         <source>Clear selected pixels</source>
-        <translation type="unfinished"></translation>
+        <translation>清除所选像素</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_menu.py"/>
         <source>Copy selected to new layer</source>
-        <translation type="unfinished"></translation>
+        <translation>将所选内容复制到新图层</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_menu.py"/>
         <source>Layer to image size</source>
-        <translation type="unfinished"></translation>
+        <translation>将图层大小调整为图像大小</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_menu.py"/>
         <source>Crop layer to content</source>
-        <translation type="unfinished"></translation>
+        <translation>将图层裁剪到内容</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_menu.py"/>
         <source>Crop layer to selection</source>
-        <translation type="unfinished"></translation>
+        <translation>将图层裁剪到选区</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_menu.py"/>
         <source>Mirror vertically</source>
-        <translation type="unfinished"></translation>
+        <translation>垂直镜像</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_menu.py"/>
         <source>Mirror horizontally</source>
-        <translation type="unfinished"></translation>
+        <translation>水平镜像</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_menu.py"/>
         <source>Rotate 90° clockwise</source>
-        <translation type="unfinished"></translation>
+        <translation>顺时针旋转 90°</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_menu.py"/>
         <source>Rotate 90° counter-clockwise</source>
-        <translation type="unfinished"></translation>
+        <translation>逆时针旋转 90°</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_menu.py"/>
         <source>Select layer contents</source>
-        <translation type="unfinished"></translation>
+        <translation>选择图层内容</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_menu.py"/>
         <source>Select contents of selected layers</source>
-        <translation type="unfinished"></translation>
+        <translation>选择所选图层的内容</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_menu.py"/>
         <source>Crop and resize</source>
-        <translation type="unfinished"></translation>
+        <translation>裁剪和调整大小</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_menu.py"/>
         <source>Mirror and rotate</source>
-        <translation type="unfinished"></translation>
+        <translation>镜像和旋转</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_menu.py"/>
         <source>{src_layer_name} copied content</source>
-        <translation type="unfinished"></translation>
+        <translation>{src_layer_name} 复制内容</translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/ui/panel/layer_ui/layer_menu.py"/>
         <source>Duplicate %n layer(s)</source>
-        <translation type="unfinished"><numerusform></numerusform></translation>
+        <translation><numerusform>复制 %n 个图层</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/ui/panel/layer_ui/layer_menu.py"/>
         <source>Delete %n layer(s)</source>
-        <translation type="unfinished"><numerusform></numerusform></translation>
+        <translation><numerusform>删除 %n 个图层</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/ui/panel/layer_ui/layer_menu.py"/>
         <source>Merge %n layer(s)</source>
-        <translation type="unfinished"><numerusform></numerusform></translation>
+        <translation><numerusform>合并 %n 个图层</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/ui/panel/layer_ui/layer_menu.py"/>
         <source>%n layer(s)</source>
-        <translation type="unfinished"><numerusform></numerusform></translation>
+        <translation><numerusform>%n 个图层</numerusform></translation>
     </message>
 </context>
 <context>
@@ -9143,157 +9224,157 @@ Please remember to include the traceback from the Details expander.</source>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_panel.py"/>
         <source>Image Layers</source>
-        <translation type="unfinished"></translation>
+        <translation>图像图层</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_panel.py"/>
         <source>Layers</source>
-        <translation type="unfinished"></translation>
+        <translation>图层</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_panel.py"/>
         <source>Add layer</source>
-        <translation type="unfinished"></translation>
+        <translation>添加图层</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_panel.py"/>
         <source>Create a new layer above the current active layer.</source>
-        <translation type="unfinished"></translation>
+        <translation>在当前图层上方新建图层。</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_panel.py"/>
         <source>Add layer group</source>
-        <translation type="unfinished"></translation>
+        <translation>添加图层组</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_panel.py"/>
         <source>Create a new layer group above the current active layer.</source>
-        <translation type="unfinished"></translation>
+        <translation>在当前图层上方新建图层组。</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_panel.py"/>
         <source>Duplicate layer</source>
-        <translation type="unfinished"></translation>
+        <translation>复制图层</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_panel.py"/>
         <source>Create a duplicate of the active layer above it.</source>
-        <translation type="unfinished"></translation>
+        <translation>在当前图层上方创建它的副本。</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_panel.py"/>
         <source>Create a duplicate of each selected layer above it.</source>
-        <translation type="unfinished"></translation>
+        <translation>在每个所选图层上方创建它的副本。</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_panel.py"/>
         <source>Delete layer</source>
-        <translation type="unfinished"></translation>
+        <translation>删除图层</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_panel.py"/>
         <source>Delete the active layer.</source>
-        <translation type="unfinished"></translation>
+        <translation>删除当前图层。</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_panel.py"/>
         <source>Delete every selected layer.</source>
-        <translation type="unfinished"></translation>
+        <translation>删除所有所选图层。</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_panel.py"/>
         <source>Move layer up</source>
-        <translation type="unfinished"></translation>
+        <translation>上移图层</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_panel.py"/>
         <source>Move the active layer up.</source>
-        <translation type="unfinished"></translation>
+        <translation>将当前图层上移。</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_panel.py"/>
         <source>Move layer down</source>
-        <translation type="unfinished"></translation>
+        <translation>下移图层</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_panel.py"/>
         <source>Move the active layer down.</source>
-        <translation type="unfinished"></translation>
+        <translation>将当前图层下移。</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_panel.py"/>
         <source>Merge down</source>
-        <translation type="unfinished"></translation>
+        <translation>向下合并</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_panel.py"/>
         <source>Merge the active layer with the one below it.</source>
-        <translation type="unfinished"></translation>
+        <translation>将当前图层与下方的图层合并。</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_panel.py"/>
         <source>Merge the selected layers into one layer.</source>
-        <translation type="unfinished"></translation>
+        <translation>将所选图层合并为一个图层。</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_panel.py"/>
         <source>New</source>
-        <translation type="unfinished"></translation>
+        <translation>新建</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_panel.py"/>
         <source>Group</source>
-        <translation type="unfinished"></translation>
+        <translation>新建组</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_panel.py"/>
         <source>Duplicate</source>
-        <translation type="unfinished"></translation>
+        <translation>复制</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_panel.py"/>
         <source>Up</source>
-        <translation type="unfinished"></translation>
+        <translation>上移</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_panel.py"/>
         <source>Down</source>
-        <translation type="unfinished"></translation>
+        <translation>下移</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_panel.py"/>
         <source>Merge</source>
-        <translation type="unfinished"></translation>
+        <translation>合并</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_panel.py"/>
         <source>Delete</source>
-        <translation type="unfinished"></translation>
+        <translation>删除</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_panel.py"/>
         <source>Thumbnails:</source>
-        <translation type="unfinished"></translation>
+        <translation>缩略图：</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_panel.py"/>
         <source>Select previous layer</source>
-        <translation type="unfinished"></translation>
+        <translation>选择上一个图层</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_panel.py"/>
         <source>Select next layer</source>
-        <translation type="unfinished"></translation>
+        <translation>选择下一个图层</translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/ui/panel/layer_ui/layer_panel.py"/>
         <source>%n layer(s) selected</source>
-        <translation type="unfinished"><numerusform></numerusform></translation>
+        <translation><numerusform>已选择 %n 个图层</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/ui/panel/layer_ui/layer_panel.py"/>
         <source>%n layer(s)</source>
-        <translation type="unfinished"><numerusform></numerusform></translation>
+        <translation><numerusform>%n 个图层</numerusform></translation>
     </message>
 </context>
 <context>
@@ -9301,22 +9382,22 @@ Please remember to include the traceback from the Details expander.</source>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_properties.py"/>
         <source>Opacity</source>
-        <translation type="unfinished"></translation>
+        <translation>不透明度</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_properties.py"/>
         <source>Layer opacity</source>
-        <translation type="unfinished"></translation>
+        <translation>图层不透明度</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_properties.py"/>
         <source>"{layer_name}" is locked</source>
-        <translation type="unfinished"></translation>
+        <translation>“{layer_name}”已锁定</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_properties.py"/>
         <source>Unlock</source>
-        <translation type="unfinished"></translation>
+        <translation>解锁</translation>
     </message>
 </context>
 <context>
@@ -9325,46 +9406,46 @@ Please remember to include the traceback from the Details expander.</source>
         <location filename="../../src/ui/panel/layer_ui/layer_row.py"/>
         <source> · </source>
         <comment>separates the parts of a layer row's meta line</comment>
-        <translation type="unfinished"></translation>
+        <translation> · </translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_row.py"/>
         <source>{percent}%</source>
-        <translation type="unfinished"></translation>
+        <translation>{percent}%</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_row.py"/>
         <source>Aa</source>
         <comment>marks text layer thumbnails</comment>
-        <translation type="unfinished"></translation>
+        <translation>Aa</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_row.py"/>
         <source>Show or hide the layers in this group</source>
-        <translation type="unfinished"></translation>
+        <translation>展开或收起此组中的图层</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_row.py"/>
         <source>{width} x {height} px at ({x}, {y})</source>
         <comment>layer thumbnail tooltip</comment>
-        <translation type="unfinished"></translation>
+        <translation>{width} x {height} px，位于（{x}, {y}）</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_row.py"/>
         <source>{width} x {height} px, transformed to cover {cover_w} x {cover_h} at ({x}, {y})</source>
         <comment>layer thumbnail tooltip</comment>
-        <translation type="unfinished"></translation>
+        <translation>{width} x {height} px，经变换后覆盖 {cover_w} x {cover_h}，位于（{x}, {y}）</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/layer_ui/layer_row.py"/>
         <source>Empty group</source>
         <comment>layer thumbnail tooltip</comment>
-        <translation type="unfinished"></translation>
+        <translation>空组</translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/ui/panel/layer_ui/layer_row.py"/>
         <source>%n layer(s)</source>
-        <translation type="unfinished"><numerusform></numerusform></translation>
+        <translation><numerusform>%n 个图层</numerusform></translation>
     </message>
 </context>
 <context>
@@ -9372,12 +9453,12 @@ Please remember to include the traceback from the Details expander.</source>
     <message>
         <location filename="../../src/ui/panel/mypaint_brush_dynamics.py"/>
         <source>Setting</source>
-        <translation type="unfinished"></translation>
+        <translation>设置项</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/mypaint_brush_dynamics.py"/>
         <source>Base value</source>
-        <translation type="unfinished"></translation>
+        <translation>基础值</translation>
     </message>
 </context>
 <context>
@@ -9385,7 +9466,7 @@ Please remember to include the traceback from the Details expander.</source>
     <message>
         <location filename="../../src/ui/panel/mypaint_brush_grid.py"/>
         <source>Toggle favorite</source>
-        <translation type="unfinished"></translation>
+        <translation>切换收藏</translation>
     </message>
 </context>
 <context>
@@ -9393,32 +9474,32 @@ Please remember to include the traceback from the Details expander.</source>
     <message>
         <location filename="../../src/ui/panel/mypaint_brush_panel.py"/>
         <source>Favorites</source>
-        <translation type="unfinished"></translation>
+        <translation>收藏</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/mypaint_brush_panel.py"/>
         <source>All</source>
-        <translation type="unfinished"></translation>
+        <translation>全部</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/mypaint_brush_panel.py"/>
         <source>Add to Favorites</source>
-        <translation type="unfinished"></translation>
+        <translation>添加到收藏</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/mypaint_brush_panel.py"/>
         <source>Remove from Favorites</source>
-        <translation type="unfinished"></translation>
+        <translation>从收藏中移除</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/mypaint_brush_panel.py"/>
         <source>No brush</source>
-        <translation type="unfinished"></translation>
+        <translation>无画笔</translation>
     </message>
     <message>
         <location filename="../../src/ui/panel/mypaint_brush_panel.py"/>
         <source>Brush category</source>
-        <translation type="unfinished"></translation>
+        <translation>画笔类别</translation>
     </message>
 </context>
 <context>
@@ -10278,12 +10359,12 @@ Turns red when the text does not fit.</source>
     <message>
         <location filename="../../src/ui/widget/color_button.py"/>
         <source>Color</source>
-        <translation type="unfinished"></translation>
+        <translation>颜色</translation>
     </message>
     <message>
         <location filename="../../src/ui/widget/color_button.py"/>
         <source>Select paint color</source>
-        <translation type="unfinished"></translation>
+        <translation>选择画笔颜色</translation>
     </message>
 </context>
 <context>
@@ -10399,22 +10480,22 @@ Turns red when the text does not fit.</source>
     <message>
         <location filename="../../src/ui/widget/color_pair_widget.py"/>
         <source>Foreground color: click to change, or drag a color here</source>
-        <translation type="unfinished"></translation>
+        <translation>前景色：单击可更改，或将颜色拖到此处</translation>
     </message>
     <message>
         <location filename="../../src/ui/widget/color_pair_widget.py"/>
         <source>Background color: click to change, or drag a color here</source>
-        <translation type="unfinished"></translation>
+        <translation>背景色：单击可更改，或将颜色拖到此处</translation>
     </message>
     <message>
         <location filename="../../src/ui/widget/color_pair_widget.py"/>
         <source>Swap foreground and background colors</source>
-        <translation type="unfinished"></translation>
+        <translation>交换前景色和背景色</translation>
     </message>
     <message>
         <location filename="../../src/ui/widget/color_pair_widget.py"/>
         <source>Reset to a black foreground and a white background</source>
-        <translation type="unfinished"></translation>
+        <translation>重置为黑色前景色和白色背景色</translation>
     </message>
 </context>
 <context>
@@ -10422,7 +10503,7 @@ Turns red when the text does not fit.</source>
     <message>
         <location filename="../../src/ui/widget/color_picker/color_comparison.py"/>
         <source>Left: the starting color, click to go back to it. Right: the new color.</source>
-        <translation type="unfinished"></translation>
+        <translation>左：初始颜色，单击可恢复为该颜色。右：新颜色。</translation>
     </message>
 </context>
 <context>
@@ -10430,18 +10511,19 @@ Turns red when the text does not fit.</source>
     <message>
         <location filename="../../src/ui/widget/color_picker/color_picker_header.py"/>
         <source>Pick a color from anywhere on the screen</source>
-        <translation type="unfinished"></translation>
+        <translation>从屏幕上任意位置取色</translation>
     </message>
     <message>
         <location filename="../../src/ui/widget/color_picker/color_picker_header.py"/>
         <source>Screen color picking failed: {reason}</source>
-        <translation type="unfinished"></translation>
+        <translation>屏幕取色失败：{reason}</translation>
     </message>
     <message>
         <location filename="../../src/ui/widget/color_picker/color_picker_header.py"/>
         <source>Cursor at {x},{y}
 Click to pick, or press Esc to cancel</source>
-        <translation type="unfinished"></translation>
+        <translation>光标位于 {x},{y}
+单击取色，或按 Esc 取消</translation>
     </message>
 </context>
 <context>
@@ -10449,127 +10531,127 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../src/ui/widget/color_picker/color_slider_block.py"/>
         <source>Color model for the sliders</source>
-        <translation type="unfinished"></translation>
+        <translation>滑块使用的色彩模型</translation>
     </message>
     <message>
         <location filename="../../src/ui/widget/color_picker/color_slider_block.py"/>
         <source>Hatched parts of the track are colors sRGB cannot show.</source>
-        <translation type="unfinished"></translation>
+        <translation>滑轨上的斜线部分是 sRGB 无法显示的颜色。</translation>
     </message>
     <message>
         <location filename="../../src/ui/widget/color_picker/color_slider_block.py"/>
         <source>RGB</source>
-        <translation type="unfinished"></translation>
+        <translation>RGB</translation>
     </message>
     <message>
         <location filename="../../src/ui/widget/color_picker/color_slider_block.py"/>
         <source>HSV</source>
-        <translation type="unfinished"></translation>
+        <translation>HSV</translation>
     </message>
     <message>
         <location filename="../../src/ui/widget/color_picker/color_slider_block.py"/>
         <source>OKLCH</source>
-        <translation type="unfinished"></translation>
+        <translation>OKLCH</translation>
     </message>
     <message>
         <location filename="../../src/ui/widget/color_picker/color_slider_block.py"/>
         <source>A</source>
-        <translation type="unfinished"></translation>
+        <translation>A</translation>
     </message>
     <message>
         <location filename="../../src/ui/widget/color_picker/color_slider_block.py"/>
         <source>Opacity, from 0 (transparent) to 255 (opaque)</source>
-        <translation type="unfinished"></translation>
+        <translation>不透明度，从 0（透明）到 255（不透明）</translation>
     </message>
     <message>
         <location filename="../../src/ui/widget/color_picker/color_slider_block.py"/>
         <source>{mode} {first}, {second}, {third}, alpha {alpha}</source>
-        <translation type="unfinished"></translation>
+        <translation>{mode} {first}, {second}, {third}, Alpha {alpha}</translation>
     </message>
     <message>
         <location filename="../../src/ui/widget/color_picker/color_slider_block.py"/>
         <source>R</source>
-        <translation type="unfinished"></translation>
+        <translation>R</translation>
     </message>
     <message>
         <location filename="../../src/ui/widget/color_picker/color_slider_block.py"/>
         <source>Red</source>
-        <translation type="unfinished"></translation>
+        <translation>红色</translation>
     </message>
     <message>
         <location filename="../../src/ui/widget/color_picker/color_slider_block.py"/>
         <source>G</source>
-        <translation type="unfinished"></translation>
+        <translation>G</translation>
     </message>
     <message>
         <location filename="../../src/ui/widget/color_picker/color_slider_block.py"/>
         <source>Green</source>
-        <translation type="unfinished"></translation>
+        <translation>绿色</translation>
     </message>
     <message>
         <location filename="../../src/ui/widget/color_picker/color_slider_block.py"/>
         <source>B</source>
-        <translation type="unfinished"></translation>
+        <translation>B</translation>
     </message>
     <message>
         <location filename="../../src/ui/widget/color_picker/color_slider_block.py"/>
         <source>Blue</source>
-        <translation type="unfinished"></translation>
+        <translation>蓝色</translation>
     </message>
     <message>
         <location filename="../../src/ui/widget/color_picker/color_slider_block.py"/>
         <source>H</source>
-        <translation type="unfinished"></translation>
+        <translation>H</translation>
     </message>
     <message>
         <location filename="../../src/ui/widget/color_picker/color_slider_block.py"/>
         <source>Hue, in degrees</source>
-        <translation type="unfinished"></translation>
+        <translation>色相，单位为度</translation>
     </message>
     <message>
         <location filename="../../src/ui/widget/color_picker/color_slider_block.py"/>
         <source>S</source>
-        <translation type="unfinished"></translation>
+        <translation>S</translation>
     </message>
     <message>
         <location filename="../../src/ui/widget/color_picker/color_slider_block.py"/>
         <source>Saturation, in percent</source>
-        <translation type="unfinished"></translation>
+        <translation>饱和度，单位为百分比</translation>
     </message>
     <message>
         <location filename="../../src/ui/widget/color_picker/color_slider_block.py"/>
         <source>V</source>
-        <translation type="unfinished"></translation>
+        <translation>V</translation>
     </message>
     <message>
         <location filename="../../src/ui/widget/color_picker/color_slider_block.py"/>
         <source>Value, in percent</source>
-        <translation type="unfinished"></translation>
+        <translation>亮度，单位为百分比</translation>
     </message>
     <message>
         <location filename="../../src/ui/widget/color_picker/color_slider_block.py"/>
         <source>L</source>
-        <translation type="unfinished"></translation>
+        <translation>L</translation>
     </message>
     <message>
         <location filename="../../src/ui/widget/color_picker/color_slider_block.py"/>
         <source>Perceptual lightness, in percent</source>
-        <translation type="unfinished"></translation>
+        <translation>感知明度，单位为百分比</translation>
     </message>
     <message>
         <location filename="../../src/ui/widget/color_picker/color_slider_block.py"/>
         <source>C</source>
-        <translation type="unfinished"></translation>
+        <translation>C</translation>
     </message>
     <message>
         <location filename="../../src/ui/widget/color_picker/color_slider_block.py"/>
         <source>Chroma: 0 is gray, and the most saturated sRGB colors reach about 0.32</source>
-        <translation type="unfinished"></translation>
+        <translation>彩度：0 为灰色，饱和度最高的 sRGB 颜色约为 0.32</translation>
     </message>
     <message>
         <location filename="../../src/ui/widget/color_picker/color_slider_block.py"/>
         <source>Perceptual hue, in degrees</source>
-        <translation type="unfinished"></translation>
+        <translation>感知色相，单位为度</translation>
     </message>
 </context>
 <context>
@@ -10577,7 +10659,7 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../src/ui/widget/color_picker/hex_field.py"/>
         <source>Hex color: #RGB, #RRGGBB, or #AARRGGBB with alpha first</source>
-        <translation type="unfinished"></translation>
+        <translation>十六进制颜色：#RGB、#RRGGBB，或 Alpha 在前的 #AARRGGBB</translation>
     </message>
 </context>
 <context>
@@ -10585,17 +10667,17 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../src/ui/widget/color_picker/saved_colors_panel.py"/>
         <source>Saved colors ({count}/{max_count})</source>
-        <translation type="unfinished"></translation>
+        <translation>已保存颜色（{count}/{max_count}）</translation>
     </message>
     <message>
         <location filename="../../src/ui/widget/color_picker/saved_colors_panel.py"/>
         <source>{count} of {max_count}</source>
-        <translation type="unfinished"></translation>
+        <translation>{count}/{max_count}</translation>
     </message>
     <message>
         <location filename="../../src/ui/widget/color_picker/saved_colors_panel.py"/>
         <source>Click a color to use it. Drag colors here to save them, or drag to reorder them. Right-click a color to remove it.</source>
-        <translation type="unfinished"></translation>
+        <translation>单击颜色即可使用。将颜色拖到此处可保存，拖动颜色可调整顺序。右键单击颜色可将其移除。</translation>
     </message>
     <message>
         <location filename="../../src/ui/widget/color_picker/saved_colors_panel.py"/>
@@ -10605,12 +10687,12 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../src/ui/widget/color_picker/saved_colors_panel.py"/>
         <source>Add the current color to the saved colors</source>
-        <translation type="unfinished"></translation>
+        <translation>将当前颜色添加到已保存颜色</translation>
     </message>
     <message>
         <location filename="../../src/ui/widget/color_picker/saved_colors_panel.py"/>
         <source>The saved colors are full. Remove one to save another.</source>
-        <translation type="unfinished"></translation>
+        <translation>已保存颜色已满。请先移除一个，才能保存新的颜色。</translation>
     </message>
     <message>
         <location filename="../../src/ui/widget/color_picker/saved_colors_panel.py"/>
@@ -10620,27 +10702,27 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../src/ui/widget/color_picker/saved_colors_panel.py"/>
         <source>Remove the current color from the saved colors</source>
-        <translation type="unfinished"></translation>
+        <translation>从已保存颜色中移除当前颜色</translation>
     </message>
     <message>
         <location filename="../../src/ui/widget/color_picker/saved_colors_panel.py"/>
         <source>Remove</source>
-        <translation type="unfinished"></translation>
+        <translation>移除</translation>
     </message>
     <message>
         <location filename="../../src/ui/widget/color_picker/saved_colors_panel.py"/>
         <source>Recent colors</source>
-        <translation type="unfinished"></translation>
+        <translation>最近使用的颜色</translation>
     </message>
     <message>
         <location filename="../../src/ui/widget/color_picker/saved_colors_panel.py"/>
         <source>Colors you chose most recently, newest first. Click a color to use it again, or drag it to the saved colors.</source>
-        <translation type="unfinished"></translation>
+        <translation>最近选择的颜色，最新的在前。单击颜色可再次使用，或将其拖到已保存颜色中。</translation>
     </message>
     <message numerus="yes">
         <location filename="../../src/ui/widget/color_picker/saved_colors_panel.py"/>
         <source>%n color(s)</source>
-        <translation type="unfinished"><numerusform></numerusform></translation>
+        <translation><numerusform>%n 种颜色</numerusform></translation>
     </message>
 </context>
 <context>

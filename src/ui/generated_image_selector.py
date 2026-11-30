@@ -55,6 +55,8 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
 
 READY_COUNT = _tr('{ready} of {total} ready')
 READY_COUNT_WITH_PROGRESS = _tr('{ready} of {total} ready - {progress}')
+VARIATION_STATUS = _tr('Testing {parameter}, seed {seed} - {status}',
+                       'Selection screen header while showing a test variations run')
 REASON_NOT_INPAINTED = _tr('Only inpainted options have a selection.')
 
 ORIGINAL_CONTENT_LABEL = _tr('Original image content')
@@ -276,8 +278,7 @@ class GeneratedImageSelector(QWidget):
                                                   batch.full_crops.get(i)))
 
         if include_loading_images:
-            cache = Cache()
-            expected_count = cache.get(Cache.BATCH_SIZE) * cache.get(Cache.BATCH_COUNT)
+            expected_count = self._session.expected_count
             for i in range(len(self._option_items), expected_count + 1):
                 self.add_image_option(batch.loading_image, i - 1)
             self._loading_design = pick_design(self._loading_designs, self._loading_design)
@@ -300,12 +301,15 @@ class GeneratedImageSelector(QWidget):
         self._update_controls()
 
     def _option_label(self, idx: int) -> str:
-        """Returns the label of the batch's option `idx`: the current or original content, or "Option n"."""
+        """Returns the label of the batch's option `idx`: the current or original content, the swept value of a test
+        variations option, or "Option n"."""
         batch = self._session.current
         if idx == 0 and batch.current_image is not None:
             return CURRENT_CONTENT_LABEL
         if idx < batch.reference_count:
             return ORIGINAL_CONTENT_LABEL
+        if batch.variation is not None and idx in batch.option_values:
+            return batch.variation.caption(batch.option_values[idx])
         return LABEL_TEXT_IMAGE_OPTION.format(index=idx - batch.first_generated_index + 1)
 
     def _button_label(self, idx: int) -> ButtonLabel:
@@ -439,6 +443,8 @@ class GeneratedImageSelector(QWidget):
             text = _tr('{mode}, {width} x {height}, %n option(s)', None, len(self._option_items) - batch.reference_count
                        ).format(mode=Cache().get_option_display(batch.edit_mode),
                                 width=batch.generation_area.width(), height=batch.generation_area.height())
+        if batch.variation is not None:
+            text = VARIATION_STATUS.format(parameter=batch.variation.label, seed=batch.variation.seed, status=text)
         self._top_bar.set_status(text)
 
     def _update_controls(self) -> None:
@@ -527,7 +533,7 @@ class GeneratedImageSelector(QWidget):
         self._session.add_image(image, idx - 1)
         batch = self._session.current
         if idx == len(self._option_items):
-            self._add_option_item(ImageOption(image, LABEL_TEXT_IMAGE_OPTION.format(index=idx), batch.full_frame,
+            self._add_option_item(ImageOption(image, self._option_label(idx), batch.full_frame,
                                               batch.full_crops.get(idx)))
         else:
             self._option_items[idx].set_image(image, batch.full_crops.get(idx))
@@ -596,7 +602,8 @@ class GeneratedImageSelector(QWidget):
         count = len(self._option_items)
         ready = [self._is_ready(i) for i in range(count)]
         # A placeholder generates while its backend batch is the first one with unfilled options:
-        batch_size = max(Cache().get(Cache.BATCH_SIZE), 1)
+        variation = self._session.current.variation
+        batch_size = max(Cache().get(Cache.BATCH_SIZE) if variation is None else variation.images_per_value, 1)
         first = self._session.current.first_generated_index
         waiting = [i for i in range(first, count) if not ready[i]]
         running = bool(waiting) and self._generating() and not self._session.stopped

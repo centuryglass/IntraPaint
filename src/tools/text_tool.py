@@ -213,6 +213,7 @@ class TextTool(BaseTool):
         with self._image_stack.undo_stack.combining_actions('TextTool._create_and_activate_text_layer'):
             text_layer = self._image_stack.create_text_layer(layer_data)
             text_layer.transform = QTransform.fromTranslate(offset.x(), offset.y())
+            self._image_stack.activate_layer_as_undo_step(text_layer)
             self._connect_text_layer(text_layer)
 
     def _control_text_data_changed_slot(self, text_data: TextRect) -> None:

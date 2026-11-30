@@ -2,11 +2,14 @@
 
 See sd_generator_test_case.py for how the snapshots work.
 """
+import copy
+from types import SimpleNamespace
 from typing import Any, Optional
 from unittest import mock
 
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QColor
+from PySide6.QtWidgets import QDialog
 from sd_backend_client import ParameterDef, ControlNetPreprocessor, PreprocessorParams, ComfyUiWebservice, GenerationError, GenerationHandle, GenerationProgress, \
     GenerationResult, GenerationStatus
 from sd_backend_client.api.comfyui_webservice import ComfyEndpoints, ComfyModelType
@@ -14,6 +17,7 @@ from sd_backend_client.api.comfyui_webservice import ComfyEndpoints, ComfyModelT
 from src.config.cache import Cache
 from src.controller.image_generation.sd_adapters.soft_inpainting_adapter import save_parameter_defs, save_value
 from src.controller.image_generation.sd_comfyui_generator import SDComfyUIGenerator
+from src.controller.image_generation.variation_sweep import VariationSweep
 from src.util.application_state import AppStateTracker, APP_STATE_LOADING, APP_STATE_EDITING
 from src.util.shared_constants import EDIT_MODE_TXT2IMG, EDIT_MODE_IMG2IMG, EDIT_MODE_INPAINT
 from test.controller.image_generation.fake_sd_backend import FakeResponse, image_to_png_bytes
@@ -27,6 +31,7 @@ TILE_MODEL = 'control_v11f1e_sd15_tile_fp16.safetensors'
 UPSCALE_MODEL = '4x-UltraSharp.pth'
 MODEL_CONFIG = 'v1-inference.yaml'
 SAVE_IMAGE_NODE_ID = '9'
+SD_GENERATOR_MODULE = 'src.controller.image_generation.sd_generator'
 ULTIMATE_UPSCALE_NODE = 'UltimateSDUpscale'
 
 
@@ -75,6 +80,17 @@ def _sampler_seed(arguments: dict[str, Any]) -> int:
     return seeds[0]
 
 
+def _workflow_batch_size(arguments: dict[str, Any]) -> int:
+    """Returns the number of images a queued workflow makes: one unless a node sets a batch size."""
+    for node in arguments['body']['prompt'].values():
+        inputs = node['inputs']
+        if node['class_type'] == 'RepeatLatentBatch':
+            return inputs['amount']
+        if 'batch_size' in inputs and not isinstance(inputs['batch_size'], list):
+            return inputs['batch_size']
+    return 1
+
+
 class _CancelledWhileWaitingHandle(GenerationHandle):
     """A job that the generator cancels while waiting on it, reporting it as cancelled once it is."""
 
@@ -112,6 +128,7 @@ class SDComfyUIGeneratorTest(SdGeneratorTestCase):
         cache.set(Cache.GENERATOR_SCALING_MODES, [UPSCALE_MODEL])
         cache.set(Cache.SCALING_MODE, UPSCALE_MODEL)
         self._queued_prompts: list[str] = []
+        self._queued_batch_sizes: list[int] = []
         self._image_size = cache.get(Cache.GENERATION_SIZE)
 
         backend = self.backend
@@ -143,14 +160,15 @@ class SDComfyUIGeneratorTest(SdGeneratorTestCase):
         file_name = next(iter(arguments['files'].values()))[0]
         return {'name': file_name, 'subfolder': arguments['body']['subfolder'], 'type': 'input'}
 
-    def _queue_response(self, _arguments: dict[str, Any]) -> dict[str, Any]:
+    def _queue_response(self, arguments: dict[str, Any]) -> dict[str, Any]:
         prompt_id = f'prompt-{len(self._queued_prompts)}'
         self._queued_prompts.append(prompt_id)
+        self._queued_batch_sizes.append(_workflow_batch_size(arguments))
         return {'prompt_id': prompt_id, 'number': len(self._queued_prompts), 'node_errors': {}}
 
     def _history_response(self, _arguments: dict[str, Any]) -> dict[str, Any]:
         prompt_id = self._queued_prompts[-1]
-        batch_size = Cache().get(Cache.BATCH_SIZE)
+        batch_size = self._queued_batch_sizes[-1]
         images = [{'filename': f'{prompt_id}_{i}.png', 'subfolder': '', 'type': 'output'} for i in range(batch_size)]
         return {prompt_id: {'prompt': [len(self._queued_prompts), prompt_id, {}, {}, [SAVE_IMAGE_NODE_ID]],
                             'status': {'status_str': 'success', 'completed': True, 'messages': []},
@@ -329,3 +347,83 @@ class SDComfyUIGeneratorTest(SdGeneratorTestCase):
         self.assertTrue(handle.cancelled)
         self.assertEqual(self.generated_images, {})
         self.assertNotIn({'seed': str(TEST_SEED)}, self.status.emitted)
+
+    def _queued_workflows(self) -> list[dict[str, Any]]:
+        return [request.arguments['body']['prompt'] for request in self.backend.posts()
+                if request.endpoint == ComfyEndpoints.PROMPT]
+
+    def test_variations_change_only_the_swept_field(self) -> None:
+        """Each value's workflow matches a normal one-image workflow except for the swept field, and `Cache` is
+        unchanged."""
+        cache = Cache()
+        cache.set(Cache.EDIT_MODE, EDIT_MODE_IMG2IMG)
+        cache.set(Cache.BATCH_COUNT, 1)
+        cache.set(Cache.BATCH_SIZE, 1)
+        self.run_generate()
+        normal_workflow = self._queued_workflows()[0]
+        self.generated_images.clear()
+        cache_before = self.cache_values()
+
+        self.run_generate(VariationSweep(Cache.GUIDANCE_SCALE, 'CFG scale', (4.0, 7.5, 11.0), 1, TEST_SEED, 1))
+        sweep_workflows = self._queued_workflows()[1:]
+        self.assertEqual(len(sweep_workflows), 3)
+        for value, workflow in zip((4.0, 7.5, 11.0), sweep_workflows):
+            expected = copy.deepcopy(normal_workflow)
+            for node in expected.values():
+                if node['class_type'] == 'KSampler':
+                    node['inputs']['cfg'] = value
+            self.assertEqual(workflow, expected)
+        self.assertEqual(sorted(self.generated_images), [0, 1, 2])
+        self.assertEqual(self.cache_values(), cache_before)
+
+    def test_variations_give_every_value_the_same_seeds(self) -> None:
+        """With several images per value, every value queues one image per seed, from the sweep's seed up."""
+        Cache().set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)
+        self.run_generate(VariationSweep(Cache.SAMPLING_STEPS, 'Steps', (10, 20), 2, MAX_COMFYUI_SEED))
+        workflows = self._queued_workflows()
+        samplers = [next(node['inputs'] for node in workflow.values() if node['class_type'] == 'KSampler')
+                    for workflow in workflows]
+        self.assertEqual([sampler['seed'] for sampler in samplers], [MAX_COMFYUI_SEED, 0, MAX_COMFYUI_SEED, 0])
+        self.assertEqual([sampler['steps'] for sampler in samplers], [10, 10, 20, 20])
+        self.assertEqual([_workflow_batch_size({'body': {'prompt': workflow}}) for workflow in workflows], [1] * 4)
+        self.assertEqual(sorted(self.generated_images), [0, 1, 2, 3])
+        self.assertEqual(self.status.emitted[-1], {'seed': str(MAX_COMFYUI_SEED)})
+
+    def test_variations_sweep_clip_skip(self) -> None:
+        """ComfyUI sweeps CLIP skip, which it sets per request."""
+        assert isinstance(self.generator, SDComfyUIGenerator)
+        self.assertIn(Cache.CLIP_SKIP, self.generator.sweep_keys())
+        Cache().set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)
+        self.assertNotIn(Cache.DENOISING_STRENGTH, self.generator.sweep_keys())
+        self.run_generate(VariationSweep(Cache.CLIP_SKIP, 'CLIP skip', (2, 3), 1, TEST_SEED))
+        skips = [node['inputs']['stop_at_clip_layer'] for workflow in self._queued_workflows()
+                 for node in workflow.values() if node['class_type'] == 'CLIPSetLastLayer']
+        self.assertEqual(skips, [-2, -3])
+
+    def test_variation_popup_starts_the_confirmed_sweep(self) -> None:
+        """The popup opens only for a key that can be swept while nothing generates, and its confirmed sweep runs."""
+        assert isinstance(self.generator, SDComfyUIGenerator)
+        Cache().set(Cache.EDIT_MODE, EDIT_MODE_IMG2IMG)
+        sweep = VariationSweep(Cache.GUIDANCE_SCALE, 'CFG scale', (4.0, 7.5), 1, TEST_SEED, 1)
+        session = SimpleNamespace(generating=False)
+        with mock.patch.object(SDComfyUIGenerator, '_session', new=session), \
+                mock.patch(f'{SD_GENERATOR_MODULE}.VariationSweepModal') as modal_class, \
+                mock.patch.object(self.generator, 'start_variation_sweep') as start:
+            modal_class.return_value.exec.return_value = QDialog.DialogCode.Accepted
+            modal_class.return_value.sweep.return_value = sweep
+            self.generator.show_variation_popup(Cache.BATCH_SIZE, 'Batch size')
+            modal_class.assert_not_called()
+            session.generating = True
+            self.generator.show_variation_popup(Cache.GUIDANCE_SCALE, 'CFG scale')
+            modal_class.assert_not_called()
+            session.generating = False
+            modal_class.return_value.exec.return_value = QDialog.DialogCode.Rejected
+            self.generator.show_variation_popup(Cache.GUIDANCE_SCALE, 'CFG scale')
+            start.assert_not_called()
+            modal_class.return_value.exec.return_value = QDialog.DialogCode.Accepted
+            self.generator.show_variation_popup(Cache.GUIDANCE_SCALE, 'CFG scale')
+            start.assert_called_once_with(sweep)
+            self.assertEqual(modal_class.call_args.args[:4], (Cache(), Cache.GUIDANCE_SCALE, 'CFG scale',
+                                                             Cache().get(Cache.SEED)))
+            # The mock's recorded calls hold `Cache`, whose wrappers would otherwise wait in a reference cycle:
+            modal_class.reset_mock()

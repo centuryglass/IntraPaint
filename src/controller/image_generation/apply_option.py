@@ -141,12 +141,12 @@ def apply_generated_image(image_stack: ImageStack,
         painter.drawImage(QRect(QPoint(0, 0), image.size()), mask_image)
         painter.end()
     result = blocking_result(layer, generation_area)
-    if result is not ApplyResult.APPLIED:
-        layer = create_top_layer(image_stack, fallback_layer_name)
-    image_stack.generation_area = generation_area
-    image_stack.set_generation_area_content(image, layer)
-    if image_stack.active_layer != layer:
-        image_stack.active_layer = layer
-    if clear_context_pins and AppConfig().get(AppConfig.CLEAR_CONTEXT_PINS_AFTER_GENERATING):
-        image_stack.selection_layer.clear_context_pins()
+    with image_stack.undo_stack.combining_actions('apply_generated_image'):
+        if result is not ApplyResult.APPLIED:
+            layer = create_top_layer(image_stack, fallback_layer_name)
+        image_stack.generation_area = generation_area
+        image_stack.set_generation_area_content(image, layer)
+        image_stack.activate_layer_as_undo_step(layer)
+        if clear_context_pins and AppConfig().get(AppConfig.CLEAR_CONTEXT_PINS_AFTER_GENERATING):
+            image_stack.selection_layer.clear_context_pins()
     return ApplyOutcome(result, layer)

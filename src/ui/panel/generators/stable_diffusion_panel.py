@@ -17,6 +17,7 @@ do. The sections run Prompt, Mask, Sampling, Size and batch, then Advanced. A st
   beside it get the strip's full height. The prompt column scrolls on its own, so the header never collapses.
 - The header's More menu holds Describe and the commands that open other windows. The panel emits signals for them
   and the generator acts on them.
+- The swept numeric fields offer "Test variations..." through `variation_hook`.
 - The panel stays unaware of the backend connection. The generator shows `DisabledBanner` through
   `set_disconnected`.
 """
@@ -42,6 +43,7 @@ from src.ui.layout.panel_fit import (REQUIRED, FitItem, Orientation, fresh_minim
 from src.ui.panel.generators.field_pair import FieldPair
 from src.ui.panel.generators.prompt_boxes import PromptBoxes
 from src.ui.panel.generators.soft_inpainting_controls import SoftInpaintingControls
+from src.ui.panel.generators.variation_hook import VariationHook
 from src.ui.widget.disabled_banner import DisabledBanner
 from src.ui.widget.panel_section import PanelSection
 from src.ui.widget.summary_button import SummaryButton
@@ -143,9 +145,11 @@ RANDOM_SEED = -1
 
 
 def config_slider_field(config: Config, key: str, parent: Optional[QWidget] = None, label: Optional[str] = None,
-                        field_class: type[SliderField] = SliderField, **field_options) -> SliderField:
+                        field_class: type[SliderField] = SliderField, variation_hook: Optional[VariationHook] = None,
+                        **field_options) -> SliderField:
     """Returns a `field_class` field bound to a numeric config value with a finite range. Edits write the config, and
     config changes update the field. `field_options` are passed on to the field, such as `zero_text`.
+    `variation_hook` gives the field a "Test variations..." context menu.
 
     Raises
     ------
@@ -155,9 +159,11 @@ def config_slider_field(config: Config, key: str, parent: Optional[QWidget] = No
     minimum, maximum, step = config.get_range(key)
     if minimum is None or maximum is None or step is None:
         raise ValueError(f'Config key {key} needs a numeric range')
-    field = field_class(label if label is not None else normalize_row_label(config.get_label(key)),
-                        config.get(key), minimum, maximum, step=step, parent=parent, **field_options)
+    label = label if label is not None else normalize_row_label(config.get_label(key))
+    field = field_class(label, config.get(key), minimum, maximum, step=step, parent=parent, **field_options)
     field.setToolTip(config.get_tooltip(key))
+    if variation_hook is not None:
+        variation_hook.install(field, key, label)
 
     def _field_changed(value: int | float) -> None:
         if config.get(key) != value:
@@ -370,8 +376,10 @@ class StableDiffusionPanel(DockPanel):
     settings_requested = Signal()
 
     def __init__(self, webui: bool, app_state: AppStateTracker) -> None:
-        # `build` runs in the superclass constructor and needs this:
+        # `build` runs in the superclass constructor and needs these:
         self._webui = webui
+        self.variation_hook = VariationHook()
+        """Gives the numeric fields "Test variations...". The generator sets its check and connects its signal."""
         super().__init__(PANEL_TITLE)
         app_state.set_enabled_states(self, [APP_STATE_EDITING])
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Expanding)
@@ -601,7 +609,7 @@ class StableDiffusionPanel(DockPanel):
         cache.connect(self, Cache.GENERATION_RESOLUTION_RULE, self._apply_rule_caution)
         self._apply_rule_caution()
         self._advanced_layout.addWidget(group_label(GROUP_TITLE_MODEL))
-        self._clip_skip_field = config_slider_field(cache, Cache.CLIP_SKIP)
+        self._clip_skip_field = config_slider_field(cache, Cache.CLIP_SKIP, variation_hook=self.variation_hook)
         self._advanced_layout.addWidget(self._clip_skip_field)
         section.add(self._advanced_body, REQUIRED)
         section.widget.set_expanded(False)
@@ -609,11 +617,14 @@ class StableDiffusionPanel(DockPanel):
     def _build_action_block(self) -> None:
         """Builds the action block, and pins it as the footer."""
         cache = Cache()
-        self._denoising_field = config_slider_field(cache, Cache.DENOISING_STRENGTH)
+        self._denoising_field = config_slider_field(cache, Cache.DENOISING_STRENGTH,
+                                                    variation_hook=self.variation_hook)
         self._denoising_field.setFixedHeight(DENOISING_FIELD_HEIGHT)
         self._widen_denoising_field()
-        self._cfg_scale_field = config_slider_field(cache, Cache.GUIDANCE_SCALE, label=LABEL_CFG_SCALE)
-        self._steps_field = config_slider_field(cache, Cache.SAMPLING_STEPS, label=LABEL_STEPS)
+        self._cfg_scale_field = config_slider_field(cache, Cache.GUIDANCE_SCALE, label=LABEL_CFG_SCALE,
+                                                    variation_hook=self.variation_hook)
+        self._steps_field = config_slider_field(cache, Cache.SAMPLING_STEPS, label=LABEL_STEPS,
+                                                variation_hook=self.variation_hook)
         self._sampling_pair = FieldPair(self._cfg_scale_field, self._steps_field)
         self._batch_size_field = config_slider_field(cache, Cache.BATCH_SIZE)
         context_field = config_slider_field(cache, Cache.INPAINT_FULL_RES_PADDING, field_class=ToggledSliderField,

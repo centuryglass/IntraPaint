@@ -20,6 +20,7 @@ from src.ui.panel.generators.stable_diffusion_panel import (NOTE_IMG2IMG, NOTE_T
                                                             SECTION_TITLE_PROMPT, SECTION_TITLE_SAMPLING,
                                                             SECTION_TITLE_SIZE, StableDiffusionPanel)
 from src.ui.panel.generators.field_pair import FieldPair
+from src.ui.panel.generators.variation_hook import MENU_TEXT_TEST_VARIATIONS
 from src.ui.panel.generators.webui_advanced_controls import (SUMMARY_RESTORE_FACES, SUMMARY_TILING, VARIATION_OFF,
                                                            WebUIAdvancedControls)
 from src.ui.widget.panel_section import PanelSection
@@ -66,6 +67,30 @@ class StableDiffusionPanelTest(IntraPaintTestCase):
         self.assertEqual([section.title for section in self.panel.sections],
                          [SECTION_TITLE_PROMPT, SECTION_TITLE_MASK, SECTION_TITLE_SAMPLING, SECTION_TITLE_SIZE,
                           SECTION_TITLE_ADVANCED])
+
+    def test_numeric_fields_offer_test_variations(self) -> None:
+        """The swept fields' context menu offers "Test variations...", which asks for the field's key and label.
+
+        No field offers it until the generator says which keys it can sweep, and other fields never do.
+        """
+        hook = self.panel.variation_hook
+        self.assertIsNone(hook.build_menu(Cache.GUIDANCE_SCALE, 'CFG scale'))
+        hook.available_check = lambda key: key == Cache.GUIDANCE_SCALE
+        self.assertIsNone(hook.build_menu(Cache.SAMPLING_STEPS, 'Steps'))
+        menu = hook.build_menu(Cache.GUIDANCE_SCALE, 'CFG scale')
+        assert menu is not None
+        self.assertEqual([action.text() for action in menu.actions()], [MENU_TEXT_TEST_VARIATIONS])
+        requests: list[tuple[str, str]] = []
+        hook.requested.connect(lambda key, label: requests.append((key, label)))
+        menu.actions()[0].trigger()
+        menu.deleteLater()
+        self.assertEqual(requests, [(Cache.GUIDANCE_SCALE, 'CFG scale')])
+
+        # pylint: disable=protected-access
+        for field in (self.panel._cfg_scale_field, self.panel._steps_field, self.panel._denoising_field,
+                      self.panel._clip_skip_field):
+            self.assertEqual(field.contextMenuPolicy(), Qt.ContextMenuPolicy.CustomContextMenu)
+        self.assertNotEqual(self.panel._batch_size_field.contextMenuPolicy(), Qt.ContextMenuPolicy.CustomContextMenu)
 
     def test_rarely_used_sections_start_collapsed(self) -> None:
         """Prompt, Mask and Sampling start open, and Size and batch and Advanced start collapsed."""
