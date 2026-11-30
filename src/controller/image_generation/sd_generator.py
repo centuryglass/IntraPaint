@@ -522,15 +522,6 @@ class SDGenerator(ImageGenerator, ABC):
             restored_images.append(final_image)
         return restored_images
 
-    def _context_pins_change_inpaint_crop(self) -> bool:
-        """Returns whether context pins change the inpaint context crop of the current inpainting settings."""
-        cache = Cache()
-        if cache.get(Cache.EDIT_MODE) != EDIT_MODE_INPAINT or not cache.limited_context_in_effect():
-            return False
-        selection_layer = self._image_stack.selection_layer
-        return selection_layer.get_selection_gen_area() \
-            != selection_layer.get_selection_gen_area(include_context_pins=False)
-
     def connect_to_url(self, url: str) -> bool:
         """Attempt to connect to a specific URL, returning whether the connection succeeded."""
         webservice = self.get_webservice()

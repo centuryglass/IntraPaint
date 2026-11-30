@@ -191,11 +191,14 @@ class ImageGenerator(MenuBuilder, ABC):
         """Shows the generated image at `index` once it arrives. Backends route extra results here by index."""
         self._session.deliver_result(index)
 
-    def _cache_generated_image(self, image: QImage, index: int, layers: Optional[ResultLayers] = None) -> None:
+    def _cache_generated_image(self, image: QImage, index: int, layers: Optional[ResultLayers] = None,
+                               full_crop: Optional[QImage] = None) -> None:
         """Stores a generated image at `index` and shows it once it arrives. Safe on any thread.
 
         Backends that report the unblended output and blend mask of an inpainting result pass them as `layers`.
+        Generators that crop a limited-context inpaint pass the generated crop, before scaling it to fit, as
+        `full_crop`.
         """
-        self._session.store_result(image, index, layers)
+        self._session.store_result(image, index, layers, full_crop)
         # Load in main thread:
         QTimer.singleShot(0, self._session, lambda: self._load_generated_image_for_selection(index))

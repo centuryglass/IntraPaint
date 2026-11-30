@@ -130,6 +130,8 @@ class SDWebUIGeneratorTest(SdGeneratorTestCase):
         self._generate_and_check('inpaint')
         # The WebUI blends on the server, so its results keep the estimating path:
         self.assertEqual(list(self.generated_layers.values()), [None] * len(self.generated_images))
+        # Without limited context the results already cover the whole area:
+        self.assertEqual(list(self.generated_full_crops.values()), [None] * len(self.generated_images))
 
     def test_inpaint_soft_inpainting(self) -> None:
         """Soft inpainting adds the WebUI script's arguments, with saved values replacing the script defaults."""
@@ -148,10 +150,15 @@ class SDWebUIGeneratorTest(SdGeneratorTestCase):
         self.assertEqual(scripts['soft inpainting']['args'][:2], [True, 2.5])
 
     def test_inpaint_full_res(self) -> None:
-        """Limited context leaves cropping to the WebUI, so only the inpaint_full_res flag and padding change."""
+        """Limited context crops the image and mask locally, sends them with inpaint_full_res off, and reports each
+        result's crop at the generation resolution."""
         Cache().set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
         Cache().set(Cache.INPAINT_FULL_RES, True)
         self._generate_and_check('inpaint_full_res')
+        body = self.backend.posts()[0].arguments['body']
+        self.assertFalse(body['inpaint_full_res'])
+        self.assertNotIn('inpaint_full_res_padding', body)
+        self.assert_full_crops_reported()
 
     def test_inpaint_full_res_context_pin(self) -> None:
         """With a pin stretching the crop, the image and mask are cropped locally and sent with inpaint_full_res off."""
@@ -164,6 +171,7 @@ class SDWebUIGeneratorTest(SdGeneratorTestCase):
         self.assertNotIn('inpaint_full_res_padding', body)
         for image in self.generated_images.values():
             self.assertEqual(image.size(), GENERATION_SIZE)
+        self.assert_full_crops_reported()
 
     def test_inpaint_full_res_tiling(self) -> None:
         """Tiling sends inpainting requests with inpaint_full_res off, and leaves the context limit on."""

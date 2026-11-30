@@ -14,7 +14,7 @@ from typing import Callable, Optional, cast
 from PySide6.QtCore import Qt, QRect, QSizeF, QRectF, QEvent, Signal, QPointF, QObject, QPoint, QTimer, \
     QVariantAnimation
 from PySide6.QtGui import QImage, QResizeEvent, QPixmap, QWheelEvent, QMouseEvent, QKeyEvent, QPolygonF, \
-    QSinglePointEvent, QAction
+    QSinglePointEvent, QAction, QTransform
 from PySide6.QtWidgets import QApplication, QMenu, QGraphicsItem, QWidget, QGraphicsPixmapItem, QVBoxLayout
 
 from src.config.application_config import AppConfig
@@ -37,6 +37,7 @@ from src.ui.modal.modal_utils import open_image_file, SAVE_IMAGE_MODE, show_warn
 from src.ui.widget.option_filmstrip import OptionFilmstrip, THUMB_SIZE
 from src.util.shared_constants import TIMELAPSE_MODE_FLAG, EDIT_MODE_INPAINT
 from src.util.validation import assert_valid_index
+from src.util.visual.geometry_utils import map_rect_precise
 from src.util.visual.pil_image_utils import pil_image_scaling
 from src.util.visual.key_hint_text import key_hint_text
 from src.util.rich_text import rich_text_format
@@ -273,7 +274,8 @@ class GeneratedImageSelector(QWidget):
             if reused_items is not None and i < len(reused_items):
                 self._add_option_item(reused_items[i])
             else:
-                self._add_option_item(ImageOption(image, self._option_label(i)))
+                self._add_option_item(ImageOption(image, self._option_label(i), batch.full_frame,
+                                                  batch.full_crops.get(i)))
 
         if include_loading_images:
             expected_count = self._session.expected_count
@@ -391,7 +393,7 @@ class GeneratedImageSelector(QWidget):
         batch = self._session.restore_previous()
         reused_items = list(self._prev_option_items)
         if batch.current_image is not None:
-            reused_items.insert(0, ImageOption(batch.current_image, CURRENT_CONTENT_LABEL))
+            reused_items.insert(0, ImageOption(batch.current_image, CURRENT_CONTENT_LABEL, batch.full_frame))
         self._rebuild_scene(include_loading_images=False, reused_items=reused_items)
 
     def _on_document_changed(self) -> None:
@@ -529,10 +531,12 @@ class GeneratedImageSelector(QWidget):
         idx += 1  # Original image gets index zero
         assert len(self._session.current.option_images) == len(self._option_items)
         self._session.add_image(image, idx - 1)
+        batch = self._session.current
         if idx == len(self._option_items):
-            self._add_option_item(ImageOption(image, self._option_label(idx)))
+            self._add_option_item(ImageOption(image, self._option_label(idx), batch.full_frame,
+                                              batch.full_crops.get(idx)))
         else:
-            self._option_items[idx].image = image
+            self._option_items[idx].set_image(image, batch.full_crops.get(idx))
             self._outlines[idx].outlined_region = self._option_items[idx].bounds
         self._apply_ideal_image_arrangement()
         self._update_controls()
@@ -856,9 +860,8 @@ class GeneratedImageSelector(QWidget):
             self._zoom_index = option_index
         self._capture_manual_view()
         if self._zoom_to_changes and self._change_bounds is not None:
-            bounds = QRect(self._change_bounds)
-            offset = self._option_items[self._zoom_index].bounds.topLeft()
-            bounds.translate(offset.x(), offset.y())
+            transform = self._area_to_scene_transform(self._option_items[self._zoom_index])
+            bounds = map_rect_precise(self._change_bounds, transform).toAlignedRect()
         else:
             bounds = self._option_items[self._zoom_index].bounds
         self._view.zoom_to_bounds(bounds)
@@ -886,6 +889,19 @@ class GeneratedImageSelector(QWidget):
     def _zoom_next(self):
         idx = 0 if self._zoom_index >= len(self._option_items) - 1 else self._zoom_index + 1
         self._zoom_to_option(idx)
+
+    def _area_to_scene_transform(self, item: ImageOption) -> QTransform:
+        """Returns the transform from generation area coordinates to scene coordinates within `item`.
+
+        An item showing its `full_frame` shows only that part of the area, so the frame's corner maps to the item's.
+        The scale is uniform: frames match the generation area's aspect ratio.
+        """
+        frame = item.full_frame
+        shown = frame.bounds if frame is not None and item.showing_full_frame() \
+            else QRect(QPoint(), self._session.current.generation_area.size())
+        scale = item.bounds.width() / max(shown.width(), 1)
+        pos = item.pos()
+        return QTransform(scale, 0, 0, scale, pos.x() - shown.x() * scale, pos.y() - shown.y() * scale)
 
     def _apply_ideal_image_arrangement(self) -> None:
         """Arranges the options in the grid whose rows and columns make the images largest on screen.
@@ -935,9 +951,11 @@ class GeneratedImageSelector(QWidget):
             self._outlines[idx].outlined_region = self._option_items[idx].bounds
             if len(self._selections) > idx:
                 selection = self._selections[idx]
-                selection.setZValue(self._option_items[idx].zValue() + 1)
-                selection.setScale(self._option_items[idx].bounds.width()
-                                   / self._session.current.generation_area.width())
-                selection.move_to(QPointF(x / selection.scale(), y / selection.scale()))
+                item = self._option_items[idx]
+                selection.setZValue(item.zValue() + 1)
+                transform = self._area_to_scene_transform(item)
+                # The outline scales about its origin, then translates in its own unscaled coordinates:
+                selection.setScale(transform.m11())
+                selection.move_to(QPointF(transform.dx() / transform.m11(), transform.dy() / transform.m11()))
         if self._comparing:
             self._compare_item.setPos(self._option_items[self._zoom_index].pos())

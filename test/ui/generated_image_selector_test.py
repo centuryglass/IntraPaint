@@ -9,6 +9,7 @@ from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QImage, QKeyEvent, QMouseEvent, QWheelEvent
 from PySide6.QtWidgets import QApplication, QLabel, QMenu
 
+from src.config.application_config import AppConfig
 from src.config.cache import Cache
 from src.controller.image_generation.generation_session import GenerationSession
 from src.controller.image_generation.test_generator import TestGenerator
@@ -24,7 +25,7 @@ from src.ui.window.main_window import MainWindow
 from src.undo_stack import UndoStack
 from src.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_SELECTION
 from src.util.async_task import AsyncTask
-from src.util.shared_constants import EDIT_MODE_IMG2IMG
+from src.util.shared_constants import EDIT_MODE_IMG2IMG, EDIT_MODE_INPAINT
 from src.util.visual.text_drawing_utils import rich_text_key_hint
 from test.base_test_case import IntraPaintTestCase, press_key
 from test.image.layers.image_stack_state import select_rect
@@ -472,7 +473,7 @@ class GeneratedImageSelectorWindowTest(IntraPaintTestCase):
         self.window.restore_previous_image_selection_options()
         self.assertFalse(self.selector._zoomed_in)
         canvas = self.image_stack.qimage_generation_area_content()
-        self.assertEqual(self.selector._option_items[0].full_image, canvas)
+        self.assertEqual(self.selector._option_items[0].image, canvas)
         # Option index 3 holds the image built for `_option_image(2)`, and its pixels reached the canvas inside the
         # selection:
         self.assertEqual(canvas.pixelColor(4, 4), _option_image(2).pixelColor(4, 4))
@@ -591,7 +592,7 @@ class GeneratedImageSelectorGenerationTest(IntraPaintTestCase):
         self.assertNotIn(selector._session.current.loading_image, selector._session.current.option_images)
         self.assertEqual(len(selector._option_items), len(generated))
         for idx in range(1, len(generated)):
-            self.assertEqual(selector._option_items[idx].full_image, generated[idx])
+            self.assertEqual(selector._option_items[idx].image, generated[idx])
 
     def test_applying_from_a_reopened_batch_is_undoable(self) -> None:
         """Applying an option of a re-opened batch is an ordinary undoable edit."""
@@ -1152,3 +1153,57 @@ class GeneratedImageSelectorVariationTest(_RunScreenTestCase):
         self._run(_action)
         self.assertIsNone(self.session.current.variation)
         self.assertEqual(self._labels(), [ORIGINAL_CONTENT_LABEL, LABEL_TEXT_IMAGE_OPTION.format(index=1)])
+
+
+class GeneratedImageSelectorFullResolutionTest(IntraPaintTestCase):
+    """Tests that full-resolution view of a limited-context inpaint shows the crop at the generation resolution, with
+    the selection outlines and "zoom to changes" following it."""
+
+    GENERATION_SIZE = QSize(128, 128)
+
+    def setUp(self) -> None:
+        super().setUp()
+        cache = Cache()
+        cache.set(Cache.GENERATION_SIZE, self.GENERATION_SIZE)
+        cache.set(Cache.EDIT_SIZE, IMAGE_SIZE)
+        cache.set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
+        cache.set(Cache.INPAINT_FULL_RES, True)
+        cache.set(Cache.INPAINT_FULL_RES_PADDING, 2)
+        self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, QSize(8, 8), IMAGE_SIZE, UndoStack())
+        self.image_stack.load_image(_solid(QColor(200, 10, 10)))
+        select_rect(self.image_stack, QRect(QPoint(8, 8), QSize(8, 8)))
+        self.session = GenerationSession(self.image_stack, AppStateTracker())
+        self.selector = GeneratedImageSelector(self.image_stack, self.session, HotkeyFilter(), lambda: None)
+        self.selector.resize(400, 300)
+        self.full_crop = _solid(QColor(1, 2, 3), self.GENERATION_SIZE)
+        self.session.store_result(_option_image(0), 0, full_crop=self.full_crop)
+        self.selector.add_image_option(_option_image(0), 0)
+        AppConfig().set(AppConfig.SHOW_OPTIONS_FULL_RESOLUTION, True)
+
+    def _frame_bounds(self) -> QRect:
+        frame = self.session.current.full_frame
+        assert frame is not None
+        return frame.bounds
+
+    def test_options_show_the_crop_at_the_generation_size(self) -> None:
+        """The generated option shows the reported crop, and the original shows the same part at the same size."""
+        generated = self.selector._option_items[1]
+        self.assertEqual(generated.size, self.GENERATION_SIZE)
+        self.assertEqual(generated.pixmap().toImage().pixelColor(5, 5), QColor(1, 2, 3))
+        self.assertEqual(self.selector._option_items[0].size, self.GENERATION_SIZE)
+
+    def test_scaled_view_shows_the_whole_area(self) -> None:
+        """Leaving full resolution shows each option's whole generation area again."""
+        AppConfig().set(AppConfig.SHOW_OPTIONS_FULL_RESOLUTION, False)
+        item = self.selector._option_items[1]
+        self.assertEqual(item.size, IMAGE_SIZE)
+        transform = self.selector._area_to_scene_transform(item)
+        self.assertEqual(transform.mapRect(QRect(QPoint(), IMAGE_SIZE)), item.bounds)
+
+    def test_area_coordinates_map_the_crop_onto_the_item(self) -> None:
+        """Generation area coordinates map the crop onto the whole item, so outlines and zooms land on the crop."""
+        item = self.selector._option_items[1]
+        transform = self.selector._area_to_scene_transform(item)
+        self.assertEqual(transform.mapRect(QRectF(self._frame_bounds())), QRectF(item.bounds))
+        selection = self.selector._selections[1]
+        self.assertAlmostEqual(selection.scale(), item.bounds.width() / self._frame_bounds().width())

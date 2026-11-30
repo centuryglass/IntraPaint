@@ -520,8 +520,10 @@ class SDComfyUIGenerator(SDGenerator):
                 if result.uncomposited_images is not None and result.compositing_masks is not None:
                     uncomposited = [pil_to_qimage(image) for image in result.uncomposited_images]
                     masks = [pil_mask_to_qimage(mask) for mask in result.compositing_masks]
+                full_crops: list[QImage] = []
                 # If context is limited, scale and pad images to make them match the gen. area size again.
                 if inpaint_inner_bounds.size() != gen_area.size() and original_source_image is not None:
+                    full_crops = image_data
                     image_data = self._restore_cropped_inpainting_images(original_source_image, inpaint_inner_bounds,
                                                                          image_data)
                     uncomposited = self._restore_cropped_inpainting_images(original_source_image,
@@ -532,7 +534,8 @@ class SDComfyUIGenerator(SDGenerator):
                 for i, response_image in enumerate(image_data):
                     layers = ResultLayers(uncomposited[i], masks[i]) if i < min(len(uncomposited), len(masks)) \
                         else None
-                    self._cache_generated_image(response_image, i + first_image_idx, layers)
+                    full_crop = full_crops[i] if i < len(full_crops) else None
+                    self._cache_generated_image(response_image, i + first_image_idx, layers, full_crop)
                 first_image_idx = first_image_idx + len(image_data)
             except BackendTimeoutError as err:
                 raise RuntimeError(ERROR_MESSAGE_TIMEOUT) from err
