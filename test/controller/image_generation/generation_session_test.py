@@ -5,7 +5,7 @@ import tempfile
 from pathlib import Path
 from unittest.mock import patch
 
-from PySide6.QtCore import QSize
+from PySide6.QtCore import QPoint, QRect, QSize
 from PySide6.QtGui import QColor, QImage
 from PySide6.QtWidgets import QApplication
 
@@ -19,8 +19,9 @@ from src.image.composite_mode import CompositeMode
 from src.undo_stack import UndoStack
 from src.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_LOADING, APP_STATE_SELECTION
 from src.util.async_task import AsyncTask
-from src.util.shared_constants import EDIT_MODE_TXT2IMG
+from src.util.shared_constants import EDIT_MODE_INPAINT, EDIT_MODE_TXT2IMG
 from test.base_test_case import IntraPaintTestCase
+from test.image.layers.image_stack_state import select_rect
 
 app = QApplication.instance() or QApplication(sys.argv)
 
@@ -230,6 +231,89 @@ class GenerationSessionTest(IntraPaintTestCase):
         with patch('src.controller.image_generation.generation_session.save_image') as save:
             self.session.save_to_file(1, str(Path(tempfile.gettempdir()) / 'option.png'))
         self.assertEqual(save.call_args.args[0].pixelColor(5, 5), QColor(0, 255, 0))
+
+
+class LimitedContextFullImageTest(IntraPaintTestCase):
+    """Tests that a limited-context batch's full-resolution images show its crop at the generation resolution."""
+
+    GENERATION_SIZE = QSize(128, 128)
+
+    def setUp(self) -> None:
+        super().setUp()
+        cache = Cache()
+        cache.set(Cache.GENERATION_SIZE, self.GENERATION_SIZE)
+        cache.set(Cache.EDIT_SIZE, IMAGE_SIZE)
+        cache.set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
+        cache.set(Cache.INPAINT_FULL_RES, True)
+        cache.set(Cache.INPAINT_FULL_RES_PADDING, 2)
+        self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, QSize(8, 8), IMAGE_SIZE, UndoStack())
+        self.image_stack.load_image(_solid(QColor(200, 10, 10)))
+        select_rect(self.image_stack, QRect(QPoint(8, 8), QSize(8, 8)))
+        self.session = GenerationSession(self.image_stack, AppStateTracker())
+
+    def _crop(self) -> QRect:
+        crop = self.image_stack.selection_layer.get_selection_gen_area()
+        assert crop is not None
+        return crop
+
+    def _begin_with_crop(self, full_crop: QImage) -> GeneratedImageBatch:
+        """Starts a batch and adds one result whose generator reported `full_crop`."""
+        batch = self.session.begin()
+        batch.option_images.append(batch.loading_image)
+        self.session.store_result(_solid(QColor(0, 255, 0)), 0, full_crop=full_crop)
+        self.session.add_image(_solid(QColor(0, 255, 0)), 0)
+        return batch
+
+    def test_batch_frames_the_inpaint_crop_at_the_generation_size(self) -> None:
+        """The batch's frame is the context crop, relative to the generation area, at `Cache.GENERATION_SIZE`."""
+        crop = self._crop()
+        self.assertLess(crop.width(), IMAGE_SIZE.width())
+        frame = self.session.begin().full_frame
+        assert frame is not None
+        self.assertEqual(frame.bounds, crop)
+        self.assertEqual(frame.size, self.GENERATION_SIZE)
+
+    def test_whole_area_generation_has_no_frame(self) -> None:
+        """Without limited context, the full-resolution image shows the whole area."""
+        Cache().set(Cache.INPAINT_FULL_RES, False)
+        self.assertIsNone(self.session.begin().full_frame)
+
+    def test_full_image_is_the_reported_crop(self) -> None:
+        """A generated option's full image is the generator's crop, not the area image scaled back up."""
+        full_crop = QImage(self.GENERATION_SIZE, QImage.Format.Format_ARGB32_Premultiplied)
+        full_crop.fill(QColor(1, 2, 3))
+        batch = self._begin_with_crop(full_crop)
+        self.assertEqual(batch.full_image(1), full_crop)
+
+    def test_original_full_image_is_its_crop_at_the_frame_size(self) -> None:
+        """Options without a reported crop show the frame's part of their image, so every option lines up."""
+        self.image_stack.flush_render()
+        batch = self.session.begin()
+        original = self.image_stack.qimage_generation_area_content()
+        marked = original.copy()
+        marked.setPixelColor(self._crop().topLeft(), QColor(0, 0, 255))
+        batch.option_images[0] = marked
+        full = batch.full_image(0)
+        self.assertEqual(full.size(), self.GENERATION_SIZE)
+        self.assertEqual(full.pixelColor(0, 0), QColor(0, 0, 255))
+
+    def test_full_crops_shift_with_their_options(self) -> None:
+        """A generated option keeps its crop when a current-content slot is added or removed."""
+        full_crop = _solid(QColor(1, 2, 3))
+        batch = self._begin_with_crop(full_crop)
+        batch.set_current_image(_solid(QColor(4, 5, 6)))
+        self.assertEqual(batch.full_crops, {2: full_crop})
+        batch.set_current_image(None)
+        self.assertEqual(batch.full_crops, {1: full_crop})
+
+    def test_save_to_file_writes_the_reported_crop(self) -> None:
+        """Saving an option writes the generator's crop at the generation resolution."""
+        full_crop = QImage(self.GENERATION_SIZE, QImage.Format.Format_ARGB32_Premultiplied)
+        full_crop.fill(QColor(1, 2, 3))
+        self._begin_with_crop(full_crop)
+        with patch('src.controller.image_generation.generation_session.save_image') as save:
+            self.session.save_to_file(1, str(Path(tempfile.gettempdir()) / 'option.png'))
+        self.assertEqual(save.call_args.args[0], full_crop)
 
 
 class GenerationSessionGenerateTest(IntraPaintTestCase):

@@ -9,13 +9,12 @@
       "height": 512,
       "include_init_images": false,
       "init_images": [
-        "<image 512x512 Format_ARGB32 72947f38b2e91f8d>"
+        "<image 512x512 Format_ARGB32 992656d7742bd9e6>"
       ],
-      "inpaint_full_res": true,
-      "inpaint_full_res_padding": 32,
+      "inpaint_full_res": false,
       "inpainting_fill": 1,
       "inpainting_mask_invert": 0,
-      "mask": "<image 512x512 Format_Grayscale8 2b6439ed4342ec3f>",
+      "mask": "<image 512x512 Format_Grayscale8 14a2b3b8905f7294>",
       "mask_blur": 4,
       "n_iter": 2,
       "negative_prompt": "blurry",

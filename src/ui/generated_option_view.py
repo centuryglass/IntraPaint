@@ -13,7 +13,8 @@ from PySide6.QtWidgets import QApplication, QGraphicsPixmapItem, QStyleOptionGra
 
 from src.config.application_config import AppConfig
 from src.config.cache import Cache
-from src.controller.image_generation.generated_image_batch import generation_area_size_image, full_size_image
+from src.controller.image_generation.generated_image_batch import FullResolutionFrame, framed_full_image, \
+    full_size_image, generation_area_size_image
 from src.hotkey_filter import HotkeyFilter
 from src.ui.ink_style import ink_colors
 from src.ui.loading.halftone_press import HalftonePress
@@ -105,16 +106,23 @@ class OverlayState:
 
 class ImageOption(QGraphicsPixmapItem):
     """Displays a generated image option in the view, at the resolution `AppConfig.SHOW_OPTIONS_FULL_RESOLUTION`
-    picks."""
+    picks.
 
-    def __init__(self, image: QImage, label_text: str) -> None:
+    With a `full_frame`, the full-resolution view shows only the frame's part of the generation area. `full_crop` is
+    the generator's own image of that part, when it reported one. See `GeneratedImageBatch.full_image`.
+    """
+
+    def __init__(self, image: QImage, label_text: str, full_frame: Optional[FullResolutionFrame] = None,
+                 full_crop: Optional[QImage] = None) -> None:
         super().__init__()
-        # None until `full_image` first needs it, when `_scaled_image` is upscaled:
+        # None until `full_image` first needs it, when it is built from `_full_source`:
         self._full_image: Optional[QImage] = None
+        self._full_source = image
+        self._full_frame = full_frame
         self._scaled_image = image
         self._label_text = label_text
         self._transparency_pixmap = get_transparency_tile_pixmap(image.size())
-        self.image = image
+        self.set_image(image, full_crop)
 
     @property
     def text(self) -> str:
@@ -126,11 +134,21 @@ class ImageOption(QGraphicsPixmapItem):
         """Access the generated image option."""
         return self._scaled_image
 
-    @image.setter
-    def image(self, new_image: QImage) -> None:
-        final_size = Cache().get(Cache.EDIT_SIZE)
+    @property
+    def full_frame(self) -> Optional[FullResolutionFrame]:
+        """The part of the generation area the full-resolution view shows, or None when it shows all of it."""
+        return self._full_frame
+
+    def set_image(self, new_image: QImage, full_crop: Optional[QImage] = None) -> None:
+        """Replaces the option's image, and the generator's full-resolution crop of it if it reported one."""
         self._scaled_image = generation_area_size_image(new_image)
-        self._full_image = None if new_image.size() == final_size else new_image
+        self._full_source = new_image
+        if full_crop is not None and self._full_frame is not None:
+            self._full_image = framed_full_image(full_crop, self._full_frame)
+        elif self._full_frame is None and new_image.size() != Cache().get(Cache.EDIT_SIZE):
+            self._full_image = new_image
+        else:
+            self._full_image = None
         self.refresh_pixmap()
 
     def refresh_pixmap(self) -> None:
@@ -143,8 +161,12 @@ class ImageOption(QGraphicsPixmapItem):
     def full_image(self) -> QImage:
         """Return the largest available version of this option's image."""
         if self._full_image is None:
-            self._full_image = full_size_image(self._scaled_image)
+            self._full_image = full_size_image(self._full_source, self._full_frame)
         return self._full_image
+
+    def showing_full_frame(self) -> bool:
+        """Returns whether the item shows only its `full_frame`, not the whole generation area."""
+        return self._full_frame is not None and AppConfig().get(AppConfig.SHOW_OPTIONS_FULL_RESOLUTION)
 
     @property
     def bounds(self) -> QRect:

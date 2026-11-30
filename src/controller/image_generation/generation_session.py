@@ -81,6 +81,8 @@ class GenerationSession(QObject):
         self._result_layers: dict[int, ResultLayers] = {}
         # Patches for the results of the last task, by result index. See `make_result_patch`:
         self._patches: dict[int, QImage] = {}
+        # Limited-context results as generated, by result index. See `GeneratedImageBatch.full_crops`:
+        self._full_crops: dict[int, QImage] = {}
         image_stack.size_changed.connect(self._on_image_stack_resized)
         image_stack.document_changed.connect(self._on_document_changed)
 
@@ -143,6 +145,7 @@ class GenerationSession(QObject):
         self._results.clear()
         self._result_layers.clear()
         self._patches.clear()
+        self._full_crops.clear()
         self._generating = True
         self._stopped = False
         self._failed = False
@@ -225,15 +228,21 @@ class GenerationSession(QObject):
         painter.end()
         return preview
 
-    def store_result(self, image: QImage, index: int, layers: Optional[ResultLayers] = None) -> None:
+    def store_result(self, image: QImage, index: int, layers: Optional[ResultLayers] = None,
+                     full_crop: Optional[QImage] = None) -> None:
         """Stores a generated image at `index`, padding skipped indices with null images. Safe on any thread.
 
         `layers` holds the backend's unblended output and blend mask for an inpainting result, when it reports them.
+        `full_crop` holds a limited-context result as generated, before it was scaled to fit its crop.
         """
         if layers is None:
             self._result_layers.pop(index, None)
         else:
             self._result_layers[index] = layers
+        if full_crop is None:
+            self._full_crops.pop(index, None)
+        else:
+            self._full_crops[index] = full_crop
         while len(self._results) < index:
             self._results.append(QImage())
         if len(self._results) > index:
@@ -284,6 +293,11 @@ class GenerationSession(QObject):
             batch.patches[slot] = patch
         else:
             batch.patches.pop(slot, None)
+        full_crop = self._full_crops.get(idx)
+        if full_crop is not None:
+            batch.full_crops[slot] = full_crop
+        else:
+            batch.full_crops.pop(slot, None)
         if slot == len(batch.option_images):
             batch.option_images.append(image)
         else:

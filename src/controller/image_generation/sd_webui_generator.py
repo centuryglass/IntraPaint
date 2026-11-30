@@ -630,16 +630,17 @@ class SDWebUIGenerator(SDGenerator):
         elif self._image_stack.selection_layer.generation_area_is_empty():
             raise RuntimeError(GENERATE_ERROR_MESSAGE_EMPTY_MASK)
 
-        # The WebUI computes its own "inpaint full res" crop from the mask alone, so it can't see context pins. When
-        # pins change the crop, crop on the client and send the crop with inpaint_full_res off.
+        # Limited context crops on the client and sends the crop with inpaint_full_res off. The WebUI's own crop ignores
+        # context pins, and returns only its composite with the crop scaled back down.
         original_source_image: Optional[QImage] = None
         crop_bounds: Optional[QRect] = None
-        if edit_mode == EDIT_MODE_INPAINT and source_image is not None and mask_image is not None \
-                and self._context_pins_change_inpaint_crop():
-            crop_bounds = self._inpaint_gen_area_crop_bounds()
-            original_source_image = source_image
-            source_image = self._scale_and_crop_gen_qimage(source_image)
-            mask_image = self._scale_and_crop_gen_qimage(mask_image)
+        if edit_mode == EDIT_MODE_INPAINT and source_image is not None and mask_image is not None:
+            inpaint_crop = self._inpaint_gen_area_crop_bounds()
+            if inpaint_crop.size() != source_image.size():
+                crop_bounds = inpaint_crop
+                original_source_image = source_image
+                source_image = self._scale_and_crop_gen_qimage(source_image)
+                mask_image = self._scale_and_crop_gen_qimage(mask_image)
 
         request_body = build_webui_body(edit_mode, source_image, mask_image)
         if crop_bounds is not None:
@@ -658,11 +659,14 @@ class SDWebUIGenerator(SDGenerator):
             if result is None:
                 return
             image_data = [pil_to_qimage(image) for image in result.images]
+            full_crops: list[QImage] = []
             if crop_bounds is not None:
                 assert original_source_image is not None
+                full_crops = image_data
                 image_data = self._restore_cropped_inpainting_images(original_source_image, crop_bounds, image_data)
             for i, response_image in enumerate(image_data):
-                self._cache_generated_image(response_image, i)
+                full_crop = full_crops[i] if i < len(full_crops) else None
+                self._cache_generated_image(response_image, i, full_crop=full_crop)
             info = result.raw_info
             if isinstance(info, GenerationInfoData):
                 status_signal.emit({'seed': str(info.seed), 'subseed': str(info.subseed)})

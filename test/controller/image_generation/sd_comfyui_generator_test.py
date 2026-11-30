@@ -255,11 +255,13 @@ class SDComfyUIGeneratorTest(SdGeneratorTestCase):
         self._generate_and_check('inpaint_soft_inpainting')
 
     def test_inpaint_full_res(self) -> None:
-        """Limited context uploads the selection bounds cropped and scaled to the generation resolution."""
+        """Limited context uploads the selection bounds cropped and scaled to the generation resolution, and reports
+        each result's crop at that resolution."""
         Cache().set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
         Cache().set(Cache.INPAINT_FULL_RES, True)
         self._generate_and_check('inpaint_full_res')
         self._assert_results_carry_layers()
+        self.assert_full_crops_reported()
 
     def test_inpaint_full_res_context_pin(self) -> None:
         """A context pin stretches the uploaded context crop past the selection bounds."""

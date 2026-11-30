@@ -107,6 +107,7 @@ class SdGeneratorTestCase(IntraPaintTestCase):
         self.status = StatusRecorder()
         self.generated_images: dict[int, QImage] = {}
         self.generated_layers: dict[int, Optional[ResultLayers]] = {}
+        self.generated_full_crops: dict[int, Optional[QImage]] = {}
         self.generator: Optional[ImageGenerator] = None
 
     def clear_source_corner(self) -> None:
@@ -123,14 +124,24 @@ class SdGeneratorTestCase(IntraPaintTestCase):
         return Namespace(server_url=FAKE_SERVER_URL)
 
     def capture_generated_images(self, generator: ImageGenerator) -> None:
-        """Records generated images and their `ResultLayers` on the test case, in place of loading them into the main
-        window."""
+        """Records generated images, their `ResultLayers` and their full-resolution crops on the test case, in place of
+        loading them into the main window."""
 
-        def _cache_generated_image(image: QImage, index: int, layers: Optional[ResultLayers] = None) -> None:
+        def _cache_generated_image(image: QImage, index: int, layers: Optional[ResultLayers] = None,
+                                   full_crop: Optional[QImage] = None) -> None:
             self.generated_images[index] = image
             self.generated_layers[index] = layers
+            self.generated_full_crops[index] = full_crop
 
         generator._cache_generated_image = _cache_generated_image  # type: ignore # pylint: disable=protected-access
+
+    def assert_full_crops_reported(self) -> None:
+        """Asserts every generated image came with a full-resolution crop at `Cache.GENERATION_SIZE`."""
+        self.assertGreater(len(self.generated_images), 0)
+        for index in self.generated_images:
+            full_crop = self.generated_full_crops.get(index)
+            assert full_crop is not None, f'no full crop for result {index}'
+            self.assertEqual(full_crop.size(), Cache().get(Cache.GENERATION_SIZE))
 
     def run_generate(self) -> None:
         """Runs the generator's generate method on the current settings, in the calling thread."""
