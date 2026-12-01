@@ -5,7 +5,10 @@ from PySide6.QtGui import QPainter, QPixmap, Qt
 from PySide6.QtWidgets import QGraphicsPixmapItem, QGraphicsItem, QStyleOptionGraphicsItem, QWidget
 
 from src.image.composite_mode import CompositeMode
-from src.util.visual.geometry_utils import transform_scale
+from src.util.visual.geometry_utils import max_axis_scale, transform_needs_smooth_sampling
+
+# Above this zoom, pixmaps are drawn without smoothing so individual pixels stay distinct.
+MAX_SMOOTH_ZOOM = 16
 
 
 class PixmapItem(QGraphicsPixmapItem):
@@ -34,14 +37,18 @@ class PixmapItem(QGraphicsPixmapItem):
               painter: Optional[QPainter],
               option: Optional[QStyleOptionGraphicsItem],
               widget: Optional[QWidget] = None) -> None:
-        """Paints the pixmap using the item's composition mode."""
+        """Paints the pixmap using the item's composition mode, smoothing only rotated, skewed or fractional scaling.
+
+        A painter transform that maps pixels onto whole pixels, or zooms past MAX_SMOOTH_ZOOM, draws without smoothing.
+        """
         assert painter is not None
         painter.save()
         qt_composite_mode = self._mode.qt_composite_mode()
         if qt_composite_mode is not None:
             painter.setCompositionMode(qt_composite_mode)
-        scale = max(*transform_scale(painter.transform()))
-        if scale > 16 or ((scale % 1.0) == 0.0):
+        painter_transform = painter.transform()
+        if max_axis_scale(painter_transform) > MAX_SMOOTH_ZOOM \
+                or not transform_needs_smooth_sampling(painter_transform):
             self.setTransformationMode(Qt.TransformationMode.FastTransformation)
         else:
             self.setTransformationMode(Qt.TransformationMode.SmoothTransformation)
