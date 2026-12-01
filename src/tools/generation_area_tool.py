@@ -18,7 +18,7 @@ from src.ui.panel.tool_control_panels.generation_area_tool_panel import Generati
 from src.util.generation_area_utils import area_handle_positions, resize_area_from_handle, CORNER_HANDLES, \
     EDGE_HANDLES, HANDLE_TOP_LEFT, HANDLE_BOTTOM_RIGHT, HANDLE_TOP_RIGHT, HANDLE_BOTTOM_LEFT, HANDLE_LEFT, \
     HANDLE_RIGHT, HANDLE_TOP, HANDLE_BOTTOM
-from src.util.shared_constants import PROJECT_DIR
+from src.util.shared_constants import RESOURCES_DIR
 from src.util.visual.geometry_utils import closest_point_keeping_aspect_ratio
 from src.util.visual.text_drawing_utils import left_button_hint_text, right_button_hint_text
 
@@ -32,7 +32,7 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
     return QApplication.translate(TR_ID, key, disambiguation, n)
 
 
-ICON_PATH_GEN_AREA_TOOL = f'{PROJECT_DIR}/resources/icons/tools/gen_area_icon.svg'
+ICON_PATH_GEN_AREA_TOOL = f'{RESOURCES_DIR}/icons/tools/gen_area_icon.svg'
 GENERATION_AREA_LABEL = _tr('Generation area')
 GENERATION_AREA_TOOLTIP = _tr('Select an image region for AI image generation')
 GEN_AREA_CONTROL_HINT = _tr('{left_mouse_icon}: move area - {right_mouse_icon}: resize area')

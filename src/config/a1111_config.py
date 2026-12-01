@@ -8,9 +8,9 @@ from sd_backend_client import A1111Webservice
 from src.app_context import AppService
 from src.config.config import Config
 from src.config.generated_keys import A1111ConfigKeys
-from src.util.shared_constants import PROJECT_DIR
+from src.util.shared_constants import RESOURCES_DIR
 
-CONFIG_DEFINITIONS = f'{PROJECT_DIR}/resources/config/a1111_setting_definitions.json'
+CONFIG_DEFINITIONS = f'{RESOURCES_DIR}/config/a1111_setting_definitions.json'
 logger = logging.getLogger(__name__)
 
 

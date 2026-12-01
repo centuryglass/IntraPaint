@@ -25,7 +25,7 @@ from src.ui.image_viewer import ImageViewer
 from src.ui.input_fields.geometry_block import ANGLE, HEIGHT, SCALE_X, SCALE_Y, SKEW, WIDTH, X, Y
 from src.ui.panel.tool_control_panels.layer_transform_tool_panel import LayerTransformToolPanel
 from src.util.math_utils import clamp
-from src.util.shared_constants import PROJECT_DIR
+from src.util.shared_constants import RESOURCES_DIR
 from src.util.visual.text_drawing_utils import left_button_hint_text, right_button_hint_text
 
 # The `QCoreApplication.translate` context for strings in this file
@@ -42,7 +42,7 @@ TRANSFORM_TOOLTIP = _tr('Move, scale, rotate or skew the active layer.')
 TRANSFORM_CONTROL_HINT = _tr('{left_mouse_icon}: select layer<br/>{left_mouse_icon}, drag: move layer'
                              '<br/>{right_mouse_icon}: choose from layers under cursor')
 
-ICON_PATH_TRANSFORM_TOOL = f'{PROJECT_DIR}/resources/icons/tools/layer_transform_icon.svg'
+ICON_PATH_TRANSFORM_TOOL = f'{RESOURCES_DIR}/icons/tools/layer_transform_icon.svg'
 
 
 class LayerTransformTool(BaseTool):

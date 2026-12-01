@@ -16,10 +16,11 @@ from src.ui.widget.panel_section import HEADER_HEIGHT, PanelSection
 from src.ui.panel.mypaint_brush_grid import (BrushList, brush_cell_size, MIN_CELL_SIZE, MAX_CELL_SIZE, MIN_COLUMNS,
                                              MIN_ROWS, BRUSH_PATH_ROLE, star_rect)
 from src.ui.panel.mypaint_brush_panel import (MypaintBrushPanel, FAVORITES_CATEGORY_NAME, ALL_CATEGORY_NAME,
-                                              FAV_CONFIG_KEY, BRUSH_DIR, FavoritesRow)
+                                              FAV_CONFIG_KEY, BRUSH_DIR, FavoritesRow, _saved_brush_path,
+                                              _resolved_brush_path)
 from src.ui.panel.tool_control_panels.mypaint_brush_tool_panel import (MyPaintBrushToolPanel, SIDE_ROWS_WITH_DYNAMICS,
                                                                         STRIP_LIST_MIN_COLUMNS)
-from src.util.shared_constants import PROJECT_DIR
+from src.util.shared_constants import RESOURCE_ROOT, RESOURCES_DIR
 from test.base_test_case import IntraPaintTestCase
 from test.ui.panel.tool_panel_test import settle_layouts
 
@@ -56,6 +57,17 @@ class BrushCellSizeTest(IntraPaintTestCase):
     def test_too_narrow_uses_minimum(self) -> None:
         """Widths below one minimum cell still get a minimum cell."""
         self.assertEqual(brush_cell_size(10, 10, 5), MIN_CELL_SIZE)
+
+
+class SavedBrushPathTest(IntraPaintTestCase):
+    """Cache stores a bundled brush relative to RESOURCE_ROOT, as `resources/...`, and that string resolves back."""
+
+    def test_bundled_brush_round_trips(self) -> None:
+        """A brush under RESOURCES_DIR saves as a `resources/...` path that resolves to the same file."""
+        self.assertTrue(PENCIL_PATH.startswith(RESOURCES_DIR))
+        saved = _saved_brush_path(PENCIL_PATH)
+        self.assertEqual(saved, 'resources/brushes/classic/pencil.myb')
+        self.assertEqual(_resolved_brush_path(saved), os.path.abspath(PENCIL_PATH))
 
 
 class BrushListTest(IntraPaintTestCase):
@@ -175,7 +187,7 @@ class MypaintBrushPanelTest(IntraPaintTestCase):
         self.panel.set_category('classic')
         grid = self.panel.grid
         grid.setCurrentItem(grid.find_brush(os.path.abspath(CHARCOAL_PATH)))
-        self.assertEqual(Cache().get(BRUSH_KEY), os.path.relpath(CHARCOAL_PATH, PROJECT_DIR))
+        self.assertEqual(Cache().get(BRUSH_KEY), os.path.relpath(CHARCOAL_PATH, RESOURCE_ROOT))
         self.assertEqual(self.panel.header_bar.name_label.full_text, 'charcoal')
         self.assertEqual(self.panel.chip.name_label.text(), 'charcoal')
         self.assertEqual(self.panel.chip.category_label.text(), 'classic')
@@ -183,12 +195,12 @@ class MypaintBrushPanelTest(IntraPaintTestCase):
     def test_brush_change_selects_tile_and_chip(self) -> None:
         """A brush set through Cache is selected in the grid when shown, and the header bar and chip follow it."""
         self.panel.set_category('classic')
-        Cache().set(BRUSH_KEY, os.path.relpath(PENCIL_PATH, PROJECT_DIR))
+        Cache().set(BRUSH_KEY, os.path.relpath(PENCIL_PATH, RESOURCE_ROOT))
         selected = [os.path.abspath(item.data(BRUSH_PATH_ROLE)) for item in self.panel.grid.selectedItems()]
         self.assertEqual(selected, [os.path.abspath(PENCIL_PATH)])
         self.assertEqual(self.panel.chip.name_label.text(), 'pencil')
         self.assertEqual(self.panel.header_bar.name_label.full_text, 'pencil')
-        Cache().set(BRUSH_KEY, os.path.relpath(CHARCOAL_PATH, PROJECT_DIR))
+        Cache().set(BRUSH_KEY, os.path.relpath(CHARCOAL_PATH, RESOURCE_ROOT))
         selected = [os.path.abspath(item.data(BRUSH_PATH_ROLE)) for item in self.panel.grid.selectedItems()]
         self.assertEqual(selected, [os.path.abspath(CHARCOAL_PATH)])
 
@@ -228,7 +240,7 @@ class MypaintBrushPanelTest(IntraPaintTestCase):
 
     def test_stars_toggle_active_favorite(self) -> None:
         """The chip's and header bar's stars reflect and toggle whether the active brush is a favorite."""
-        Cache().set(BRUSH_KEY, os.path.relpath(CHARCOAL_PATH, PROJECT_DIR))
+        Cache().set(BRUSH_KEY, os.path.relpath(CHARCOAL_PATH, RESOURCE_ROOT))
         for star in (self.panel.chip.star, self.panel.header_bar.star):
             with self.subTest(star=star):
                 self.assertFalse(star.isChecked())
@@ -250,7 +262,7 @@ class MypaintBrushPanelTest(IntraPaintTestCase):
         point = star_rect(grid.visualItemRect(item)).center()
         QTest.mouseClick(grid.viewport(), Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, point)
         self.assertTrue(self.panel.is_favorite(CHARCOAL_PATH))
-        self.assertNotEqual(Cache().get(BRUSH_KEY), os.path.relpath(CHARCOAL_PATH, PROJECT_DIR))
+        self.assertNotEqual(Cache().get(BRUSH_KEY), os.path.relpath(CHARCOAL_PATH, RESOURCE_ROOT))
         self.panel.hide()
 
     def test_compact_form_shows_favorite_thumbnails(self) -> None:
@@ -405,7 +417,7 @@ class MyPaintBrushToolPanelTest(IntraPaintTestCase):
 
     def test_compact_strip_chip_keeps_the_whole_name(self) -> None:
         """Beside the favorites in a strip, the chip is never narrower than its whole brush name."""
-        Cache().set(BRUSH_KEY, os.path.relpath(CHARCOAL_PATH, PROJECT_DIR))
+        Cache().set(BRUSH_KEY, os.path.relpath(CHARCOAL_PATH, RESOURCE_ROOT))
         picker = self.panel.brush_panel
         picker.set_compact(True, beside=True)
         chip = picker.chip

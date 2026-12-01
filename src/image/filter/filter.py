@@ -21,7 +21,7 @@ from src.ui.modal.image_filter_modal import ImageFilterModal
 from src.util.application_state import AppStateTracker, APP_STATE_EDITING
 from src.util.async_task import AsyncTask
 from src.util.parameter import Parameter
-from src.util.shared_constants import PROJECT_DIR
+from src.util.shared_constants import RESOURCES_DIR
 from src.util.visual.image_utils import get_transparency_tile_pixmap, image_content_bounds, image_data_as_numpy_8bit, \
     numpy_bounds_index, ARGB32_ALPHA
 
@@ -39,7 +39,7 @@ ACTION_NAME_FILTER = _tr('Apply image filter')
 
 MAX_PREVIEW_SIZE = 800
 MIN_PREVIEW_SIZE = 200
-ICON_PATH_FILTER_GENERIC = f'{PROJECT_DIR}/resources/icons/tools/filter_icon.svg'
+ICON_PATH_FILTER_GENERIC = f'{RESOURCES_DIR}/icons/tools/filter_icon.svg'
 
 
 class ImageFilter:

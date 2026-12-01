@@ -8,7 +8,7 @@ from PySide6.QtGui import QImage
 from src.config.key_config import KeyConfig
 from src.image.filter.filter import ImageFilter
 from src.image.layers.image_stack import ImageStack
-from src.util.shared_constants import PROJECT_DIR
+from src.util.shared_constants import RESOURCES_DIR
 from src.util.visual.pil_image_utils import premultiplied_pil_image_to_qimage, \
     qimage_to_premultiplied_pil_image
 from src.util.parameter import Parameter, TYPE_FLOAT
@@ -28,7 +28,7 @@ SHARPEN_FILTER_DESCRIPTION = _tr('Sharpen the image')
 FACTOR_LABEL = _tr('Factor')
 FACTOR_DESCRIPTION = _tr('Sharpness factor (1.0: no change)')
 
-ICON_PATH_SHARPEN_FILTER = f'{PROJECT_DIR}/resources/icons/filter/sharpen.png'
+ICON_PATH_SHARPEN_FILTER = f'{RESOURCES_DIR}/icons/filter/sharpen.png'
 
 
 class SharpenFilter(ImageFilter):

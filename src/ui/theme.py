@@ -16,7 +16,7 @@ from PySide6.QtWidgets import QApplication, QStyleFactory
 from src.ui.ink_style import InkColors, InkStyle
 from src.util.gc_paused import gc_paused
 from src.util.optional_import import optional_import
-from src.util.shared_constants import PROJECT_DIR
+from src.util.shared_constants import RESOURCE_ROOT, RESOURCES_DIR
 
 if TYPE_CHECKING:
     from src.config.application_config import AppConfig
@@ -28,7 +28,7 @@ logger = logging.getLogger(__name__)
 
 THEME_INK = 'intrapaint_ink'
 THEME_SYSTEM = 'None'
-INK_THEME_PATH = f'{PROJECT_DIR}/resources/themes/intrapaint_ink.json'
+INK_THEME_PATH = f'{RESOURCES_DIR}/themes/intrapaint_ink.json'
 
 _PALETTE_GROUPS = {'all': QPalette.ColorGroup.All, 'disabled': QPalette.ColorGroup.Disabled}
 
@@ -71,7 +71,7 @@ def load_theme_font(font_data: dict[str, Any]) -> Optional[QFont]:
     `src/util/visual/text_drawing_utils.py`.
     """
     for font_file in font_data['files']:
-        if QFontDatabase.addApplicationFont(os.path.join(PROJECT_DIR, font_file)) < 0:
+        if QFontDatabase.addApplicationFont(os.path.join(RESOURCE_ROOT, font_file)) < 0:
             logger.error(f'Failed to load theme font file {font_file}, keeping the system font')
             return None
     font = QFont(font_data['family'])

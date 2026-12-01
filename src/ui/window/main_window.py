@@ -54,7 +54,7 @@ from src.ui.window.window_geometry import capture_geometry
 from src.util.application_state import AppStateTracker, APP_STATE_LOADING, APP_STATE_NO_IMAGE, APP_STATE_EDITING, \
     APP_STATE_SELECTION
 from src.util.visual.display_size import get_screen_size
-from src.util.shared_constants import TIMELAPSE_MODE_FLAG, APP_ICON_PATH, PROJECT_DIR
+from src.util.shared_constants import TIMELAPSE_MODE_FLAG, APP_ICON_PATH, RESOURCES_DIR
 from src.util.validation import layout_debug
 from src.util.visual.image_format_utils import IMAGE_READ_FORMATS
 
@@ -83,12 +83,12 @@ TOAST_GENERATION_EMPTY = _tr('Generation finished without any images.')
 
 CLAMP_DELAY_MS = 50
 
-ICON_PATH_TOOLS_DOCK = f'{PROJECT_DIR}/resources/icons/tabs/wrench.svg'
-ICON_PATH_GENERATION_DOCK = f'{PROJECT_DIR}/resources/icons/tabs/sparkle.svg'
-ICON_PATH_CONTROLNET_DOCK = f'{PROJECT_DIR}/resources/icons/tabs/hex.svg'
-ICON_PATH_LAYERS_DOCK = f'{PROJECT_DIR}/resources/icons/tabs/layers.svg'
-ICON_PATH_COLOR_DOCK = f'{PROJECT_DIR}/resources/icons/tabs/colors.svg'
-ICON_PATH_NAVIGATION_DOCK = f'{PROJECT_DIR}/resources/icons/tabs/navigation.svg'
+ICON_PATH_TOOLS_DOCK = f'{RESOURCES_DIR}/icons/tabs/wrench.svg'
+ICON_PATH_GENERATION_DOCK = f'{RESOURCES_DIR}/icons/tabs/sparkle.svg'
+ICON_PATH_CONTROLNET_DOCK = f'{RESOURCES_DIR}/icons/tabs/hex.svg'
+ICON_PATH_LAYERS_DOCK = f'{RESOURCES_DIR}/icons/tabs/layers.svg'
+ICON_PATH_COLOR_DOCK = f'{RESOURCES_DIR}/icons/tabs/colors.svg'
+ICON_PATH_NAVIGATION_DOCK = f'{RESOURCES_DIR}/icons/tabs/navigation.svg'
 
 # A saved dock layout carries this version, and `restore_dock_state` rejects any other. Increase it when the docks
 # change in a way an older layout can't describe. Increasing it invalidates every named layout in

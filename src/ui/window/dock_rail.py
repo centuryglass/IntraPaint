@@ -35,7 +35,7 @@ from src.ui.widget.tool_button import ToolButton
 from src.ui.window.dock_groups import docked_groups
 from src.ui.window.panel_dock import PanelDock
 from src.util.application_state import AppStateTracker, APP_STATE_EDITING
-from src.util.shared_constants import PROJECT_DIR
+from src.util.shared_constants import RESOURCES_DIR
 from src.util.visual.key_hint_text import fitted_key_hint_labels, key_hint_labels
 from src.util.visual.keycap import draw_keycap_row, keycap_font, keycap_row_size
 
@@ -51,7 +51,7 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
 GENERATE_BUTTON_TEXT = _tr('Generate')
 GENERATE_BUTTON_TOOLTIP = _tr('Start image generation')
 
-ICON_PATH_GENERATE = f'{PROJECT_DIR}/resources/icons/tabs/sparkle.svg'
+ICON_PATH_GENERATE = f'{RESOURCES_DIR}/icons/tabs/sparkle.svg'
 
 SIDE_RAIL_WIDTH = 32
 SIDE_ICON_SIZE = 20

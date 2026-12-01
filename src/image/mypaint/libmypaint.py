@@ -6,7 +6,7 @@ from typing import TypeAlias
 
 from src.config.application_config import AppConfig
 from src.util.platform_tag import PLATFORM_TAG
-from src.util.shared_constants import PROJECT_DIR
+from src.util.shared_constants import RESOURCE_ROOT
 
 # constants and basic typedefs:
 c_float_p = POINTER(c_float)
@@ -16,7 +16,7 @@ NUM_BBOXES_DEFAULT = 32  # Tiled surface default bounding box count.
 TILE_DIM = 64  # Tiled surface x/y resolution
 LIBRARY_NAME = 'mypaint'  # For the ctypes.util.find_library function
 # The libmypaint build IntraPaint bundles and is tested against. The PyInstaller specs copy it to the same path.
-BUNDLED_LIBRARY_DIR = os.path.join(PROJECT_DIR, 'lib', PLATFORM_TAG)
+BUNDLED_LIBRARY_DIR = os.path.join(RESOURCE_ROOT, 'lib', PLATFORM_TAG)
 
 
 # Rectangles:

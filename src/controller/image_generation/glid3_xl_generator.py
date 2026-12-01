@@ -19,7 +19,7 @@ from src.ui.window.main_window import MainWindow
 from src.util.application_state import AppStateTracker
 from src.util.optional_import import optional_import, check_import
 from src.util.pyinstaller import is_pyinstaller_bundle
-from src.util.shared_constants import EDIT_MODE_INPAINT, PROJECT_DIR
+from src.util.shared_constants import EDIT_MODE_INPAINT, RESOURCES_DIR
 from src.util.validation import assert_types
 from src.util.visual.pil_image_utils import pil_image_to_qimage, qimage_to_pil_image
 from src.util.visual.text_drawing_utils import rich_text_code_block
@@ -64,7 +64,7 @@ GLID_GENERATOR_DESCRIPTION = _tr("""
     <li>Some stylistic flexibility, but limited ability to understand complex prompts.</li>
 </ul>
 """)
-GLID_PREVIEW_IMAGE = f'{PROJECT_DIR}/resources/generator_preview/glid-3-xl.png'
+GLID_PREVIEW_IMAGE = f'{RESOURCES_DIR}/generator_preview/glid-3-xl.png'
 
 # Setup text:
 GLID_SETUP_HEADER = _tr('\n<h2>GLID-3-XL server setup</h2>')

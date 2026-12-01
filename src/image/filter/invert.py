@@ -8,7 +8,7 @@ from src.config.key_config import KeyConfig
 from src.image.filter.filter import ImageFilter
 from src.image.layers.image_stack import ImageStack
 from src.util.parameter import Parameter
-from src.util.shared_constants import PROJECT_DIR
+from src.util.shared_constants import RESOURCES_DIR
 
 # The `QCoreApplication.translate` context for strings in this file
 TR_ID = 'image.filter.invert'
@@ -23,7 +23,7 @@ INVERT_FILTER_TITLE = _tr('Invert')
 INVERT_FILTER_DESCRIPTION = _tr('Invert image colors')
 
 
-ICON_PATH_INVERT_FILTER = f'{PROJECT_DIR}/resources/icons/filter/invert_icon.svg'
+ICON_PATH_INVERT_FILTER = f'{RESOURCES_DIR}/icons/filter/invert_icon.svg'
 
 
 class InvertFilter(ImageFilter):

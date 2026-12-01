@@ -10,7 +10,7 @@ from PySide6.QtWidgets import QGraphicsItem, QGraphicsView, QGraphicsScene, \
     QGraphicsPathItem
 
 from src.ui.graphics_items.animated_dash_item import is_shown_in_scene
-from src.util.shared_constants import TIMELAPSE_MODE_FLAG, PROJECT_DIR
+from src.util.shared_constants import TIMELAPSE_MODE_FLAG, RESOURCES_DIR
 from src.util.visual.contrast_color import contrast_color
 from src.util.visual.image_utils import create_transparent_image
 
@@ -19,8 +19,8 @@ MAX_DASH_OFFSET = 560
 FILL_OFFSET = 2.0
 ANIM_DURATION = 36000
 SCALE_MULTIPLIER = 0.1
-SELECTION_PATTERN_0_RESOURCE = f'{PROJECT_DIR}/resources/animated_fill_pattern_0.png'
-SELECTION_PATTERN_1_RESOURCE = f'{PROJECT_DIR}/resources/animated_fill_pattern_1.png'
+SELECTION_PATTERN_0_RESOURCE = f'{RESOURCES_DIR}/animated_fill_pattern_0.png'
+SELECTION_PATTERN_1_RESOURCE = f'{RESOURCES_DIR}/animated_fill_pattern_1.png'
 
 
 class _Animator(QObject):

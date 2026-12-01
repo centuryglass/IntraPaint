@@ -9,7 +9,7 @@ from src.config.config import Config
 from src.config.generated_keys import AppConfigKeys
 from src.ui.theme import THEME_INK, THEME_SYSTEM
 from src.util.optional_import import optional_import
-from src.util.shared_constants import PROJECT_DIR, DATA_DIR, APP_CONFIG_PATH
+from src.util.shared_constants import RESOURCES_DIR, DATA_DIR, APP_CONFIG_PATH
 from src.util.shared_text import PIL_SCALING_MODES, scaling_mode_display
 from src.util.translation import SYSTEM_LANGUAGE, available_languages, language_name
 
@@ -18,7 +18,7 @@ qdarktheme = optional_import('qdarktheme')
 qt_material = optional_import('qt_material')
 
 DEFAULT_CONFIG_PATH = APP_CONFIG_PATH
-CONFIG_DEFINITIONS = f'{PROJECT_DIR}/resources/config/application_config_definitions.json'
+CONFIG_DEFINITIONS = f'{RESOURCES_DIR}/config/application_config_definitions.json'
 
 
 # System-based theme/style init constants

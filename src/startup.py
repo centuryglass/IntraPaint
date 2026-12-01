@@ -22,7 +22,7 @@ from src.app_context import AppContext, install_context, installed_context
 from src.util.arg_parser import build_arg_parser
 from src.util.optional_import import check_import
 from src.util.pyinstaller import is_pyinstaller_bundle
-from src.util.shared_constants import TIMELAPSE_MODE_FLAG, PROJECT_DIR, LOG_DIR, DEBUG_CURSOR_ENV_VAR
+from src.util.shared_constants import TIMELAPSE_MODE_FLAG, PROJECT_DIR, RESOURCES_DIR, LOG_DIR, DEBUG_CURSOR_ENV_VAR
 from src.util.translation import install_translation, resolve_language, saved_language_setting
 from src.util.visual.geometry_utils import get_scaled_placement
 
@@ -192,7 +192,7 @@ def _install_window_event_filter(app: QApplication) -> QObject:
 
 def _show_splash_screen(app: QApplication) -> QSplashScreen:
     """Shows the Qt splash screen and returns it."""
-    splash_screen_image = QPixmap(f'{PROJECT_DIR}/resources/IntraPaint_banner.jpg')
+    splash_screen_image = QPixmap(f'{RESOURCES_DIR}/IntraPaint_banner.jpg')
     screen = app.primaryScreen()
     splash_screen_bounds = get_scaled_placement(screen.geometry(), splash_screen_image.size(), 10)
     splash_screen_image = splash_screen_image.scaled(splash_screen_bounds.size())

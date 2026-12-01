@@ -15,7 +15,7 @@ from src.tools.context_pin_dragger import ContextPinDragger, context_pin_control
 from src.ui.canvas_extras import CanvasExtraCategory
 from src.ui.image_viewer import ImageViewer
 from src.ui.panel.tool_control_panels.magic_wand_panel import MagicWandPanel
-from src.util.shared_constants import PROJECT_DIR
+from src.util.shared_constants import RESOURCES_DIR
 from src.util.visual.image_fill import flood_fill, color_fill
 from src.util.visual.magic_wand_area import FillArea
 from src.util.visual.selection_mode import selection_mode_for_gesture, compose_selection_image
@@ -30,8 +30,8 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
     return QApplication.translate(TR_ID, key, disambiguation, n)
 
 
-ICON_PATH_MAGIC_WAND_TOOL = f'{PROJECT_DIR}/resources/icons/tools/magic_wand_icon.svg'
-CURSOR_PATH_MAGIC_WAND_TOOL = f'{PROJECT_DIR}/resources/cursors/magic_wand_cursor.svg'
+ICON_PATH_MAGIC_WAND_TOOL = f'{RESOURCES_DIR}/icons/tools/magic_wand_icon.svg'
+CURSOR_PATH_MAGIC_WAND_TOOL = f'{RESOURCES_DIR}/cursors/magic_wand_cursor.svg'
 CURSOR_SIZE = 25
 
 MAGIC_WAND_LABEL = _tr('Magic wand')

@@ -8,9 +8,9 @@ from PySide6.QtWidgets import QWidget, QApplication
 from src.app_context import AppService
 from src.config.config import Config
 from src.config.generated_keys import CacheKeys, KeyConfigKeys
-from src.util.shared_constants import PROJECT_DIR, DATA_DIR
+from src.util.shared_constants import RESOURCES_DIR, DATA_DIR
 
-CONFIG_DEFINITIONS = f'{PROJECT_DIR}/resources/config/cache_value_definitions.json'
+CONFIG_DEFINITIONS = f'{RESOURCES_DIR}/config/cache_value_definitions.json'
 DEFAULT_FILE_PATH = f'{DATA_DIR}/.cache.json'
 GEOMETRY_CHECK_INTERVAL = 100
 

@@ -17,7 +17,7 @@ from src.ui.graphics_items.brush_outline import BrushOutline
 from src.ui.graphics_items.crosshair_item import CrosshairItem
 from src.ui.image_viewer import ImageViewer
 from src.ui.panel.tool_control_panels.clone_stamp_tool_panel import CloneStampToolPanel
-from src.util.shared_constants import PROJECT_DIR
+from src.util.shared_constants import RESOURCES_DIR
 from src.util.signals_blocked import signals_blocked
 from src.util.visual.text_drawing_utils import left_button_hint_text, right_button_hint_text
 
@@ -30,7 +30,7 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
     return QApplication.translate(TR_ID, key, disambiguation, n)
 
 
-ICON_PATH_CLONE_STAMP_TOOL = f'{PROJECT_DIR}/resources/icons/tools/stamp_icon.svg'
+ICON_PATH_CLONE_STAMP_TOOL = f'{RESOURCES_DIR}/icons/tools/stamp_icon.svg'
 
 CLONE_STAMP_LABEL = _tr('Clone stamp')
 CLONE_STAMP_TOOLTIP = _tr('Copy image content from one area to another')

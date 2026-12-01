@@ -13,7 +13,7 @@ from src.ui.brush_crosshair import CrosshairVariant
 from src.ui.image_viewer import ImageViewer
 from src.ui.panel.tool_control_panels.eraser_tool_panel import ERASER_STROKE_KEYS, EraserToolPanel
 from src.ui.panel.tool_control_panels.stroke_block import StrokeKeys
-from src.util.shared_constants import PROJECT_DIR
+from src.util.shared_constants import RESOURCES_DIR
 from src.util.visual.text_drawing_utils import left_button_hint_text
 
 # The `QCoreApplication.translate` context for strings in this file
@@ -25,7 +25,7 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
     return QApplication.translate(TR_ID, key, disambiguation, n)
 
 
-ICON_PATH_ERASER_TOOL = f'{PROJECT_DIR}/resources/icons/tools/eraser_icon.svg'
+ICON_PATH_ERASER_TOOL = f'{RESOURCES_DIR}/icons/tools/eraser_icon.svg'
 LABEL_TEXT_ERASER_TOOL = _tr('Erase')
 TOOLTIP_ERASER_TOOL = _tr('Erase image layer content')
 CONTROL_HINT_DRAW_TOOL = _tr('{left_mouse_icon}: erase')

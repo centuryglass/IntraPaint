@@ -16,7 +16,7 @@ from src.ui.panel.tool_control_panels.smudge_tool_panel import SMUDGE_STROKE_KEY
 from src.ui.panel.tool_control_panels.stroke_block import StrokeKeys
 from src.ui.panel.tool_control_panels.smudge_tool_panel import SmudgeToolPanel
 from src.util.math_utils import clamp
-from src.util.shared_constants import PROJECT_DIR
+from src.util.shared_constants import RESOURCES_DIR
 from src.util.visual.text_drawing_utils import left_button_hint_text
 
 # The `QCoreApplication.translate` context for strings in this file
@@ -28,7 +28,7 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
     return QApplication.translate(TR_ID, key, disambiguation, n)
 
 
-ICON_PATH_SMUDGE_TOOL = f'{PROJECT_DIR}/resources/icons/tools/smudge_icon.svg'
+ICON_PATH_SMUDGE_TOOL = f'{RESOURCES_DIR}/icons/tools/smudge_icon.svg'
 SMUDGE_LABEL = _tr('Smudge')
 SMUDGE_TOOLTIP = _tr('Smudge image content')
 SMUDGE_CONTROL_HINT = _tr('{left_mouse_icon}: smudge')

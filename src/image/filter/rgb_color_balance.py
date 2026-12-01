@@ -8,7 +8,7 @@ from PySide6.QtGui import QImage
 from src.config.key_config import KeyConfig
 from src.image.filter.filter import ImageFilter
 from src.image.layers.image_stack import ImageStack
-from src.util.shared_constants import PROJECT_DIR
+from src.util.shared_constants import RESOURCES_DIR
 from src.util.visual.image_utils import image_data_as_numpy_8bit, create_transparent_image, ARGB32_RED, ARGB32_GREEN, \
     ARGB32_BLUE, ARGB32_ALPHA
 from src.util.parameter import Parameter, TYPE_FLOAT
@@ -30,7 +30,7 @@ GREEN_LABEL = _tr('Green')
 BLUE_LABEL = _tr('Blue')
 ALPHA_LABEL = _tr('Alpha')
 MAX_VALUE = 8.0
-ICON_PATH_RGBA_FILTER = f'{PROJECT_DIR}/resources/icons/filter/rgba_icon.svg'
+ICON_PATH_RGBA_FILTER = f'{RESOURCES_DIR}/icons/filter/rgba_icon.svg'
 
 
 class RGBColorBalanceFilter(ImageFilter):

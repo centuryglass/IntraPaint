@@ -6,7 +6,7 @@ from PySide6.QtWidgets import QApplication
 
 from src.image.layers.layer import Layer
 from src.ui.panel.layer_ui.layer_toggle_button import LayerToggleButton
-from src.util.shared_constants import PROJECT_DIR
+from src.util.shared_constants import RESOURCES_DIR
 from src.util.visual.palette_icon import palette_icon
 
 
@@ -21,9 +21,9 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
 
 VISIBILITY_TOOLTIP = _tr('Toggle layer visibility')
 PARENT_HIDDEN_TOOLTIP = _tr('Toggle layer visibility. The layer is visible, but the group "{group_name}" hides it.')
-ICON_PATH_VISIBLE_LAYER = f'{PROJECT_DIR}/resources/icons/layer/visible.svg'
-ICON_PATH_HIDDEN_LAYER = f'{PROJECT_DIR}/resources/icons/layer/hidden.svg'
-ICON_PATH_PARENT_HIDDEN_LAYER = f'{PROJECT_DIR}/resources/icons/layer/visible_parent_hidden.svg'
+ICON_PATH_VISIBLE_LAYER = f'{RESOURCES_DIR}/icons/layer/visible.svg'
+ICON_PATH_HIDDEN_LAYER = f'{RESOURCES_DIR}/icons/layer/hidden.svg'
+ICON_PATH_PARENT_HIDDEN_LAYER = f'{RESOURCES_DIR}/icons/layer/visible_parent_hidden.svg'
 
 
 class LayerVisibilityButton(LayerToggleButton):

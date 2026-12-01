@@ -14,7 +14,7 @@ from src.ui.modal.modal_utils import show_warning_dialog
 from src.util.key_code_utils import get_modifiers, get_key_with_modifiers, is_reserved_binding
 from src.util.parameter import TYPE_LIST
 from src.util.rich_text import escape_rich_text, rich_text_list
-from src.util.shared_constants import PROJECT_DIR, DATA_DIR
+from src.util.shared_constants import RESOURCES_DIR, DATA_DIR
 
 logger = logging.getLogger(__name__)
 
@@ -29,7 +29,7 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
 
 
 DEFAULT_CONFIG_PATH = f'{DATA_DIR}/key_config.json'
-CONFIG_DEFINITIONS = f'{PROJECT_DIR}/resources/config/key_config_definitions.json'
+CONFIG_DEFINITIONS = f'{RESOURCES_DIR}/config/key_config_definitions.json'
 
 KEY_CONFIG_ERROR_TITLE = _tr('Warning')
 KEY_CONFIG_ERROR_MESSAGE = _tr('Errors found in configurable key bindings:\n')

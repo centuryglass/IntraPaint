@@ -50,7 +50,7 @@ from src.ui.widget.color_button import ColorButton
 from src.ui.widget.panel_section import PanelSection
 from src.undo_stack import UndoStack, UndoStackRef
 from src.util.layout import add_layout, clear_grid
-from src.util.shared_constants import PROJECT_DIR, SMALL_ICON_SIZE
+from src.util.shared_constants import RESOURCES_DIR, SMALL_ICON_SIZE
 from src.util.shared_text import join_display_list, keys_tooltip
 from src.util.signals_blocked import signals_blocked
 from src.util.visual.image_utils import get_color_icon
@@ -120,18 +120,18 @@ PREVIEW_LEGEND = _tr('Outline = text box.\nTurns red when the text does not fit.
 PREVIEW_FITS = _tr('fits box')
 PREVIEW_OVERFLOWS = _tr('overflows')
 
-ICON_PATH_BOLD = f'{PROJECT_DIR}/resources/icons/text/bold.svg'
-ICON_PATH_ITALIC = f'{PROJECT_DIR}/resources/icons/text/italic.svg'
-ICON_PATH_OVERLINE = f'{PROJECT_DIR}/resources/icons/text/overline.svg'
-ICON_PATH_STRIKETHROUGH = f'{PROJECT_DIR}/resources/icons/text/strikethrough.svg'
-ICON_PATH_UNDERLINE = f'{PROJECT_DIR}/resources/icons/text/underline.svg'
-ICON_PATH_FIXED_PITCH = f'{PROJECT_DIR}/resources/icons/text/fixed_pitch.svg'
-ICON_PATH_KERNING = f'{PROJECT_DIR}/resources/icons/text/kerning.svg'
-ICON_PATH_BOUNDS_TO_TEXT = f'{PROJECT_DIR}/resources/icons/text/scale_bounds_to_text.svg'
-ICON_PATH_TEXT_TO_BOUNDS = f'{PROJECT_DIR}/resources/icons/text/scale_text_to_bounds.svg'
-ICON_PATH_LEFT_ALIGN = f'{PROJECT_DIR}/resources/icons/text/left.svg'
-ICON_PATH_RIGHT_ALIGN = f'{PROJECT_DIR}/resources/icons/text/right.svg'
-ICON_PATH_CENTER_ALIGN = f'{PROJECT_DIR}/resources/icons/text/center.svg'
+ICON_PATH_BOLD = f'{RESOURCES_DIR}/icons/text/bold.svg'
+ICON_PATH_ITALIC = f'{RESOURCES_DIR}/icons/text/italic.svg'
+ICON_PATH_OVERLINE = f'{RESOURCES_DIR}/icons/text/overline.svg'
+ICON_PATH_STRIKETHROUGH = f'{RESOURCES_DIR}/icons/text/strikethrough.svg'
+ICON_PATH_UNDERLINE = f'{RESOURCES_DIR}/icons/text/underline.svg'
+ICON_PATH_FIXED_PITCH = f'{RESOURCES_DIR}/icons/text/fixed_pitch.svg'
+ICON_PATH_KERNING = f'{RESOURCES_DIR}/icons/text/kerning.svg'
+ICON_PATH_BOUNDS_TO_TEXT = f'{RESOURCES_DIR}/icons/text/scale_bounds_to_text.svg'
+ICON_PATH_TEXT_TO_BOUNDS = f'{RESOURCES_DIR}/icons/text/scale_text_to_bounds.svg'
+ICON_PATH_LEFT_ALIGN = f'{RESOURCES_DIR}/icons/text/left.svg'
+ICON_PATH_RIGHT_ALIGN = f'{RESOURCES_DIR}/icons/text/right.svg'
+ICON_PATH_CENTER_ALIGN = f'{RESOURCES_DIR}/icons/text/center.svg'
 
 MAX_FONT_SIZE = 1000
 MAX_STRETCH = 4000

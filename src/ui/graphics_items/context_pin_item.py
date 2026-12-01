@@ -6,9 +6,9 @@ from PySide6.QtCore import QPoint, QPointF, QRectF, Qt, QSize
 from PySide6.QtGui import QPainter, QImage, QImageReader
 from PySide6.QtWidgets import QGraphicsItem, QStyleOptionGraphicsItem, QWidget
 
-from src.util.shared_constants import PROJECT_DIR
+from src.util.shared_constants import RESOURCES_DIR
 
-MARKER_PATH = f'{PROJECT_DIR}/resources/icons/context_pin.svg'
+MARKER_PATH = f'{RESOURCES_DIR}/icons/context_pin.svg'
 
 # The marker is drawn at a fixed screen size for each view, unaffected by the view scale. marker_size_for_view picks
 # that size from the view's shorter side, so markers stay in proportion between large and small views.

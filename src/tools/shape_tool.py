@@ -20,7 +20,7 @@ from src.ui.input_fields.pen_join_style_combo_box import PenJoinStyleComboBox
 from src.ui.input_fields.pen_style_combo_box import PenStyleComboBox
 from src.ui.panel.tool_control_panels.shape_preview import parse_dash_pattern
 from src.ui.panel.tool_control_panels.shape_tool_panel import ShapeToolPanel
-from src.util.shared_constants import PROJECT_DIR
+from src.util.shared_constants import RESOURCES_DIR
 from src.util.visual.shape_mode import ShapeMode
 from src.util.visual.text_drawing_utils import left_button_hint_text, right_button_hint_text
 
@@ -33,7 +33,7 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
     return QApplication.translate(TR_ID, key, disambiguation, n)
 
 
-ICON_PATH_SHAPE_TOOL = f'{PROJECT_DIR}/resources/icons/tools/shape_icon.svg'
+ICON_PATH_SHAPE_TOOL = f'{RESOURCES_DIR}/icons/tools/shape_icon.svg'
 
 SHAPE_TOOL_LABEL = _tr('Draw shapes')
 SHAPE_TOOL_TOOLTIP = _tr('Create rectangles, ellipses, and other polygons')
