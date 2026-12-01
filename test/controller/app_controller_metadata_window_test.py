@@ -33,20 +33,20 @@ class AppControllerMetadataWindowTest(IntraPaintTestCase):
         image = QImage(QSize(8, 8), QImage.Format.Format_ARGB32)
         image.fill(QColor('red'))
         self.assertTrue(image.save(path))
-        self.controller.show_metadata_window()
-        window = self.controller._metadata_window
+        self.controller._image_menu.show_metadata_window()
+        window = self.controller._image_menu._metadata_window
         assert window is not None
         self.controller._image_io.metadata.text['note'] = 'first'
-        self.controller.show_metadata_window()
-        self.assertIs(window, self.controller._metadata_window)
+        self.controller._image_menu.show_metadata_window()
+        self.assertIs(window, self.controller._image_menu._metadata_window)
         self.controller.load_image(path)
         self.assertNotIn('note', window._metadata.text)
         self.assertIsNot(window._metadata, self.controller._image_io.metadata)
 
     def test_applied_edits_become_the_image_metadata(self) -> None:
         """Edits reach the image's metadata only when applied."""
-        self.controller.show_metadata_window()
-        window = self.controller._metadata_window
+        self.controller._image_menu.show_metadata_window()
+        window = self.controller._image_menu._metadata_window
         assert window is not None
         window._add_text_entry()
         self.assertNotIn('new_entry', self.controller._image_io.metadata.text)
