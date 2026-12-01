@@ -6,8 +6,8 @@ mode after generating doesn't change what an option inserts.
 from dataclasses import dataclass
 from typing import Optional
 
-from PySide6.QtCore import Qt, QRect, QSize
-from PySide6.QtGui import QImage, QTransform
+from PySide6.QtCore import Qt, QPoint, QRect, QSize
+from PySide6.QtGui import QImage, QPainter, QTransform
 
 from src.config.cache import Cache
 from src.controller.image_generation.variation_sweep import VariationSweep
@@ -19,10 +19,10 @@ from src.util.visual.pil_image_utils import pil_image_scaling
 
 @dataclass(frozen=True)
 class FullResolutionFrame:
-    """The part of the generation area a full-resolution view of an option shows, and the size it shows it at.
+    """The part of the generation area a limited-context inpaint generates, and the size it generates it at.
 
-    `bounds` is relative to the generation area. A limited-context inpaint generates only its context crop, scaled to
-    `size`, so its frame is that crop.
+    `bounds` is relative to the generation area. The generator scales the context crop to `size`, so a full-resolution
+    view draws that many pixels into `bounds`, and saving an option saves just that part.
     """
     bounds: QRect
     size: QSize
@@ -59,6 +59,20 @@ def framed_full_image(full_crop: QImage, frame: FullResolutionFrame) -> QImage:
     return full_crop if full_crop.size() == frame.size else pil_image_scaling(full_crop, frame.size)
 
 
+def clip_to_mask(image: QImage, mask: QImage) -> QImage:
+    """Returns a copy of `image` keeping only the pixels `mask` covers, with `mask` scaled to fit by nearest neighbour.
+
+    This is the clip applying an inpainted option uses, so previews built from it show what applying draws.
+    """
+    # Painting detaches the converted image, so `image` is unchanged even when it already has this format:
+    clipped = image.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
+    painter = QPainter(clipped)
+    painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationIn)
+    painter.drawImage(QRect(QPoint(), clipped.size()), mask)
+    painter.end()
+    return clipped
+
+
 class GeneratedImageBatch:
     """The options from one generation, captured against the image state at the time it started.
 
@@ -71,6 +85,8 @@ class GeneratedImageBatch:
 
     `variation` is the test variations run the batch came from, or None for normal generation, and `option_values`
     holds each generated option's swept value by option index. Both stay with the batch when it is re-opened.
+
+    Each patch goes over `original_image`, the content the generation started from, clipped by `mask_image`.
 
     `edit_mode` is the untranslated value `Cache.EDIT_MODE` holds. `mask_image` is the generator's paste
     mask when one is given, and the selection mask otherwise. `change_bounds` is relative to the generation area, or
@@ -173,6 +189,28 @@ class GeneratedImageBatch:
         if patch is not None:
             return generation_area_size_image(patch)
         return generation_area_size_image(self.option_images[option_index])
+
+    def clipped_patch(self, option_index: int) -> Optional[QImage]:
+        """Returns option `option_index`'s patch clipped by `mask_image`, at the patch's size, or None without a
+        patch."""
+        patch = self.patches.get(option_index)
+        return None if patch is None else clip_to_mask(patch, self.mask_image)
+
+    def clipped_full_crop(self, option_index: int) -> Optional[QImage]:
+        """Returns the generator's crop of option `option_index` at `full_frame.size`, clipped by the frame's part of
+        `mask_image`, or None without a frame or crop.
+
+        The mask is scaled up by nearest neighbour, so the clip has the pixel boundary applying the option uses. The
+        clip is needed because the whole crop differs from the source, not just its masked part.
+        """
+        full_crop = self.full_crops.get(option_index)
+        frame = self.full_frame
+        if full_crop is None or frame is None:
+            return None
+        mask_bounds = frame.source_bounds(self.mask_image, self.generation_area.size())
+        mask = self.mask_image.copy(mask_bounds).scaled(frame.size, Qt.AspectRatioMode.IgnoreAspectRatio,
+                                                         Qt.TransformationMode.FastTransformation)
+        return clip_to_mask(framed_full_image(full_crop, frame), mask)
 
     def full_image(self, option_index: int) -> QImage:
         """Returns option `option_index` at the largest resolution available, as saved to a file.

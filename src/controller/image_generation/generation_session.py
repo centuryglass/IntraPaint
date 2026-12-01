@@ -9,14 +9,14 @@ dialogs: `apply` and `choose` return an outcome for the caller to report, and ge
 import logging
 from typing import Callable, Optional
 
-from PySide6.QtCore import QObject, QPoint, QRect, QSize, Signal, SignalInstance
+from PySide6.QtCore import QObject, QPoint, QSize, Signal, SignalInstance
 from PySide6.QtGui import QImage, QPainter
 
 from src.config.cache import Cache
 
 from src.controller.image_generation.apply_option import apply_generated_image, ApplyOutcome, ApplyResult, \
     blocking_result, create_top_layer
-from src.controller.image_generation.generated_image_batch import GeneratedImageBatch
+from src.controller.image_generation.generated_image_batch import clip_to_mask, GeneratedImageBatch
 from src.controller.image_generation.result_patch import make_exact_result_patch, make_result_patch, ResultLayers
 from src.controller.image_generation.variation_sweep import VariationSweep
 from src.image.layers.image_stack import ImageStack
@@ -235,12 +235,8 @@ class GenerationSession(QObject):
 
     @staticmethod
     def _preview_with_patch(base: QImage, patch: QImage, clip_mask: QImage) -> QImage:
-        """Returns a copy of `base` with `patch` drawn over it, clipped by `clip_mask`."""
-        clipped = patch.copy()
-        clip_painter = QPainter(clipped)
-        clip_painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationIn)
-        clip_painter.drawImage(QRect(QPoint(), clipped.size()), clip_mask)
-        clip_painter.end()
+        """Returns a copy of `base` with `patch` drawn over it, clipped by `clip_mask`. See `clip_to_mask`."""
+        clipped = clip_to_mask(patch, clip_mask)
         preview = base.copy()
         painter = QPainter(preview)
         painter.drawImage(QPoint(), clipped)
