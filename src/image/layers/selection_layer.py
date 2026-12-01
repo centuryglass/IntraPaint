@@ -5,7 +5,7 @@ from typing import Any, Optional
 import cv2
 import numpy as np
 from PIL import Image
-from PySide6.QtCore import QRect, QPoint, QSize, Signal, QPointF, SignalInstance
+from PySide6.QtCore import QRect, QPoint, QSize, Signal, SignalInstance, QByteArray, QDataStream, QIODevice
 from PySide6.QtGui import QImage, QPolygonF, QPainter, QColor
 from PySide6.QtWidgets import QApplication
 
@@ -33,6 +33,9 @@ DEFAULT_BRUSH_COLOR_STR = '#55ff0000'
 
 # Pixels around a bounded change whose outline polygons are re-traced, in addition to the change itself.
 OUTLINE_RETRACE_MARGIN = 10
+
+# Side length in pixels of the grid cells `_OutlineIndex` sorts polygons into.
+OUTLINE_GRID_CELL_SIZE = 128
 
 # Upper bound on the passes that grow the inpaint crop's context to fit the mask blur band.
 MAX_BLUR_CONTEXT_PASSES = 4
@@ -79,6 +82,99 @@ def _area(array: NpAnyArray, rect: QRect) -> NpAnyArray:
     return array[rect.y():rect.y() + rect.height(), rect.x():rect.x() + rect.width()]
 
 
+def _polygons_from_points(points: NpAnyArray, counts: NpAnyArray) -> list[QPolygonF]:
+    """Builds one QPolygonF per run of `counts` rows in a (n, 2) point array, without a QPointF per point.
+
+    The points are serialized in QDataStream's QPolygonF format, a little-endian uint32 point count followed by each
+    point as two float64s, and read back in one pass.
+    """
+    point_bytes = np.ascontiguousarray(points, dtype='<f8').view(np.uint8).ravel()
+    header_positions = np.repeat((np.cumsum(counts) - counts) * 16, 4)
+    data = QByteArray(np.insert(point_bytes, header_positions, counts.astype('<u4').view(np.uint8)).tobytes())
+    stream = QDataStream(data, QIODevice.OpenModeFlag.ReadOnly)  # The stream doesn't keep `data` alive.
+    stream.setByteOrder(QDataStream.ByteOrder.LittleEndian)
+    polygons = []
+    for _ in range(len(counts)):
+        polygon = QPolygonF()
+        stream >> polygon  # pylint: disable=pointless-statement
+        polygons.append(polygon)
+    assert stream.status() == QDataStream.Status.Ok and stream.atEnd()
+    return polygons
+
+
+class _OutlineIndex:
+    """Holds the selection outline polygons, sorted into a grid by bounding rect so a bounded edit visits only nearby
+    polygons.
+
+    Each polygon's bounds are cached as the QRect `QPolygonF.boundingRect().toAlignedRect()` would give.
+    """
+
+    def __init__(self) -> None:
+        self._polygons: dict[int, tuple[QPolygonF, QRect]] = {}
+        self._grid: dict[tuple[int, int], set[int]] = {}
+        self._next_id = 0
+
+    def polygons(self) -> list[QPolygonF]:
+        """Returns the polygons in the order they were added."""
+        return [polygon for polygon, _ in self._polygons.values()]
+
+    def clear(self) -> None:
+        """Removes every polygon."""
+        self._polygons.clear()
+        self._grid.clear()
+
+    @staticmethod
+    def _cells(bounds: QRect) -> list[tuple[int, int]]:
+        """Returns the grid cells a rectangle touches, counting its right and bottom edges."""
+        x_range = range(bounds.x() // OUTLINE_GRID_CELL_SIZE,
+                        (bounds.x() + bounds.width()) // OUTLINE_GRID_CELL_SIZE + 1)
+        return [(x, y) for y in range(bounds.y() // OUTLINE_GRID_CELL_SIZE,
+                                      (bounds.y() + bounds.height()) // OUTLINE_GRID_CELL_SIZE + 1) for x in x_range]
+
+    def add(self, points: NpAnyArray, counts: NpAnyArray) -> None:
+        """Adds one polygon per run of `counts` rows in a (n, 2) array of integral image coordinates."""
+        if len(counts) == 0:
+            return
+        starts = np.cumsum(counts) - counts
+        mins = np.minimum.reduceat(points, starts, axis=0).astype(int).tolist()
+        maxes = np.maximum.reduceat(points, starts, axis=0).astype(int).tolist()
+        for polygon, (left, top), (right, bottom) in zip(_polygons_from_points(points, counts), mins, maxes):
+            bounds = QRect(left, top, right - left, bottom - top)
+            polygon_id = self._next_id
+            self._next_id += 1
+            self._polygons[polygon_id] = (polygon, bounds)
+            for cell in self._cells(bounds):
+                self._grid.setdefault(cell, set()).add(polygon_id)
+
+    def remove_connected(self, area: QRect) -> QRect:
+        """Removes every polygon whose bounds touch the area, growing the area to hold each one, and returns the area.
+
+        Each removed polygon's bounds, plus one pixel, join the area before the search continues, so the result
+        overlaps no remaining polygon's bounds.
+        """
+        expanded = True
+        while expanded:
+            expanded = False
+            for cell in self._cells(area):
+                for polygon_id in list(self._grid.get(cell, ())):
+                    if polygon_id not in self._polygons:  # Removed through an earlier cell in this pass
+                        continue
+                    bounds = self._polygons[polygon_id][1]
+                    if bounds.intersects(area):
+                        area = area.united(bounds.adjusted(-1, -1, 1, 1))
+                        self._remove(polygon_id)
+                        expanded = True
+        return area
+
+    def _remove(self, polygon_id: int) -> None:
+        _, bounds = self._polygons.pop(polygon_id)
+        for cell in self._cells(bounds):
+            cell_ids = self._grid[cell]
+            cell_ids.discard(polygon_id)
+            if not cell_ids:
+                del self._grid[cell]
+
+
 class SelectionLayer(ImageLayer):
     """A layer used to select regions for editing or inpainting.
 
@@ -111,7 +207,7 @@ class SelectionLayer(ImageLayer):
         """
         Initializes a new selection layer.
         """
-        self._outline_polygons: list[QPolygonF] = []
+        self._outline = _OutlineIndex()
         self._generation_area = QRect()
         self._context_pins: list[QPoint] = []
         self._bounding_box: Optional[QRect] = None
@@ -151,7 +247,7 @@ class SelectionLayer(ImageLayer):
     @property
     def outline(self) -> list[QPolygonF]:
         """Access the selection outline polygons directly."""
-        return [*self._outline_polygons]
+        return self._outline.polygons()
 
     def _update_bounds(self) -> None:
         """Update saved selection bounds within the generation window."""
@@ -391,7 +487,7 @@ class SelectionLayer(ImageLayer):
             return
         self._update_bounds()
         if self._selected_count == 0:
-            self._outline_polygons = []
+            self._outline.clear()
             return
         if change_bounds is not None:
             change_bounds = change_bounds.intersected(QRect(QPoint(), self._image.size()))
@@ -406,29 +502,18 @@ class SelectionLayer(ImageLayer):
         if change_bounds is not None:
             # Re-trace the change bounds plus a margin, grown until it holds every polygon that touches it. A polygon
             # that touches the traced area but is only partly inside it would come back clipped or duplicated.
-            final_image_bounds = QRect(change_bounds).translated(pos.x(), pos.y()).adjusted(
-                -OUTLINE_RETRACE_MARGIN, -OUTLINE_RETRACE_MARGIN, OUTLINE_RETRACE_MARGIN, OUTLINE_RETRACE_MARGIN)
-            polys_to_remove = []
-            bounds_expanded = True
-            while bounds_expanded:
-                bounds_expanded = False
-                for poly in self._outline_polygons:
-                    if poly in polys_to_remove:
-                        continue
-                    poly_bounds = poly.boundingRect().toAlignedRect()
-                    if poly_bounds.intersects(final_image_bounds):
-                        final_image_bounds = final_image_bounds.united(poly_bounds.adjusted(-1, -1, 1, 1))
-                        polys_to_remove.append(poly)
-                        bounds_expanded = True
-            for poly in polys_to_remove:
-                self._outline_polygons.remove(poly)
+            final_image_bounds = self._outline.remove_connected(QRect(change_bounds).translated(pos.x(), pos.y())
+                                                                .adjusted(-OUTLINE_RETRACE_MARGIN,
+                                                                          -OUTLINE_RETRACE_MARGIN,
+                                                                          OUTLINE_RETRACE_MARGIN,
+                                                                          OUTLINE_RETRACE_MARGIN))
             final_local_bounds = final_image_bounds.translated(-pos.x(), -pos.y())\
                 .intersected(QRect(0, 0, self.width, self.height))
             mask = _area(mask, final_local_bounds)
             x_offset += final_local_bounds.x()
             y_offset += final_local_bounds.y()
         else:
-            self._outline_polygons = []
+            self._outline.clear()
         # Tracing only the selected pixels' bounds keeps the cost tied to the selection, not the canvas. findContours
         # treats the image edge as unselected, so the crop needs no padding.
         content_bounds = _array_bounds(mask)
@@ -439,20 +524,22 @@ class SelectionLayer(ImageLayer):
         y_offset += content_bounds.y()
         if mask.all():
             # A fully selected area is one rectangle, with its vertices in findContours order.
-            right = x_offset + content_bounds.width()
-            bottom = y_offset + content_bounds.height()
-            self._outline_polygons.append(QPolygonF([QPointF(x_offset, y_offset), QPointF(x_offset, bottom),
-                                                     QPointF(right, bottom), QPointF(right, y_offset)]))
-            return
-        # Scaling the mask by 3 puts contour points on pixel edges instead of pixel centers. CHAIN_APPROX_SIMPLE drops
-        # only the points inside straight runs, so the polygons still trace every pixel edge.
-        cv2_image = cv2.resize(mask, None, fx=3, fy=3, interpolation=cv2.INTER_NEAREST)
-        contours, _ = cv2.findContours(cv2_image, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
-        for contour in contours:
-            points = np.rint(contour[:, 0, :] / 3.0)
-            points[:, 0] += x_offset
-            points[:, 1] += y_offset
-            self._outline_polygons.append(QPolygonF([QPointF(x, y) for x, y in points.tolist()]))
+            right = content_bounds.width()
+            bottom = content_bounds.height()
+            points: NpAnyArray = np.array([[0, 0], [0, bottom], [right, bottom], [right, 0]], np.float64)
+            counts: NpAnyArray = np.array([4])
+        else:
+            # Scaling the mask by 3 puts contour points on pixel edges instead of pixel centers. CHAIN_APPROX_SIMPLE
+            # drops only the points inside straight runs, so the polygons still trace every pixel edge. The odd-even
+            # fill rule draws holes without the contour hierarchy, so RETR_LIST skips building it.
+            cv2_image = cv2.resize(mask, None, fx=3, fy=3, interpolation=cv2.INTER_NEAREST)
+            contours, _ = cv2.findContours(cv2_image, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
+            if len(contours) == 0:
+                return
+            counts = np.fromiter((len(contour) for contour in contours), np.int64, len(contours))
+            points = np.rint(np.concatenate(contours).reshape(-1, 2) / 3.0)
+        points += (x_offset, y_offset)
+        self._outline.add(points, counts)
 
     def get_selection_bounds(self) -> Optional[QRect]:
         """Returns the bounds of all selected pixels in image coordinates, inside or outside the generation area.
