@@ -11,6 +11,7 @@ from PySide6.QtGui import QColor, QImage, QTransform
 
 from src.image.filter.invert import InvertFilter
 from src.image.image_metadata import ImageMetadata
+from src.image.layers.canvas_ops import resize_canvas
 from src.image.layers.image_layer import ImageLayer
 from src.image.layers.image_stack import ImageStack
 from src.image.layers.image_stack_utils import crop_layer_to_selection
@@ -118,7 +119,7 @@ class NonDestructiveGateTest(IntraPaintTestCase):
 
     def test_resize_canvas(self) -> None:
         """Resizing the canvas so that it cuts the stub prompts."""
-        self._assert_gated(lambda: self.image_stack.resize_canvas(QSize(8, 8), 0, 0, crop_layers=True))
+        self._assert_gated(lambda: resize_canvas(self.image_stack, QSize(8, 8), 0, 0, crop_layers=True))
 
     def test_merge_all_visible(self) -> None:
         """Merging all visible layers prompts."""

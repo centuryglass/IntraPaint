@@ -17,6 +17,7 @@ from PySide6.QtGui import QColor, QImage, QTransform
 from PySide6.QtWidgets import QApplication
 
 from src.image.composite_mode import CompositeMode
+from src.image.layers.canvas_ops import resize_canvas
 from src.image.layers.image_layer import ImageLayer
 from src.image.layers.image_stack import ImageStack
 from src.image.layers.layer import Layer
@@ -347,7 +348,7 @@ class OtherChangeTest(ChangedAreaTestCase):
 
     def test_resize_canvas(self) -> None:
         """Growing the canvas and offsetting its content, with undo and redo."""
-        self.assert_undo_redo_covered(lambda: self.image_stack.resize_canvas(QSize(140, 100), 10, 6))
+        self.assert_undo_redo_covered(lambda: resize_canvas(self.image_stack, QSize(140, 100), 10, 6))
 
 
 class StackOperationTest(ChangedAreaTestCase):

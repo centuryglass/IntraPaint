@@ -7,8 +7,9 @@ from PySide6.QtCore import QPoint, QRect, QSize, Qt
 from PySide6.QtGui import QColor, QImage, QTransform
 from PySide6.QtWidgets import QApplication
 
+from src.image.layers.canvas_ops import scale_all_layers
 from src.image.layers.image_stack import ImageStack
-from src.image.layers.image_stack_utils import image_stack_color_at_point, layers_at_point, scale_all_layers
+from src.image.layers.image_stack_utils import image_stack_color_at_point, layers_at_point
 from src.undo_stack import UndoStack
 from test.base_test_case import IntraPaintTestCase
 

@@ -5,26 +5,23 @@ data.
 """
 from typing import Optional
 
-from PIL import Image
-from PySide6.QtCore import QSize, QPoint, QRectF, QRect
-from PySide6.QtGui import QTransform, QColor, QPolygonF, QPainterPath
+from PySide6.QtCore import QPoint, QRectF
+from PySide6.QtGui import QColor, QPolygonF, QPainterPath
 from PySide6.QtWidgets import QApplication
 
 from src.config.application_config import AppConfig
-from src.image.layers.image_layer import ImageLayer
-from src.image.layers.image_stack import ImageStack, ERROR_TITLE_CROP_FAILED, ERROR_MESSAGE_CROP_FAILED_NO_SELECTION, \
-    ERROR_TITLE_IMAGE_SCALE_FAILED, ERROR_MESSAGE_CROP_FAILED_NO_OVERLAP, ACTION_NAME_CROP_LAYER_TO_SELECTION, \
-    ERROR_MESSAGE_CROP_FAILED_MULTI, ERROR_MESSAGE_CROP_FAILED_FULLY_CONTAINED, WARNING_MESSAGE_CROP_DELETED_LAYERS, \
+from src.image.layers.canvas_ops import ERROR_TITLE_CROP_FAILED, WARNING_MESSAGE_CROP_DELETED_LAYERS, \
     WARNING_TITLE_CROP_DELETED_LAYERS
+from src.image.layers.image_layer import ImageLayer
+from src.image.layers.image_stack import ImageStack, ERROR_MESSAGE_CROP_FAILED_NO_OVERLAP, \
+    ACTION_NAME_CROP_LAYER_TO_SELECTION, ERROR_MESSAGE_CROP_FAILED_MULTI, ERROR_MESSAGE_CROP_FAILED_FULLY_CONTAINED
 from src.image.layers.layer import Layer
 from src.image.layers.layer_group import LayerGroup
-from src.image.layers.layer_resize_mode import LayerResizeMode
 from src.image.layers.non_destructive_layer import NonDestructiveLayer
 from src.image.layers.transform_layer import TransformLayer
 from src.ui.modal.modal_utils import show_error_dialog, show_warning_dialog
 from src.util.visual.image_utils import image_content_bounds
 from src.util.rich_text import escape_rich_text
-from src.util.visual.pil_image_utils import pil_image_scaling
 
 # The `QCoreApplication.translate` context for strings in this file
 TR_ID = 'image.layers.image_stack_utils'
@@ -33,34 +30,6 @@ TR_ID = 'image.layers.image_stack_utils'
 def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
     """Helper to make `QCoreApplication.translate` more concise."""
     return QApplication.translate(TR_ID, key, disambiguation, n)
-
-
-def resize_image_stack_to_content(image_stack: ImageStack) -> None:
-    """Resizes the image to match image content."""
-    full_bounds = image_stack.merged_layer_bounds
-    image_stack.resize_canvas(full_bounds.size(), -full_bounds.x(), -full_bounds.y(), LayerResizeMode.RESIZE_NONE,
-                              False)
-
-
-def crop_image_stack_to_bounds(image_stack: ImageStack, bounds: QRect) -> None:
-    """Crops the image stack to an arbitrary bounding rectangle."""
-    image_stack.resize_canvas(bounds.size(), -bounds.x(), -bounds.y(), LayerResizeMode.RESIZE_NONE, crop_layers=True)
-
-
-def crop_image_stack_to_selection(image_stack: ImageStack) -> None:
-    """Crops the image stack to match its selection bounds"""
-    selection_layer = image_stack.selection_layer
-    selection_bounds = selection_layer.get_content_bounds()
-    if selection_bounds.isEmpty():
-        show_error_dialog(None, ERROR_TITLE_CROP_FAILED, ERROR_MESSAGE_CROP_FAILED_NO_SELECTION)
-        return
-    crop_image_stack_to_bounds(image_stack, selection_bounds)
-
-
-def crop_image_stack_to_gen_area(image_stack: ImageStack) -> None:
-    """Crops the image stack to the generation area."""
-    gen_area_bounds = image_stack.generation_area
-    crop_image_stack_to_bounds(image_stack, gen_area_bounds)
 
 
 def crop_layer_to_selection(image_stack: ImageStack, layer: Optional[Layer] = None) -> None:
@@ -133,49 +102,6 @@ def crop_layer_to_selection(image_stack: ImageStack, layer: Optional[Layer] = No
                 layer_names=''.join(f'<li>{escape_rich_text(name)}</li>' for name in deleted_layer_names))
             show_warning_dialog(None, WARNING_TITLE_CROP_DELETED_LAYERS, warning_message,
                                 AppConfig.WARN_WHEN_CROP_DELETES_LAYERS)
-
-
-def scale_all_layers(image_stack: ImageStack, width: int, height: int,
-                     image_scale_mode: Optional[Image.Resampling] = None) -> None:
-    """Scale all layer content by applying PIL scaling or adjusting layer transformations, as one undo action."""
-    initial_size = image_stack.size
-    if width == initial_size.width() and height == initial_size.height():
-        return
-    if width <= 0 or height <= 0:
-        raise ValueError(f'size must be greater than zero, got {width}x{height}')
-    if not image_stack.confirm_no_locked_layers(ERROR_TITLE_IMAGE_SCALE_FAILED):
-        return
-    with image_stack.undo_stack.combining_actions('image_stack_utils.scale_all_layers'):
-        initial_size = image_stack.size
-        x_scale = width / initial_size.width()
-        y_scale = height / initial_size.height()
-        scale_transform = QTransform.fromScale(x_scale, y_scale)
-        with image_stack.batching_content_updates():
-            for layer in image_stack.all_layers():
-                if not isinstance(layer, TransformLayer):
-                    continue
-                if isinstance(layer, ImageLayer) and image_scale_mode is not None:
-                    image = layer.image
-                    if image.size() == initial_size:
-                        new_size = QSize(width, height)
-                    else:
-                        new_size = QSize(round(image.width() * x_scale), round(image.height() * y_scale))
-                    layer.image = pil_image_scaling(image, new_size, image_scale_mode)
-                else:
-                    layer.transform = layer.transform * scale_transform
-            selection_layer = image_stack.selection_layer
-            selection_layer.set_context_pins([QPoint(min(int(pin.x() * x_scale), width - 1),
-                                                     min(int(pin.y() * y_scale), height - 1))
-                                              for pin in selection_layer.context_pins])
-            new_size = QSize(width, height)
-
-            def _final_size_update(size=new_size) -> None:
-                image_stack.size = size
-
-            def _revert(size=initial_size) -> None:
-                image_stack.size = size
-
-            image_stack.undo_stack.commit_action(_final_size_update, _revert, 'image_stack_utils.scale_all_layers')
 
 
 def image_stack_color_at_point(image_stack: ImageStack, image_point: QPoint) -> QColor:

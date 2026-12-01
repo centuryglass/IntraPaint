@@ -82,11 +82,10 @@ from src.image.filter.saturation import SaturationFilter
 from src.image.filter.sharpen import SharpenFilter
 from src.image.layers.image_layer import ImageLayer
 from src.image.layers.image_stack import ImageStack
-from src.image.layers.image_stack_utils import resize_image_stack_to_content, crop_image_stack_to_selection, \
-    scale_all_layers, crop_layer_to_selection, crop_image_stack_to_gen_area
+from src.image.layers.image_stack_utils import crop_layer_to_selection
 from src.image.layers.layer import Layer
 from src.image.layers.layer_group import LayerGroup
-from src.image.layers import layer_selection_ops
+from src.image.layers import canvas_ops, layer_selection_ops
 from src.image.layers.transform_group import TransformGroup
 from src.image.layers.transform_layer import TransformLayer
 from src.tools.base_tool import BaseTool
@@ -1221,7 +1220,7 @@ class AppController(MenuBuilder):
         new_size, offset = resize_modal.show_resize_modal()
         if new_size is None or offset is None:
             return
-        self._image_stack.resize_canvas(new_size, offset.x(), offset.y())
+        canvas_ops.resize_canvas(self._image_stack, new_size, offset.x(), offset.y())
 
     @menu_action(MENU_IMAGE, 'scale_image_shortcut', valid_app_states=[APP_STATE_EDITING])
     def scale_image(self) -> None:
@@ -1243,47 +1242,47 @@ class AppController(MenuBuilder):
                  valid_app_states=[APP_STATE_EDITING])
     def image_flip_horizontal(self) -> None:
         """Flip the whole image horizontally."""
-        self._image_stack.flip_image(True)
+        canvas_ops.flip_image(self._image_stack, True)
 
     @menu_action(MENU_IMAGE_TRANSFORM, 'image_flip_vertical_shortcut',
                  valid_app_states=[APP_STATE_EDITING])
     def image_flip_vertical(self) -> None:
         """Flip the whole image vertically."""
-        self._image_stack.flip_image(False)
+        canvas_ops.flip_image(self._image_stack, False)
 
     @menu_action(MENU_IMAGE_TRANSFORM, 'image_rotate_cw_shortcut',
                  valid_app_states=[APP_STATE_EDITING])
     def image_rotate_cw(self) -> None:
         """Rotate the whole image 90 degrees clockwise."""
-        self._image_stack.rotate_image(90)
+        canvas_ops.rotate_image(self._image_stack, 90)
 
     @menu_action(MENU_IMAGE_TRANSFORM, 'image_rotate_ccw_shortcut',
                  valid_app_states=[APP_STATE_EDITING])
     def image_rotate_ccw(self) -> None:
         """Rotate the whole image 90 degrees counter-clockwise."""
-        self._image_stack.rotate_image(-90)
+        canvas_ops.rotate_image(self._image_stack, -90)
 
     @menu_action(MENU_IMAGE_TRANSFORM, 'image_rotate_180_shortcut',
                  valid_app_states=[APP_STATE_EDITING])
     def image_rotate_180(self) -> None:
         """Rotate the whole image 180 degrees."""
-        self._image_stack.rotate_image(180)
+        canvas_ops.rotate_image(self._image_stack, 180)
 
     @menu_action(MENU_IMAGE, 'crop_image_shortcut', valid_app_states=[APP_STATE_EDITING], separator_before=True,
                  requires={SELECTION})
     def crop_image_to_selection(self) -> None:
         """Crop the image to fit selected content."""
-        crop_image_stack_to_selection(self._image_stack)
+        canvas_ops.crop_image_stack_to_selection(self._image_stack)
 
     @menu_action(MENU_IMAGE, 'crop_image_to_gen_shortcut', valid_app_states=[APP_STATE_EDITING])
     def crop_image_to_gen_area(self) -> None:
         """Crop the image to fit the generation area."""
-        crop_image_stack_to_gen_area(self._image_stack)
+        canvas_ops.crop_image_stack_to_gen_area(self._image_stack)
 
     @menu_action(MENU_IMAGE, 'image_to_layers_shortcut', valid_app_states=[APP_STATE_EDITING])
     def resize_image_to_content(self) -> None:
         """Update the image size to match all layer content."""
-        resize_image_stack_to_content(self._image_stack)
+        canvas_ops.resize_image_stack_to_content(self._image_stack)
 
     @menu_action(MENU_IMAGE, 'update_metadata_shortcut',
                  valid_app_states=[APP_STATE_EDITING, APP_STATE_SELECTION], separator_before=True)
@@ -1639,4 +1638,4 @@ class AppController(MenuBuilder):
     def _scale(self, new_size: QSize) -> None:  # Override to allow alternate or external upscalers:
         scaling_mode_name = Cache().get(Cache.SCALING_MODE)
         scaling_mode = PIL_SCALING_MODES.get(scaling_mode_name, None)
-        scale_all_layers(self._image_stack, new_size.width(), new_size.height(), scaling_mode)
+        canvas_ops.scale_all_layers(self._image_stack, new_size.width(), new_size.height(), scaling_mode)

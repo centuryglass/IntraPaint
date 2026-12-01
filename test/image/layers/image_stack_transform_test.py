@@ -1,4 +1,4 @@
-"""Tests ImageStack.flip_image and rotate_image: every layer, the selection, context pins and the generation area move
+"""Tests canvas_ops.flip_image and rotate_image: every layer, the selection, context pins and the generation area move
 together on a non-square canvas, and one undo step restores all of them."""
 from typing import Callable
 
@@ -6,6 +6,7 @@ import numpy as np
 from PySide6.QtCore import QPoint, QRect, QSize
 from PySide6.QtGui import QImage, QTransform
 
+from src.image.layers.canvas_ops import flip_image, rotate_image
 from src.image.layers.image_stack import ImageStack
 from src.image.layers.transform_layer import TransformLayer
 from src.undo_stack import UndoStack
@@ -39,15 +40,15 @@ def _numpy_transformed(image: QImage, change: Callable[[np.ndarray], np.ndarray]
 # Each case: the operation, the same change applied to a pixel array, the pixel coordinate mapping, and the image-space
 # transformation it should apply to layer transforms.
 CASES: dict[str, tuple[Callable[[ImageStack], None], Callable[[np.ndarray], np.ndarray], PixelMap, QTransform]] = {
-    'flip_horizontal': (lambda stack: stack.flip_image(True), lambda a: a[:, ::-1],
+    'flip_horizontal': (lambda stack: flip_image(stack, True), lambda a: a[:, ::-1],
                         lambda p: QPoint(WIDTH - 1 - p.x(), p.y()), QTransform(-1, 0, 0, 1, WIDTH, 0)),
-    'flip_vertical': (lambda stack: stack.flip_image(False), lambda a: a[::-1, :],
+    'flip_vertical': (lambda stack: flip_image(stack, False), lambda a: a[::-1, :],
                       lambda p: QPoint(p.x(), HEIGHT - 1 - p.y()), QTransform(1, 0, 0, -1, 0, HEIGHT)),
-    'rotate_cw': (lambda stack: stack.rotate_image(90), lambda a: np.rot90(a, -1),
+    'rotate_cw': (lambda stack: rotate_image(stack, 90), lambda a: np.rot90(a, -1),
                   lambda p: QPoint(HEIGHT - 1 - p.y(), p.x()), QTransform(0, 1, -1, 0, HEIGHT, 0)),
-    'rotate_ccw': (lambda stack: stack.rotate_image(-90), lambda a: np.rot90(a, 1),
+    'rotate_ccw': (lambda stack: rotate_image(stack, -90), lambda a: np.rot90(a, 1),
                    lambda p: QPoint(p.y(), WIDTH - 1 - p.x()), QTransform(0, -1, 1, 0, 0, WIDTH)),
-    'rotate_180': (lambda stack: stack.rotate_image(180), lambda a: np.rot90(a, 2),
+    'rotate_180': (lambda stack: rotate_image(stack, 180), lambda a: np.rot90(a, 2),
                    lambda p: QPoint(WIDTH - 1 - p.x(), HEIGHT - 1 - p.y()), QTransform(-1, 0, 0, -1, WIDTH, HEIGHT)),
 }
 
@@ -129,4 +130,4 @@ class TransformImageTest(ImageStackOpTestCase):
     def test_rotation_rejects_other_angles(self) -> None:
         """Only multiples of 90 degrees are accepted."""
         with self.assertRaises(ValueError):
-            self.image_stack.rotate_image(45)
+            rotate_image(self.image_stack, 45)

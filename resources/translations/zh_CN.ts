@@ -6164,6 +6164,44 @@ Please remember to include the traceback from the Details expander.</source>
     </message>
 </context>
 <context>
+    <name>image.layers.canvas_ops</name>
+    <message>
+        <location filename="../../src/image/layers/canvas_ops.py"/>
+        <source>Resizing image canvas failed</source>
+        <translation>调整图像画布大小失败</translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/canvas_ops.py"/>
+        <source>Image scaling failed</source>
+        <translation>缩放图像失败</translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/canvas_ops.py"/>
+        <source>resize image canvas</source>
+        <translation>调整图像画布大小</translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/canvas_ops.py"/>
+        <source>Crop to selection bounds failed</source>
+        <translation>裁剪到选区边界失败</translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/canvas_ops.py"/>
+        <source>Nothing is selected, select an area in the image first.</source>
+        <translation>未选择任何内容，请先在图像中选择一个区域。</translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/canvas_ops.py"/>
+        <source>Warning: cropping deleted layer(s)</source>
+        <translation>警告：裁剪删除了图层</translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/canvas_ops.py"/>
+        <source>&lt;p&gt;Cropping the image deleted the following layers:&lt;/p&gt;&lt;ul&gt;{layer_names}&lt;/ul&gt;</source>
+        <translation>&lt;p&gt;裁剪图像删除了以下图层：&lt;/p&gt;&lt;ul&gt;{layer_names}&lt;/ul&gt;</translation>
+    </message>
+</context>
+<context>
     <name>image.layers.image_layer</name>
     <message>
         <location filename="../../src/image/layers/image_layer.py"/>
@@ -6230,11 +6268,6 @@ Please remember to include the traceback from the Details expander.</source>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
-        <source>resize image canvas</source>
-        <translation>调整图像画布大小</translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
         <source>crop layer to selection</source>
         <translation>将图层裁剪到选区</translation>
     </message>
@@ -6250,16 +6283,6 @@ Please remember to include the traceback from the Details expander.</source>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
-        <source>Resizing image canvas failed</source>
-        <translation>调整图像画布大小失败</translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>Image scaling failed</source>
-        <translation>缩放图像失败</translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
         <source>Locked layer {layer_name} would be affected, unlock the layer before retrying</source>
         <translation>已锁定的图层 {layer_name} 会受到影响，请先解锁该图层再重试</translation>
     </message>
@@ -6267,16 +6290,6 @@ Please remember to include the traceback from the Details expander.</source>
         <location filename="../../src/image/layers/image_stack.py"/>
         <source>Locked layers {comma_separated_layer_names} would be affected, unlock these layers before retrying.</source>
         <translation>已锁定的图层 {comma_separated_layer_names} 会受到影响，请先解锁这些图层再重试。</translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>Crop to selection bounds failed</source>
-        <translation>裁剪到选区边界失败</translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>Nothing is selected, select an area in the image first.</source>
-        <translation>未选择任何内容，请先在图像中选择一个区域。</translation>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
@@ -6347,16 +6360,6 @@ Please remember to include the traceback from the Details expander.</source>
         <location filename="../../src/image/layers/image_stack.py"/>
         <source>To edit the main layer group, edit its layers individually or use the options under the Image menu.</source>
         <translation>要编辑主图层组，请逐个编辑其中的图层，或使用“图像”菜单中的选项。</translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>Warning: cropping deleted layer(s)</source>
-        <translation>警告：裁剪删除了图层</translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>&lt;p&gt;Cropping the image deleted the following layers:&lt;/p&gt;&lt;ul&gt;{layer_names}&lt;/ul&gt;</source>
-        <translation>&lt;p&gt;裁剪图像删除了以下图层：&lt;/p&gt;&lt;ul&gt;{layer_names}&lt;/ul&gt;</translation>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>

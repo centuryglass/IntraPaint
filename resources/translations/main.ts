@@ -5608,6 +5608,44 @@ Please remember to include the traceback from the Details expander.</source>
     </message>
 </context>
 <context>
+    <name>image.layers.canvas_ops</name>
+    <message>
+        <location filename="../../src/image/layers/canvas_ops.py"/>
+        <source>Resizing image canvas failed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/canvas_ops.py"/>
+        <source>Image scaling failed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/canvas_ops.py"/>
+        <source>resize image canvas</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/canvas_ops.py"/>
+        <source>Crop to selection bounds failed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/canvas_ops.py"/>
+        <source>Nothing is selected, select an area in the image first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/canvas_ops.py"/>
+        <source>Warning: cropping deleted layer(s)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/canvas_ops.py"/>
+        <source>&lt;p&gt;Cropping the image deleted the following layers:&lt;/p&gt;&lt;ul&gt;{layer_names}&lt;/ul&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>image.layers.image_layer</name>
     <message>
         <location filename="../../src/image/layers/image_layer.py"/>
@@ -5674,11 +5712,6 @@ Please remember to include the traceback from the Details expander.</source>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
-        <source>resize image canvas</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
         <source>crop layer to selection</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5694,32 +5727,12 @@ Please remember to include the traceback from the Details expander.</source>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
-        <source>Resizing image canvas failed</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>Image scaling failed</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
         <source>Locked layer {layer_name} would be affected, unlock the layer before retrying</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
         <source>Locked layers {comma_separated_layer_names} would be affected, unlock these layers before retrying.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>Crop to selection bounds failed</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>Nothing is selected, select an area in the image first.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5790,16 +5803,6 @@ Please remember to include the traceback from the Details expander.</source>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
         <source>To edit the main layer group, edit its layers individually or use the options under the Image menu.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>Warning: cropping deleted layer(s)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>&lt;p&gt;Cropping the image deleted the following layers:&lt;/p&gt;&lt;ul&gt;{layer_names}&lt;/ul&gt;</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
