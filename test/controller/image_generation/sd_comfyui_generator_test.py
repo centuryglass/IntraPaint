@@ -281,6 +281,15 @@ class SDComfyUIGeneratorTest(SdGeneratorTestCase):
         self._assert_results_carry_layers()
         self.assert_full_crops_reported()
 
+    def test_inpaint_full_res_crop_at_area_size_is_restored(self) -> None:
+        """A crop whose generation-resolution size happens to equal the generation area's size is still scaled back
+        and drawn into the source."""
+        self.select_crop_at_area_size()
+        self._image_size = Cache().get(Cache.GENERATION_SIZE)
+        Cache().set(Cache.BATCH_COUNT, 1)
+        self.run_generate()
+        self.assert_results_keep_source_outside_crop(QColor(Qt.GlobalColor.blue))
+
     def test_inpaint_full_res_context_pin(self) -> None:
         """A context pin stretches the uploaded context crop past the selection bounds."""
         Cache().set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
