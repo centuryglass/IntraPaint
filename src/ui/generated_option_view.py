@@ -7,14 +7,12 @@ holds no batch state of its own.
 from dataclasses import dataclass, field
 from typing import Optional
 
-from PySide6.QtCore import QPoint, QRect, QRectF, QSize, Qt, Signal
-from PySide6.QtGui import QColor, QFont, QFontMetrics, QImage, QPainter, QPalette, QPen, QPixmap
+from PySide6.QtCore import QPoint, QPointF, QRect, QRectF, QSize, Qt, Signal
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QImage, QPainter, QPalette, QPen, QPixmap, QTransform
 from PySide6.QtWidgets import QApplication, QGraphicsPixmapItem, QStyleOptionGraphicsItem, QWidget
 
 from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.controller.image_generation.generated_image_batch import FullResolutionFrame, framed_full_image, \
-    full_size_image, generation_area_size_image
+from src.controller.image_generation.generated_image_batch import generation_area_size_image
 from src.hotkey_filter import HotkeyFilter
 from src.ui.ink_style import ink_colors
 from src.ui.loading.halftone_press import HalftonePress
@@ -22,7 +20,6 @@ from src.ui.loading.loading_design import LoadingDesign, MESSAGE_ZONE
 from src.ui.widget.image_graphics_view import ImageGraphicsView
 from src.util.visual.image_utils import get_transparency_tile_pixmap
 from src.util.visual.keycap import KEYCAP_DEPTH, draw_keycap, keycap_colors, keycap_font, keycap_size
-from src.util.visual.pil_image_utils import pil_image_scaling
 
 # The `QCoreApplication.translate` context for strings in this file
 TR_ID = 'ui.generated_option_view'
@@ -104,25 +101,64 @@ class OverlayState:
     margin_fraction: float = 0.0
 
 
-class ImageOption(QGraphicsPixmapItem):
-    """Displays a generated image option in the view, at the resolution `AppConfig.SHOW_OPTIONS_FULL_RESOLUTION`
-    picks.
+def overlay_sampling(device_scale: float) -> Qt.TransformationMode:
+    """Returns how an overlay drawn at `device_scale` device pixels per pixmap pixel is sampled: smoothly below 1:1,
+    so a large overlay squeezed into a grid cell isn't grainy, and by nearest neighbour at or above it."""
+    return Qt.TransformationMode.SmoothTransformation if device_scale < 1.0 \
+        else Qt.TransformationMode.FastTransformation
 
-    With a `full_frame`, the full-resolution view shows only the frame's part of the generation area. `full_crop` is
-    the generator's own image of that part, when it reported one. See `GeneratedImageBatch.full_image`.
+
+@dataclass
+class OptionOverlay:
+    """An option's generated pixels, drawn over its base in generation area coordinates.
+
+    - `scaled` is at the generation area's size, shown with `AppConfig.SHOW_OPTIONS_FULL_RESOLUTION` off. None shows
+      nothing over the base.
+    - `full` is shown with it on, scaled into `full_bounds`, a rect in the generation area. None shows `scaled`.
+    """
+    scaled: Optional[QImage]
+    full: Optional[QImage]
+    full_bounds: QRect
+
+
+class _OverlayItem(QGraphicsPixmapItem):
+    """An `ImageOption`'s overlay, sampled by `overlay_sampling` at the scale it is painted at."""
+
+    def paint(self,
+              painter: Optional[QPainter],
+              _option: Optional[QStyleOptionGraphicsItem],
+              _widget: Optional[QWidget] = None) -> None:
+        """Draws the pixmap with the sampling `overlay_sampling` picks for the scale it is painted at."""
+        assert painter is not None
+        pixmap = self.pixmap()
+        if pixmap.isNull():
+            return
+        shown = painter.worldTransform().mapRect(QRectF(0, 0, pixmap.width(), pixmap.height()))
+        scale = min(shown.width() / pixmap.width(), shown.height() / pixmap.height())
+        smooth = overlay_sampling(scale) == Qt.TransformationMode.SmoothTransformation
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, smooth)
+        painter.drawPixmap(self.offset(), pixmap)
+
+
+class ImageOption(QGraphicsPixmapItem):
+    """Displays a generated image option in the view as a base image with an optional overlay child item.
+
+    The item stays at the generation area's size in scene pixels. `AppConfig.SHOW_OPTIONS_FULL_RESOLUTION` only
+    changes the overlay's pixmap, never the item's size, so area coordinates map to the scene by the item's position.
+    `base` is a pixmap the options of a batch share, the content their patches go over; without one the item shows
+    its own image as the base.
     """
 
-    def __init__(self, image: QImage, label_text: str, full_frame: Optional[FullResolutionFrame] = None,
-                 full_crop: Optional[QImage] = None) -> None:
+    def __init__(self, image: QImage, label_text: str, base: Optional[QPixmap] = None,
+                 overlay: Optional[OptionOverlay] = None) -> None:
         super().__init__()
-        # None until `full_image` first needs it, when it is built from `_full_source`:
-        self._full_image: Optional[QImage] = None
-        self._full_source = image
-        self._full_frame = full_frame
-        self._scaled_image = image
         self._label_text = label_text
-        self._transparency_pixmap = get_transparency_tile_pixmap(image.size())
-        self.set_image(image, full_crop)
+        self._scaled_image = image
+        self._overlay: Optional[OptionOverlay] = None
+        self._overlay_item = _OverlayItem(self)
+        self._overlay_item.setVisible(False)
+        self._transparency_pixmap = QPixmap()
+        self.set_image(image, base, overlay)
 
     @property
     def text(self) -> str:
@@ -131,42 +167,45 @@ class ImageOption(QGraphicsPixmapItem):
 
     @property
     def image(self) -> QImage:
-        """Access the generated image option."""
+        """Access the generated image option, at the generation area's size."""
         return self._scaled_image
 
     @property
-    def full_frame(self) -> Optional[FullResolutionFrame]:
-        """The part of the generation area the full-resolution view shows, or None when it shows all of it."""
-        return self._full_frame
+    def overlay_item(self) -> QGraphicsPixmapItem:
+        """The child item drawing the option's overlay. Hidden when there is none to show."""
+        return self._overlay_item
 
-    def set_image(self, new_image: QImage, full_crop: Optional[QImage] = None) -> None:
-        """Replaces the option's image, and the generator's full-resolution crop of it if it reported one."""
+    def set_image(self, new_image: QImage, base: Optional[QPixmap] = None,
+                  overlay: Optional[OptionOverlay] = None) -> None:
+        """Replaces the option's image, base and overlay. See `ImageOption`."""
         self._scaled_image = generation_area_size_image(new_image)
-        self._full_source = new_image
-        if full_crop is not None and self._full_frame is not None:
-            self._full_image = framed_full_image(full_crop, self._full_frame)
-        elif self._full_frame is None and new_image.size() != Cache().get(Cache.EDIT_SIZE):
-            self._full_image = new_image
-        else:
-            self._full_image = None
+        self.setPixmap(base if base is not None else QPixmap.fromImage(self._scaled_image))
+        if self._transparency_pixmap.size() != self.size:
+            self._transparency_pixmap = get_transparency_tile_pixmap(self.size)
+        self._overlay = overlay
         self.refresh_pixmap()
 
     def refresh_pixmap(self) -> None:
-        """Shows the full or scaled image, as `AppConfig.SHOW_OPTIONS_FULL_RESOLUTION` picks."""
-        self.setPixmap(QPixmap.fromImage(self.full_image if AppConfig().get(AppConfig.SHOW_OPTIONS_FULL_RESOLUTION)
-                                         else self._scaled_image))
+        """Shows the overlay `AppConfig.SHOW_OPTIONS_FULL_RESOLUTION` picks."""
+        overlay = self._overlay
+        image: Optional[QImage] = None
+        bounds = QRect(QPoint(), self.size)
+        if overlay is not None:
+            if overlay.full is not None and AppConfig().get(AppConfig.SHOW_OPTIONS_FULL_RESOLUTION):
+                image = overlay.full
+                bounds = overlay.full_bounds
+            else:
+                image = overlay.scaled
+        if image is None or image.isNull():
+            self._overlay_item.setVisible(False)
+            self._overlay_item.setPixmap(QPixmap())
+        else:
+            self._overlay_item.setPixmap(QPixmap.fromImage(image))
+            self._overlay_item.setPos(QPointF(bounds.topLeft()))
+            self._overlay_item.setTransform(QTransform.fromScale(bounds.width() / image.width(),
+                                                                 bounds.height() / image.height()))
+            self._overlay_item.setVisible(True)
         self.update()
-
-    @property
-    def full_image(self) -> QImage:
-        """Return the largest available version of this option's image."""
-        if self._full_image is None:
-            self._full_image = full_size_image(self._full_source, self._full_frame)
-        return self._full_image
-
-    def showing_full_frame(self) -> bool:
-        """Returns whether the item shows only its `full_frame`, not the whole generation area."""
-        return self._full_frame is not None and AppConfig().get(AppConfig.SHOW_OPTIONS_FULL_RESOLUTION)
 
     @property
     def bounds(self) -> QRect:
@@ -175,14 +214,8 @@ class ImageOption(QGraphicsPixmapItem):
 
     @property
     def size(self) -> QSize:
-        """Accesses the image size."""
+        """Accesses the image size, the generation area's size."""
         return self.pixmap().size()
-
-    @size.setter
-    def size(self, new_size) -> None:
-        if new_size != self.size:
-            self.setPixmap(QPixmap.fromImage(pil_image_scaling(self.image, new_size)))
-            self.update()
 
     @property
     def width(self) -> int:
@@ -198,7 +231,8 @@ class ImageOption(QGraphicsPixmapItem):
               painter: Optional[QPainter],
               option: Optional[QStyleOptionGraphicsItem],
               widget: Optional[QWidget] = None) -> None:
-        """Draws the image over a transparency pattern. `GeneratedOptionView` draws the caption."""
+        """Draws the base over a transparency pattern. The overlay child draws itself, and `GeneratedOptionView`
+        draws the caption."""
         assert painter is not None
         if self.opacity() == 1.0:
             painter.drawTiledPixmap(QRect(0, 0, self.width, self.height), self._transparency_pixmap)

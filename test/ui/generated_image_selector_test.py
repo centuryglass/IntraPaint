@@ -1,16 +1,17 @@
 """Tests for GeneratedImageSelector: batch snapshots, the manual view carry-over between options, re-opening the
-previous generation batch, and how a run's Cancel, Stop and end close or keep the screen."""
+previous generation batch, how a run's Cancel, Stop and end close or keep the screen, and how options are drawn."""
 import sys
 import time
 from typing import Optional
 from unittest.mock import MagicMock, Mock, patch
 
 from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QRectF, QSize, Qt
-from PySide6.QtGui import QColor, QImage, QKeyEvent, QKeySequence, QMouseEvent, QWheelEvent
-from PySide6.QtWidgets import QApplication, QLabel, QMenu
+from PySide6.QtGui import QColor, QImage, QKeyEvent, QKeySequence, QMouseEvent, QPainter, QWheelEvent
+from PySide6.QtWidgets import QApplication, QGraphicsScene, QLabel, QMenu
 
 from src.config.application_config import AppConfig
 from src.config.cache import Cache
+from src.controller.image_generation.generated_image_batch import FullResolutionFrame
 from src.controller.image_generation.generation_session import GenerationSession
 from src.controller.image_generation.test_generator import TestGenerator
 from src.controller.image_generation.variation_sweep import VariationSweep
@@ -18,7 +19,7 @@ from src.hotkey_filter import HotkeyFilter
 from src.image.layers.image_stack import ImageStack
 from src.ui.generated_image_selector import CURRENT_CONTENT_LABEL, GeneratedImageSelector, LABEL_TEXT_IMAGE_OPTION, \
     ORIGINAL_CONTENT_LABEL, SCROLL_DEBOUNCE_MS
-from src.ui.generated_option_view import CAPTION_HEIGHT
+from src.ui.generated_option_view import CAPTION_HEIGHT, ImageOption, OptionOverlay, overlay_sampling
 from src.ui.generated_selector_bars import CANCEL_BUTTON_TEXT, CLOSE_BUTTON_TEXT, USE_OPTION_BUTTON_TEXT, VIEW_GRID, \
     VIEW_SINGLE, _control_hint
 from src.ui.window.main_window import MainWindow
@@ -277,8 +278,8 @@ class GeneratedImageSelectorBatchTest(IntraPaintTestCase):
         batch = self.selector._session.current
         self.assertEqual(batch.option_images[0], current)
         self.assertEqual(batch.option_images[1], original)
-        self.assertEqual(self.selector._option_items[0].full_image, current)
-        self.assertEqual(self.selector._option_items[1].full_image, original)
+        self.assertEqual(self.selector._option_items[0].image, current)
+        self.assertEqual(self.selector._option_items[1].image, original)
         self.assertEqual([item.text for item in self.selector._option_items],
                          [CURRENT_CONTENT_LABEL, ORIGINAL_CONTENT_LABEL]
                          + [LABEL_TEXT_IMAGE_OPTION.format(index=i + 1) for i in range(OPTION_COUNT)])
@@ -435,7 +436,7 @@ class GeneratedImageSelectorWindowTest(IntraPaintTestCase):
         self.assertIs(self.selector._session.current, stored)
         self.assertEqual(len(self.selector._option_items), OPTION_COUNT + 1)
         for idx in range(1, len(self.selector._option_items)):
-            self.assertEqual(self.selector._option_items[idx].full_image, _option_image(idx - 1))
+            self.assertEqual(self.selector._option_items[idx].image, _option_image(idx - 1))
 
     def test_show_generated_options_starts_a_new_batch(self) -> None:
         """Showing the screen for a new generation captures the canvas now, and does not re-show the old batch."""
@@ -1170,55 +1171,197 @@ class GeneratedImageSelectorVariationTest(_RunScreenTestCase):
         self.assertEqual(self._labels(), [ORIGINAL_CONTENT_LABEL, LABEL_TEXT_IMAGE_OPTION.format(index=1)])
 
 
-class GeneratedImageSelectorFullResolutionTest(IntraPaintTestCase):
-    """Tests that full-resolution view of a limited-context inpaint shows the crop at the generation resolution, with
-    the selection outlines and "zoom to changes" following it."""
+def _gradient(size: QSize = IMAGE_SIZE) -> QImage:
+    """An opaque image whose every pixel differs from its neighbours."""
+    image = QImage(size, QImage.Format.Format_ARGB32_Premultiplied)
+    for y in range(size.height()):
+        for x in range(size.width()):
+            image.setPixelColor(x, y, QColor(x * 4 % 256, y * 4 % 256, (x + y) * 2 % 256))
+    return image
+
+
+class GeneratedImageSelectorOverlayTest(IntraPaintTestCase):
+    """Tests that inpainted options draw as a shared base with a clipped overlay, and that "Full resolution" swaps a
+    limited-context option's overlay for the generator's crop without changing the item's size."""
 
     GENERATION_SIZE = QSize(128, 128)
+    SELECTION = QRect(QPoint(8, 8), QSize(8, 8))
 
     def setUp(self) -> None:
         super().setUp()
         cache = Cache()
-        cache.set(Cache.GENERATION_SIZE, self.GENERATION_SIZE)
+        cache.set(Cache.GENERATION_SIZE, IMAGE_SIZE)
         cache.set(Cache.EDIT_SIZE, IMAGE_SIZE)
         cache.set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
-        cache.set(Cache.INPAINT_FULL_RES, True)
-        cache.set(Cache.INPAINT_FULL_RES_PADDING, 2)
+        cache.set(Cache.BATCH_COUNT, 1)
+        cache.set(Cache.BATCH_SIZE, 2)
         self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, QSize(8, 8), IMAGE_SIZE, UndoStack())
-        self.image_stack.load_image(_solid(QColor(200, 10, 10)))
-        select_rect(self.image_stack, QRect(QPoint(8, 8), QSize(8, 8)))
+        self.image_stack.load_image(_gradient())
+        select_rect(self.image_stack, self.SELECTION)
         self.session = GenerationSession(self.image_stack, AppStateTracker())
         self.selector = GeneratedImageSelector(self.image_stack, self.session, HotkeyFilter(), lambda: None)
         self.selector.resize(400, 300)
-        self.full_crop = _solid(QColor(1, 2, 3), self.GENERATION_SIZE)
-        self.session.store_result(_option_image(0), 0, full_crop=self.full_crop)
-        self.selector.add_image_option(_option_image(0), 0)
-        AppConfig().set(AppConfig.SHOW_OPTIONS_FULL_RESOLUTION, True)
+        self.session.generation_started.connect(self.selector.start_new_options)
+        self.session.image_ready.connect(self.selector.add_image_option)
+        start_patch = patch.object(AsyncTask, 'start', AsyncTask.run)
+        start_patch.start()
+        self.addCleanup(start_patch.stop)
 
-    def _frame_bounds(self) -> QRect:
+    def _paste_mask(self) -> QImage:
+        """The selection as a paste mask, with a half-covered column beside it so the clip has partial alpha."""
+        mask = _solid(QColor(0, 0, 0, 0))
+        painter = QPainter(mask)
+        painter.fillRect(self.SELECTION, QColor(0, 0, 0))
+        painter.fillRect(QRect(self.SELECTION.right() + 1, self.SELECTION.top(), 2, self.SELECTION.height()),
+                         QColor(0, 0, 0, 128))
+        painter.end()
+        return mask
+
+    def _generate(self, full_crops: Optional[list[QImage]] = None) -> None:
+        """Runs an inpaint whose two results are solid colors, each with its full crop when given."""
+        image = self.image_stack.qimage_generation_area_content()
+        mask = self._paste_mask()
+
+        def _action(*_args) -> None:
+            for idx in range(2):
+                full_crop = None if full_crops is None else full_crops[idx]
+                self.session.store_result(_option_image(idx + 1), idx, full_crop=full_crop)
+        self.session.generate(_action, image, mask, mask)
+
+    def _render_cell(self, idx: int) -> QImage:
+        """Renders option `idx`'s cell of the scene at scale 1, without outlines."""
+        for outline in (*self.selector._outlines, *self.selector._selections):
+            outline.setVisible(False)
+        item = self.selector._option_items[idx]
+        rendered = QImage(item.size, QImage.Format.Format_ARGB32_Premultiplied)
+        rendered.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(rendered)
+        scene = self.selector._view.scene()
+        assert scene is not None
+        scene.render(painter, QRectF(rendered.rect()), QRectF(item.bounds))
+        painter.end()
+        return rendered
+
+    def test_scaled_options_render_like_their_previews(self) -> None:
+        """With "Full resolution" off, each inpainted option's cell matches its composited preview pixel for
+        pixel."""
+        self._generate()
+        batch = self.session.current
+        self.assertEqual(len(batch.patches), 2)
+        for idx in range(batch.first_generated_index, len(batch.option_images)):
+            self.assertTrue(self.selector._option_items[idx].overlay_item.isVisible())
+            expected = batch.option_images[idx].convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
+            self.assertEqual(self._render_cell(idx), expected)
+
+    def test_patched_options_share_one_base(self) -> None:
+        """Every option with a patch draws the same base pixmap, the content generation started from."""
+        self._generate()
+        items = self.selector._option_items
+        self.assertEqual(items[1].pixmap().cacheKey(), items[2].pixmap().cacheKey())
+        self.assertEqual(items[1].pixmap().toImage().convertToFormat(QImage.Format.Format_ARGB32_Premultiplied),
+                         self.session.current.original_image.convertToFormat(
+                             QImage.Format.Format_ARGB32_Premultiplied))
+        self.assertFalse(items[0].overlay_item.isVisible())
+
+    def _generate_limited_context(self) -> FullResolutionFrame:
+        """Runs a limited-context inpaint at `GENERATION_SIZE`, and returns its frame."""
+        cache = Cache()
+        cache.set(Cache.GENERATION_SIZE, self.GENERATION_SIZE)
+        cache.set(Cache.INPAINT_FULL_RES, True)
+        cache.set(Cache.INPAINT_FULL_RES_PADDING, 2)
+        self._generate([_solid(QColor(1, 2, 3), self.GENERATION_SIZE), _solid(QColor(4, 5, 6), self.GENERATION_SIZE)])
         frame = self.session.current.full_frame
         assert frame is not None
-        return frame.bounds
+        return frame
 
-    def test_options_show_the_crop_at_the_generation_size(self) -> None:
-        """The generated option shows the reported crop, and the original shows the same part at the same size."""
-        generated = self.selector._option_items[1]
-        self.assertEqual(generated.size, self.GENERATION_SIZE)
-        self.assertEqual(generated.pixmap().toImage().pixelColor(5, 5), QColor(1, 2, 3))
-        self.assertEqual(self.selector._option_items[0].size, self.GENERATION_SIZE)
-
-    def test_scaled_view_shows_the_whole_area(self) -> None:
-        """Leaving full resolution shows each option's whole generation area again."""
-        AppConfig().set(AppConfig.SHOW_OPTIONS_FULL_RESOLUTION, False)
+    def test_full_resolution_keeps_the_area_size_and_draws_the_crop_into_its_frame(self) -> None:
+        """A limited-context option stays at the generation area's size, and its overlay is the crop at the frame's
+        size, covering the frame in scene coordinates."""
+        frame = self._generate_limited_context()
+        AppConfig().set(AppConfig.SHOW_OPTIONS_FULL_RESOLUTION, True)
         item = self.selector._option_items[1]
         self.assertEqual(item.size, IMAGE_SIZE)
-        transform = self.selector._area_to_scene_transform(item)
-        self.assertEqual(transform.mapRect(QRect(QPoint(), IMAGE_SIZE)), item.bounds)
+        overlay = item.overlay_item
+        self.assertEqual(overlay.pixmap().size(), frame.size)
+        self.assertEqual(overlay.sceneBoundingRect(), QRectF(frame.bounds.translated(item.bounds.topLeft())))
 
-    def test_area_coordinates_map_the_crop_onto_the_item(self) -> None:
-        """Generation area coordinates map the crop onto the whole item, so outlines and zooms land on the crop."""
+    def test_full_resolution_crop_is_clipped_by_the_paste_mask(self) -> None:
+        """The crop shows inside the paste mask and is clear outside it, at the mask's own pixel boundary."""
+        frame = self._generate_limited_context()
+        AppConfig().set(AppConfig.SHOW_OPTIONS_FULL_RESOLUTION, True)
+        overlay = self.selector._option_items[1].overlay_item.pixmap().toImage()
+        to_overlay = frame.size.width() / frame.bounds.width()
+        inside = (self.SELECTION.center() - frame.bounds.topLeft()) * to_overlay
+        outside = (QPoint(self.SELECTION.left() - 1, self.SELECTION.top()) - frame.bounds.topLeft()) * to_overlay
+        self.assertEqual(overlay.pixelColor(inside), QColor(1, 2, 3))
+        self.assertEqual(overlay.pixelColor(outside).alpha(), 0)
+        edge = (self.SELECTION.topLeft() - frame.bounds.topLeft()) * to_overlay
+        self.assertEqual(overlay.pixelColor(edge), QColor(1, 2, 3))
+
+    def test_leaving_full_resolution_restores_the_scaled_overlay(self) -> None:
+        """Turning "Full resolution" off shows the clipped patch over the whole area again, and the item never
+        changes size."""
+        self._generate_limited_context()
         item = self.selector._option_items[1]
-        transform = self.selector._area_to_scene_transform(item)
-        self.assertEqual(transform.mapRect(QRectF(self._frame_bounds())), QRectF(item.bounds))
-        selection = self.selector._selections[1]
-        self.assertAlmostEqual(selection.scale(), item.bounds.width() / self._frame_bounds().width())
+        AppConfig().set(AppConfig.SHOW_OPTIONS_FULL_RESOLUTION, True)
+        AppConfig().set(AppConfig.SHOW_OPTIONS_FULL_RESOLUTION, False)
+        self.assertEqual(item.size, IMAGE_SIZE)
+        self.assertEqual(item.overlay_item.pixmap().size(), IMAGE_SIZE)
+        self.assertEqual(item.overlay_item.sceneBoundingRect(), QRectF(item.bounds))
+
+    def test_outlines_and_zoom_use_area_coordinates(self) -> None:
+        """Selection outlines and "zoom to changes" place area coordinates at the item's position in both modes."""
+        self._generate_limited_context()
+        for full_resolution in (False, True):
+            AppConfig().set(AppConfig.SHOW_OPTIONS_FULL_RESOLUTION, full_resolution)
+            item = self.selector._option_items[1]
+            selection = self.selector._selections[1]
+            self.assertEqual(selection.scale(), 1.0)
+            self.assertEqual(selection.transform().dx(), item.pos().x())
+            self.assertEqual(selection.transform().dy(), item.pos().y())
+            change_bounds = self.session.current.change_bounds
+            assert change_bounds is not None
+            with patch.object(self.selector._view, 'zoom_to_bounds') as zoom:
+                self.selector._zoom_to_changes = True
+                self.selector._zoom_to_option(1, True)
+            self.assertEqual(zoom.call_args.args[0], change_bounds.translated(item.bounds.topLeft()))
+
+    def test_save_to_file_keeps_saving_the_crop(self) -> None:
+        """"Save to file" saves a limited-context option's crop at the generation size."""
+        self._generate_limited_context()
+        self.assertEqual(self.session.current.full_image(1), _solid(QColor(1, 2, 3), self.GENERATION_SIZE))
+
+
+class OverlaySamplingTest(IntraPaintTestCase):
+    """Tests that an option's overlay is sampled smoothly below 1:1 and by nearest neighbour at or above it."""
+
+    def test_sampling_switches_at_one_to_one(self) -> None:
+        """The sampling mode changes across a device scale of 1."""
+        self.assertEqual(overlay_sampling(0.5), Qt.TransformationMode.SmoothTransformation)
+        self.assertEqual(overlay_sampling(1.0), Qt.TransformationMode.FastTransformation)
+        self.assertEqual(overlay_sampling(4.0), Qt.TransformationMode.FastTransformation)
+
+    def _render_checkerboard(self, target_size: int) -> set[int]:
+        """Renders an option whose overlay is a 1px checkerboard into a square of `target_size`, and returns the
+        red values drawn."""
+        Cache().set(Cache.EDIT_SIZE, QSize(8, 8))
+        checker = QImage(QSize(8, 8), QImage.Format.Format_ARGB32_Premultiplied)
+        for y in range(8):
+            for x in range(8):
+                checker.setPixelColor(x, y, QColor(255, 255, 255) if (x + y) % 2 else QColor(0, 0, 0))
+        item = ImageOption(_solid(QColor(0, 0, 0), QSize(8, 8)), '', None,
+                           OptionOverlay(checker, None, QRect(0, 0, 8, 8)))
+        scene = QGraphicsScene()
+        scene.addItem(item)
+        rendered = QImage(QSize(target_size, target_size), QImage.Format.Format_ARGB32_Premultiplied)
+        rendered.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(rendered)
+        scene.render(painter, QRectF(rendered.rect()), QRectF(0, 0, 8, 8))
+        painter.end()
+        scene.removeItem(item)
+        return {rendered.pixelColor(x, y).red() for y in range(target_size) for x in range(target_size)}
+
+    def test_overlay_is_smooth_below_one_to_one_and_sharp_above(self) -> None:
+        """Shrunk, the checkerboard blends to grey; enlarged, it keeps only black and white."""
+        self.assertTrue(any(0 < red < 255 for red in self._render_checkerboard(4)))
+        self.assertEqual(self._render_checkerboard(32), {0, 255})

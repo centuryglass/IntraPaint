@@ -15,18 +15,20 @@ from weakref import ref
 from PySide6.QtCore import Qt, QRect, QSizeF, QRectF, QEvent, Signal, QPointF, QObject, QPoint, QTimer, \
     QVariantAnimation
 from PySide6.QtGui import QImage, QResizeEvent, QPixmap, QWheelEvent, QMouseEvent, QKeyEvent, QPolygonF, \
-    QSinglePointEvent, QAction, QTransform
+    QSinglePointEvent, QAction
 from PySide6.QtWidgets import QApplication, QMenu, QGraphicsItem, QWidget, QGraphicsPixmapItem, QVBoxLayout
 
 from src.config.application_config import AppConfig
 from src.config.cache import Cache
 from src.config.key_config import KeyConfig
 from src.controller.image_generation.apply_option import ApplyOutcome, ApplyResult
+from src.controller.image_generation.generated_image_batch import GeneratedImageBatch, generation_area_size_image
 from src.controller.image_generation.generation_session import GenerationSession
 from src.hotkey_filter import HotkeyFilter
 from src.image.layers.image_stack import ImageStack
 from src.image.layers.layer import Layer
-from src.ui.generated_option_view import CAPTION_HEIGHT, GeneratedOptionView, ImageOption, OverlayState
+from src.ui.generated_option_view import CAPTION_HEIGHT, GeneratedOptionView, ImageOption, OptionOverlay, \
+    OverlayState
 from src.ui.generated_selector_bars import ButtonBarState, ButtonLabel, SelectorButtonBar, SelectorTopBar, VIEW_GRID, \
     VIEW_SINGLE
 from src.ui.graphics_items.outline import Outline
@@ -38,8 +40,6 @@ from src.ui.modal.modal_utils import open_image_file, SAVE_IMAGE_MODE, show_warn
 from src.ui.widget.option_filmstrip import OptionFilmstrip, THUMB_SIZE
 from src.util.shared_constants import TIMELAPSE_MODE_FLAG, EDIT_MODE_INPAINT
 from src.util.validation import assert_valid_index
-from src.util.visual.geometry_utils import map_rect_precise
-from src.util.visual.pil_image_utils import pil_image_scaling
 from src.util.visual.key_hint_text import key_hint_text
 from src.util.rich_text import rich_text_format
 
@@ -206,6 +206,8 @@ class GeneratedImageSelector(QWidget):
         self._view.installEventFilter(self)
         self._register_key_claim(hotkey_filter)
         self.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        # The batch the shared base pixmap was made for, and the pixmap. See `_patch_base_pixmap`:
+        self._patch_base: Optional[tuple[GeneratedImageBatch, QPixmap]] = None
         # Shows the original in place of the focused option while the compare modifier is held:
         self._compare_item = QGraphicsPixmapItem()
         self._compare_item.setVisible(False)
@@ -276,8 +278,7 @@ class GeneratedImageSelector(QWidget):
             if reused_items is not None and i < len(reused_items):
                 self._add_option_item(reused_items[i])
             else:
-                self._add_option_item(ImageOption(image, self._option_label(i), batch.full_frame,
-                                                  batch.full_crops.get(i)))
+                self._add_option_item(self._new_option_item(image, i))
 
         if include_loading_images:
             expected_count = self._session.expected_count
@@ -301,6 +302,42 @@ class GeneratedImageSelector(QWidget):
         else:
             self._view.reset_scale()
         self._update_controls()
+
+    def _new_option_item(self, image: QImage, idx: int) -> ImageOption:
+        """Returns a new item for option `idx` of the current batch, showing `image`."""
+        return ImageOption(image, self._option_label(idx), *self._option_layers(image, idx))
+
+    def _option_layers(self, image: QImage, idx: int) -> tuple[Optional[QPixmap], Optional[OptionOverlay]]:
+        """Returns the base pixmap and overlay `ImageOption` shows for option `idx` of the current batch.
+
+        An option with a patch shows the batch's shared base with its clipped patch over it. With a full frame and a
+        crop from the generator, the full-resolution overlay is that crop drawn into the frame. An option without a
+        patch shows its own image, with its full-size image as the full-resolution overlay when it is bigger.
+        """
+        batch = self._session.current
+        area = QRect(QPoint(), batch.generation_area.size())
+        patch = batch.clipped_patch(idx)
+        full_crop = batch.clipped_full_crop(idx)
+        frame = batch.full_frame
+        base: Optional[QPixmap] = None
+        if patch is not None:
+            base = self._patch_base_pixmap()
+        if full_crop is not None and frame is not None:
+            scaled = None if patch is None else generation_area_size_image(patch)
+            return base, OptionOverlay(scaled, full_crop, frame.bounds)
+        if patch is not None:
+            return base, OptionOverlay(generation_area_size_image(patch),
+                                       None if patch.size() == area.size() else patch, area)
+        if image.size() != area.size():
+            return None, OptionOverlay(None, image, area)
+        return None, None
+
+    def _patch_base_pixmap(self) -> QPixmap:
+        """Returns the current batch's `original_image` as a pixmap, shared by every option with a patch."""
+        batch = self._session.current
+        if self._patch_base is None or self._patch_base[0] is not batch:
+            self._patch_base = (batch, QPixmap.fromImage(generation_area_size_image(batch.original_image)))
+        return self._patch_base[1]
 
     def _option_label(self, idx: int) -> str:
         """Returns the label of the batch's option `idx`: the current or original content, the swept value of a test
@@ -395,7 +432,7 @@ class GeneratedImageSelector(QWidget):
         batch = self._session.restore_previous()
         reused_items = list(self._prev_option_items)
         if batch.current_image is not None:
-            reused_items.insert(0, ImageOption(batch.current_image, CURRENT_CONTENT_LABEL, batch.full_frame))
+            reused_items.insert(0, ImageOption(batch.current_image, CURRENT_CONTENT_LABEL))
         self._rebuild_scene(include_loading_images=False, reused_items=reused_items)
 
     def _on_document_changed(self) -> None:
@@ -533,12 +570,10 @@ class GeneratedImageSelector(QWidget):
         idx += 1  # Original image gets index zero
         assert len(self._session.current.option_images) == len(self._option_items)
         self._session.add_image(image, idx - 1)
-        batch = self._session.current
         if idx == len(self._option_items):
-            self._add_option_item(ImageOption(image, self._option_label(idx), batch.full_frame,
-                                              batch.full_crops.get(idx)))
+            self._add_option_item(self._new_option_item(image, idx))
         else:
-            self._option_items[idx].set_image(image, batch.full_crops.get(idx))
+            self._option_items[idx].set_image(image, *self._option_layers(image, idx))
             self._outlines[idx].outlined_region = self._option_items[idx].bounds
         self._apply_ideal_image_arrangement()
         self._update_controls()
@@ -586,11 +621,9 @@ class GeneratedImageSelector(QWidget):
             selection_outline.setVisible(show_selections)
 
     def _set_full_resolution(self, _full_resolution: bool) -> None:
-        """Re-renders the options at the resolution `AppConfig.SHOW_OPTIONS_FULL_RESOLUTION` picks."""
+        """Shows the overlays `AppConfig.SHOW_OPTIONS_FULL_RESOLUTION` picks. Item sizes don't change."""
         for item in self._option_items:
             item.refresh_pixmap()
-        self._set_comparing(False)
-        self.resizeEvent(None)
 
     def resizeEvent(self, unused_event: Optional[QResizeEvent]):
         """Recalculate all bounds on resize and update view scale."""
@@ -636,10 +669,7 @@ class GeneratedImageSelector(QWidget):
         if comparing:
             focused = self._option_items[self._zoom_index]
             original = self._option_items[0]
-            pixmap = original.pixmap()
-            if pixmap.size() != focused.size:
-                pixmap = QPixmap.fromImage(pil_image_scaling(original.image, focused.size))
-            self._compare_item.setPixmap(pixmap)
+            self._compare_item.setPixmap(original.pixmap())
             self._compare_item.setPos(focused.pos())
             self._compare_item.setZValue(focused.zValue() + 0.5)
         self._compare_item.setVisible(comparing)
@@ -877,8 +907,7 @@ class GeneratedImageSelector(QWidget):
             self._zoom_index = option_index
         self._capture_manual_view()
         if self._zoom_to_changes and self._change_bounds is not None:
-            transform = self._area_to_scene_transform(self._option_items[self._zoom_index])
-            bounds = map_rect_precise(self._change_bounds, transform).toAlignedRect()
+            bounds = self._change_bounds.translated(self._option_items[self._zoom_index].bounds.topLeft())
         else:
             bounds = self._option_items[self._zoom_index].bounds
         self._view.zoom_to_bounds(bounds)
@@ -906,19 +935,6 @@ class GeneratedImageSelector(QWidget):
     def _zoom_next(self):
         idx = 0 if self._zoom_index >= len(self._option_items) - 1 else self._zoom_index + 1
         self._zoom_to_option(idx)
-
-    def _area_to_scene_transform(self, item: ImageOption) -> QTransform:
-        """Returns the transform from generation area coordinates to scene coordinates within `item`.
-
-        An item showing its `full_frame` shows only that part of the area, so the frame's corner maps to the item's.
-        The scale is uniform: frames match the generation area's aspect ratio.
-        """
-        frame = item.full_frame
-        shown = frame.bounds if frame is not None and item.showing_full_frame() \
-            else QRect(QPoint(), self._session.current.generation_area.size())
-        scale = item.bounds.width() / max(shown.width(), 1)
-        pos = item.pos()
-        return QTransform(scale, 0, 0, scale, pos.x() - shown.x() * scale, pos.y() - shown.y() * scale)
 
     def _apply_ideal_image_arrangement(self) -> None:
         """Arranges the options in the grid whose rows and columns make the images largest on screen.
@@ -970,9 +986,7 @@ class GeneratedImageSelector(QWidget):
                 selection = self._selections[idx]
                 item = self._option_items[idx]
                 selection.setZValue(item.zValue() + 1)
-                transform = self._area_to_scene_transform(item)
-                # The outline scales about its origin, then translates in its own unscaled coordinates:
-                selection.setScale(transform.m11())
-                selection.move_to(QPointF(transform.dx() / transform.m11(), transform.dy() / transform.m11()))
+                selection.setScale(1.0)
+                selection.move_to(item.pos())
         if self._comparing:
             self._compare_item.setPos(self._option_items[self._zoom_index].pos())
