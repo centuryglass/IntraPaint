@@ -43,7 +43,6 @@ from typing import Any, Optional, Callable
 from weakref import WeakSet
 
 import PySide6
-from PySide6.QtCore import QSize
 from PySide6.QtGui import QImage, QTransform
 from PySide6.QtWidgets import QApplication, QMenu, QWidget
 
@@ -68,11 +67,11 @@ from src.controller.image_io import ImageIO, UNTITLED_FILE_NAME
 from src.controller.menu_requirements import met_requirements, SELECTION, UNLOCKED_LAYER, HAS_PREVIOUS_LAYER, \
     HAS_NEXT_LAYER, NOT_LAYER_STACK, NOT_FLAT, LAYER_GROUP, NOT_LAYER_GROUP, NOT_TEXT_LAYER, PAINTABLE_LAYER
 from src.controller.menus.help_menu import HelpMenu, MENU_HELP
+from src.controller.menus.image_menu import ImageMenu, MENU_IMAGE
 from src.controller.menus.view_menu import ViewMenu, MENU_VIEW
 from src.controller.menus.window_menu import WindowMenu, MENU_WINDOW
 from src.controller.tool_controller import ToolController
 from src.hotkey_filter import HotkeyFilter
-from src.image.image_metadata import ImageMetadata
 from src.image.filter.blur import BlurFilter
 from src.image.filter.brightness_contrast import BrightnessContrastFilter
 from src.image.filter.filter import ImageFilter
@@ -86,17 +85,15 @@ from src.image.layers.image_stack import ImageStack
 from src.image.layers.image_stack_utils import crop_layer_to_selection
 from src.image.layers.layer import Layer
 from src.image.layers.layer_group import LayerGroup
-from src.image.layers import canvas_ops, layer_selection_ops
+from src.image.layers import layer_selection_ops
 from src.image.layers.transform_group import TransformGroup
 from src.image.layers.transform_layer import TransformLayer
 from src.tools.base_tool import BaseTool
 from src.tools.generation_area_tool import GenerationAreaTool
 from src.ui.input_fields.pressure_curve_input import PressureCurveInput
 from src.ui.layout.panel_fit import held_weakly
-from src.ui.modal.image_scale_modal import ImageScaleModal
 from src.ui.modal.modal_utils import show_error_dialog, show_warning_dialog
 from src.ui.modal.new_image_modal import NewImageModal
-from src.ui.modal.resize_canvas_modal import ResizeCanvasModal
 from src.ui.modal.settings_modal import SettingsModal
 from src.ui.modal.stroke_selection_modal import StrokeSelectionModal
 from src.ui.panel.color_panel import ColorControlPanel
@@ -107,10 +104,9 @@ from src.ui.panel.tool_panel import ToolPanel
 from src.ui.theme import apply_appearance_config
 from src.ui.window.generator_setup_window import GeneratorSetupWindow
 from src.ui.window.main_window import MainWindow
-from src.ui.window.metadata_window import MetadataWindow, EditorFileHooks
 from src.ui.window.navigation_window import NavigationWindow
 from src.ui.window.window_geometry import restore_window
-from src.undo_stack import UndoStack, UndoStackRef
+from src.undo_stack import UndoStack
 from src.util.active_text_field_tracker import ActiveTextFieldTracker
 from src.util.application_state import AppStateTracker, APP_STATE_NO_IMAGE, APP_STATE_EDITING, APP_STATE_LOADING, \
     APP_STATE_SELECTION
@@ -120,7 +116,6 @@ from src.util.pyinstaller import is_pyinstaller_bundle
 from src.util.qtexcepthook import QtExceptHook
 from src.util.recent_files import recent_files, clear_recent_files
 from src.util.shared_constants import EDIT_MODE_INPAINT
-from src.util.shared_text import PIL_SCALING_MODES
 from src.util.system_clipboard import clipboard_has_image, clipboard_image_is_own_copy, get_clipboard_image, \
     set_clipboard_image
 from src.util.visual.display_size import get_screen_size
@@ -154,7 +149,6 @@ GENERATION_MODE_AUTO = 'auto'
 CONTROLNET_BADGE_SKIPPED = '!'
 MENU_FILE = MenuPath('file', _tr('&File'))
 MENU_EDIT = MenuPath('edit', _tr('&Edit'))
-MENU_IMAGE = MenuPath('image', _tr('&Image'))
 MENU_LAYER = MenuPath('layer', _tr('&Layer'))
 MENU_SELECT = MenuPath('select', _tr('&Select'))
 MENU_FILTERS = MenuPath('filters', _tr('Fil&ters'))
@@ -163,7 +157,6 @@ REPEAT_FILTER_TITLE = _tr('Repeat {filter_name}')
 SUBMENU_RECENT_FILES = _tr('Open recent')
 MENU_ACTION_CLEAR_RECENT = _tr('Clear recent files')
 MENU_LAYER_STACK = MENU_LAYER.submenu('stack', _tr('Stack'))
-MENU_IMAGE_TRANSFORM = MENU_IMAGE.submenu('transform', _tr('Transform'))
 MENU_LAYER_TRANSFORM = MENU_LAYER.submenu('transform', _tr('Transform'))
 
 # The settings window category holding the editing, navigation and tool keys:
@@ -209,7 +202,6 @@ class AppController(MenuBuilder):
         cache.apply_args(args)
         self._layer_dock_panel: Optional[LayerPanel] = None
         self._generator_window: Optional[GeneratorSetupWindow] = None
-        self._metadata_window: Optional[MetadataWindow] = None
 
         # Apply style and theme before creating widgets, which copy the palette and font when they're created:
         apply_appearance_config(config, self)
@@ -277,6 +269,10 @@ class AppController(MenuBuilder):
         self.build_menus()
         self._view_menu = ViewMenu(self._app_state, self._window, self._image_viewer)
         self._view_menu.build_menus()
+        self._image_menu = ImageMenu(self._app_state, self._window, self._image_stack, self._image_io,
+                                     held_weakly(self._current_generator),
+                                     held_weakly(self._set_alt_window_centered_bounds))
+        self._image_menu.build_menus()
         self._help_menu = HelpMenu(self._app_state, self._window, APP_VERSION)
         self._help_menu.build_menus()
         self._window_menu = WindowMenu(self._app_state, self._window)
@@ -717,8 +713,9 @@ class AppController(MenuBuilder):
 
         # Hide everything related to generation area if no generator is in use:
         generation_available = bool(Cache().get(Cache.IMAGE_GENERATION_AVAILABLE))
-        for gen_area_method in (self.crop_image_to_gen_area, self.clear_context_pins):
-            self.get_action_for_method(gen_area_method).setVisible(generation_available)
+        self.get_action_for_method(self.clear_context_pins).setVisible(generation_available)
+        self._image_menu.get_action_for_method(self._image_menu.crop_image_to_gen_area).setVisible(
+            generation_available)
 
         # Duplicate, merge and delete act on every selected layer. Merge and delete refuse a selection with any locked
         # layer, which replaces merge down's single-layer checks:
@@ -1054,103 +1051,6 @@ class AppController(MenuBuilder):
         self._set_alt_window_fractional_bounds(self._settings_modal)
         self._settings_modal.show_modal(category)
 
-    # Image menu:
-
-    @menu_action(MENU_IMAGE, 'resize_canvas_shortcut', valid_app_states=[APP_STATE_EDITING])
-    def resize_canvas(self) -> None:
-        """Crop or extend the edited image without scaling its contents based on user input into a popup modal."""
-        resize_modal = ResizeCanvasModal(self._image_stack)
-        self._set_alt_window_centered_bounds(resize_modal)
-        new_size, offset = resize_modal.show_resize_modal()
-        if new_size is None or offset is None:
-            return
-        canvas_ops.resize_canvas(self._image_stack, new_size, offset.x(), offset.y())
-
-    @menu_action(MENU_IMAGE, 'scale_image_shortcut', valid_app_states=[APP_STATE_EDITING])
-    def scale_image(self) -> None:
-        """Scale the edited image based on user input into a popup modal."""
-        width = self._image_stack.width
-        height = self._image_stack.height
-        # TODO: more consideration re. scaling with multiple layers
-        is_multi_layer = False  # (len(self._image_stack.image_layers) + len(self._image_stack.text_layers)) > 1
-        scale_modal = ImageScaleModal(width, height, is_multi_layer)
-        self._set_alt_window_centered_bounds(scale_modal)
-        new_size = scale_modal.show_image_modal()
-        if new_size is not None:
-            if self._generator is not None:
-                if self._generator.upscale(new_size):
-                    return
-            self._scale(new_size)
-
-    @menu_action(MENU_IMAGE_TRANSFORM, 'image_flip_horizontal_shortcut',
-                 valid_app_states=[APP_STATE_EDITING])
-    def image_flip_horizontal(self) -> None:
-        """Flip the whole image horizontally."""
-        canvas_ops.flip_image(self._image_stack, True)
-
-    @menu_action(MENU_IMAGE_TRANSFORM, 'image_flip_vertical_shortcut',
-                 valid_app_states=[APP_STATE_EDITING])
-    def image_flip_vertical(self) -> None:
-        """Flip the whole image vertically."""
-        canvas_ops.flip_image(self._image_stack, False)
-
-    @menu_action(MENU_IMAGE_TRANSFORM, 'image_rotate_cw_shortcut',
-                 valid_app_states=[APP_STATE_EDITING])
-    def image_rotate_cw(self) -> None:
-        """Rotate the whole image 90 degrees clockwise."""
-        canvas_ops.rotate_image(self._image_stack, 90)
-
-    @menu_action(MENU_IMAGE_TRANSFORM, 'image_rotate_ccw_shortcut',
-                 valid_app_states=[APP_STATE_EDITING])
-    def image_rotate_ccw(self) -> None:
-        """Rotate the whole image 90 degrees counter-clockwise."""
-        canvas_ops.rotate_image(self._image_stack, -90)
-
-    @menu_action(MENU_IMAGE_TRANSFORM, 'image_rotate_180_shortcut',
-                 valid_app_states=[APP_STATE_EDITING])
-    def image_rotate_180(self) -> None:
-        """Rotate the whole image 180 degrees."""
-        canvas_ops.rotate_image(self._image_stack, 180)
-
-    @menu_action(MENU_IMAGE, 'crop_image_shortcut', valid_app_states=[APP_STATE_EDITING], separator_before=True,
-                 requires={SELECTION})
-    def crop_image_to_selection(self) -> None:
-        """Crop the image to fit selected content."""
-        canvas_ops.crop_image_stack_to_selection(self._image_stack)
-
-    @menu_action(MENU_IMAGE, 'crop_image_to_gen_shortcut', valid_app_states=[APP_STATE_EDITING])
-    def crop_image_to_gen_area(self) -> None:
-        """Crop the image to fit the generation area."""
-        canvas_ops.crop_image_stack_to_gen_area(self._image_stack)
-
-    @menu_action(MENU_IMAGE, 'image_to_layers_shortcut', valid_app_states=[APP_STATE_EDITING])
-    def resize_image_to_content(self) -> None:
-        """Update the image size to match all layer content."""
-        canvas_ops.resize_image_stack_to_content(self._image_stack)
-
-    @menu_action(MENU_IMAGE, 'update_metadata_shortcut',
-                 valid_app_states=[APP_STATE_EDITING, APP_STATE_SELECTION], separator_before=True)
-    def show_metadata_window(self) -> None:
-        """Opens the window for viewing and editing the image's metadata, or raises it if it is already open."""
-        metadata = self._image_io.metadata
-        if self._metadata_window is None:
-            undo_stack = UndoStackRef(self._image_stack.undo_stack)  # The window is the controller's, so not `self`.
-            file_hooks = EditorFileHooks(has_unsaved_edits=lambda: not undo_stack().is_clean(),
-                                         wait_for_save=held_weakly(self._image_io.wait_for_pending_save))
-            self._metadata_window = MetadataWindow(metadata, lambda: Cache().get(Cache.LAST_FILE_PATH),
-                                                   file_hooks=file_hooks)
-            self._metadata_window.metadata_applied.connect(self._apply_edited_metadata)
-            self._image_io.on_metadata_replaced = self._metadata_window.set_metadata
-        else:
-            self._metadata_window.set_metadata(metadata)
-        self._metadata_window.show()
-        self._metadata_window.raise_()
-        self._metadata_window.activateWindow()
-
-    def _apply_edited_metadata(self, metadata: ImageMetadata) -> None:
-        """Makes the metadata window's applied edits the image's metadata, which the next save writes."""
-        self._image_io.metadata = metadata
-
     @menu_action(MENU_GENERATION, 'generate_shortcut', valid_app_states=[APP_STATE_EDITING])
     def start_and_manage_inpainting(self) -> None:
         """Start inpainting/image editing based on the current state of the UI."""
@@ -1451,8 +1351,3 @@ class AppController(MenuBuilder):
         window_bounds.setHeight(max(min(size_hint.height(), screen_size.height()), minimum_size.height()))
         window_bounds.moveCenter(center)
         alt_window.setGeometry(window_bounds)
-
-    def _scale(self, new_size: QSize) -> None:  # Override to allow alternate or external upscalers:
-        scaling_mode_name = Cache().get(Cache.SCALING_MODE)
-        scaling_mode = PIL_SCALING_MODES.get(scaling_mode_name, None)
-        canvas_ops.scale_all_layers(self._image_stack, new_size.width(), new_size.height(), scaling_mode)
