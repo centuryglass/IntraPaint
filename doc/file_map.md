@@ -168,6 +168,8 @@ The main window's top-level menus, one `MenuBuilder` class per menu.
   dialogs.
 - `src/controller/menus/view_menu.py`: The View menu: zoom, rulers, control hints, selection overlay, canvas markers and
   full screen.
+- `src/controller/menus/window_menu.py`: The Window menu: panel toggles, saved panel layouts, and moving every panel to
+  a window edge.
 
 ## `src/image`
 

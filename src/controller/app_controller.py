@@ -69,6 +69,7 @@ from src.controller.menu_requirements import met_requirements, SELECTION, UNLOCK
     HAS_NEXT_LAYER, NOT_LAYER_STACK, NOT_FLAT, LAYER_GROUP, NOT_LAYER_GROUP, NOT_TEXT_LAYER, PAINTABLE_LAYER
 from src.controller.menus.help_menu import HelpMenu, MENU_HELP
 from src.controller.menus.view_menu import ViewMenu, MENU_VIEW
+from src.controller.menus.window_menu import WindowMenu, MENU_WINDOW
 from src.controller.tool_controller import ToolController
 from src.hotkey_filter import HotkeyFilter
 from src.image.image_metadata import ImageMetadata
@@ -93,8 +94,6 @@ from src.tools.generation_area_tool import GenerationAreaTool
 from src.ui.input_fields.pressure_curve_input import PressureCurveInput
 from src.ui.layout.panel_fit import held_weakly
 from src.ui.modal.image_scale_modal import ImageScaleModal
-from src.ui.modal.layout_name_modal import prompt_layout_name, TITLE_SAVE
-from src.ui.modal.manage_layouts_modal import ManageLayoutsModal
 from src.ui.modal.modal_utils import show_error_dialog, show_warning_dialog
 from src.ui.modal.new_image_modal import NewImageModal
 from src.ui.modal.resize_canvas_modal import ResizeCanvasModal
@@ -106,9 +105,6 @@ from src.ui.panel.layer_ui.layer_panel import LayerPanel
 from src.ui.panel.layer_ui.layer_menu import delete_layers_text, duplicate_layers_text, merge_layers_text
 from src.ui.panel.tool_panel import ToolPanel
 from src.ui.theme import apply_appearance_config
-from src.ui.window import saved_layouts
-from src.ui.window.dock_menu import MENU_MOVE_ALL_TO_EDGE, edge_title
-from src.ui.window.dock_placement import DockEdge
 from src.ui.window.generator_setup_window import GeneratorSetupWindow
 from src.ui.window.main_window import MainWindow
 from src.ui.window.metadata_window import MetadataWindow, EditorFileHooks
@@ -163,13 +159,6 @@ MENU_LAYER = MenuPath('layer', _tr('&Layer'))
 MENU_SELECT = MenuPath('select', _tr('&Select'))
 MENU_FILTERS = MenuPath('filters', _tr('Fil&ters'))
 REPEAT_FILTER_TITLE = _tr('Repeat {filter_name}')
-MENU_WINDOW = MenuPath('window', _tr('&Window'))
-LAYOUT_ACTION_PROPERTY = 'saved_layout_entry'
-TITLE_LAYOUT_ERROR = _tr('Layout not applied')
-MESSAGE_LAYOUT_ERROR = _tr('The layout "{layout_name}" could not be restored. It may be corrupt or saved by an older '
-                           'version. Delete it in Manage layouts.')
-MENU_WINDOW_LAYOUTS = MENU_WINDOW.submenu('layouts', _tr('Layouts'))
-MENU_WINDOW_MOVE_ALL_PANELS = MENU_WINDOW.submenu('move_all_panels', MENU_MOVE_ALL_TO_EDGE)
 
 SUBMENU_RECENT_FILES = _tr('Open recent')
 MENU_ACTION_CLEAR_RECENT = _tr('Clear recent files')
@@ -290,18 +279,15 @@ class AppController(MenuBuilder):
         self._view_menu.build_menus()
         self._help_menu = HelpMenu(self._app_state, self._window, APP_VERSION)
         self._help_menu.build_menus()
+        self._window_menu = WindowMenu(self._app_state, self._window)
+        self._window_menu.build_menus()
         # Generator actions go between two separators above "Select generator", inserted before the lower one:
         generation_menu = self.get_menu(MENU_GENERATION)
         select_generator_action = self.get_action_for_method(self.show_generator_window)
         generation_menu.insertSeparator(select_generator_action)
         self._generator_menu_anchor = generation_menu.insertSeparator(select_generator_action)
-        self.insert_menu_actions(MENU_WINDOW, self._window.dock_toggle_actions())
-        self.get_menu(MENU_WINDOW_LAYOUTS).aboutToShow.connect(self._update_layout_menu)
         self._build_recent_files_menu()
         self._window.files_dropped.connect(self.open_dropped_files)
-        for edge in DockEdge:
-            self.add_menu_action(MENU_WINDOW_MOVE_ALL_PANELS, lambda e=edge: self._window.move_all_docks_to_edge(e),
-                                 title=edge_title(edge))
 
         # Since image filter menus follow a very simple pattern, add them here instead of using @menu_action.
         # At the same time, make sure the filter tool's list of available options contains all filters.
@@ -1067,58 +1053,6 @@ class AppController(MenuBuilder):
         self.refresh_settings(self._settings_modal)
         self._set_alt_window_fractional_bounds(self._settings_modal)
         self._settings_modal.show_modal(category)
-
-    @menu_action(MENU_WINDOW_LAYOUTS, 'save_dock_layout_shortcut',
-                 valid_app_states=[APP_STATE_EDITING, APP_STATE_NO_IMAGE])
-    def save_panel_layout(self) -> None:
-        """Save the current panel arrangement under a name chosen by the user."""
-        name = prompt_layout_name(self._window, TITLE_SAVE, saved_layouts.default_layout_name(),
-                                  set(saved_layouts.layout_names()))
-        if name is not None:
-            saved_layouts.save_layout(name, self._window.save_dock_state())
-
-    @menu_action(MENU_WINDOW_LAYOUTS, 'manage_dock_layouts_shortcut',
-                 valid_app_states=[APP_STATE_EDITING, APP_STATE_NO_IMAGE])
-    def manage_panel_layouts(self) -> None:
-        """Open the dialog for applying, renaming and deleting saved panel layouts."""
-        ManageLayoutsModal(self._apply_saved_layout, self._window).exec()
-
-    @menu_action(MENU_WINDOW, 'reset_dock_layout_shortcut',
-                 valid_app_states=[APP_STATE_EDITING, APP_STATE_NO_IMAGE])
-    def reset_panel_layout(self) -> None:
-        """Put every panel back where it starts on first run, and open it."""
-        self._window.reset_dock_layout()
-
-    def _apply_saved_layout(self, name: str) -> None:
-        """Applies a saved layout, showing an error if its text can't be restored."""
-        try:
-            applied = self._window.apply_dock_state(saved_layouts.get_layout_state(name))
-        except KeyError:
-            applied = False
-        if not applied:
-            show_error_dialog(self._window, TITLE_LAYOUT_ERROR,
-                              rich_text_format(MESSAGE_LAYOUT_ERROR, layout_name=name))
-
-    def _update_layout_menu(self) -> None:
-        """Lists the saved layouts below the static Layouts actions, rebuilt each time the submenu opens."""
-        menu = self.get_menu(MENU_WINDOW_LAYOUTS)
-        for action in menu.actions():
-            if action.property(LAYOUT_ACTION_PROPERTY):
-                menu.removeAction(action)
-                action.deleteLater()
-        names = saved_layouts.layout_names()
-        if len(names) == 0:
-            return
-        separator = menu.addSeparator()
-        assert separator is not None
-        separator.setProperty(LAYOUT_ACTION_PROPERTY, True)
-        enabled = self._app_state.app_state() in (APP_STATE_EDITING, APP_STATE_NO_IMAGE)
-        for name in names:
-            action = menu.addAction(name.replace('&', '&&'))
-            assert action is not None
-            action.setProperty(LAYOUT_ACTION_PROPERTY, True)
-            action.setEnabled(enabled)
-            action.triggered.connect(lambda _=False, layout_name=name: self._apply_saved_layout(layout_name))
 
     # Image menu:
 

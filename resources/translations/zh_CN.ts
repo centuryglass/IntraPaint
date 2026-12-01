@@ -4144,26 +4144,6 @@
     </message>
     <message>
         <location filename="../../src/controller/app_controller.py"/>
-        <source>&amp;Window</source>
-        <translation>窗口(&amp;W)</translation>
-    </message>
-    <message>
-        <location filename="../../src/controller/app_controller.py"/>
-        <source>Layout not applied</source>
-        <translation>未能应用布局</translation>
-    </message>
-    <message>
-        <location filename="../../src/controller/app_controller.py"/>
-        <source>The layout "{layout_name}" could not be restored. It may be corrupt or saved by an older version. Delete it in Manage layouts.</source>
-        <translation>无法恢复布局“{layout_name}”。它可能已损坏，或由旧版本保存。请在“管理布局”中将其删除。</translation>
-    </message>
-    <message>
-        <location filename="../../src/controller/app_controller.py"/>
-        <source>Layouts</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/controller/app_controller.py"/>
         <source>Open recent</source>
         <translation>最近打开</translation>
     </message>
@@ -4213,6 +4193,18 @@
         <source>ControlNet: %n unit(s) on</source>
         <comment>Tooltip of the ControlNet rail button</comment>
         <translation><numerusform>ControlNet：已启用 %n 个控制单元</numerusform></translation>
+    </message>
+    <message>
+        <source>&amp;Window</source>
+        <translation type="vanished">窗口(&amp;W)</translation>
+    </message>
+    <message>
+        <source>Layout not applied</source>
+        <translation type="vanished">未能应用布局</translation>
+    </message>
+    <message>
+        <source>The layout "{layout_name}" could not be restored. It may be corrupt or saved by an older version. Delete it in Manage layouts.</source>
+        <translation type="vanished">无法恢复布局“{layout_name}”。它可能已损坏，或由旧版本保存。请在“管理布局”中将其删除。</translation>
     </message>
     <message>
         <source>&amp;View</source>
@@ -5796,6 +5788,29 @@ Choose "No" to open only the first frame.</source>
     <message>
         <location filename="../../src/controller/menus/view_menu.py"/>
         <source>&amp;View</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>controller.menus.window_menu</name>
+    <message>
+        <location filename="../../src/controller/menus/window_menu.py"/>
+        <source>&amp;Window</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/controller/menus/window_menu.py"/>
+        <source>Layouts</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/controller/menus/window_menu.py"/>
+        <source>Layout not applied</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/controller/menus/window_menu.py"/>
+        <source>The layout "{layout_name}" could not be restored. It may be corrupt or saved by an older version. Delete it in Manage layouts.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
