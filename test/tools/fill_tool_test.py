@@ -11,11 +11,14 @@ from src.image.layers.image_layer import ImageLayer
 from src.tools.fill_tool import FillTool
 from src.ui.input_fields.fill_style_combo_box import BRUSH_PATTERN_DENSE_4
 from src.undo_stack import UndoStack
+from src.util.visual.gradient import Gradient, GradientKind
 from src.util.visual.image_utils import image_data_as_numpy_8bit_readonly
 from test.tools.eyedropper_tool_test import solid_image
 from test.tools.tool_test_case import ToolTestCase
 
 FILL_COLOR = QColor(0, 0, 255)
+GRADIENT_BACKGROUND = QColor(255, 255, 0)
+GRADIENT_FILL_IMAGE_PATH = 'test/resources/test_images/fill_tool/gradient_linear_fill.png'
 
 # The test pattern's three regions, side by side. NEAR_COLOR is a few LAB units from BASE_COLOR, FAR_COLOR far from both:
 BASE_COLOR = QColor(100, 100, 100)
@@ -62,7 +65,10 @@ class FillToolTest(ToolTestCase):
         cache.set(Cache.SAMPLE_MERGED, False)
         cache.set(Cache.PAINT_SELECTION_ONLY, False)
         cache.set(Cache.FILL_TOOL_BRUSH_PATTERN, '')
+        cache.set(Cache.FILL_TOOL_USE_GRADIENT, False)
+        cache.set(Cache.GRADIENT, '')
         color_controller.set_foreground(FILL_COLOR, commit=False)
+        color_controller.set_background(GRADIENT_BACKGROUND, commit=False)
         self.layer = self.image_stack.create_layer(image_data=region_pattern(self.IMAGE_SIZE))
         self.image_stack.active_layer = self.layer
         self.fill_tool = FillTool(self.image_stack)
@@ -363,3 +369,67 @@ class FillToolTest(ToolTestCase):
             self.mouse_drag([SEED_POINT])
         mock_error.assert_called_once()
         self.assert_images_equal(self.layer.image, initial_image)
+
+    def _use_gradient(self, gradient: Gradient) -> None:
+        Cache().set(Cache.FILL_TOOL_USE_GRADIENT, True)
+        Cache().set(Cache.GRADIENT, gradient.serialize())
+
+    def _changed_pixels(self, initial_image: QImage) -> np.ndarray:
+        actual = image_data_as_numpy_8bit_readonly(self.layer.image)
+        initial = image_data_as_numpy_8bit_readonly(initial_image)
+        return np.any(actual != initial, axis=2)
+
+    def test_linear_gradient_fill(self) -> None:
+        """A gradient fill covers the whole region and nothing else, running from the foreground at the bottom to the
+        background at the top at 90 degrees."""
+        self._use_gradient(Gradient(GradientKind.LINEAR, angle=90.0))
+        initial_image = self.layer.image
+        self.mouse_drag([SEED_POINT])
+        region = region_mask(self.IMAGE_SIZE, BASE_RECT)
+        self.assertTrue(np.array_equal(self._changed_pixels(initial_image), region))
+        bottom = self.layer.image.pixelColor(BASE_RECT.left(), BASE_RECT.bottom())
+        top = self.layer.image.pixelColor(BASE_RECT.left(), BASE_RECT.top())
+        self.assertGreater(bottom.blue(), 220)
+        self.assertGreater(top.red(), 220)
+        self.assert_image_matches_golden(self.layer.image, GRADIENT_FILL_IMAGE_PATH)
+
+    def test_gradient_follows_color_pair_changes(self) -> None:
+        """While the gradient follows the color pair, the next fill uses the current background color."""
+        self._use_gradient(Gradient(angle=0.0))
+        new_background = QColor(255, 0, 0)
+        color_controller.set_background(new_background, commit=False)
+        self.mouse_drag([SEED_POINT])
+        right = self.layer.image.pixelColor(BASE_RECT.right(), BASE_RECT.top())
+        self.assertGreater(right.red(), 200)
+        self.assertLess(right.green(), 40)
+
+    def test_gradient_with_pattern_fills_part_of_region(self) -> None:
+        """A brush pattern limits a gradient fill to a strict subset of the region, which still varies in color."""
+        self._use_gradient(Gradient(angle=90.0))
+        Cache().set(Cache.FILL_TOOL_BRUSH_PATTERN, BRUSH_PATTERN_DENSE_4)
+        initial_image = self.layer.image
+        self.mouse_drag([SEED_POINT])
+        changed = self._changed_pixels(initial_image)
+        region = region_mask(self.IMAGE_SIZE, BASE_RECT)
+        self.assertTrue(np.any(changed))
+        self.assertFalse(np.array_equal(changed, region))
+        self.assertFalse(np.any(changed & ~region))
+        changed_colors = image_data_as_numpy_8bit_readonly(self.layer.image)[changed]
+        self.assertGreater(len(np.unique(changed_colors, axis=0)), 1)
+
+    def test_gradient_with_selection_only_fits_clipped_area(self) -> None:
+        """With PAINT_SELECTION_ONLY on, a gradient fill covers only the selected part of the region, and stretches
+        over that part's bounds."""
+        Cache().set(Cache.PAINT_SELECTION_ONLY, True)
+        self._use_gradient(Gradient(angle=0.0))
+        selected = QRect(4, 4, 8, 8)
+        self._select(selected)
+        initial_image = self.layer.image
+        self.mouse_drag([QPoint(5, 5)])
+        filled = region_mask(self.IMAGE_SIZE, BASE_RECT) & region_mask(self.IMAGE_SIZE, selected)
+        self.assertTrue(np.array_equal(self._changed_pixels(initial_image), filled))
+        clipped = BASE_RECT.intersected(selected)
+        left = self.layer.image.pixelColor(clipped.left(), clipped.top())
+        right = self.layer.image.pixelColor(clipped.right(), clipped.top())
+        self.assertGreater(left.blue(), 180)
+        self.assertGreater(right.red(), 180)

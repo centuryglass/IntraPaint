@@ -1,12 +1,14 @@
 """Fill areas within an image."""
 from typing import Optional
 
-from PySide6.QtCore import Qt, QPoint, QRect
+import numpy as np
+from PySide6.QtCore import Qt, QPoint, QRect, QRectF
 from PySide6.QtGui import QImage, QIcon, QCursor, QMouseEvent, QColor, QPainter, QTransform, QBrush
 from PySide6.QtWidgets import QWidget, QApplication
 
 from src.config.cache import Cache
 from src.config.key_config import KeyConfig
+from src.controller import color_controller
 from src.image.layers.image_layer import ImageLayer
 from src.image.layers.image_stack import ImageStack
 from src.image.layers.layer import Layer
@@ -16,6 +18,7 @@ from src.ui.input_fields.fill_style_combo_box import FillStyleComboBox
 from src.ui.panel.tool_control_panels.fill_tool_panel import FillToolPanel
 from src.util.shared_constants import RESOURCES_DIR
 from src.util.shared_text import COLOR_PICK_HINT
+from src.util.visual.gradient import Gradient
 from src.util.visual.image_utils import create_transparent_image, image_data_as_numpy_8bit, ARGB32_ALPHA
 from src.util.visual.image_fill import flood_fill
 from src.util.visual.text_drawing_utils import left_button_hint_text
@@ -39,7 +42,7 @@ FILL_CONTROL_HINT = _tr('{left_mouse_icon}: fill')
 
 
 class FillTool(BaseTool):
-    """Lets the user fill image areas with solid colors."""
+    """Lets the user fill image areas with solid colors, or with the shared gradient fitted to the filled area."""
 
     def __init__(self, image_stack: ImageStack) -> None:
         super().__init__(KeyConfig.FILL_TOOL_KEY, FILL_LABEL, FILL_TOOLTIP, QIcon(ICON_PATH_FILL_TOOL))
@@ -121,13 +124,17 @@ class FillTool(BaseTool):
                     mask_painter.fillRect(QRect(QPoint(), mask.size()), fill_brush)
                 mask_painter.end()
 
-            # Any mask coverage fills fully; the color is composited over the layer, so translucent colors blend.
+            # Any mask coverage fills fully; the fill is composited over the layer, so translucent colors blend.
             np_mask = image_data_as_numpy_8bit(mask)
+            covered = np_mask[:, :, ARGB32_ALPHA] > 0
             fill_layer = create_transparent_image(layer_image.size())
-            color_pixel = QImage(1, 1, QImage.Format.Format_ARGB32_Premultiplied)
-            color_pixel.fill(self._color)
-            premultiplied_color = image_data_as_numpy_8bit(color_pixel)[0, 0].copy()
-            image_data_as_numpy_8bit(fill_layer)[np_mask[:, :, ARGB32_ALPHA] > 0] = premultiplied_color
+            if Cache().get(Cache.FILL_TOOL_USE_GRADIENT):
+                self._paint_gradient(fill_layer, covered)
+            else:
+                color_pixel = QImage(1, 1, QImage.Format.Format_ARGB32_Premultiplied)
+                color_pixel.fill(self._color)
+                premultiplied_color = image_data_as_numpy_8bit(color_pixel)[0, 0].copy()
+                image_data_as_numpy_8bit(fill_layer)[covered] = premultiplied_color
             painter = QPainter(layer_image)
             painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceOver)
             painter.drawImage(0, 0, fill_layer)
@@ -135,6 +142,19 @@ class FillTool(BaseTool):
             layer.image = layer_image
             return True
         return False
+
+    def _paint_gradient(self, fill_layer: QImage, covered: np.ndarray) -> None:
+        """Paints the shared gradient into the covered pixels of a transparent image, fitted to their bounds."""
+        rows, columns = np.nonzero(covered)
+        if rows.size == 0:
+            return
+        bounds = QRectF(float(columns.min()), float(rows.min()), float(columns.max() - columns.min() + 1),
+                        float(rows.max() - rows.min() + 1))
+        gradient = Gradient.deserialize(Cache().get(Cache.GRADIENT))
+        painter = QPainter(fill_layer)
+        painter.fillRect(bounds, gradient.brush(bounds, self._color, color_controller.background()))
+        painter.end()
+        image_data_as_numpy_8bit(fill_layer)[~covered] = 0
 
     def _active_layer_change_slot(self, active_layer: Layer) -> None:
         if self._layer != active_layer:
