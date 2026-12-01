@@ -2,7 +2,7 @@
 from PySide6.QtCore import Qt
 
 from src.util.key_code_utils import get_key_code, get_key_string, get_key_with_modifiers, get_modifiers, \
-    get_modifier_string
+    get_modifier_string, is_reserved_binding, RESERVED_KEY_TEXTS
 from test.base_test_case import IntraPaintTestCase
 
 Mod = Qt.KeyboardModifier
@@ -82,3 +82,18 @@ class TestKeyCodeUtils(IntraPaintTestCase):
         self.assertEqual(get_modifier_string(Mod.ControlModifier), 'Ctrl')
         self.assertEqual(get_modifier_string(Mod.ControlModifier | Mod.ShiftModifier | Mod.AltModifier
                                              | Mod.MetaModifier), 'Alt+Shift+Ctrl+⌘')
+
+    def test_reserved_bindings(self) -> None:
+        """Escape with any modifiers, Tab and Shift+Tab, and unmodified Return and Enter are reserved, whatever the
+        spelling."""
+        for text in (*RESERVED_KEY_TEXTS, 'Escape', 'esc', 'Shift+Esc', 'shift+escape', 'Ctrl+Esc', 'Alt+Esc',
+                     'Ctrl+Shift+Esc', 'Shift+Backtab', 'Backtab', 'return', 'enter', 'Ctrl+J,Esc'):
+            with self.subTest(text=text):
+                self.assertTrue(is_reserved_binding(text))
+
+    def test_reserved_binding_neighbors_allowed(self) -> None:
+        """Modified Enter, Return and Tab, other keys and empty text aren't reserved."""
+        for text in ('Shift+Enter', 'Ctrl+Return', 'Ctrl+Tab', 'Alt+Tab', 'Ctrl+Shift+Tab', 'T', ',', '+', 'Space',
+                     '', 'Ctrl+J,Ctrl+Shift+C'):
+            with self.subTest(text=text):
+                self.assertFalse(is_reserved_binding(text))

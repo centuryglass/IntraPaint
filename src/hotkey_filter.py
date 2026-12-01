@@ -88,6 +88,7 @@ class HotkeyFilter(QObject, metaclass=QObjectService):
         super().__init__()
         self._bindings: dict[Qt.Key | int, list[HotkeyFilter.KeyBinding]] = {}
         self._held_bindings: list[HotkeyFilter.HeldKeyBinding] = []
+        self._key_claims: dict[str, Callable[[QKeyEvent], bool]] = {}
         app = QApplication.instance()
         assert isinstance(app, QGuiApplication), 'No QApplication initialized'
         self._default_focus: Optional[QWidget] = None
@@ -114,6 +115,7 @@ class HotkeyFilter(QObject, metaclass=QObjectService):
                 window.removeEventFilter(self)
         self._bindings.clear()
         self._held_bindings.clear()
+        self._key_claims.clear()
         self._config_bindings.clear()
         self._default_focus = None
         if self.receivers(SIGNAL('modifiers_changed(Qt::KeyboardModifier)')) > 0:
@@ -178,12 +180,22 @@ class HotkeyFilter(QObject, metaclass=QObjectService):
             new_bindings.append((key, keybinding))
         return new_bindings
 
+    def register_key_claim(self, str_id: str, claims: Callable[[QKeyEvent], bool]) -> None:
+        """Lets a widget keep key presses from every binding, so the key reaches the widget's own handling.
+
+        `claims` is called with each key press before any binding is checked. When it returns True, no binding runs
+        and the event goes on to the widget. `remove_keybinding` with the same ID removes the claim. A claim that
+        captures its widget keeps the widget alive, so hold the widget weakly.
+        """
+        self._key_claims[str_id] = claims
+
     def remove_keybinding(self, str_id: str) -> None:
-        """Removes all keybindings with the given ID string, releasing held keys among them.
+        """Removes all keybindings and key claims with the given ID string, releasing held keys among them.
 
         Also ends the ID's `KeyConfig` connections, so a later change to the config key doesn't re-register them.
         """
         KeyConfig().disconnect_all(str_id)
+        self._key_claims.pop(str_id, None)
         for held_binding in [binding for binding in self._held_bindings if binding.str_id == str_id]:
             self._held_bindings.remove(held_binding)
             if held_binding.held:
@@ -322,6 +334,10 @@ class HotkeyFilter(QObject, metaclass=QObjectService):
         # A key recorder takes every key, including keys with bindings, so it is recorded instead of run:
         focused_widget = QApplication.focusWidget()
         if isinstance(focused_widget, QKeySequenceEdit) and focused_widget.isVisible():
+            return False
+
+        # A claimed key goes to the widget that claimed it, not to any binding:
+        if any(claims(event) for claims in list(self._key_claims.values())):
             return False
 
         # A number field handles its own navigation keys, so a binding on one of them doesn't run:

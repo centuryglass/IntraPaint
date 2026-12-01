@@ -2314,6 +2314,46 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location filename="../../src/config/key_config.py"/>
+        <source>"{key_value}" is reserved for cancel, confirm or focus navigation, and can't be bound</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/config/key_config.py"/>
+        <source>These key bindings use keys reserved for cancel, confirm or focus navigation, and were removed:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/config/key_config.py"/>
+        <source>Digit keys choose options in the generated image selector, and type into number fields.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/config/key_config.py"/>
+        <source>Number fields, sliders and spin boxes with focus use this key to change their value.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/config/key_config.py"/>
+        <source>Number fields with focus use this key: F2 opens text entry, and Space toggles the pressure link.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/config/key_config.py"/>
+        <source>Spin boxes with focus use this key to edit their text.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/config/key_config.py"/>
+        <source>Text fields and spin boxes with focus use this shortcut to edit their text.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/config/key_config.py"/>
+        <source>The generated image selector uses this key to choose an option.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../../src/controller/app_controller.py"/>
         <location filename="../config/key_config_definitions.json"/>
         <source>Keybindings</source>
@@ -7472,6 +7512,11 @@ Please remember to include the traceback from the Details expander.</source>
         <location filename="../../src/ui/input_fields/setting_fields.py"/>
         <source>That key can't be bound. Accent (dead) keys and some special keys aren't supported.</source>
         <translation>无法绑定该键。不支持重音键（死键）和部分特殊键。</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/input_fields/setting_fields.py"/>
+        <source>"{key}" is reserved for confirm or focus navigation, and can't be bound</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
