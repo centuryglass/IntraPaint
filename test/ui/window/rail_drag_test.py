@@ -40,13 +40,15 @@ def _dock_drag_data() -> QMimeData:
     return data
 
 
+# The pinned PySide6 takes only a QPoint position for drag enter and move events. Later versions deprecate it in favor
+# of QPointF, which the pinned version rejects.
 class _DockDragEnter(QDragEnterEvent):
     """A drag enter from a platform dock drag, which names its dock as Qt's would."""
 
     def __init__(self, pos: QPoint, dock: QObject) -> None:
         # Events don't own their data:
         self._data = _dock_drag_data()
-        super().__init__(QPointF(pos), Qt.DropAction.MoveAction, self._data, NO_BUTTON, Qt.KeyboardModifier.NoModifier)
+        super().__init__(pos, Qt.DropAction.MoveAction, self._data, NO_BUTTON, Qt.KeyboardModifier.NoModifier)
         self._dock = dock
 
     def source(self) -> QObject:  # pylint: disable=missing-function-docstring
@@ -59,7 +61,7 @@ class _DockDragMove(QDragMoveEvent):
     def __init__(self, pos: QPoint, dock: QObject) -> None:
         # Events don't own their data:
         self._data = _dock_drag_data()
-        super().__init__(QPointF(pos), Qt.DropAction.MoveAction, self._data, NO_BUTTON, Qt.KeyboardModifier.NoModifier)
+        super().__init__(pos, Qt.DropAction.MoveAction, self._data, NO_BUTTON, Qt.KeyboardModifier.NoModifier)
         self._dock = dock
 
     def source(self) -> QObject:  # pylint: disable=missing-function-docstring
@@ -544,7 +546,7 @@ class RailDragTest(IntraPaintTestCase):
         dock = self._floating_navigation_dock()
         target = window.mapFromGlobal(self._center(self._button(window.tools_dock)))
         data = QMimeData()
-        self._send_drag(QDragMoveEvent(QPointF(target), Qt.DropAction.MoveAction, data, NO_BUTTON,
+        self._send_drag(QDragMoveEvent(target, Qt.DropAction.MoveAction, data, NO_BUTTON,
                                        Qt.KeyboardModifier.NoModifier))
         self.assertFalse(window.rail_drag.marker.isVisible())
         window.rail_drag.apply_platform_drop()
