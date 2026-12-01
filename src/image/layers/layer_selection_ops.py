@@ -12,7 +12,7 @@ from PySide6.QtGui import QTransform
 
 from src.image.layers.image_layer import ImageLayer
 from src.image.layers.image_stack import ImageStack, ACTION_NAME_MERGE_LAYERS, WARNING_MESSAGE_HIDDEN_LAYERS_LOST, \
-    WARNING_TITLE_HIDDEN_LAYERS_LOST
+    WARNING_TITLE_HIDDEN_LAYERS_LOST, layer_name_list
 from src.image.layers.layer import Layer
 from src.image.layers.layer_group import LayerGroup
 from src.image.layers.non_destructive_layer import NonDestructiveLayer
@@ -141,7 +141,7 @@ def merge_selected_layers(image_stack: ImageStack) -> Optional[ImageLayer]:
         return None
     hidden = _merged_layers_hidden(layers)
     if len(hidden) > 0:
-        hidden_names = ', '.join(f'"{layer.name}"' for layer in hidden)
+        hidden_names = layer_name_list(hidden)
         warning_message = rich_text_format(WARNING_MESSAGE_HIDDEN_LAYERS_LOST, layer_names=hidden_names)
         if not request_confirmation(None, WARNING_TITLE_HIDDEN_LAYERS_LOST, warning_message, discards_work=True):
             return None

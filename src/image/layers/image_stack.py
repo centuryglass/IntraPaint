@@ -27,6 +27,7 @@ from src.image.text_rect import TextRect
 from src.ui.modal.modal_utils import show_error_dialog, request_confirmation
 from src.undo_stack import UndoStack, UndoStackRef
 from src.util.rich_text import rich_text_format
+from src.util.shared_text import join_display_list
 from src.util.visual.geometry_utils import adjusted_placement_in_bounds, map_rect_precise
 from src.util.visual.image_utils import create_transparent_image, image_content_bounds, \
     image_is_fully_transparent, image_data_as_numpy_8bit, image_data_as_numpy_8bit_readonly, ARGB32_ALPHA, ARGB32_COLOR
@@ -62,10 +63,16 @@ DEFAULT_LAYER_NAME = 'layer {number}'
 DEFAULT_LAYER_NAME_PATTERN = r'^layer (\d+)'
 FIRST_DEFAULT_LAYER_NUMBER = 1
 
-ERROR_MESSAGE_LOCK_CONFLICT_SINGULAR = _tr('Locked layer {layer_name} would be affected, unlock the layer '
+ERROR_MESSAGE_LOCK_CONFLICT_SINGULAR = _tr('Locked layer "{layer_name}" would be affected, unlock the layer '
                                            'before retrying')
 ERROR_MESSAGE_LOCK_CONFLICT_PLURAL = _tr('Locked layers {comma_separated_layer_names} would be affected, unlock these'
                                          ' layers before retrying.')
+
+
+def layer_name_list(layers: Iterable[Layer]) -> str:
+    """Returns layer names quoted and joined for a message, in the active translation's list style."""
+    return join_display_list(_tr('"{layer_name}"', 'A layer name quoted in a list of layer names')
+                             .format(layer_name=layer.name) for layer in layers)
 
 ERROR_MESSAGE_CROP_FAILED_NO_OVERLAP = _tr('The selection does not cover any part of the layer.')
 ERROR_MESSAGE_CROP_FAILED_FULLY_CONTAINED = _tr('The selection does not cut out any part of the layer.')
@@ -999,12 +1006,12 @@ class ImageStack(QObject):
                         layer_names.append(child.name)
         if len(locked_layers) > 0:
             if len(locked_layers) > 1:
-                layer_names = ', '.join([f'"{layer.name}"' for layer in locked_layers])
+                layer_names = layer_name_list(locked_layers)
                 error_message = rich_text_format(ERROR_MESSAGE_LOCK_CONFLICT_PLURAL,
                                                  comma_separated_layer_names=layer_names)
             else:
                 error_message = rich_text_format(ERROR_MESSAGE_LOCK_CONFLICT_SINGULAR,
-                                                 layer_name=f'"{locked_layers[0].name}"')
+                                                 layer_name=locked_layers[0].name)
             show_error_dialog(None, ERROR_TITLE_MERGE_FAILED, error_message)
             return
         if len(layer_names) > 0:
@@ -1019,7 +1026,7 @@ class ImageStack(QObject):
                     if not child.shown:
                         hidden_in_groups.append(child)
         if len(hidden_in_groups) > 0:
-            hidden_names = ', '.join([f'"{layer.name}"' for layer in hidden_in_groups])
+            hidden_names = layer_name_list(hidden_in_groups)
             warning_message = rich_text_format(WARNING_MESSAGE_HIDDEN_LAYERS_LOST, layer_names=hidden_names)
             if not request_confirmation(None, WARNING_TITLE_HIDDEN_LAYERS_LOST, warning_message, discards_work=True):
                 return
@@ -1981,12 +1988,12 @@ class ImageStack(QObject):
             interfering_locked_layers.append(tested_layer)
         if len(interfering_locked_layers) > 0 and error_title is not None:
             if len(interfering_locked_layers) > 1:
-                layer_names = ', '.join([f'"{layer.name}"' for layer in interfering_locked_layers])
+                layer_names = layer_name_list(interfering_locked_layers)
                 error_message = rich_text_format(ERROR_MESSAGE_LOCK_CONFLICT_PLURAL,
                                                  comma_separated_layer_names=layer_names)
             else:
-                layer_name = f'"{interfering_locked_layers[0].name}"'
-                error_message = rich_text_format(ERROR_MESSAGE_LOCK_CONFLICT_SINGULAR, layer_name=layer_name)
+                error_message = rich_text_format(ERROR_MESSAGE_LOCK_CONFLICT_SINGULAR,
+                                                 layer_name=interfering_locked_layers[0].name)
             show_error_dialog(None, error_title, error_message)
         return len(interfering_locked_layers) == 0
 

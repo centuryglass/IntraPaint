@@ -6283,13 +6283,19 @@ Please remember to include the traceback from the Details expander.</source>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
-        <source>Locked layer {layer_name} would be affected, unlock the layer before retrying</source>
-        <translation>已锁定的图层 {layer_name} 会受到影响，请先解锁该图层再重试</translation>
+        <source>Locked layer "{layer_name}" would be affected, unlock the layer before retrying</source>
+        <translation>已锁定的图层“{layer_name}”会受到影响，请先解锁该图层再重试</translation>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
         <source>Locked layers {comma_separated_layer_names} would be affected, unlock these layers before retrying.</source>
         <translation>已锁定的图层 {comma_separated_layer_names} 会受到影响，请先解锁这些图层再重试。</translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/image_stack.py"/>
+        <source>"{layer_name}"</source>
+        <comment>A layer name quoted in a list of layer names</comment>
+        <translation>“{layer_name}”</translation>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
