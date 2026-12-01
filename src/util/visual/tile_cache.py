@@ -1,6 +1,9 @@
 """A cache of square image tiles on a fixed grid in image coordinates, rendered on demand and invalidated by area.
 
 Tiles are keyed by grid position, so the area a cached image covers can grow, shrink or move without moving any tile.
+The module-level grid functions (`tile_rect`, `tile_keys`, `tile_aligned`) define the grid, which `TiledMask`
+(src/util/visual/tiled_mask.py) shares.
+
 The cache knows nothing about what it renders: its owner reports changed areas and passes a render function to each
 read. The cache doesn't keep that function, so a bound method of the owner doesn't put the owner in a reference
 cycle.
@@ -18,6 +21,27 @@ TileKey: TypeAlias = tuple[int, int]
 
 # Renders the content of an area, in image coordinates, into a transparent image the size of that area:
 RenderAreaFn: TypeAlias = Callable[[QImage, QRect], None]
+
+
+def tile_rect(key: TileKey, tile_size: int = TILE_SIZE) -> QRect:
+    """Returns the area a tile covers on a grid of tile_size squares, in image coordinates."""
+    return QRect(key[0] * tile_size, key[1] * tile_size, tile_size, tile_size)
+
+
+def tile_keys(area: QRect, tile_size: int = TILE_SIZE) -> list[TileKey]:
+    """Returns the keys of every tile on a grid of tile_size squares that intersects area, in rows from the top left."""
+    if area.isEmpty():
+        return []
+    return [(x, y) for y in range(area.top() // tile_size, area.bottom() // tile_size + 1)
+            for x in range(area.left() // tile_size, area.right() // tile_size + 1)]
+
+
+def tile_aligned(area: QRect, tile_size: int = TILE_SIZE) -> QRect:
+    """Returns the union of the grid tiles that intersect area, or an empty rect if area is empty."""
+    keys = tile_keys(area, tile_size)
+    if not keys:
+        return QRect()
+    return tile_rect(keys[0], tile_size).united(tile_rect(keys[-1], tile_size))
 
 
 class TileCache:
@@ -47,22 +71,15 @@ class TileCache:
 
     def tile_rect(self, key: TileKey) -> QRect:
         """Returns the area a tile covers, in image coordinates."""
-        return QRect(key[0] * self._tile_size, key[1] * self._tile_size, self._tile_size, self._tile_size)
+        return tile_rect(key, self._tile_size)
 
     def tile_keys(self, area: QRect) -> list[TileKey]:
         """Returns the keys of every tile that intersects area, in rows from the top left."""
-        if area.isEmpty():
-            return []
-        size = self._tile_size
-        return [(x, y) for y in range(area.top() // size, area.bottom() // size + 1)
-                for x in range(area.left() // size, area.right() // size + 1)]
+        return tile_keys(area, self._tile_size)
 
     def tile_aligned(self, area: QRect) -> QRect:
         """Returns the union of the tiles that intersect area, or an empty rect if area is empty."""
-        keys = self.tile_keys(area)
-        if not keys:
-            return QRect()
-        return self.tile_rect(keys[0]).united(self.tile_rect(keys[-1]))
+        return tile_aligned(area, self._tile_size)
 
     def is_cached(self, key: TileKey) -> bool:
         """Returns whether a tile is cached."""
@@ -121,8 +138,7 @@ class TileCache:
         painter.translate(-target_origin.x(), -target_origin.y())
         painter.setClipRegion(region)
         for key in keys:
-            tile_rect = self.tile_rect(key)
-            painter.drawImage(tile_rect.topLeft(), self._tiles[key])
+            painter.drawImage(self.tile_rect(key).topLeft(), self._tiles[key])
         painter.end()
 
     def _render_missing(self, keys: list[TileKey], render_area: RenderAreaFn) -> None:
