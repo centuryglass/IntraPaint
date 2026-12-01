@@ -4,17 +4,17 @@ from typing import Any
 from unittest.mock import patch
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication, QMenu, QMessageBox
+from PySide6.QtWidgets import QApplication, QMenu
 
 from src.config.key_config import KeyConfig
 from src.config.cache import Cache
 from src.controller.app_controller import AppController, MENU_FILE, MENU_EDIT, MENU_VIEW, MENU_IMAGE, MENU_LAYER, \
-    MENU_SELECT, MENU_FILTERS, MENU_GENERATION, MENU_WINDOW, MENU_HELP, KEYBINDINGS_CATEGORY, ISSUES_LINK, \
-    RELEASES_LINK, LICENSE_LINK, APP_VERSION
+    MENU_SELECT, MENU_FILTERS, MENU_GENERATION, MENU_WINDOW, KEYBINDINGS_CATEGORY
 from src.controller.image_generation.image_generator import ImageGenerator
 from src.controller.image_generation.sd_comfyui_generator import SDComfyUIGenerator
 from src.controller.image_generation.sd_generator import LCM_SAMPLER, LCM_LORA_1_5, SDGenerator
 from src.controller.image_generation.sd_webui_generator import SDWebUIGenerator
+from src.controller.menus.help_menu import MENU_HELP
 from src.ui.modal.settings_modal import SettingsModal
 from src.util.application_state import AppStateTracker
 from src.util.arg_parser import build_arg_parser
@@ -146,15 +146,16 @@ class TestAppControllerMenus(IntraPaintTestCase):
         """Each @menu_action's key config subcategory names the menu that holds it."""
         key_config = KeyConfig()
         checked = 0
-        for attr_name in dir(self.controller):
-            method = getattr(self.controller, attr_name, None)
-            if not callable(method) or not getattr(method, IS_MENU_ACTION_ATTR, False):
-                continue
-            data = getattr(method, MENU_DATA_ATTR)
-            top_menu = MenuPath(data.menu_path.keys[0], data.menu_path.titles[0])
-            self.assertEqual(key_config.get_subcategory(data.config_key), SUBCATEGORY_FOR_MENU[top_menu],
-                             f'{data.config_key} is in the {top_menu.title} menu')
-            checked += 1
+        for builder in (self.controller, self.controller._help_menu):
+            for attr_name in dir(builder):
+                method = getattr(builder, attr_name, None)
+                if not callable(method) or not getattr(method, IS_MENU_ACTION_ATTR, False):
+                    continue
+                data = getattr(method, MENU_DATA_ATTR)
+                top_menu = MenuPath(data.menu_path.keys[0], data.menu_path.titles[0])
+                self.assertEqual(key_config.get_subcategory(data.config_key), SUBCATEGORY_FOR_MENU[top_menu],
+                                 f'{data.config_key} is in the {top_menu.title} menu')
+                checked += 1
         self.assertGreater(checked, 50)
 
     def test_menu_titles_have_unique_mnemonics(self):
@@ -192,27 +193,6 @@ class TestAppControllerMenus(IntraPaintTestCase):
         self.controller.toggle_full_screen()
         self.assertFalse(window.isFullScreen())
         self.assertFalse(action.isChecked())
-
-    def test_help_links_open_project_pages(self):
-        """Help > Report a bug and Release notes open the issue tracker and the releases page."""
-        with patch('src.controller.app_controller.webbrowser.open') as open_url:
-            self.controller.open_issue_tracker()
-            self.controller.open_release_notes()
-        self.assertEqual([call.args[0] for call in open_url.call_args_list], [ISSUES_LINK, RELEASES_LINK])
-
-    def test_about_dialogs(self):
-        """Help > About IntraPaint shows the app version and links, and About Qt shows Qt's dialog."""
-        with patch.object(QMessageBox, 'about') as about, patch.object(QMessageBox, 'aboutQt') as about_qt:
-            self.controller.show_about()
-            self.controller.show_about_qt()
-        about.assert_called_once()
-        text = about.call_args.args[2]
-        for expected in (APP_VERSION, LICENSE_LINK, ISSUES_LINK):
-            self.assertIn(expected, text)
-        about_qt.assert_called_once()
-        # Their recorded calls hold the window (test/qt_cycles.py):
-        about.reset_mock()
-        about_qt.reset_mock()
 
     def test_flatten_follows_active_layer_opacity(self):
         """Layer > Flatten is enabled while the active image layer's opacity is below 100%, and disabled at 100%."""
