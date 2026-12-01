@@ -3,8 +3,8 @@ title bars that drag uses."""
 import sys
 from unittest.mock import patch
 
-from PySide6.QtCore import QEvent, QPoint, QPointF, QSize, Qt
-from PySide6.QtGui import QMouseEvent
+from PySide6.QtCore import QEvent, QMimeData, QObject, QPoint, QPointF, QSize, Qt
+from PySide6.QtGui import QDragEnterEvent, QDragLeaveEvent, QDragMoveEvent, QDropEvent, QMouseEvent
 from PySide6.QtWidgets import QApplication, QLabel, QWidget
 
 from src.hotkey_filter import HotkeyFilter
@@ -14,7 +14,7 @@ from src.ui.window.floating_title_bar import FloatingTitleBar
 from src.ui.window.main_window import MainWindow
 from src.ui.window.panel_dock import PanelDock
 from src.ui.window.qt_dock_drag import TITLE_PRESS_INSET, TITLE_PRESS_Y
-from src.ui.window.rail_drag import DRAG_DISTANCE
+from src.ui.window.rail_drag import DRAG_DISTANCE, PLATFORM_DOCK_DRAG_FORMAT, RailReorder
 from src.undo_stack import UndoStack
 from src.util.application_state import AppStateTracker
 from test.base_test_case import IntraPaintTestCase
@@ -32,6 +32,51 @@ def _send(widget: QWidget, event_type: QEvent.Type, global_pos: QPoint, button: 
     local = widget.mapFromGlobal(global_pos)
     QApplication.sendEvent(widget, QMouseEvent(event_type, QPointF(local), QPointF(global_pos), button, buttons,
                                                Qt.KeyboardModifier.NoModifier))
+
+
+def _dock_drag_data() -> QMimeData:
+    data = QMimeData()
+    data.setData(PLATFORM_DOCK_DRAG_FORMAT, b'')
+    return data
+
+
+class _DockDragEnter(QDragEnterEvent):
+    """A drag enter from a platform dock drag, which names its dock as Qt's would."""
+
+    def __init__(self, pos: QPoint, dock: QObject) -> None:
+        # Events don't own their data:
+        self._data = _dock_drag_data()
+        super().__init__(QPointF(pos), Qt.DropAction.MoveAction, self._data, NO_BUTTON, Qt.KeyboardModifier.NoModifier)
+        self._dock = dock
+
+    def source(self) -> QObject:  # pylint: disable=missing-function-docstring
+        return self._dock
+
+
+class _DockDragMove(QDragMoveEvent):
+    """A drag move from a platform dock drag, which names its dock as Qt's would."""
+
+    def __init__(self, pos: QPoint, dock: QObject) -> None:
+        # Events don't own their data:
+        self._data = _dock_drag_data()
+        super().__init__(QPointF(pos), Qt.DropAction.MoveAction, self._data, NO_BUTTON, Qt.KeyboardModifier.NoModifier)
+        self._dock = dock
+
+    def source(self) -> QObject:  # pylint: disable=missing-function-docstring
+        return self._dock
+
+
+class _DockDrop(QDropEvent):
+    """A drop from a platform dock drag, which names its dock as Qt's would."""
+
+    def __init__(self, pos: QPoint, dock: QObject) -> None:
+        self._data = _dock_drag_data()
+        super().__init__(QPointF(pos), Qt.DropAction.MoveAction, self._data, NO_BUTTON,
+                         Qt.KeyboardModifier.NoModifier)
+        self._dock = dock
+
+    def source(self) -> QObject:  # pylint: disable=missing-function-docstring
+        return self._dock
 
 
 class RailDragTest(IntraPaintTestCase):
@@ -414,3 +459,93 @@ class RailDragTest(IntraPaintTestCase):
             _send(dock.notch, QEvent.Type.MouseMove, start + QPoint(DRAG_DISTANCE, DRAG_DISTANCE), NO_BUTTON, LEFT)
         self.assertEqual(sent, [QEvent.Type.MouseButtonPress, QEvent.Type.MouseMove])
         _send(dock, QEvent.Type.MouseButtonRelease, start, LEFT, NO_BUTTON)
+
+    def _send_drag(self, event: QEvent) -> None:
+        """Passes a drag event to the rail drag's window filter. QApplication delivers drag moves and drops only during
+        a real drag."""
+        self.window.rail_drag.eventFilter(self.window, event)
+
+    def _platform_drag(self, dock: PanelDock, *points: QPoint) -> bool:
+        """Sends a platform dock drag of a floating dock through each screen point, dropped at the last. Returns
+        whether the drop was accepted."""
+        window = self.window
+        local = [window.mapFromGlobal(point) for point in points]
+        self._send_drag(_DockDragEnter(local[0], dock))
+        for point in local:
+            self._send_drag(_DockDragMove(point, dock))
+        drop = _DockDrop(local[-1], dock)
+        self._send_drag(drop)
+        return drop.isAccepted()
+
+    def _floating_navigation_dock(self) -> PanelDock:
+        dock = self.window.navigation_dock
+        dock.open_in_group()
+        dock.setFloating(True)
+        return dock
+
+    def test_platform_dock_drag_onto_a_rail_shows_the_marker(self) -> None:
+        """A platform dock drag moving over another group's buttons shows the tab marker, and leaving the window hides
+        it."""
+        window = self.window
+        dock = self._floating_navigation_dock()
+        target = window.mapFromGlobal(self._center(self._button(window.tools_dock)))
+        self._send_drag(_DockDragEnter(target, dock))
+        move = _DockDragMove(target, dock)
+        self._send_drag(move)
+        self.assertTrue(move.isAccepted())
+        self.assertTrue(window.rail_drag.marker.isVisible())
+        self._send_drag(QDragLeaveEvent())
+        self.assertFalse(window.rail_drag.marker.isVisible())
+
+    def test_platform_dock_drag_dropped_on_a_rail_is_placed_there(self) -> None:
+        """A platform dock drag dropped on another group's buttons is accepted, and once Qt's drag ends the dock is
+        tabbed into that group, open."""
+        window = self.window
+        dock = self._floating_navigation_dock()
+        away = window.mapToGlobal(QPoint(300, 300))
+        self.assertTrue(self._platform_drag(dock, away, self._center(self._button(window.tools_dock))))
+        self.assertTrue(dock.isFloating())
+        self.assertFalse(window.rail_drag.marker.isVisible())
+        window.rail_drag.apply_platform_drop()
+        self._activate()
+        self.assertFalse(dock.isFloating())
+        self.assertIn(dock, self._group(window.tools_dock))
+        self.assertTrue(dock.is_showing)
+
+    def test_platform_dock_drag_between_groups_splits_beside_the_nearer_group(self) -> None:
+        """A platform dock drag dropped just past a group's buttons splits the dock below that group."""
+        window = self.window
+        dock = self._floating_navigation_dock()
+        point = self._rail_point(self._group_end(0) + 2)
+        target = window.rail_drag.drop_in(self.rail, dock, point)
+        assert target is not None and not isinstance(target, RailReorder)
+        self.assertTrue(self._platform_drag(dock, point))
+        window.rail_drag.apply_platform_drop()
+        self._activate()
+        self.assertFalse(dock.isFloating())
+        self.assertNotIn(dock, self._group(target.target))
+        self.assertEqual(window.dockWidgetArea(dock), Area.RightDockWidgetArea)
+
+    def test_platform_dock_drag_moved_off_the_rail_is_left_to_qt(self) -> None:
+        """A platform dock drag that leaves the rail hides the marker, and its drop elsewhere places nothing."""
+        window = self.window
+        dock = self._floating_navigation_dock()
+        on_rail = self._center(self._button(window.tools_dock))
+        away = window.mapToGlobal(QPoint(300, 300))
+        self._platform_drag(dock, on_rail, away)
+        self.assertFalse(window.rail_drag.marker.isVisible())
+        window.rail_drag.apply_platform_drop()
+        self._activate()
+        self.assertTrue(dock.isFloating())
+
+    def test_drag_without_dock_drag_data_is_ignored(self) -> None:
+        """A drag over a rail that isn't Qt's dock drag shows no marker."""
+        window = self.window
+        dock = self._floating_navigation_dock()
+        target = window.mapFromGlobal(self._center(self._button(window.tools_dock)))
+        data = QMimeData()
+        self._send_drag(QDragMoveEvent(QPointF(target), Qt.DropAction.MoveAction, data, NO_BUTTON,
+                                       Qt.KeyboardModifier.NoModifier))
+        self.assertFalse(window.rail_drag.marker.isVisible())
+        window.rail_drag.apply_platform_drop()
+        self.assertTrue(dock.isFloating())

@@ -11,14 +11,17 @@
   marker there. Released over the rail, Qt finishes its own drag first, then the dock is placed as a rail drop would
   place it.
 - Where `uses_platform_dock_drag` is true, floating docks aren't followed, since the events they get would place them
-  where nobody aimed. Rail drops there are #708.
+  where nobody aimed. Qt's drag reaches the main window as drag-and-drop events instead (`PLATFORM_DOCK_DRAG_FORMAT`),
+  and the rail drop follows those. Over a rail, Qt's own drop gap is cleared, so Qt leaves the dock floating, and the
+  rail drop is applied once Qt's drag has ended.
 """
 from dataclasses import dataclass
 from typing import Callable, Optional
 from weakref import ref
 
-from PySide6.QtCore import QEvent, QObject, QPoint, QRect, Qt
-from PySide6.QtGui import QCursor, QMouseEvent, QPainter, QPaintEvent, QPalette, QPen
+from PySide6.QtCore import QEvent, QObject, QPoint, QRect, Qt, QTimer
+from PySide6.QtGui import QCursor, QDrag, QDragLeaveEvent, QDropEvent, QMouseEvent, QPainter, QPaintEvent, QPalette, \
+    QPen
 from PySide6.QtWidgets import QApplication, QMainWindow, QWidget
 
 from src.ui.window.dock_placement import SplitSide, reorder_in_group, split_beside, tab_with
@@ -30,6 +33,9 @@ DRAG_DISTANCE = 6
 # How far the pointer may stray past a rail's edges before the drag leaves the rail:
 RAIL_LEAVE_MARGIN = 8
 MARKER_WIDTH = 3
+# The mime format of Qt's dock drag where it runs as a platform drag. Its data is the dragged window's pointer, so the
+# dock is found from the drag's source:
+PLATFORM_DOCK_DRAG_FORMAT = 'application/x-qt-mainwindowdrag-window'
 
 
 @dataclass(frozen=True)
@@ -91,6 +97,10 @@ class RailDrag(QObject):
         self._press_pos = QPoint()
         self._dragging = False
         self._floating_drop: Optional[RailDrop | RailReorder] = None
+        # Whether a platform dock drag is over a rail, and the drop it ended with, waiting for Qt's drag to end:
+        self._platform_over_rail = False
+        self._platform_drop: Optional[tuple[PanelDock, RailDrop | RailReorder]] = None
+        window.installEventFilter(self)
 
     @property
     def marker(self) -> QWidget:
@@ -110,6 +120,8 @@ class RailDrag(QObject):
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # pylint: disable=invalid-name
         """Starts, follows and ends drags of watched buttons, leaving clicks to the buttons, and follows floating
         docks dragged over rails."""
+        if watched is self._window_ref():
+            return self._platform_drag_event(event)
         if isinstance(watched, PanelDock):
             return self._floating_dock_event(watched, event)
         if not isinstance(watched, RailButton) or not isinstance(event, QMouseEvent):
@@ -276,6 +288,69 @@ class RailDrag(QObject):
             self._marker.hide()
         else:
             self._show_marker(rail, self._floating_drop)
+
+    def _platform_drag_event(self, event: QEvent) -> bool:
+        """Shows the marker while a platform dock drag is over a rail, and keeps Qt from placing the dock there.
+
+        Over a rail, drag moves don't reach Qt's layout, and Qt's drop gap is cleared once on the way in, so Qt's drop
+        leaves the dock floating. A drop on a rail placement is accepted and applied once Qt's drag ends.
+        """
+        kind = event.type()
+        if kind == QEvent.Type.DragLeave:
+            self._platform_over_rail = False
+            self._marker.hide()
+            return False
+        if kind not in (QEvent.Type.DragEnter, QEvent.Type.DragMove, QEvent.Type.Drop) \
+                or not isinstance(event, QDropEvent):
+            return False
+        mime_data = event.mimeData()
+        dock = event.source()
+        if mime_data is None or not mime_data.hasFormat(PLATFORM_DOCK_DRAG_FORMAT) or not isinstance(dock, PanelDock):
+            return False
+        global_pos = self._window.mapToGlobal(event.position().toPoint())
+        rail = self._rail_at(global_pos)
+        if rail is None:
+            if self._platform_over_rail:
+                self._platform_over_rail = False
+                self._marker.hide()
+            return False
+        drop = self.drop_in(rail, dock, global_pos)
+        if not self._platform_over_rail:
+            self._platform_over_rail = True
+            # Qt's leave handling hovers outside the window, which removes any gap an earlier move opened:
+            QMainWindow.event(self._window, QDragLeaveEvent())
+        if kind == QEvent.Type.DragEnter:
+            # Qt's layout accepts the enter, and the drag needs that to continue:
+            self._show_marker(rail, drop)
+            return False
+        if kind == QEvent.Type.DragMove:
+            self._show_marker(rail, drop)
+            event.acceptProposedAction()
+            return True
+        self._platform_over_rail = False
+        self._marker.hide()
+        if drop is None:
+            return False
+        event.acceptProposedAction()
+        self._platform_drop = (dock, drop)
+        # Qt's drag object is the dock's child until `QDrag::exec` returns, and Qt finishes the drop right after:
+        drag = dock.findChild(QDrag)
+        if drag is None:
+            self._schedule_platform_drop()
+        else:
+            drag.destroyed.connect(self._schedule_platform_drop)
+        return True
+
+    def _schedule_platform_drop(self, *_args) -> None:
+        QTimer.singleShot(0, self, self.apply_platform_drop)
+
+    def apply_platform_drop(self) -> None:
+        """Places the dock of a finished platform dock drag as its rail drop says, if it ended on one."""
+        if self._platform_drop is None:
+            return
+        dock, drop = self._platform_drop
+        self._platform_drop = None
+        self._apply(dock, drop)
 
     def _apply(self, dock: PanelDock, drop: RailDrop | RailReorder) -> None:
         if isinstance(drop, RailReorder):
