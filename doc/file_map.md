@@ -451,8 +451,8 @@ Modal dialogs: settings, new image, resize and scale, filters, login, dock layou
   page of sections per category.
 - `src/ui/modal/stroke_selection_modal.py`: Popup modal window that sets the width, color and position of the line Edit
   > Stroke selection draws.
-- `src/ui/modal/variation_sweep_modal.py`: Popup modal that sets up a test variations run for one numeric generation
-  setting.
+- `src/ui/modal/variation_sweep_modal.py`: Popup modals that set up a test variations run for one numeric or dropdown
+  generation setting.
 
 ## `src/ui/panel`
 

@@ -15,6 +15,7 @@ from src.config.cache import Cache
 from src.controller.image_generation.sd_adapters.controlnet_adapter import SavedControlNetUnit, load_request_units
 from src.controller.image_generation.sd_adapters.image_adapter import qimage_to_pil
 from src.controller.image_generation.sd_adapters.soft_inpainting_adapter import load_parameter_defs, request_values
+from src.controller.image_generation.variation_sweep import SweepValue
 from src.util.shared_constants import EDIT_MODE_INPAINT, EDIT_MODE_TXT2IMG
 
 # `Cache.COMFYUI_MODEL_CONFIG` value that lets the server pick a config file matching the model name.
@@ -28,14 +29,15 @@ WEBUI_SCHEDULER_AUTOMATIC = 'Automatic'
 WEBUI_SEAM_FIX_PADDING = 32
 
 # The request field each sweepable `Cache` key sets, by backend. See `apply_sweep_value`. The WebUI applies CLIP skip
-# through a server setting, not the request, so it can't be swept there.
+# through a server setting, not the request, so it can't be swept there. Only the WebUI panel shows masked content.
 _SHARED_SWEEP_FIELDS = {
     Cache.SAMPLING_STEPS: 'steps',
     Cache.GUIDANCE_SCALE: 'cfg_scale',
     Cache.DENOISING_STRENGTH: 'denoising_strength',
+    Cache.SAMPLING_METHOD: 'sampler',
 }
 COMFYUI_SWEEP_FIELDS = {**_SHARED_SWEEP_FIELDS, Cache.CLIP_SKIP: 'clip_skip'}
-WEBUI_SWEEP_FIELDS = dict(_SHARED_SWEEP_FIELDS)
+WEBUI_SWEEP_FIELDS = {**_SHARED_SWEEP_FIELDS, Cache.MASKED_CONTENT: 'inpainting_fill'}
 
 
 def _comfyui_control_keys() -> list[str]:
@@ -185,16 +187,22 @@ def build_webui_body(edit_mode: str, source_image: Optional[QImage] = None,
 def backend_sweep_keys(edit_mode: str, webui: bool) -> set[str]:
     """Returns the `Cache` keys a test variations run can sweep on a backend, in an edit mode.
 
-    Denoising strength is left out of text to image, which has no source image to denoise.
+    Denoising strength is left out of text to image, which has no source image to denoise, and masked content is
+    left out of every mode but inpainting.
     """
     keys = set(WEBUI_SWEEP_FIELDS if webui else COMFYUI_SWEEP_FIELDS)
     if edit_mode == EDIT_MODE_TXT2IMG:
         keys.discard(Cache.DENOISING_STRENGTH)
+    if edit_mode != EDIT_MODE_INPAINT:
+        keys.discard(Cache.MASKED_CONTENT)
     return keys
 
 
-def apply_sweep_value(params: DiffusionParams, key: str, value: int | float) -> None:
+def apply_sweep_value(params: DiffusionParams, key: str, value: SweepValue) -> None:
     """Sets the request field a sweepable `Cache` key controls to `value`, leaving `Cache` unchanged.
+
+    A dropdown key's `value` is one of its `Cache` options. A masked content option is sent as the `InpaintFillOption`
+    at its option index.
 
     Raises
     ------
@@ -202,7 +210,11 @@ def apply_sweep_value(params: DiffusionParams, key: str, value: int | float) -> 
         If `params` is for a backend that can't sweep `key`.
     """
     fields = WEBUI_SWEEP_FIELDS if isinstance(params, DiffusionRequestBody) else COMFYUI_SWEEP_FIELDS
-    setattr(params, fields[key], value)
+    field = fields[key]
+    if key == Cache.MASKED_CONTENT:
+        setattr(params, field, InpaintFillOption(Cache().get_options(key).index(value)))
+    else:
+        setattr(params, field, value)
 
 
 def build_upscale_params(diffusion_params: DiffusionParams) -> DiffusionUpscalingParams:

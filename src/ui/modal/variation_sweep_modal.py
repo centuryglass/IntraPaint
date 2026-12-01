@@ -1,21 +1,22 @@
-"""Popup modal that sets up a test variations run for one numeric generation setting.
+"""Popup modals that set up a test variations run for one numeric or dropdown generation setting.
 
 The popup is the run's confirmation step: nothing generates until its "Generate N images" button is pressed. Enter
 never presses it, so a value typed into a field can't start a run. It refuses a run of more than `MAX_SWEEP_IMAGES`
-images.
+images. `variation_popup` picks the popup for a setting.
 """
-from typing import Optional
+from typing import Iterable, Optional
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QIcon, QKeyEvent
-from PySide6.QtWidgets import QAbstractSpinBox, QApplication, QDialog, QDoubleSpinBox, QGridLayout, QLabel, \
-    QSpinBox, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QAbstractSpinBox, QApplication, QCheckBox, QDialog, QDoubleSpinBox, QGridLayout, \
+    QLabel, QScrollArea, QSpinBox, QVBoxLayout, QWidget
 
 from src.config.config import Config
 from src.controller.image_generation.variation_sweep import MAX_SWEEP_IMAGES, VariationSweep, resolve_seed, \
     step_decimals, sweep_values
 from src.ui.modal.dialog_footer import DialogFooter
 from src.util.layout import add_layout
+from src.util.parameter import TYPE_STR
 from src.util.shared_constants import APP_ICON_PATH
 
 # The `QCoreApplication.translate` context for strings in this file
@@ -35,6 +36,7 @@ LABEL_IMAGES_PER_VALUE = _tr('Images per value:')
 DESCRIPTION_SEED = _tr('Every value uses seed {seed}, so only {parameter} changes between them.')
 DESCRIPTION_IMAGES_PER_VALUE = _tr('Each value gets the same images: image 1 of every value uses seed {seed}, image 2 '
                                    'uses the next seed, and so on.')
+LABEL_OPTIONS = _tr('Options to test:')
 VALUES_PREVIEW = _tr('Values: {values}')
 STATUS_TOO_MANY = _tr('That is more than {limit} images. Test fewer values or fewer images per value.')
 
@@ -44,68 +46,38 @@ DEFAULT_VALUE_COUNT = 5
 ROW_SPACING = 4
 # The most values one run can test:
 MAX_VALUE_COUNT = MAX_SWEEP_IMAGES
+# The most option checkboxes the option popup shows before its list scrolls:
+VISIBLE_OPTION_ROWS = 10
 
 
-class VariationSweepModal(QDialog):
-    """Asks for the values of one numeric config setting to test, and how many images each value gets.
+class SweepPopup(QDialog):
+    """The parts every test variations popup shares: the seed, images per value, total, limit and Generate button.
 
-    The range fields default to the setting's full range from `Config.get_range`. `seed` is the cached seed. A seed of
-    -1 is resolved once when the popup opens, and the popup names the seed every value uses. `sweep` returns the run
-    to start once the dialog is accepted.
+    `seed` is the cached seed. A seed of -1 is resolved once when the popup opens, and the popup names the seed every
+    value uses. A subclass adds its value fields between the seed text and `images_box`'s row, then calls
+    `_finish_layout`. `sweep` returns the run to start once the dialog is accepted.
     """
 
-    def __init__(self, config: Config, key: str, label: str, seed: int | str,
-                 parent: Optional[QWidget] = None) -> None:
+    def __init__(self, key: str, label: str, seed: int | str, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
-        minimum, maximum, step = config.get_range(key)
-        if minimum is None or maximum is None or step is None:
-            raise ValueError(f'Config key {key} needs a numeric range')
         self._key = key
         self._label = label
-        self._step = step
-        self._decimals = step_decimals(step)
         self._seed = resolve_seed(seed)
         self._min_width = 0
         self.setWindowIcon(QIcon(APP_ICON_PATH))
         self.setWindowTitle(TITLE_TEXT.format(parameter=label))
         self.setModal(True)
 
-        layout = QVBoxLayout(self)
+        self._layout = QVBoxLayout(self)
         seed_label = QLabel(DESCRIPTION_SEED.format(seed=self._seed, parameter=label), self)
         seed_label.setWordWrap(True)
-        layout.addWidget(seed_label)
-
-        grid = QGridLayout()
-        grid.setVerticalSpacing(ROW_SPACING)
-        add_layout(layout, grid)
-        self._start_box = self._range_box(minimum, maximum, minimum)
-        self._end_box = self._range_box(minimum, maximum, maximum)
-        self._count_box = QSpinBox(self)
-        self._count_box.setRange(1, MAX_VALUE_COUNT)
-        self._count_box.setValue(DEFAULT_VALUE_COUNT)
-        self._images_box = QSpinBox(self)
-        self._images_box.setRange(1, MAX_SWEEP_IMAGES)
-        self._images_box.setValue(1)
-        for row, (row_label, box) in enumerate(((LABEL_FROM, self._start_box), (LABEL_TO, self._end_box),
-                                                (LABEL_COUNT, self._count_box),
-                                                (LABEL_IMAGES_PER_VALUE, self._images_box))):
-            grid.addWidget(QLabel(row_label, self), row, 0)
-            grid.addWidget(box, row, 1)
-            box.valueChanged.connect(self._update_values)
-            # A spin box's minimum size hint is smaller than the size its widest value needs, so without this the
-            # dialog's minimum size lets the layout clip the numbers.
-            box.setMinimumSize(box.sizeHint())
-
-        images_label = QLabel(DESCRIPTION_IMAGES_PER_VALUE.format(seed=self._seed), self)
-        images_label.setWordWrap(True)
-        layout.addWidget(images_label)
-        self._values_label = QLabel(self)
-        self._values_label.setWordWrap(True)
-        layout.addWidget(self._values_label)
+        self._layout.addWidget(seed_label)
+        self.images_box = QSpinBox(self)
+        self.images_box.setRange(1, MAX_SWEEP_IMAGES)
+        self.images_box.setValue(1)
+        self.images_box.valueChanged.connect(self._update_values)
         self._status_label = QLabel(self)
         self._status_label.setWordWrap(True)
-        layout.addWidget(self._status_label)
-
         self._footer = DialogFooter('', self)
         self._footer.accepted.connect(self._accept_sweep)
         self._footer.rejected.connect(self.reject)
@@ -113,26 +85,28 @@ class VariationSweepModal(QDialog):
         self._footer.confirm_button.setAutoDefault(False)
         if self._footer.cancel_button is not None:
             self._footer.cancel_button.setAutoDefault(False)
-        layout.addWidget(self._footer)
+
+    def _finish_layout(self) -> None:
+        """Adds the shared rows below the subclass's fields, and sizes the dialog to fit them."""
+        images_label = QLabel(DESCRIPTION_IMAGES_PER_VALUE.format(seed=self._seed), self)
+        images_label.setWordWrap(True)
+        self._layout.addWidget(images_label)
+        self._add_preview_rows(self._layout)
+        self._layout.addWidget(self._status_label)
+        self._layout.addWidget(self._footer)
         self._update_values()
         self._min_width = self.sizeHint().width()
         self._update_minimum_height()
 
-    def _range_box(self, minimum: int | float, maximum: int | float, value: int | float) -> QSpinBox | QDoubleSpinBox:
-        """Returns a field for one end of the range."""
-        box: QSpinBox | QDoubleSpinBox
-        if isinstance(self._step, int):
-            box = QSpinBox(self)
-            box.setRange(int(minimum), int(maximum))
-            box.setSingleStep(self._step)
-            box.setValue(int(value))
-        else:
-            box = QDoubleSpinBox(self)
-            box.setDecimals(self._decimals)
-            box.setRange(float(minimum), float(maximum))
-            box.setSingleStep(self._step)
-            box.setValue(float(value))
-        return box
+    def _add_preview_rows(self, layout: QVBoxLayout) -> None:
+        """Adds any rows that preview the values, above the status row."""
+
+    def _show_values(self, sweep: VariationSweep) -> None:
+        """Updates the preview rows for the run the fields describe."""
+
+    def _described_sweep(self) -> VariationSweep:
+        """Returns the run the fields describe, whatever its size."""
+        raise NotImplementedError()
 
     @property
     def generate_button_enabled(self) -> bool:
@@ -144,41 +118,23 @@ class VariationSweepModal(QDialog):
         """The seed every value uses."""
         return self._seed
 
-    def set_range(self, start: int | float, end: int | float, count: int, images_per_value: int = 1) -> None:
-        """Fills in every field, as if the user had typed the values."""
-        for box, value in ((self._start_box, start), (self._end_box, end)):
-            if isinstance(box, QSpinBox):
-                box.setValue(int(value))
-            else:
-                box.setValue(float(value))
-        self._count_box.setValue(count)
-        self._images_box.setValue(images_per_value)
-
-    def range_fields(self) -> list[QAbstractSpinBox]:
-        """Returns the fields that set the values and the image count."""
-        return [self._start_box, self._end_box, self._count_box, self._images_box]
-
-    def _described_sweep(self) -> VariationSweep:
-        """Returns the run the fields describe, whatever its size."""
-        values = sweep_values(self._start_box.value(), self._end_box.value(), self._count_box.value(), self._step)
-        return VariationSweep(self._key, self._label, values, self._images_box.value(), self._seed, self._decimals)
-
     def sweep(self) -> Optional[VariationSweep]:
-        """Returns the run the fields describe, or None if it would generate more than `MAX_SWEEP_IMAGES` images."""
+        """Returns the run the fields describe, or None if it has no images or more than `MAX_SWEEP_IMAGES`."""
         sweep = self._described_sweep()
         return sweep if 0 < sweep.image_count <= MAX_SWEEP_IMAGES else None
 
     def _update_values(self, *_) -> None:
-        """Shows the values the fields give and the image count, and enables Generate only within the limit."""
+        """Shows the image count, and enables Generate only for a run within the limit."""
         sweep = self._described_sweep()
-        self._values_label.setText(VALUES_PREVIEW.format(values=', '.join(sweep.format_value(value)
-                                                                          for value in sweep.values)))
+        self._show_values(sweep)
         total = sweep.image_count
         within_limit = self.sweep() is not None
         self._footer.confirm_button.setText(_tr('Generate %n image(s)', None, total))
         self._footer.confirm_button.setEnabled(within_limit)
-        self._status_label.setText(_tr('%n image(s) in total.', None, total) if within_limit
-                                   else STATUS_TOO_MANY.format(limit=MAX_SWEEP_IMAGES))
+        if within_limit or total == 0:
+            self._status_label.setText(_tr('%n image(s) in total.', None, total))
+        else:
+            self._status_label.setText(STATUS_TOO_MANY.format(limit=MAX_SWEEP_IMAGES))
         self._update_minimum_height()
 
     def _update_minimum_height(self) -> None:
@@ -202,3 +158,158 @@ class VariationSweepModal(QDialog):
             event.accept()
             return
         super().keyPressEvent(event)
+
+
+class VariationSweepModal(SweepPopup):
+    """Asks for the values of one numeric config setting to test, and how many images each value gets.
+
+    The range fields default to the setting's full range from `Config.get_range`.
+    """
+
+    def __init__(self, config: Config, key: str, label: str, seed: int | str,
+                 parent: Optional[QWidget] = None) -> None:
+        minimum, maximum, step = config.get_range(key)
+        if minimum is None or maximum is None or step is None:
+            raise ValueError(f'Config key {key} needs a numeric range')
+        super().__init__(key, label, seed, parent)
+        self._step = step
+        self._decimals = step_decimals(step)
+        self._values_label = QLabel(self)
+        self._values_label.setWordWrap(True)
+
+        grid = QGridLayout()
+        grid.setVerticalSpacing(ROW_SPACING)
+        add_layout(self._layout, grid)
+        self._start_box = self._range_box(minimum, maximum, minimum)
+        self._end_box = self._range_box(minimum, maximum, maximum)
+        self._count_box = QSpinBox(self)
+        self._count_box.setRange(1, MAX_VALUE_COUNT)
+        self._count_box.setValue(DEFAULT_VALUE_COUNT)
+        for row, (row_label, box) in enumerate(((LABEL_FROM, self._start_box), (LABEL_TO, self._end_box),
+                                                (LABEL_COUNT, self._count_box),
+                                                (LABEL_IMAGES_PER_VALUE, self.images_box))):
+            grid.addWidget(QLabel(row_label, self), row, 0)
+            grid.addWidget(box, row, 1)
+            if box is not self.images_box:
+                box.valueChanged.connect(self._update_values)
+            # A spin box's minimum size hint is smaller than the size its widest value needs, so without this the
+            # dialog's minimum size lets the layout clip the numbers.
+            box.setMinimumSize(box.sizeHint())
+        self._finish_layout()
+
+    def _range_box(self, minimum: int | float, maximum: int | float, value: int | float) -> QSpinBox | QDoubleSpinBox:
+        """Returns a field for one end of the range."""
+        box: QSpinBox | QDoubleSpinBox
+        if isinstance(self._step, int):
+            box = QSpinBox(self)
+            box.setRange(int(minimum), int(maximum))
+            box.setSingleStep(self._step)
+            box.setValue(int(value))
+        else:
+            box = QDoubleSpinBox(self)
+            box.setDecimals(self._decimals)
+            box.setRange(float(minimum), float(maximum))
+            box.setSingleStep(self._step)
+            box.setValue(float(value))
+        return box
+
+    def set_range(self, start: int | float, end: int | float, count: int, images_per_value: int = 1) -> None:
+        """Fills in every field, as if the user had typed the values."""
+        for box, value in ((self._start_box, start), (self._end_box, end)):
+            if isinstance(box, QSpinBox):
+                box.setValue(int(value))
+            else:
+                box.setValue(float(value))
+        self._count_box.setValue(count)
+        self.images_box.setValue(images_per_value)
+
+    def range_fields(self) -> list[QAbstractSpinBox]:
+        """Returns the fields that set the values and the image count."""
+        return [self._start_box, self._end_box, self._count_box, self.images_box]
+
+    def _add_preview_rows(self, layout: QVBoxLayout) -> None:
+        layout.addWidget(self._values_label)
+
+    def _show_values(self, sweep: VariationSweep) -> None:
+        self._values_label.setText(VALUES_PREVIEW.format(values=', '.join(sweep.format_value(value)
+                                                                          for value in sweep.values)))
+
+    def _described_sweep(self) -> VariationSweep:
+        values = sweep_values(self._start_box.value(), self._end_box.value(), self._count_box.value(), self._step)
+        return VariationSweep(self._key, self._label, values, self.images_box.value(), self._seed, self._decimals)
+
+
+class _OptionScrollArea(QScrollArea):
+    """A scroll area that prefers its minimum size, so a long option list scrolls instead of growing the dialog."""
+
+    def sizeHint(self) -> QSize:  # pylint: disable=invalid-name
+        """Returns the minimum size, which shows up to `VISIBLE_OPTION_ROWS` options."""
+        return self.minimumSize()
+
+
+class OptionSweepModal(SweepPopup):
+    """Asks which options of one dropdown config setting to test, and how many images each option gets.
+
+    The options are listed as checkboxes in their config order, showing their display text, with only the current
+    value checked at first. The run tests the checked options in that order.
+    """
+
+    def __init__(self, config: Config, key: str, label: str, seed: int | str,
+                 parent: Optional[QWidget] = None) -> None:
+        super().__init__(key, label, seed, parent)
+        current = config.get(key)
+        self._layout.addWidget(QLabel(LABEL_OPTIONS, self))
+        option_list = QWidget()
+        option_layout = QVBoxLayout(option_list)
+        self._option_boxes: list[tuple[str, QCheckBox]] = []
+        for option in config.get_options(key):
+            option = str(option)
+            box = QCheckBox(config.get_option_display(option), option_list)
+            box.setChecked(option == current)
+            box.toggled.connect(self._update_values)
+            option_layout.addWidget(box)
+            self._option_boxes.append((option, box))
+        option_layout.addStretch()
+        scroll_area = _OptionScrollArea(self)
+        scroll_area.setWidget(option_list)
+        scroll_area.setWidgetResizable(True)
+        scroll_area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        margins = option_layout.contentsMargins()
+        rows = min(len(self._option_boxes), VISIBLE_OPTION_ROWS)
+        row_height = self._option_boxes[0][1].sizeHint().height() if self._option_boxes else 0
+        frame = 2 * scroll_area.frameWidth()
+        scroll_area.setMinimumSize(option_list.sizeHint().width() + scroll_area.verticalScrollBar().sizeHint().width()
+                                   + frame,
+                                   rows * (row_height + option_layout.spacing()) + margins.top() + margins.bottom()
+                                   + frame)
+        self._layout.addWidget(scroll_area, stretch=1)
+
+        grid = QGridLayout()
+        add_layout(self._layout, grid)
+        grid.addWidget(QLabel(LABEL_IMAGES_PER_VALUE, self), 0, 0)
+        grid.addWidget(self.images_box, 0, 1)
+        self.images_box.setMinimumSize(self.images_box.sizeHint())
+        self._finish_layout()
+
+    def option_boxes(self) -> list[QCheckBox]:
+        """Returns the option checkboxes, in option order."""
+        return [box for _option, box in self._option_boxes]
+
+    def set_checked(self, options: Iterable[str], images_per_value: int = 1) -> None:
+        """Checks exactly the given untranslated options and sets the image count, as if the user had."""
+        checked = set(options)
+        for option, box in self._option_boxes:
+            box.setChecked(option in checked)
+        self.images_box.setValue(images_per_value)
+
+    def _described_sweep(self) -> VariationSweep:
+        values = tuple(option for option, box in self._option_boxes if box.isChecked())
+        return VariationSweep(self._key, self._label, values, self.images_box.value(), self._seed)
+
+
+def variation_popup(config: Config, key: str, label: str, seed: int | str,
+                    parent: Optional[QWidget] = None) -> SweepPopup:
+    """Returns the test variations popup for config value `key`: checkboxes for a dropdown, a range otherwise."""
+    if config.get_data_type(key) == TYPE_STR:
+        return OptionSweepModal(config, key, label, seed, parent)
+    return VariationSweepModal(config, key, label, seed, parent)

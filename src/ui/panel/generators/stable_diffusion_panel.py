@@ -17,7 +17,7 @@ do. The sections run Prompt, Mask, Sampling, Size and batch, then Advanced. A st
   beside it get the strip's full height. The prompt column scrolls on its own, so the header never collapses.
 - The header's More menu holds Describe and the commands that open other windows. The panel emits signals for them
   and the generator acts on them.
-- The swept numeric fields offer "Test variations..." through `variation_hook`.
+- The sweepable numeric fields and dropdowns offer "Test variations..." through `variation_hook`.
 - The panel stays unaware of the backend connection. The generator shows `DisabledBanner` through
   `set_disconnected`.
 """
@@ -174,11 +174,14 @@ def config_slider_field(config: Config, key: str, parent: Optional[QWidget] = No
     return field
 
 
-def option_combo_box(config: Config, key: str, parent: Optional[QWidget] = None) -> QWidget:
-    """Returns the config value's control widget. A combo box is set to shrink below its longest option, so a long
-    model or sampler name can't widen the panel."""
+def option_combo_box(config: Config, key: str, parent: Optional[QWidget] = None,
+                     variation_hook: Optional[VariationHook] = None) -> QWidget:
+    """Returns the config value's control widget, with "Test variations..." if `variation_hook` is given. A combo box
+    shrinks below its longest option, so a long model or sampler name can't widen the panel."""
     control = create_control_widget(config, key)
     control.setParent(parent)
+    if variation_hook is not None:
+        variation_hook.install(control, key, normalize_row_label(config.get_label(key)))
     if isinstance(control, QComboBox):
         control.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         control.setMinimumContentsLength(8)
@@ -379,7 +382,7 @@ class StableDiffusionPanel(DockPanel):
         # `build` runs in the superclass constructor and needs these:
         self._webui = webui
         self.variation_hook = VariationHook()
-        """Gives the numeric fields "Test variations...". The generator sets its check and connects its signal."""
+        """Gives the sweepable fields "Test variations...". The generator sets its check and connects its signal."""
         super().__init__(PANEL_TITLE)
         app_state.set_enabled_states(self, [APP_STATE_EDITING])
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Expanding)
@@ -534,7 +537,7 @@ class StableDiffusionPanel(DockPanel):
         cache.connect(self._last_seed_label, Cache.LAST_SEED, _last_seed_update)
         _last_seed_update(cache.get(Cache.LAST_SEED))
         section.add(self._last_seed_label, REQUIRED)
-        self._sampler_combobox = option_combo_box(cache, Cache.SAMPLING_METHOD)
+        self._sampler_combobox = option_combo_box(cache, Cache.SAMPLING_METHOD, variation_hook=self.variation_hook)
         section.add(LabeledRows([(normalize_row_label(cache.get_label(Cache.SAMPLING_METHOD)),
                                   self._sampler_combobox)]), REQUIRED)
 
@@ -599,7 +602,8 @@ class StableDiffusionPanel(DockPanel):
         self._advanced_layout.addWidget(group_label(GROUP_TITLE_INPAINT_AND_SIZE))
         self._masked_content_rows: Optional[LabeledRows] = None
         if self._webui:
-            self._masked_content_combobox = option_combo_box(cache, Cache.MASKED_CONTENT)
+            self._masked_content_combobox = option_combo_box(cache, Cache.MASKED_CONTENT,
+                                                            variation_hook=self.variation_hook)
             self._masked_content_rows = LabeledRows([(normalize_row_label(cache.get_label(Cache.MASKED_CONTENT)),
                                                       self._masked_content_combobox)])
             self._advanced_layout.addWidget(self._masked_content_rows)
