@@ -43,13 +43,12 @@ from typing import Any, Optional, Callable
 from weakref import WeakSet
 
 import PySide6
-from PySide6.QtCore import QSize, Qt
+from PySide6.QtCore import QSize
 from PySide6.QtGui import QImage, QTransform
 from PySide6.QtWidgets import QApplication, QMenu, QWidget
 
 from src.config.application_config import AppConfig
 from src.config.cache import Cache
-from src.config.config import Config
 from src.config.key_config import KeyConfig
 from src.controller import color_controller
 from src.controller.autosave_controller import AutosaveController
@@ -69,6 +68,7 @@ from src.controller.image_io import ImageIO, UNTITLED_FILE_NAME
 from src.controller.menu_requirements import met_requirements, SELECTION, UNLOCKED_LAYER, HAS_PREVIOUS_LAYER, \
     HAS_NEXT_LAYER, NOT_LAYER_STACK, NOT_FLAT, LAYER_GROUP, NOT_LAYER_GROUP, NOT_TEXT_LAYER, PAINTABLE_LAYER
 from src.controller.menus.help_menu import HelpMenu, MENU_HELP
+from src.controller.menus.view_menu import ViewMenu, MENU_VIEW
 from src.controller.tool_controller import ToolController
 from src.hotkey_filter import HotkeyFilter
 from src.image.image_metadata import ImageMetadata
@@ -158,7 +158,6 @@ GENERATION_MODE_AUTO = 'auto'
 CONTROLNET_BADGE_SKIPPED = '!'
 MENU_FILE = MenuPath('file', _tr('&File'))
 MENU_EDIT = MenuPath('edit', _tr('&Edit'))
-MENU_VIEW = MenuPath('view', _tr('&View'))
 MENU_IMAGE = MenuPath('image', _tr('&Image'))
 MENU_LAYER = MenuPath('layer', _tr('&Layer'))
 MENU_SELECT = MenuPath('select', _tr('&Select'))
@@ -287,6 +286,8 @@ class AppController(MenuBuilder):
 
         # Set up menus:
         self.build_menus()
+        self._view_menu = ViewMenu(self._app_state, self._window, self._image_viewer)
+        self._view_menu.build_menus()
         self._help_menu = HelpMenu(self._app_state, self._window, APP_VERSION)
         self._help_menu.build_menus()
         # Generator actions go between two separators above "Select generator", inserted before the lower one:
@@ -294,14 +295,6 @@ class AppController(MenuBuilder):
         select_generator_action = self.get_action_for_method(self.show_generator_window)
         generation_menu.insertSeparator(select_generator_action)
         self._generator_menu_anchor = generation_menu.insertSeparator(select_generator_action)
-        self._make_menu_action_checkable(self.toggle_rulers, AppConfig.SHOW_RULERS)
-        self._make_menu_action_checkable(self.toggle_control_hints, AppConfig.SHOW_TOOL_CONTROL_HINTS)
-        self._make_menu_action_checkable(self.toggle_selection_overlay, AppConfig.SHOW_SELECTION_OVERLAY)
-        self._make_menu_action_checkable(self.toggle_canvas_extras, Cache.SHOW_CANVAS_EXTRAS, Cache())
-        full_screen_action = self.get_action_for_method(self.toggle_full_screen)
-        full_screen_action.setCheckable(True)
-        full_screen_action.setChecked(self._window.isFullScreen())
-        self._window.full_screen_changed.connect(full_screen_action.setChecked)
         self.insert_menu_actions(MENU_WINDOW, self._window.dock_toggle_actions())
         self.get_menu(MENU_WINDOW_LAYOUTS).aboutToShow.connect(self._update_layout_menu)
         self._build_recent_files_menu()
@@ -401,8 +394,6 @@ class AppController(MenuBuilder):
 
         # ToolPanel/ToolController: Set up editing tools:
         self._tool_controller = ToolController(self._image_stack, self._image_viewer)
-        Cache().connect(self, Cache.SHOW_CANVAS_EXTRAS, self._set_canvas_extras_shown)
-        self._set_canvas_extras_shown(Cache().get(Cache.SHOW_CANVAS_EXTRAS))
         self._tool_panel = ToolPanel()
         self._generation_area_tool = GenerationAreaTool(self._image_stack, self._image_viewer)
         self._generation_area_tool.control_panel.edit_resolution_requested.connect(self.edit_generation_resolution)
@@ -867,17 +858,6 @@ class AppController(MenuBuilder):
         """Open a save dialog, and save the edited image to disk, preserving any metadata."""
         self._image_io.save_as(file_path)
 
-    def _make_menu_action_checkable(self, method: Callable[..., None], config_key: str,
-                                    config: Optional[Config] = None) -> None:
-        """Shows a boolean config value as the checked state of the menu action that toggles it. The value comes from
-        `AppConfig` unless another config is given."""
-        action = self.get_action_for_method(method)
-        if config is None:
-            config = AppConfig()
-        action.setCheckable(True)
-        action.setChecked(config.get(config_key))
-        config.connect(action, config_key, action.setChecked)
-
     def _build_recent_files_menu(self) -> None:
         """Adds the Open recent submenu below File > Open..., filled each time it opens."""
         file_menu = self.get_menu(MENU_FILE)
@@ -1088,61 +1068,6 @@ class AppController(MenuBuilder):
         self._set_alt_window_fractional_bounds(self._settings_modal)
         self._settings_modal.show_modal(category)
 
-    # View menu:
-
-    @menu_action(MENU_VIEW, 'zoom_in_shortcut', valid_app_states=[APP_STATE_EDITING])
-    def zoom_in(self) -> None:
-        """Zoom in on the image view by one step."""
-        self._image_viewer.zoom_in()
-
-    @menu_action(MENU_VIEW, 'zoom_out_shortcut', valid_app_states=[APP_STATE_EDITING])
-    def zoom_out(self) -> None:
-        """Zoom out from the image view by one step."""
-        self._image_viewer.zoom_out()
-
-    @menu_action(MENU_VIEW, 'reset_view_shortcut', valid_app_states=[APP_STATE_EDITING])
-    def reset_view(self) -> None:
-        """Fit the whole image in the view."""
-        self._image_viewer.follow_generation_area = False
-        self._image_viewer.reset_scale()
-
-    @menu_action(MENU_VIEW, 'zoom_actual_size_shortcut', valid_app_states=[APP_STATE_EDITING])
-    def zoom_to_actual_size(self) -> None:
-        """Show the image at 100% scale."""
-        self._image_viewer.zoom_to_actual_size()
-
-    @menu_action(MENU_VIEW, 'zoom_to_gen_area_shortcut', valid_app_states=[APP_STATE_EDITING])
-    def zoom_to_generation_area(self) -> None:
-        """Center the view on the generation area."""
-        self._image_viewer.zoom_to_generation_area()
-
-    @menu_action(MENU_VIEW, 'toggle_rulers_shortcut', separator_before=True)
-    def toggle_rulers(self) -> None:
-        """Show or hide the rulers beside the image."""
-        AppConfig().set(AppConfig.SHOW_RULERS, not AppConfig().get(AppConfig.SHOW_RULERS))
-
-    @menu_action(MENU_VIEW, 'toggle_control_hints_shortcut', valid_app_states=[APP_STATE_EDITING])
-    def toggle_control_hints(self) -> None:
-        """Show or hide the active tool's control hints below the image."""
-        config = AppConfig()
-        config.set(AppConfig.SHOW_TOOL_CONTROL_HINTS, not config.get(AppConfig.SHOW_TOOL_CONTROL_HINTS))
-
-    @menu_action(MENU_VIEW, 'toggle_selection_overlay_shortcut', valid_app_states=[APP_STATE_EDITING])
-    def toggle_selection_overlay(self) -> None:
-        """Show or hide the selection overlay fill, leaving the selection outline in place."""
-        config = AppConfig()
-        config.set(AppConfig.SHOW_SELECTION_OVERLAY, not config.get(AppConfig.SHOW_SELECTION_OVERLAY))
-
-    def _set_canvas_extras_shown(self, shown: bool) -> None:
-        self._image_viewer.canvas_extras.hide_mode = not shown
-
-    @menu_action(MENU_VIEW, 'toggle_canvas_extras_shortcut', valid_app_states=[APP_STATE_EDITING])
-    def toggle_canvas_extras(self) -> None:
-        """Show or hide the markers drawn over the image. While hidden, the active tool's still show while the cursor is
-        over the image."""
-        cache = Cache()
-        cache.set(Cache.SHOW_CANVAS_EXTRAS, not cache.get(Cache.SHOW_CANVAS_EXTRAS))
-
     @menu_action(MENU_WINDOW_LAYOUTS, 'save_dock_layout_shortcut',
                  valid_app_states=[APP_STATE_EDITING, APP_STATE_NO_IMAGE])
     def save_panel_layout(self) -> None:
@@ -1194,12 +1119,6 @@ class AppController(MenuBuilder):
             action.setProperty(LAYOUT_ACTION_PROPERTY, True)
             action.setEnabled(enabled)
             action.triggered.connect(lambda _=False, layout_name=name: self._apply_saved_layout(layout_name))
-
-    @menu_action(MENU_VIEW, 'toggle_full_screen_shortcut',
-                 valid_app_states=[APP_STATE_EDITING, APP_STATE_NO_IMAGE])
-    def toggle_full_screen(self) -> None:
-        """Switch the main window between full screen and its previous size, keeping a maximized state."""
-        self._window.setWindowState(self._window.windowState() ^ Qt.WindowState.WindowFullScreen)
 
     # Image menu:
 

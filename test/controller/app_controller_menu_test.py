@@ -3,18 +3,18 @@ import sys
 from typing import Any
 from unittest.mock import patch
 
-from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QMenu
 
 from src.config.key_config import KeyConfig
 from src.config.cache import Cache
-from src.controller.app_controller import AppController, MENU_FILE, MENU_EDIT, MENU_VIEW, MENU_IMAGE, MENU_LAYER, \
+from src.controller.app_controller import AppController, MENU_FILE, MENU_EDIT, MENU_IMAGE, MENU_LAYER, \
     MENU_SELECT, MENU_FILTERS, MENU_GENERATION, MENU_WINDOW, KEYBINDINGS_CATEGORY
 from src.controller.image_generation.image_generator import ImageGenerator
 from src.controller.image_generation.sd_comfyui_generator import SDComfyUIGenerator
 from src.controller.image_generation.sd_generator import LCM_SAMPLER, LCM_LORA_1_5, SDGenerator
 from src.controller.image_generation.sd_webui_generator import SDWebUIGenerator
 from src.controller.menus.help_menu import MENU_HELP
+from src.controller.menus.view_menu import MENU_VIEW
 from src.ui.modal.settings_modal import SettingsModal
 from src.util.application_state import AppStateTracker
 from src.util.arg_parser import build_arg_parser
@@ -146,7 +146,7 @@ class TestAppControllerMenus(IntraPaintTestCase):
         """Each @menu_action's key config subcategory names the menu that holds it."""
         key_config = KeyConfig()
         checked = 0
-        for builder in (self.controller, self.controller._help_menu):
+        for builder in (self.controller, self.controller._view_menu, self.controller._help_menu):
             for attr_name in dir(builder):
                 method = getattr(builder, attr_name, None)
                 if not callable(method) or not getattr(method, IS_MENU_ACTION_ATTR, False):
@@ -174,25 +174,6 @@ class TestAppControllerMenus(IntraPaintTestCase):
         modal = self.controller._settings_modal
         assert modal is not None
         self.assertIn(KEYBINDINGS_CATEGORY, modal.categories())
-
-    def test_full_screen_entry_follows_window_state(self):
-        """View > Full screen toggles the window's full screen flag, and its check state follows any change."""
-        window = self.controller._window
-        action = self.controller.get_action_for_method(self.controller.toggle_full_screen)
-        self.assertTrue(action.isCheckable())
-        self.assertFalse(action.isChecked())
-        self.controller.toggle_full_screen()
-        self.assertTrue(window.isFullScreen())
-        self.assertTrue(action.isChecked())
-        # A change made outside the menu, as a window manager would:
-        window.setWindowState(window.windowState() & ~Qt.WindowState.WindowFullScreen)
-        self.assertFalse(window.isFullScreen())
-        self.assertFalse(action.isChecked())
-        self.controller.toggle_full_screen()
-        self.assertTrue(action.isChecked())
-        self.controller.toggle_full_screen()
-        self.assertFalse(window.isFullScreen())
-        self.assertFalse(action.isChecked())
 
     def test_flatten_follows_active_layer_opacity(self):
         """Layer > Flatten is enabled while the active image layer's opacity is below 100%, and disabled at 100%."""
