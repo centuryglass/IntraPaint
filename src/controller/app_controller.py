@@ -38,7 +38,6 @@ import logging
 import os
 import platform
 import sys
-import webbrowser
 from argparse import Namespace
 from typing import Any, Optional, Callable
 from weakref import WeakSet
@@ -46,7 +45,7 @@ from weakref import WeakSet
 import PySide6
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QImage, QTransform
-from PySide6.QtWidgets import QApplication, QMenu, QMessageBox, QWidget
+from PySide6.QtWidgets import QApplication, QMenu, QWidget
 
 from src.config.application_config import AppConfig
 from src.config.cache import Cache
@@ -69,6 +68,7 @@ from src.controller.image_generation.test_generator import TestGenerator
 from src.controller.image_io import ImageIO, UNTITLED_FILE_NAME
 from src.controller.menu_requirements import met_requirements, SELECTION, UNLOCKED_LAYER, HAS_PREVIOUS_LAYER, \
     HAS_NEXT_LAYER, NOT_LAYER_STACK, NOT_FLAT, LAYER_GROUP, NOT_LAYER_GROUP, NOT_TEXT_LAYER, PAINTABLE_LAYER
+from src.controller.menus.help_menu import HelpMenu, MENU_HELP
 from src.controller.tool_controller import ToolController
 from src.hotkey_filter import HotkeyFilter
 from src.image.image_metadata import ImageMetadata
@@ -165,7 +165,6 @@ MENU_SELECT = MenuPath('select', _tr('&Select'))
 MENU_FILTERS = MenuPath('filters', _tr('Fil&ters'))
 REPEAT_FILTER_TITLE = _tr('Repeat {filter_name}')
 MENU_WINDOW = MenuPath('window', _tr('&Window'))
-MENU_HELP = MenuPath('help', _tr('&Help'))
 LAYOUT_ACTION_PROPERTY = 'saved_layout_entry'
 TITLE_LAYOUT_ERROR = _tr('Layout not applied')
 MESSAGE_LAYOUT_ERROR = _tr('The layout "{layout_name}" could not be restored. It may be corrupt or saved by an older '
@@ -179,16 +178,6 @@ MENU_LAYER_STACK = MENU_LAYER.submenu('stack', _tr('Stack'))
 MENU_IMAGE_TRANSFORM = MENU_IMAGE.submenu('transform', _tr('Transform'))
 MENU_LAYER_TRANSFORM = MENU_LAYER.submenu('transform', _tr('Transform'))
 
-PROJECT_LINK = 'https://github.com/centuryglass/IntraPaint'
-HELP_INDEX_LINK = f'{PROJECT_LINK}/blob/master/doc/help_index.md'
-ISSUES_LINK = f'{PROJECT_LINK}/issues'
-RELEASES_LINK = f'{PROJECT_LINK}/releases'
-LICENSE_LINK = f'{PROJECT_LINK}/blob/master/LICENSE'
-ABOUT_TITLE = _tr('About IntraPaint')
-ABOUT_TEXT = _tr('<h3>IntraPaint {version}</h3>'
-                 '<p>An image editor that combines digital painting tools with AI image generation and inpainting.</p>'
-                 '<p>Free software, released under the <a href="{license_link}">GNU General Public License v3</a>.</p>'
-                 '<p><a href="{project_link}">Project page</a> - <a href="{issues_link}">Report a bug</a></p>')
 # The settings window category holding the editing, navigation and tool keys:
 KEYBINDINGS_CATEGORY = QApplication.translate('config.key_config', 'Keybindings')
 
@@ -298,6 +287,8 @@ class AppController(MenuBuilder):
 
         # Set up menus:
         self.build_menus()
+        self._help_menu = HelpMenu(self._app_state, self._window, APP_VERSION)
+        self._help_menu.build_menus()
         # Generator actions go between two separators above "Select generator", inserted before the lower one:
         generation_menu = self.get_menu(MENU_GENERATION)
         select_generator_action = self.get_action_for_method(self.show_generator_window)
@@ -1555,33 +1546,6 @@ class AppController(MenuBuilder):
         layer = self._image_stack.active_layer
         assert isinstance(layer, (ImageLayer, LayerGroup))
         layer.crop_to_content()
-
-    @menu_action(MENU_HELP, 'help_index_shortcut')
-    def open_help_index(self) -> None:
-        """Open the IntraPaint documentation index in a browser window."""
-        webbrowser.open(HELP_INDEX_LINK)
-
-    @menu_action(MENU_HELP, 'report_bug_shortcut', separator_before=True)
-    def open_issue_tracker(self) -> None:
-        """Open the GitHub issue tracker in a browser window."""
-        webbrowser.open(ISSUES_LINK)
-
-    @menu_action(MENU_HELP, 'release_notes_shortcut')
-    def open_release_notes(self) -> None:
-        """Open the GitHub releases page in a browser window."""
-        webbrowser.open(RELEASES_LINK)
-
-    @menu_action(MENU_HELP, 'about_shortcut', separator_before=True)
-    def show_about(self) -> None:
-        """Show IntraPaint's version, license and project links."""
-        QMessageBox.about(self._window, ABOUT_TITLE, ABOUT_TEXT.format(version=APP_VERSION, license_link=LICENSE_LINK,
-                                                                       project_link=PROJECT_LINK,
-                                                                       issues_link=ISSUES_LINK))
-
-    @menu_action(MENU_HELP, 'about_qt_shortcut')
-    def show_about_qt(self) -> None:
-        """Show Qt's version and license."""
-        QMessageBox.aboutQt(self._window)
 
     # Internal/protected:
 

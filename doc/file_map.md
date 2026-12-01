@@ -160,6 +160,13 @@ Converts between IntraPaint's Qt images and saved settings and the `sd_backend_c
 - `src/controller/image_generation/sd_adapters/soft_inpainting_adapter.py`: Reads and writes the saved soft inpainting
   settings, whose controls come from the connected backend.
 
+## `src/controller/menus`
+
+The main window's top-level menus, one `MenuBuilder` class per menu.
+
+- `src/controller/menus/help_menu.py`: The Help menu: documentation, issue tracker and release links, and the About
+  dialogs.
+
 ## `src/image`
 
 The edited image model: layers, brushes, filters, MyPaint bindings, composite modes and file formats.
