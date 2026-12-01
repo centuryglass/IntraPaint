@@ -4117,11 +4117,6 @@
     </message>
     <message>
         <location filename="../../src/controller/app_controller.py"/>
-        <source>&amp;View</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/controller/app_controller.py"/>
         <source>&amp;Image</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4148,11 +4143,6 @@
     <message>
         <location filename="../../src/controller/app_controller.py"/>
         <source>&amp;Window</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/controller/app_controller.py"/>
-        <source>&amp;Help</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4188,16 +4178,6 @@
     <message>
         <location filename="../../src/controller/app_controller.py"/>
         <source>Transform</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/controller/app_controller.py"/>
-        <source>About IntraPaint</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/controller/app_controller.py"/>
-        <source>&lt;h3&gt;IntraPaint {version}&lt;/h3&gt;&lt;p&gt;An image editor that combines digital painting tools with AI image generation and inpainting.&lt;/p&gt;&lt;p&gt;Free software, released under the &lt;a href="{license_link}"&gt;GNU General Public License v3&lt;/a&gt;.&lt;/p&gt;&lt;p&gt;&lt;a href="{project_link}"&gt;Project page&lt;/a&gt; - &lt;a href="{issues_link}"&gt;Report a bug&lt;/a&gt;&lt;/p&gt;</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5231,6 +5211,32 @@ Choose "No" to open only the first frame.</source>
     <message>
         <location filename="../../src/controller/image_io.py"/>
         <source>The {file_format} format saves the image without color. Use another format if you want to preserve image colors.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>controller.menus.help_menu</name>
+    <message>
+        <location filename="../../src/controller/menus/help_menu.py"/>
+        <source>&amp;Help</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/controller/menus/help_menu.py"/>
+        <source>About IntraPaint</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/controller/menus/help_menu.py"/>
+        <source>&lt;h3&gt;IntraPaint {version}&lt;/h3&gt;&lt;p&gt;An image editor that combines digital painting tools with AI image generation and inpainting.&lt;/p&gt;&lt;p&gt;Free software, released under the &lt;a href="{license_link}"&gt;GNU General Public License v3&lt;/a&gt;.&lt;/p&gt;&lt;p&gt;&lt;a href="{project_link}"&gt;Project page&lt;/a&gt; - &lt;a href="{issues_link}"&gt;Report a bug&lt;/a&gt;&lt;/p&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>controller.menus.view_menu</name>
+    <message>
+        <location filename="../../src/controller/menus/view_menu.py"/>
+        <source>&amp;View</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

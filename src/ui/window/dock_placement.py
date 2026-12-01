@@ -43,15 +43,22 @@ def _show_for_placement(dock: PanelDock) -> None:
     dock.show()
 
 
+def _tabify(window: QMainWindow, target: PanelDock, dock: PanelDock) -> None:
+    """Moves a docked dock into a docked target's tab group, leaving it hidden.
+
+    `QMainWindow.tabifyDockWidget` can leave the dock's old item in the layout, so the dock is in two places, and it
+    ignores a dock tabbed with another visible dock. Removing the dock first avoids both.
+    """
+    window.removeDockWidget(dock)
+    window.tabifyDockWidget(target, dock)
+
+
 def tab_with(window: QMainWindow, dock: PanelDock, target: PanelDock) -> None:
     """Moves a dock into a docked target's tab group, open in front."""
     with PanelDock.placing_docks():
         dock.open_next_in_group()
         dock.setFloating(False)
-        # Qt 6.12 won't tabify a dock out of a group that holds another visible dock, so hide it first; the trailing
-        # `open_in_group` shows it again in the target group.
-        dock.hide()
-        window.tabifyDockWidget(target, dock)
+        _tabify(window, target, dock)
     dock.open_in_group()
 
 
@@ -70,6 +77,8 @@ def move_to_edge(window: QMainWindow, dock: PanelDock, edge: DockEdge) -> None:
     with PanelDock.placing_docks():
         _show_for_placement(dock)
         across = Qt.Orientation.Horizontal if edge in (DockEdge.LEFT, DockEdge.RIGHT) else Qt.Orientation.Vertical
+        # `addDockWidget` can leave the dock's old item in the layout, as `tabifyDockWidget` can (`_tabify`):
+        window.removeDockWidget(dock)
         window.addDockWidget(edge.value, dock, across)
         dock.show()
         if edge in (DockEdge.LEFT, DockEdge.TOP):
@@ -93,7 +102,7 @@ def move_all_to_edge(window: QMainWindow, docks: list[PanelDock], edge: DockEdge
     with PanelDock.placing_docks():
         for dock in docks[1:]:
             dock.setFloating(False)
-            window.tabifyDockWidget(leader, dock)
+            _tabify(window, leader, dock)
     front.open_in_group()
 
 

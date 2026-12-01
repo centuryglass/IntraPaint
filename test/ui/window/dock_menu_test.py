@@ -10,7 +10,8 @@ from src.hotkey_filter import HotkeyFilter
 from src.image.layers.image_stack import ImageStack
 from src.ui.window.dock_menu import MENU_DOCK, MENU_FLOAT, MENU_HIDE_PANEL, MENU_MOVE_ALL_TO_EDGE, \
     MENU_MOVE_TO_EDGE, MENU_SPLIT_BESIDE, MENU_TAB_WITH, edge_title, group_label, side_title
-from src.ui.window.dock_placement import DockEdge, SplitSide
+from src.ui.window.dock_placement import DockEdge, SplitSide, move_all_to_edge, move_to_edge, tab_with
+from src.ui.window.dock_state import read_dock_groups
 from src.ui.window.main_window import MainWindow
 from src.ui.window.panel_dock import PanelDock
 from src.undo_stack import UndoStack
@@ -374,3 +375,61 @@ class DockMenuTest(IntraPaintTestCase):
         content = window.layers_dock.content
         assert content is not None
         self.assertIsNone(window.dock_at(content, content.mapToGlobal(content.rect().center())))
+
+
+class BundledLayoutPlacementTest(IntraPaintTestCase):
+    """Builds a MainWindow whose first layout is a bundled one, as the application's is."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        screen_patch = patch('src.ui.window.main_window.get_screen_size', new=lambda *_: QSize(4000, 3000))
+        screen_patch.start()
+        self.addCleanup(screen_patch.stop)
+        test_size = QSize(64, 64)
+        self.window = MainWindow(ImageStack(test_size, test_size, test_size, test_size, UndoStack()), AppStateTracker(),
+                                 HotkeyFilter())
+        for dock in self.window.docks:
+            dock.set_content(QLabel(dock.windowTitle()))
+        self.window.resize(1600, 1000)
+        self.window.show()
+
+    def tearDown(self) -> None:
+        self.window.hide()
+        super().tearDown()
+
+    def test_tab_with_leaves_no_copy_in_the_old_place(self) -> None:
+        """A dock alone in a column beside the target group ends up only in the target group, open."""
+        window = self.window
+        dock = window.layers_dock
+        target = window.navigation_dock
+        groups = read_dock_groups(window.saveState().data())
+        assert groups is not None
+        self.assertIn([dock.objectName()], [[saved.name for saved in group.docks] for group in groups])
+        tab_with(window, dock, target)
+        groups = read_dock_groups(window.saveState().data())
+        assert groups is not None
+        names = [saved.name for group in groups for saved in group.docks]
+        self.assertEqual(names.count(dock.objectName()), 1)
+        self.assertIn(dock, {target, *target.group_mates()})
+        self.assertTrue(dock.is_showing)
+
+    def test_move_all_to_edge_leaves_no_copies(self) -> None:
+        """Moving every dock to one edge leaves each dock in the layout once."""
+        window = self.window
+        move_all_to_edge(window, window.docks, DockEdge.TOP)
+        groups = read_dock_groups(window.saveState().data())
+        assert groups is not None
+        names = [saved.name for group in groups for saved in group.docks]
+        self.assertEqual(sorted(names), sorted(dock.objectName() for dock in window.docks))
+
+    def test_move_to_edge_leaves_no_copy(self) -> None:
+        """Moving a dock to an edge leaves it in the layout once."""
+        window = self.window
+        dock = window.layers_dock
+        move_to_edge(window, dock, DockEdge.BOTTOM)
+        groups = read_dock_groups(window.saveState().data())
+        assert groups is not None
+        names = [saved.name for group in groups for saved in group.docks]
+        self.assertEqual(names.count(dock.objectName()), 1)
+        self.assertEqual(window.dockWidgetArea(dock), Qt.DockWidgetArea.BottomDockWidgetArea)
+        self.assertTrue(dock.is_showing)

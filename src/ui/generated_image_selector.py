@@ -807,11 +807,12 @@ class GeneratedImageSelector(QWidget):
             return True
         if event.type() == QEvent.Type.MouseButtonPress:
             event = cast(QMouseEvent, event)
-            if source == self._view:
-                view_pos = event.pos()
-            else:
-                view_pos = QPoint(self._view.x() + event.pos().x(), self._view.y() + event.pos().y())
+            view_pos = self._view.mapFromGlobal(event.globalPosition()).toPoint()
             self._view.set_cursor_pos(view_pos)
+            # The main window also installs this filter, and gets the presses that the bars and filmstrip leave
+            # unhandled. Only a press on the view selects an option.
+            if source is not self._view:
+                return False
             if self._view.pan_key_held:
                 return False  # A click with the pan key held is for panning, don't select options
             if event.button() not in (Qt.MouseButton.LeftButton, Qt.MouseButton.RightButton):
@@ -820,15 +821,12 @@ class GeneratedImageSelector(QWidget):
             if idx is not None and self._is_ready(idx):
                 if event.button() == Qt.MouseButton.LeftButton:
                     self._select_option_and_close(idx)
-                elif event.button() == Qt.MouseButton.RightButton and source == self._view:
+                elif event.button() == Qt.MouseButton.RightButton:
                     self._show_context_menu(idx, event.pos())
                 event.accept()
         if event.type() in (QEvent.Type.Enter, QEvent.Type.MouseMove, QEvent.Type.MouseButtonRelease):
             event = cast(QSinglePointEvent, event)
-            if source == self._view:
-                view_pos = event.position().toPoint()
-            else:
-                view_pos = event.position().toPoint() + self._view.geometry().topLeft()
+            view_pos = self._view.mapFromGlobal(event.globalPosition()).toPoint()
             self._view.set_cursor_pos(view_pos)
             if source == self._view:
                 self._set_hover_index(self._option_at(view_pos))
