@@ -7,10 +7,16 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QMenu, QMessageBox
 
 from src.config.key_config import KeyConfig
+from src.config.cache import Cache
 from src.controller.app_controller import AppController, MENU_FILE, MENU_EDIT, MENU_VIEW, MENU_IMAGE, MENU_LAYER, \
     MENU_SELECT, MENU_FILTERS, MENU_GENERATION, MENU_WINDOW, MENU_HELP, KEYBINDINGS_CATEGORY, ISSUES_LINK, \
     RELEASES_LINK, LICENSE_LINK, APP_VERSION
+from src.controller.image_generation.image_generator import ImageGenerator
+from src.controller.image_generation.sd_comfyui_generator import SDComfyUIGenerator
+from src.controller.image_generation.sd_generator import LCM_SAMPLER, LCM_LORA_1_5
+from src.controller.image_generation.sd_webui_generator import SDWebUIGenerator
 from src.ui.modal.settings_modal import SettingsModal
+from src.util.application_state import AppStateTracker
 from src.util.arg_parser import build_arg_parser
 from src.util.menu_builder import MENU_DATA_ATTR, IS_MENU_ACTION_ATTR, MenuPath
 from test.base_test_case import IntraPaintTestCase
@@ -18,6 +24,7 @@ from test.base_test_case import IntraPaintTestCase
 app = QApplication.instance() or QApplication(sys.argv)
 
 SNAPSHOT_PATH = 'test/resources/menu_snapshots/mock_mode_menu_bar.json'
+GENERATION_SNAPSHOT_PATH = 'test/resources/menu_snapshots/generation_menu_by_generator.json'
 SEPARATOR = '----'
 SUBCATEGORY_FOR_MENU = {
     MENU_FILE: 'File Menu',
@@ -67,6 +74,7 @@ class TestAppControllerMenus(IntraPaintTestCase):
         args.mode = 'mock'
         args.server_url = ''
         args.fast_ngrok_connection = False
+        self.args = args
         self.controller = AppController(args)
 
     def test_menu_bar_structure(self):
@@ -81,6 +89,42 @@ class TestAppControllerMenus(IntraPaintTestCase):
             order.append(menu_action.text())
             tree[menu_action.text()] = _menu_tree(menu)
         self.assert_json_matches_snapshot({'menu_order': order, 'menus': tree}, SNAPSHOT_PATH)
+
+    def _offline_generator(self, generator_class: type[ImageGenerator]) -> ImageGenerator:
+        """Returns a generator whose connection, settings and panels are stubbed out, so loading it only builds its
+        menu actions."""
+        controller = self.controller
+        generator = generator_class(controller._window, controller._image_stack, AppStateTracker(), self.args)
+        for name, value in (('configure_or_connect', True), ('init_settings', None), ('unload_settings', None),
+                            ('get_control_panel', None), ('get_controlnet_panel', None),
+                            ('disconnect_or_disable', None)):
+            setattr(generator, name, lambda *_args, _value=value: _value)
+        return generator
+
+    def test_generation_menu_by_generator(self):
+        """The Generation menu matches the snapshot for each generator, and switching generators leaves no stray
+        separators."""
+        controller = self.controller
+        cache = Cache()
+        # Every generator action's condition check passes:
+        cache.set(Cache.LORA_MODELS, [{'name': LCM_LORA_1_5, 'alias': LCM_LORA_1_5, 'path': 'lcm.safetensors'}])
+        cache.set(Cache.STYLES, [{'name': 'style', 'prompt': '', 'negative_prompt': ''}])
+        cache.update_options(Cache.SAMPLING_METHOD, [LCM_SAMPLER])
+        mock_generator = controller._generator
+        menu = controller.get_menu(MENU_GENERATION)
+
+        def _raw_layout() -> list[str]:
+            return [SEPARATOR if action.isSeparator() else action.text() for action in menu.actions()
+                    if action.isVisible()]
+
+        initial_layout = _raw_layout()
+        snapshot = {'mock': _menu_tree(menu)}
+        for name, generator_class in (('webui', SDWebUIGenerator), ('comfyui', SDComfyUIGenerator)):
+            controller.load_image_generator(self._offline_generator(generator_class))
+            snapshot[name] = _menu_tree(menu)
+        controller.load_image_generator(mock_generator)
+        self.assertEqual(_raw_layout(), initial_layout)
+        self.assert_json_matches_snapshot(snapshot, GENERATION_SNAPSHOT_PATH)
 
     def test_menu_action_subcategories_match_menus(self):
         """Each @menu_action's key config subcategory names the menu that holds it."""
