@@ -7,7 +7,7 @@ from unittest.mock import MagicMock, Mock, patch
 
 from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QImage, QKeyEvent, QKeySequence, QMouseEvent, QWheelEvent
-from PySide6.QtWidgets import QApplication, QLabel, QMenu
+from PySide6.QtWidgets import QApplication, QLabel, QMenu, QWidget
 
 from src.config.application_config import AppConfig
 from src.config.cache import Cache
@@ -478,6 +478,37 @@ class GeneratedImageSelectorWindowTest(IntraPaintTestCase):
         # selection:
         self.assertEqual(canvas.pixelColor(4, 4), _option_image(2).pixelColor(4, 4))
         self.assertNotEqual(canvas.pixelColor(40, 40), _option_image(2).pixelColor(40, 40))
+
+    def _press_in_window(self, widget: QWidget, pos: QPoint) -> None:
+        """Presses the left button at `pos` in `widget`, letting an ignored press propagate up to the window."""
+        global_pos = QPointF(widget.mapToGlobal(pos))
+        press = QMouseEvent(QEvent.Type.MouseButtonPress, QPointF(pos), global_pos, Qt.MouseButton.LeftButton,
+                            Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier)
+        QApplication.sendEvent(widget, press)
+
+    def test_press_on_top_bar_does_not_select_an_option(self) -> None:
+        """A press on empty top bar space reaches the window's filter, and leaves the options on show."""
+        self.window.resize(800, 600)
+        self.window.show()
+        self._run_completed_generation()
+        top_bar = self.selector._top_bar
+        empty_points = [QPoint(x, top_bar.height() - 2) for x in range(2, top_bar.width(), 4)
+                        if top_bar.childAt(QPoint(x, top_bar.height() - 2)) is None]
+        self.assertTrue(empty_points)
+        for point in empty_points:
+            self._press_in_window(top_bar, point)
+            self.assertTrue(self.window.is_image_selector_visible())
+
+    def test_press_on_view_selects_the_option_under_it(self) -> None:
+        """A press on an option in the view applies it and closes the screen."""
+        self.window.resize(800, 600)
+        self.window.show()
+        self._run_completed_generation()
+        view = self.selector._view
+        option = self.selector._option_items[2]
+        view_point = view.mapFromScene(QPointF(option.bounds.center()))
+        self._press_in_window(view, view_point)
+        self.assertFalse(self.window.is_image_selector_visible())
 
     def test_selector_close_from_the_generator_keeps_the_batch(self) -> None:
         """A hide the selector didn't ask for, such as a failed generation, still keeps what was on show."""
