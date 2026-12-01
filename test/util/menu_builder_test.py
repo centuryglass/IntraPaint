@@ -170,6 +170,98 @@ class MenuBuilderTest(IntraPaintTestCase):
         self.assertEqual(len(builder.menu_actions(MENU)), 5)
 
 
+class _SharedBase(MenuBuilder):
+    """Declares same-titled actions for every subclass, as `SDGenerator` does for its generators."""
+
+    def __init__(self, app_state: AppStateTracker, calls: list[str]) -> None:
+        super().__init__(app_state)
+        self._calls = calls
+
+    @menu_action(MENU, 'paste_shortcut', separator_before=True)
+    def shared(self) -> None:
+        """Records which builder class ran it."""
+        self._calls.append(type(self).__name__)
+
+
+class _SharedFirst(_SharedBase):
+    @menu_action(MENU, 'select_all_shortcut')
+    def first_only(self) -> None:
+        """Only this subclass adds it."""
+
+
+class _SharedSecond(_SharedBase):
+    """Adds only the shared action."""
+
+
+class SharedTitleTest(IntraPaintTestCase):
+    """Tests builders that add same-titled actions to one menu, one builder at a time."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self._window = QMainWindow()
+        self._main = _Builder(AppStateTracker())
+        self._main.menu_window = self._window
+        self._main.build_menus()
+        self._anchor = self._main.get_menu(MENU).insertSeparator(self._main.get_action_for_method(self._main.third))
+        self._calls: list[str] = []
+        self._first = _SharedFirst(AppStateTracker(), self._calls)
+        self._second = _SharedSecond(AppStateTracker(), self._calls)
+        for builder in (self._first, self._second):
+            builder.menu_window = self._window
+        self._first.build_menus(insert_before=self._anchor)
+        self._first_layout = _visible_layout(self._main)
+        self._first.clear_menus()
+        self._second.build_menus(insert_before=self._anchor)
+
+    def test_each_builder_triggers_its_own_action(self) -> None:
+        """A builder adding a title another builder's hidden action has gets its own action, which calls it."""
+        first_action = self._first.get_action_for_method(self._first.shared)
+        second_action = self._second.get_action_for_method(self._second.shared)
+        self.assertIsNot(first_action, second_action)
+        self.assertFalse(first_action.isVisible())
+        self.assertTrue(second_action.isVisible())
+        second_action.trigger()
+        self.assertEqual(self._calls, ['_SharedSecond'])
+
+    def test_shared_title_takes_the_hidden_slot(self) -> None:
+        """The new action goes where the hidden one is, without adding a separator."""
+        actions = self._main.menu_actions(MENU)
+        first_action = self._first.get_action_for_method(self._first.shared)
+        second_action = self._second.get_action_for_method(self._second.shared)
+        self.assertEqual(actions.index(second_action) + 1, actions.index(first_action))
+        self.assertTrue(actions[actions.index(second_action) - 1].isSeparator())
+        self.assertEqual(sum(1 for action in actions if action.isSeparator()), 3)
+        shared_label = KeyConfig().get_label('paste_shortcut')
+        first_only_label = KeyConfig().get_label('select_all_shortcut')
+        self.assertEqual(_visible_layout(self._main), [entry for entry in self._first_layout if entry != first_only_label])
+        self.assertIn(shared_label, _visible_layout(self._main))
+
+    def test_switching_back_restores_each_builders_action(self) -> None:
+        """Clearing one builder and rebuilding the other shows the other's own action again, in the same place."""
+        first_action = self._first.get_action_for_method(self._first.shared)
+        self._second.clear_menus()
+        self._first.build_menus(insert_before=self._anchor)
+        self.assertIs(self._first.get_action_for_method(self._first.shared), first_action)
+        self.assertTrue(first_action.isVisible())
+        self.assertFalse(self._second.get_action_for_method(self._second.shared).isVisible())
+        self.assertEqual(_visible_layout(self._main), self._first_layout)
+        first_action.trigger()
+        self.assertEqual(self._calls, ['_SharedFirst'])
+
+    def test_removing_leaves_other_builders_actions(self) -> None:
+        """A builder's `remove_menu_action` never hides another builder's same-titled action."""
+        title = KeyConfig().get_label('paste_shortcut')
+        self._first.remove_menu_action(MENU, title)
+        self.assertTrue(self._second.get_action_for_method(self._second.shared).isVisible())
+
+    def test_keybinding_changes_reach_every_builders_action(self) -> None:
+        """Each builder's action follows changes to its keybinding."""
+        KeyConfig().set('paste_shortcut', ['Ctrl+Shift+F9'])
+        for builder in (self._first, self._second):
+            shortcuts = [sequence.toString() for sequence in builder.get_action_for_method(builder.shared).shortcuts()]
+            self.assertEqual(shortcuts, ['Ctrl+Shift+F9'])
+
+
 class _DottedBuilder(MenuBuilder):
     @menu_action(DOTTED_SUBMENU, 'undo_shortcut')
     def nested(self) -> None:

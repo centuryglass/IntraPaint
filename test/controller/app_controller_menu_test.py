@@ -13,7 +13,7 @@ from src.controller.app_controller import AppController, MENU_FILE, MENU_EDIT, M
     RELEASES_LINK, LICENSE_LINK, APP_VERSION
 from src.controller.image_generation.image_generator import ImageGenerator
 from src.controller.image_generation.sd_comfyui_generator import SDComfyUIGenerator
-from src.controller.image_generation.sd_generator import LCM_SAMPLER, LCM_LORA_1_5
+from src.controller.image_generation.sd_generator import LCM_SAMPLER, LCM_LORA_1_5, SDGenerator
 from src.controller.image_generation.sd_webui_generator import SDWebUIGenerator
 from src.ui.modal.settings_modal import SettingsModal
 from src.util.application_state import AppStateTracker
@@ -125,6 +125,22 @@ class TestAppControllerMenus(IntraPaintTestCase):
         controller.load_image_generator(mock_generator)
         self.assertEqual(_raw_layout(), initial_layout)
         self.assert_json_matches_snapshot(snapshot, GENERATION_SNAPSHOT_PATH)
+
+    def test_generator_actions_call_the_loaded_generator(self):
+        """After a generator switch, a Generation action shared with the previous generator calls the new one."""
+        controller = self.controller
+        Cache().set(Cache.LORA_MODELS, [{'name': 'lora', 'alias': 'lora', 'path': 'lora.safetensors'}])
+        webui = self._offline_generator(SDWebUIGenerator)
+        comfy = self._offline_generator(SDComfyUIGenerator)
+        assert isinstance(webui, SDGenerator) and isinstance(comfy, SDGenerator)
+        controller.load_image_generator(webui)
+        controller.load_image_generator(comfy)
+        for generator in (webui, comfy):
+            # With LoRA images already loaded, the menu action opens the window directly:
+            generator._lora_images = {}
+        with patch.object(SDGenerator, '_open_lora_window', autospec=True) as open_lora_window:
+            comfy.get_action_for_method(comfy.show_lora_window).trigger()
+        self.assertEqual([call.args[0] for call in open_lora_window.call_args_list], [comfy])
 
     def test_menu_action_subcategories_match_menus(self):
         """Each @menu_action's key config subcategory names the menu that holds it."""
