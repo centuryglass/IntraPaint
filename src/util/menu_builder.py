@@ -120,12 +120,18 @@ def menu_action(menu_path: MenuPath, config_key: str,
 
 
 class MenuBuilder:
-    """Provides the build_menus method to initialize menus from annotated methods."""
+    """Provides the build_menus method to initialize menus from annotated methods.
+
+    Several builders can add actions to one menu, and each builder only finds, restores and hides the actions it
+    created. Builders with a same-titled action in one menu each get their own `QAction`.
+    """
 
     def __init__(self, app_state: AppStateTracker) -> None:
         """Prepares to build menus whose actions `app_state` enables and disables."""
         self._app_state = app_state
         self._menus: dict[tuple[str, ...], QMenu] = {}
+        # The actions this builder created, keyed by menu path keys and `_title_key` of the title they were added with:
+        self._actions: dict[tuple[tuple[str, ...], str], QAction] = {}
         self._menu_window: Optional[QMainWindow] = None
 
     @property
@@ -150,7 +156,7 @@ class MenuBuilder:
                         tooltip: Optional[str] = None,
                         keybinding: Optional[list[str]] = None,
                         insert_before: Optional[QAction] = None) -> Optional[QAction]:
-        """Adds a new menu action to a window, or return an existing action with the same name.
+        """Adds a new menu action to a window, or returns the action this builder already added with the same title.
 
         Parameters
         ----------
@@ -170,7 +176,8 @@ class MenuBuilder:
             Hotkeys that should trigger this menu option, one per alternative binding.
         insert_before: QAction, optional
             If provided and in the action's menu, a new action goes before it. Otherwise a new action goes at the end
-            of the menu. An existing action keeps its place.
+            of the menu. An existing action keeps its place, and a new action whose title matches another builder's
+            hidden action takes that action's place (`_shared_slot`).
         """
         assert self._menu_window is not None, 'Assign a window before adding menu actions'
         menu = self._find_or_add_menu(menu_path)
@@ -190,12 +197,13 @@ class MenuBuilder:
             logger.error(f'Failed to load menu option {config_key}: {err}')
             return None
         _menu_set_visible(menu, True)
-        existing_action = self._find_action(menu, title)
+        existing_action = self._find_action(menu_path, title)
         if existing_action is not None:
             if not existing_action.isVisible():
                 existing_action.setVisible(True)
                 existing_action.setEnabled(True)
             return existing_action
+        shared_slot = self._shared_slot(menu, title)
         # The menu owns the action, so the action lasts as long as the menu and is deleted with it. Python owns a
         # parentless action, and deletes it as soon as nothing else references it.
         action = QAction(title, menu)
@@ -206,11 +214,15 @@ class MenuBuilder:
             action.setShortcuts(_key_sequences(keybinding))
         action.triggered.connect(lambda: new_action())
         if config_key is not None and config_key != '':
-            KeyConfig().connect(self, config_key, lambda bindings: action.setShortcuts(_key_sequences(bindings)))
-        if insert_before is not None and insert_before in menu.actions():
+            # The action owns the connection, so it ends when the action is deleted:
+            KeyConfig().connect(action, config_key, lambda bindings: action.setShortcuts(_key_sequences(bindings)))
+        if shared_slot is not None:
+            menu.insertAction(shared_slot, action)
+        elif insert_before is not None and insert_before in menu.actions():
             menu.insertAction(insert_before, action)
         else:
             menu.addAction(action)
+        self._actions[(menu_path.keys, _title_key(title))] = action
         return action
 
     def get_menu(self, menu_path: MenuPath) -> QMenu:
@@ -247,7 +259,7 @@ class MenuBuilder:
         menu = self._find_or_add_menu(menu_path, False)
         if menu is None:
             return
-        action = self._find_action(menu, action_name)
+        action = self._find_action(menu_path, action_name)
         if action is None:
             return
         action.setVisible(False)
@@ -273,10 +285,17 @@ class MenuBuilder:
             key = menu_data.config_key
             title = KeyConfig().get_label(key)
             is_new = self._find_action(menu_path, title) is None
+            # A shared slot already has the other builder's separator before it:
+            if is_new and menu_data.separator_before:
+                menu = self._find_or_add_menu(menu_path)
+                assert menu is not None
+                add_separator = self._shared_slot(menu, title) is None
+            else:
+                add_separator = False
             action = self.add_menu_action(menu_path, menu_action_method, key, insert_before=insert_before)
             if action is None:
                 continue
-            if is_new and menu_data.separator_before:
+            if add_separator:
                 menu = self._find_or_add_menu(menu_path, False)
                 if menu is not None and menu.actions()[0] is not action:
                     menu.insertSeparator(action)
@@ -308,7 +327,7 @@ class MenuBuilder:
             action.setEnabled(state_valid and menu_data.requires <= met)
 
     def get_action_for_method(self, method: Callable[..., None]) -> QAction:
-        """Returns the menu action defined by a method, or None if that action isn't present."""
+        """Returns the menu action this builder added for a method, raising `ValueError` if it hasn't added it."""
         assert self._menu_window is not None, 'Assign a window before finding menus'
         if not callable(method) or not getattr(method, IS_MENU_ACTION_ATTR, False):
             raise TypeError(f'Invalid method: {method}')
@@ -350,14 +369,19 @@ class MenuBuilder:
         _menu_set_visible(menu_iter, False)
         return menu_iter
 
-    def _find_action(self, menu: Optional[MenuPath | QMenu], action_name: str) -> Optional[QAction]:
-        if isinstance(menu, MenuPath):
-            menu = self._find_or_add_menu(menu, False)
-        if menu is None:
-            return None
-        assert isinstance(menu, QMenu)
+    def _find_action(self, menu_path: MenuPath, action_name: str) -> Optional[QAction]:
+        """Returns the action this builder added to a menu with a title, ignoring mnemonics, or None."""
+        return self._actions.get((menu_path.keys, _title_key(action_name)))
+
+    def _shared_slot(self, menu: QMenu, title: str) -> Optional[QAction]:
+        """Returns another builder's hidden action with a title in a menu, where a same-titled new action goes.
+
+        Generators that share a base class add same-titled actions, so taking the slot keeps each action at its
+        declared position whichever generator is loaded.
+        """
+        own_actions = set(self._actions.values())
         for action in menu.actions():
-            if _action_has_title(action, action_name):
+            if not action.isVisible() and action not in own_actions and _action_has_title(action, title):
                 return action
         return None
 
@@ -387,12 +411,17 @@ def _menu_set_visible(menu: QMenu, visible: bool) -> None:
     main_menu_action.setVisible(visible)
 
 
+def _title_key(title: str) -> str:
+    """Returns a title without its mnemonic markers, for comparing titles."""
+    return title.replace('&', '')
+
+
 def _action_has_title(action: QAction, title: str) -> bool:
     """Returns whether an action has a title, ignoring mnemonics. An action added by `add_menu_action` matches the title
     it was added with (`MENU_TITLE_PROPERTY`), whatever text it shows now."""
     added_title = action.property(MENU_TITLE_PROPERTY)
     action_title = added_title if isinstance(added_title, str) else action.text()
-    return action_title.replace('&', '') == title.replace('&', '')
+    return _title_key(action_title) == _title_key(title)
 
 
 class MenuData:
