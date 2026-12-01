@@ -13,6 +13,7 @@ from src.image.layers.canvas_ops import resize_canvas
 from src.image.layers.image_layer import ImageLayer
 from src.image.layers.image_stack import ImageStack
 from src.image.layers.layer_group import LayerGroup
+from src.image.layers.merge_ops import merge_all_visible, merge_group
 from src.image.layers.selection_layer import SelectionLayer
 from src.image.layers.transform_layer import TransformLayer
 from src.image.open_raster import read_ora_image
@@ -432,7 +433,7 @@ class ImageStackTest(IntraPaintTestCase):
         before = self.image_stack.qimage(crop_to_image=False)
         self.image_stack.active_layer = group
         UndoStack().clear()
-        self.image_stack.merge_group()
+        merge_group(self.image_stack)
         active = self.image_stack.active_layer
         self.assertIsInstance(active, ImageLayer)
         self.assertEqual(active.name, 'group')
@@ -465,7 +466,7 @@ class ImageStackTest(IntraPaintTestCase):
 
         before_visible = self.image_stack.qimage(crop_to_image=False)
         UndoStack().clear()
-        self.image_stack.merge_all_visible()
+        merge_all_visible(self.image_stack)
         self.assertEqual(2, self.image_stack.count)
         layers = self.image_stack.layer_stack.child_layers
         self.assertIsInstance(layers[0], ImageLayer)
@@ -513,7 +514,7 @@ class ImageStackTest(IntraPaintTestCase):
         inner = self.image_stack.create_layer('inner', layer_parent=group, layer_index=0)
         self.image_stack.active_layer = inner
 
-        self.image_stack.merge_all_visible()
+        merge_all_visible(self.image_stack)
         self.assertEqual(self.image_stack.active_layer.name, 'Merged')
 
     def test_batching_content_updates_nested(self) -> None:

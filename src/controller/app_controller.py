@@ -85,7 +85,7 @@ from src.image.layers.image_stack import ImageStack
 from src.image.layers.image_stack_utils import crop_layer_to_selection
 from src.image.layers.layer import Layer
 from src.image.layers.layer_group import LayerGroup
-from src.image.layers import canvas_ops, layer_selection_ops
+from src.image.layers import canvas_ops, layer_selection_ops, merge_ops
 from src.image.layers.transform_group import TransformGroup
 from src.image.layers.transform_layer import TransformLayer
 from src.tools.base_tool import BaseTool
@@ -762,7 +762,7 @@ class AppController(MenuBuilder):
 
         # "Merge group" should also be disabled for empty/flat groups:
         merge_group_action = self.get_action_for_method(self.merge_group)
-        if merge_group_action.isEnabled() and self._image_stack.layer_is_flat(active_layer):
+        if merge_group_action.isEnabled() and merge_ops.layer_is_flat(active_layer):
             merge_group_action.setEnabled(False)
 
         # "Merge all visible" needs at least one mergeable visible top-level layer:
@@ -1432,25 +1432,25 @@ class AppController(MenuBuilder):
                  requires={UNLOCKED_LAYER, NOT_LAYER_STACK, LAYER_GROUP})
     def merge_group(self) -> None:
         """Merge the active layer group into a single image layer."""
-        self._image_stack.merge_group()
+        merge_ops.merge_group(self._image_stack)
 
     @menu_action(MENU_LAYER, 'merge_all_visible_shortcut', valid_app_states=[APP_STATE_EDITING])
     def merge_all_visible(self) -> None:
         """Merge all visible layers into a single image layer."""
-        self._image_stack.merge_all_visible()
+        merge_ops.merge_all_visible(self._image_stack)
 
     @menu_action(MENU_LAYER, 'flatten_layer_shortcut', valid_app_states=[APP_STATE_EDITING],
                  requires={UNLOCKED_LAYER, NOT_LAYER_STACK, NOT_FLAT})
     def flatten_layer(self) -> None:
         """Simplifies the active layer."""
-        self._image_stack.flatten_layer()
+        merge_ops.flatten_layer(self._image_stack)
 
     @menu_action(MENU_LAYER, 'layer_to_image_size_shortcut',
                  valid_app_states=[APP_STATE_EDITING], separator_before=True,
                  requires={UNLOCKED_LAYER, NOT_LAYER_GROUP})
     def layer_to_image_size(self) -> None:
         """Crop or expand the active layer to match the image size."""
-        self._image_stack.layer_to_image_size()
+        merge_ops.layer_to_image_size(self._image_stack)
 
     @menu_action(MENU_LAYER, 'crop_layer_to_selection_shortcut', valid_app_states=[APP_STATE_EDITING],
                  requires={SELECTION, UNLOCKED_LAYER})

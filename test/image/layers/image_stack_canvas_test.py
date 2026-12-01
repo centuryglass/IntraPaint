@@ -1,4 +1,4 @@
-"""Tests canvas_ops.resize_canvas and ImageStack.layer_to_image_size: expanding and cropping the canvas with each
+"""Tests canvas_ops.resize_canvas and merge_ops.layer_to_image_size: expanding and cropping the canvas with each
 LayerResizeMode, and fitting single layers and groups to it, with undo and redo."""
 import unittest
 from unittest.mock import patch
@@ -10,6 +10,7 @@ from src.config.application_config import AppConfig
 from src.image.layers.canvas_ops import resize_canvas
 from src.image.layers.image_layer import ImageLayer
 from src.image.layers.layer_resize_mode import LayerResizeMode
+from src.image.layers.merge_ops import layer_to_image_size
 from src.image.layers.text_layer import TextLayer
 from src.image.text_rect import TextRect
 from src.undo_stack import UndoStack
@@ -228,7 +229,7 @@ class ResizeCanvasTest(ImageStackOpTestCase):
 
 
 class LayerToImageSizeTest(ImageStackOpTestCase):
-    """Tests ImageStack.layer_to_image_size on image, transformed and text layers, and on groups."""
+    """Tests merge_ops.layer_to_image_size on image, transformed and text layers, and on groups."""
 
     def setUp(self) -> None:
         super().setUp()
@@ -240,7 +241,7 @@ class LayerToImageSizeTest(ImageStackOpTestCase):
     def assert_fits_canvas(self, layer) -> None:
         """Resizes layer as one undo step, checking that the composite is unchanged and the layer fills the canvas
         with no transform."""
-        self.assert_composite_kept(lambda: self.image_stack.layer_to_image_size(layer))
+        self.assert_composite_kept(lambda: layer_to_image_size(self.image_stack, layer))
         self.assertEqual(QRect(QPoint(), CANVAS_SIZE), layer.bounds)
         self.assertTrue(layer.transform.isIdentity())
 
@@ -273,14 +274,14 @@ class LayerToImageSizeTest(ImageStackOpTestCase):
     def test_canvas_sized_layer_does_nothing(self) -> None:
         """A layer that already fills the canvas is left alone, with no error."""
         with patch(ERROR_DIALOG) as error_dialog:
-            self.assert_no_change(lambda: self.image_stack.layer_to_image_size(self.full))
+            self.assert_no_change(lambda: layer_to_image_size(self.image_stack, self.full))
         error_dialog.assert_not_called()
 
     @patch(ERROR_DIALOG)
     def test_locked_layer_blocked(self, error_dialog) -> None:
         """A locked layer shows an error and changes nothing."""
         self.small.set_locked(True)
-        self.assert_no_change(lambda: self.image_stack.layer_to_image_size(self.small))
+        self.assert_no_change(lambda: layer_to_image_size(self.image_stack, self.small))
         error_dialog.assert_called_once()
 
     @patch(ERROR_DIALOG)
@@ -291,7 +292,7 @@ class LayerToImageSizeTest(ImageStackOpTestCase):
         self.image_stack.move_layer(self.full, self.group, 0)
         locked = self.add_layer('locked', 4, QSize(6, 6), QPoint(1, 1), self.group)
         locked.set_locked(True)
-        self.assert_composite_kept(lambda: self.image_stack.layer_to_image_size(self.group))
+        self.assert_composite_kept(lambda: layer_to_image_size(self.image_stack, self.group))
         error_dialog.assert_not_called()
         canvas = QRect(QPoint(), CANVAS_SIZE)
         self.assertEqual([canvas, canvas, canvas, QRect(1, 1, 6, 6)],
@@ -302,7 +303,7 @@ class LayerToImageSizeTest(ImageStackOpTestCase):
         """A text layer reaching past the canvas converts to an image layer, which undo turns back into text."""
         text_layer = self.image_stack.create_text_layer(_text_data(), self.image_stack.layer_stack, 0)
         text_layer.set_transform(QTransform.fromTranslate(16, 12))
-        self.assert_composite_kept(lambda: self.image_stack.layer_to_image_size(text_layer))
+        self.assert_composite_kept(lambda: layer_to_image_size(self.image_stack, text_layer))
         converted = self.image_stack.layer_stack.child_layers[0]
         self.assertIsInstance(converted, ImageLayer)
         self.assertEqual(QRect(QPoint(), CANVAS_SIZE), converted.transformed_bounds)
@@ -314,13 +315,13 @@ class LayerToImageSizeTest(ImageStackOpTestCase):
         """Declining to convert a text layer leaves it unchanged."""
         text_layer = self.image_stack.create_text_layer(_text_data(), self.image_stack.layer_stack, 0)
         text_layer.set_transform(QTransform.fromTranslate(16, 12))
-        self.assert_no_change(lambda: self.image_stack.layer_to_image_size(text_layer))
+        self.assert_no_change(lambda: layer_to_image_size(self.image_stack, text_layer))
 
     @patch(CONFIRM_RENDER_TEXT)
     def test_text_layer_inside_canvas(self, confirm) -> None:
         """A text layer inside the canvas is left alone without asking to convert it."""
         text_layer = self.image_stack.create_text_layer(_text_data(), self.image_stack.layer_stack, 0)
-        self.assert_no_change(lambda: self.image_stack.layer_to_image_size(text_layer))
+        self.assert_no_change(lambda: layer_to_image_size(self.image_stack, text_layer))
         confirm.assert_not_called()
 
 

@@ -16,6 +16,7 @@ from src.image.layers.image_layer import ImageLayer
 from src.image.layers.image_stack import ImageStack
 from src.image.layers.image_stack_utils import crop_layer_to_selection
 from src.image.layers.layer import Layer
+from src.image.layers.merge_ops import layer_to_image_size, merge_all_visible, merge_layer_down
 from src.image.layers.non_destructive_layer import NonDestructiveLayer
 from src.image.open_raster import save_ora_image, read_ora_image, RESERVED_EXTENDED_TAGS
 from src.image.ora_extensions import (OraWriteContext, OraReadContext, DocumentExtension, register_layer_loader,
@@ -123,16 +124,16 @@ class NonDestructiveGateTest(IntraPaintTestCase):
 
     def test_merge_all_visible(self) -> None:
         """Merging all visible layers prompts."""
-        self._assert_gated(self.image_stack.merge_all_visible)
+        self._assert_gated(lambda: merge_all_visible(self.image_stack))
 
     def test_merge_layer_down(self) -> None:
         """Merging the stub down prompts."""
-        self._assert_gated(lambda: self.image_stack.merge_layer_down(self.stub))
+        self._assert_gated(lambda: merge_layer_down(self.image_stack, self.stub))
 
     def test_layer_to_image_size(self) -> None:
         """Resizing a stub that extends past the image to the image size prompts."""
         self.stub.set_transform(QTransform.fromTranslate(20, 20))
-        self._assert_gated(lambda: self.image_stack.layer_to_image_size(self.stub))
+        self._assert_gated(lambda: layer_to_image_size(self.image_stack, self.stub))
 
     def test_clear_selected(self) -> None:
         """Clearing a selection that covers the stub prompts."""

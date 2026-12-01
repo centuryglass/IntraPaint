@@ -7,7 +7,6 @@ from contextlib import contextmanager
 from enum import Enum
 from typing import Optional, cast, Callable, TypeAlias, Generator, Iterable
 
-import numpy as np
 from PIL import Image
 from PySide6.QtCore import QObject, QSize, QPoint, QRect, Signal, QTimer, Qt
 from PySide6.QtGui import QPainter, QPixmap, QImage, QTransform, QPolygonF, QColor, QPainterPath, QPen
@@ -24,13 +23,12 @@ from src.image.layers.text_layer import TextLayer
 from src.image.layers.transform_layer import TransformLayer
 from src.image.ora_foreign_data import OraForeignDocumentData
 from src.image.text_rect import TextRect
-from src.ui.modal.modal_utils import show_error_dialog, request_confirmation
+from src.ui.modal.modal_utils import show_error_dialog
 from src.undo_stack import UndoStack, UndoStackRef
 from src.util.rich_text import rich_text_format
 from src.util.shared_text import join_display_list
-from src.util.visual.geometry_utils import adjusted_placement_in_bounds, map_rect_precise
-from src.util.visual.image_utils import create_transparent_image, image_content_bounds, \
-    image_is_fully_transparent, image_data_as_numpy_8bit, image_data_as_numpy_8bit_readonly, ARGB32_ALPHA, ARGB32_COLOR
+from src.util.visual.geometry_utils import adjusted_placement_in_bounds
+from src.util.visual.image_utils import create_transparent_image, image_content_bounds, image_is_fully_transparent
 from src.util.visual.pil_image_utils import pil_image_to_qimage
 
 logger = logging.getLogger(__name__)
@@ -45,17 +43,10 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
 
 
 NEW_IMAGE_LAYER_GROUP_NAME = _tr('new image')
-ACTION_NAME_MERGE_LAYERS = _tr('merge layers')
-ACTION_NAME_MERGE_VISIBLE = _tr('merge visible layers')
-ACTION_NAME_LAYER_TO_IMAGE_SIZE = _tr('resize layer to image')
 ACTION_NAME_CLEAR_SELECTED = _tr('cut/clear selection')
 ACTION_NAME_FILL_SELECTION = _tr('fill selection')
 ACTION_NAME_STROKE_SELECTION = _tr('stroke selection')
 ACTION_NAME_CROP_LAYER_TO_SELECTION = _tr('crop layer to selection')
-MERGED_LAYER_NAME = _tr('Merged')
-# Alpha values tried either side of the estimate when flattening over partially transparent content:
-FLATTEN_ALPHA_SEARCH = 4
-FLATTEN_NEAR_OPAQUE_ALPHA = 250
 PASTE_LAYER_NAME = _tr('Paste layer')
 
 # `DEFAULT_LAYER_NAME_PATTERN` must match every name `DEFAULT_LAYER_NAME` formats:
@@ -79,15 +70,9 @@ ERROR_MESSAGE_CROP_FAILED_FULLY_CONTAINED = _tr('The selection does not cut out 
 ERROR_MESSAGE_CROP_FAILED_MULTI = _tr('All selected layers are either fully covered by the selection or do not '
                                       'intersect with it at all.')
 
-ERROR_TITLE_LOCKED_LAYER = _tr('Error: tried to change a locked layer')
 ERROR_MESSAGE_LOCKED_LAYER = _tr('Unlock the layer before attempting any changes.')
 
 ERROR_TITLE_MERGE_FAILED = _tr('Merging layers failed')
-ERROR_MESSAGE_HIDDEN_LAYER_MERGE = _tr('Only visible layers can be merged.')
-ERROR_TITLE_FLATTEN_FAILED = _tr('Flattening layer failed')
-ERROR_MESSAGE_HIDDEN_LAYER_FLATTEN = _tr('Only visible layers can be flattened.')
-ERROR_MESSAGE_GROUP_MERGE_BLOCKED = _tr('The layer below is a layer group, flatten the group into a single image layer'
-                                        ' first.')
 
 ERROR_TITLE_LOCKED_GROUP = _tr('Layer "{layer_name}" is in a locked group')
 ERROR_MESSAGE_LOCKED_GROUP = _tr('Unlock the layer group before trying to change layers within the group.')
@@ -95,10 +80,6 @@ ERROR_MESSAGE_LOCKED_GROUP = _tr('Unlock the layer group before trying to change
 ERROR_TITLE_TOP_GROUP_CHANGE = _tr('Blocked action on main layer group')
 ERROR_MESSAGE_TOP_GROUP_CHANGE = _tr('To edit the main layer group, edit its layers individually or use the options'
                                      ' under the Image menu.')
-
-WARNING_TITLE_HIDDEN_LAYERS_LOST = _tr('Hidden layers will be deleted')
-WARNING_MESSAGE_HIDDEN_LAYERS_LOST = _tr(
-    'Merging will delete the following hidden layers: {layer_names}. Continue?')
 
 RenderAdjustFn: TypeAlias = Callable[[int, QImage, QRect, QPainter], Optional[QImage]]
 
@@ -857,399 +838,6 @@ class ImageStack(QObject):
             new_parent, new_index = self._prev_insert_index(layer)
         self.move_layer(layer, new_parent, new_index)
 
-    @staticmethod
-    def layer_is_flat(layer: Layer) -> bool:
-        """Returns true if calling flatten_layer on a layer would do nothing."""
-        if isinstance(layer, ImageLayer):
-            transform = layer.transform
-            return layer.composition_mode == CompositeMode.NORMAL and layer.opacity == 1.0 \
-                and transform == QTransform.fromTranslate(round(transform.dx()), round(transform.dy()))
-        if isinstance(layer, LayerGroup):
-            return layer.count == 0
-        return False
-
-    def flatten_layer(self, layer: Optional[Layer] = None) -> None:
-        """Flatten a layer within the layer stack.
-
-        Flattening a layer does the following:
-        - Converts all other layer types to ImageLayer
-        - Removes all transformations other than offset by applying them directly to image data
-        - Sets opacity to 100%, recalculating color alpha levels accordingly.
-
-        The goal is to simplify a layer's properties while leaving the final image as close to unchanged as possible.
-        Note that this isn't totally possible in some cases, it doesn't work with some composition modes.
-        Hidden layers can't be flattened.
-
-        Where both the top and base are partially transparent, the composite is reproduced to within 8-bit rounding.
-        """
-        if layer is None:
-            layer = self.active_layer
-        if not self.validate_layer_showing_errors(layer):
-            return
-        # The replacement layer is rendered from the parent, which leaves out hidden layers.
-        if not layer.shown:
-            show_error_dialog(None, ERROR_TITLE_FLATTEN_FAILED, ERROR_MESSAGE_HIDDEN_LAYER_FLATTEN)
-            return
-        parent = layer.layer_parent
-        assert isinstance(parent, LayerGroup)
-
-        if self.layer_is_flat(layer):
-            logger.warning(f'Skipping flatten, layer {layer.name} cannot be simplified further.')
-            return
-
-        if isinstance(layer, LayerGroup):
-            base_z = layer.z_value - 1
-            for child_layer in layer.recursive_child_layers:
-                base_z = min(base_z, child_layer.z_value - 1)
-        else:
-            base_z = layer.z_value - 1
-
-        base_render = parent.render_to_new_image(z_max=base_z)
-        top_render = parent.render_to_new_image(z_max=layer.z_value)
-        # Subtract out base from top:
-        np_base = image_data_as_numpy_8bit(base_render)
-        np_combined = image_data_as_numpy_8bit(top_render)
-        np_top = np_combined
-        identical_regions = (np_base == np_combined).all(axis=2)
-        np_combined[identical_regions, :] = 0
-
-        # Attempt a reversed SourceOver composition to calculate color values for the final top layer in areas where
-        # both top and base are partially transparent:
-        base_alpha8 = np_base[:, :, ARGB32_ALPHA]
-        combined_alpha8 = np_combined[:, :, ARGB32_ALPHA]
-        blended_px = (~identical_regions & (base_alpha8 < 255) & (base_alpha8 > 0)
-                      & (combined_alpha8 < 255) & (combined_alpha8 > 0))
-        alpha_combined = combined_alpha8 / 255.0
-        alpha_base = base_alpha8 / 255.0
-        alpha_top = alpha_combined - alpha_base
-        alpha_top[blended_px] /= (1 - alpha_base[blended_px])
-        alpha_top[blended_px] = np.clip(alpha_top[blended_px], .00001, 1.0)
-
-        # The renders are premultiplied, so SourceOver is C = T + B * (1 - alpha_top) per channel, with C, T and B the
-        # premultiplied combined, top and base values. Solving for the top layer:
-        #   T = C - B * (1 - alpha_top)
-        # The result stays premultiplied, so it can't exceed its own alpha. 8-bit alpha can't be recovered exactly,
-        # so nearby alpha values are tried and the one that best reproduces the combined pixel is kept. Where the base
-        # is nearly opaque the estimate is unreliable, so every alpha value is tried.
-        est_alpha = np.round(alpha_top[blended_px] * 255)
-        comb_px = np_combined[blended_px].astype(np.float64)
-        base_px = np_base[blended_px].astype(np.float64)
-        wide_search = base_px[:, ARGB32_ALPHA] >= FLATTEN_NEAR_OPAQUE_ALPHA
-        best_alpha = est_alpha
-        best_color = np.zeros((est_alpha.shape[0], 3))
-        best_error = np.full(est_alpha.shape, np.inf)
-        candidates = [np.clip(est_alpha + offset, 1, 255) for offset in range(-FLATTEN_ALPHA_SEARCH,
-                                                                              FLATTEN_ALPHA_SEARCH + 1)]
-        if wide_search.any():
-            candidates.extend(np.where(wide_search, alpha_value, est_alpha) for alpha_value in range(1, 256))
-        for candidate_alpha in candidates:
-            inv_alpha = 1 - candidate_alpha / 255.0
-            candidate_color = np.clip(np.round(comb_px[:, ARGB32_COLOR]
-                                               - base_px[:, ARGB32_COLOR] * inv_alpha[:, None]),
-                                      0, candidate_alpha[:, None])
-            candidate_px = np.empty_like(comb_px)
-            candidate_px[:, ARGB32_COLOR] = candidate_color
-            candidate_px[:, ARGB32_ALPHA] = candidate_alpha
-            recomposed = candidate_px + np.round(base_px * inv_alpha[:, None])
-            error = np.abs(recomposed - comb_px).max(axis=1)
-            better = error < best_error
-            best_error[better] = error[better]
-            best_alpha = np.where(better, candidate_alpha, best_alpha)
-            best_color[better] = candidate_color[better]
-        np_top[blended_px, ARGB32_COLOR] = best_color
-        np_top[blended_px, ARGB32_ALPHA] = best_alpha
-
-        layer_offset = parent.bounds.topLeft()
-        replacement_layer = ImageLayer(top_render, layer.name, self.undo_stack)
-        replacement_layer.set_transform(QTransform.fromTranslate(layer_offset.x(), layer_offset.y()))
-        self.replace_layer(layer, replacement_layer)
-
-    def merge_group(self, layer: Optional[Layer] = None) -> None:
-        """Merge a layer group into a single image layer.
-
-        Parameters
-        ----------
-            layer: Layer | None, default=None
-                The layer group to merge. If None, the active layer will be used.
-        """
-        if layer is None:
-            layer = self.active_layer
-        if not isinstance(layer, LayerGroup) or layer == self._layer_stack:
-            return
-        self.flatten_layer(layer)
-
-    def merge_all_visible(self) -> None:
-        """Merge all visible top-level layers into a single image layer.
-
-        Hidden top-level layers are preserved. Hidden layers within visible groups are
-        deleted. The merged layer is placed at the former position of the bottommost
-        visible layer.
-        """
-        visible_layers = [layer for layer in self._layer_stack.child_layers if layer.shown]
-        if len(visible_layers) == 0:
-            return
-        if len(visible_layers) == 1 and isinstance(visible_layers[0], ImageLayer):
-            return  # Already a single image layer; nothing to merge.
-
-        locked_layers = []
-        layer_names = []
-        for layer in visible_layers:
-            if layer.locked:
-                locked_layers.append(layer)
-            if isinstance(layer, NonDestructiveLayer):
-                layer_names.append(layer.name)
-            elif isinstance(layer, LayerGroup):
-                for child in layer.recursive_child_layers:
-                    if child.locked:
-                        locked_layers.append(child)
-                    if isinstance(child, NonDestructiveLayer) and child.shown:
-                        layer_names.append(child.name)
-        if len(locked_layers) > 0:
-            if len(locked_layers) > 1:
-                layer_names = layer_name_list(locked_layers)
-                error_message = rich_text_format(ERROR_MESSAGE_LOCK_CONFLICT_PLURAL,
-                                                 comma_separated_layer_names=layer_names)
-            else:
-                error_message = rich_text_format(ERROR_MESSAGE_LOCK_CONFLICT_SINGULAR,
-                                                 layer_name=locked_layers[0].name)
-            show_error_dialog(None, ERROR_TITLE_MERGE_FAILED, error_message)
-            return
-        if len(layer_names) > 0:
-            if not NonDestructiveLayer.confirm_or_cancel_render_to_image(layer_names, ACTION_NAME_MERGE_VISIBLE):
-                return
-
-        # Check for hidden layers within visible groups that would be deleted:
-        hidden_in_groups: list[Layer] = []
-        for layer in visible_layers:
-            if isinstance(layer, LayerGroup):
-                for child in layer.recursive_child_layers:
-                    if not child.shown:
-                        hidden_in_groups.append(child)
-        if len(hidden_in_groups) > 0:
-            hidden_names = layer_name_list(hidden_in_groups)
-            warning_message = rich_text_format(WARNING_MESSAGE_HIDDEN_LAYERS_LOST, layer_names=hidden_names)
-            if not request_confirmation(None, WARNING_TITLE_HIDDEN_LAYERS_LOST, warning_message, discards_work=True):
-                return
-
-        bottom_layer = visible_layers[-1]
-        bottom_index = self._layer_stack.get_layer_index(bottom_layer)
-        assert bottom_index is not None
-        insert_index = sum(1 for i in range(bottom_index)
-                           if not self._layer_stack.get_layer_by_index(i).shown)
-
-        stack_bounds = self.merged_layer_bounds
-        if stack_bounds.isEmpty():
-            return
-        merged_image = self.qimage(crop_to_image=False)
-        new_layer = ImageLayer(merged_image, MERGED_LAYER_NAME, self.undo_stack)
-        new_layer.set_transform(QTransform.fromTranslate(stack_bounds.x(), stack_bounds.y()))
-
-        removed_layers = tuple(visible_layers)
-        removed_indices = tuple(self._layer_stack.get_layer_index(layer) for layer in removed_layers)
-        assert all(idx is not None for idx in removed_indices)
-        last_active_id = self.active_layer_id
-
-        def _do_merge(to_remove=removed_layers, replacement=new_layer, idx=insert_index) -> None:
-            with self.batching_content_updates():
-                for layer in to_remove:
-                    self.remove_layer_without_undo(layer)
-                self.insert_layer_without_undo(replacement, self._layer_stack, idx)
-                self.set_active_layer_without_undo(replacement)
-
-        def _undo_merge(to_restore=removed_layers, indices=removed_indices, replacement=new_layer,
-                        active_id=last_active_id) -> None:
-            with self.batching_content_updates():
-                self.remove_layer_without_undo(replacement)
-                for layer, idx in sorted(zip(to_restore, indices), key=lambda item: cast(int, item[1])):
-                    self.insert_layer_without_undo(layer, self._layer_stack, cast(int, idx))
-                self.set_active_layer_without_undo(active_id)
-
-        self.undo_stack.commit_action(_do_merge, _undo_merge, 'ImageStack.merge_all_visible')
-
-    def merge_layer_down(self, top_layer: Optional[Layer] = None) -> None:
-        """Merges a layer with the one beneath it on the stack.
-
-        - If this layer is on the bottom of the stack, the function will fail silently.
-        - This will trigger the 'layer_removed' signal first as the top layer is removed.
-        - If either layer is hidden, the merge fails with an error dialog.
-        - If the active layer layer_index was greater than or equal to the layer_index of the removed layer, the active
-          layer index will be decreased by one.
-
-        Parameters
-        ----------
-            top_layer: Layer | None, default=None
-                The layer object to merge down. If None, the active layer will be used.
-        """
-        if top_layer is None:
-            top_layer = self.active_layer
-        if not self.validate_layer_showing_errors(top_layer):
-            return
-        layer_parent = top_layer.layer_parent
-        assert layer_parent is not None and layer_parent.contains(top_layer), \
-            f'invalid layer: {top_layer.name}:{top_layer.id}'
-        if not isinstance(top_layer, TransformLayer):
-            logger.error('merge_layer_down should be blocked on non-transform layers but was called on'
-                         f' {top_layer.name}:{top_layer.id}')
-            return
-        layer_index = layer_parent.get_layer_index(top_layer)
-        assert layer_index is not None
-        if layer_index == layer_parent.count - 1:
-            return
-        base_layer = layer_parent.get_layer_by_index(layer_index + 1)
-        if isinstance(base_layer, LayerGroup):
-            show_error_dialog(None, ERROR_TITLE_MERGE_FAILED, ERROR_MESSAGE_GROUP_MERGE_BLOCKED)
-            return
-        if not isinstance(base_layer, TransformLayer) or base_layer.locked or base_layer.parent_locked:
-            show_error_dialog(None, ERROR_TITLE_LOCKED_LAYER, ERROR_MESSAGE_LOCKED_LAYER, signal=True)
-            return
-        if not top_layer.shown or not base_layer.shown:
-            show_error_dialog(None, ERROR_TITLE_MERGE_FAILED, ERROR_MESSAGE_HIDDEN_LAYER_MERGE)
-            return
-
-        with self.undo_stack.combining_actions('ImageStack.merge_layer_down'):
-            layer_names = []
-            if isinstance(base_layer, NonDestructiveLayer):
-                layer_names.append(base_layer.name)
-            if isinstance(top_layer, NonDestructiveLayer):
-                layer_names.append(top_layer.name)
-            if len(layer_names) > 0:
-                if not NonDestructiveLayer.confirm_or_cancel_render_to_image(layer_names, ACTION_NAME_MERGE_LAYERS):
-                    return
-                if isinstance(base_layer, NonDestructiveLayer):
-                    base_layer = self.replace_layer_with_image(base_layer)
-                if isinstance(top_layer, NonDestructiveLayer):
-                    top_layer = self.replace_layer_with_image(top_layer)
-            assert isinstance(base_layer, ImageLayer)
-            assert isinstance(top_layer, ImageLayer)
-
-            base_layer_state = base_layer.save_state()
-            is_active_layer = bool(top_layer.id == self.active_layer_id)
-
-            top_to_base_transform = top_layer.transform * base_layer.transform.inverted()[0]
-            base_bounds = base_layer.bounds
-            top_bounds = map_rect_precise(top_layer.bounds, top_to_base_transform).toAlignedRect()
-            merged_bounds = base_bounds.united(top_bounds)
-            merged_image = create_transparent_image(merged_bounds.size())
-            painter = QPainter(merged_image)
-            painter.setRenderHint(QPainter.RenderHint.LosslessImageRendering)
-
-            offset = base_bounds.topLeft() - merged_bounds.topLeft()
-            base_paint_transform = QTransform.fromTranslate(offset.x(), offset.y())
-            painter.setTransform(base_paint_transform, False)
-            # The base layer's opacity is baked into its pixels, and the merged layer is set to full opacity, so the
-            # base opacity doesn't also apply to the merged top content.
-            painter.setOpacity(base_layer.opacity)
-            painter.drawImage(QRect(QPoint(), base_layer.size), base_layer.image)
-            if base_layer.alpha_locked:
-                painter.end()
-                locked_alpha = image_data_as_numpy_8bit_readonly(merged_image)[:, :, ARGB32_ALPHA].copy()
-                painter.begin(merged_image)
-                painter.setRenderHint(QPainter.RenderHint.LosslessImageRendering)
-
-            painter.setTransform(top_to_base_transform * base_paint_transform)
-            painter.setOpacity(top_layer.opacity)
-            top_image = top_layer.image
-            qt_composite_mode = top_layer.composition_mode.qt_composite_mode()
-            if qt_composite_mode is not None:
-                painter.setCompositionMode(qt_composite_mode)
-                painter.drawImage(top_layer.bounds, top_image)
-            else:
-                painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceOver)
-                composite_op = top_layer.composition_mode.custom_composite_op()
-                composite_op(top_image, merged_image, top_layer.opacity, painter.transform(),
-                             map_rect_precise(top_layer.bounds, painter.transform()).toAlignedRect())
-            painter.end()
-            if base_layer.alpha_locked:
-                # Alpha is copied rather than composited: the base's alpha at its opacity inside its old bounds,
-                # transparent outside.
-                straight_image = merged_image.convertToFormat(QImage.Format.Format_ARGB32)
-                image_data_as_numpy_8bit(straight_image)[:, :, ARGB32_ALPHA] = locked_alpha
-                merged_image = straight_image.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
-
-            final_transform = QTransform.fromTranslate(-offset.x(), -offset.y()) * base_layer.transform
-
-            def _do_merge(removed=top_layer, base=base_layer, matrix=final_transform,
-                          img=merged_image, update_active=is_active_layer) -> None:
-                self.remove_layer_without_undo(removed)
-                with base.with_alpha_lock_disabled():
-                    base.set_image(img)
-                base.set_transform(matrix)
-                base.set_opacity(1.0)
-                if removed.shown != base.shown:
-                    self.emit_content_changed()
-                if update_active:
-                    self.set_active_layer_without_undo(base)
-
-            assert layer_index is not None
-            def _undo_merge(parent=layer_parent, restored=top_layer, base=base_layer, state=base_layer_state,
-                            idx=layer_index, update_active=is_active_layer) -> None:
-                base.restore_state(state)
-                self.insert_layer_without_undo(restored, parent, idx)
-                if update_active:
-                    self.set_active_layer_without_undo(restored)
-                if restored.shown != base.shown:
-                    self.emit_content_changed()
-
-            self.undo_stack.commit_action(_do_merge, _undo_merge, 'ImageStack.merge_layer_down')
-
-    def layer_to_image_size(self, layer: Optional[Layer] = None) -> None:
-        """Resizes a layer to match the image size. Out-of-bounds content is cropped, new content is transparent.
-
-        A layer group resizes each unlocked image layer it contains, as one undo step.
-
-        Parameters
-        ----------
-            layer: Layer | None, default=None
-                The layer or group to resize. If None, the active layer will be used.
-        """
-        if layer is None:
-            layer = self.active_layer
-        if not self.validate_layer_showing_errors(layer):
-            return
-        with self.undo_stack.combining_actions('ImageStack.layer_to_image_size'):
-            if isinstance(layer, LayerGroup):
-                for child_layer in layer.recursive_child_layers:
-                    if child_layer.locked or child_layer.parent_locked or not isinstance(child_layer, ImageLayer):
-                        continue
-                    self._layer_to_image_size_internal(child_layer)
-            else:
-                self._layer_to_image_size_internal(layer)
-
-    def _layer_to_image_size_internal(self, layer: Layer) -> None:
-        """Resizes one unlocked image or non-destructive layer to match the image size, committing to the open undo
-        group. Non-destructive layers outside the image bounds are converted to image layers if the user confirms."""
-        if isinstance(layer, NonDestructiveLayer):
-            if self.bounds.contains(layer.transformed_bounds):
-                return  # No need to alter non-destructive layers that are already fully in the image bounds.
-            if not NonDestructiveLayer.confirm_or_cancel_render_to_image([layer.name],
-                                                                         ACTION_NAME_LAYER_TO_IMAGE_SIZE):
-                return
-            layer = self.replace_layer_with_image(layer)
-        assert isinstance(layer, ImageLayer)
-        if layer.transformed_bounds == self.bounds:
-            return
-        base_state = layer.save_state()
-        layer_image, offset_transform = layer.transformed_image()
-        layer_position = QPoint(int(offset_transform.dx()), int(offset_transform.dy()))
-        resized_image = create_transparent_image(self.size)
-        painter = QPainter(resized_image)
-        painter.drawImage(QRect(layer_position, layer_image.size()), layer_image)
-        painter.end()
-        content_changed = layer.shown and not layer.empty
-
-        def _resize(resized=layer, img=resized_image, changed=content_changed) -> None:
-            with resized.with_alpha_lock_disabled():
-                resized.set_image(img)
-                resized.set_transform(QTransform())
-            if changed:
-                self.emit_content_changed()
-
-        def _undo_resize(restored=layer, state=base_state, changed=content_changed) -> None:
-            restored.restore_state(state)
-            if changed:
-                self.emit_content_changed()
-
-        self.undo_stack.commit_action(_resize, _undo_resize, 'ImageStack.layer_to_image_size')
 
     def get_layer_selection_mask(self, layer: Layer) -> QImage:
         """Transform the selection layer to another layer's local coordinates, crop to bounds, and return the

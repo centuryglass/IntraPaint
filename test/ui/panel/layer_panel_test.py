@@ -20,6 +20,7 @@ from src.image.layers.image_layer import ImageLayer
 from src.image.layers.image_stack import ImageStack
 from src.image.layers.layer import Layer
 from src.image.layers.layer_group import LayerGroup
+from src.image.layers.merge_ops import flatten_layer, merge_all_visible, merge_group
 from src.image.layers.text_layer import TextLayer
 from src.ui.layout.panel_fit import Orientation
 from src.ui.panel.layer_ui.blend_mode_combo_box import COMPOSITING_HEADING, COMPOSITING_MODES, MODE_FAMILIES
@@ -231,9 +232,9 @@ class LayerPanelTest(IntraPaintTestCase):
 
     def test_merge_and_flatten_tracked_with_undo(self) -> None:
         """Merging or flattening a group replaces its row, and undo brings back the group's children."""
-        self.assert_change_tracked_with_undo(lambda: self.image_stack.merge_group(self.nested))
-        self.assert_change_tracked_with_undo(lambda: self.image_stack.flatten_layer(self.group))
-        self.assert_change_tracked_with_undo(self.image_stack.merge_all_visible)
+        self.assert_change_tracked_with_undo(lambda: merge_group(self.image_stack, self.nested))
+        self.assert_change_tracked_with_undo(lambda: flatten_layer(self.image_stack, self.group))
+        self.assert_change_tracked_with_undo(lambda: merge_all_visible(self.image_stack))
 
     # Groups:
 

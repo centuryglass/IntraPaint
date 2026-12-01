@@ -6248,21 +6248,6 @@ Please remember to include the traceback from the Details expander.</source>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
-        <source>merge layers</source>
-        <translation>合并图层</translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>merge visible layers</source>
-        <translation>合并可见图层</translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>resize layer to image</source>
-        <translation>将图层大小调整为图像大小</translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
         <source>cut/clear selection</source>
         <translation>剪切/清除选区内容</translation>
     </message>
@@ -6280,11 +6265,6 @@ Please remember to include the traceback from the Details expander.</source>
         <location filename="../../src/image/layers/image_stack.py"/>
         <source>crop layer to selection</source>
         <translation>将图层裁剪到选区</translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>Merged</source>
-        <translation>合并结果</translation>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
@@ -6324,11 +6304,6 @@ Please remember to include the traceback from the Details expander.</source>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
-        <source>Error: tried to change a locked layer</source>
-        <translation>错误：试图更改已锁定的图层</translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
         <source>Unlock the layer before attempting any changes.</source>
         <translation>请先解锁该图层，再进行更改。</translation>
     </message>
@@ -6336,26 +6311,6 @@ Please remember to include the traceback from the Details expander.</source>
         <location filename="../../src/image/layers/image_stack.py"/>
         <source>Merging layers failed</source>
         <translation>合并图层失败</translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>Only visible layers can be merged.</source>
-        <translation>只能合并可见的图层。</translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>Flattening layer failed</source>
-        <translation>拼合图层失败</translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>Only visible layers can be flattened.</source>
-        <translation>只能拼合可见的图层。</translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>The layer below is a layer group, flatten the group into a single image layer first.</source>
-        <translation>下方的图层是图层组，请先将该组拼合为单个图像图层。</translation>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
@@ -6377,13 +6332,61 @@ Please remember to include the traceback from the Details expander.</source>
         <source>To edit the main layer group, edit its layers individually or use the options under the Image menu.</source>
         <translation>要编辑主图层组，请逐个编辑其中的图层，或使用“图像”菜单中的选项。</translation>
     </message>
+</context>
+<context>
+    <name>image.layers.merge_ops</name>
     <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
+        <location filename="../../src/image/layers/merge_ops.py"/>
+        <source>merge layers</source>
+        <translation>合并图层</translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/merge_ops.py"/>
+        <source>merge visible layers</source>
+        <translation>合并可见图层</translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/merge_ops.py"/>
+        <source>resize layer to image</source>
+        <translation>将图层大小调整为图像大小</translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/merge_ops.py"/>
+        <source>Merged</source>
+        <translation>合并结果</translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/merge_ops.py"/>
+        <source>Error: tried to change a locked layer</source>
+        <translation>错误：试图更改已锁定的图层</translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/merge_ops.py"/>
+        <source>Only visible layers can be merged.</source>
+        <translation>只能合并可见的图层。</translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/merge_ops.py"/>
+        <source>Flattening layer failed</source>
+        <translation>拼合图层失败</translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/merge_ops.py"/>
+        <source>Only visible layers can be flattened.</source>
+        <translation>只能拼合可见的图层。</translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/merge_ops.py"/>
+        <source>The layer below is a layer group, flatten the group into a single image layer first.</source>
+        <translation>下方的图层是图层组，请先将该组拼合为单个图像图层。</translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/merge_ops.py"/>
         <source>Hidden layers will be deleted</source>
         <translation>隐藏的图层将被删除</translation>
     </message>
     <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
+        <location filename="../../src/image/layers/merge_ops.py"/>
         <source>Merging will delete the following hidden layers: {layer_names}. Continue?</source>
         <translation>合并将删除以下隐藏图层：{layer_names}。是否继续？</translation>
     </message>

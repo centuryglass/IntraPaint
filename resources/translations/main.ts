@@ -5688,21 +5688,6 @@ Please remember to include the traceback from the Details expander.</source>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
-        <source>merge layers</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>merge visible layers</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>resize layer to image</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
         <source>cut/clear selection</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5719,11 +5704,6 @@ Please remember to include the traceback from the Details expander.</source>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
         <source>crop layer to selection</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>Merged</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5764,37 +5744,12 @@ Please remember to include the traceback from the Details expander.</source>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
-        <source>Error: tried to change a locked layer</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
         <source>Unlock the layer before attempting any changes.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
         <source>Merging layers failed</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>Only visible layers can be merged.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>Flattening layer failed</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>Only visible layers can be flattened.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>The layer below is a layer group, flatten the group into a single image layer first.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5817,13 +5772,61 @@ Please remember to include the traceback from the Details expander.</source>
         <source>To edit the main layer group, edit its layers individually or use the options under the Image menu.</source>
         <translation type="unfinished"></translation>
     </message>
+</context>
+<context>
+    <name>image.layers.merge_ops</name>
     <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
+        <location filename="../../src/image/layers/merge_ops.py"/>
+        <source>merge layers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/merge_ops.py"/>
+        <source>merge visible layers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/merge_ops.py"/>
+        <source>resize layer to image</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/merge_ops.py"/>
+        <source>Merged</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/merge_ops.py"/>
+        <source>Error: tried to change a locked layer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/merge_ops.py"/>
+        <source>Only visible layers can be merged.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/merge_ops.py"/>
+        <source>Flattening layer failed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/merge_ops.py"/>
+        <source>Only visible layers can be flattened.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/merge_ops.py"/>
+        <source>The layer below is a layer group, flatten the group into a single image layer first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/merge_ops.py"/>
         <source>Hidden layers will be deleted</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
+        <location filename="../../src/image/layers/merge_ops.py"/>
         <source>Merging will delete the following hidden layers: {layer_names}. Continue?</source>
         <translation type="unfinished"></translation>
     </message>
