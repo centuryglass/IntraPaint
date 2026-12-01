@@ -13,7 +13,7 @@
 - Where `uses_platform_dock_drag` is true, floating docks aren't followed, since the events they get would place them
   where nobody aimed. Qt's drag reaches the main window as drag-and-drop events instead (`PLATFORM_DOCK_DRAG_FORMAT`),
   and the rail drop follows those. Over a rail, Qt's own drop gap is cleared, so Qt leaves the dock floating, and the
-  rail drop is applied once Qt's drag has ended.
+  rail drop is applied once Qt's drag has ended (`finish_platform_drag`).
 """
 from dataclasses import dataclass
 from typing import Callable, Optional
@@ -97,8 +97,10 @@ class RailDrag(QObject):
         self._press_pos = QPoint()
         self._dragging = False
         self._floating_drop: Optional[RailDrop | RailReorder] = None
-        # Whether a platform dock drag is over a rail, and the drop it ended with, waiting for Qt's drag to end:
+        # Whether a platform dock drag is over a rail, whether its end is watched, and the drop it ended with, waiting
+        # for Qt's drag to end:
         self._platform_over_rail = False
+        self._platform_drag_watched = False
         self._platform_drop: Optional[tuple[PanelDock, RailDrop | RailReorder]] = None
         window.installEventFilter(self)
 
@@ -307,6 +309,7 @@ class RailDrag(QObject):
         dock = event.source()
         if mime_data is None or not mime_data.hasFormat(PLATFORM_DOCK_DRAG_FORMAT) or not isinstance(dock, PanelDock):
             return False
+        self._watch_platform_drag_end(dock)
         global_pos = self._window.mapToGlobal(event.position().toPoint())
         rail = self._rail_at(global_pos)
         if rail is None:
@@ -333,19 +336,34 @@ class RailDrag(QObject):
             return False
         event.acceptProposedAction()
         self._platform_drop = (dock, drop)
-        # Qt's drag object is the dock's child until `QDrag::exec` returns, and Qt finishes the drop right after:
-        drag = dock.findChild(QDrag)
-        if drag is None:
-            self._schedule_platform_drop()
-        else:
-            drag.destroyed.connect(self._schedule_platform_drop)
+        if not self._platform_drag_watched:
+            self._schedule_platform_drag_end()
         return True
 
-    def _schedule_platform_drop(self, *_args) -> None:
-        QTimer.singleShot(0, self, self.apply_platform_drop)
+    def _watch_platform_drag_end(self, dock: PanelDock) -> None:
+        """Calls `finish_platform_drag` once the platform drag of a dock has ended."""
+        if self._platform_drag_watched:
+            return
+        # Qt's drag object is the dock's child until `QDrag::exec` returns, and Qt finishes the drop right after:
+        drag = dock.findChild(QDrag)
+        if drag is not None:
+            self._platform_drag_watched = True
+            drag.destroyed.connect(self._schedule_platform_drag_end)
 
-    def apply_platform_drop(self) -> None:
-        """Places the dock of a finished platform dock drag as its rail drop says, if it ended on one."""
+    def _schedule_platform_drag_end(self, *_args) -> None:
+        QTimer.singleShot(0, self, self.finish_platform_drag)
+
+    def finish_platform_drag(self) -> None:
+        """Lays the window out again after a platform dock drag, and places the dock as its rail drop says, if it
+        ended on one.
+
+        A drop that leaves the dock floating puts back Qt's layout from before the drag without fitting it to the
+        window, so the dock's old place stays empty until the layout is invalidated.
+        """
+        self._platform_drag_watched = False
+        layout = self._window.layout()
+        if layout is not None:
+            layout.invalidate()
         if self._platform_drop is None:
             return
         dock, drop = self._platform_drop

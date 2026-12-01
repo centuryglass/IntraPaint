@@ -508,7 +508,7 @@ class RailDragTest(IntraPaintTestCase):
         self.assertTrue(self._platform_drag(dock, away, self._center(self._button(window.tools_dock))))
         self.assertTrue(dock.isFloating())
         self.assertFalse(window.rail_drag.marker.isVisible())
-        window.rail_drag.apply_platform_drop()
+        window.rail_drag.finish_platform_drag()
         self._activate()
         self.assertFalse(dock.isFloating())
         self.assertIn(dock, self._group(window.tools_dock))
@@ -522,7 +522,7 @@ class RailDragTest(IntraPaintTestCase):
         target = window.rail_drag.drop_in(self.rail, dock, point)
         assert target is not None and not isinstance(target, RailReorder)
         self.assertTrue(self._platform_drag(dock, point))
-        window.rail_drag.apply_platform_drop()
+        window.rail_drag.finish_platform_drag()
         self._activate()
         self.assertFalse(dock.isFloating())
         self.assertNotIn(dock, self._group(target.target))
@@ -536,7 +536,7 @@ class RailDragTest(IntraPaintTestCase):
         away = window.mapToGlobal(QPoint(300, 300))
         self._platform_drag(dock, on_rail, away)
         self.assertFalse(window.rail_drag.marker.isVisible())
-        window.rail_drag.apply_platform_drop()
+        window.rail_drag.finish_platform_drag()
         self._activate()
         self.assertTrue(dock.isFloating())
 
@@ -549,5 +549,5 @@ class RailDragTest(IntraPaintTestCase):
         self._send_drag(QDragMoveEvent(target, Qt.DropAction.MoveAction, data, NO_BUTTON,
                                        Qt.KeyboardModifier.NoModifier))
         self.assertFalse(window.rail_drag.marker.isVisible())
-        window.rail_drag.apply_platform_drop()
+        window.rail_drag.finish_platform_drag()
         self.assertTrue(dock.isFloating())
