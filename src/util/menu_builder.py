@@ -10,7 +10,6 @@ from PySide6.QtWidgets import QMainWindow, QMenu, QMenuBar
 
 from src.config.key_config import KeyConfig
 from src.util.application_state import AppStateTracker
-from src.util.shared_constants import INT_MAX
 
 GenericFn = TypeVar('GenericFn', bound=Callable[..., Any])
 
@@ -70,12 +69,15 @@ def _key_sequences(bindings: list[str]) -> list[QKeySequence]:
     return [QKeySequence(alternative) for alternative in bindings if alternative]
 
 
-def menu_action(menu_path: MenuPath, config_key: str, priority: int = INT_MAX,
+def menu_action(menu_path: MenuPath, config_key: str,
                 valid_app_states: Optional[list[str]] = None,
                 condition_check: Optional[Callable[[Any], bool]] = None,
                 separator_before: bool = False,
                 requires: Optional[set[str]] = None) -> Callable[[GenericFn], GenericFn]:
     """Decorator used to associate a class method with a menu item and optionally disable it when busy.
+
+    `MenuBuilder.build_menus` adds a class's actions in the order their methods are declared, base-class actions
+    first, so declaration order is menu order. A submenu takes its place in its parent when its first action is added.
 
     Parameters
     ----------
@@ -83,16 +85,15 @@ def menu_action(menu_path: MenuPath, config_key: str, priority: int = INT_MAX,
         The menu where the method action will be added
     config_key: str
         KeyConfig key for the menu item's label, tooltip, and shortcut.
-    priority: int, default=MAX_INT
-        Order to place this item in its menu. Items with the lowest values are added first.
     valid_app_states: string list, optional
         If present, the menu option will only be enabled when the application is in one of the specified states.
     condition_check: Optional function returning bool
-        If not none, this function will be evaluated when the menu is initialized, and the menu option will not
-        be added unless it returns true. The parameter passed in will be object initializing the menus.
+        If not none, this function is evaluated each time the menus are built, and the menu option is hidden
+        unless it returns true. The option is created either way, so it keeps its place in the menu. The parameter
+        passed in is the object building the menus.
     separator_before: bool, default=False
         If true, a separator is placed above this item when it is first added, unless it is the first item in its
-        menu. Mark the first item of each group, and the separator follows that item through reordering.
+        menu. Mark the first item of each group.
     requires: set of str, optional
         Requirement names the owner must report as met before the action is enabled, through
         `MenuBuilder.update_required_actions`. The names are opaque here; the owner defines what each one means.
@@ -110,7 +111,7 @@ def menu_action(menu_path: MenuPath, config_key: str, priority: int = INT_MAX,
                 num_positional_params += 1
             args = args[:num_positional_params]
             return func(*args, **kwargs)
-        menu_data = MenuData(menu_path, config_key, priority, valid_app_states, condition_check, separator_before,
+        menu_data = MenuData(menu_path, config_key, valid_app_states, condition_check, separator_before,
                              frozenset(requires) if requires is not None else frozenset())
         setattr(_wrapper, IS_MENU_ACTION_ATTR, True)
         setattr(_wrapper, MENU_DATA_ATTR, menu_data)
@@ -148,7 +149,7 @@ class MenuBuilder:
                         title: Optional[str] = None,
                         tooltip: Optional[str] = None,
                         keybinding: Optional[list[str]] = None,
-                        priority: Optional[int] = None) -> Optional[QAction]:
+                        insert_before: Optional[QAction] = None) -> Optional[QAction]:
         """Adds a new menu action to a window, or return an existing action with the same name.
 
         Parameters
@@ -167,9 +168,9 @@ class MenuBuilder:
             Tooltip to display over the new menu option.
         keybinding: list[str], optional
             Hotkeys that should trigger this menu option, one per alternative binding.
-        priority: int, optional
-            If provided, the new action is placed before the first action in the menu with a higher priority, so
-            actions added by different builders end up in one order. Otherwise it goes at the end of the menu.
+        insert_before: QAction, optional
+            If provided and in the action's menu, a new action goes before it. Otherwise a new action goes at the end
+            of the menu. An existing action keeps its place.
         """
         assert self._menu_window is not None, 'Assign a window before adding menu actions'
         menu = self._find_or_add_menu(menu_path)
@@ -206,34 +207,11 @@ class MenuBuilder:
         action.triggered.connect(lambda: new_action())
         if config_key is not None and config_key != '':
             KeyConfig().connect(self, config_key, lambda bindings: action.setShortcuts(_key_sequences(bindings)))
-        self._add_by_priority(menu, action, priority)
-        return action
-
-    def add_menu_separator(self, menu_path: MenuPath, priority: int) -> None:
-        """Adds a separator that sits among other prioritized actions according to `priority`.
-
-        Menus collapse separators that touch each other or the menu's ends, so a separator between two groups of
-        optional actions only shows while both groups have visible actions.
-        """
-        menu = self._find_or_add_menu(menu_path)
-        assert menu is not None
-        separator = QAction(menu)
-        separator.setSeparator(True)
-        self._add_by_priority(menu, separator, priority)
-
-    @staticmethod
-    def _add_by_priority(menu: QMenu, action: QAction, priority: Optional[int]) -> None:
-        """Adds an action to a menu, stores its priority on it and puts it before the first action with a higher one."""
-        if priority is None:
+        if insert_before is not None and insert_before in menu.actions():
+            menu.insertAction(insert_before, action)
+        else:
             menu.addAction(action)
-            return
-        action.setData(priority)
-        for existing in menu.actions():
-            existing_priority = existing.data()
-            if isinstance(existing_priority, int) and existing_priority > priority:
-                menu.insertAction(existing, action)
-                return
-        menu.addAction(action)
+        return action
 
     def get_menu(self, menu_path: MenuPath) -> QMenu:
         """Returns the `QMenu` for a menu path, creating it if needed."""
@@ -263,7 +241,8 @@ class MenuBuilder:
         return menu.actions()
 
     def remove_menu_action(self, menu_path: MenuPath, action_name: str) -> None:
-        """Removes an action from the menu."""
+        """Hides and disables an action, keeping its place in the menu, and hides the menu if nothing in it is left
+        visible."""
         assert self._menu_window is not None, 'Assign a window before removing menu actions'
         menu = self._find_or_add_menu(menu_path, False)
         if menu is None:
@@ -271,42 +250,39 @@ class MenuBuilder:
         action = self._find_action(menu, action_name)
         if action is None:
             return
-        if action.isEnabled():
-            action.setEnabled(False)
-            action.setVisible(False)
-            self._app_state.disconnect_from_state(action)
-        if len([act for act in menu.actions() if act.isEnabled() and not act.isSeparator()]) == 0:
+        action.setVisible(False)
+        action.setEnabled(False)
+        self._app_state.disconnect_from_state(action)
+        if len([act for act in menu.actions() if act.isVisible() and not act.isSeparator()]) == 0:
             _menu_set_visible(menu, False)
 
     # noinspection PyUnresolvedReferences
-    def build_menus(self) -> None:
-        """Add all @menu_action methods from this class to the window as menu items."""
+    def build_menus(self, insert_before: Optional[QAction] = None) -> None:
+        """Adds all @menu_action methods from this class to the window as menu items, in declaration order.
+
+        Parameters
+        ----------
+        insert_before: QAction, optional
+            New actions go before this action in menus that hold it, and at the end of other menus. Actions that
+            already exist keep their places.
+        """
         assert self._menu_window is not None, 'Assign a window before building menus'
         action_definitions: list[tuple['MenuData', Callable[..., None]]] = self._get_action_definitions()
-        menu_bar = self._menu_window.menuBar()
-        assert menu_bar is not None
         for menu_data, menu_action_method in action_definitions:
             menu_path = menu_data.menu_path
             key = menu_data.config_key
             title = KeyConfig().get_label(key)
-
-            # Make sure any condition check passes before adding/restoring the menu item:
-            if menu_data.condition_check is not None and menu_data.condition_check(self) is False:
-                # Blocked by the condition check, disable the action if it's already present:
-                existing_action = self._find_action(menu_path, title)
-                if existing_action is not None:
-                    self.remove_menu_action(menu_path, title)
-                continue
-
-            # Condition check passed, add or restore menu item:
             is_new = self._find_action(menu_path, title) is None
-            action = self.add_menu_action(menu_path, menu_action_method, key, priority=menu_data.priority)
-            if is_new and action is not None and menu_data.separator_before:
+            action = self.add_menu_action(menu_path, menu_action_method, key, insert_before=insert_before)
+            if action is None:
+                continue
+            if is_new and menu_data.separator_before:
                 menu = self._find_or_add_menu(menu_path, False)
-                if menu is not None and len(menu.actions()) > 1:
-                    separator = menu.insertSeparator(action)
-                    separator.setData(menu_data.priority)
-            if action is not None and menu_data.valid_app_states is not None:
+                if menu is not None and menu.actions()[0] is not action:
+                    menu.insertSeparator(action)
+            if menu_data.condition_check is not None and menu_data.condition_check(self) is False:
+                self.remove_menu_action(menu_path, title)
+            elif menu_data.valid_app_states is not None:
                 self._app_state.set_enabled_states(action, menu_data.valid_app_states)
 
     def clear_menus(self) -> None:
@@ -386,17 +362,22 @@ class MenuBuilder:
         return None
 
     def _get_action_definitions(self) -> list[tuple['MenuData', Callable[..., None]]]:
+        """Returns each @menu_action method's data and bound method, in declaration order with base classes first.
+
+        An override keeps the position of the method it overrides.
+        """
+        names: dict[str, None] = {}
+        for cls in reversed(type(self).__mro__):
+            for attr_name, attr in vars(cls).items():
+                if callable(attr) and getattr(attr, IS_MENU_ACTION_ATTR, False):
+                    names.setdefault(attr_name)
         action_definitions: list[tuple['MenuData', Callable[..., None]]] = []
-        for attr_name in dir(self):
-            if not hasattr(self, attr_name):
-                continue
-            attr = getattr(self, attr_name)
+        for attr_name in names:
+            attr = getattr(self, attr_name, None)
             if callable(attr) and getattr(attr, IS_MENU_ACTION_ATTR, False):
                 data = getattr(attr, MENU_DATA_ATTR, None)
                 assert isinstance(data, MenuData)
-                # noinspection PyTypeChecker
                 action_definitions.append((data, attr))
-        action_definitions.sort(key=lambda action: action[0].priority)
         return action_definitions
 
 
@@ -420,14 +401,12 @@ class MenuData:
     def __init__(self,
                  menu_path: MenuPath,
                  config_key: str,
-                 priority: int,
                  valid_app_states: Optional[list[str]],
                  condition_check: Optional[Callable[[Any], bool]],
                  separator_before: bool = False,
                  requires: frozenset[str] = frozenset()):
         self.menu_path = menu_path
         self.config_key = config_key
-        self.priority = priority
         self.valid_app_states = valid_app_states
         self.condition_check = condition_check
         self.separator_before = separator_before

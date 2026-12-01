@@ -720,7 +720,7 @@ class SDWebUIGenerator(SDGenerator):
             raise RuntimeError(GENERATE_ERROR_TITLE)
         image_signal.emit(pil_to_qimage(result.images[-1]))
 
-    @menu_action(MENU_GENERATION, 'prompt_style_shortcut', 510, [APP_STATE_EDITING],
+    @menu_action(MENU_GENERATION, 'prompt_style_shortcut', valid_app_states=[APP_STATE_EDITING],
                  condition_check=_check_prompt_styles_available)
     def show_style_window(self) -> None:
         """Show the saved prompt style window without blocking the main window, or raise it if it is already open."""

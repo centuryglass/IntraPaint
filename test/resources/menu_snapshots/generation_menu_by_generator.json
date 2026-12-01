@@ -1,0 +1,28 @@
+{
+  "comfyui": [
+    "Generate",
+    "Reopen last generated options",
+    "----",
+    "View LoRA models...",
+    "LCM mode",
+    "Clear GPU memory",
+    "----",
+    "Select image generator..."
+  ],
+  "mock": [
+    "Generate",
+    "Reopen last generated options",
+    "----",
+    "Select image generator..."
+  ],
+  "webui": [
+    "Generate",
+    "Reopen last generated options",
+    "----",
+    "View LoRA models...",
+    "LCM mode",
+    "View saved prompt styles...",
+    "----",
+    "Select image generator..."
+  ]
+}
