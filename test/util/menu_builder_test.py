@@ -13,21 +13,27 @@ DOTTED_SUBMENU = DOTTED_MENU.submenu('sub', 'Transf.')
 
 
 class _Builder(MenuBuilder):
-    @menu_action(MENU, 'undo_shortcut', 0)
+    @menu_action(MENU, 'undo_shortcut')
     def first(self) -> None:
         """First group's first item."""
 
-    @menu_action(MENU, 'redo_shortcut', 1)
+    @menu_action(MENU, 'redo_shortcut')
     def second(self) -> None:
         """Same group as the first item."""
 
-    @menu_action(MENU, 'cut_shortcut', 2, separator_before=True)
+    @menu_action(MENU, 'cut_shortcut', separator_before=True)
     def third(self) -> None:
         """Starts a second group."""
 
-    @menu_action(MENU, 'copy_shortcut', 3)
+    @menu_action(MENU, 'copy_shortcut')
     def fourth(self) -> None:
         """Same group as the third item."""
+
+
+def _visible_layout(builder: MenuBuilder) -> list[str]:
+    """Lists the visible entries in `MENU`, with separators as '----'."""
+    return [action.text() if not action.isSeparator() else '----' for action in builder.menu_actions(MENU)
+            if action.isVisible()]
 
 
 class MenuBuilderTest(IntraPaintTestCase):
@@ -46,7 +52,7 @@ class MenuBuilderTest(IntraPaintTestCase):
     def test_separator_not_first(self) -> None:
         """A separator is never placed at the top of a menu."""
         class _FirstBuilder(MenuBuilder):
-            @menu_action(MENU, 'undo_shortcut', 0, separator_before=True)
+            @menu_action(MENU, 'undo_shortcut', separator_before=True)
             def only(self) -> None:
                 """The only item."""
         window = QMainWindow()
@@ -55,31 +61,101 @@ class MenuBuilderTest(IntraPaintTestCase):
         builder.build_menus()
         self.assertEqual([action.isSeparator() for action in builder.menu_actions(MENU)], [False])
 
-    def test_priority_order_across_builders(self) -> None:
-        """Actions from a second builder slot in by priority, and leave and return without leaving stray entries."""
+    def test_insert_before_anchor(self) -> None:
+        """A second builder's actions go before the anchor, and leave and return there without stray entries.
+
+        Hidden actions leave their separators in place, which Qt collapses when they touch.
+        """
         class _Late(MenuBuilder):
-            @menu_action(MENU, 'paste_shortcut', 1)
+            @menu_action(MENU, 'paste_shortcut')
             def late(self) -> None:
-                """Sorts between the first builder's first two items."""
+                """Goes before the anchor."""
+
+            @menu_action(MENU, 'select_all_shortcut', separator_before=True)
+            def later(self) -> None:
+                """Starts a second group before the anchor."""
         window = QMainWindow()
         main = _Builder(AppStateTracker())
         main.menu_window = window
         main.build_menus()
-        main.add_menu_separator(MENU, 10)
+        anchor = main.get_menu(MENU).insertSeparator(main.get_action_for_method(main.third))
         late = _Late(AppStateTracker())
         late.menu_window = window
-        late.build_menus()
-        def _names() -> list[str]:
-            return [action.text() if not action.isSeparator() else '----' for action in main.menu_actions(MENU)
-                    if action.isVisible()]
-        first, second, third, fourth = (KeyConfig().get_label(key) for key in
-                                        ('undo_shortcut', 'redo_shortcut', 'cut_shortcut', 'copy_shortcut'))
-        late_label = KeyConfig().get_label('paste_shortcut')
-        self.assertEqual(_names(), [first, second, late_label, '----', third, fourth, '----'])
+        late.build_menus(insert_before=anchor)
+        first, second, third, fourth, late_label, later_label = (
+            KeyConfig().get_label(key) for key in ('undo_shortcut', 'redo_shortcut', 'cut_shortcut', 'copy_shortcut',
+                                                   'paste_shortcut', 'select_all_shortcut'))
+        with_late = [first, second, '----', late_label, '----', later_label, '----', third, fourth]
+        self.assertEqual(_visible_layout(main), with_late)
         late.clear_menus()
-        self.assertEqual(_names(), [first, second, '----', third, fourth, '----'])
-        late.build_menus()
-        self.assertEqual(_names(), [first, second, late_label, '----', third, fourth, '----'])
+        self.assertEqual(_visible_layout(main), [first, second, '----', '----', '----', third, fourth])
+        late.build_menus(insert_before=anchor)
+        self.assertEqual(_visible_layout(main), with_late)
+        self.assertEqual(len(main.menu_actions(MENU)), len(with_late))
+
+    def test_declaration_order(self) -> None:
+        """Actions come out in declaration order, not name order, with base-class actions first."""
+        calls: list[str] = []
+
+        class _Base(MenuBuilder):
+            @menu_action(MENU, 'undo_shortcut')
+            def zebra(self) -> None:
+                """Declared first."""
+
+            @menu_action(MENU, 'redo_shortcut')
+            def apple(self) -> None:
+                """Declared second."""
+                calls.append('base')
+
+        class _Sub(_Base):
+            @menu_action(MENU, 'cut_shortcut')
+            def aardvark(self) -> None:
+                """Declared in the subclass."""
+
+            @menu_action(MENU, 'redo_shortcut')
+            def apple(self) -> None:
+                """Overrides a base-class action, keeping its position."""
+                calls.append('sub')
+        window = QMainWindow()
+        builder = _Sub(AppStateTracker())
+        builder.menu_window = window
+        builder.build_menus()
+        self.assertEqual(_visible_layout(builder), [KeyConfig().get_label(key) for key in
+                                                   ('undo_shortcut', 'redo_shortcut', 'cut_shortcut')])
+        builder.get_action_for_method(builder.apple).trigger()
+        self.assertEqual(calls, ['sub'])
+
+    def test_condition_check_keeps_position(self) -> None:
+        """An action whose condition check fails is hidden, and shows in its declared position once it passes."""
+        available = {'value': False}
+
+        class _Conditional(MenuBuilder):
+            @menu_action(MENU, 'undo_shortcut')
+            def before(self) -> None:
+                """Always shown."""
+
+            @menu_action(MENU, 'redo_shortcut', valid_app_states=[APP_STATE_EDITING],
+                         condition_check=lambda _builder: available['value'])
+            def conditional(self) -> None:
+                """Shown only while available."""
+
+            @menu_action(MENU, 'cut_shortcut')
+            def after(self) -> None:
+                """Always shown."""
+        window = QMainWindow()
+        builder = _Conditional(AppStateTracker())
+        builder.menu_window = window
+        builder.build_menus()
+        before, conditional, after = (KeyConfig().get_label(key) for key in
+                                      ('undo_shortcut', 'redo_shortcut', 'cut_shortcut'))
+        self.assertEqual(_visible_layout(builder), [before, after])
+        self.assertFalse(builder.get_action_for_method(builder.conditional).isEnabled())
+        available['value'] = True
+        builder.build_menus()
+        self.assertEqual(_visible_layout(builder), [before, conditional, after])
+        available['value'] = False
+        builder.build_menus()
+        self.assertEqual(_visible_layout(builder), [before, after])
 
     def test_action_found_after_its_text_changes(self) -> None:
         """An action's owner can change the text it shows, and lookups still find it by the title it was added with."""
@@ -95,7 +171,7 @@ class MenuBuilderTest(IntraPaintTestCase):
 
 
 class _DottedBuilder(MenuBuilder):
-    @menu_action(DOTTED_SUBMENU, 'undo_shortcut', 0)
+    @menu_action(DOTTED_SUBMENU, 'undo_shortcut')
     def nested(self) -> None:
         """Lives in a submenu whose title, and whose parent's title, contain periods."""
 
@@ -130,15 +206,15 @@ class MenuPathTest(IntraPaintTestCase):
 
 
 class _RequiringBuilder(MenuBuilder):
-    @menu_action(MENU, 'undo_shortcut', 0, valid_app_states=[APP_STATE_EDITING], requires={'a', 'b'})
+    @menu_action(MENU, 'undo_shortcut', valid_app_states=[APP_STATE_EDITING], requires={'a', 'b'})
     def requiring(self) -> None:
         """Needs both requirements and the editing state."""
 
-    @menu_action(MENU, 'redo_shortcut', 1, requires={'a'})
+    @menu_action(MENU, 'redo_shortcut', requires={'a'})
     def any_state(self) -> None:
         """Needs one requirement, in any state."""
 
-    @menu_action(MENU, 'cut_shortcut', 2, valid_app_states=[APP_STATE_EDITING])
+    @menu_action(MENU, 'cut_shortcut', valid_app_states=[APP_STATE_EDITING])
     def unmanaged(self) -> None:
         """Declares no requirements."""
 

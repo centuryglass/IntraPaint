@@ -19,9 +19,9 @@
     "Generate",
     "Reopen last generated options",
     "----",
-    "View saved prompt styles...",
     "View LoRA models...",
     "LCM mode",
+    "View saved prompt styles...",
     "----",
     "Select image generator..."
   ]

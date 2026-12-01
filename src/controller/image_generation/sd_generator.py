@@ -856,7 +856,7 @@ class SDGenerator(ImageGenerator, ABC):
                                                        layer_parent=self._image_stack.layer_stack, image_data=img)
             self._image_stack.activate_layer_as_undo_step(new_layer)
 
-    @menu_action(MENU_GENERATION, 'lora_shortcut', 511, [APP_STATE_EDITING],
+    @menu_action(MENU_GENERATION, 'lora_shortcut', valid_app_states=[APP_STATE_EDITING],
                  condition_check=_check_lora_available)
     def show_lora_window(self) -> None:
         """Show the Lora model selection window."""
@@ -911,7 +911,7 @@ class SDGenerator(ImageGenerator, ABC):
         self._lora_window = ExtraNetworkWindow(loras, self._lora_images)
         self._lora_window.show()
 
-    @menu_action(MENU_GENERATION, 'lcm_mode_shortcut', 512, condition_check=_check_lcm_mode_available)
+    @menu_action(MENU_GENERATION, 'lcm_mode_shortcut', condition_check=_check_lcm_mode_available)
     def set_lcm_mode(self) -> None:
         """Apply all settings required for using an LCM LoRA module."""
         cache = Cache()
