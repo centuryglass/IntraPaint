@@ -9,7 +9,7 @@ from src.config.key_config import KeyConfig
 from src.image.filter.filter import ImageFilter
 from src.image.layers.image_stack import ImageStack
 from src.util.parameter import Parameter, TYPE_FLOAT
-from src.util.shared_constants import PROJECT_DIR
+from src.util.shared_constants import RESOURCES_DIR
 from src.util.visual.pil_image_utils import pil_image_to_qimage, qimage_to_pil_image
 
 # The `QCoreApplication.translate` context for strings in this file
@@ -27,7 +27,7 @@ SATURATION_FILTER_DESCRIPTION = _tr('Adjust image color saturation')
 FACTOR_LABEL = _tr('Saturation')
 FACTOR_DESCRIPTION = _tr('Saturation multiplier')
 
-ICON_PATH_SHARPEN_FILTER = f'{PROJECT_DIR}/resources/icons/filter/saturation.png'
+ICON_PATH_SHARPEN_FILTER = f'{RESOURCES_DIR}/icons/filter/saturation.png'
 
 
 class SaturationFilter(ImageFilter):

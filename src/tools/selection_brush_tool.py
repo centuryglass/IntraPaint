@@ -18,7 +18,7 @@ from src.ui.brush_crosshair import CrosshairVariant
 from src.ui.canvas_extras import CanvasExtraCategory
 from src.ui.image_viewer import ImageViewer
 from src.ui.panel.tool_control_panels.brush_selection_panel import BrushSelectionPanel
-from src.util.shared_constants import PROJECT_DIR
+from src.util.shared_constants import RESOURCES_DIR
 from src.util.visual.selection_mode import SelectionMode, brush_selection_mode_for_gesture, compose_selection_image
 from src.util.visual.text_drawing_utils import left_button_hint_text
 
@@ -35,7 +35,7 @@ LABEL_TEXT_SELECTION_TOOL = _tr('Selection brush')
 TOOLTIP_SELECTION_TOOL = _tr('Draw to select areas for editing or inpainting.')
 CONTROL_HINT_SELECTION_TOOL = _tr('{left_mouse_icon}: select')
 
-ICON_PATH_SELECTION_TOOL = f'{PROJECT_DIR}/resources/icons/tools/selection_icon.svg'
+ICON_PATH_SELECTION_TOOL = f'{RESOURCES_DIR}/icons/tools/selection_icon.svg'
 
 # Undo gesture that holds a REPLACE or INTERSECT stroke together with the clearing that precedes it:
 

@@ -13,7 +13,7 @@ from src.ui.input_fields.segmented_control import DisplayMode, Segment, Segmente
 from src.ui.input_fields.selection_mode_bar import modifier_keys_text
 from src.ui.panel.tool_control_panels.selection_panel import SelectionPanel
 from src.ui.panel.tool_control_panels.stroke_block import tool_section
-from src.util.shared_constants import PROJECT_DIR
+from src.util.shared_constants import RESOURCES_DIR
 from src.util.visual.shape_mode import ShapeMode
 from src.ui.input_fields.field_factory import create_control_widget
 
@@ -29,8 +29,8 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
 SHAPE_SECTION_TITLE = _tr('Shape')
 FIXED_RATIO_LABEL = _tr('Fixed 1:1 ratio')
 FIXED_RATIO_TOOLTIP = _tr('{description} Hold {keys} to fix the ratio for a single drag.')
-ICON_PATH_RECT = f'{PROJECT_DIR}/resources/icons/tool_modes/rect_select.svg'
-ICON_PATH_ELLIPSE = f'{PROJECT_DIR}/resources/icons/tool_modes/ellipse_select.svg'
+ICON_PATH_RECT = f'{RESOURCES_DIR}/icons/tool_modes/rect_select.svg'
+ICON_PATH_ELLIPSE = f'{RESOURCES_DIR}/icons/tool_modes/ellipse_select.svg'
 SHAPE_MODES = (ShapeMode.RECTANGLE, ShapeMode.ELLIPSE)
 
 

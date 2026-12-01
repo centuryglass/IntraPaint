@@ -17,7 +17,7 @@ from PySide6.QtWidgets import QApplication, QSizePolicy, QToolButton, QWidget
 from src.image.layers.image_layer import ImageLayer
 from src.image.layers.layer import Layer
 from src.image.layers.layer_group import LayerGroup
-from src.util.shared_constants import PROJECT_DIR
+from src.util.shared_constants import RESOURCES_DIR
 from src.util.visual.palette_icon import palette_icon
 
 # The QCoreApplication.translate context for strings in this file
@@ -37,9 +37,9 @@ ISOLATE_LABEL = _tr('Isolate')
 ISOLATE_TOOLTIP = _tr('Toggle layer group isolation')
 ISOLATION_FORCED_TOOLTIP = _tr('Layer groups below full opacity or outside Normal mode are always isolated')
 
-ICON_PATH_LOCK = f'{PROJECT_DIR}/resources/icons/layer/lock_closed.svg'
-ICON_PATH_ALPHA_LOCK = f'{PROJECT_DIR}/resources/icons/layer/alpha_lock_closed.svg'
-ICON_PATH_ISOLATE = f'{PROJECT_DIR}/resources/icons/layer/isolate_on.svg'
+ICON_PATH_LOCK = f'{RESOURCES_DIR}/icons/layer/lock_closed.svg'
+ICON_PATH_ALPHA_LOCK = f'{RESOURCES_DIR}/icons/layer/alpha_lock_closed.svg'
+ICON_PATH_ISOLATE = f'{RESOURCES_DIR}/icons/layer/isolate_on.svg'
 
 STATE_ICON_SIZE = 16
 STATE_ICON_MARGIN = 2

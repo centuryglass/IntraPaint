@@ -8,7 +8,7 @@ from src.config.cache import Cache
 from src.config.key_config import KeyConfig
 from src.hotkey_filter import HotkeyFilter
 from src.ui.input_fields.segmented_control import DisplayMode, Segment, SegmentedControl
-from src.util.shared_constants import PROJECT_DIR
+from src.util.shared_constants import RESOURCES_DIR
 from src.util.visual.selection_mode import SelectionMode, SelectionModifiers, stored_selection_mode
 from src.util.visual.key_hint_text import key_hint_text
 
@@ -29,10 +29,10 @@ MODE_LABELS = {
     SelectionMode.INTERSECT: _tr('Intersect')
 }
 MODE_ICONS = {
-    SelectionMode.REPLACE: f'{PROJECT_DIR}/resources/icons/tool_modes/replace.svg',
-    SelectionMode.ADD: f'{PROJECT_DIR}/resources/icons/tool_modes/select.svg',
-    SelectionMode.SUBTRACT: f'{PROJECT_DIR}/resources/icons/tool_modes/clear.svg',
-    SelectionMode.INTERSECT: f'{PROJECT_DIR}/resources/icons/tool_modes/intersect.svg'
+    SelectionMode.REPLACE: f'{RESOURCES_DIR}/icons/tool_modes/replace.svg',
+    SelectionMode.ADD: f'{RESOURCES_DIR}/icons/tool_modes/select.svg',
+    SelectionMode.SUBTRACT: f'{RESOURCES_DIR}/icons/tool_modes/clear.svg',
+    SelectionMode.INTERSECT: f'{RESOURCES_DIR}/icons/tool_modes/intersect.svg'
 }
 MODE_TOOLTIPS = {
     SelectionMode.REPLACE: _tr('Discard the selection, and select only new areas'),

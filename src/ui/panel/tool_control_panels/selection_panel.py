@@ -29,7 +29,7 @@ from src.ui.panel.tool_control_panels.fit_tool_panel import FitToolPanel
 from src.ui.panel.tool_control_panels.stroke_block import tool_section
 from src.ui.widget.key_hint_label import KeyHintLabel
 from src.ui.widget.panel_section import PanelSection
-from src.util.shared_constants import PROJECT_DIR, SMALL_ICON_SIZE, EDIT_MODE_INPAINT
+from src.util.shared_constants import RESOURCES_DIR, SMALL_ICON_SIZE, EDIT_MODE_INPAINT
 from src.util.visual.selection_mode import SelectionMode, SelectionModifiers, stored_selection_mode
 from src.util.visual.key_hint_text import key_hint_text
 
@@ -60,9 +60,9 @@ BOUNDS_SIZE_LINE = _tr('Size: {width} x {height}')
 BOUNDS_EMPTY_VALUE = _tr('-')
 BOUNDS_SUMMARY = _tr('{width} x {height} at {x}, {y}')
 BOUNDS_SUMMARY_EMPTY = _tr('Nothing selected')
-ICON_PATH_CLEAR = f'{PROJECT_DIR}/resources/icons/tool_modes/clear_all.svg'
-ICON_PATH_FILL = f'{PROJECT_DIR}/resources/icons/tool_modes/fill.svg'
-ICON_PATH_CLEAR_PINS = f'{PROJECT_DIR}/resources/icons/tool_modes/clear_context_pins.svg'
+ICON_PATH_CLEAR = f'{RESOURCES_DIR}/icons/tool_modes/clear_all.svg'
+ICON_PATH_FILL = f'{RESOURCES_DIR}/icons/tool_modes/fill.svg'
+ICON_PATH_CLEAR_PINS = f'{RESOURCES_DIR}/icons/tool_modes/clear_context_pins.svg'
 
 
 def next_selection_mode(mode: SelectionMode) -> SelectionMode:

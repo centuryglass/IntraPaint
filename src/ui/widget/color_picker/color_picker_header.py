@@ -16,7 +16,7 @@ from PySide6.QtWidgets import QWidget, QVBoxLayout, QBoxLayout, QLabel, QToolBut
 from src.ui.widget.color_picker.hex_field import HexField
 from src.ui.widget.color_picker.screen_color import ScreenColorWidget
 from src.util.layout import add_layout
-from src.util.shared_constants import PROJECT_DIR
+from src.util.shared_constants import RESOURCES_DIR
 
 # The `QCoreApplication.translate` context for strings in this file
 TR_ID = 'ui.widget.color_picker.color_picker_header'
@@ -31,7 +31,7 @@ PICK_SCREEN_COLOR_TOOLTIP = _tr('Pick a color from anywhere on the screen')
 PICK_SCREEN_COLOR_FAILED = _tr('Screen color picking failed: {reason}')
 PICK_SCREEN_COLOR_INFO = _tr('Cursor at {x},{y}\nClick to pick, or press Esc to cancel')
 
-ICON_PATH_PICK_SCREEN_COLOR = f'{PROJECT_DIR}/resources/icons/pick_color.svg'
+ICON_PATH_PICK_SCREEN_COLOR = f'{RESOURCES_DIR}/icons/pick_color.svg'
 PICK_BUTTON_ICON_SIZE = 24
 
 

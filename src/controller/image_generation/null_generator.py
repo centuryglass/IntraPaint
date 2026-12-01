@@ -11,7 +11,7 @@ from src.ui.modal.settings_modal import SettingsModal
 from src.ui.panel.generators.generator_panel import GeneratorPanel
 from src.ui.window.main_window import MainWindow
 from src.util.application_state import AppStateTracker
-from src.util.shared_constants import PROJECT_DIR
+from src.util.shared_constants import RESOURCES_DIR
 
 # The QCoreApplication.translate context for strings in this file
 TR_ID = 'controller.image_generation.null_generator'
@@ -26,7 +26,7 @@ NULL_GENERATOR_NAME = _tr('No image generator')
 NULL_GENERATOR_DESCRIPTION = _tr('<p>IntraPaint does not need an image generator to function.  If you don\'t want to '
                                  'set up an image generator, you can still use it like any other image editor.')
 NULL_GENERATOR_SETUP = _tr('This option has no setup requirements.')
-NULL_GENERATOR_PREVIEW_IMAGE = f'{PROJECT_DIR}/resources/generator_preview/none.png'
+NULL_GENERATOR_PREVIEW_IMAGE = f'{RESOURCES_DIR}/generator_preview/none.png'
 
 
 class NullGenerator(ImageGenerator):

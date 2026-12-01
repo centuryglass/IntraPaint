@@ -12,14 +12,14 @@ from src.util.visual.image_utils import create_transparent_image, temp_rich_text
 from src.util.visual.keycap import draw_keycap, draw_keycap_text, keycap_colors, keycap_font, keycap_size, \
     keycap_text_size
 from src.util.visual.palette_icon import palette_rich_text_image
-from src.util.shared_constants import PROJECT_DIR
+from src.util.shared_constants import RESOURCES_DIR
 
-ICON_LMB = f'{PROJECT_DIR}/resources/input_hints/lmb.svg'
-ICON_MMB = f'{PROJECT_DIR}/resources/input_hints/mmb.svg'
-ICON_RMB = f'{PROJECT_DIR}/resources/input_hints/rmb.svg'
-ICON_V_SCROLL = f'{PROJECT_DIR}/resources/input_hints/v_scroll.svg'
+ICON_LMB = f'{RESOURCES_DIR}/input_hints/lmb.svg'
+ICON_MMB = f'{RESOURCES_DIR}/input_hints/mmb.svg'
+ICON_RMB = f'{RESOURCES_DIR}/input_hints/rmb.svg'
+ICON_V_SCROLL = f'{RESOURCES_DIR}/input_hints/v_scroll.svg'
 # noinspection SpellCheckingInspection
-ICON_H_SCROLL = f'{PROJECT_DIR}/resources/input_hints/horiz_scroll.svg'
+ICON_H_SCROLL = f'{RESOURCES_DIR}/input_hints/horiz_scroll.svg'
 MAX_FONT_PT = 240
 
 

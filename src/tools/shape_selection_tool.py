@@ -15,7 +15,7 @@ from src.tools.shape_drag_tool import ShapeDragTool
 from src.ui.canvas_extras import CanvasExtraCategory
 from src.ui.image_viewer import ImageViewer
 from src.ui.panel.tool_control_panels.shape_selection_panel import ShapeSelectionPanel
-from src.util.shared_constants import PROJECT_DIR
+from src.util.shared_constants import RESOURCES_DIR
 from src.util.visual.selection_mode import SelectionMode, selection_mode_for_gesture, compose_selection_path
 from src.util.visual.shape_mode import ShapeMode
 from src.util.visual.text_drawing_utils import left_button_hint_text
@@ -29,7 +29,7 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
     return QApplication.translate(TR_ID, key, disambiguation, n)
 
 
-ICON_PATH_SHAPE_SELECT_TOOL = f'{PROJECT_DIR}/resources/icons/tools/shape_selection_icon.svg'
+ICON_PATH_SHAPE_SELECT_TOOL = f'{RESOURCES_DIR}/icons/tools/shape_selection_icon.svg'
 
 SHAPE_SELECTION_LABEL = _tr('Rectangle/Ellipse selection')
 SHAPE_SELECTION_TOOLTIP = _tr('Select or deselect rectangles or ellipses')

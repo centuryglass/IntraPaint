@@ -19,7 +19,7 @@ from src.image.layers.layer_group import LayerGroup
 from src.image.layers.layer_selection_ops import (delete_selected_layers, duplicate_selected_layers,
                                                      group_selected_layers, merge_selected_layers)
 from src.image.layers.transform_layer import TransformLayer
-from src.util.shared_constants import PROJECT_DIR
+from src.util.shared_constants import RESOURCES_DIR
 from src.util.visual.palette_icon import palette_icon
 
 # The QCoreApplication.translate context for strings in this file
@@ -57,7 +57,7 @@ SUBMENU_CROP_AND_RESIZE = _tr('Crop and resize')
 SUBMENU_MIRROR_AND_ROTATE = _tr('Mirror and rotate')
 COPIED_LAYER_NAME = _tr('{src_layer_name} copied content')
 
-ICON_DIR = f'{PROJECT_DIR}/resources/icons/layer'
+ICON_DIR = f'{RESOURCES_DIR}/icons/layer'
 ICON_PATH_MOVE_UP = f'{ICON_DIR}/up_icon.svg'
 ICON_PATH_MOVE_DOWN = f'{ICON_DIR}/down_icon.svg'
 ICON_PATH_DUPLICATE = f'{ICON_DIR}/duplicate_icon.svg'

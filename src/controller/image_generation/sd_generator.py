@@ -39,7 +39,7 @@ from src.util.application_state import AppStateTracker, APP_STATE_LOADING, APP_S
 from src.util.async_task import AsyncTask
 from src.util.menu_builder import menu_action, MenuPath
 from src.util.parameter import TYPE_LIST, TYPE_STR, TYPE_FLOAT, TYPE_DICT
-from src.util.shared_constants import PROJECT_DIR, EDIT_MODE_INPAINT
+from src.util.shared_constants import RESOURCES_DIR, EDIT_MODE_INPAINT
 from src.util.shared_text import (URL_REQUEST_MESSAGE, URL_REQUEST_RETRY_MESSAGE, URL_REQUEST_TITLE, PIL_SCALING_MODES,
                                   UPSCALED_LAYER_NAME, UPSCALE_ERROR_TITLE, UPSCALE_OPTION_NONE)
 from src.util.visual.geometry_utils import map_rect_precise
@@ -87,9 +87,9 @@ SD_BASE_DESCRIPTION = _tr("""
 </ul>
 """)
 
-IMAGE_PREVIEW_STABILITY_MATRIX_CHECKPOINTS = f'{PROJECT_DIR}/resources/help_docs/stability_matrix_checkpoint_tab.png'
-IMAGE_PREVIEW_STABILITY_MATRIX_MODELS = f'{PROJECT_DIR}/resources/help_docs/stability_matrix_model_browser_tab.png'
-IMAGE_PREVIEW_STABILITY_MATRIX_PACKAGES = f'{PROJECT_DIR}/resources/help_docs/stability_matrix_packages_tab.png'
+IMAGE_PREVIEW_STABILITY_MATRIX_CHECKPOINTS = f'{RESOURCES_DIR}/help_docs/stability_matrix_checkpoint_tab.png'
+IMAGE_PREVIEW_STABILITY_MATRIX_MODELS = f'{RESOURCES_DIR}/help_docs/stability_matrix_model_browser_tab.png'
+IMAGE_PREVIEW_STABILITY_MATRIX_PACKAGES = f'{RESOURCES_DIR}/help_docs/stability_matrix_packages_tab.png'
 # The image placeholders in INSTALLATION_STABILITY_MATRIX:
 STABILITY_MATRIX_ICONS = {
     'packages_icon': IMAGE_PREVIEW_STABILITY_MATRIX_PACKAGES,
@@ -185,7 +185,7 @@ GETTING_SD_MODELS = _tr("""
 ERROR_TITLE_PREPROCESSOR_PREVIEW_FAILED = _tr('ControlNet preview failed')
 ERROR_MESSAGE_PREPROCESSOR_PREVIEW_FAILED = _tr('Loading ControlNet preprocessor preview failed: {err}')
 
-SD_PREVIEW_IMAGE = f'{PROJECT_DIR}/resources/generator_preview/stable-diffusion.png'
+SD_PREVIEW_IMAGE = f'{RESOURCES_DIR}/generator_preview/stable-diffusion.png'
 STABLE_DIFFUSION_CONFIG_CATEGORY = QApplication.translate('config.application_config', 'Stable Diffusion')
 MENU_GENERATION = MenuPath('generation', _tr('&Generation'))
 

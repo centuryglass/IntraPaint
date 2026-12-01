@@ -44,7 +44,7 @@ from src.ui.panel.layer_ui.layer_properties import LayerProperties
 from src.ui.panel.layer_ui.layer_row import LARGE_THUMBNAIL_SIZE, MEDIUM_THUMBNAIL_SIZE, SMALL_THUMBNAIL_SIZE
 from src.ui.widget.shortcut_tooltip import set_shortcut_tooltip
 from src.util.layout import add_layout
-from src.util.shared_constants import APP_ICON_PATH, PROJECT_DIR, SMALL_ICON_SIZE
+from src.util.shared_constants import APP_ICON_PATH, RESOURCES_DIR, SMALL_ICON_SIZE
 from src.util.visual.palette_icon import palette_icon
 from src.util.visual.key_hint_text import key_hint_text
 
@@ -88,14 +88,14 @@ THUMBNAIL_SIZE_LABEL = _tr('Thumbnails:')
 SELECT_PREVIOUS_LABEL = _tr('Select previous layer')
 SELECT_NEXT_LABEL = _tr('Select next layer')
 
-ICON_PATH_PANEL = f'{PROJECT_DIR}/resources/icons/tabs/layers.svg'
-ICON_PATH_ADD_BUTTON = f'{PROJECT_DIR}/resources/icons/layer/plus_icon.svg'
-ICON_PATH_DUPLICATE_BUTTON = f'{PROJECT_DIR}/resources/icons/layer/duplicate_icon.svg'
-ICON_PATH_ADD_GROUP_BUTTON = f'{PROJECT_DIR}/resources/icons/layer/plus_group_icon.svg'
-ICON_PATH_DELETE_BUTTON = f'{PROJECT_DIR}/resources/icons/layer/delete_icon.svg'
-ICON_PATH_LAYER_UP_BUTTON = f'{PROJECT_DIR}/resources/icons/layer/up_icon.svg'
-ICON_PATH_LAYER_DOWN_BUTTON = f'{PROJECT_DIR}/resources/icons/layer/down_icon.svg'
-ICON_PATH_MERGE_BUTTON = f'{PROJECT_DIR}/resources/icons/layer/merge_icon.svg'
+ICON_PATH_PANEL = f'{RESOURCES_DIR}/icons/tabs/layers.svg'
+ICON_PATH_ADD_BUTTON = f'{RESOURCES_DIR}/icons/layer/plus_icon.svg'
+ICON_PATH_DUPLICATE_BUTTON = f'{RESOURCES_DIR}/icons/layer/duplicate_icon.svg'
+ICON_PATH_ADD_GROUP_BUTTON = f'{RESOURCES_DIR}/icons/layer/plus_group_icon.svg'
+ICON_PATH_DELETE_BUTTON = f'{RESOURCES_DIR}/icons/layer/delete_icon.svg'
+ICON_PATH_LAYER_UP_BUTTON = f'{RESOURCES_DIR}/icons/layer/up_icon.svg'
+ICON_PATH_LAYER_DOWN_BUTTON = f'{RESOURCES_DIR}/icons/layer/down_icon.svg'
+ICON_PATH_MERGE_BUTTON = f'{RESOURCES_DIR}/icons/layer/merge_icon.svg'
 
 # Optional items, in fill order:
 META_PRIORITY = 1

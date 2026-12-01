@@ -30,7 +30,7 @@ from src.ui.widget.image_graphics_view import MIN_IMAGE_ZOOM, MAX_IMAGE_ZOOM, ZO
 from src.ui.widget.panel_header import BUTTON_SIZE, GlyphButton, PanelPopover
 from src.ui.widget.shortcut_tooltip import set_shortcut_tooltip
 from src.util.layout import add_layout
-from src.util.shared_constants import PROJECT_DIR
+from src.util.shared_constants import RESOURCES_DIR
 
 # The `QCoreApplication.translate` context for strings in this file
 TR_ID = 'ui.widget.canvas_bar'
@@ -63,7 +63,7 @@ HINTS_LABEL = _tr('Tool control hints')
 MENU_ACTION_SHOW_HINTS = _tr('Show tool control hints')
 MENU_ACTION_HIDE_HINTS = _tr('Hide tool control hints')
 
-ICON_PATH_NAVIGATION = f'{PROJECT_DIR}/resources/icons/tabs/navigation.svg'
+ICON_PATH_NAVIGATION = f'{RESOURCES_DIR}/icons/tabs/navigation.svg'
 
 BAR_HEIGHT = 32
 BAR_MARGIN = 8

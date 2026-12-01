@@ -28,7 +28,7 @@ from src.ui.widget.elided_label import ElidedLabel
 from src.ui.widget.panel_header import PanelPopover
 from src.ui.widget.panel_section import PanelSection
 from src.util.layout import add_layout
-from src.util.shared_constants import PROJECT_DIR
+from src.util.shared_constants import RESOURCE_ROOT, RESOURCES_DIR
 from src.util.visual.image_utils import temp_image_path
 from src.util.visual.text_drawing_utils import max_font_size, create_text_path, draw_text_path
 
@@ -48,7 +48,7 @@ REMOVE_FAVORITE_LABEL = _tr('Remove from Favorites')
 NO_BRUSH_LABEL = _tr('No brush')
 CATEGORY_TOOLTIP = _tr('Brush category')
 
-BRUSH_DIR = f'{PROJECT_DIR}/resources/brushes'
+BRUSH_DIR = f'{RESOURCES_DIR}/brushes'
 FAV_CONFIG_KEY = 'brush_favorites'
 
 BRUSH_CONF_FILE = 'brushes.conf'
@@ -67,9 +67,13 @@ logger = logging.getLogger(__name__)
 
 
 def _saved_brush_path(brush_path: str) -> str:
-    """Returns a brush path as Cache stores it: relative to PROJECT_DIR when the brush is under it."""
-    if brush_path.startswith(PROJECT_DIR):
-        return brush_path[len(PROJECT_DIR) + 1:]
+    """Returns a brush path as Cache stores it: relative to RESOURCE_ROOT when the brush is under it.
+
+    Bundled brushes save as `resources/brushes/...`. The stored string stays the same when `resources/` moves, so
+    saved caches keep resolving without a migration.
+    """
+    if brush_path.startswith(RESOURCE_ROOT):
+        return brush_path[len(RESOURCE_ROOT) + 1:]
     return brush_path
 
 
@@ -77,7 +81,7 @@ def _resolved_brush_path(saved_path: Optional[str]) -> Optional[str]:
     """Returns the absolute path of a brush path from Cache, or None if it isn't a file."""
     if saved_path is None or saved_path == '':
         return None
-    for path in (saved_path, os.path.join(PROJECT_DIR, saved_path)):
+    for path in (saved_path, os.path.join(RESOURCE_ROOT, saved_path)):
         if os.path.isfile(path):
             return os.path.abspath(path)
     return None

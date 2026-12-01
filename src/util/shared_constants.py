@@ -3,10 +3,14 @@ import os.path
 
 from platformdirs import user_data_dir, user_log_dir
 
-# In the one-file PyInstaller bundle, PROJECT_DIR is the temporary extraction folder deleted on exit. Read bundled
-# resources from it, never write there.
+# PROJECT_DIR is the checkout root. Only code that runs from a source checkout uses it (the GLID-3-XL paths in
+# src/startup.py, the setup.py build). Bundled files are found through RESOURCE_ROOT and RESOURCES_DIR.
 PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
-APP_ICON_PATH = f'{PROJECT_DIR}/resources/icons/app_icon.png'
+# RESOURCE_ROOT holds `resources/` and `lib/`. In the one-file PyInstaller bundle it is the temporary extraction
+# folder deleted on exit: read bundled files from it, never write there.
+RESOURCE_ROOT = PROJECT_DIR
+RESOURCES_DIR = os.path.join(RESOURCE_ROOT, 'resources')
+APP_ICON_PATH = f'{RESOURCES_DIR}/icons/app_icon.png'
 # DATA_DIR_ENV_VAR and LOG_DIR_ENV_VAR replace the platformdirs locations when set. They must be set before this module
 # is first imported. conftest.py sets both so test runs stay out of the real user profile.
 DATA_DIR_ENV_VAR = 'INTRAPAINT_DATA_DIR'

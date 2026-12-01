@@ -14,7 +14,7 @@ from src.image.layers.layer_group import LayerGroup
 from src.tools.base_tool import BaseTool
 from src.ui.input_fields.fill_style_combo_box import FillStyleComboBox
 from src.ui.panel.tool_control_panels.fill_tool_panel import FillToolPanel
-from src.util.shared_constants import PROJECT_DIR
+from src.util.shared_constants import RESOURCES_DIR
 from src.util.shared_text import COLOR_PICK_HINT
 from src.util.visual.image_utils import create_transparent_image, image_data_as_numpy_8bit, ARGB32_ALPHA
 from src.util.visual.image_fill import flood_fill
@@ -29,8 +29,8 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
     return QApplication.translate(TR_ID, key, disambiguation, n)
 
 
-ICON_PATH_FILL_TOOL = f'{PROJECT_DIR}/resources/icons/tools/fill_icon.svg'
-CURSOR_PATH_FILL_TOOL = f'{PROJECT_DIR}/resources/cursors/fill_cursor.svg'
+ICON_PATH_FILL_TOOL = f'{RESOURCES_DIR}/icons/tools/fill_icon.svg'
+CURSOR_PATH_FILL_TOOL = f'{RESOURCES_DIR}/cursors/fill_cursor.svg'
 CURSOR_SIZE = 50
 
 FILL_LABEL = _tr('Color fill')

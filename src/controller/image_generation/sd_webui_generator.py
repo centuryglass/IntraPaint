@@ -35,7 +35,7 @@ from src.ui.window.prompt_style_window import PromptStyleWindow
 from src.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_NO_IMAGE
 from src.util.async_task import AsyncTask
 from src.util.menu_builder import menu_action
-from src.util.shared_constants import EDIT_MODE_TXT2IMG, EDIT_MODE_INPAINT, EDIT_MODE_IMG2IMG, PROJECT_DIR
+from src.util.shared_constants import EDIT_MODE_TXT2IMG, EDIT_MODE_INPAINT, EDIT_MODE_IMG2IMG, RESOURCES_DIR
 from src.util.shared_text import (AUTH_ERROR, AUTH_ERROR_MESSAGE, DESCRIBE_ERROR_TITLE,
                                   DESCRIBE_ERROR_MESSAGE_NO_IMAGE, ERROR_MESSAGE_TIMEOUT,
                                   GENERATE_ERROR_MESSAGE_EMPTY_MASK, GENERATE_ERROR_TITLE, MISC_CONNECTION_ERROR)
@@ -108,7 +108,7 @@ SD_WEBUI_GENERATOR_SETUP_OPTIONS = _tr("""
     Stable Diffusion ComfyUI image generator.
 </p>""")
 
-IMAGE_PREVIEW_STABILITY_MATRIX_SETTINGS = f'{PROJECT_DIR}/resources/help_docs/stability_matrix_settings_button.png'
+IMAGE_PREVIEW_STABILITY_MATRIX_SETTINGS = f'{RESOURCES_DIR}/help_docs/stability_matrix_settings_button.png'
 SD_WEBUI_GENERATOR_STABILITY_MATRIX_CONFIG = _tr("""
     <li>
         On the <img src='{packages_icon}'/><b>Packages</b> tab, click the
@@ -193,7 +193,7 @@ SD_WEBUI_GENERATOR_SETUP_ALTERNATIVES = _tr("""
 SD_WEBUI_GENERATOR_SETUP = SD_WEBUI_GENERATOR_SETUP_OPTIONS + SD_WEBUI_GENERATOR_SETUP_STABILITY_MATRIX \
                            + SD_WEBUI_GENERATOR_SETUP_ALTERNATIVES
 
-SD_PREVIEW_IMAGE = f'{PROJECT_DIR}/resources/generator_preview/stable-diffusion.png'
+SD_PREVIEW_IMAGE = f'{RESOURCES_DIR}/generator_preview/stable-diffusion.png'
 AUTH_ERROR_DETAIL_KEY = 'detail'
 STYLE_ERROR_TITLE = _tr('Updating prompt styles failed')
 

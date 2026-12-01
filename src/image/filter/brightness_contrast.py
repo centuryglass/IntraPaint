@@ -7,7 +7,7 @@ from PySide6.QtGui import QImage
 from src.config.key_config import KeyConfig
 from src.image.filter.filter import ImageFilter
 from src.image.layers.image_stack import ImageStack
-from src.util.shared_constants import PROJECT_DIR
+from src.util.shared_constants import RESOURCES_DIR
 from src.util.visual.pil_image_utils import pil_image_to_qimage, qimage_to_pil_image
 from src.util.parameter import Parameter, TYPE_FLOAT
 
@@ -29,7 +29,7 @@ CONTRAST_LABEL = _tr('Contrast')
 # Contrast scales pixel values away from this gray, so each pixel's result is independent of the rest of the image.
 CONTRAST_PIVOT = 128
 
-ICON_PATH_BRIGHTNESS_CONTRAST_FILTER = f'{PROJECT_DIR}/resources/icons/filter/brightness_contrast_icon.svg'
+ICON_PATH_BRIGHTNESS_CONTRAST_FILTER = f'{RESOURCES_DIR}/icons/filter/brightness_contrast_icon.svg'
 
 
 class BrightnessContrastFilter(ImageFilter):

@@ -33,7 +33,7 @@ from src.ui.layout.panel_fit import (HYSTERESIS, REQUIRED, FitItem, Orientation,
                                      fresh_minimum_size, held_weakly, orientation_for_size, plan_fit)
 from src.ui.panel.image_panel import ImagePanel
 from src.ui.widget.panel_header import GlyphButton
-from src.util.shared_constants import APP_ICON_PATH, PROJECT_DIR
+from src.util.shared_constants import APP_ICON_PATH, RESOURCES_DIR
 
 # The `QCoreApplication.translate` context for strings in this file
 TR_ID = 'ui.window.navigation_window'
@@ -60,8 +60,8 @@ CONTEXT_PIN_HINT = _tr('Right-click: add, move or remove context pins')
 GEN_AREA_HINT_LINES = (_tr('Drag: move area'), _tr('Right-drag: resize area'))
 HINT_LINE_SEPARATOR = _tr(', ')
 
-ICON_PATH_ZOOM_TOOL = f'{PROJECT_DIR}/resources/icons/tools/zoom_icon.svg'
-ICON_PATH_GEN_AREA_TOOL = f'{PROJECT_DIR}/resources/icons/tools/gen_area_icon.svg'
+ICON_PATH_ZOOM_TOOL = f'{RESOURCES_DIR}/icons/tools/zoom_icon.svg'
+ICON_PATH_GEN_AREA_TOOL = f'{RESOURCES_DIR}/icons/tools/gen_area_icon.svg'
 MIN_AREA = 4
 
 # Planner items, in `NavigationWindow._items` order:

@@ -14,7 +14,7 @@ from src.ui.graphics_items.path_creation_item import PathCreationItem
 from src.ui.graphics_items.temp_dashed_line_item import TempDashedLineItem
 from src.ui.image_viewer import ImageViewer
 from src.ui.panel.tool_control_panels.free_selection_panel import FreeSelectionPanel
-from src.util.shared_constants import PROJECT_DIR
+from src.util.shared_constants import RESOURCES_DIR
 from src.util.visual.selection_mode import selection_mode_for_gesture, compose_selection_path
 from src.util.visual.key_hint_text import rich_text_key_hints
 from src.util.visual.text_drawing_utils import left_button_hint_text
@@ -28,7 +28,7 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
     return QApplication.translate(TR_ID, key, disambiguation, n)
 
 
-ICON_PATH_FREE_SELECT_TOOL = f'{PROJECT_DIR}/resources/icons/tools/free_selection_icon.svg'
+ICON_PATH_FREE_SELECT_TOOL = f'{RESOURCES_DIR}/icons/tools/free_selection_icon.svg'
 
 FREE_SELECTION_LABEL = _tr('Free selection')
 FREE_SELECTION_TOOLTIP = _tr('Select or deselect polygonal areas')

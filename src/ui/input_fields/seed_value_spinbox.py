@@ -7,7 +7,7 @@ from PySide6.QtWidgets import QWidget, QApplication, QHBoxLayout, QToolButton, Q
 
 from src.config.cache import Cache
 from src.ui.input_fields.big_int_spinbox import BigIntSpinbox
-from src.util.shared_constants import PROJECT_DIR, SMALL_ICON_SIZE
+from src.util.shared_constants import RESOURCES_DIR, SMALL_ICON_SIZE
 from src.ui.input_fields.field_factory import create_control_widget
 
 # The QCoreApplication.translate context for strings in this file
@@ -22,8 +22,8 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
 TOOLTIP_REUSE_LAST = _tr('Reuse last seed value')
 TOOLTIP_RANDOMIZE = _tr('Use a random seed')
 
-ICON_PATH_REUSE_LAST_BUTTON = f'{PROJECT_DIR}/resources/icons/repeat.svg'
-ICON_PATH_RANDOMIZE_BUTTON = f'{PROJECT_DIR}/resources/icons/randomize.svg'
+ICON_PATH_REUSE_LAST_BUTTON = f'{RESOURCES_DIR}/icons/repeat.svg'
+ICON_PATH_RANDOMIZE_BUTTON = f'{RESOURCES_DIR}/icons/randomize.svg'
 
 
 class SeedValueSpinbox(QWidget):

@@ -19,7 +19,7 @@ from src.ui.image_viewer import ImageViewer
 from src.ui.panel.tool_control_panels.mypaint_brush_tool_panel import MYPAINT_STROKE_KEYS, MyPaintBrushToolPanel
 from src.ui.panel.tool_control_panels.stroke_block import StrokeKeys
 from src.ui.widget.quick_stroke_card import QuickStrokeCard
-from src.util.shared_constants import PROJECT_DIR
+from src.util.shared_constants import RESOURCE_ROOT, RESOURCES_DIR
 from src.util.shared_text import COLOR_PICK_HINT
 from src.util.visual.text_drawing_utils import left_button_hint_text
 
@@ -34,7 +34,7 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
     return QApplication.translate(TR_ID, key, disambiguation, n)
 
 
-ICON_PATH_MYPAINT_BRUSH_TOOL = f'{PROJECT_DIR}/resources/icons/tools/brush_icon.svg'
+ICON_PATH_MYPAINT_BRUSH_TOOL = f'{RESOURCES_DIR}/icons/tools/brush_icon.svg'
 BRUSH_LABEL = _tr('Brush')
 BRUSH_TOOLTIP = _tr('Paint into the image')
 BRUSH_CONTROL_HINT = _tr('{left_mouse_icon}: draw')
@@ -124,7 +124,7 @@ class MyPaintBrushTool(BrushTool):
         assert isinstance(brush, MyPaintLayerBrush)
         try:
             if not os.path.isfile(new_path):
-                resource_path = f'{PROJECT_DIR}/{new_path}'
+                resource_path = f'{RESOURCE_ROOT}/{new_path}'
                 if os.path.isfile(resource_path):
                     new_path = resource_path
                 else:

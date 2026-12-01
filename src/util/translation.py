@@ -17,7 +17,7 @@ from typing import Any, Optional
 from PySide6.QtCore import QLibraryInfo, QLocale, QTranslator
 from PySide6.QtWidgets import QApplication
 
-from src.util.shared_constants import PROJECT_DIR, APP_CONFIG_PATH
+from src.util.shared_constants import RESOURCES_DIR, APP_CONFIG_PATH
 
 logger = logging.getLogger(__name__)
 
@@ -30,7 +30,7 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
     return QApplication.translate(TR_ID, key, disambiguation, n)
 
 
-TRANSLATION_DIR = f'{PROJECT_DIR}/resources/translations'
+TRANSLATION_DIR = f'{RESOURCES_DIR}/translations'
 # Maps each translation's language code to its metadata. `scripts/build_translations.py` requires an entry for every
 # translation file, and none for missing ones.
 LANGUAGE_MANIFEST_NAME = 'languages.json'

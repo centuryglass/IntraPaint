@@ -8,9 +8,9 @@ from PySide6.QtWidgets import QGraphicsView, QStyleOptionGraphicsItem, QWidget
 from src.image.layers.layer import Layer
 from src.image.layers.transform_layer import TransformLayer
 from src.ui.graphics_items.temp_image_item import TempImageItem
-from src.util.shared_constants import PROJECT_DIR
+from src.util.shared_constants import RESOURCES_DIR
 
-ICON_PATH_LOCKED_LAYER = f'{PROJECT_DIR}/resources/icons/lock_large.svg'
+ICON_PATH_LOCKED_LAYER = f'{RESOURCES_DIR}/icons/lock_large.svg'
 
 
 class LayerLockAlertItem(TempImageItem):

@@ -9,7 +9,7 @@ from PySide6.QtGui import QImage, QPainter
 from src.config.key_config import KeyConfig
 from src.image.filter.filter import ImageFilter
 from src.image.layers.image_stack import ImageStack
-from src.util.shared_constants import PROJECT_DIR
+from src.util.shared_constants import RESOURCES_DIR
 from src.util.visual.pil_image_utils import pil_image_to_qimage, qimage_to_pil_image
 from src.util.parameter import Parameter, TYPE_INT
 
@@ -27,7 +27,7 @@ POSTERIZE_FILTER_DESCRIPTION = _tr('Reduce color range by reducing image color b
 PARAM_LABEL = _tr('Bit count:')
 PARAM_TEXT = _tr('Image color bits to preserve (1-8)')
 
-ICON_PATH_POSTERIZE_FILTER = f'{PROJECT_DIR}/resources/icons/filter/posterize.png'
+ICON_PATH_POSTERIZE_FILTER = f'{RESOURCES_DIR}/icons/filter/posterize.png'
 
 
 class PosterizeFilter(ImageFilter):

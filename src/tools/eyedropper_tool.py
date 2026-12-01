@@ -11,7 +11,7 @@ from src.image.layers.image_stack import ImageStack
 from src.image.layers.image_stack_utils import image_stack_color_at_point
 from src.tools.base_tool import BaseTool
 from src.ui.panel.color_panel import ColorControlPanel
-from src.util.shared_constants import PROJECT_DIR
+from src.util.shared_constants import RESOURCES_DIR
 from src.util.visual.text_drawing_utils import left_button_hint_text, right_button_hint_text
 
 # The `QCoreApplication.translate` context for strings in this file
@@ -23,8 +23,8 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
     return QApplication.translate(TR_ID, key, disambiguation, n)
 
 
-ICON_PATH_EYEDROPPER_TOOL = f'{PROJECT_DIR}/resources/icons/tools/eyedropper_icon.svg'
-CURSOR_PATH_EYEDROPPER_TOOL = f'{PROJECT_DIR}/resources/cursors/eyedropper_cursor.svg'
+ICON_PATH_EYEDROPPER_TOOL = f'{RESOURCES_DIR}/icons/tools/eyedropper_icon.svg'
+CURSOR_PATH_EYEDROPPER_TOOL = f'{RESOURCES_DIR}/cursors/eyedropper_cursor.svg'
 CURSOR_SIZE = 50
 
 EYEDROPPER_LABEL = _tr('Color picker')

@@ -20,7 +20,7 @@ from src.ui.graphics_items.layer_lock_alert_item import LayerLockAlertItem
 from src.ui.graphics_items.placement_outline import PlacementOutline
 from src.ui.image_viewer import ImageViewer
 from src.ui.panel.tool_control_panels.text_tool_panel import TextToolPanel
-from src.util.shared_constants import PROJECT_DIR
+from src.util.shared_constants import RESOURCES_DIR
 from src.util.visual.geometry_utils import panel_position, transform_at_panel_position
 from src.util.visual.text_drawing_utils import left_button_hint_text
 
@@ -33,7 +33,7 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
     return QApplication.translate(TR_ID, key, disambiguation, n)
 
 
-ICON_PATH_TEXT_TOOL = f'{PROJECT_DIR}/resources/icons/tools/text_icon.svg'
+ICON_PATH_TEXT_TOOL = f'{RESOURCES_DIR}/icons/tools/text_icon.svg'
 MIN_DRAG_SIZE = 4
 
 TEXT_LABEL = _tr('Text')

@@ -16,11 +16,11 @@ from src.ui.loading.diffusion_ring import DiffusionRing
 from src.ui.loading.halftone_press import HalftonePress
 from src.ui.loading.loading_design import LoadingDesign
 from src.ui.loading.sprite_sheet_design import SpriteSheetDesign
-from src.util.shared_constants import PROJECT_DIR
+from src.util.shared_constants import RESOURCES_DIR
 
 logger = logging.getLogger(__name__)
 
-LOADING_RESOURCE_DIR = f'{PROJECT_DIR}/resources/loading'
+LOADING_RESOURCE_DIR = f'{RESOURCES_DIR}/loading'
 DIFFUSION_RING_DIR = 'diffusion_ring'
 DEFAULT_FRAME_SIZE = 72
 DEFAULT_SPRITE_DURATION_MS = 2400

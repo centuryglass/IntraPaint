@@ -7,16 +7,16 @@ from PySide6.QtGui import QIcon, QPainterPath, QPainter
 from PySide6.QtWidgets import QGraphicsItem, QStyleOptionGraphicsItem, QWidget, QGraphicsSceneMouseEvent, \
     QGraphicsObject
 
-from src.util.shared_constants import MIN_NONZERO, PROJECT_DIR
+from src.util.shared_constants import MIN_NONZERO, RESOURCES_DIR
 from src.util.visual.geometry_utils import extract_transform_parameters
 from src.util.visual.graphics_scene_utils import map_scene_item_point_to_view_point, get_scene_item_bounds_of_view_rect
 
-IMAGE_PATH_CORNER_SCALE_ARROW = f'{PROJECT_DIR}/resources/icons/transform/arrow_corner.svg'
-IMAGE_PATH_CORNER_ROTATE_ARROW = f'{PROJECT_DIR}/resources/icons/transform/arrow_corner_rot.svg'
+IMAGE_PATH_CORNER_SCALE_ARROW = f'{RESOURCES_DIR}/icons/transform/arrow_corner.svg'
+IMAGE_PATH_CORNER_ROTATE_ARROW = f'{RESOURCES_DIR}/icons/transform/arrow_corner_rot.svg'
 # Edge icons are drawn along the top-left to bottom-right diagonal, as the corner arrows point, so a handle's arrow
 # angle turns them the same way:
-IMAGE_PATH_EDGE_SCALE_ARROW = f'{PROJECT_DIR}/resources/icons/transform/arrow_edge.svg'
-IMAGE_PATH_EDGE_SKEW_ARROW = f'{PROJECT_DIR}/resources/icons/transform/arrow_edge_skew.svg'
+IMAGE_PATH_EDGE_SCALE_ARROW = f'{RESOURCES_DIR}/icons/transform/arrow_edge.svg'
+IMAGE_PATH_EDGE_SKEW_ARROW = f'{RESOURCES_DIR}/icons/transform/arrow_edge_skew.svg'
 
 TRANSFORM_MODE_SCALE = 'scale'
 TRANSFORM_MODE_ROTATE = 'rotate'
