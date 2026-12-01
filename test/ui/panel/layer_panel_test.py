@@ -15,6 +15,7 @@ from PySide6.QtWidgets import QApplication, QComboBox, QMenu, QPushButton, QSpli
 from src.config.cache import Cache
 from src.config.key_config import KeyConfig
 from src.image.composite_mode import CompositeMode
+from src.image.layers.canvas_ops import resize_canvas
 from src.image.layers.image_layer import ImageLayer
 from src.image.layers.image_stack import ImageStack
 from src.image.layers.layer import Layer
@@ -435,7 +436,7 @@ class LayerPanelTest(IntraPaintTestCase):
 
     def test_image_strip_canvas_size_follows_image(self) -> None:
         """The strip's size text follows canvas resizes."""
-        self.image_stack.resize_canvas(QSize(80, 48), 0, 0)
+        resize_canvas(self.image_stack, QSize(80, 48), 0, 0)
         self.assertEqual(self.panel.layer_list.image_strip.size_text, '80 x 48')
 
     # Active layer:

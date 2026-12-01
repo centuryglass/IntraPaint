@@ -9,6 +9,7 @@ from PySide6.QtGui import QImage, QPainter, QTransform
 from PySide6.QtWidgets import QApplication
 
 from src.config.cache import Cache
+from src.image.layers.canvas_ops import resize_canvas
 from src.image.layers.image_layer import ImageLayer
 from src.image.layers.image_stack import ImageStack
 from src.image.layers.layer_group import LayerGroup
@@ -243,8 +244,8 @@ class ImageStackTest(IntraPaintTestCase):
         self.image_stack.create_layer(None, create_transparent_image(QSize(10, 10)))
         emitted: list[bool] = []
         self.image_stack.has_layers_changed.connect(emitted.append)
-        with patch('src.image.layers.image_stack.show_warning_dialog'):
-            self.image_stack.resize_canvas(QSize(10, 10), -50, -50, crop_layers=True)
+        with patch('src.image.layers.canvas_ops.show_warning_dialog'):
+            resize_canvas(self.image_stack, QSize(10, 10), -50, -50, crop_layers=True)
         self.assertEqual(0, self.image_stack.count)
         self.assertEqual([False], emitted)
         self.image_stack.undo_stack.undo()

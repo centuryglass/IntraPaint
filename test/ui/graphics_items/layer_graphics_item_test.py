@@ -7,6 +7,7 @@ from PySide6.QtGui import QImage, QTransform
 from PySide6.QtWidgets import QApplication
 
 from src.hotkey_filter import HotkeyFilter
+from src.image.layers.canvas_ops import resize_canvas
 from src.image.layers.image_layer import ImageLayer
 from src.image.layers.image_stack import ImageStack
 from src.image.layers.layer_resize_mode import LayerResizeMode
@@ -126,7 +127,7 @@ class LayerGraphicsItemTest(IntraPaintTestCase):
         self.assert_view_matches_render('before resizing')
         serial = self.pixmap_serial()
         new_size = QSize(CANVAS_SIZE.width() + 30, CANVAS_SIZE.height() - 20)
-        self.image_stack.resize_canvas(new_size, 12, -6, LayerResizeMode.RESIZE_ALL, True)
+        resize_canvas(self.image_stack, new_size, 12, -6, LayerResizeMode.RESIZE_ALL, True)
         self.assert_view_matches_render('after resizing')
         self.assertEqual(self.item.pixmap().size(), self.image_stack.layer_stack.bounds.size())
         self.assertNotEqual(self.pixmap_serial(), serial)

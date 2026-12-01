@@ -9,28 +9,25 @@ from typing import Optional, cast, Callable, TypeAlias, Generator, Iterable
 
 import numpy as np
 from PIL import Image
-from PySide6.QtCore import QObject, QSize, QPoint, QRect, Signal, QTimer, QRectF, QPointF, Qt
+from PySide6.QtCore import QObject, QSize, QPoint, QRect, Signal, QTimer, Qt
 from PySide6.QtGui import QPainter, QPixmap, QImage, QTransform, QPolygonF, QColor, QPainterPath, QPen
 from PySide6.QtWidgets import QApplication
 
-from src.config.application_config import AppConfig
 from src.config.cache import Cache
 from src.image.composite_mode import CompositeMode
 from src.image.layers.image_layer import ImageLayer
 from src.image.layers.layer import Layer, LayerParent
 from src.image.layers.layer_group import LayerGroup
-from src.image.layers.layer_resize_mode import LayerResizeMode
 from src.image.layers.selection_layer import SelectionLayer
 from src.image.layers.non_destructive_layer import NonDestructiveLayer
 from src.image.layers.text_layer import TextLayer
 from src.image.layers.transform_layer import TransformLayer
 from src.image.ora_foreign_data import OraForeignDocumentData
 from src.image.text_rect import TextRect
-from src.ui.modal.modal_utils import show_error_dialog, show_warning_dialog, request_confirmation
+from src.ui.modal.modal_utils import show_error_dialog, request_confirmation
 from src.undo_stack import UndoStack, UndoStackRef
-from src.util.rich_text import escape_rich_text, rich_text_format
-from src.util.visual.geometry_utils import adjusted_placement_in_bounds, map_rect_precise, \
-    transform_needs_smooth_sampling
+from src.util.rich_text import rich_text_format
+from src.util.visual.geometry_utils import adjusted_placement_in_bounds, map_rect_precise
 from src.util.visual.image_utils import create_transparent_image, image_content_bounds, \
     image_is_fully_transparent, image_data_as_numpy_8bit, image_data_as_numpy_8bit_readonly, ARGB32_ALPHA, ARGB32_COLOR
 from src.util.visual.pil_image_utils import pil_image_to_qimage
@@ -53,7 +50,6 @@ ACTION_NAME_LAYER_TO_IMAGE_SIZE = _tr('resize layer to image')
 ACTION_NAME_CLEAR_SELECTED = _tr('cut/clear selection')
 ACTION_NAME_FILL_SELECTION = _tr('fill selection')
 ACTION_NAME_STROKE_SELECTION = _tr('stroke selection')
-ACTION_NAME_RESIZE_IMAGE_CANVAS = _tr('resize image canvas')
 ACTION_NAME_CROP_LAYER_TO_SELECTION = _tr('crop layer to selection')
 MERGED_LAYER_NAME = _tr('Merged')
 # Alpha values tried either side of the estimate when flattening over partially transparent content:
@@ -66,15 +62,11 @@ DEFAULT_LAYER_NAME = 'layer {number}'
 DEFAULT_LAYER_NAME_PATTERN = r'^layer (\d+)'
 FIRST_DEFAULT_LAYER_NUMBER = 1
 
-ERROR_TITLE_RESIZE_FAILED = _tr('Resizing image canvas failed')
-ERROR_TITLE_IMAGE_SCALE_FAILED = _tr('Image scaling failed')
 ERROR_MESSAGE_LOCK_CONFLICT_SINGULAR = _tr('Locked layer {layer_name} would be affected, unlock the layer '
                                            'before retrying')
 ERROR_MESSAGE_LOCK_CONFLICT_PLURAL = _tr('Locked layers {comma_separated_layer_names} would be affected, unlock these'
                                          ' layers before retrying.')
 
-ERROR_TITLE_CROP_FAILED = _tr('Crop to selection bounds failed')
-ERROR_MESSAGE_CROP_FAILED_NO_SELECTION = _tr('Nothing is selected, select an area in the image first.')
 ERROR_MESSAGE_CROP_FAILED_NO_OVERLAP = _tr('The selection does not cover any part of the layer.')
 ERROR_MESSAGE_CROP_FAILED_FULLY_CONTAINED = _tr('The selection does not cut out any part of the layer.')
 ERROR_MESSAGE_CROP_FAILED_MULTI = _tr('All selected layers are either fully covered by the selection or do not '
@@ -97,9 +89,6 @@ ERROR_TITLE_TOP_GROUP_CHANGE = _tr('Blocked action on main layer group')
 ERROR_MESSAGE_TOP_GROUP_CHANGE = _tr('To edit the main layer group, edit its layers individually or use the options'
                                      ' under the Image menu.')
 
-WARNING_TITLE_CROP_DELETED_LAYERS = _tr('Warning: cropping deleted layer(s)')
-WARNING_MESSAGE_CROP_DELETED_LAYERS = _tr('<p>Cropping the image deleted the following layers:</p><ul>'
-                                          '{layer_names}</ul>')
 WARNING_TITLE_HIDDEN_LAYERS_LOST = _tr('Hidden layers will be deleted')
 WARNING_MESSAGE_HIDDEN_LAYERS_LOST = _tr(
     'Merging will delete the following hidden layers: {layer_names}. Continue?')
@@ -504,201 +493,6 @@ class ImageStack(QObject):
                                       action_type, merge_target=self)
 
     # IMAGE ACCESS / MANIPULATION FUNCTIONS:
-
-    def resize_canvas(self, new_size: QSize, x_offset: int, y_offset: int,
-                      resize_mode: Optional[LayerResizeMode] = None,
-                      crop_layers: Optional[bool] = None) -> None:
-        """
-        Changes image size, possibly resizing, translating, or cropping layers to match.
-
-        Parameters
-        ----------
-        new_size: QSize
-            New layer size in pixels.
-        x_offset: int
-            X offset where existing image content will be placed in the adjusted image
-        y_offset: int
-            Y offset where existing image content will be placed in the adjusted layer
-        resize_mode: LayerResizeMode, optional, default=None
-            Sets which layers will be expanded to the new image bounds. If None, the value stored in
-            Cache.CANVAS_RESIZE_LAYER_MODE is used.
-        crop_layers: bool, optional, default=None
-            Sets whether layers should be cropped to fit the new bounds. if None, the value stored in
-            Cache.CANVAS_RESIZE_CROP_LAYERS is used.
-        """
-        assert isinstance(new_size, QSize)
-        last_size = self.size
-        selection_state = self.selection_layer.save_state()
-        transform = QTransform.fromTranslate(x_offset, y_offset)
-        canvas_image_bounds = QRect(QPoint(), new_size)
-        expand_mode = resize_mode if resize_mode is not None \
-            else LayerResizeMode.get_from_text(Cache().get(Cache.CANVAS_RESIZE_LAYER_MODE))
-        should_crop_layers = crop_layers if crop_layers is not None else Cache().get(Cache.CANVAS_RESIZE_CROP_LAYERS)
-
-        intersect_bounds = canvas_image_bounds.translated(-x_offset, -y_offset)
-        interfering_locked_layers = []
-        affected_layers = []
-
-        # Exit with an appropriate error message if the resize would need to crop a locked layer:
-
-        def _layer_within_bounds(locked_layer) -> bool:
-            if isinstance(locked_layer, LayerGroup):
-                return True
-            if isinstance(locked_layer, TransformLayer):
-                locked_layer_bounds = locked_layer.transformed_bounds
-            else:
-                locked_layer_bounds = locked_layer.bounds
-            return intersect_bounds.contains(locked_layer_bounds)
-
-        if should_crop_layers and not self.confirm_no_locked_layers(ERROR_TITLE_RESIZE_FAILED, _layer_within_bounds):
-            return
-
-        for tested_layer in self.all_layers():
-            if not isinstance(tested_layer, NonDestructiveLayer):
-                continue
-            layer_bounds = tested_layer.transformed_bounds
-            if not intersect_bounds.contains(layer_bounds):
-                if tested_layer.locked or tested_layer.parent_locked:
-                    interfering_locked_layers.append(tested_layer)
-                affected_layers.append(tested_layer)
-        with self.undo_stack.combining_actions('ImageStack.resize_canvas'):
-            if len(affected_layers) > 0:
-                layer_names = [layer.name for layer in affected_layers]
-                if not NonDestructiveLayer.confirm_or_cancel_render_to_image(layer_names,
-                                                                             ACTION_NAME_RESIZE_IMAGE_CANVAS):
-                    return
-                for non_destructive_layer in affected_layers:
-                    self.replace_layer_with_image(non_destructive_layer)
-
-            layer_state = self._layer_stack.save_state()
-
-            def _resize(bounds=canvas_image_bounds, translate=transform):
-                with self.batching_content_updates():
-                    self.size = bounds.size()
-                    self.selection_layer.set_transform(self.selection_layer.transform * translate)
-                    moved_pins = [translate.map(pin) for pin in self.selection_layer.context_pins]
-                    self.selection_layer.set_context_pins([pin for pin in moved_pins if bounds.contains(pin)], False)
-                    deleted_layer_names = []
-                    mapped_bounds = self.selection_layer.map_rect_from_image(bounds)
-                    self.selection_layer.adjust_local_bounds(mapped_bounds, False)
-                    for layer in self.image_layers:
-                        with layer.with_alpha_lock_disabled(), layer.with_lock_disabled():
-                            if expand_mode == LayerResizeMode.FULL_IMAGE_LAYERS_ONLY:
-                                transformed_bounds = layer.transformed_bounds
-                                expand_bounds = transformed_bounds.topLeft() == QPoint(0, 0) \
-                                        and transformed_bounds.size() == last_size
-                            else:
-                                expand_bounds = expand_mode == LayerResizeMode.RESIZE_ALL
-                            layer.set_transform(layer.transform * translate)
-                            if layer.locked or layer.parent_locked:
-                                continue
-                            if transform_needs_smooth_sampling(layer.transform):
-                                # Expanding a smoothly sampled layer either softens its edge pixels or bakes in its
-                                # transformation, so it keeps its bounds.
-                                expand_bounds = False
-                                # Flatten the transformation when the cropped canvas would cut off part of the layer:
-                                if should_crop_layers:
-                                    layer_transform_poly = layer.transform.map(QRectF(layer.bounds))
-                                    assert isinstance(layer_transform_poly, QPolygonF)
-                                    if not bounds.contains(layer_transform_poly.boundingRect().toAlignedRect()):
-                                        layer.apply_transform()
-                            new_bounds = layer.transformed_bounds
-                            final_bounds = QRect(new_bounds)
-                            if expand_bounds:
-                                final_bounds = final_bounds.united(bounds)
-                            if should_crop_layers:
-                                final_bounds = final_bounds.intersected(bounds)
-                            if final_bounds.isEmpty():
-                                deleted_layer_names.append(layer.name)
-                                self.remove_layer_without_undo(layer)
-                            elif final_bounds != new_bounds:
-                                mapped_bounds = layer.map_rect_from_image(final_bounds)
-                                layer.adjust_local_bounds(mapped_bounds, False)
-                    for layer in self.non_destructive_layers:
-                        with layer.with_lock_disabled():
-                            layer.set_transform(layer.transform * translate)
-
-                    if len(deleted_layer_names) > 0:
-                        warning_message = WARNING_MESSAGE_CROP_DELETED_LAYERS.format(
-                            layer_names=''.join(f'<li>{escape_rich_text(name)}</li>' for name in deleted_layer_names))
-                        show_warning_dialog(None, WARNING_TITLE_CROP_DELETED_LAYERS, warning_message,
-                                            AppConfig.WARN_WHEN_CROP_DELETES_LAYERS)
-
-            def _undo_resize(size=last_size, sel_state=selection_state, stack_state=layer_state):
-                with self.batching_content_updates():
-                    self.size = size
-                    self._layer_stack.restore_state(stack_state)
-                    # restore_state reinserts deleted layers without updating z-values.
-                    self.update_z_values()
-                    self._selection_layer.restore_state(sel_state)
-
-            self.undo_stack.commit_action(_resize, _undo_resize, 'ImageStack.resize_canvas')
-
-    def flip_image(self, horizontal: bool) -> None:
-        """Mirrors the whole image horizontally or vertically, as one undo step. See `transform_image`."""
-        width, height = self.width, self.height
-        if horizontal:
-            self.transform_image(QTransform(-1, 0, 0, 1, width, 0))
-        else:
-            self.transform_image(QTransform(1, 0, 0, -1, 0, height))
-
-    def rotate_image(self, degrees: int) -> None:
-        """Rotates the whole image clockwise by a multiple of 90 degrees, as one undo step. See `transform_image`."""
-        if degrees % 90 != 0:
-            raise ValueError(f'Image rotation must be a multiple of 90 degrees, got {degrees}')
-        width, height = self.width, self.height
-        degrees %= 360
-        if degrees == 90:
-            self.transform_image(QTransform(0, 1, -1, 0, height, 0))
-        elif degrees == 180:
-            self.transform_image(QTransform(-1, 0, 0, -1, width, height))
-        elif degrees == 270:
-            self.transform_image(QTransform(0, -1, 1, 0, 0, width))
-
-    def transform_image(self, transform: QTransform) -> None:
-        """Applies an image-space transformation to every layer, the selection, the context pins and the generation
-        area, as one undo step.
-
-        The transformation must map the canvas onto a rectangle at the origin, which becomes the new canvas. Locked
-        and hidden layers are transformed too. Layer transforms absorb the change, so layer pixels are untouched. The
-        selection layer only supports translation, so its mask is redrawn under the transformation; exact results
-        need a transformation that only mirrors or rotates by multiples of 90 degrees.
-        """
-        new_bounds = map_rect_precise(self.bounds, transform).toAlignedRect()
-        if new_bounds.topLeft() != QPoint():
-            raise ValueError(f'Image transformation must map the canvas to the origin, got {new_bounds}')
-        layers = [layer for layer in self.all_layers() if isinstance(layer, TransformLayer)]
-        last_transforms = [layer.transform for layer in layers]
-        last_size = self.size
-        last_generation_area = QRect(self._generation_area)
-        new_generation_area = map_rect_precise(last_generation_area, transform).toAlignedRect()
-        selection_state = self.selection_layer.save_state()
-        last_selection_transform = self.selection_layer.transform
-        # Pins are pixel coordinates, so each pin's pixel center is transformed:
-        pixel_center = QPointF(0.5, 0.5)
-        new_pins = [(transform.map(QPointF(pin) + pixel_center) - pixel_center).toPoint()
-                    for pin in self.selection_layer.context_pins]
-
-        def _apply() -> None:
-            with self.batching_content_updates():
-                self.size = new_bounds.size()
-                for layer, last_transform in zip(layers, last_transforms):
-                    layer.set_transform(last_transform * transform)
-                selection_layer = self.selection_layer
-                selection_layer.set_transform(last_selection_transform * transform)
-                selection_layer.apply_transform()
-                selection_layer.set_context_pins(new_pins, False)
-                self.set_generation_area_without_undo(new_generation_area)
-
-        def _undo() -> None:
-            with self.batching_content_updates():
-                self.size = last_size
-                for layer, last_transform in zip(layers, last_transforms):
-                    layer.set_transform(last_transform)
-                self.selection_layer.restore_state(selection_state)
-                self.set_generation_area_without_undo(last_generation_area)
-
-        self.undo_stack.commit_action(_apply, _undo, 'ImageStack.transform_image')
 
     def qimage(self, crop_to_image: bool = True) -> QImage:
         """Returns the visible layers' combined content, read from the layer stack's tile cache.

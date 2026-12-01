@@ -217,6 +217,8 @@ Image filters behind the `ImageFilter` interface: blur, sharpen, and color and c
 
 Layer types, and the `ImageStack` that holds the layer tree, the selection layer and the generation area.
 
+- `src/image/layers/canvas_ops.py`: Operations that change canvas geometry: resize, crop, scale, flip, rotate and
+  transform.
 - `src/image/layers/image_layer.py`: Manages an edited image layer.
 - `src/image/layers/image_stack.py`: Manages an edited image composed of multiple layers.
 - `src/image/layers/image_stack_utils.py`: Provides various functions that act on an ImageStack.

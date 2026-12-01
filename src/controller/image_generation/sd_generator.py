@@ -25,8 +25,8 @@ from src.controller.image_generation.sd_adapters.image_adapter import pil_to_qim
 from src.controller.image_generation.sd_adapters.soft_inpainting_adapter import save_parameter_defs
 from src.controller.image_generation.sd_adapters.progress_adapter import progress_status_update
 from src.controller.image_generation.variation_sweep import VariationSweep
+from src.image.layers.canvas_ops import scale_all_layers
 from src.image.layers.image_stack import ImageStack
-from src.image.layers.image_stack_utils import scale_all_layers
 from src.ui.modal.modal_utils import show_error_dialog
 from src.ui.modal.settings_modal import SettingsModal
 from src.ui.modal.variation_sweep_modal import VariationSweepModal

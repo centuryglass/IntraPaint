@@ -11,8 +11,8 @@ from src.config.cache import Cache
 from src.controller.image_generation.generation_session import GenerateAction, GenerationSession
 from src.controller.image_generation.result_patch import ResultLayers
 from src.controller.image_generation.variation_sweep import VariationSweep
+from src.image.layers.canvas_ops import scale_all_layers
 from src.image.layers.image_stack import ImageStack
-from src.image.layers.image_stack_utils import scale_all_layers
 from src.ui.modal.settings_modal import SettingsModal
 from src.ui.window.main_window import MainWindow
 from src.util.application_state import AppStateTracker

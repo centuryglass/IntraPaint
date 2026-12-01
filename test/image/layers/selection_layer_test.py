@@ -17,8 +17,8 @@ from PySide6.QtWidgets import QApplication
 
 from src.config.application_config import AppConfig
 from src.config.cache import Cache
+from src.image.layers.canvas_ops import resize_canvas, scale_all_layers
 from src.image.layers.image_stack import ImageStack
-from src.image.layers.image_stack_utils import scale_all_layers
 from src.image.layers.layer_resize_mode import LayerResizeMode
 from src.image.layers import selection_layer as selection_layer_module
 from src.image.layers.selection_layer import SelectionLayer
@@ -150,7 +150,7 @@ class SelectionLayerContextPinTest(IntraPaintTestCase):
         """Resizing the canvas moves pins with the image content and drops the ones left outside, undoably."""
         pins = [QPoint(10, 10), QPoint(100, 100), QPoint(400, 400)]
         self.selection_layer.set_context_pins(pins)
-        self.image_stack.resize_canvas(QSize(300, 300), -50, -50, LayerResizeMode.RESIZE_NONE, False)
+        resize_canvas(self.image_stack, QSize(300, 300), -50, -50, LayerResizeMode.RESIZE_NONE, False)
         self.assertEqual(self.selection_layer.context_pins, [QPoint(50, 50)])
         UndoStack().undo()
         self.assertEqual(self.selection_layer.context_pins, pins)

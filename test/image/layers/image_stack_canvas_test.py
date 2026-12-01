@@ -1,4 +1,4 @@
-"""Tests ImageStack.resize_canvas and layer_to_image_size: expanding and cropping the canvas with each
+"""Tests canvas_ops.resize_canvas and ImageStack.layer_to_image_size: expanding and cropping the canvas with each
 LayerResizeMode, and fitting single layers and groups to it, with undo and redo."""
 import unittest
 from unittest.mock import patch
@@ -7,6 +7,7 @@ from PySide6.QtCore import QPoint, QRect, QSize, Qt
 from PySide6.QtGui import QColor, QPainter, QTransform
 
 from src.config.application_config import AppConfig
+from src.image.layers.canvas_ops import resize_canvas
 from src.image.layers.image_layer import ImageLayer
 from src.image.layers.layer_resize_mode import LayerResizeMode
 from src.image.layers.text_layer import TextLayer
@@ -32,7 +33,7 @@ CROP_RECT = QRect(6, 4, 16, 12)
 
 
 class ResizeCanvasTest(ImageStackOpTestCase):
-    """Tests ImageStack.resize_canvas on a canvas-sized layer, and a smaller layer inside a group."""
+    """Tests canvas_ops.resize_canvas on a canvas-sized layer, and a smaller layer inside a group."""
 
     def setUp(self) -> None:
         super().setUp()
@@ -44,7 +45,7 @@ class ResizeCanvasTest(ImageStackOpTestCase):
     def _expanded(self, mode: LayerResizeMode) -> None:
         old_composite = full_render(self.image_stack)
         old_selection_bounds = self.image_stack.selection_layer.get_content_bounds()
-        _, after = self.assert_undo_redo(lambda: self.image_stack.resize_canvas(
+        _, after = self.assert_undo_redo(lambda: resize_canvas(self.image_stack,
             EXPANDED_SIZE, EXPAND_OFFSET.x(), EXPAND_OFFSET.y(), mode, False))
         self.assertEqual(EXPANDED_SIZE, after.size)
         expected = create_transparent_image(EXPANDED_SIZE)
@@ -78,7 +79,7 @@ class ResizeCanvasTest(ImageStackOpTestCase):
     def test_crop_layers(self) -> None:
         """Cropping with crop_layers cuts every layer to the new canvas, and the composite to the crop rectangle."""
         old_composite = full_render(self.image_stack)
-        _, after = self.assert_undo_redo(lambda: self.image_stack.resize_canvas(
+        _, after = self.assert_undo_redo(lambda: resize_canvas(self.image_stack,
             CROP_RECT.size(), -CROP_RECT.x(), -CROP_RECT.y(), LayerResizeMode.RESIZE_NONE, True))
         self.assert_images_equal(after.composite, old_composite.copy(CROP_RECT))
         canvas = QRect(QPoint(), CROP_RECT.size())
@@ -91,7 +92,7 @@ class ResizeCanvasTest(ImageStackOpTestCase):
 
     def test_crop_without_cropping_layers(self) -> None:
         """Without crop_layers, layers keep their content outside the new canvas."""
-        _, after = self.assert_undo_redo(lambda: self.image_stack.resize_canvas(
+        _, after = self.assert_undo_redo(lambda: resize_canvas(self.image_stack,
             CROP_RECT.size(), -CROP_RECT.x(), -CROP_RECT.y(), LayerResizeMode.RESIZE_NONE, False))
         self.assertEqual(QRect(-CROP_RECT.topLeft(), CANVAS_SIZE), self.full.transformed_bounds)
         self.assertEqual(CANVAS_SIZE, self.full.size)
@@ -103,7 +104,7 @@ class ResizeCanvasTest(ImageStackOpTestCase):
         rotated.set_transform(QTransform().rotate(90) * QTransform.fromTranslate(26, 2))
         self.assertEqual(QRect(6, 2, 20, 12), rotated.transformed_bounds)
         old_composite = full_render(self.image_stack)
-        _, after = self.assert_undo_redo(lambda: self.image_stack.resize_canvas(
+        _, after = self.assert_undo_redo(lambda: resize_canvas(self.image_stack,
             CROP_RECT.size(), -CROP_RECT.x(), -CROP_RECT.y(), LayerResizeMode.RESIZE_NONE, True))
         self.assert_images_equal(after.composite, old_composite.copy(CROP_RECT))
         self.assertEqual(QRect(0, 0, 16, 10), rotated.transformed_bounds)
@@ -115,7 +116,7 @@ class ResizeCanvasTest(ImageStackOpTestCase):
         AppConfig().set(AppConfig.WARN_WHEN_CROP_DELETES_LAYERS, False)
         outside = self.add_layer('outside', 4, QSize(4, 4), QPoint(26, 18))
         self.image_stack.move_layer(outside, self.image_stack.layer_stack, 0)
-        before, _ = self.assert_undo_redo(lambda: self.image_stack.resize_canvas(
+        before, _ = self.assert_undo_redo(lambda: resize_canvas(self.image_stack,
             CROP_RECT.size(), -CROP_RECT.x(), -CROP_RECT.y(), LayerResizeMode.RESIZE_NONE, True))
         self.assertFalse(self.image_stack.layer_stack.contains_recursive(outside))
         UndoStack().undo()
@@ -133,8 +134,8 @@ class ResizeCanvasTest(ImageStackOpTestCase):
         self.small.set_locked(True)
         UndoStack().clear()
         before = self.capture()
-        self.image_stack.resize_canvas(CROP_RECT.size(), -CROP_RECT.x(), -CROP_RECT.y(),
-                                       LayerResizeMode.RESIZE_NONE, True)
+        resize_canvas(self.image_stack, CROP_RECT.size(), -CROP_RECT.x(), -CROP_RECT.y(),
+                      LayerResizeMode.RESIZE_NONE, True)
         error_dialog.assert_called_once()
         self.capture().assert_matches(before, 'blocked crop')
         self.assertEqual(0, UndoStack().undo_count())
@@ -143,7 +144,7 @@ class ResizeCanvasTest(ImageStackOpTestCase):
     def test_crop_converts_text_layer(self, _) -> None:
         """Cropping through a text layer converts it to an image layer, which undo turns back into the text layer."""
         text_layer = self.image_stack.create_text_layer(_text_data(), self.image_stack.layer_stack, 0)
-        self.assert_undo_redo(lambda: self.image_stack.resize_canvas(
+        self.assert_undo_redo(lambda: resize_canvas(self.image_stack,
             CROP_RECT.size(), -CROP_RECT.x(), -CROP_RECT.y(), LayerResizeMode.RESIZE_NONE, True))
         self.assertFalse(self.image_stack.layer_stack.contains_recursive(text_layer))
         self.assertEqual([], self.image_stack.text_layers)
@@ -207,7 +208,7 @@ class ResizeCanvasTest(ImageStackOpTestCase):
         rotated.set_transform(QTransform().rotate(45) * QTransform.fromTranslate(16, 4))
         self.image_stack.move_layer(rotated, self.image_stack.layer_stack, 0)
         old_composite = full_render(self.image_stack)
-        _, after = self.assert_undo_redo(lambda: self.image_stack.resize_canvas(
+        _, after = self.assert_undo_redo(lambda: resize_canvas(self.image_stack,
             CROP_RECT.size(), -CROP_RECT.x(), -CROP_RECT.y(), LayerResizeMode.RESIZE_NONE, True))
         self.assert_images_equal(after.composite, old_composite.copy(CROP_RECT))
         self.assertEqual(QTransform.fromTranslate(rotated.transform.dx(), rotated.transform.dy()), rotated.transform)
@@ -218,7 +219,7 @@ class ResizeCanvasTest(ImageStackOpTestCase):
         selection_layer = self.image_stack.selection_layer
         old_selection = masked_to_rect(selection_layer.image, CROP_RECT).copy(CROP_RECT)
         selection_layer.set_context_pins([QPoint(8, 8), QPoint(30, 20)], False)
-        self.assert_undo_redo(lambda: self.image_stack.resize_canvas(
+        self.assert_undo_redo(lambda: resize_canvas(self.image_stack,
             CROP_RECT.size(), -CROP_RECT.x(), -CROP_RECT.y(), LayerResizeMode.RESIZE_NONE, True))
         self.assert_images_equal(selection_layer.image, old_selection)
         self.assertEqual([QPoint(2, 4)], selection_layer.context_pins)

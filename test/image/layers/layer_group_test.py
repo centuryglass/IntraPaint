@@ -7,6 +7,7 @@ from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QImage, QTransform
 from PySide6.QtWidgets import QApplication
 
+from src.image.layers.canvas_ops import resize_canvas
 from src.image.layers.image_layer import ImageLayer
 from src.image.layers.image_stack import ImageStack
 from src.image.layers.layer_group import LayerGroup
@@ -84,7 +85,7 @@ class LayerGroupTest(IntraPaintTestCase):
         text_layer = self.image_stack.create_text_layer(layer_parent=self.group)
         self.layers[1].visible = False
         self.group.visible = False
-        self.image_stack.resize_canvas(QSize(600, 600), 10, 10)
+        resize_canvas(self.image_stack, QSize(600, 600), 10, 10)
         UndoStack().undo()
         self.group.visible = True
         self.assertEqual([layer.visible for layer in (*self.layers, text_layer)], [True, False, True])
