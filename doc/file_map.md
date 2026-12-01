@@ -742,3 +742,5 @@ Rendering, image processing, color math and geometry helpers.
 - `src/util/visual/text_drawing_utils.py`: Various utility functions for drawing and placing text.
 - `src/util/visual/tile_cache.py`: A cache of square image tiles on a fixed grid in image coordinates, rendered on
   demand and invalidated by area.
+- `src/util/visual/tiled_mask.py`: An 8-bit mask stored as tiles on the `TileCache` grid, so memory follows the masked
+  area and copies share tiles.
