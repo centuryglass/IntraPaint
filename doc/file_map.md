@@ -168,6 +168,8 @@ The main window's top-level menus, one `MenuBuilder` class per menu.
   dialogs.
 - `src/controller/menus/view_menu.py`: The View menu: zoom, rulers, control hints, selection overlay, canvas markers and
   full screen.
+- `src/controller/menus/window_menu.py`: The Window menu: panel toggles, saved panel layouts, and moving every panel to
+  a window edge.
 
 ## `src/image`
 
@@ -741,3 +743,5 @@ Rendering, image processing, color math and geometry helpers.
 - `src/util/visual/text_drawing_utils.py`: Various utility functions for drawing and placing text.
 - `src/util/visual/tile_cache.py`: A cache of square image tiles on a fixed grid in image coordinates, rendered on
   demand and invalidated by area.
+- `src/util/visual/tiled_mask.py`: An 8-bit mask stored as tiles on the `TileCache` grid, so memory follows the masked
+  area and copies share tiles.
