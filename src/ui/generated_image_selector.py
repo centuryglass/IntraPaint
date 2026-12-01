@@ -10,6 +10,7 @@ import math
 import sys
 import time
 from typing import Callable, Optional, cast
+from weakref import ref
 
 from PySide6.QtCore import Qt, QRect, QSizeF, QRectF, QEvent, Signal, QPointF, QObject, QPoint, QTimer, \
     QVariantAnimation
@@ -203,6 +204,7 @@ class GeneratedImageSelector(QWidget):
         self._view.set_options(self._option_items)
         self._view.setMouseTracking(True)
         self._view.installEventFilter(self)
+        self._register_key_claim(hotkey_filter)
         self.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         # Shows the original in place of the focused option while the compare modifier is held:
         self._compare_item = QGraphicsPixmapItem()
@@ -718,6 +720,21 @@ class GeneratedImageSelector(QWidget):
             if option.bounds.contains(scene_pos):
                 return i
         return None
+
+    def _register_key_claim(self, hotkey_filter: HotkeyFilter) -> None:
+        """Keeps digits, Esc and Enter/Return, with any modifiers, from bindings while the selector is visible, so
+        `eventFilter` gets them. The claim holds the selector weakly, and goes away with it."""
+        selector_ref = ref(self)
+
+        def _claims(event: QKeyEvent) -> bool:
+            selector = selector_ref()
+            if selector is None or not selector.isVisible():
+                return False
+            return (event.key() in (Qt.Key.Key_Escape, Qt.Key.Key_Enter, Qt.Key.Key_Return)
+                    or _typed_digit(event) is not None)
+        claim_id = f'GeneratedImageSelector_{id(self)}_keys'
+        hotkey_filter.register_key_claim(claim_id, _claims)
+        self.destroyed.connect(lambda: hotkey_filter.remove_keybinding(claim_id))
 
     def eventFilter(self, source: Optional[QObject], event: Optional[QEvent]):
         """Use horizontal scroll to move through selections, select items when clicked."""

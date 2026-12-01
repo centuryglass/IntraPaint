@@ -6,7 +6,7 @@ from typing import Optional
 from unittest.mock import MagicMock, Mock, patch
 
 from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QRectF, QSize, Qt
-from PySide6.QtGui import QColor, QImage, QKeyEvent, QMouseEvent, QWheelEvent
+from PySide6.QtGui import QColor, QImage, QKeyEvent, QKeySequence, QMouseEvent, QWheelEvent
 from PySide6.QtWidgets import QApplication, QLabel, QMenu
 
 from src.config.application_config import AppConfig
@@ -1062,6 +1062,21 @@ class GeneratedImageSelectorTypedNumberTest(_RunScreenTestCase):
         press_key(self.window, Qt.Key.Key_2)
         self.assertEqual(self.selector._zoom_index, 12)
         self.assertTrue(all(dock.isHidden() for dock in self.window.docks))
+
+    def test_selector_keys_beat_bindings(self) -> None:
+        """A digit with a consuming binding focuses its option while the selector is visible, and the binding doesn't
+        run."""
+        ran: list[str] = []
+
+        def _bound() -> bool:
+            ran.append('3')
+            return True
+        HotkeyFilter().register_keybinding('selector_test_digit', _bound, QKeySequence(Qt.Key.Key_3))
+        self.window.show()
+        self.assertTrue(self.selector.isVisible())
+        press_key(self.window, Qt.Key.Key_3)
+        self.assertEqual(self.selector._zoom_index, 3)
+        self.assertEqual([], ran)
 
 
 class GeneratedImageSelectorGridLayoutTest(IntraPaintTestCase):

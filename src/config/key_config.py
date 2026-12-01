@@ -11,7 +11,7 @@ from src.config.application_config import AppConfig
 from src.config.config import Config
 from src.config.generated_keys import KeyConfigKeys
 from src.ui.modal.modal_utils import show_warning_dialog
-from src.util.key_code_utils import get_modifiers, get_key_with_modifiers
+from src.util.key_code_utils import get_modifiers, get_key_with_modifiers, is_reserved_binding
 from src.util.parameter import TYPE_LIST
 from src.util.rich_text import escape_rich_text, rich_text_list
 from src.util.shared_constants import PROJECT_DIR, DATA_DIR
@@ -39,6 +39,26 @@ UNEXPECTED_MODIFIER_ERROR = _tr('"{key_binding_name}" assigned unexpected modifi
 UNKNOWN_KEY_CODE_ERROR = _tr('"{key_binding_name}" value "{key_value}" is not a recognized key')
 KEY_CONFLICT_ERROR = _tr('Key "{key_str}" is shared between options {key_names}, some keys may not work.')
 KEY_ALSO_BOUND_ERROR = _tr('"{key_str}" is also bound to: {key_names}')
+RESERVED_KEY_ERROR = _tr('"{key_value}" is reserved for cancel, confirm or focus navigation, and can\'t be bound')
+RESERVED_KEYS_REMOVED_MESSAGE = _tr('These key bindings use keys reserved for cancel, confirm or focus navigation, and '
+                                    'were removed:')
+
+# Notes `contextual_key_use` returns, for keys some controls handle before any binding:
+DIGIT_KEY_USE = _tr('Digit keys choose options in the generated image selector, and type into number fields.')
+NAVIGATION_KEY_USE = _tr('Number fields, sliders and spin boxes with focus use this key to change their value.')
+NUMBER_FIELD_KEY_USE = _tr('Number fields with focus use this key: F2 opens text entry, and Space toggles the '
+                           'pressure link.')
+SPIN_BOX_EDIT_KEY_USE = _tr('Spin boxes with focus use this key to edit their text.')
+TEXT_EDIT_SHORTCUT_USE = _tr('Text fields and spin boxes with focus use this shortcut to edit their text.')
+MODIFIED_ENTER_KEY_USE = _tr('The generated image selector uses this key to choose an option.')
+
+_DIGIT_KEYS = frozenset(Qt.Key(Qt.Key.Key_0 + digit) for digit in range(10))
+_NAVIGATION_KEYS = frozenset((Qt.Key.Key_Left, Qt.Key.Key_Right, Qt.Key.Key_Up, Qt.Key.Key_Down, Qt.Key.Key_PageUp,
+                              Qt.Key.Key_PageDown, Qt.Key.Key_Home, Qt.Key.Key_End))
+_NUMBER_FIELD_KEYS = frozenset((Qt.Key.Key_F2, Qt.Key.Key_Space))
+_SPIN_BOX_EDIT_KEYS = frozenset((Qt.Key.Key_Backspace, Qt.Key.Key_Delete, Qt.Key.Key_Period, Qt.Key.Key_Plus,
+                                 Qt.Key.Key_Minus))
+_TEXT_EDIT_SHORTCUT_KEYS = frozenset((Qt.Key.Key_A, Qt.Key.Key_C, Qt.Key.Key_V, Qt.Key.Key_X))
 
 
 # Config keys that set the brush opacity directly, mapped to the opacity each sets:
@@ -119,7 +139,49 @@ class KeyConfig(KeyConfigKeys, Config, metaclass=AppService):
             keys will be discarded.
         """
         super().__init__(CONFIG_DEFINITIONS, json_path)
+        self._remove_reserved_bindings()
         self.validate_keybindings()
+
+    def set(self, key: str, value: Any, save_change: bool = True, add_missing_options: bool = False) -> None:
+        """Updates a saved value, dropping any alternative in a binding list that uses a reserved key.
+
+        Each dropped alternative is logged as a warning. `is_reserved_binding` defines the reserved keys.
+        """
+        if self._is_binding_list(key) and isinstance(value, list):
+            kept = []
+            for alternative in value:
+                if isinstance(alternative, str) and is_reserved_binding(alternative):
+                    logger.warning(f'Dropping reserved key "{alternative}" from binding {key}')
+                else:
+                    kept.append(alternative)
+            value = kept
+        super().set(key, value, save_change, add_missing_options)
+
+    def _is_binding_list(self, key: str) -> bool:
+        """Returns whether a config key holds a list of alternative key bindings."""
+        return key in self._entries and self._entries[key].type_name == TYPE_LIST and not key.endswith('_modifier')
+
+    def _remove_reserved_bindings(self) -> None:
+        """Removes and saves away reserved keys in the loaded bindings, with one warning listing the removals.
+
+        A saved file can hold reserved keys only if it was edited by hand. Rewriting it means the warning shows once.
+        """
+        removed: list[str] = []
+        for config_key, value in self.current_bindings().items():
+            if not self._is_binding_list(config_key) or not isinstance(value, list):
+                continue
+            reserved = [alternative for alternative in value if is_reserved_binding(alternative)]
+            if len(reserved) == 0:
+                continue
+            removed += [f'"{self._binding_name(config_key)}": {alternative}' for alternative in reserved]
+            self.set(config_key, [alternative for alternative in value if alternative not in reserved])
+        if len(removed) == 0:
+            return
+        self.save_pending_changes()
+        if QApplication.instance() is not None:
+            message = (f'<b>{escape_rich_text(RESERVED_KEYS_REMOVED_MESSAGE)}</b>'
+                       + rich_text_list(removed))
+            show_warning_dialog(None, KEY_CONFIG_ERROR_TITLE, message, None)
 
     def _migrations(self) -> list[Callable[[dict[str, Any]], None]]:
         return super()._migrations() + [self._migrate_binding_lists]
@@ -168,6 +230,35 @@ class KeyConfig(KeyConfigKeys, Config, metaclass=AppService):
             if key is not None and key == event.key() and modifiers == event_modifiers:
                 return True
         return False
+
+    @staticmethod
+    def contextual_key_use(binding_text: str) -> Optional[str]:
+        """Returns a note naming the controls that use a key before any binding on it, or None if none do.
+
+        These keys stay bindable: the binding runs wherever those controls don't have the key. The settings window
+        shows the note when such a key is recorded.
+        """
+        sequence = QKeySequence(binding_text.strip())
+        if sequence.count() != 1:
+            return None
+        # noinspection PyUnresolvedReferences
+        combination = sequence[0]
+        key = combination.key()
+        modifiers = combination.keyboardModifiers() & ~Qt.KeyboardModifier.KeypadModifier
+        unmodified = modifiers == Qt.KeyboardModifier.NoModifier
+        if unmodified and key in _DIGIT_KEYS:
+            return DIGIT_KEY_USE
+        if unmodified and key in _NAVIGATION_KEYS:
+            return NAVIGATION_KEY_USE
+        if unmodified and key in _NUMBER_FIELD_KEYS:
+            return NUMBER_FIELD_KEY_USE
+        if key in _SPIN_BOX_EDIT_KEYS:
+            return SPIN_BOX_EDIT_KEY_USE
+        if modifiers == Qt.KeyboardModifier.ControlModifier and key in _TEXT_EDIT_SHORTCUT_KEYS:
+            return TEXT_EDIT_SHORTCUT_USE
+        if not unmodified and key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            return MODIFIED_ENTER_KEY_USE
+        return None
 
     def get_modifier(self, key: str) -> Qt.KeyboardModifier | list[Qt.KeyboardModifier]:
         """Returns the modifier or modifier list associated with a config value.
@@ -266,6 +357,8 @@ class KeyConfig(KeyConfigKeys, Config, metaclass=AppService):
                     if _is_modifier(standardized_key):
                         errors.append(([config_key], UNEXPECTED_MODIFIER_ERROR.format(
                             key_binding_name=key_binding_name, key_value=key_value), None))
+                    elif is_reserved_binding(key_value):
+                        errors.append(([config_key], RESERVED_KEY_ERROR.format(key_value=key_value), None))
                 # noinspection PyUnresolvedReferences
                 if key_value not in modifiers and QKeySequence(key_value)[0] == Qt.Key.Key_unknown:
                     errors.append(([config_key], UNKNOWN_KEY_CODE_ERROR.format(key_binding_name=key_binding_name,

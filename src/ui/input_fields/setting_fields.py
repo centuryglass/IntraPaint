@@ -12,17 +12,19 @@ Each has the `value`/`setValue`/`valueChanged` interface the window's other cont
 """
 from typing import Optional
 
-from PySide6.QtCore import QSize, Qt, Signal
+from PySide6.QtCore import QKeyCombination, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QFocusEvent, QIcon, QKeyEvent, QKeySequence
 from PySide6.QtWidgets import QApplication, QComboBox, QFileDialog, QHBoxLayout, QKeySequenceEdit, QLabel, \
     QPushButton, QSizePolicy, QToolButton, QVBoxLayout, QWidget
 
+from src.config.key_config import KeyConfig
 from src.ui.input_fields.line_edit import LineEdit
 from src.ui.input_fields.number_field import NumberField
 from src.ui.input_fields.segmented_control import DisplayMode, Segment, SegmentedControl
 from src.ui.input_fields.slider_field import SliderField
 from src.ui.modal.color_dialog import ColorDialog
 from src.ui.widget.keycap_badge import KeycapBadge
+from src.util.key_code_utils import is_reserved_binding
 from src.util.layout import add_layout
 from src.util.visual.image_utils import get_color_icon
 
@@ -49,6 +51,7 @@ ADD_KEY_LABEL = '+'
 ADD_KEY_TOOLTIP = _tr('Bind an additional key')
 DUPLICATE_KEY_NOTICE = _tr('"{key}" is already bound to this action')
 UNRECORDABLE_KEY_NOTICE = _tr("That key can't be bound. Accent (dead) keys and some special keys aren't supported.")
+RESERVED_KEY_NOTICE = _tr('"{key}" is reserved for confirm or focus navigation, and can\'t be bound')
 
 SWATCH_ICON_SIZE = 16
 SIZE_FIELD_MAX_WIDTH = 140
@@ -191,35 +194,72 @@ def is_recordable_key(key: Qt.Key | int) -> bool:
 
 
 class _KeyRecorder(QKeySequenceEdit):
-    """A QKeySequenceEdit that cancels on Esc and refuses keys that can't be saved as text.
+    """A QKeySequenceEdit that cancels on Esc and refuses keys that can't be saved as text or are reserved.
 
-    Esc leaves the recorder without changing its binding. A refused key leaves the binding as it was and emits
-    `refused`.
+    Esc, with any modifiers, leaves the recorder without changing its binding. A key that can't be saved leaves the
+    binding as it was and emits `refused`. A reserved key (`is_reserved_binding`) does the same and emits `reserved`
+    with the key's text.
+
+    QKeySequenceEdit clears its binding when a modifier is pressed, before the combination's key arrives. Cancelling,
+    refusing a key or losing focus before that key arrives restores the binding the recorder held.
     """
 
     refused = Signal()
+    reserved = Signal(str)
     focus_lost = Signal(Qt.FocusReason)
 
+    def __init__(self, parent: Optional[QWidget] = None) -> None:
+        super().__init__(parent)
+        self._committed = QKeySequence()
+        self._combining = False
+        self.keySequenceChanged.connect(self._sequence_changed)
+
+    def _sequence_changed(self, sequence: QKeySequence) -> None:
+        if not self._combining:
+            self._committed = QKeySequence(sequence)
+
+    def _restore_committed(self) -> None:
+        if self._combining:
+            self._combining = False
+            self.setKeySequence(self._committed)
+
     def keyPressEvent(self, event: Optional[QKeyEvent]) -> None:  # pylint: disable=invalid-name
-        """Cancels on Esc, ignores keys that start a combination, and refuses keys that can't be saved."""
+        """Cancels on Esc, ignores keys that start a combination, and refuses reserved keys and keys that can't be
+        saved."""
         assert event is not None
         key = event.key()
         if key == Qt.Key.Key_Escape:
             event.accept()
+            self._restore_committed()
             self.clearFocus()
             return
         if key in _KEY_RECORDER_IGNORED_KEYS:
             event.accept()
             return
-        if key not in _KEY_RECORDER_MODIFIER_KEYS and not is_recordable_key(key):
+        if key in _KEY_RECORDER_MODIFIER_KEYS:
+            self._combining = True
+            super().keyPressEvent(event)
+            return
+        modifiers = event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier
+        key_text = QKeySequence(QKeyCombination(modifiers, Qt.Key(key))).toString()
+        if is_reserved_binding(key_text):
             event.accept()
+            self._restore_committed()
+            self.reserved.emit(key_text)
+            return
+        if not is_recordable_key(key):
+            event.accept()
+            self._restore_committed()
             self.refused.emit()
             return
+        self._combining = False
         super().keyPressEvent(event)
 
     def focusOutEvent(self, event: Optional[QFocusEvent]) -> None:  # pylint: disable=invalid-name
-        """Reports the focus change after handling it."""
+        """Restores the binding if a combination was left unfinished, and reports the focus change after handling
+        it."""
         assert event is not None
+        self._restore_committed()
         super().focusOutEvent(event)
         self.focus_lost.emit(event.reason())
 
@@ -230,6 +270,7 @@ class _KeyRecorderRow(QWidget):
     changed = Signal(object)
     left_empty = Signal(object)
     refused = Signal()
+    reserved = Signal(str)
 
     def __init__(self, text: str, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
@@ -245,6 +286,7 @@ class _KeyRecorderRow(QWidget):
         self.set_text(text)
         self.recorder.keySequenceChanged.connect(self._recorded)
         self.recorder.refused.connect(self.refused)
+        self.recorder.reserved.connect(self.reserved)
         self.recorder.focus_lost.connect(self._focus_lost)
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -381,12 +423,16 @@ class KeybindingField(QWidget):
         row.changed.connect(self._row_changed)
         row.left_empty.connect(self._remove_empty_row)
         row.refused.connect(self._key_refused)
+        row.reserved.connect(self._key_reserved)
         self._rows.append(row)
         self._rows_layout.addWidget(row)
         return row
 
     def _key_refused(self) -> None:
         self._set_notice(UNRECORDABLE_KEY_NOTICE)
+
+    def _key_reserved(self, key_text: str) -> None:
+        self._set_notice(RESERVED_KEY_NOTICE.format(key=key_text))
 
     def _remove_empty_row(self, row: _KeyRecorderRow) -> None:
         if row not in self._rows or row.text != '' or len(self._rows) < 2:
@@ -400,7 +446,9 @@ class KeybindingField(QWidget):
         if row.text != '' and any(_same_binding(row.text, other.text) for other in self._rows if other is not row):
             notice = DUPLICATE_KEY_NOTICE.format(key=row.text)
             row.set_text('')
-        elif row.text == '' and self._notice != '':
+        elif row.text != '':
+            notice = KeyConfig.contextual_key_use(row.text) or ''
+        elif self._notice != '':
             # Recording a key clears the recorder first, so keep the notice until the next key arrives.
             notice = self._notice
         self._set_notice(notice)

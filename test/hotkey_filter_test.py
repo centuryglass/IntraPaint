@@ -57,6 +57,30 @@ class HotkeyFilterTest(IntraPaintTestCase):
         QApplication.sendEvent(self.window, _key_press())
         self.action.assert_called_once()
 
+    def test_key_claim_skips_bindings(self) -> None:
+        """A claim that returns True lets the key through with no binding run, and removing it restores the binding."""
+        HotkeyFilter().watch_window(self.window)
+        claimed: list[Qt.Key] = []
+
+        def _claims(event: QKeyEvent) -> bool:
+            claimed.append(Qt.Key(event.key()))
+            return True
+        HotkeyFilter().register_key_claim('hotkey_filter_test_claim', _claims)
+        QApplication.sendEvent(self.window, _key_press())
+        self.assertEqual([Qt.Key.Key_F12], claimed)
+        self.action.assert_not_called()
+        HotkeyFilter().remove_keybinding('hotkey_filter_test_claim')
+        self.assertTrue(QApplication.sendEvent(self.window, _key_press()))
+        self.action.assert_called_once()
+        self.assertEqual([Qt.Key.Key_F12], claimed)
+
+    def test_key_claim_that_declines_keeps_bindings(self) -> None:
+        """A claim that returns False leaves the bindings to run."""
+        HotkeyFilter().watch_window(self.window)
+        HotkeyFilter().register_key_claim('hotkey_filter_test_claim', lambda _event: False)
+        self.assertTrue(QApplication.sendEvent(self.window, _key_press()))
+        self.action.assert_called_once()
+
     def test_escape_in_other_window_activates_default_focus_window(self) -> None:
         """Escape in a field of a floating panel activates the window holding the default focus widget."""
         floating = QWidget()

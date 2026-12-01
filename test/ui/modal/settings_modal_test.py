@@ -6,19 +6,31 @@ from PySide6.QtGui import QFocusEvent, QKeyEvent, QKeySequence
 from PySide6.QtWidgets import QApplication, QKeySequenceEdit, QToolButton, QWidget
 
 from src.config.application_config import AppConfig
-from src.config.key_config import KeyConfig
+from src.config.key_config import DIGIT_KEY_USE, KeyConfig
 from src.hotkey_filter import HotkeyFilter
 from src.ui.input_fields.setting_fields import ColorSettingField, DirectorySettingField, KeybindingField, \
     ModifierSettingField, OptionSegmentsField, SizeSettingField, ADD_KEY_TOOLTIP, NO_KEY_TEXT, \
-    UNRECORDABLE_KEY_NOTICE, is_recordable_key
+    RESERVED_KEY_NOTICE, UNRECORDABLE_KEY_NOTICE, is_recordable_key
 from src.ui.modal.settings_modal import SettingsModal, _Row
-from test.base_test_case import IntraPaintTestCase, press_key
+from test.base_test_case import IntraPaintTestCase, press_key, release_held_input
 
 
-def _press(recorder: QKeySequenceEdit, key: Qt.Key) -> None:
+def _press(recorder: QKeySequenceEdit, key: Qt.Key,
+           modifiers: Qt.KeyboardModifier = Qt.KeyboardModifier.NoModifier) -> None:
     """Sends a key press and release to a key recorder, as a focused recorder receives them."""
     for event_type in (QEvent.Type.ShortcutOverride, QEvent.Type.KeyPress, QEvent.Type.KeyRelease):
-        QApplication.sendEvent(recorder, QKeyEvent(event_type, key, Qt.KeyboardModifier.NoModifier))
+        QApplication.sendEvent(recorder, QKeyEvent(event_type, key, modifiers))
+
+
+def _press_with_shift(recorder: QKeySequenceEdit, key: Qt.Key) -> None:
+    """Sends a key recorder Shift, then a key with Shift held, as typing the combination does, then releases Shift.
+
+    A release sent to a widget leaves the application's modifier state set, so `release_held_input` clears it.
+    """
+    QApplication.sendEvent(recorder, QKeyEvent(QEvent.Type.KeyPress, Qt.Key.Key_Shift,
+                                               Qt.KeyboardModifier.ShiftModifier))
+    _press(recorder, key, Qt.KeyboardModifier.ShiftModifier)
+    release_held_input()
 
 
 def _lose_focus(recorder: QKeySequenceEdit) -> None:
@@ -224,6 +236,43 @@ class SettingsModalTest(IntraPaintTestCase):
         _lose_focus(field.recorders()[1])
         self.assertEqual(['E'], field.value())
         self.assertEqual(1, len(field.recorders()))
+
+    def test_keybinding_field_shift_esc_cancels(self) -> None:
+        """Esc with a modifier held cancels too, restoring the binding that pressing the modifier cleared."""
+        field = KeybindingField()
+        field.setValue(['E'])
+        _press_with_shift(field.recorders()[0], Qt.Key.Key_Escape)
+        self.assertEqual(['E'], field.value())
+        self.assertEqual('E', field.recorders()[0].keySequence().toString())
+
+    def test_keybinding_field_refuses_reserved_keys(self) -> None:
+        """Return, Enter and Shift+Tab are refused with a notice naming the key, and the binding stays."""
+        field = KeybindingField()
+        field.setValue(['E'])
+        _press(field.recorders()[0], Qt.Key.Key_Return)
+        self.assertEqual(['E'], field.value())
+        self.assertIn(RESERVED_KEY_NOTICE.format(key='Return'), field.problem_text())
+        _press(field.recorders()[0], Qt.Key.Key_Enter)
+        self.assertEqual(['E'], field.value())
+        self.assertIn(RESERVED_KEY_NOTICE.format(key='Enter'), field.problem_text())
+        _press_with_shift(field.recorders()[0], Qt.Key.Key_Backtab)
+        self.assertEqual(['E'], field.value())
+        self.assertIn(RESERVED_KEY_NOTICE.format(key='Shift+Backtab'), field.problem_text())
+        _press(field.recorders()[0], Qt.Key.Key_F)
+        self.assertEqual(['F'], field.value())
+        self.assertEqual('', field.problem_text())
+
+    def test_keybinding_field_notes_keys_controls_use(self) -> None:
+        """Recording a key some controls use first shows a note, and a loaded value doesn't."""
+        field = KeybindingField()
+        field.setValue(['3'])
+        self.assertEqual('', field.problem_text())
+        field.setValue(['E'])
+        _press(field.recorders()[0], Qt.Key.Key_3)
+        self.assertEqual(['3'], field.value())
+        self.assertIn(DIGIT_KEY_USE, field.problem_text())
+        _press(field.recorders()[0], Qt.Key.Key_F)
+        self.assertEqual('', field.problem_text())
 
     def test_keybinding_field_refuses_dead_keys(self) -> None:
         """Accent (dead) keys, whose text reads back as a different key, are refused with an inline notice."""

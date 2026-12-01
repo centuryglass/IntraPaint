@@ -10,9 +10,10 @@ from PySide6.QtCore import Qt, QEvent
 from PySide6.QtGui import QKeyEvent
 
 from src.config.config import Config
-from src.config.key_config import CONFIG_DEFINITIONS, KeyConfig
+from src.config.key_config import CONFIG_DEFINITIONS, DIGIT_KEY_USE, KeyConfig, MODIFIED_ENTER_KEY_USE, \
+    NAVIGATION_KEY_USE, NUMBER_FIELD_KEY_USE, RESERVED_KEY_ERROR, SPIN_BOX_EDIT_KEY_USE, TEXT_EDIT_SHORTCUT_USE
 from src.tools.base_tool import FIXED_ASPECT_HINT, BaseTool
-from src.util.key_code_utils import get_key_with_modifiers
+from src.util.key_code_utils import get_key_with_modifiers, is_reserved_binding
 from test.base_test_case import IntraPaintTestCase
 
 
@@ -291,3 +292,69 @@ class KeyConfigBindingListTest(IntraPaintTestCase):
         self.assertEqual({KeyConfig.DRAW_TOOL_KEY, KeyConfig.TEXT_TOOL_KEY}, set(config.binding_problems(bindings)))
         bindings[KeyConfig.TEXT_TOOL_KEY] = ['Ctrl+,']
         self.assertEqual({}, config.binding_problems(bindings))
+
+
+class KeyConfigReservedKeyTest(IntraPaintTestCase):
+    """Reserved keys (`is_reserved_binding`) never stay in a binding, and keys some controls use first get a note."""
+
+    def test_no_default_holds_a_reserved_key(self) -> None:
+        """No binding's default uses a reserved key."""
+        config = KeyConfig()
+        for config_key in config.current_bindings():
+            default = config.get_default(config_key)
+            for alternative in default if isinstance(default, list) else [default]:
+                with self.subTest(config_key=config_key, alternative=alternative):
+                    self.assertFalse(is_reserved_binding(alternative))
+
+    def test_set_drops_reserved_alternatives(self) -> None:
+        """`set` drops each reserved alternative from a binding, logs it and keeps the rest."""
+        with self.assertLogs('src.config.key_config', level='WARNING') as logs:
+            KeyConfig().set(KeyConfig.DRAW_TOOL_KEY, ['Shift+Esc', 'K', 'Return', 'Shift+Enter'])
+        self.assertEqual(['K', 'Shift+Enter'], KeyConfig().get(KeyConfig.DRAW_TOOL_KEY))
+        self.assertEqual(2, len(logs.output))
+
+    def test_load_removes_reserved_keys_with_one_warning(self) -> None:
+        """Loading a file with reserved keys removes them, saves the result and shows one warning listing each."""
+        temp_dir = tempfile.mkdtemp(prefix='intrapaint-key-config-test-')
+        self.addCleanup(shutil.rmtree, temp_dir, ignore_errors=True)
+        json_path = os.path.join(temp_dir, 'key_config.json')
+        with open(json_path, 'w', encoding='utf-8') as file:
+            json.dump({'config_version': 2, 'draw_tool_key': ['Esc', 'K'], 'save_shortcut': ['Tab']}, file)
+        with patch('src.config.key_config.show_warning_dialog') as warning:
+            config = KeyConfig.create(json_path)
+        self.addCleanup(config._save_timer.stop)  # pylint: disable=protected-access
+        self.assertEqual(['K'], config.get('draw_tool_key'))
+        self.assertEqual([], config.get('save_shortcut'))
+        warning.assert_called_once()
+        message = warning.call_args.args[2]
+        self.assertIn(f'&quot;{config.get_label("draw_tool_key").strip().rstrip(":")}&quot;: Esc', message)
+        self.assertIn(f'&quot;{config.get_label("save_shortcut").strip().rstrip(":")}&quot;: Tab', message)
+        self.assertIsNone(warning.call_args.args[3])
+        with open(json_path, encoding='utf-8') as file:
+            written = json.load(file)
+        self.assertEqual(['K'], written['draw_tool_key'])
+        self.assertEqual([], written['save_shortcut'])
+
+    def test_binding_problems_reports_reserved_key(self) -> None:
+        """`binding_problems` reports a reserved key set without going through `set`."""
+        config = KeyConfig()
+        bindings = config.current_bindings()
+        bindings[KeyConfig.DRAW_TOOL_KEY] = ['Enter']
+        self.assertEqual([RESERVED_KEY_ERROR.format(key_value='Enter')],
+                         config.binding_problems(bindings)[KeyConfig.DRAW_TOOL_KEY])
+
+    def test_contextual_key_use(self) -> None:
+        """Each kind of key a control uses first gets its note, and other keys get none."""
+        expected = {
+            '3': DIGIT_KEY_USE, '0': DIGIT_KEY_USE,
+            'Left': NAVIGATION_KEY_USE, 'PgDown': NAVIGATION_KEY_USE, 'Home': NAVIGATION_KEY_USE,
+            'F2': NUMBER_FIELD_KEY_USE, 'Space': NUMBER_FIELD_KEY_USE,
+            'Backspace': SPIN_BOX_EDIT_KEY_USE, 'Del': SPIN_BOX_EDIT_KEY_USE, '.': SPIN_BOX_EDIT_KEY_USE,
+            '+': SPIN_BOX_EDIT_KEY_USE, 'Ctrl+-': SPIN_BOX_EDIT_KEY_USE,
+            'Ctrl+A': TEXT_EDIT_SHORTCUT_USE, 'Ctrl+V': TEXT_EDIT_SHORTCUT_USE,
+            'Shift+Enter': MODIFIED_ENTER_KEY_USE, 'Ctrl+Return': MODIFIED_ENTER_KEY_USE,
+            'T': None, 'Ctrl+3': None, 'Shift+Left': None, 'Ctrl+Shift+A': None, 'Enter': None, '': None,
+        }
+        for text, note in expected.items():
+            with self.subTest(text=text):
+                self.assertEqual(note, KeyConfig.contextual_key_use(text))

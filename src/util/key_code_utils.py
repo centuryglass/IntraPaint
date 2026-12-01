@@ -80,3 +80,37 @@ def get_modifier_string(modifiers: Qt.KeyboardModifier) -> str:
         if (code & modifiers) == code:
             mod_strings.append(get_key_display_string(name, rich_text=False))
     return '+'.join(mod_strings)
+
+
+# Keys no configurable binding may use, as binding text. Escape cancels and Enter/Return confirm throughout the app,
+# and Tab/Shift+Tab move focus. `is_reserved_binding` defines which modifiers each takes.
+RESERVED_KEY_TEXTS = ('Esc', 'Tab', 'Shift+Tab', 'Return', 'Enter')
+
+_RESERVED_KEY_MODIFIERS: dict[Qt.Key, tuple[Qt.KeyboardModifier, ...]] = {
+    Qt.Key.Key_Tab: (Qt.KeyboardModifier.NoModifier, Qt.KeyboardModifier.ShiftModifier),
+    Qt.Key.Key_Backtab: (Qt.KeyboardModifier.NoModifier, Qt.KeyboardModifier.ShiftModifier),
+    Qt.Key.Key_Return: (Qt.KeyboardModifier.NoModifier,),
+    Qt.Key.Key_Enter: (Qt.KeyboardModifier.NoModifier,),
+}
+
+
+def is_reserved_binding(text: str) -> bool:
+    """Returns whether binding text uses a key in `RESERVED_KEY_TEXTS`, compared by key and modifiers, not spelling.
+
+    Escape is reserved with any modifiers, because cancel actions take it whatever is held. Tab and Backtab are
+    reserved unmodified or with Shift, since Qt records Shift+Tab as Shift+Backtab. Return and Enter are reserved only
+    unmodified. A multi-key sequence is reserved if any of its keys is.
+    """
+    if text.strip() == '':
+        return False
+    sequence = QKeySequence(text)
+    for i in range(sequence.count()):
+        # noinspection PyUnresolvedReferences
+        combination = sequence[i]
+        key = combination.key()
+        modifiers = combination.keyboardModifiers() & ~Qt.KeyboardModifier.KeypadModifier
+        if key == Qt.Key.Key_Escape:
+            return True
+        if key in _RESERVED_KEY_MODIFIERS and modifiers in _RESERVED_KEY_MODIFIERS[key]:
+            return True
+    return False
