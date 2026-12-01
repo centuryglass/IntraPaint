@@ -120,7 +120,7 @@ from src.util.active_text_field_tracker import ActiveTextFieldTracker
 from src.util.application_state import AppStateTracker, APP_STATE_NO_IMAGE, APP_STATE_EDITING, APP_STATE_LOADING, \
     APP_STATE_SELECTION
 from src.util.math_utils import clamp
-from src.util.menu_builder import MenuBuilder, menu_action, MENU_DATA_ATTR, MenuData
+from src.util.menu_builder import MenuBuilder, menu_action, MENU_DATA_ATTR, MenuData, MenuPath
 from src.util.pyinstaller import is_pyinstaller_bundle
 from src.util.qtexcepthook import QtExceptHook
 from src.util.recent_files import recent_files, clear_recent_files
@@ -157,27 +157,28 @@ GENERATION_MODE_TEST = 'mock'
 GENERATION_MODE_AUTO = 'auto'
 
 CONTROLNET_BADGE_SKIPPED = '!'
-MENU_FILE = _tr('&File')
-MENU_EDIT = _tr('&Edit')
-MENU_VIEW = _tr('&View')
-MENU_IMAGE = _tr('&Image')
-MENU_LAYER = _tr('&Layer')
-MENU_SELECT = _tr('&Select')
-MENU_FILTERS = _tr('Fil&ters')
+MENU_FILE = MenuPath('file', _tr('&File'))
+MENU_EDIT = MenuPath('edit', _tr('&Edit'))
+MENU_VIEW = MenuPath('view', _tr('&View'))
+MENU_IMAGE = MenuPath('image', _tr('&Image'))
+MENU_LAYER = MenuPath('layer', _tr('&Layer'))
+MENU_SELECT = MenuPath('select', _tr('&Select'))
+MENU_FILTERS = MenuPath('filters', _tr('Fil&ters'))
 REPEAT_FILTER_TITLE = _tr('Repeat {filter_name}')
-MENU_WINDOW = _tr('&Window')
-MENU_HELP = _tr('&Help')
+MENU_WINDOW = MenuPath('window', _tr('&Window'))
+MENU_HELP = MenuPath('help', _tr('&Help'))
 LAYOUT_ACTION_PROPERTY = 'saved_layout_entry'
 TITLE_LAYOUT_ERROR = _tr('Layout not applied')
 MESSAGE_LAYOUT_ERROR = _tr('The layout "{layout_name}" could not be restored. It may be corrupt or saved by an older '
                            'version. Delete it in Manage layouts.')
-MENU_WINDOW_LAYOUTS = MENU_WINDOW + '.' + _tr('Layouts')
-MENU_WINDOW_MOVE_ALL_PANELS = MENU_WINDOW + '.' + MENU_MOVE_ALL_TO_EDGE
+MENU_WINDOW_LAYOUTS = MENU_WINDOW.submenu('layouts', _tr('Layouts'))
+MENU_WINDOW_MOVE_ALL_PANELS = MENU_WINDOW.submenu('move_all_panels', MENU_MOVE_ALL_TO_EDGE)
 
 SUBMENU_RECENT_FILES = _tr('Open recent')
 MENU_ACTION_CLEAR_RECENT = _tr('Clear recent files')
-SUBMENU_STACK = _tr('Stack')
-SUBMENU_TRANSFORM = _tr('Transform')
+MENU_LAYER_STACK = MENU_LAYER.submenu('stack', _tr('Stack'))
+MENU_IMAGE_TRANSFORM = MENU_IMAGE.submenu('transform', _tr('Transform'))
+MENU_LAYER_TRANSFORM = MENU_LAYER.submenu('transform', _tr('Transform'))
 
 PROJECT_LINK = 'https://github.com/centuryglass/IntraPaint'
 HELP_INDEX_LINK = f'{PROJECT_LINK}/blob/master/doc/help_index.md'
@@ -288,8 +289,8 @@ class AppController(MenuBuilder):
             MENU_WINDOW,
             MENU_HELP
         ]
-        for menu_name in ordered_menus:
-            self.add_menu(menu_name)
+        for menu_path in ordered_menus:
+            self.add_menu(menu_path)
 
         # Load settings:
         self._settings_modal = SettingsModal(self._window)
@@ -1236,31 +1237,31 @@ class AppController(MenuBuilder):
                     return
             self._scale(new_size)
 
-    @menu_action(f'{MENU_IMAGE}.{SUBMENU_TRANSFORM}', 'image_flip_horizontal_shortcut', 202,
+    @menu_action(MENU_IMAGE_TRANSFORM, 'image_flip_horizontal_shortcut', 202,
                  valid_app_states=[APP_STATE_EDITING])
     def image_flip_horizontal(self) -> None:
         """Flip the whole image horizontally."""
         self._image_stack.flip_image(True)
 
-    @menu_action(f'{MENU_IMAGE}.{SUBMENU_TRANSFORM}', 'image_flip_vertical_shortcut', 203,
+    @menu_action(MENU_IMAGE_TRANSFORM, 'image_flip_vertical_shortcut', 203,
                  valid_app_states=[APP_STATE_EDITING])
     def image_flip_vertical(self) -> None:
         """Flip the whole image vertically."""
         self._image_stack.flip_image(False)
 
-    @menu_action(f'{MENU_IMAGE}.{SUBMENU_TRANSFORM}', 'image_rotate_cw_shortcut', 204,
+    @menu_action(MENU_IMAGE_TRANSFORM, 'image_rotate_cw_shortcut', 204,
                  valid_app_states=[APP_STATE_EDITING])
     def image_rotate_cw(self) -> None:
         """Rotate the whole image 90 degrees clockwise."""
         self._image_stack.rotate_image(90)
 
-    @menu_action(f'{MENU_IMAGE}.{SUBMENU_TRANSFORM}', 'image_rotate_ccw_shortcut', 205,
+    @menu_action(MENU_IMAGE_TRANSFORM, 'image_rotate_ccw_shortcut', 205,
                  valid_app_states=[APP_STATE_EDITING])
     def image_rotate_ccw(self) -> None:
         """Rotate the whole image 90 degrees counter-clockwise."""
         self._image_stack.rotate_image(-90)
 
-    @menu_action(f'{MENU_IMAGE}.{SUBMENU_TRANSFORM}', 'image_rotate_180_shortcut', 206,
+    @menu_action(MENU_IMAGE_TRANSFORM, 'image_rotate_180_shortcut', 206,
                  valid_app_states=[APP_STATE_EDITING])
     def image_rotate_180(self) -> None:
         """Rotate the whole image 180 degrees."""
@@ -1398,45 +1399,45 @@ class AppController(MenuBuilder):
             self._window.layers_dock.open_in_group()
             panel.start_rename()
 
-    @menu_action(f'{MENU_LAYER}.{SUBMENU_STACK}', 'select_previous_layer_shortcut', 420,
+    @menu_action(MENU_LAYER_STACK, 'select_previous_layer_shortcut', 420,
                  valid_app_states=[APP_STATE_EDITING, APP_STATE_SELECTION],
                  requires={HAS_PREVIOUS_LAYER, NOT_LAYER_STACK})
     def select_previous_layer(self) -> None:
         """Select the layer above the current active layer."""
         self._image_stack.offset_active_selection(-1)
 
-    @menu_action(f'{MENU_LAYER}.{SUBMENU_STACK}', 'select_next_layer_shortcut', 421,
+    @menu_action(MENU_LAYER_STACK, 'select_next_layer_shortcut', 421,
                  valid_app_states=[APP_STATE_EDITING, APP_STATE_SELECTION], requires={HAS_NEXT_LAYER})
     def select_next_layer(self) -> None:
         """Select the layer below the current active layer."""
         self._image_stack.offset_active_selection(1)
 
-    @menu_action(f'{MENU_LAYER}.{SUBMENU_STACK}', 'extend_layer_selection_up_shortcut', 422,
+    @menu_action(MENU_LAYER_STACK, 'extend_layer_selection_up_shortcut', 422,
                  valid_app_states=[APP_STATE_EDITING])
     def extend_layer_selection_up(self) -> None:
         """Add the layer above the active layer to the selected layers, and make it active."""
         layer_selection_ops.extend_layer_selection(self._image_stack, -1)
 
-    @menu_action(f'{MENU_LAYER}.{SUBMENU_STACK}', 'extend_layer_selection_down_shortcut', 423,
+    @menu_action(MENU_LAYER_STACK, 'extend_layer_selection_down_shortcut', 423,
                  valid_app_states=[APP_STATE_EDITING])
     def extend_layer_selection_down(self) -> None:
         """Add the layer below the active layer to the selected layers, and make it active."""
         layer_selection_ops.extend_layer_selection(self._image_stack, 1)
 
-    @menu_action(f'{MENU_LAYER}.{SUBMENU_STACK}', 'move_layer_up_shortcut', 424,
+    @menu_action(MENU_LAYER_STACK, 'move_layer_up_shortcut', 424,
                  valid_app_states=[APP_STATE_EDITING], separator_before=True,
                  requires={HAS_PREVIOUS_LAYER, NOT_LAYER_STACK})
     def move_layer_up(self) -> None:
         """Move the active layer up in the image."""
         self._image_stack.move_layer_by_offset(-1)
 
-    @menu_action(f'{MENU_LAYER}.{SUBMENU_STACK}', 'move_layer_down_shortcut', 425,
+    @menu_action(MENU_LAYER_STACK, 'move_layer_down_shortcut', 425,
                  valid_app_states=[APP_STATE_EDITING], requires={HAS_NEXT_LAYER, NOT_LAYER_STACK})
     def move_layer_down(self) -> None:
         """Move the active layer down in the image."""
         self._image_stack.move_layer_by_offset(1)
 
-    @menu_action(f'{MENU_LAYER}.{SUBMENU_STACK}', 'move_layer_to_top_shortcut', 426,
+    @menu_action(MENU_LAYER_STACK, 'move_layer_to_top_shortcut', 426,
                  valid_app_states=[APP_STATE_EDITING], requires={HAS_PREVIOUS_LAYER, NOT_LAYER_STACK})
     def move_layer_to_top(self) -> None:
         """Move the active layer to the top of the layer stack."""
@@ -1455,25 +1456,25 @@ class AppController(MenuBuilder):
         finally:
             transform_group.remove_all()
 
-    @menu_action(f'{MENU_LAYER}.{SUBMENU_TRANSFORM}', 'layer_mirror_horizontal_shortcut', 430,
+    @menu_action(MENU_LAYER_TRANSFORM, 'layer_mirror_horizontal_shortcut', 430,
                  valid_app_states=[APP_STATE_EDITING], requires={UNLOCKED_LAYER})
     def layer_mirror_horizontal(self) -> None:
         """Flip the active layer horizontally."""
         self._transform_active_layer(lambda layer: layer.flip_horizontal())
 
-    @menu_action(f'{MENU_LAYER}.{SUBMENU_TRANSFORM}', 'layer_mirror_vertical_shortcut', 431,
+    @menu_action(MENU_LAYER_TRANSFORM, 'layer_mirror_vertical_shortcut', 431,
                  valid_app_states=[APP_STATE_EDITING], requires={UNLOCKED_LAYER})
     def layer_mirror_vertical(self) -> None:
         """Flip the active layer vertically."""
         self._transform_active_layer(lambda layer: layer.flip_vertical())
 
-    @menu_action(f'{MENU_LAYER}.{SUBMENU_TRANSFORM}', 'layer_rotate_cw_shortcut', 432,
+    @menu_action(MENU_LAYER_TRANSFORM, 'layer_rotate_cw_shortcut', 432,
                  valid_app_states=[APP_STATE_EDITING], requires={UNLOCKED_LAYER})
     def layer_rotate_cw(self) -> None:
         """Rotate the active layer 90 degrees clockwise."""
         self._transform_active_layer(lambda layer: layer.rotate(90))
 
-    @menu_action(f'{MENU_LAYER}.{SUBMENU_TRANSFORM}', 'layer_rotate_ccw_shortcut', 433,
+    @menu_action(MENU_LAYER_TRANSFORM, 'layer_rotate_ccw_shortcut', 433,
                  valid_app_states=[APP_STATE_EDITING], requires={UNLOCKED_LAYER})
     def layer_rotate_ccw(self) -> None:
         """Rotate the active layer 90 degrees counter-clockwise."""

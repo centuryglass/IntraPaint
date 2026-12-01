@@ -12,7 +12,7 @@ from src.controller.app_controller import AppController, MENU_FILE, MENU_EDIT, M
     RELEASES_LINK, LICENSE_LINK, APP_VERSION
 from src.ui.modal.settings_modal import SettingsModal
 from src.util.arg_parser import build_arg_parser
-from src.util.menu_builder import MENU_DATA_ATTR, IS_MENU_ACTION_ATTR
+from src.util.menu_builder import MENU_DATA_ATTR, IS_MENU_ACTION_ATTR, MenuPath
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)
@@ -91,16 +91,16 @@ class TestAppControllerMenus(IntraPaintTestCase):
             if not callable(method) or not getattr(method, IS_MENU_ACTION_ATTR, False):
                 continue
             data = getattr(method, MENU_DATA_ATTR)
-            top_menu = data.menu_name.split('.')[0]
+            top_menu = MenuPath(data.menu_path.keys[0], data.menu_path.titles[0])
             self.assertEqual(key_config.get_subcategory(data.config_key), SUBCATEGORY_FOR_MENU[top_menu],
-                             f'{data.config_key} is in the {top_menu} menu')
+                             f'{data.config_key} is in the {top_menu.title} menu')
             checked += 1
         self.assertGreater(checked, 50)
 
     def test_menu_titles_have_unique_mnemonics(self):
         """Each top-level menu title has one accelerator, and no two menus share it."""
         letters = []
-        for title in SUBCATEGORY_FOR_MENU:
+        for title in (menu.title for menu in SUBCATEGORY_FOR_MENU):
             self.assertEqual(title.count('&'), 1, title)
             letters.append(title[title.index('&') + 1].lower())
         self.assertEqual(len(set(letters)), len(letters))

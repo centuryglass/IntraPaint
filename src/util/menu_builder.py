@@ -16,6 +16,8 @@ GenericFn = TypeVar('GenericFn', bound=Callable[..., Any])
 
 IS_MENU_ACTION_ATTR = '_is_menu_action'
 MENU_DATA_ATTR = '_menu_data'
+# The QMenu property holding the key a menu was created with. Menus are matched by key, never by their shown title:
+MENU_KEY_PROPERTY = 'menu_builder_key'
 # The QAction property holding the title an action was added with. Lookups match it, so an owner may change the shown
 # text (as `AppController` does for counted labels) without losing the action:
 MENU_TITLE_PROPERTY = 'menu_builder_title'
@@ -23,12 +25,52 @@ MENU_TITLE_PROPERTY = 'menu_builder_title'
 logger = logging.getLogger(__name__)
 
 
+class MenuPath:
+    """Names a menu by its untranslated key at each level, and carries the translated title shown at each level.
+
+    Paths are equal when their keys are equal. Titles are only displayed, so a translated title may contain any text.
+    """
+
+    def __init__(self, key: str, title: str, parent: Optional['MenuPath'] = None) -> None:
+        """Names a top-level menu, or a submenu of `parent`."""
+        self._keys: tuple[str, ...] = (key,) if parent is None else (*parent.keys, key)
+        self._titles: tuple[str, ...] = (title,) if parent is None else (*parent.titles, title)
+
+    def submenu(self, key: str, title: str) -> 'MenuPath':
+        """Returns the path of a submenu within this menu."""
+        return MenuPath(key, title, self)
+
+    @property
+    def keys(self) -> tuple[str, ...]:
+        """Returns the untranslated key of each level, starting from the menu bar."""
+        return self._keys
+
+    @property
+    def titles(self) -> tuple[str, ...]:
+        """Returns the shown title of each level, starting from the menu bar."""
+        return self._titles
+
+    @property
+    def title(self) -> str:
+        """Returns this menu's own shown title."""
+        return self._titles[-1]
+
+    def __eq__(self, other: object) -> bool:
+        return isinstance(other, MenuPath) and other.keys == self._keys
+
+    def __hash__(self) -> int:
+        return hash(self._keys)
+
+    def __repr__(self) -> str:
+        return f'MenuPath({self._keys})'
+
+
 def _key_sequences(bindings: list[str]) -> list[QKeySequence]:
     """Returns one key sequence for each alternative binding in a config key's value."""
     return [QKeySequence(alternative) for alternative in bindings if alternative]
 
 
-def menu_action(menu_name: str, config_key: str, priority: int = INT_MAX,
+def menu_action(menu_path: MenuPath, config_key: str, priority: int = INT_MAX,
                 valid_app_states: Optional[list[str]] = None,
                 condition_check: Optional[Callable[[Any], bool]] = None,
                 separator_before: bool = False,
@@ -37,8 +79,8 @@ def menu_action(menu_name: str, config_key: str, priority: int = INT_MAX,
 
     Parameters
     ----------
-    menu_name: str
-        Name of the menu where the method action will be added
+    menu_path: MenuPath
+        The menu where the method action will be added
     config_key: str
         KeyConfig key for the menu item's label, tooltip, and shortcut.
     priority: int, default=MAX_INT
@@ -68,7 +110,7 @@ def menu_action(menu_name: str, config_key: str, priority: int = INT_MAX,
                 num_positional_params += 1
             args = args[:num_positional_params]
             return func(*args, **kwargs)
-        menu_data = MenuData(menu_name, config_key, priority, valid_app_states, condition_check, separator_before,
+        menu_data = MenuData(menu_path, config_key, priority, valid_app_states, condition_check, separator_before,
                              frozenset(requires) if requires is not None else frozenset())
         setattr(_wrapper, IS_MENU_ACTION_ATTR, True)
         setattr(_wrapper, MENU_DATA_ATTR, menu_data)
@@ -82,7 +124,7 @@ class MenuBuilder:
     def __init__(self, app_state: AppStateTracker) -> None:
         """Prepares to build menus whose actions `app_state` enables and disables."""
         self._app_state = app_state
-        self._menus: dict[str, QMenu] = {}
+        self._menus: dict[tuple[str, ...], QMenu] = {}
         self._menu_window: Optional[QMainWindow] = None
 
     @property
@@ -94,13 +136,13 @@ class MenuBuilder:
     def menu_window(self, window: QMainWindow) -> None:
         self._menu_window = window
 
-    def add_menu(self, menu_name: str) -> None:
+    def add_menu(self, menu_path: MenuPath) -> None:
         """Add a menu to the menu bar. Useful for ensuring menus are ordered correctly even when not initialized in
            order."""
-        self._find_or_add_menu(menu_name)
+        self._find_or_add_menu(menu_path)
 
     def add_menu_action(self,
-                        menu_name: str,
+                        menu_path: MenuPath,
                         new_action: Callable[..., None],
                         config_key: Optional[str] = None,
                         title: Optional[str] = None,
@@ -111,9 +153,9 @@ class MenuBuilder:
 
         Parameters
         ----------
-        menu_name: str
-            Name of the menu where the action will be added. If the menu does not yet exist, it will be created. Nested
-            menus can be selected by splitting menu names with periods, e.g. "menu.submenu".
+        menu_path: MenuPath
+            The menu where the action will be added. If the menu or any of its parents does not yet exist, it will be
+            created.
         new_action: Callable
             Function to run when the option is selected.
         config_key: str, optional
@@ -130,7 +172,7 @@ class MenuBuilder:
             actions added by different builders end up in one order. Otherwise it goes at the end of the menu.
         """
         assert self._menu_window is not None, 'Assign a window before adding menu actions'
-        menu = self._find_or_add_menu(menu_name)
+        menu = self._find_or_add_menu(menu_path)
         assert menu is not None
         try:
             if config_key is not None:
@@ -167,13 +209,13 @@ class MenuBuilder:
         self._add_by_priority(menu, action, priority)
         return action
 
-    def add_menu_separator(self, menu_name: str, priority: int) -> None:
+    def add_menu_separator(self, menu_path: MenuPath, priority: int) -> None:
         """Adds a separator that sits among other prioritized actions according to `priority`.
 
         Menus collapse separators that touch each other or the menu's ends, so a separator between two groups of
         optional actions only shows while both groups have visible actions.
         """
-        menu = self._find_or_add_menu(menu_name)
+        menu = self._find_or_add_menu(menu_path)
         assert menu is not None
         separator = QAction(menu)
         separator.setSeparator(True)
@@ -193,18 +235,18 @@ class MenuBuilder:
                 return
         menu.addAction(action)
 
-    def get_menu(self, menu_name: str) -> QMenu:
-        """Returns the `QMenu` for a menu name, creating it if needed. Nested menus are named "menu.submenu"."""
-        menu = self._find_or_add_menu(menu_name)
+    def get_menu(self, menu_path: MenuPath) -> QMenu:
+        """Returns the `QMenu` for a menu path, creating it if needed."""
+        menu = self._find_or_add_menu(menu_path)
         assert menu is not None
         return menu
 
-    def insert_menu_actions(self, menu_name: str, actions: list[QAction]) -> None:
+    def insert_menu_actions(self, menu_path: MenuPath, actions: list[QAction]) -> None:
         """Adds existing actions at the start of a menu, above a separator, creating the menu if needed.
 
         The menu doesn't own the actions, so their owner keeps them alive and decides when they are visible.
         """
-        menu = self._find_or_add_menu(menu_name)
+        menu = self._find_or_add_menu(menu_path)
         assert menu is not None
         existing = menu.actions()
         if len(existing) == 0:
@@ -213,22 +255,17 @@ class MenuBuilder:
         menu.insertActions(existing[0], actions)
         menu.insertSeparator(existing[0])
 
-    @property
-    def menu_names(self) -> list[str]:
-        """Access the list of created menu names."""
-        return list(self._menus.keys())
-
-    def menu_actions(self, menu_name: str) -> list[QAction]:
+    def menu_actions(self, menu_path: MenuPath) -> list[QAction]:
         """Access all actions within a particular menu."""
-        menu = self._find_or_add_menu(menu_name, False)
+        menu = self._find_or_add_menu(menu_path, False)
         if menu is None:
             return []
         return menu.actions()
 
-    def remove_menu_action(self, menu_name: str, action_name: str) -> None:
+    def remove_menu_action(self, menu_path: MenuPath, action_name: str) -> None:
         """Removes an action from the menu."""
         assert self._menu_window is not None, 'Assign a window before removing menu actions'
-        menu = self._find_or_add_menu(menu_name, False)
+        menu = self._find_or_add_menu(menu_path, False)
         if menu is None:
             return
         action = self._find_action(menu, action_name)
@@ -249,23 +286,23 @@ class MenuBuilder:
         menu_bar = self._menu_window.menuBar()
         assert menu_bar is not None
         for menu_data, menu_action_method in action_definitions:
-            menu_name = menu_data.menu_name
+            menu_path = menu_data.menu_path
             key = menu_data.config_key
             title = KeyConfig().get_label(key)
 
             # Make sure any condition check passes before adding/restoring the menu item:
             if menu_data.condition_check is not None and menu_data.condition_check(self) is False:
                 # Blocked by the condition check, disable the action if it's already present:
-                existing_action = self._find_action(menu_name, title)
+                existing_action = self._find_action(menu_path, title)
                 if existing_action is not None:
-                    self.remove_menu_action(menu_name, title)
+                    self.remove_menu_action(menu_path, title)
                 continue
 
             # Condition check passed, add or restore menu item:
-            is_new = self._find_action(menu_name, title) is None
-            action = self.add_menu_action(menu_name, menu_action_method, key, priority=menu_data.priority)
+            is_new = self._find_action(menu_path, title) is None
+            action = self.add_menu_action(menu_path, menu_action_method, key, priority=menu_data.priority)
             if is_new and action is not None and menu_data.separator_before:
-                menu = self._find_or_add_menu(menu_name, False)
+                menu = self._find_or_add_menu(menu_path, False)
                 if menu is not None and len(menu.actions()) > 1:
                     separator = menu.insertSeparator(action)
                     separator.setData(menu_data.priority)
@@ -277,7 +314,7 @@ class MenuBuilder:
         action_definitions: list[tuple['MenuData', Callable[..., None]]] = self._get_action_definitions()
         for menu_data, _ in action_definitions:
             action_name = KeyConfig().get_label(menu_data.config_key)
-            self.remove_menu_action(menu_data.menu_name, action_name)
+            self.remove_menu_action(menu_data.menu_path, action_name)
 
     def update_required_actions(self, met: set[str], app_state: str) -> None:
         """Enables each action with a non-empty `requires` only if all of its requirements are in `met` and
@@ -288,7 +325,7 @@ class MenuBuilder:
         for menu_data, _ in self._get_action_definitions():
             if not menu_data.requires:
                 continue
-            action = self._find_action(menu_data.menu_name, KeyConfig().get_label(menu_data.config_key))
+            action = self._find_action(menu_data.menu_path, KeyConfig().get_label(menu_data.config_key))
             if action is None:
                 continue
             state_valid = menu_data.valid_app_states is None or app_state in menu_data.valid_app_states
@@ -302,50 +339,43 @@ class MenuBuilder:
         menu_data = getattr(method, MENU_DATA_ATTR, None)
         assert isinstance(menu_data, MenuData)
         action_name = KeyConfig().get_label(menu_data.config_key)
-        action = self._find_action(menu_data.menu_name, action_name)
+        action = self._find_action(menu_data.menu_path, action_name)
         if action is None:
             raise ValueError('Failed to find menu action for method')
         return action
 
-    def _find_or_add_menu(self, menu_name: str, create_if_missing: bool = True) -> Optional[QMenu]:
+    def _find_or_add_menu(self, menu_path: MenuPath, create_if_missing: bool = True) -> Optional[QMenu]:
         assert self._menu_window is not None, 'Assign a window before finding menus'
-        if menu_name in self._menus:
-            return self._menus[menu_name]
+        if menu_path.keys in self._menus:
+            return self._menus[menu_path.keys]
         menu_bar = self._menu_window.menuBar()
         assert menu_bar is not None
         menu_iter: QMenuBar | QMenu = menu_bar
-        full_menu_name = ''
-        for submenu_name in menu_name.split('.'):
-            if len(full_menu_name) > 0:
-                full_menu_name += '.'
-            full_menu_name += submenu_name
-            next_menu: Optional[QMenu] = None
-            if full_menu_name in self._menus:
-                next_menu = self._menus[full_menu_name]
-            else:
+        for depth, (key, title) in enumerate(zip(menu_path.keys, menu_path.titles)):
+            level_keys = menu_path.keys[:depth + 1]
+            next_menu: Optional[QMenu] = self._menus.get(level_keys)
+            if next_menu is None:
+                # Another builder sharing the window may have created this menu already:
                 for action in menu_iter.actions():
                     possible_menu = action.menu()
                     assert possible_menu is None or isinstance(possible_menu, QMenu)
-                    if _action_has_title(possible_menu, submenu_name):
+                    if possible_menu is not None and possible_menu.property(MENU_KEY_PROPERTY) == key:
                         next_menu = possible_menu
-                        if full_menu_name not in self._menus:
-                            assert next_menu is not None
-                            self._menus[full_menu_name] = next_menu
                         break
                 if next_menu is None:
                     if not create_if_missing:
                         return None
-                    next_menu = menu_iter.addMenu(submenu_name)
+                    next_menu = menu_iter.addMenu(title)
                     assert next_menu is not None
-                    self._menus[full_menu_name] = next_menu
-            assert next_menu is not None
+                    next_menu.setProperty(MENU_KEY_PROPERTY, key)
+                self._menus[level_keys] = next_menu
             menu_iter = next_menu
-        assert menu_iter == self._menus[menu_name]
+        assert isinstance(menu_iter, QMenu)
         _menu_set_visible(menu_iter, False)
         return menu_iter
 
-    def _find_action(self, menu: Optional[str | QMenu], action_name: str) -> Optional[QAction]:
-        if isinstance(menu, str):
+    def _find_action(self, menu: Optional[MenuPath | QMenu], action_name: str) -> Optional[QAction]:
+        if isinstance(menu, MenuPath):
             menu = self._find_or_add_menu(menu, False)
         if menu is None:
             return None
@@ -376,17 +406,11 @@ def _menu_set_visible(menu: QMenu, visible: bool) -> None:
     main_menu_action.setVisible(visible)
 
 
-def _action_has_title(action: Optional[QAction | QMenu], title: str) -> bool:
-    """Returns whether an action or menu has a title, ignoring mnemonics. An action added by `add_menu_action` matches
-    the title it was added with (`MENU_TITLE_PROPERTY`), whatever text it shows now."""
-    if action is None:
-        return False
-    if isinstance(action, QAction):
-        added_title = action.property(MENU_TITLE_PROPERTY)
-        action_title = added_title if isinstance(added_title, str) else action.text()
-    else:
-        assert isinstance(action, QMenu)
-        action_title = action.title()
+def _action_has_title(action: QAction, title: str) -> bool:
+    """Returns whether an action has a title, ignoring mnemonics. An action added by `add_menu_action` matches the title
+    it was added with (`MENU_TITLE_PROPERTY`), whatever text it shows now."""
+    added_title = action.property(MENU_TITLE_PROPERTY)
+    action_title = added_title if isinstance(added_title, str) else action.text()
     return action_title.replace('&', '') == title.replace('&', '')
 
 
@@ -394,14 +418,14 @@ class MenuData:
     """Defines how a method is used to construct a menu item."""
 
     def __init__(self,
-                 menu_name: str,
+                 menu_path: MenuPath,
                  config_key: str,
                  priority: int,
                  valid_app_states: Optional[list[str]],
                  condition_check: Optional[Callable[[Any], bool]],
                  separator_before: bool = False,
                  requires: frozenset[str] = frozenset()):
-        self.menu_name = menu_name
+        self.menu_path = menu_path
         self.config_key = config_key
         self.priority = priority
         self.valid_app_states = valid_app_states

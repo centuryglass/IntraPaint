@@ -3,10 +3,13 @@ from PySide6.QtWidgets import QMainWindow
 
 from src.config.key_config import KeyConfig
 from src.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_LOADING
-from src.util.menu_builder import MenuBuilder, menu_action
+from src.util.menu_builder import MenuBuilder, menu_action, MenuPath
 from test.base_test_case import IntraPaintTestCase
 
-MENU = 'Test menu'
+MENU = MenuPath('test', 'Test menu')
+# Titles with periods, as a translation might give them:
+DOTTED_MENU = MenuPath('dotted', 'Abbr. menu')
+DOTTED_SUBMENU = DOTTED_MENU.submenu('sub', 'Transf.')
 
 
 class _Builder(MenuBuilder):
@@ -89,6 +92,41 @@ class MenuBuilderTest(IntraPaintTestCase):
         self.assertIs(builder.get_action_for_method(builder.first), action)
         builder.build_menus()
         self.assertEqual(len(builder.menu_actions(MENU)), 5)
+
+
+class _DottedBuilder(MenuBuilder):
+    @menu_action(DOTTED_SUBMENU, 'undo_shortcut', 0)
+    def nested(self) -> None:
+        """Lives in a submenu whose title, and whose parent's title, contain periods."""
+
+
+class MenuPathTest(IntraPaintTestCase):
+    """Tests that menus are addressed by key, whatever their titles contain."""
+
+    def test_titles_with_periods_add_one_level_each(self) -> None:
+        """A path with two levels makes one menu and one submenu, even when titles contain periods."""
+        window = QMainWindow()
+        builder = _DottedBuilder(AppStateTracker())
+        builder.menu_window = window
+        builder.build_menus()
+        top_menus = [action.menu() for action in window.menuBar().actions()]
+        self.assertEqual([menu.title() for menu in top_menus], ['Abbr. menu'])
+        submenu_actions = [action for action in top_menus[0].actions() if action.menu() is not None]
+        self.assertEqual([action.text() for action in submenu_actions], ['Transf.'])
+        self.assertEqual([action.text() for action in submenu_actions[0].menu().actions()],
+                         [KeyConfig().get_label('undo_shortcut')])
+        self.assertIs(builder.get_action_for_method(builder.nested).parent(), submenu_actions[0].menu())
+
+    def test_builders_share_menus_by_key(self) -> None:
+        """A second builder finds a menu by its key, even when its path gives the menu a different title."""
+        window = QMainWindow()
+        first = _Builder(AppStateTracker())
+        first.menu_window = window
+        first.build_menus()
+        second = _Builder(AppStateTracker())
+        second.menu_window = window
+        self.assertIs(second.get_menu(MenuPath(MENU.keys[0], 'Other title')), first.get_menu(MENU))
+        self.assertEqual(len(window.menuBar().actions()), 1)
 
 
 class _RequiringBuilder(MenuBuilder):
