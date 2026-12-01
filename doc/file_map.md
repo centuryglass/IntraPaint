@@ -166,6 +166,8 @@ The main window's top-level menus, one `MenuBuilder` class per menu.
 
 - `src/controller/menus/help_menu.py`: The Help menu: documentation, issue tracker and release links, and the About
   dialogs.
+- `src/controller/menus/view_menu.py`: The View menu: zoom, rulers, control hints, selection overlay, canvas markers and
+  full screen.
 
 ## `src/image`
 

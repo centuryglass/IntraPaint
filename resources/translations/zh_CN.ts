@@ -4119,11 +4119,6 @@
     </message>
     <message>
         <location filename="../../src/controller/app_controller.py"/>
-        <source>&amp;View</source>
-        <translation>视图(&amp;V)</translation>
-    </message>
-    <message>
-        <location filename="../../src/controller/app_controller.py"/>
         <source>&amp;Image</source>
         <translation>图像(&amp;I)</translation>
     </message>
@@ -4218,6 +4213,10 @@
         <source>ControlNet: %n unit(s) on</source>
         <comment>Tooltip of the ControlNet rail button</comment>
         <translation><numerusform>ControlNet：已启用 %n 个控制单元</numerusform></translation>
+    </message>
+    <message>
+        <source>&amp;View</source>
+        <translation type="vanished">视图(&amp;V)</translation>
     </message>
     <message>
         <source>ControlNet: 1 unit on</source>
@@ -5789,6 +5788,14 @@ Choose "No" to open only the first frame.</source>
     <message>
         <location filename="../../src/controller/menus/help_menu.py"/>
         <source>&lt;h3&gt;IntraPaint {version}&lt;/h3&gt;&lt;p&gt;An image editor that combines digital painting tools with AI image generation and inpainting.&lt;/p&gt;&lt;p&gt;Free software, released under the &lt;a href="{license_link}"&gt;GNU General Public License v3&lt;/a&gt;.&lt;/p&gt;&lt;p&gt;&lt;a href="{project_link}"&gt;Project page&lt;/a&gt; - &lt;a href="{issues_link}"&gt;Report a bug&lt;/a&gt;&lt;/p&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>controller.menus.view_menu</name>
+    <message>
+        <location filename="../../src/controller/menus/view_menu.py"/>
+        <source>&amp;View</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
