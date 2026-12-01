@@ -9,7 +9,8 @@ from PySide6.QtGui import QTransform
 from PySide6.QtWidgets import QApplication
 
 from src.util.visual.geometry_utils import extract_transform_parameters, combine_transform_parameters, transform_str, \
-    transforms_approx_equal, panel_position, transform_at_panel_position, transform_needs_smooth_sampling
+    transforms_approx_equal, panel_position, transform_at_panel_position, transform_needs_smooth_sampling, \
+    max_axis_scale
 from src.util.math_utils import convert_degrees
 
 app = QApplication.instance() or QApplication(sys.argv)
@@ -177,3 +178,18 @@ class TestGeometryUtils(unittest.TestCase):
         for label, transform, expected in cases:
             with self.subTest(label):
                 self.assertEqual(expected, transform_needs_smooth_sampling(transform))
+
+    def test_max_axis_scale(self):
+        """max_axis_scale reads the larger axis stretch, ignoring rotation, flips and translation."""
+        cases = [
+            ('identity', QTransform(), 1.0),
+            ('translated', QTransform.fromTranslate(37.5, -12.25), 1.0),
+            ('uneven scale', QTransform.fromScale(2, 3), 3.0),
+            ('flipped', QTransform.fromScale(-4, 1), 4.0),
+            ('rotate 30', QTransform().rotate(30), 1.0),
+            ('rotate 90, scale 2.5', QTransform().rotate(90) * QTransform.fromScale(2.5, 2.5), 2.5),
+            ('rotate 200, scale 17.5', QTransform().rotate(200) * QTransform.fromScale(17.5, 17.5), 17.5),
+        ]
+        for label, transform, expected in cases:
+            with self.subTest(label):
+                self.assertAlmostEqual(expected, max_axis_scale(transform), 9)

@@ -164,28 +164,10 @@ def transforms_approx_equal(m1: QTransform, m2: QTransform, precision: int) -> b
         and round(m1.m33(), precision) == round(m2.m33(), precision)
 
 
-def rotation_angle(transformation: QTransform) -> float:
-    """Returns the rotation component of a transformation, in degrees."""
-    rotation_pt = transformation.map(QPointF(1.0, 1.0)) - transformation.map(QPointF(0.0, 0.0))
-    return (math.degrees(math.atan2(rotation_pt.y(), rotation_pt.x())) - 45) % 360
-
-
-def transform_scale(transformation: QTransform) -> tuple[float, float]:
-    """Returns the scaling component of a transformation."""
-    width_init = 1.0
-    height_init = 1.0
-    top_left = transformation.map(QPointF(0.0, 0.0))
-    top_right = transformation.map(QPointF(1.0, 0.0))
-    bottom_left = transformation.map(QPointF(0.0, 1.0))
-    width_final = math.copysign(QLineF(top_left, top_right).length(), transformation.m11())
-    height_final = math.copysign(QLineF(top_left, bottom_left).length(), transformation.m22())
-    scale_x = width_final / width_init
-    scale_y = height_final / height_init
-    angle = rotation_angle(transformation)
-    if 90 <= angle <= 270:
-        scale_x *= -1
-        scale_y *= -1
-    return scale_x, scale_y
+def max_axis_scale(transformation: QTransform) -> float:
+    """Returns how far a transformation stretches the longer of its two mapped unit axes, ignoring rotation and sign."""
+    return max(math.hypot(transformation.m11(), transformation.m12()),
+               math.hypot(transformation.m21(), transformation.m22()))
 
 
 # How far a linear matrix entry may sit from a whole number and still count as one in
