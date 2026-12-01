@@ -563,6 +563,23 @@ class SelectionLayerOutlineTest(SelectionLayerOperationTestCase):
         return image
 
 
+class SelectionLayerSmallGridOutlineTest(SelectionLayerOutlineTest):
+    """Repeats the outline tests with a 4-pixel outline grid, so regions and bounded edits span several grid cells."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        patcher = mock.patch.object(selection_layer_module, 'OUTLINE_GRID_CELL_SIZE', 4)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_edit_joining_regions_across_cells(self) -> None:
+        """A small edit joining two regions that extend past the re-traced margin gives them one whole outline."""
+        self.selection_layer.set_image(self._image_with(QRect(0, 10, 14, 2), QRect(16, 10, 16, 2)))
+        self._paint(QRect(14, 10, 2, 2))
+        self.assert_selection(rect_mask(QRect(0, 10, 32, 2)))
+        self.assertEqual(self._outline_bounds(), [QRect(0, 10, 32, 2)])
+
+
 class SelectionLayerUndoTest(SelectionLayerOperationTestCase):
     """Tests that each selection operation is one undo step that undo and redo restore exactly."""
 
