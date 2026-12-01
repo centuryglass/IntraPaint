@@ -13,11 +13,10 @@ from shiboken6 import delete, isValid
 from src.config.application_config import AppConfig
 from src.config.cache import Cache
 from src.config.key_config import KeyConfig
-from src.controller.app_controller import AppController, MENU_WINDOW_LAYOUTS, LAYOUT_ACTION_PROPERTY
+from src.controller.app_controller import AppController
 from src.controller.image_io import UNTITLED_FILE_NAME
 from src.ui.modal.modal_utils import UNSAVED_DISCARD, UNSAVED_CANCEL
 from src.undo_stack import UndoStack
-from src.ui.window import saved_layouts
 from src.controller.image_generation.test_generator import TestGenerator
 from src.ui.modal.settings_modal import SettingsModal
 from src.ui.window.main_window import MainWindow
@@ -81,41 +80,11 @@ class TestAppController(IntraPaintTestCase):
         self.args.fast_ngrok_connection = False
         self.controller = AppController(self.args)
 
-    def _layout_entries(self) -> list[str]:
-        """Opens the Layouts submenu and returns the saved-layout entry texts."""
-        menu = self.controller.get_menu(MENU_WINDOW_LAYOUTS)
-        menu.aboutToShow.emit()
-        return [action.text() for action in menu.actions() if action.property(LAYOUT_ACTION_PROPERTY)
-                and not action.isSeparator()]
-
     def test_text_field_tracker_is_deleted_with_the_window(self):
         """The text field tracker's focus and clipboard connections end when the window is deleted."""
         tracker = self.controller._active_text_field_tracker
         delete(self.controller._window)
         self.assertFalse(isValid(tracker))
-
-    def test_layout_menu_lists_saved_layouts(self):
-        """The Layouts submenu lists exactly the saved names, with "&" shown literally."""
-        self.assertEqual(self._layout_entries(), [])
-        saved_layouts.save_layout('Wide & tall', self.controller._window.save_dock_state())
-        saved_layouts.save_layout('alpha', 'bad')
-        self.assertEqual(self._layout_entries(), ['alpha', 'Wide && tall'])
-        saved_layouts.rename_layout('alpha', 'zed')
-        self.assertEqual(self._layout_entries(), ['Wide && tall', 'zed'])
-        saved_layouts.delete_layout('zed')
-        self.assertEqual(self._layout_entries(), ['Wide && tall'])
-
-    @patch('src.controller.app_controller.show_error_dialog')
-    def test_apply_saved_layout(self, mock_error_dialog):
-        """A good layout applies silently, and a corrupt one shows an error."""
-        saved_layouts.save_layout('good', self.controller._window.save_dock_state())
-        saved_layouts.save_layout('bad', 'not a layout')
-        self.controller._apply_saved_layout('good')
-        mock_error_dialog.assert_not_called()
-        self.controller._apply_saved_layout('bad')
-        self.controller._apply_saved_layout('missing')
-        self.assertEqual(mock_error_dialog.call_count, 2)
-        mock_error_dialog.reset_mock()  # Its recorded calls hold the window (test/qt_cycles.py).
 
     def test_alt_window_bounds_fit_screen(self):
         """A window whose size hint exceeds the screen opens at the screen size, not its hint."""
