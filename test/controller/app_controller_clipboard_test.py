@@ -48,7 +48,7 @@ class AppControllerClipboardTest(IntraPaintTestCase):
         self.addCleanup(temp_dir.cleanup)
         image_path = os.path.join(temp_dir.name, 'base_image.png')
         self.assertTrue(_filled_image(CANVAS_SIZE, CANVAS_COLOR).save(image_path))
-        self.controller.load_image(image_path)
+        self.controller._file_menu.load_image(image_path)
         select_rect(self.image_stack, SELECTION)
 
     def _create_controller(self) -> AppController:

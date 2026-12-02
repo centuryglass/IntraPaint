@@ -27,14 +27,14 @@ Application menu handling:
 - Provides access to various ImageStack and ImageGenerator functions
 
 Image I/O:
-- Provides the File menu actions, which delegate to ImageIO (`src/controller/image_io.py`).
+- Owns the ImageIO (`src/controller/image_io.py`) that the File menu (`src/controller/menus/file_menu.py`) and the
+  quit confirmation use.
 
 User settings:
 - Creates the settings modal, ensures that it contains appropriate entries from the assorted Config classes
 - Applies changes to config whenever the settings modal closes.
 """
 import logging
-import os
 import platform
 import sys
 from argparse import Namespace
@@ -43,7 +43,7 @@ from weakref import WeakSet
 
 import PySide6
 from PySide6.QtGui import QImage
-from PySide6.QtWidgets import QApplication, QMenu, QWidget
+from PySide6.QtWidgets import QApplication, QWidget
 
 from src.config.application_config import AppConfig
 from src.config.cache import Cache
@@ -65,6 +65,7 @@ from src.controller.image_generation.test_generator import TestGenerator
 from src.controller.image_io import ImageIO, UNTITLED_FILE_NAME
 from src.controller.menu_requirements import met_requirements
 from src.controller.menus.edit_menu import EditMenu, MENU_EDIT
+from src.controller.menus.file_menu import FileMenu, MENU_FILE
 from src.controller.menus.filters_menu import FiltersMenu, MENU_FILTERS
 from src.controller.menus.help_menu import HelpMenu, MENU_HELP
 from src.controller.menus.image_menu import ImageMenu, MENU_IMAGE
@@ -82,7 +83,6 @@ from src.tools.generation_area_tool import GenerationAreaTool
 from src.ui.input_fields.pressure_curve_input import PressureCurveInput
 from src.ui.layout.panel_fit import held_weakly
 from src.ui.modal.modal_utils import show_error_dialog, show_warning_dialog
-from src.ui.modal.new_image_modal import NewImageModal
 from src.ui.modal.settings_modal import SettingsModal
 from src.ui.panel.color_panel import ColorControlPanel
 from src.ui.panel.generators.stable_diffusion_panel import StableDiffusionPanel
@@ -94,15 +94,12 @@ from src.ui.window.main_window import MainWindow
 from src.ui.window.navigation_window import NavigationWindow
 from src.ui.window.window_geometry import restore_window
 from src.undo_stack import UndoStack
-from src.util.application_state import AppStateTracker, APP_STATE_NO_IMAGE, APP_STATE_EDITING, APP_STATE_LOADING, \
-    APP_STATE_SELECTION
+from src.util.application_state import AppStateTracker, APP_STATE_NO_IMAGE, APP_STATE_EDITING
 from src.util.math_utils import clamp
-from src.util.menu_builder import MenuBuilder, menu_action, MENU_DATA_ATTR, MenuData, MenuPath
+from src.util.menu_builder import MenuBuilder, menu_action, MENU_DATA_ATTR, MenuData
 from src.util.pyinstaller import is_pyinstaller_bundle
 from src.util.qtexcepthook import QtExceptHook
-from src.util.recent_files import recent_files, clear_recent_files
 from src.util.shared_constants import EDIT_MODE_INPAINT
-from src.util.system_clipboard import get_clipboard_image
 from src.util.visual.display_size import get_screen_size
 from src.util.rich_text import rich_text_format
 
@@ -132,17 +129,10 @@ GENERATION_MODE_TEST = 'mock'
 GENERATION_MODE_AUTO = 'auto'
 
 CONTROLNET_BADGE_SKIPPED = '!'
-MENU_FILE = MenuPath('file', _tr('&File'))
-
-SUBMENU_RECENT_FILES = _tr('Open recent')
-MENU_ACTION_CLEAR_RECENT = _tr('Clear recent files')
-
-# The settings window category holding the editing, navigation and tool keys:
 
 GENERATOR_LOAD_ERROR_TITLE = _tr('Loading image generator failed')
 GENERATOR_LOAD_ERROR_MESSAGE = _tr('Unable to load the {generator_name} image generator')
 CONFIRM_QUIT_BUTTON = _tr('Quit without saving')
-NEW_IMAGE_CONFIRMATION_BUTTON = _tr('Create without saving')
 
 IGNORED_APPCONFIG_CATEGORIES = (QApplication.translate('config.application_config', 'Stable Diffusion'),
                                 QApplication.translate('config.application_config', 'GLID-3-XL'))
@@ -195,7 +185,6 @@ class AppController(MenuBuilder):
 
         # Initialize main window:
         self._window = MainWindow(self._image_stack, self._app_state, self._hotkey_filter)
-        self._recent_files_menu: Optional[QMenu] = None
         self.menu_window = self._window
         self._image_io = ImageIO(self._window, self._image_stack, self._app_state, held_weakly(self._current_generator))
         autosave = AutosaveController(self._image_stack, self._image_io, self._app_state, self._window)
@@ -215,7 +204,7 @@ class AppController(MenuBuilder):
         # After the geometry, so the docks fit the restored window:
         self._window.restore_dock_state(Cache().get(Cache.SAVED_MAIN_WINDOW_STATE))
         if args.init_image is not None:
-            self.load_image(file_path=args.init_image)
+            self._image_io.load(args.init_image)
         if not self._image_stack.has_image:
             image = QImage(config.get(AppConfig.DEFAULT_IMAGE_SIZE), QImage.Format.Format_ARGB32_Premultiplied)
             image.fill(color_controller.new_image_color())
@@ -244,6 +233,8 @@ class AppController(MenuBuilder):
 
         # Set up menus:
         self.build_menus()
+        self._file_menu = FileMenu(self._app_state, self._window, self._image_stack, self._image_io)
+        self._file_menu.build_menus()
         self._edit_menu = EditMenu(self._app_state, self._window, self._image_stack, self._image_viewer,
                                    self._hotkey_filter, held_weakly(self.show_settings),
                                    held_weakly(self._set_alt_window_centered_bounds))
@@ -271,8 +262,7 @@ class AppController(MenuBuilder):
         select_generator_action = self.get_action_for_method(self.show_generator_window)
         generation_menu.insertSeparator(select_generator_action)
         self._generator_menu_anchor = generation_menu.insertSeparator(select_generator_action)
-        self._build_recent_files_menu()
-        self._window.files_dropped.connect(self.open_dropped_files)
+        self._window.files_dropped.connect(self._file_menu.open_dropped_files)
 
         self._last_active = self._image_stack.active_layer
         self._active_layer_connections: list[tuple[Any, Any]] = []
@@ -647,110 +637,6 @@ class AppController(MenuBuilder):
 
         self._edit_menu.refresh_actions()
 
-    # Menu action definitions:
-
-    # File menu:
-
-    @menu_action(MENU_FILE, 'new_image_shortcut',
-                 valid_app_states=[APP_STATE_EDITING, APP_STATE_NO_IMAGE])
-    def new_image(self) -> None:
-        """Open a new image creation modal."""
-        self.wait_for_pending_save()
-        default_size = AppConfig().get(AppConfig.DEFAULT_IMAGE_SIZE)
-        generation_area_size = self._image_stack.generation_area.size() if self._image_stack.has_image else None
-        clipboard_image = get_clipboard_image()
-        image_modal = NewImageModal(default_size.width(), default_size.height(), generation_area_size,
-                                    None if clipboard_image is None else clipboard_image.size())
-        image_size = image_modal.show_image_modal()
-        if image_size and self._image_io.confirm_unsaved_changes(NEW_IMAGE_CONFIRMATION_BUTTON):
-            new_image = QImage(image_size, QImage.Format.Format_ARGB32_Premultiplied)
-            new_image.fill(color_controller.new_image_color())
-            Cache().set(Cache.LAST_FILE_PATH, '')
-            self._image_stack.load_image(new_image)
-            self._image_io.clear_metadata()
-            self._app_state.set_app_state(APP_STATE_EDITING)
-
-    @menu_action(MENU_FILE, 'load_shortcut',
-                 valid_app_states=[APP_STATE_EDITING, APP_STATE_NO_IMAGE])
-    def load_image(self, file_path: Optional[str | list[str]] = None) -> None:
-        """Open a loading dialog, then load the selected image for editing."""
-        self._image_io.load(file_path)
-
-    def wait_for_pending_save(self) -> None:
-        """Returns once any background write has finished, keeping the UI responsive while it runs."""
-        self._image_io.wait_for_pending_save()
-
-    @menu_action(MENU_FILE, 'load_layers_shortcut',
-                 valid_app_states=[APP_STATE_EDITING, APP_STATE_NO_IMAGE])
-    def load_image_layers(self) -> None:
-        """Open one or more images as layers."""
-        self._image_io.load_layers()
-
-    @menu_action(MENU_FILE, 'save_shortcut',
-                 valid_app_states=[APP_STATE_EDITING, APP_STATE_SELECTION, APP_STATE_LOADING], separator_before=True)
-    def save_image(self) -> None:
-        """Saves the edited image, only opening the save dialog if no previous image path is cached."""
-        self._image_io.save()
-
-    @menu_action(MENU_FILE, 'save_as_shortcut',
-                 valid_app_states=[APP_STATE_EDITING, APP_STATE_SELECTION, APP_STATE_LOADING])
-    def save_image_as(self, file_path: Optional[str] = None) -> None:
-        """Open a save dialog, and save the edited image to disk, preserving any metadata."""
-        self._image_io.save_as(file_path)
-
-    def _build_recent_files_menu(self) -> None:
-        """Adds the Open recent submenu below File > Open..., filled each time it opens."""
-        file_menu = self.get_menu(MENU_FILE)
-        layers_action = self.get_action_for_method(self.load_image_layers)
-        self._recent_files_menu = QMenu(SUBMENU_RECENT_FILES, file_menu)
-        file_menu.insertMenu(layers_action, self._recent_files_menu)
-        self._recent_files_menu.aboutToShow.connect(self._update_recent_files_menu)
-
-    def _update_recent_files_menu(self) -> None:
-        """Lists the remembered files, newest first. Entries whose file no longer exists are disabled."""
-        menu = self._recent_files_menu
-        assert menu is not None
-        menu.clear()
-        paths = recent_files()
-        can_open = self._app_state.app_state() in (APP_STATE_EDITING, APP_STATE_NO_IMAGE)
-        for path in paths:
-            action = menu.addAction(os.path.basename(path).replace('&', '&&'))
-            assert action is not None
-            action.setToolTip(path)
-            action.setEnabled(can_open and os.path.isfile(path))
-            action.triggered.connect(lambda _=False, file_path=path: self.load_image(file_path))
-        if len(paths) > 0:
-            menu.addSeparator()
-        clear_action = menu.addAction(MENU_ACTION_CLEAR_RECENT)
-        assert clear_action is not None
-        clear_action.setEnabled(len(paths) > 0)
-        clear_action.triggered.connect(clear_recent_files)
-
-    def open_dropped_files(self, file_paths: list[str]) -> None:
-        """Opens image files dropped on the window, adding them as layers if an image is already open."""
-        if self._app_state.app_state() not in (APP_STATE_EDITING, APP_STATE_NO_IMAGE) or len(file_paths) == 0:
-            return
-        if self._image_stack.has_image:
-            self._image_io.add_layers_from_files(file_paths)
-        else:
-            self.load_image(file_paths[0])
-            if len(file_paths) > 1:
-                self._image_io.add_layers_from_files(file_paths[1:])
-
-    @menu_action(MENU_FILE, 'reload_shortcut', valid_app_states=[APP_STATE_EDITING])
-    def reload_image(self) -> None:
-        """Reload the edited image from disk after getting confirmation from a confirmation dialog."""
-        self._image_io.reload()
-
-    @menu_action(MENU_FILE, 'quit_shortcut', separator_before=True)
-    def quit(self, skip_confirmation: bool = False) -> None:
-        """Quit the application after getting confirmation from the user."""
-        if skip_confirmation:
-            self.wait_for_pending_save()
-            self._window.close_without_confirmation()
-        else:
-            self._window.close()  # MainWindow.closeEvent asks through _confirm_quit.
-
     def _update_window_title(self) -> None:
         """Shows the open file's name in the window title, marked while it has unsaved changes."""
         file_path = Cache().get(Cache.LAST_FILE_PATH)
@@ -761,7 +647,7 @@ class AppController(MenuBuilder):
         """Returns whether closing the main window may proceed, offering to save unsaved changes first."""
         confirmed = self._image_io.confirm_unsaved_changes(CONFIRM_QUIT_BUTTON)
         if confirmed:
-            self.wait_for_pending_save()
+            self._image_io.wait_for_pending_save()
         return confirmed
 
     def show_settings(self, category: Optional[str] = None) -> None:

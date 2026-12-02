@@ -39,7 +39,7 @@ class AppControllerMetadataWindowTest(IntraPaintTestCase):
         self.controller._image_io.metadata.text['note'] = 'first'
         self.controller._image_menu.show_metadata_window()
         self.assertIs(window, self.controller._image_menu._metadata_window)
-        self.controller.load_image(path)
+        self.controller._file_menu.load_image(path)
         self.assertNotIn('note', window._metadata.text)
         self.assertIsNot(window._metadata, self.controller._image_io.metadata)
 

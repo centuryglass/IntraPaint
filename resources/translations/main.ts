@@ -4122,21 +4122,6 @@
     </message>
     <message>
         <location filename="../../src/controller/app_controller.py"/>
-        <source>&amp;File</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/controller/app_controller.py"/>
-        <source>Open recent</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/controller/app_controller.py"/>
-        <source>Clear recent files</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/controller/app_controller.py"/>
         <source>Loading image generator failed</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4148,11 +4133,6 @@
     <message>
         <location filename="../../src/controller/app_controller.py"/>
         <source>Quit without saving</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/controller/app_controller.py"/>
-        <source>Create without saving</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
@@ -5174,6 +5154,29 @@ Choose "No" to open only the first frame.</source>
     <message>
         <location filename="../../src/controller/menus/edit_menu.py"/>
         <source>&amp;Edit</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>controller.menus.file_menu</name>
+    <message>
+        <location filename="../../src/controller/menus/file_menu.py"/>
+        <source>&amp;File</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/controller/menus/file_menu.py"/>
+        <source>Open recent</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/controller/menus/file_menu.py"/>
+        <source>Clear recent files</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/controller/menus/file_menu.py"/>
+        <source>Create without saving</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

@@ -9,7 +9,8 @@ from PySide6.QtGui import QColor, QDragEnterEvent, QDropEvent, QImage
 from PySide6.QtWidgets import QApplication
 
 from src.image.layers.image_stack import ImageStack
-from src.controller.app_controller import AppController, MENU_FILE, SUBMENU_RECENT_FILES
+from src.controller.app_controller import AppController
+from src.controller.menus.file_menu import MENU_FILE, SUBMENU_RECENT_FILES
 from src.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_NO_IMAGE
 from src.util.arg_parser import build_arg_parser
 from src.util.recent_files import add_recent_file, clear_recent_files, recent_files
@@ -47,7 +48,7 @@ class TestRecentFilesAndDrops(IntraPaintTestCase):
         return patch.object(ImageStack, 'has_image', new_callable=PropertyMock, return_value=False)
 
     def _recent_actions(self):
-        menu = self.controller._recent_files_menu
+        menu = self.controller._file_menu.recent_files_menu
         menu.aboutToShow.emit()
         return [action for action in menu.actions() if not action.isSeparator()]
 
@@ -70,7 +71,7 @@ class TestRecentFilesAndDrops(IntraPaintTestCase):
         self.assertIn(SUBMENU_RECENT_FILES, [action.text() for action in file_menu.actions()])
 
     def test_loading_records_recent_file(self) -> None:
-        self.controller.load_image(self.red_path)
+        self.controller._file_menu.load_image(self.red_path)
         self.assertEqual(recent_files(), [self.red_path])
 
     def test_menu_lists_files_and_disables_missing_ones(self) -> None:
@@ -100,13 +101,13 @@ class TestRecentFilesAndDrops(IntraPaintTestCase):
 
     def test_drop_without_image_loads_it(self) -> None:
         AppStateTracker().set_app_state(APP_STATE_NO_IMAGE)
-        with self._without_image(), patch.object(self.controller, 'load_image') as mock_load:
+        with self._without_image(), patch.object(self.controller._file_menu, 'load_image') as mock_load:
             dropped = self._drop([self.red_path])
         self.assertEqual(dropped, [[self.red_path]])
         mock_load.assert_called_once_with(self.red_path)
 
     def test_drop_onto_open_image_adds_layer(self) -> None:
-        self.controller.load_image(self.red_path)
+        self.controller._file_menu.load_image(self.red_path)
         stack = self.controller._image_stack
         layer_count = len(stack.top_level_layers)
         with patch('src.controller.image_io.show_error_dialog') as mock_error:

@@ -168,6 +168,8 @@ The main window's top-level menus, one `MenuBuilder` class per menu.
 
 - `src/controller/menus/edit_menu.py`: The Edit menu: undo, redo, clipboard actions, fills, stroking, settings, and the
   text-field-aware enable checks.
+- `src/controller/menus/file_menu.py`: The File menu: new, open, recent files, save, reload and quit, delegating the
+  file work to `ImageIO`.
 - `src/controller/menus/filters_menu.py`: The Filters menu: a Repeat action followed by one entry per image filter, each
   opening the filter's dialog.
 - `src/controller/menus/help_menu.py`: The Help menu: documentation, issue tracker and release links, and the About
