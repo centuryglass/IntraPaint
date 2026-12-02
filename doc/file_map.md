@@ -172,6 +172,8 @@ The main window's top-level menus, one `MenuBuilder` class per menu.
   dialogs.
 - `src/controller/menus/image_menu.py`: The Image menu: canvas resizing and scaling, cropping, whole-image transforms
   and the metadata window.
+- `src/controller/menus/layer_menu.py`: The Layer menu: layer creation, grouping, merging, cropping, stack order and
+  per-layer transforms.
 - `src/controller/menus/select_menu.py`: The Select menu: whole-image, layer-content and inverted selections, selection
   resizing and context pins.
 - `src/controller/menus/view_menu.py`: The View menu: zoom, rulers, control hints, selection overlay, canvas markers and

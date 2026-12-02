@@ -4134,11 +4134,6 @@
     </message>
     <message>
         <location filename="../../src/controller/app_controller.py"/>
-        <source>&amp;Layer</source>
-        <translation>图层(&amp;L)</translation>
-    </message>
-    <message>
-        <location filename="../../src/controller/app_controller.py"/>
         <source>Open recent</source>
         <translation>最近打开</translation>
     </message>
@@ -4146,16 +4141,6 @@
         <location filename="../../src/controller/app_controller.py"/>
         <source>Clear recent files</source>
         <translation>清空最近文件列表</translation>
-    </message>
-    <message>
-        <location filename="../../src/controller/app_controller.py"/>
-        <source>Stack</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/controller/app_controller.py"/>
-        <source>Transform</source>
-        <translation>变换</translation>
     </message>
     <message>
         <location filename="../../src/controller/app_controller.py"/>
@@ -4188,6 +4173,14 @@
         <source>ControlNet: %n unit(s) on</source>
         <comment>Tooltip of the ControlNet rail button</comment>
         <translation><numerusform>ControlNet：已启用 %n 个控制单元</numerusform></translation>
+    </message>
+    <message>
+        <source>&amp;Layer</source>
+        <translation type="vanished">图层(&amp;L)</translation>
+    </message>
+    <message>
+        <source>Transform</source>
+        <translation type="vanished">变换</translation>
     </message>
     <message>
         <source>Fil&amp;ters</source>
@@ -5816,6 +5809,24 @@ Choose "No" to open only the first frame.</source>
     </message>
     <message>
         <location filename="../../src/controller/menus/image_menu.py"/>
+        <source>Transform</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>controller.menus.layer_menu</name>
+    <message>
+        <location filename="../../src/controller/menus/layer_menu.py"/>
+        <source>&amp;Layer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/controller/menus/layer_menu.py"/>
+        <source>Stack</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/controller/menus/layer_menu.py"/>
         <source>Transform</source>
         <translation type="unfinished"></translation>
     </message>
