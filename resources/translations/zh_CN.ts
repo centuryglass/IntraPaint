@@ -82,22 +82,22 @@
 <context>
     <name>config.application_config</name>
     <message>
-        <location filename="../../src/controller/app_controller.py"/>
-        <location filename="../../src/controller/image_generation/sd_generator.py"/>
-        <location filename="../config/application_config_definitions.json"/>
-        <source>Stable Diffusion</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/controller/app_controller.py"/>
         <location filename="../../src/controller/image_generation/glid3_webservice_generator.py"/>
         <location filename="../../src/controller/image_generation/glid3_xl_generator.py"/>
+        <location filename="../../src/controller/settings_controller.py"/>
         <location filename="../config/application_config_definitions.json"/>
         <source>GLID-3-XL</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../src/controller/app_controller.py"/>
+        <location filename="../../src/controller/image_generation/sd_generator.py"/>
+        <location filename="../../src/controller/settings_controller.py"/>
+        <location filename="../config/application_config_definitions.json"/>
+        <source>Stable Diffusion</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/controller/settings_controller.py"/>
         <location filename="../config/application_config_definitions.json"/>
         <source>Developer</source>
         <translation type="unfinished"></translation>
@@ -4114,16 +4114,6 @@
     <name>controller.app_controller</name>
     <message>
         <location filename="../../src/controller/app_controller.py"/>
-        <source>Restart required</source>
-        <translation>需要重启</translation>
-    </message>
-    <message>
-        <location filename="../../src/controller/app_controller.py"/>
-        <source>The new maximum undo count will apply after IntraPaint is restarted.</source>
-        <translation>新的最大撤销次数将在 IntraPaint 重启后生效。</translation>
-    </message>
-    <message>
-        <location filename="../../src/controller/app_controller.py"/>
         <source>Loading image generator failed</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4148,6 +4138,14 @@
         <source>ControlNet: %n unit(s) on</source>
         <comment>Tooltip of the ControlNet rail button</comment>
         <translation><numerusform>ControlNet：已启用 %n 个控制单元</numerusform></translation>
+    </message>
+    <message>
+        <source>Restart required</source>
+        <translation type="vanished">需要重启</translation>
+    </message>
+    <message>
+        <source>The new maximum undo count will apply after IntraPaint is restarted.</source>
+        <translation type="vanished">新的最大撤销次数将在 IntraPaint 重启后生效。</translation>
     </message>
     <message>
         <source>&amp;File</source>
@@ -5897,6 +5895,19 @@ Choose "No" to open only the first frame.</source>
         <location filename="../../src/controller/menus/window_menu.py"/>
         <source>The layout "{layout_name}" could not be restored. It may be corrupt or saved by an older version. Delete it in Manage layouts.</source>
         <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>controller.settings_controller</name>
+    <message>
+        <location filename="../../src/controller/settings_controller.py"/>
+        <source>Restart required</source>
+        <translation>需要重启</translation>
+    </message>
+    <message>
+        <location filename="../../src/controller/settings_controller.py"/>
+        <source>The new maximum undo count will apply after IntraPaint is restarted.</source>
+        <translation>新的最大撤销次数将在 IntraPaint 重启后生效。</translation>
     </message>
 </context>
 <context>

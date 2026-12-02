@@ -180,8 +180,7 @@ class TestAppControllerMenus(IntraPaintTestCase):
         with patch.object(SettingsModal, 'show_modal') as show_modal:
             self.controller._edit_menu.show_keyboard_shortcuts()
         show_modal.assert_called_once_with(KEYBINDINGS_CATEGORY)
-        modal = self.controller._settings_modal
-        assert modal is not None
+        modal = self.controller._settings.modal
         self.assertIn(KEYBINDINGS_CATEGORY, modal.categories())
 
     def test_flatten_follows_active_layer_opacity(self):

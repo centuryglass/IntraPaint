@@ -31,13 +31,13 @@ Image I/O:
   quit confirmation use.
 
 User settings:
-- Creates the settings modal, ensures that it contains appropriate entries from the assorted Config classes
-- Applies changes to config whenever the settings modal closes.
+- Owns the SettingsController (`src/controller/settings_controller.py`), and attaches the active generator to it.
 """
 import logging
 import platform
 import sys
 from argparse import Namespace
+from functools import partial
 from typing import Any, Optional
 from weakref import WeakSet
 
@@ -73,6 +73,7 @@ from src.controller.menus.layer_menu import LayerMenu, MENU_LAYER
 from src.controller.menus.select_menu import SelectMenu, MENU_SELECT
 from src.controller.menus.view_menu import ViewMenu, MENU_VIEW
 from src.controller.menus.window_menu import WindowMenu, MENU_WINDOW
+from src.controller.settings_controller import SettingsController
 from src.controller.tool_controller import ToolController
 from src.hotkey_filter import HotkeyFilter
 from src.image.layers.image_stack import ImageStack
@@ -80,10 +81,8 @@ from src.image.layers.layer import Layer
 from src.image.layers.transform_layer import TransformLayer
 from src.tools.base_tool import BaseTool
 from src.tools.generation_area_tool import GenerationAreaTool
-from src.ui.input_fields.pressure_curve_input import PressureCurveInput
 from src.ui.layout.panel_fit import held_weakly
-from src.ui.modal.modal_utils import show_error_dialog, show_warning_dialog
-from src.ui.modal.settings_modal import SettingsModal
+from src.ui.modal.modal_utils import show_error_dialog
 from src.ui.panel.color_panel import ColorControlPanel
 from src.ui.panel.generators.stable_diffusion_panel import StableDiffusionPanel
 from src.ui.panel.layer_ui.layer_panel import LayerPanel
@@ -117,9 +116,6 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
 APP_NAME = 'IntraPaint'
 APP_VERSION = 'v1.5.0'  # x-release-please-version
 
-UNDO_LIMIT_RESTART_TITLE = _tr('Restart required')
-UNDO_LIMIT_RESTART_MESSAGE = _tr('The new maximum undo count will apply after IntraPaint is restarted.')
-
 GENERATION_MODE_SD_WEBUI = 'stable-diffusion-webui'
 GENERATION_MODE_COMFYUI = 'comfyui'
 GENERATION_MODE_LOCAL_GLID = 'glid-local'
@@ -133,20 +129,6 @@ CONTROLNET_BADGE_SKIPPED = '!'
 GENERATOR_LOAD_ERROR_TITLE = _tr('Loading image generator failed')
 GENERATOR_LOAD_ERROR_MESSAGE = _tr('Unable to load the {generator_name} image generator')
 CONFIRM_QUIT_BUTTON = _tr('Quit without saving')
-
-IGNORED_APPCONFIG_CATEGORIES = (QApplication.translate('config.application_config', 'Stable Diffusion'),
-                                QApplication.translate('config.application_config', 'GLID-3-XL'))
-DEV_APPCONFIG_CATEGORY = QApplication.translate('config.application_config', 'Developer')
-
-
-def _get_config_categories() -> list[str]:
-    categories = AppConfig().get_categories()
-    for ignored in IGNORED_APPCONFIG_CATEGORIES:
-        if ignored in categories:
-            categories.remove(ignored)
-    if DEV_APPCONFIG_CATEGORY in categories and '--dev' not in sys.argv:
-        categories.remove(DEV_APPCONFIG_CATEGORY)
-    return categories
 
 
 class AppController(MenuBuilder):
@@ -226,16 +208,13 @@ class AppController(MenuBuilder):
         for menu_path in ordered_menus:
             self.add_menu(menu_path)
 
-        # Load settings:
-        self._settings_modal = SettingsModal(self._window)
-        self.init_settings(self._settings_modal)
-        self._settings_modal.changes_saved.connect(self.update_settings)
+        self._settings = SettingsController(self._window, held_weakly(self._set_alt_window_fractional_bounds))
 
         # Set up menus:
         self._file_menu = FileMenu(self._app_state, self._window, self._image_stack, self._image_io)
         self._file_menu.build_menus()
         self._edit_menu = EditMenu(self._app_state, self._window, self._image_stack, self._image_viewer,
-                                   self._hotkey_filter, held_weakly(self.show_settings),
+                                   self._hotkey_filter, held_weakly(self._settings.show),
                                    held_weakly(self._set_alt_window_centered_bounds))
         self._edit_menu.build_menus()
         self._view_menu = ViewMenu(self._app_state, self._window, self._image_viewer)
@@ -303,7 +282,7 @@ class AppController(MenuBuilder):
 
         # Connect signal handlers:
         self._tool_panel.tool_selected.connect(self._tool_controller.set_active_tool)
-        self._tool_panel.settings_requested.connect(self.show_settings)
+        self._tool_panel.settings_requested.connect(held_weakly(self._settings.show))
         self._tool_controller.active_tool_changed.connect(self._tool_panel.setup_active_tool)
         self._tool_controller.tool_added.connect(self._tool_panel.add_tool_button)
         self._tool_controller.tool_removed.connect(self._tool_panel.remove_tool_button)
@@ -481,7 +460,7 @@ class AppController(MenuBuilder):
         last_generator = self._null_generator if self._generator is None else self._generator
         if self._generator is not None:
             self._window.controlnet_dock.set_content(None)
-            self._generator.unload_settings(self._settings_modal)
+            self._settings.detach_generator()
             self._generator.clear_menus()
             self._generator.disconnect_or_disable()
 
@@ -495,7 +474,7 @@ class AppController(MenuBuilder):
             return
         self._generator = generator
         self._generator.menu_window = self._window
-        self._generator.init_settings(self._settings_modal)
+        self._settings.attach_generator(self._generator)
         self._generator.build_menus(insert_before=self._generation_menu.generator_anchor)
 
         self._generator_control_panel = self._generator.get_control_panel()
@@ -505,7 +484,7 @@ class AppController(MenuBuilder):
                 self._wired_generator_panels.add(self._generator_control_panel)
                 self._generator_control_panel.setup_requested.connect(self.show_generator_window)
                 self._generator_control_panel.settings_requested.connect(
-                    lambda: self.show_settings(STABLE_DIFFUSION_CONFIG_CATEGORY))
+                    held_weakly(partial(self._settings.show, STABLE_DIFFUSION_CONFIG_CATEGORY)))
         self._window.generation_dock.set_content(self._generator_control_panel)
         self._window.controlnet_dock.set_content(self._generator.get_controlnet_panel())
         self._watch_controlnet_badge()
@@ -546,60 +525,6 @@ class AppController(MenuBuilder):
         if isinstance(self._generator_control_panel, StableDiffusionPanel):
             self._generator_control_panel.reveal_resolution()
 
-    def init_settings(self, settings_modal: SettingsModal) -> None:
-        """Load application settings into a SettingsModal"""
-        categories = _get_config_categories()
-        app_config = AppConfig()
-        settings_modal.load_from_config(app_config, categories)
-        settings_modal.load_from_config(KeyConfig())
-        if self._generator is not None:
-            self._generator.init_settings(settings_modal)
-        # Add custom setting controls:
-        pressure_curve_input = PressureCurveInput()
-        curve_values = app_config.get(AppConfig.TABLET_PRESSURE_CURVE)
-        try:
-            pressure_curve_input.setValue(curve_values)
-        except ValueError:
-            app_config.set(AppConfig.TABLET_PRESSURE_CURVE, pressure_curve_input.value())
-        settings_modal.add_custom_control(pressure_curve_input, app_config, AppConfig.TABLET_PRESSURE_CURVE)
-
-    def refresh_settings(self, settings_modal: SettingsModal):
-        """Updates a SettingsModal to reflect any changes."""
-        config = AppConfig()
-        categories = _get_config_categories()
-        settings = {}
-        for category in categories:
-            for key in config.get_category_keys(category):
-                settings[key] = config.get(key)
-        settings_modal.update_settings(settings)
-        if self._generator is not None:
-            self._generator.refresh_settings(settings_modal)
-
-    def update_settings(self, changed_settings: dict):
-        """
-        Apply changed settings from a SettingsModal.
-
-        Parameters
-        ----------
-        changed_settings : dict
-            Set of changes loaded from a SettingsModal.
-        """
-        app_config = AppConfig()
-        categories = _get_config_categories()
-        base_keys = [key for cat in categories for key in app_config.get_category_keys(cat)]
-        key_keys = KeyConfig().get_keys()
-        undo_limit_changed = AppConfig.MAX_UNDO in changed_settings \
-            and changed_settings[AppConfig.MAX_UNDO] != app_config.get(AppConfig.MAX_UNDO)
-        for key, value in changed_settings.items():
-            if key in base_keys:
-                app_config.set(key, value)
-            elif key in key_keys:
-                KeyConfig().set(key, value)
-        if undo_limit_changed:
-            show_warning_dialog(self._window, UNDO_LIMIT_RESTART_TITLE, UNDO_LIMIT_RESTART_MESSAGE, None)
-        if self._generator is not None:
-            self._generator.update_settings(changed_settings)
-
     def _update_enabled_actions(self) -> None:
         met = met_requirements(self._image_stack)
         self._edit_menu.update_required_actions(met, self._app_state.app_state())
@@ -628,16 +553,6 @@ class AppController(MenuBuilder):
         if confirmed:
             self._image_io.wait_for_pending_save()
         return confirmed
-
-    def show_settings(self, category: Optional[str] = None) -> None:
-        """Show the settings window, on the tab named `category` if one is given."""
-        if self._settings_modal is None:
-            self._settings_modal = SettingsModal(self._window)
-            self.init_settings(self._settings_modal)
-            self._settings_modal.changes_saved.connect(self.update_settings)
-        self.refresh_settings(self._settings_modal)
-        self._set_alt_window_fractional_bounds(self._settings_modal)
-        self._settings_modal.show_modal(category)
 
     def start_and_manage_inpainting(self) -> None:
         """Start inpainting/image editing based on the current state of the UI."""
