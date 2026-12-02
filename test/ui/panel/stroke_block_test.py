@@ -563,6 +563,23 @@ class ToolPanelsOnStrokeBlockTest(ToolTestCase):
         self.assertEqual(field.value(), 7.5)
         self.assertIsInstance(Cache().get(Cache.FILL_THRESHOLD), float)
 
+    def test_fill_gradient_checkbox_shows_editor(self) -> None:
+        """The fill panel's Gradient checkbox follows `Cache.FILL_TOOL_USE_GRADIENT` and shows the gradient editor
+        while checked, and the panel's side minimum grows to fit it."""
+        Cache().set(Cache.FILL_TOOL_USE_GRADIENT, False)
+        panel = FillToolPanel()
+        panel.show()
+        unchecked_height = panel.fit_base_size(SIDE).height()
+        self.assertFalse(panel.gradient_checkbox.isChecked())
+        self.assertFalse(panel.gradient_editor.isVisible())
+        panel.gradient_checkbox.setChecked(True)
+        self.assertTrue(Cache().get(Cache.FILL_TOOL_USE_GRADIENT))
+        self.assertTrue(panel.gradient_editor.isVisible())
+        self.assertGreater(panel.fit_base_size(SIDE).height(), unchecked_height)
+        Cache().set(Cache.FILL_TOOL_USE_GRADIENT, False)
+        self.assertFalse(panel.gradient_checkbox.isChecked())
+        self.assertFalse(panel.gradient_editor.isVisible())
+
     def test_filter_parameters_follow_the_cached_json(self) -> None:
         """Changing a parameter field rewrites the cached parameters, and a cache change moves the field."""
         panel = self._filter_panel()

@@ -3,7 +3,6 @@
     "duplicate-code": 34
   },
   "src/controller/app_controller.py": {
-    "fixme": 1,
     "too-many-lines": 1
   },
   "src/controller/image_generation/generation_session.py": {
@@ -22,6 +21,9 @@
     "too-many-nested-blocks": 1
   },
   "src/controller/image_generation/sd_webui_generator.py": {
+    "fixme": 1
+  },
+  "src/controller/menus/image_menu.py": {
     "fixme": 1
   },
   "src/image/layers/image_stack.py": {

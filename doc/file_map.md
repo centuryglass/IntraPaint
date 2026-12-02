@@ -142,6 +142,8 @@ Finding, and later installing, the Stable Diffusion backends IntraPaint can gene
   or running on this machine, by reading files and probing URLs.
 - `src/controller/image_generation/backend_install/detected_backend.py`: The result model of backend detection: installs
   found on disk, running servers, and findings about each.
+- `src/controller/image_generation/backend_install/download.py`: Downloads one file resumably and installs it only once
+  its SHA-256 matches.
 
 ## `src/controller/image_generation/sd_adapters`
 
@@ -166,6 +168,8 @@ The main window's top-level menus, one `MenuBuilder` class per menu.
 
 - `src/controller/menus/help_menu.py`: The Help menu: documentation, issue tracker and release links, and the About
   dialogs.
+- `src/controller/menus/image_menu.py`: The Image menu: canvas resizing and scaling, cropping, whole-image transforms
+  and the metadata window.
 - `src/controller/menus/view_menu.py`: The View menu: zoom, rulers, control hints, selection overlay, canvas markers and
   full screen.
 - `src/controller/menus/window_menu.py`: The Window menu: panel toggles, saved panel layouts, and moving every panel to
@@ -452,8 +456,8 @@ Modal dialogs: settings, new image, resize and scale, filters, login, dock layou
   page of sections per category.
 - `src/ui/modal/stroke_selection_modal.py`: Popup modal window that sets the width, color and position of the line Edit
   > Stroke selection draws.
-- `src/ui/modal/variation_sweep_modal.py`: Popup modal that sets up a test variations run for one numeric generation
-  setting.
+- `src/ui/modal/variation_sweep_modal.py`: Popup modals that set up a test variations run for one numeric or dropdown
+  generation setting.
 
 ## `src/ui/panel`
 
@@ -576,6 +580,8 @@ Widgets shared across panels and windows: panel parts, color controls, labels, r
 - `src/ui/widget/disabled_banner.py`: A banner saying why a panel is inert, with a button that offers the fix.
 - `src/ui/widget/elided_label.py`: A one-line label that elides its text to fit, for names and paths that must not widen
   a panel.
+- `src/ui/widget/gradient_editor.py`: Edits the shared gradient in `Cache.GRADIENT`: a stop bar, the selected stop's
+  color, type, angle and spread.
 - `src/ui/widget/guide_handle_bar.py`: Widgets along an ImageGraphicsView's edge that draw ruler guide handles and take
   the gestures that move them.
 - `src/ui/widget/image_graphics_view.py`: A QGraphicsView meant for displaying image content without using scrollbars.
@@ -725,6 +731,8 @@ Rendering, image processing, color math and geometry helpers.
   QColor luminance.
 - `src/util/visual/display_size.py`: Utility functions for display text management.
 - `src/util/visual/geometry_utils.py`: Provides a utility function for handling image or widget placement.
+- `src/util/visual/gradient.py`: The shared gradient value type: kind, color stops, angle and spread, stored in
+  `Cache.GRADIENT` as JSON.
 - `src/util/visual/graphics_scene_utils.py`: Various utility functions for working with QGraphicsScene and
   QGraphicsView.
 - `src/util/visual/image_fill.py`: Handles flood fill and color fill algorithms using perceptual color spaces.

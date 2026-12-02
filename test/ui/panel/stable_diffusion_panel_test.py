@@ -68,8 +68,8 @@ class StableDiffusionPanelTest(IntraPaintTestCase):
                          [SECTION_TITLE_PROMPT, SECTION_TITLE_MASK, SECTION_TITLE_SAMPLING, SECTION_TITLE_SIZE,
                           SECTION_TITLE_ADVANCED])
 
-    def test_numeric_fields_offer_test_variations(self) -> None:
-        """The swept fields' context menu offers "Test variations...", which asks for the field's key and label.
+    def test_sweepable_fields_offer_test_variations(self) -> None:
+        """The sweepable numeric fields' and dropdowns' context menu offers "Test variations...", which asks for the field's key and label.
 
         No field offers it until the generator says which keys it can sweep, and other fields never do.
         """
@@ -88,9 +88,11 @@ class StableDiffusionPanelTest(IntraPaintTestCase):
 
         # pylint: disable=protected-access
         for field in (self.panel._cfg_scale_field, self.panel._steps_field, self.panel._denoising_field,
-                      self.panel._clip_skip_field):
+                      self.panel._clip_skip_field, self.panel._sampler_combobox,
+                      self.panel._masked_content_combobox):
             self.assertEqual(field.contextMenuPolicy(), Qt.ContextMenuPolicy.CustomContextMenu)
-        self.assertNotEqual(self.panel._batch_size_field.contextMenuPolicy(), Qt.ContextMenuPolicy.CustomContextMenu)
+        for field in (self.panel._batch_size_field, self.panel._model_combobox, self.panel._resolution_rule_combobox):
+            self.assertNotEqual(field.contextMenuPolicy(), Qt.ContextMenuPolicy.CustomContextMenu)
 
     def test_rarely_used_sections_start_collapsed(self) -> None:
         """Prompt, Mask and Sampling start open, and Size and batch and Advanced start collapsed."""

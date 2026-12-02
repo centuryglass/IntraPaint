@@ -1068,6 +1068,21 @@
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
+        <source>Gradient</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/cache_value_definitions.json"/>
+        <source>If checked, the fill tool fills with the current gradient instead of a solid color</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/cache_value_definitions.json"/>
+        <source>The gradient shared by every tool that paints gradients, as JSON. Empty for the default gradient.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/cache_value_definitions.json"/>
         <source>Sample merged</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4117,11 +4132,6 @@
     </message>
     <message>
         <location filename="../../src/controller/app_controller.py"/>
-        <source>&amp;Image</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/controller/app_controller.py"/>
         <source>&amp;Layer</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5209,6 +5219,19 @@ Choose "No" to open only the first frame.</source>
     <message>
         <location filename="../../src/controller/menus/help_menu.py"/>
         <source>&lt;h3&gt;IntraPaint {version}&lt;/h3&gt;&lt;p&gt;An image editor that combines digital painting tools with AI image generation and inpainting.&lt;/p&gt;&lt;p&gt;Free software, released under the &lt;a href="{license_link}"&gt;GNU General Public License v3&lt;/a&gt;.&lt;/p&gt;&lt;p&gt;&lt;a href="{project_link}"&gt;Project page&lt;/a&gt; - &lt;a href="{issues_link}"&gt;Report a bug&lt;/a&gt;&lt;/p&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>controller.menus.image_menu</name>
+    <message>
+        <location filename="../../src/controller/menus/image_menu.py"/>
+        <source>&amp;Image</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/controller/menus/image_menu.py"/>
+        <source>Transform</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -7775,6 +7798,11 @@ Please remember to include the traceback from the Details expander.</source>
     </message>
     <message>
         <location filename="../../src/ui/modal/variation_sweep_modal.py"/>
+        <source>Options to test:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/modal/variation_sweep_modal.py"/>
         <source>Values: {values}</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9211,6 +9239,11 @@ Please remember to include the traceback from the Details expander.</source>
     </message>
     <message>
         <location filename="../../src/ui/panel/tool_control_panels/fill_tool_panel.py"/>
+        <source>Fill with the gradient below instead of a solid color, stretched over the filled area</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/panel/tool_control_panels/fill_tool_panel.py"/>
         <source>Fill based on the whole image instead of just the active layer. Shared with the magic wand.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10228,6 +10261,79 @@ Click to pick, or press Esc to cancel</source>
         <location filename="../../src/ui/widget/color_picker/saved_colors_panel.py"/>
         <source>%n color(s)</source>
         <translation type="unfinished"><numerusform></numerusform></translation>
+    </message>
+</context>
+<context>
+    <name>ui.widget.gradient_editor</name>
+    <message>
+        <location filename="../../src/ui/widget/gradient_editor.py"/>
+        <source>Click to add a stop. Drag a stop to move it, or drag it off the bar to remove it. Delete removes the selected stop.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/widget/gradient_editor.py"/>
+        <source>Stop color</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/widget/gradient_editor.py"/>
+        <source>Choose the selected stop's color</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/widget/gradient_editor.py"/>
+        <source>Type</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/widget/gradient_editor.py"/>
+        <source>Spread</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/widget/gradient_editor.py"/>
+        <source>Angle</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/widget/gradient_editor.py"/>
+        <source>Foreground to background</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/widget/gradient_editor.py"/>
+        <source>Reset the gradient to run from the foreground color to the background color, following them when they change</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/widget/gradient_editor.py"/>
+        <source>Linear</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/widget/gradient_editor.py"/>
+        <source>Radial</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/widget/gradient_editor.py"/>
+        <source>Conical</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/widget/gradient_editor.py"/>
+        <source>Pad</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/widget/gradient_editor.py"/>
+        <source>Repeat</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/widget/gradient_editor.py"/>
+        <source>Reflect</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>

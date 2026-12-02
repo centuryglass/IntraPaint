@@ -7,13 +7,14 @@ from PySide6.QtWidgets import QApplication, QMenu
 
 from src.config.key_config import KeyConfig
 from src.config.cache import Cache
-from src.controller.app_controller import AppController, MENU_FILE, MENU_EDIT, MENU_IMAGE, MENU_LAYER, \
+from src.controller.app_controller import AppController, MENU_FILE, MENU_EDIT, MENU_LAYER, \
     MENU_SELECT, MENU_FILTERS, MENU_GENERATION, KEYBINDINGS_CATEGORY
 from src.controller.image_generation.image_generator import ImageGenerator
 from src.controller.image_generation.sd_comfyui_generator import SDComfyUIGenerator
 from src.controller.image_generation.sd_generator import LCM_SAMPLER, LCM_LORA_1_5, SDGenerator
 from src.controller.image_generation.sd_webui_generator import SDWebUIGenerator
 from src.controller.menus.help_menu import MENU_HELP
+from src.controller.menus.image_menu import MENU_IMAGE
 from src.controller.menus.view_menu import MENU_VIEW
 from src.controller.menus.window_menu import MENU_WINDOW
 from src.ui.modal.settings_modal import SettingsModal
@@ -147,8 +148,8 @@ class TestAppControllerMenus(IntraPaintTestCase):
         """Each @menu_action's key config subcategory names the menu that holds it."""
         key_config = KeyConfig()
         checked = 0
-        for builder in (self.controller, self.controller._view_menu, self.controller._window_menu,
-                        self.controller._help_menu):
+        for builder in (self.controller, self.controller._view_menu, self.controller._image_menu,
+                        self.controller._window_menu, self.controller._help_menu):
             for attr_name in dir(builder):
                 method = getattr(builder, attr_name, None)
                 if not callable(method) or not getattr(method, IS_MENU_ACTION_ATTR, False):

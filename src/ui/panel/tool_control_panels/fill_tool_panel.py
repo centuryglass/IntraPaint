@@ -1,5 +1,8 @@
 """Control panel for the fill/paint bucket tool: a Paint section, then a Region section.
 
+The Paint section ends with the Gradient checkbox, then the shared `GradientEditor` while the checkbox is checked, so
+the editor never splits the other paint controls.
+
 The panel is a `FitToolPanel` with one arrangement per orientation. A side panel stacks the sections. A strip packs them
 into columns (`src.ui.layout.column_packing`), so a short strip puts them side by side and a tall one stacks them.
 """
@@ -15,6 +18,7 @@ from src.ui.layout.panel_fit import FitPlanner, Orientation, Placement
 from src.ui.panel.tool_control_panels.fit_tool_panel import FitToolPanel
 from src.ui.panel.tool_control_panels.stroke_block import (build_paint_row, build_selection_only_checkbox,
                                                            tool_section)
+from src.ui.widget.gradient_editor import GradientEditor
 from src.ui.input_fields.field_factory import create_control_widget
 
 # The `QCoreApplication.translate` context for strings in this file
@@ -30,6 +34,7 @@ PAINT_SECTION_TITLE = _tr('Paint')
 REGION_SECTION_TITLE = _tr('Region')
 THRESHOLD_TOOLTIP = _tr('How closely a color must match the clicked color to be filled. 0 fills only exact matches. '
                         'Shared with the magic wand.')
+GRADIENT_TOOLTIP = _tr('Fill with the gradient below instead of a solid color, stretched over the filled area')
 SAMPLE_MERGED_TOOLTIP = _tr('Fill based on the whole image instead of just the active layer. Shared with the '
                             'magic wand.')
 
@@ -76,7 +81,16 @@ class FillToolPanel(FitToolPanel):
         paint_row.setMaximumWidth(NUMBER_FIELD_MAX_WIDTH)
         self._threshold_field = build_threshold_field(self)
         sample_merged_checkbox = build_sample_merged_checkbox()
-        self._sections = (tool_section(PAINT_SECTION_TITLE, paint_row, build_selection_only_checkbox()),
+        gradient_checkbox = create_control_widget(Cache(), Cache.FILL_TOOL_USE_GRADIENT)
+        assert isinstance(gradient_checkbox, QCheckBox)
+        gradient_checkbox.setToolTip(GRADIENT_TOOLTIP)
+        self._gradient_checkbox = gradient_checkbox
+        self._gradient_editor = GradientEditor(self)
+        self._gradient_editor.setMaximumWidth(NUMBER_FIELD_MAX_WIDTH)
+        self._gradient_editor.setVisible(Cache().get(Cache.FILL_TOOL_USE_GRADIENT))
+        Cache().connect(self, Cache.FILL_TOOL_USE_GRADIENT, self._use_gradient_changed)
+        self._sections = (tool_section(PAINT_SECTION_TITLE, paint_row, build_selection_only_checkbox(),
+                                       gradient_checkbox, self._gradient_editor),
                           tool_section(REGION_SECTION_TITLE, self._threshold_field, sample_merged_checkbox))
         for section in self._sections:
             self._layout.addWidget(section)
@@ -87,6 +101,20 @@ class FillToolPanel(FitToolPanel):
     def _apply_fit(self, orientation: Orientation, _placement: Placement) -> None:
         self._orientation = orientation
         self._arrange_box_sections(self._layout, self._sections, orientation)
+
+    def _use_gradient_changed(self, use_gradient: bool) -> None:
+        self._gradient_editor.setVisible(use_gradient)
+        self._refit()
+
+    @property
+    def gradient_checkbox(self) -> QCheckBox:
+        """The Gradient checkbox."""
+        return self._gradient_checkbox
+
+    @property
+    def gradient_editor(self) -> GradientEditor:
+        """The gradient editor, shown while the Gradient checkbox is checked."""
+        return self._gradient_editor
 
     @property
     def threshold_field(self) -> SliderField:
