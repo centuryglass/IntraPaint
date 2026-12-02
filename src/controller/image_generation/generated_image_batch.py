@@ -10,7 +10,7 @@ from PySide6.QtCore import Qt, QPoint, QRect, QSize
 from PySide6.QtGui import QImage, QPainter, QTransform
 
 from src.config.cache import Cache
-from src.controller.image_generation.variation_sweep import VariationSweep
+from src.controller.image_generation.variation_sweep import SweepValue, VariationSweep
 from src.image.layers.image_stack import ImageStack
 from src.util.shared_constants import EDIT_MODE_INPAINT
 from src.util.visual.geometry_utils import map_rect_precise
@@ -100,7 +100,7 @@ class GeneratedImageBatch:
         # Inpainting results as patches over the image sent to the backend, by option index. See `make_result_patch`:
         self.patches: dict[int, QImage] = {}
         self.variation = variation
-        self.option_values: dict[int, int | float] = {}
+        self.option_values: dict[int, SweepValue] = {}
         # Limited-context results as generated, before scaling to fit the crop, by option index. See `full_frame`:
         self.full_crops: dict[int, QImage] = {}
         self.generation_area = image_stack.generation_area

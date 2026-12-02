@@ -8356,6 +8356,11 @@ Please remember to include the traceback from the Details expander.</source>
     </message>
     <message>
         <location filename="../../src/ui/modal/variation_sweep_modal.py"/>
+        <source>Options to test:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/modal/variation_sweep_modal.py"/>
         <source>Values: {values}</source>
         <translation type="unfinished"></translation>
     </message>

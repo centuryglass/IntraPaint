@@ -321,6 +321,36 @@ class SDWebUIGeneratorTest(SdGeneratorTestCase):
         self.assertEqual(sorted(self.generated_images), [0, 1])
         self.assertEqual(self.cache_values(), cache_before)
 
+    def test_variations_sweep_dropdown_options(self) -> None:
+        """A sampler or masked content sweep changes only its request field, and masked content is sent as the fill
+        option's index."""
+        cache = Cache()
+        cache.set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
+        cache.set(Cache.BATCH_COUNT, 1)
+        cache.set(Cache.BATCH_SIZE, 1)
+        cache.update_options(Cache.SAMPLING_METHOD, ['Euler a', 'DPM++ 2M', 'DDIM'])
+        self.run_generate()
+        normal_body = self._generation_bodies()[0]
+        cache_before = self.cache_values()
+
+        self.run_generate(VariationSweep(Cache.SAMPLING_METHOD, 'Sampling method', ('DPM++ 2M', 'DDIM'), 1,
+                                         TEST_SEED))
+        self.assertEqual(self._generation_bodies()[1:],
+                         [{**normal_body, 'sampler_name': sampler} for sampler in ('DPM++ 2M', 'DDIM')])
+        self.run_generate(VariationSweep(Cache.MASKED_CONTENT, 'Masked content', ('fill', 'latent nothing'), 1,
+                                         TEST_SEED))
+        self.assertEqual(self._generation_bodies()[3:],
+                         [{**normal_body, 'inpainting_fill': fill} for fill in (0, 3)])
+        self.assertEqual(self.cache_values(), cache_before)
+
+    def test_masked_content_sweeps_only_when_inpainting(self) -> None:
+        """Masked content is offered for inpainting only, and the sampler in every mode."""
+        assert isinstance(self.generator, SDWebUIGenerator)
+        for edit_mode in (EDIT_MODE_TXT2IMG, EDIT_MODE_IMG2IMG, EDIT_MODE_INPAINT):
+            Cache().set(Cache.EDIT_MODE, edit_mode)
+            self.assertIn(Cache.SAMPLING_METHOD, self.generator.sweep_keys())
+            self.assertEqual(Cache.MASKED_CONTENT in self.generator.sweep_keys(), edit_mode == EDIT_MODE_INPAINT)
+
     def test_variations_give_every_value_the_same_seeds(self) -> None:
         """Several images per value make one batch per value, each starting from the sweep's seed."""
         Cache().set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)

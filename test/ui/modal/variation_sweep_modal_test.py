@@ -1,11 +1,12 @@
-"""Tests the test variations popup's fields, limit and Enter handling without opening it."""
+"""Tests the test variations popups' fields, limit and Enter handling without opening them."""
 from PySide6.QtCore import QEvent, Qt
 from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import QApplication
 
 from src.config.cache import Cache
 from src.controller.image_generation.variation_sweep import MAX_SWEEP_IMAGES
-from src.ui.modal.variation_sweep_modal import DEFAULT_VALUE_COUNT, VariationSweepModal
+from src.ui.modal.variation_sweep_modal import DEFAULT_VALUE_COUNT, OptionSweepModal, VariationSweepModal, \
+    variation_popup
 from test.base_test_case import IntraPaintTestCase
 
 TEST_SEED = 1234
@@ -99,3 +100,88 @@ class VariationSweepModalTest(IntraPaintTestCase):
         modal = self._modal()
         modal._footer.confirm_button.click()  # pylint: disable=protected-access
         self.assertEqual(modal.result(), VariationSweepModal.DialogCode.Accepted)
+
+
+SAMPLERS = ['Euler a', 'DPM++ 2M', 'DDIM', 'LMS']
+
+
+class OptionSweepModalTest(IntraPaintTestCase):
+    """Tests the dropdown popup's checkboxes, the run they describe, the image limit and Enter."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        Cache().update_options(Cache.SAMPLING_METHOD, SAMPLERS)
+        Cache().set(Cache.SAMPLING_METHOD, 'DDIM')
+
+    def _modal(self) -> OptionSweepModal:
+        return OptionSweepModal(Cache(), Cache.SAMPLING_METHOD, 'Sampling method', TEST_SEED)
+
+    def test_variation_popup_picks_by_setting(self) -> None:
+        """A dropdown setting gets the option popup, and a numeric one the range popup."""
+        self.assertIsInstance(variation_popup(Cache(), Cache.SAMPLING_METHOD, 'Sampling method', TEST_SEED),
+                              OptionSweepModal)
+        self.assertIsInstance(variation_popup(Cache(), Cache.GUIDANCE_SCALE, 'CFG scale', TEST_SEED),
+                              VariationSweepModal)
+
+    def test_lists_every_option_with_the_current_one_checked(self) -> None:
+        """Every option is listed in order, and only the current value starts checked."""
+        modal = self._modal()
+        self.assertEqual([box.text() for box in modal.option_boxes()], SAMPLERS)
+        self.assertEqual([box.isChecked() for box in modal.option_boxes()], [False, False, True, False])
+        sweep = modal.sweep()
+        assert sweep is not None
+        self.assertEqual((sweep.key, sweep.values, sweep.images_per_value, sweep.seed),
+                         (Cache.SAMPLING_METHOD, ('DDIM',), 1, TEST_SEED))
+
+    def test_translated_options_show_their_display_text(self) -> None:
+        """Each checkbox shows the option as the dropdown does, and the run holds the untranslated option."""
+        modal = OptionSweepModal(Cache(), Cache.MASKED_CONTENT, 'Masked content', TEST_SEED)
+        self.assertEqual([box.text() for box in modal.option_boxes()],
+                         [Cache().get_option_display(option) for option in Cache().get_options(Cache.MASKED_CONTENT)])
+        modal.set_checked(['fill', 'latent nothing'])
+        sweep = modal.sweep()
+        assert sweep is not None
+        self.assertEqual(sweep.values, ('fill', 'latent nothing'))
+
+    def test_only_checked_options_run_in_option_order(self) -> None:
+        """The run tests the checked options in option order, and Generate names the image count."""
+        modal = self._modal()
+        modal.set_checked(['LMS', 'Euler a'], 3)
+        sweep = modal.sweep()
+        assert sweep is not None
+        self.assertEqual(sweep.values, ('Euler a', 'LMS'))
+        self.assertEqual(sweep.image_count, 6)
+        self.assertTrue(modal.generate_button_enabled)
+        self.assertIn('6', modal._footer.confirm_button.text())  # pylint: disable=protected-access
+
+    def test_no_checked_options_disables_generate(self) -> None:
+        """With every option unchecked there is no run to start."""
+        modal = self._modal()
+        modal.set_checked([])
+        self.assertIsNone(modal.sweep())
+        self.assertFalse(modal.generate_button_enabled)
+        modal._accept_sweep()  # pylint: disable=protected-access
+        self.assertNotEqual(modal.result(), OptionSweepModal.DialogCode.Accepted)
+
+    def test_refuses_a_run_over_the_limit(self) -> None:
+        """A run of more than `MAX_SWEEP_IMAGES` images can't be generated."""
+        modal = self._modal()
+        modal.set_checked(SAMPLERS, MAX_SWEEP_IMAGES // len(SAMPLERS) + 1)
+        self.assertIsNone(modal.sweep())
+        self.assertFalse(modal.generate_button_enabled)
+        modal.set_checked(SAMPLERS, MAX_SWEEP_IMAGES // len(SAMPLERS))
+        self.assertTrue(modal.generate_button_enabled)
+
+    def test_enter_on_a_checkbox_does_not_start_the_run(self) -> None:
+        """Pressing Enter with focus on a checkbox or the image count leaves the popup open and the run unstarted."""
+        modal = self._modal()
+        modal.show()
+        accepted: list[bool] = []
+        modal.accepted.connect(lambda: accepted.append(True))
+        for field in [*modal.option_boxes(), modal.images_box]:
+            field.setFocus()
+            for key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+                QApplication.sendEvent(field, QKeyEvent(QEvent.Type.KeyPress, key, Qt.KeyboardModifier.NoModifier))
+        self.assertEqual(accepted, [])
+        self.assertTrue(modal.isVisible())
+        modal.hide()

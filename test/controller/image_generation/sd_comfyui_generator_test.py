@@ -385,6 +385,32 @@ class SDComfyUIGeneratorTest(SdGeneratorTestCase):
         self.assertEqual(sorted(self.generated_images), [0, 1, 2])
         self.assertEqual(self.cache_values(), cache_before)
 
+    def test_variations_sweep_the_sampler(self) -> None:
+        """A sampler sweep changes only the workflow's sampler, and ComfyUI never offers masked content."""
+        assert isinstance(self.generator, SDComfyUIGenerator)
+        cache = Cache()
+        cache.set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
+        cache.set(Cache.BATCH_COUNT, 1)
+        cache.set(Cache.BATCH_SIZE, 1)
+        self.assertIn(Cache.SAMPLING_METHOD, self.generator.sweep_keys())
+        self.assertNotIn(Cache.MASKED_CONTENT, self.generator.sweep_keys())
+        cache.update_options(Cache.SAMPLING_METHOD, ['euler_ancestral', 'dpmpp_2m', 'ddim'])
+        self.run_generate()
+        normal_workflow = self._queued_workflows()[0]
+        cache_before = self.cache_values()
+
+        self.run_generate(VariationSweep(Cache.SAMPLING_METHOD, 'Sampling method', ('dpmpp_2m', 'ddim'), 1,
+                                         TEST_SEED))
+        sweep_workflows = self._queued_workflows()[1:]
+        self.assertEqual(len(sweep_workflows), 2)
+        for sampler, workflow in zip(('dpmpp_2m', 'ddim'), sweep_workflows):
+            expected = copy.deepcopy(normal_workflow)
+            for node in expected.values():
+                if node['class_type'] == 'KSampler':
+                    node['inputs']['sampler_name'] = sampler
+            self.assertEqual(workflow, expected)
+        self.assertEqual(self.cache_values(), cache_before)
+
     def test_variations_give_every_value_the_same_seeds(self) -> None:
         """With several images per value, every value queues one image per seed, from the sweep's seed up."""
         Cache().set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)
@@ -416,7 +442,7 @@ class SDComfyUIGeneratorTest(SdGeneratorTestCase):
         sweep = VariationSweep(Cache.GUIDANCE_SCALE, 'CFG scale', (4.0, 7.5), 1, TEST_SEED, 1)
         session = SimpleNamespace(generating=False)
         with mock.patch.object(SDComfyUIGenerator, '_session', new=session), \
-                mock.patch(f'{SD_GENERATOR_MODULE}.VariationSweepModal') as modal_class, \
+                mock.patch(f'{SD_GENERATOR_MODULE}.variation_popup') as modal_class, \
                 mock.patch.object(self.generator, 'start_variation_sweep') as start:
             modal_class.return_value.exec.return_value = QDialog.DialogCode.Accepted
             modal_class.return_value.sweep.return_value = sweep

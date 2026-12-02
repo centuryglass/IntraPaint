@@ -1,5 +1,7 @@
 """Describes a fixed-seed test variations run: one generation setting swept across a list of values.
 
+A numeric setting's values are numbers, and a dropdown's values are its untranslated `Cache` options.
+
 A sweep never writes its values into `Cache`. The generators patch each built request with `apply_sweep_value`
 (`sd_adapters/params_adapter.py`), so normal generation and the panel are untouched by a run. Every value gets the
 same seed sequence: image `n` of each value uses `seed + n`.
@@ -10,6 +12,8 @@ from decimal import Decimal
 from typing import Optional
 
 from PySide6.QtWidgets import QApplication
+
+from src.config.cache import Cache
 
 # The `QCoreApplication.translate` context for strings in this file
 TR_ID = 'controller.image_generation.variation_sweep'
@@ -24,6 +28,9 @@ OPTION_CAPTION = _tr('{parameter} {value}', 'Test variations option caption, suc
 
 # The most images one sweep may generate, counting every value's images:
 MAX_SWEEP_IMAGES = 32
+
+# One swept value: a number for a numeric setting, an untranslated option for a dropdown.
+SweepValue = int | float | str
 
 # A random seed resolved for a sweep stays below this, a limit both the WebUI and ComfyUI accept:
 RANDOM_SEED_LIMIT = 2 ** 32
@@ -78,7 +85,7 @@ class VariationSweep:
 
     key: str
     label: str
-    values: tuple[int | float, ...]
+    values: tuple[SweepValue, ...]
     images_per_value: int
     seed: int
     decimals: int = 0
@@ -88,16 +95,19 @@ class VariationSweep:
         """The number of images the sweep generates."""
         return len(self.values) * self.images_per_value
 
-    def value_for_result(self, result_index: int) -> int | float:
+    def value_for_result(self, result_index: int) -> SweepValue:
         """Returns the value result `result_index` (zero is the first generated image) was generated with."""
         return self.values[result_index // self.images_per_value]
 
-    def format_value(self, value: int | float) -> str:
-        """Returns a value as text, with the decimals of the setting's step."""
+    def format_value(self, value: SweepValue) -> str:
+        """Returns a value as text: a number with the decimals of the setting's step, or an option as its dropdown
+        shows it."""
+        if isinstance(value, str):
+            return Cache().get_option_display(value)
         if isinstance(value, int) or self.decimals == 0:
             return str(int(round(value)))
         return f'{value:.{self.decimals}f}'.rstrip('0').rstrip('.')
 
-    def caption(self, value: int | float) -> str:
+    def caption(self, value: SweepValue) -> str:
         """Returns the caption of an option generated with `value`, such as "CFG scale 7.5"."""
         return OPTION_CAPTION.format(parameter=self.label, value=self.format_value(value))

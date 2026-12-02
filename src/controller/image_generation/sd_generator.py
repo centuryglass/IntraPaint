@@ -29,7 +29,7 @@ from src.image.layers.canvas_ops import scale_all_layers
 from src.image.layers.image_stack import ImageStack
 from src.ui.modal.modal_utils import show_error_dialog
 from src.ui.modal.settings_modal import SettingsModal
-from src.ui.modal.variation_sweep_modal import VariationSweepModal
+from src.ui.modal.variation_sweep_modal import variation_popup
 from src.ui.layout.panel_fit import held_weakly
 from src.ui.panel.controlnet_panel import ControlNetPanel
 from src.ui.panel.generators.stable_diffusion_panel import AdvancedControls, StableDiffusionPanel
@@ -293,7 +293,7 @@ class SDGenerator(ImageGenerator, ABC):
         """Opens the test variations popup for config value `key`, and runs the sweep if the user confirms it."""
         if not self.can_sweep(key):
             return
-        popup = VariationSweepModal(Cache(), key, label, Cache().get(Cache.SEED), self._window)
+        popup = variation_popup(Cache(), key, label, Cache().get(Cache.SEED), self._window)
         accepted = popup.exec() == QDialog.DialogCode.Accepted
         sweep = popup.sweep() if accepted else None
         popup.deleteLater()

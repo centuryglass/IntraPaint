@@ -1189,6 +1189,16 @@ class GeneratedImageSelectorVariationTest(_RunScreenTestCase):
         self.assertEqual(self.session.current.option_values, {2: 4.0, 3: 4.0, 4: 7.5})
         self.assertIn('4321', self.selector._top_bar._status_label.text())
 
+    def test_dropdown_options_are_labeled_by_option_name(self) -> None:
+        """A dropdown sweep captions each option with the option's name."""
+        sweep = VariationSweep(Cache.SAMPLING_METHOD, 'Sampling method', ('Euler a', 'DDIM'), 1, 4321)
+
+        def _action() -> None:
+            for idx in range(sweep.image_count):
+                self._deliver(idx)
+        self._run(_action, sweep)
+        self.assertEqual(self._labels(), [ORIGINAL_CONTENT_LABEL, 'Sampling method Euler a', 'Sampling method DDIM'])
+
     def test_normal_run_after_a_sweep_is_unlabeled(self) -> None:
         """The next normal run numbers its options again and expects the cached batch size."""
         self._run(lambda: self._deliver(0), self.SWEEP)
