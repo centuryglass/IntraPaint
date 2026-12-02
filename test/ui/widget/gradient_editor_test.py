@@ -1,0 +1,145 @@
+"""Tests GradientEditor: stop edits, controls and the color pair reset all write Cache.GRADIENT."""
+from unittest.mock import patch
+
+from PySide6.QtCore import QPoint, Qt
+from PySide6.QtGui import QColor
+from PySide6.QtTest import QTest
+
+from src.config.cache import Cache
+from src.controller import color_controller
+from src.ui.widget.gradient_editor import GradientEditor
+from src.util.visual.gradient import MIN_STOPS, Gradient, GradientKind, GradientSpread
+from test.base_test_case import IntraPaintTestCase
+
+DIALOG_PATH = 'src.ui.widget.gradient_editor.ColorDialog.show_color_dialog'
+FOREGROUND = QColor(255, 0, 0)
+BACKGROUND = QColor(0, 0, 255)
+EDITOR_WIDTH = 210
+
+
+def _cached() -> Gradient:
+    return Gradient.deserialize(Cache().get(Cache.GRADIENT))
+
+
+class GradientEditorTest(IntraPaintTestCase):
+    """Tests GradientEditor."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        Cache().set(Cache.GRADIENT, '')
+        color_controller.set_foreground(FOREGROUND, commit=False)
+        color_controller.set_background(BACKGROUND, commit=False)
+        self.editor = GradientEditor()
+        self.editor.resize(EDITOR_WIDTH, self.editor.sizeHint().height())
+        self.bar = self.editor.stop_bar
+        self.bar.resize(EDITOR_WIDTH, self.bar.sizeHint().height())
+
+    def _bar_point(self, position: float, marker: bool = False) -> QPoint:
+        """Returns a point on the bar at a stop position: on the preview, or on the marker row below it."""
+        y = self.bar.height() - 3 if marker else self.bar.bar_bounds().center().y()
+        return QPoint(round(self.bar.x_for_position(position)), round(y))
+
+    def test_click_adds_interpolated_stop(self) -> None:
+        """Clicking the bar adds a stop there with the color the gradient had, and freezes the color pair."""
+        QTest.mouseClick(self.bar, Qt.MouseButton.LeftButton, pos=self._bar_point(0.5))
+        gradient = _cached()
+        self.assertFalse(gradient.follows_color_pair)
+        self.assertEqual(len(gradient.stops), 3)
+        position, color = gradient.stops[2]
+        self.assertAlmostEqual(position, 0.5, delta=0.01)
+        self.assertAlmostEqual(color.redF(), 0.5, delta=0.02)
+        self.assertAlmostEqual(color.blueF(), 0.5, delta=0.02)
+        self.assertEqual(gradient.stops[0][1], FOREGROUND)
+        self.assertEqual(self.bar.selected, 2)
+
+    def test_drag_moves_stop(self) -> None:
+        """Dragging a stop's marker moves it, and the cache changes when the drag ends."""
+        start = self._bar_point(1.0, marker=True)
+        QTest.mousePress(self.bar, Qt.MouseButton.LeftButton, pos=start)
+        QTest.mouseMove(self.bar, self._bar_point(0.75, marker=True))
+        self.assertEqual(Cache().get(Cache.GRADIENT), '')
+        QTest.mouseRelease(self.bar, Qt.MouseButton.LeftButton, pos=self._bar_point(0.75, marker=True))
+        gradient = _cached()
+        self.assertEqual(len(gradient.stops), 2)
+        self.assertAlmostEqual(gradient.stops[1][0], 0.75, delta=0.01)
+        self.assertEqual(gradient.stops[1][1], BACKGROUND)
+
+    def test_drag_off_bar_removes_stop(self) -> None:
+        """Dragging a stop far off the bar removes it."""
+        QTest.mouseClick(self.bar, Qt.MouseButton.LeftButton, pos=self._bar_point(0.5))
+        marker = self._bar_point(0.5, marker=True)
+        QTest.mousePress(self.bar, Qt.MouseButton.LeftButton, pos=marker)
+        away = QPoint(marker.x(), self.bar.height() + 100)
+        QTest.mouseMove(self.bar, away)
+        QTest.mouseRelease(self.bar, Qt.MouseButton.LeftButton, pos=away)
+        self.assertEqual([position for position, _ in _cached().stops], [0.0, 1.0])
+
+    def test_delete_key_removes_selected_stop(self) -> None:
+        """Delete removes the selected stop."""
+        self.bar.add_stop(0.25)
+        self.assertEqual(len(_cached().stops), 3)
+        QTest.keyClick(self.bar, Qt.Key.Key_Delete)
+        self.assertEqual(len(_cached().stops), 2)
+
+    def test_minimum_stops_hold(self) -> None:
+        """Neither Delete nor dragging off the bar removes a stop when only the minimum remain."""
+        QTest.keyClick(self.bar, Qt.Key.Key_Delete)
+        self.assertEqual(Cache().get(Cache.GRADIENT), '')
+        marker = self._bar_point(0.0, marker=True)
+        QTest.mousePress(self.bar, Qt.MouseButton.LeftButton, pos=marker)
+        away = QPoint(marker.x(), self.bar.height() + 100)
+        QTest.mouseMove(self.bar, away)
+        QTest.mouseRelease(self.bar, Qt.MouseButton.LeftButton, pos=away)
+        self.assertEqual(len(_cached().stops), MIN_STOPS)
+
+    def test_stop_color_button_sets_selected_stop(self) -> None:
+        """The stop color button opens the color dialog and applies its color to the selected stop."""
+        self.bar.set_selected(1)
+        chosen = QColor(0, 255, 0)
+        with patch(DIALOG_PATH, return_value=chosen) as mock_dialog:
+            self.editor.stop_color_button.click()
+        mock_dialog.assert_called_once()
+        self.assertEqual(mock_dialog.call_args.args[0], BACKGROUND)
+        gradient = _cached()
+        self.assertFalse(gradient.follows_color_pair)
+        self.assertEqual(list(gradient.stops), [(0.0, FOREGROUND), (1.0, chosen)])
+
+    def test_cancelled_color_dialog_changes_nothing(self) -> None:
+        """Cancelling the color dialog leaves the gradient following the color pair."""
+        with patch(DIALOG_PATH, return_value=None):
+            self.editor.stop_color_button.click()
+        self.assertEqual(Cache().get(Cache.GRADIENT), '')
+
+    def test_reset_restores_color_pair(self) -> None:
+        """The reset button makes the stops follow the color pair again, keeping the type, angle and spread."""
+        self.bar.add_stop(0.5)
+        self.editor.kind_combo.setCurrentIndex(self.editor.kind_combo.findData(GradientKind.RADIAL.value))
+        self.editor.spread_combo.setCurrentIndex(self.editor.spread_combo.findData(GradientSpread.REFLECT.value))
+        self.assertTrue(self.editor.reset_button.isEnabled())
+        self.editor.reset_button.click()
+        gradient = _cached()
+        self.assertTrue(gradient.follows_color_pair)
+        self.assertEqual(len(gradient.stops), 2)
+        self.assertEqual(gradient.kind, GradientKind.RADIAL)
+        self.assertEqual(gradient.spread, GradientSpread.REFLECT)
+        self.assertFalse(self.editor.reset_button.isEnabled())
+
+    def test_controls_write_cache(self) -> None:
+        """The type, spread and angle controls each write the cache, and the angle field disables for radial."""
+        self.editor.kind_combo.setCurrentIndex(self.editor.kind_combo.findData(GradientKind.CONICAL.value))
+        self.assertEqual(_cached().kind, GradientKind.CONICAL)
+        self.assertFalse(self.editor.spread_combo.isEnabled())
+        self.editor.angle_field.set_value(45)
+        self.assertEqual(_cached().angle, 45.0)
+        self.editor.kind_combo.setCurrentIndex(self.editor.kind_combo.findData(GradientKind.RADIAL.value))
+        self.assertFalse(self.editor.angle_field.isEnabled())
+        self.assertTrue(self.editor.spread_combo.isEnabled())
+
+    def test_cache_change_updates_editor(self) -> None:
+        """A gradient written to the cache elsewhere shows in the editor."""
+        gradient = Gradient(GradientKind.CONICAL, ((0.0, FOREGROUND), (0.3, BACKGROUND), (1.0, FOREGROUND)),
+                            False, 120.0, GradientSpread.REPEAT)
+        Cache().set(Cache.GRADIENT, gradient.serialize())
+        self.assertEqual(self.editor.gradient, gradient)
+        self.assertEqual(self.editor.kind_combo.currentData(), GradientKind.CONICAL.value)
+        self.assertEqual(self.editor.angle_field.value(), 120)

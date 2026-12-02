@@ -579,6 +579,8 @@ Widgets shared across panels and windows: panel parts, color controls, labels, r
 - `src/ui/widget/disabled_banner.py`: A banner saying why a panel is inert, with a button that offers the fix.
 - `src/ui/widget/elided_label.py`: A one-line label that elides its text to fit, for names and paths that must not widen
   a panel.
+- `src/ui/widget/gradient_editor.py`: Edits the shared gradient in `Cache.GRADIENT`: a stop bar, the selected stop's
+  color, type, angle and spread.
 - `src/ui/widget/guide_handle_bar.py`: Widgets along an ImageGraphicsView's edge that draw ruler guide handles and take
   the gestures that move them.
 - `src/ui/widget/image_graphics_view.py`: A QGraphicsView meant for displaying image content without using scrollbars.
@@ -728,6 +730,8 @@ Rendering, image processing, color math and geometry helpers.
   QColor luminance.
 - `src/util/visual/display_size.py`: Utility functions for display text management.
 - `src/util/visual/geometry_utils.py`: Provides a utility function for handling image or widget placement.
+- `src/util/visual/gradient.py`: The shared gradient value type: kind, color stops, angle and spread, stored in
+  `Cache.GRADIENT` as JSON.
 - `src/util/visual/graphics_scene_utils.py`: Various utility functions for working with QGraphicsScene and
   QGraphicsView.
 - `src/util/visual/image_fill.py`: Handles flood fill and color fill algorithms using perceptual color spaces.

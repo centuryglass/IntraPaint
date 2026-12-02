@@ -185,6 +185,23 @@
         "default": "",
         "saved": true
     },
+    "fill_tool_use_gradient": {
+        "label": "Gradient",
+        "category": "Cache",
+        "subcategory": "Fill Tool",
+        "description": "If checked, the fill tool fills with the current gradient instead of a solid color",
+        "type": "bool",
+        "default": false,
+        "saved": true
+    },
+    "gradient": {
+        "label": "Gradient",
+        "category": "Cache",
+        "description": "The gradient shared by every tool that paints gradients, as JSON. Empty for the default gradient.",
+        "type": "string",
+        "default": "",
+        "saved": true
+    },
     "sample_merged": {
         "label": "Sample merged",
         "category": "Cache",

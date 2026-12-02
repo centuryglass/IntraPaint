@@ -3,14 +3,14 @@
     "problems": [],
     "size": [
       224,
-      204
+      232
     ]
   },
   "narrow": {
     "problems": [
       "overlap: PanelSection[0]/QWidget/QWidget/ColorPairWidget and PanelSection[0]/QWidget/QWidget/QLabel 'Pattern' share 14x48",
-      "squeezed: PanelSection[0] is 94x102, minimum 206x102",
-      "squeezed: PanelSection[0]/QWidget is 94x76, minimum 206x76",
+      "squeezed: PanelSection[0] is 94x130, minimum 206x130",
+      "squeezed: PanelSection[0]/QWidget is 94x104, minimum 206x104",
       "squeezed: PanelSection[0]/QWidget/QWidget is 94x48, minimum 206x48",
       "squeezed: PanelSection[0]/QWidget/QWidget/QLabel 'Pattern' is 27x48, minimum 43x17",
       "squeezed: PanelSection[0]/QWidget/QWidget/FillStyleComboBox is 27x32, minimum 103x32",
@@ -22,51 +22,52 @@
     ],
     "size": [
       112,
-      204
+      232
     ]
   },
   "preferred": {
     "problems": [],
     "size": [
       224,
-      204
+      232
     ]
   },
   "short": {
     "problems": [
-      "overlap: PanelSection[1]/QWidget/SliderField and PanelSection[1]/QWidget/CheckBox 'Sample merged' share 206x6",
-      "squeezed: PanelSection[0] is 206x39, minimum 206x102",
-      "squeezed: PanelSection[0]/_HeaderButton 'Paint' is 202x20, minimum 16x26",
-      "squeezed: PanelSection[0]/QWidget is 206x19, minimum 206x76",
-      "squeezed: PanelSection[0]/QWidget/QWidget is 206x7, minimum 206x48",
-      "clipped: PanelSection[0]/QWidget/QWidget/ColorPairWidget shows 48x7 of 48x48",
-      "squeezed: PanelSection[0]/QWidget/QWidget/QLabel 'Pattern' is 43x7, minimum 43x17",
-      "squeezed: PanelSection[0]/QWidget/QWidget/FillStyleComboBox is 103x7, minimum 103x32",
-      "squeezed: PanelSection[0]/QWidget/CheckBox 'Only inside selection' is 206x6, minimum 146x22",
-      "squeezed: PanelSection[1] is 206x39, minimum 117x78",
-      "squeezed: PanelSection[1]/_HeaderButton 'Region' is 202x20, minimum 16x26",
-      "squeezed: PanelSection[1]/QWidget is 206x19, minimum 117x52",
-      "clipped: PanelSection[1]/QWidget/SliderField shows 206x19 of 206x24",
-      "squeezed: PanelSection[1]/QWidget/CheckBox 'Sample merged' is 206x6, minimum 117x22"
+      "overlap: PanelSection[1]/QWidget/SliderField and PanelSection[1]/QWidget/CheckBox 'Sample merged' share 206x8",
+      "squeezed: PanelSection[0] is 206x46, minimum 206x130",
+      "squeezed: PanelSection[0]/_HeaderButton 'Paint' is 202x23, minimum 16x26",
+      "squeezed: PanelSection[0]/QWidget is 206x23, minimum 206x104",
+      "squeezed: PanelSection[0]/QWidget/QWidget is 206x4, minimum 206x48",
+      "clipped: PanelSection[0]/QWidget/QWidget/ColorPairWidget shows 48x4 of 48x48",
+      "squeezed: PanelSection[0]/QWidget/QWidget/QLabel 'Pattern' is 43x4, minimum 43x17",
+      "squeezed: PanelSection[0]/QWidget/QWidget/FillStyleComboBox is 103x4, minimum 103x32",
+      "squeezed: PanelSection[0]/QWidget/CheckBox 'Only inside selection' is 206x4, minimum 146x22",
+      "squeezed: PanelSection[0]/QWidget/CheckBox 'Gradient' is 206x3, minimum 76x22",
+      "squeezed: PanelSection[1] is 206x46, minimum 117x78",
+      "squeezed: PanelSection[1]/_HeaderButton 'Region' is 202x23, minimum 16x26",
+      "squeezed: PanelSection[1]/QWidget is 206x23, minimum 117x52",
+      "clipped: PanelSection[1]/QWidget/SliderField shows 206x23 of 206x24",
+      "squeezed: PanelSection[1]/QWidget/CheckBox 'Sample merged' is 206x8, minimum 117x22"
     ],
     "size": [
       224,
-      102
+      116
     ]
   },
   "strip_minimum": {
     "problems": [],
     "size": [
       224,
-      204
+      232
     ]
   },
   "strip_narrow": {
     "problems": [
       "overlap: QWidget/PanelSection[0]/QWidget/QWidget/ColorPairWidget and QWidget/PanelSection[0]/QWidget/QWidget/QLabel 'Pattern' share 14x48",
-      "squeezed: QWidget is 94x186, minimum 206x186",
-      "squeezed: QWidget/PanelSection[0] is 94x102, minimum 206x102",
-      "squeezed: QWidget/PanelSection[0]/QWidget is 94x76, minimum 206x76",
+      "squeezed: QWidget is 94x214, minimum 206x214",
+      "squeezed: QWidget/PanelSection[0] is 94x130, minimum 206x130",
+      "squeezed: QWidget/PanelSection[0]/QWidget is 94x104, minimum 206x104",
       "squeezed: QWidget/PanelSection[0]/QWidget/QWidget is 94x48, minimum 206x48",
       "squeezed: QWidget/PanelSection[0]/QWidget/QWidget/QLabel 'Pattern' is 27x48, minimum 43x17",
       "squeezed: QWidget/PanelSection[0]/QWidget/QWidget/FillStyleComboBox is 27x32, minimum 103x32",
@@ -78,28 +79,29 @@
     ],
     "size": [
       112,
-      204
+      232
     ]
   },
   "strip_preferred": {
     "problems": [],
     "size": [
       224,
-      204
+      232
     ]
   },
   "strip_short": {
     "problems": [
-      "overlap: QWidget[0]/PanelSection/QWidget/QWidget/ColorPairWidget and QWidget[0]/PanelSection/QWidget/QWidget/QLabel 'Pattern' share 12x30",
-      "squeezed: QWidget[0] is 100x84, minimum 206x102",
-      "squeezed: QWidget[0]/PanelSection is 100x84, minimum 206x102",
-      "squeezed: QWidget[0]/PanelSection/QWidget is 100x58, minimum 206x76",
-      "squeezed: QWidget[0]/PanelSection/QWidget/QWidget is 100x30, minimum 206x48",
-      "clipped: QWidget[0]/PanelSection/QWidget/QWidget/ColorPairWidget shows 48x30 of 48x48",
-      "squeezed: QWidget[0]/PanelSection/QWidget/QWidget/QLabel 'Pattern' is 29x30, minimum 43x17",
-      "squeezed: QWidget[0]/PanelSection/QWidget/QWidget/FillStyleComboBox is 29x30, minimum 103x32",
-      "squeezed: QWidget[0]/PanelSection/QWidget/CheckBox 'Only inside selection' is 100x22, minimum 146x22",
-      "squeezed: QWidget[1] is 100x84, minimum 117x78",
+      "overlap: QWidget[0]/PanelSection/QWidget/QWidget/ColorPairWidget and QWidget[0]/PanelSection/QWidget/QWidget/QLabel 'Pattern' share 12x20",
+      "squeezed: QWidget[0] is 100x98, minimum 206x130",
+      "squeezed: QWidget[0]/PanelSection is 100x98, minimum 206x130",
+      "squeezed: QWidget[0]/PanelSection/QWidget is 100x72, minimum 206x104",
+      "squeezed: QWidget[0]/PanelSection/QWidget/QWidget is 100x20, minimum 206x48",
+      "clipped: QWidget[0]/PanelSection/QWidget/QWidget/ColorPairWidget shows 48x20 of 48x48",
+      "squeezed: QWidget[0]/PanelSection/QWidget/QWidget/QLabel 'Pattern' is 29x20, minimum 43x17",
+      "squeezed: QWidget[0]/PanelSection/QWidget/QWidget/FillStyleComboBox is 29x20, minimum 103x32",
+      "squeezed: QWidget[0]/PanelSection/QWidget/CheckBox 'Only inside selection' is 100x20, minimum 146x22",
+      "squeezed: QWidget[0]/PanelSection/QWidget/CheckBox 'Gradient' is 100x20, minimum 76x22",
+      "squeezed: QWidget[1] is 100x98, minimum 117x78",
       "squeezed: QWidget[1]/PanelSection is 100x78, minimum 117x78",
       "squeezed: QWidget[1]/PanelSection/QWidget is 100x52, minimum 117x52",
       "clipped: QWidget[1]/PanelSection/QWidget/SliderField shows 100x24 of 110x24",
@@ -107,7 +109,7 @@
     ],
     "size": [
       224,
-      102
+      116
     ]
   },
   "strip_tall": {
@@ -121,7 +123,7 @@
     "problems": [],
     "size": [
       1600,
-      204
+      232
     ]
   },
   "tall": {
@@ -135,7 +137,7 @@
     "problems": [],
     "size": [
       1600,
-      204
+      232
     ]
   }
 }
