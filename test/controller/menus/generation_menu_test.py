@@ -1,0 +1,60 @@
+"""Tests the Generation menu's callbacks, generator anchor and restore check, with an image stack and no
+`AppController`."""
+from unittest.mock import MagicMock
+
+from PySide6.QtCore import QSize
+from PySide6.QtGui import QColor, QImage
+
+from src.controller.menus.generation_menu import GenerationMenu, MENU_GENERATION
+from src.hotkey_filter import HotkeyFilter
+from src.image.layers.image_stack import ImageStack
+from src.ui.window.main_window import MainWindow
+from src.undo_stack import UndoStack
+from src.util.application_state import AppStateTracker, APP_STATE_EDITING
+from test.base_test_case import IntraPaintTestCase
+
+
+class GenerationMenuTest(IntraPaintTestCase):
+    """Tests `GenerationMenu`."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.app_state = AppStateTracker()
+        size = QSize(8, 8)
+        image_stack = ImageStack(size, size, size, size, UndoStack())
+        image = QImage(size, QImage.Format.Format_ARGB32_Premultiplied)
+        image.fill(QColor('blue'))
+        image_stack.load_image(image)
+        self.window = MainWindow(image_stack, self.app_state, HotkeyFilter())
+        self.generate = MagicMock()
+        self.select_generator = MagicMock()
+        self.menu = GenerationMenu(self.app_state, self.window, self.generate, self.select_generator)
+        self.menu.build_menus()
+        self.app_state.set_app_state(APP_STATE_EDITING)
+
+    def test_actions_call_back_to_owner(self) -> None:
+        """Generate and Select generator call the callbacks they were given."""
+        self.menu.generate()
+        self.generate.assert_called_once_with()
+        self.menu.show_generator_window()
+        self.select_generator.assert_called_once_with()
+
+    def test_generator_anchor_sits_above_select_generator(self) -> None:
+        """The anchor is the lower of two separators directly above "Select generator"."""
+        actions = self.menu.menu_actions(MENU_GENERATION)
+        select_action = self.menu.get_action_for_method(self.menu.show_generator_window)
+        anchor = self.menu.generator_anchor
+        self.assertIsNotNone(anchor)
+        assert anchor is not None
+        self.assertTrue(anchor.isSeparator())
+        self.assertEqual(actions.index(anchor) + 1, actions.index(select_action))
+        self.assertTrue(actions[actions.index(anchor) - 1].isSeparator())
+
+    def test_restore_follows_stored_batch(self) -> None:
+        """"Reopen last generated options" is disabled until the window holds a batch that can be restored."""
+        action = self.menu.get_action_for_method(self.menu.restore_previous_image_choices)
+        self.menu.refresh_actions()
+        self.assertFalse(action.isEnabled())
+        self.window.can_restore_previous_options = MagicMock(return_value=True)
+        self.menu.refresh_actions()
+        self.assertTrue(action.isEnabled())

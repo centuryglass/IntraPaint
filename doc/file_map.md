@@ -172,6 +172,8 @@ The main window's top-level menus, one `MenuBuilder` class per menu.
   file work to `ImageIO`.
 - `src/controller/menus/filters_menu.py`: The Filters menu: a Repeat action followed by one entry per image filter, each
   opening the filter's dialog.
+- `src/controller/menus/generation_menu.py`: The Generation menu: generate, reopen the last options and select a
+  generator, plus the generator action anchor.
 - `src/controller/menus/help_menu.py`: The Help menu: documentation, issue tracker and release links, and the About
   dialogs.
 - `src/controller/menus/image_menu.py`: The Image menu: canvas resizing and scaling, cropping, whole-image transforms

@@ -24,7 +24,8 @@ from src.controller.image_generation.sd_adapters.params_adapter import apply_swe
 from src.controller.image_generation.variation_sweep import VariationSweep
 from src.controller.image_generation.sd_generator import SD_BASE_DESCRIPTION, STABLE_DIFFUSION_CONFIG_CATEGORY, \
     SDGenerator, INSTALLATION_STABILITY_MATRIX, GETTING_SD_MODELS, IMAGE_PREVIEW_STABILITY_MATRIX_PACKAGES, \
-    MENU_GENERATION, STABILITY_MATRIX_ICONS
+    STABILITY_MATRIX_ICONS
+from src.controller.menus.generation_menu import MENU_GENERATION
 from src.image.layers.image_stack import ImageStack
 from src.ui.modal.modal_utils import show_error_dialog
 from src.ui.modal.settings_modal import SettingsModal

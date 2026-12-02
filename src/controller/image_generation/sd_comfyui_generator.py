@@ -21,8 +21,9 @@ from src.controller.image_generation.sd_adapters.params_adapter import apply_swe
     build_comfy_params, build_upscale_params
 from src.controller.image_generation.image_generator import GENERATION_BACKDROP_COLOR
 from src.controller.image_generation.sd_generator import SDGenerator, SD_BASE_DESCRIPTION, \
-    STABLE_DIFFUSION_CONFIG_CATEGORY, GETTING_SD_MODELS, INSTALLATION_STABILITY_MATRIX, MENU_GENERATION, \
+    STABLE_DIFFUSION_CONFIG_CATEGORY, GETTING_SD_MODELS, INSTALLATION_STABILITY_MATRIX, \
     STABILITY_MATRIX_ICONS
+from src.controller.menus.generation_menu import MENU_GENERATION
 from src.image.layers.image_stack import ImageStack
 from src.ui.modal.settings_modal import SettingsModal
 from src.ui.panel.generators.comfyui_advanced_controls import ComfyUIAdvancedControls

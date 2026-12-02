@@ -37,7 +37,8 @@ from src.ui.window.extra_network_window import ExtraNetworkWindow
 from src.ui.window.main_window import MainWindow
 from src.util.application_state import AppStateTracker, APP_STATE_LOADING, APP_STATE_EDITING
 from src.util.async_task import AsyncTask
-from src.util.menu_builder import menu_action, MenuPath
+from src.util.menu_builder import menu_action
+from src.controller.menus.generation_menu import MENU_GENERATION
 from src.util.parameter import TYPE_LIST, TYPE_STR, TYPE_FLOAT, TYPE_DICT
 from src.util.shared_constants import RESOURCES_DIR, EDIT_MODE_INPAINT
 from src.util.shared_text import (URL_REQUEST_MESSAGE, URL_REQUEST_RETRY_MESSAGE, URL_REQUEST_TITLE, PIL_SCALING_MODES,
@@ -187,7 +188,6 @@ ERROR_MESSAGE_PREPROCESSOR_PREVIEW_FAILED = _tr('Loading ControlNet preprocessor
 
 SD_PREVIEW_IMAGE = f'{RESOURCES_DIR}/generator_preview/stable-diffusion.png'
 STABLE_DIFFUSION_CONFIG_CATEGORY = QApplication.translate('config.application_config', 'Stable Diffusion')
-MENU_GENERATION = MenuPath('generation', _tr('&Generation'))
 
 
 LCM_SAMPLER = 'LCM'

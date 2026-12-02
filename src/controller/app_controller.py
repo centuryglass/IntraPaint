@@ -38,7 +38,7 @@ import logging
 import platform
 import sys
 from argparse import Namespace
-from typing import Any, Optional, Callable
+from typing import Any, Optional
 from weakref import WeakSet
 
 import PySide6
@@ -58,8 +58,7 @@ from src.controller.image_generation.image_generator import ImageGenerator
 from src.controller.image_generation.null_generator import NullGenerator
 from src.controller.image_generation.sd_adapters.controlnet_adapter import count_enabled_units
 from src.controller.image_generation.sd_comfyui_generator import SDComfyUIGenerator
-from src.controller.image_generation.sd_generator import MENU_GENERATION, STABLE_DIFFUSION_CONFIG_CATEGORY, \
-    SDGenerator
+from src.controller.image_generation.sd_generator import STABLE_DIFFUSION_CONFIG_CATEGORY, SDGenerator
 from src.controller.image_generation.sd_webui_generator import SDWebUIGenerator
 from src.controller.image_generation.test_generator import TestGenerator
 from src.controller.image_io import ImageIO, UNTITLED_FILE_NAME
@@ -67,6 +66,7 @@ from src.controller.menu_requirements import met_requirements
 from src.controller.menus.edit_menu import EditMenu, MENU_EDIT
 from src.controller.menus.file_menu import FileMenu, MENU_FILE
 from src.controller.menus.filters_menu import FiltersMenu, MENU_FILTERS
+from src.controller.menus.generation_menu import GenerationMenu, MENU_GENERATION
 from src.controller.menus.help_menu import HelpMenu, MENU_HELP
 from src.controller.menus.image_menu import ImageMenu, MENU_IMAGE
 from src.controller.menus.layer_menu import LayerMenu, MENU_LAYER
@@ -96,7 +96,7 @@ from src.ui.window.window_geometry import restore_window
 from src.undo_stack import UndoStack
 from src.util.application_state import AppStateTracker, APP_STATE_NO_IMAGE, APP_STATE_EDITING
 from src.util.math_utils import clamp
-from src.util.menu_builder import MenuBuilder, menu_action, MENU_DATA_ATTR, MenuData
+from src.util.menu_builder import MenuBuilder
 from src.util.pyinstaller import is_pyinstaller_bundle
 from src.util.qtexcepthook import QtExceptHook
 from src.util.shared_constants import EDIT_MODE_INPAINT
@@ -232,7 +232,6 @@ class AppController(MenuBuilder):
         self._settings_modal.changes_saved.connect(self.update_settings)
 
         # Set up menus:
-        self.build_menus()
         self._file_menu = FileMenu(self._app_state, self._window, self._image_stack, self._image_io)
         self._file_menu.build_menus()
         self._edit_menu = EditMenu(self._app_state, self._window, self._image_stack, self._image_viewer,
@@ -257,11 +256,10 @@ class AppController(MenuBuilder):
         self._help_menu.build_menus()
         self._window_menu = WindowMenu(self._app_state, self._window)
         self._window_menu.build_menus()
-        # Generator actions go between two separators above "Select generator", inserted before the lower one:
-        generation_menu = self.get_menu(MENU_GENERATION)
-        select_generator_action = self.get_action_for_method(self.show_generator_window)
-        generation_menu.insertSeparator(select_generator_action)
-        self._generator_menu_anchor = generation_menu.insertSeparator(select_generator_action)
+        self._generation_menu = GenerationMenu(self._app_state, self._window,
+                                               held_weakly(self.start_and_manage_inpainting),
+                                               held_weakly(self.show_generator_window))
+        self._generation_menu.build_menus()
         self._window.files_dropped.connect(self._file_menu.open_dropped_files)
 
         self._last_active = self._image_stack.active_layer
@@ -278,11 +276,7 @@ class AppController(MenuBuilder):
         undo_stack.clean_changed.connect(lambda _clean: self._update_window_title())  # type: ignore
         Cache().connect(self._window, Cache.LAST_FILE_PATH, lambda _path: self._update_window_title())
         self._update_window_title()
-        # "Reopen last generated options" also needs a stored batch, so `_update_enabled_actions` alone sets whether
-        # it is enabled, re-checking whenever either the app state or the batch changes:
-        restore_action = self.get_action_for_method(self.restore_previous_image_choices)
-        assert restore_action is not None
-        self._app_state.disconnect_from_state(restore_action)
+        # Re-checks "Reopen last generated options" whenever the stored batch changes, as well as the app state:
         self._window.previous_options_available.connect(self._refresh_enabled_actions)
         self._app_state.signal().connect(lambda _state: self._update_enabled_actions())
 
@@ -502,7 +496,7 @@ class AppController(MenuBuilder):
         self._generator = generator
         self._generator.menu_window = self._window
         self._generator.init_settings(self._settings_modal)
-        self._generator.build_menus(insert_before=self._generator_menu_anchor)
+        self._generator.build_menus(insert_before=self._generation_menu.generator_anchor)
 
         self._generator_control_panel = self._generator.get_control_panel()
         if isinstance(self._generator_control_panel, StableDiffusionPanel):
@@ -542,7 +536,7 @@ class AppController(MenuBuilder):
         # The Stable Diffusion panel owns the resolution, which the generation area panel only summarizes:
         self._generation_area_tool.control_panel.set_resolution_shown(
             isinstance(self._generator_control_panel, StableDiffusionPanel))
-        generate_action = self.get_action_for_method(self.start_and_manage_inpainting)
+        generate_action = self._generation_menu.get_action_for_method(self._generation_menu.generate)
         generate_action.setEnabled(self._generator is not None and not isinstance(self._generator, NullGenerator))
         self._update_enabled_actions()
 
@@ -607,18 +601,7 @@ class AppController(MenuBuilder):
             self._generator.update_settings(changed_settings)
 
     def _update_enabled_actions(self) -> None:
-
-        def _test_state(menu_action_method: Callable[..., None]) -> bool:
-            app_state = self._app_state.app_state()
-            assert callable(menu_action_method) and hasattr(menu_action_method, MENU_DATA_ATTR)
-            data = getattr(menu_action_method, MENU_DATA_ATTR, None)
-            assert isinstance(data, MenuData)
-            if data.valid_app_states is None:
-                return True
-            return app_state in data.valid_app_states
-
         met = met_requirements(self._image_stack)
-        self.update_required_actions(met, self._app_state.app_state())
         self._edit_menu.update_required_actions(met, self._app_state.app_state())
         self._layer_menu.update_required_actions(met, self._app_state.app_state())
 
@@ -630,11 +613,7 @@ class AppController(MenuBuilder):
 
         self._layer_menu.refresh_actions()
 
-        # "Reopen last generated options" also needs a stored batch that still fits the image:
-        restore_action = self.get_action_for_method(self.restore_previous_image_choices)
-        restore_action.setEnabled(_test_state(self.restore_previous_image_choices)
-                                  and self._window.can_restore_previous_options())
-
+        self._generation_menu.refresh_actions()
         self._edit_menu.refresh_actions()
 
     def _update_window_title(self) -> None:
@@ -660,7 +639,6 @@ class AppController(MenuBuilder):
         self._set_alt_window_fractional_bounds(self._settings_modal)
         self._settings_modal.show_modal(category)
 
-    @menu_action(MENU_GENERATION, 'generate_shortcut', valid_app_states=[APP_STATE_EDITING])
     def start_and_manage_inpainting(self) -> None:
         """Start inpainting/image editing based on the current state of the UI."""
         if self._app_state.app_state() != APP_STATE_EDITING:
@@ -671,13 +649,6 @@ class AppController(MenuBuilder):
             assert self._generator is not None
             self._generator.start_and_manage_image_generation()
 
-    @menu_action(MENU_GENERATION, 'restore_choices_shortcut', valid_app_states=[APP_STATE_EDITING])
-    def restore_previous_image_choices(self) -> None:
-        """Re-open the last batch of generated image options."""
-        if self._window.can_restore_previous_options():
-            self._window.restore_previous_image_selection_options()
-
-    @menu_action(MENU_GENERATION, 'generator_select_shortcut')
     def show_generator_window(self) -> None:
         """Show the generator selection window."""
         assert self._generator is not None
