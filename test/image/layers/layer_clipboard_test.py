@@ -1,4 +1,5 @@
-"""Tests ImageStack copy, cut, clear and paste of selected content, from image layers, transformed layers and groups.
+"""Tests `LayerClipboard` copy, cut and paste, and clearing selected content, with image layers, transformed layers and
+groups.
 
 Pasted content is checked by rendering: with the source hidden, the pasted layer must render the same pixels the
 source rendered inside the selection.
@@ -44,7 +45,7 @@ class CopyPasteTest(ImageStackOpTestCase):
 
     def paste(self) -> ImageLayer:
         """Pastes as one undo step, checked with undo and redo, and returns the pasted layer."""
-        _, after = self.assert_undo_redo(self.image_stack.paste)
+        _, after = self.assert_undo_redo(self.image_stack.clipboard.paste)
         pasted = after.active_layer
         assert isinstance(pasted, ImageLayer)
         self.assertEqual('Paste layer', pasted.name)
@@ -56,7 +57,7 @@ class CopyPasteTest(ImageStackOpTestCase):
         expected = masked_to_rect(self.render_alone(source), SELECTED)
         UndoStack().clear()
         before = self.capture()
-        self.image_stack.copy_selected(source)
+        self.image_stack.clipboard.copy_selected(source)
         self.capture().assert_matches(before, 'copy')
         self.image_stack.active_layer = self.top
         pasted = self.paste()
@@ -73,7 +74,7 @@ class CopyPasteTest(ImageStackOpTestCase):
         """Copy merged copies every visible layer combined inside the selection, skipping hidden layers."""
         self.bottom.set_visible(False)
         expected = masked_to_rect(full_render(self.image_stack), SELECTED)
-        copied = self.image_stack.copy_merged()
+        copied = self.image_stack.clipboard.copy_merged()
         self.assertIsNotNone(copied)
         UndoStack().clear()
         self.image_stack.active_layer = self.top
@@ -89,7 +90,7 @@ class CopyPasteTest(ImageStackOpTestCase):
         """With nothing selected, Copy merged copies the whole visible composite."""
         self.image_stack.selection_layer.clear()
         expected = full_render(self.image_stack)
-        self.image_stack.copy_merged()
+        self.image_stack.clipboard.copy_merged()
         self.image_stack.active_layer = self.top
         pasted = self.paste()
         for layer in list(self.stack.child_layers):
@@ -122,7 +123,7 @@ class CopyPasteTest(ImageStackOpTestCase):
         self.top.set_composition_mode(CompositeMode.MULTIPLY)
         self.image_stack.active_layer = self.top
         original = full_render(self.image_stack)
-        self.assert_undo_redo(lambda: clear_selected(self.image_stack, self.top, True))
+        self.assert_undo_redo(lambda: self.image_stack.clipboard.cut_selected(self.top))
         pasted = self.paste()
         self.assertEqual((0.4, CompositeMode.MULTIPLY), (pasted.opacity, pasted.composition_mode))
         self.assert_images_equal(full_render(self.image_stack), original)
@@ -138,7 +139,7 @@ class CopyPasteTest(ImageStackOpTestCase):
 
     def test_paste_into_group_above_active_layer(self) -> None:
         """Pasting while a layer in a group is active puts the pasted layer above it in the group."""
-        self.image_stack.copy_selected(self.top)
+        self.image_stack.clipboard.copy_selected(self.top)
         self.image_stack.active_layer = self.inner_b
         pasted = self.paste()
         self.assertEqual([self.inner_a, pasted, self.inner_b], self.group.child_layers)
@@ -147,26 +148,29 @@ class CopyPasteTest(ImageStackOpTestCase):
         """Paste does nothing before anything is copied."""
         UndoStack().clear()
         before = self.capture()
-        self.image_stack.paste()
+        self.image_stack.clipboard.paste()
         self.capture().assert_matches(before, 'paste')
         self.assertEqual(0, UndoStack().undo_count())
 
     def test_cut_returns_removed_content(self) -> None:
         """A cut returns the content it removed, matching what paste puts in the new layer."""
-        removed = clear_selected(self.image_stack, self.top, True)
+        removed = self.image_stack.clipboard.cut_selected(self.top)
         assert removed is not None
         pasted = self.paste()
         self.assert_images_equal(removed, pasted.image)
 
-    def test_clear_returns_nothing(self) -> None:
-        """clear_selected without save_to_copy_buffer copies nothing, and returns None."""
-        removed = clear_selected(self.image_stack, self.top)
-        self.assertIsNone(removed)
+    def test_clear_leaves_copy_buffer(self) -> None:
+        """clear_selected copies nothing: paste afterwards still pastes the earlier copy."""
+        self.image_stack.clipboard.copy_selected(self.bottom)
+        self.assertTrue(clear_selected(self.image_stack, self.top))
+        self.image_stack.active_layer = self.top
+        pasted = self.paste()
+        self.assertEqual(SELECTED.intersected(self.bottom.transformed_bounds), pasted.transformed_bounds)
 
     def test_paste_image(self) -> None:
         """paste_image creates a layer with the given image at the given transform, in one undo step."""
         image = noise_image(QSize(10, 8), 5)
-        _, after = self.assert_undo_redo(lambda: self.image_stack.paste_image(image, QTransform.fromTranslate(3, 4)))
+        _, after = self.assert_undo_redo(lambda: self.image_stack.clipboard.paste_image(image, QTransform.fromTranslate(3, 4)))
         pasted = after.active_layer
         assert isinstance(pasted, ImageLayer)
         self.assertEqual('Paste layer', pasted.name)
@@ -178,7 +182,7 @@ class CopyPasteTest(ImageStackOpTestCase):
         original = full_render(self.image_stack)
         before_top = self.render_alone(self.top)
         self.image_stack.active_layer = self.top
-        self.assert_undo_redo(lambda: clear_selected(self.image_stack, self.top, True))
+        self.assert_undo_redo(lambda: self.image_stack.clipboard.cut_selected(self.top))
         self.assert_images_equal(self.render_alone(self.top), self._cleared(before_top, SELECTED))
         self.paste()
         self.assert_images_equal(full_render(self.image_stack), original)
@@ -190,7 +194,7 @@ class CopyPasteTest(ImageStackOpTestCase):
         self.top.set_visible(False)
         self.bottom.set_visible(False)
         original = full_render(self.image_stack)
-        self.assert_undo_redo(lambda: clear_selected(self.image_stack, self.group, True))
+        self.assert_undo_redo(lambda: self.image_stack.clipboard.cut_selected(self.group))
         self.assert_images_equal(full_render(self.image_stack), self._cleared(original, SELECTED))
         self.image_stack.active_layer = self.top
         self.paste()
@@ -211,7 +215,7 @@ class CopyPasteTest(ImageStackOpTestCase):
         painter = QPainter(mask)
         painter.fillRect(mask_rect, Qt.GlobalColor.black)
         painter.end()
-        copied = self.image_stack.copy_selected(self.top, mask)
+        copied = self.image_stack.clipboard.copy_selected(self.top, mask)
         assert copied is not None
         self.assert_images_equal(copied, self.top.image.copy(mask_rect))
         pasted = self.paste()
@@ -229,7 +233,7 @@ class CopyPasteTest(ImageStackOpTestCase):
         restores the composite."""
         text_layer = self._add_text_layer()
         original = full_render(self.image_stack)
-        self.assert_undo_redo(lambda: clear_selected(self.image_stack, text_layer, True))
+        self.assert_undo_redo(lambda: self.image_stack.clipboard.cut_selected(text_layer))
         self.assertEqual([], self.image_stack.text_layers)
         self.image_stack.active_layer = self.stack.child_layers[0]
         self.paste()
@@ -239,15 +243,28 @@ class CopyPasteTest(ImageStackOpTestCase):
     def test_cut_text_layer_declined(self, _) -> None:
         """Declining to convert a text layer cancels the cut, and keeps the earlier copy for paste."""
         text_layer = self._add_text_layer()
-        self.image_stack.copy_selected(self.top)
+        self.image_stack.clipboard.copy_selected(self.top)
         UndoStack().clear()
         before = self.capture()
-        self.assertIsNone(clear_selected(self.image_stack, text_layer, True))
+        self.assertIsNone(self.image_stack.clipboard.cut_selected(text_layer))
         self.capture().assert_matches(before, 'declined cut')
         self.assertEqual(0, UndoStack().undo_count())
         self.image_stack.active_layer = self.top
         pasted = self.paste()
         self.assertEqual(SELECTED.intersected(self.top.transformed_bounds), pasted.transformed_bounds)
+
+    @patch(CONFIRM_RENDER_TEXT)
+    def test_cut_text_layer_nothing_selected(self, confirm) -> None:
+        """Cutting from a text layer with no content in the selection leaves it unchanged without asking, and
+        returns None."""
+        text_layer = self._add_text_layer()
+        select_rect(self.image_stack, QRect(28, 20, 4, 4))
+        UndoStack().clear()
+        before = self.capture()
+        self.assertIsNone(self.image_stack.clipboard.cut_selected(text_layer))
+        self.capture().assert_matches(before, 'empty cut')
+        self.assertEqual(0, UndoStack().undo_count())
+        confirm.assert_not_called()
 
     @staticmethod
     def _cleared(image: QImage, rect: QRect) -> QImage:

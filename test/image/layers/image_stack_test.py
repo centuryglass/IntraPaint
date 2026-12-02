@@ -355,8 +355,8 @@ class ImageStackTest(IntraPaintTestCase):
             painter.fillRect(selection_bounds, Qt.GlobalColor.black)
             painter.end()
         self.image_stack.active_layer = self.image_stack.layer_stack
-        self.image_stack.copy_selected()
-        self.image_stack.paste()
+        self.image_stack.clipboard.copy_selected()
+        self.image_stack.clipboard.paste()
         pasted_layer = self.image_stack.active_layer
         self.assertEqual(pasted_layer.name, 'Paste layer')
         self.assert_image_matches_golden(pasted_layer.image, SELECTION_PNG)

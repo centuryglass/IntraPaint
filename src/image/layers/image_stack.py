@@ -15,11 +15,11 @@ from src.config.cache import Cache
 from src.image.composite_mode import CompositeMode
 from src.image.layers.image_layer import ImageLayer
 from src.image.layers.layer import Layer, LayerParent
+from src.image.layers.layer_clipboard import LayerClipboard
 from src.image.layers.layer_group import LayerGroup
 from src.image.layers.selection_layer import SelectionLayer
 from src.image.layers.non_destructive_layer import NonDestructiveLayer
 from src.image.layers.text_layer import TextLayer
-from src.image.layers.transform_layer import TransformLayer
 from src.image.ora_foreign_data import OraForeignDocumentData
 from src.image.text_rect import TextRect
 from src.ui.modal.modal_utils import show_error_dialog
@@ -27,7 +27,7 @@ from src.undo_stack import UndoStack, UndoStackRef
 from src.util.rich_text import rich_text_format
 from src.util.shared_text import join_display_list
 from src.util.visual.geometry_utils import adjusted_placement_in_bounds
-from src.util.visual.image_utils import create_transparent_image, image_content_bounds, image_is_fully_transparent
+from src.util.visual.image_utils import create_transparent_image
 from src.util.visual.pil_image_utils import pil_image_to_qimage
 
 logger = logging.getLogger(__name__)
@@ -42,7 +42,6 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
 
 
 NEW_IMAGE_LAYER_GROUP_NAME = _tr('new image')
-PASTE_LAYER_NAME = _tr('Paste layer')
 
 # `DEFAULT_LAYER_NAME_PATTERN` must match every name `DEFAULT_LAYER_NAME` formats:
 DEFAULT_LAYER_NAME = 'layer {number}'
@@ -112,10 +111,7 @@ class ImageStack(QObject):
         self._min_generation_area_size = min_generation_area_size
         self._max_generation_area_size = max_generation_area_size
         self._generation_area = QRect(0, 0, generation_area_size.width(), generation_area_size.height())
-        self._copy_buffer: Optional[QImage] = None
-        self._copy_buffer_transform: Optional[QTransform] = None
-        # Opacity and mode for the pasted layer. Group copies hold rendered pixels, so theirs are already applied.
-        self._copy_buffer_layer_properties: tuple[float, CompositeMode] = (1.0, CompositeMode.NORMAL)
+        self.clipboard = LayerClipboard(self)
         self._content_change_signal_enabled = True
         self.generation_area = self._generation_area
         self._last_change_timestamp = 0.0
@@ -819,125 +815,6 @@ class ImageStack(QObject):
             new_parent, new_index = self._prev_insert_index(layer)
         self.move_layer(layer, new_parent, new_index)
 
-
-    # Copies of layer_content_ops code until #1203 moves copy out of ImageStack:
-    # pylint: disable=duplicate-code
-    def _layer_selection_mask(self, layer: Layer) -> QImage:
-        """Returns the selection mapped to a layer's local coordinates and cropped to its bounds.
-
-        A copy of `layer_content_ops.get_layer_selection_mask` for `copy_selected`, since `layer_content_ops` imports
-        this module. #1203 removes it when copy moves out of `ImageStack`.
-        """
-        transformed_mask = create_transparent_image(layer.size)
-        painter_transform = self.selection_layer.transform
-        if isinstance(layer, TransformLayer):
-            painter_transform = painter_transform * layer.transform.inverted()[0]
-        else:
-            layer_pos = layer.bounds.topLeft()
-            painter_transform = painter_transform * QTransform.fromTranslate(-layer_pos.x(), -layer_pos.y())
-        selection_mask = self.selection_layer.image
-        painter = QPainter(transformed_mask)
-        painter.setTransform(painter_transform)
-        painter.drawImage(QRect(0, 0, selection_mask.width(), selection_mask.height()), selection_mask)
-        painter.end()
-        return transformed_mask
-
-    def copy_selected(self, layer: Optional[Layer] = None, mask: Optional[QImage] = None) -> Optional[QImage]:
-        """Returns the image content within a layer that's covered by the mask, saving it in the copy buffer.
-
-        The copy buffer also keeps the layer's opacity and composite mode for paste to apply. A layer group's image is
-        its rendered content, so a group copy keeps neither.
-
-        Parameters
-        ----------
-            layer: Layer | None, default=None
-                The layer object to copy. If None, the active layer will be used, and the method will fail
-                silently if no layer is active.
-            mask: QImage | None, default=None
-                The mask image to apply to the un-transformed layer image. If None, use selection layer content
-                transformed to local layer coordinates
-        """
-        if layer is None:
-            layer = self.active_layer
-        if mask is None:
-            mask = self._layer_selection_mask(layer)
-        image = layer.image
-        painter = QPainter(image)
-        painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationIn)
-        painter.drawImage(QRect(0, 0, image.width(), image.height()), mask)
-        painter.end()
-        self._copy_buffer = image
-        if isinstance(layer, TransformLayer):
-            transform = layer.transform
-        else:
-            offset = layer.bounds.topLeft()
-            transform = QTransform.fromTranslate(offset.x(), offset.y())
-        content_bounds = image_content_bounds(image)
-        if content_bounds.size() != image.size():
-            image = image.copy(content_bounds)
-            transform = QTransform.fromTranslate(content_bounds.x(), content_bounds.y()) * transform
-        self._copy_buffer = image
-        self._copy_buffer_transform = transform
-        if isinstance(layer, LayerGroup):
-            self._copy_buffer_layer_properties = (1.0, CompositeMode.NORMAL)
-        else:
-            self._copy_buffer_layer_properties = (layer.opacity, layer.composition_mode)
-        return image
-
-    # pylint: enable=duplicate-code
-    def copy_merged(self) -> Optional[QImage]:
-        """Returns the visible layers' combined content within the selection, saving it in the copy buffer.
-
-        With nothing selected, the whole image is copied. Hidden layers are left out. Paste applies the default
-        opacity and composite mode. Returns None when the copied region has no visible content.
-        """
-        if self.selection_layer.is_empty():
-            image = self.qimage().copy()
-            origin = QPoint(0, 0)
-        else:
-            stack_bounds = self._layer_stack.bounds
-            origin = stack_bounds.topLeft()
-            image = self.qimage(crop_to_image=False).copy()
-            mask = create_transparent_image(image.size())
-            painter = QPainter(mask)
-            painter.setTransform(self.selection_layer.transform * QTransform.fromTranslate(-origin.x(), -origin.y()))
-            painter.drawImage(0, 0, self.selection_layer.image)
-            painter.end()
-            painter = QPainter(image)
-            painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationIn)
-            painter.drawImage(0, 0, mask)
-            painter.end()
-        if image_is_fully_transparent(image):
-            return None
-        content_bounds = image_content_bounds(image)
-        if content_bounds.size() != image.size():
-            image = image.copy(content_bounds)
-        self._copy_buffer = image
-        self._copy_buffer_transform = QTransform.fromTranslate(origin.x() + content_bounds.x(),
-                                                               origin.y() + content_bounds.y())
-        self._copy_buffer_layer_properties = (1.0, CompositeMode.NORMAL)
-        return image
-
-    def paste(self) -> None:
-        """If the copy buffer contains image data, paste it into a new layer with the copied layer's opacity and
-        composite mode."""
-        if self._copy_buffer is not None:
-            with self.undo_stack.combining_actions('ImageStack.paste'):
-                new_layer = self.create_layer(PASTE_LAYER_NAME, self._copy_buffer.copy(),
-                                              transform=self._copy_buffer_transform)
-                opacity, mode = self._copy_buffer_layer_properties
-                new_layer.set_opacity(opacity)
-                new_layer.set_composition_mode(mode)
-                self.activate_layer_as_undo_step(new_layer)
-
-    def paste_image(self, image: QImage, transform: Optional[QTransform] = None) -> None:
-        """Creates a new layer from image content that didn't come from the copy buffer, and makes it active.
-
-        The layer keeps the default opacity and composite mode; `transform` decides where the image sits.
-        """
-        with self.undo_stack.combining_actions('ImageStack.paste'):
-            new_layer = self.create_layer(PASTE_LAYER_NAME, image, transform=transform)
-            self.activate_layer_as_undo_step(new_layer)
 
     def load_layer_stack(self, layer_stack: LayerGroup, new_size: QSize,
                          new_active_layer: Optional[Layer] = None) -> None:

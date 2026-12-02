@@ -938,7 +938,7 @@ class AppController(MenuBuilder):
             assert text_field is not None
             text_field.cut()
         else:
-            cut_image = layer_content_ops.clear_selected(self._image_stack, save_to_copy_buffer=True)
+            cut_image = self._image_stack.clipboard.cut_selected()
             if cut_image is not None and not cut_image.isNull():
                 set_clipboard_image(cut_image)
             if not self._can_paste_image:
@@ -953,7 +953,7 @@ class AppController(MenuBuilder):
             assert text_field is not None
             text_field.copy()
         else:
-            copied_image = self._image_stack.copy_selected()
+            copied_image = self._image_stack.clipboard.copy_selected()
             if copied_image is not None and not copied_image.isNull():
                 set_clipboard_image(copied_image)
             if not self._can_paste_image:
@@ -963,7 +963,7 @@ class AppController(MenuBuilder):
     @menu_action(MENU_EDIT, 'copy_merged_shortcut', valid_app_states=[APP_STATE_EDITING])
     def copy_merged(self) -> None:
         """Copy the selected region of all visible layers combined, as one image."""
-        copied_image = self._image_stack.copy_merged()
+        copied_image = self._image_stack.clipboard.copy_merged()
         if copied_image is not None and not copied_image.isNull():
             set_clipboard_image(copied_image)
         if not self._can_paste_image:
@@ -982,7 +982,7 @@ class AppController(MenuBuilder):
         if clipboard_image is not None and not clipboard_image_is_own_copy():
             self._paste_image_from_system_clipboard(clipboard_image)
         else:
-            self._image_stack.paste()
+            self._image_stack.clipboard.paste()
 
     def _paste_image_from_system_clipboard(self, image: QImage) -> None:
         """Pastes an image copied in another program into a new layer, centered on the generation area when a
@@ -993,7 +993,7 @@ class AppController(MenuBuilder):
             center = self._image_viewer.visible_scene_bounds.center().toPoint()
         offset = QTransform.fromTranslate(center.x() - (image.width() - 1) // 2,
                                           center.y() - (image.height() - 1) // 2)
-        self._image_stack.paste_image(image, offset)
+        self._image_stack.clipboard.paste_image(image, offset)
 
     @menu_action(MENU_EDIT, 'clear_shortcut', valid_app_states=[APP_STATE_EDITING])
     def clear(self) -> None:

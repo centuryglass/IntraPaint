@@ -5714,11 +5714,6 @@ Please remember to include the traceback from the Details expander.</source>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
-        <source>Paste layer</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
         <source>Locked layer "{layer_name}" would be affected, unlock the layer before retrying</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5761,6 +5756,14 @@ Please remember to include the traceback from the Details expander.</source>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
         <source>To edit the main layer group, edit its layers individually or use the options under the Image menu.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>image.layers.layer_clipboard</name>
+    <message>
+        <location filename="../../src/image/layers/layer_clipboard.py"/>
+        <source>Paste layer</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

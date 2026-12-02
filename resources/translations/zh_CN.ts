@@ -6290,11 +6290,6 @@ Please remember to include the traceback from the Details expander.</source>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
-        <source>Paste layer</source>
-        <translation>粘贴的图层</translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
         <source>Locked layer "{layer_name}" would be affected, unlock the layer before retrying</source>
         <translation>已锁定的图层“{layer_name}”会受到影响，请先解锁该图层再重试</translation>
     </message>
@@ -6338,6 +6333,14 @@ Please remember to include the traceback from the Details expander.</source>
         <location filename="../../src/image/layers/image_stack.py"/>
         <source>To edit the main layer group, edit its layers individually or use the options under the Image menu.</source>
         <translation>要编辑主图层组，请逐个编辑其中的图层，或使用“图像”菜单中的选项。</translation>
+    </message>
+</context>
+<context>
+    <name>image.layers.layer_clipboard</name>
+    <message>
+        <location filename="../../src/image/layers/layer_clipboard.py"/>
+        <source>Paste layer</source>
+        <translation>粘贴的图层</translation>
     </message>
 </context>
 <context>
