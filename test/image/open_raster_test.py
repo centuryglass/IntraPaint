@@ -11,7 +11,7 @@ from unittest.mock import patch
 from xml.etree.ElementTree import fromstring, tostring
 
 from PySide6.QtCore import QPointF, QSize, Qt
-from PySide6.QtGui import QColor, QImage, QTransform
+from PySide6.QtGui import QColor, QFont, QImage, QTransform
 from PySide6.QtWidgets import QApplication
 
 from src.image import open_raster
@@ -24,7 +24,7 @@ from src.image.layers.text_layer import TextLayer
 from src.image.layers.transform_layer import TransformLayer
 from src.image.open_raster import (save_ora_image, capture_ora_image, write_ora_snapshot, read_ora_image, DATA_DIRECTORY_NAME, THUMBNAIL_DIRECTORY_NAME,
                                    XML_FILE_NAME, EXTENDED_DATA_XML_FILE_NAME, LAYER_TAG_SRC, TRANSFORM_SRC_TAG,
-                                   TEXT_DATA_TAG)
+                                   TEXT_DATA_TAG, MissingFont, MissingFontChoice, MissingFontHandler)
 from src.image.text_rect import TextRect
 from src.undo_stack import UndoStack
 from test.base_test_case import IntraPaintTestCase
@@ -55,6 +55,11 @@ AWKWARD_NAMES = [
     'quote"and<angle>&amp;',
     'a' * 200,
 ]
+
+# Font families that no test machine has installed:
+MISSING_FAMILY_A = 'IntraPaint Missing Font A'
+MISSING_FAMILY_B = 'IntraPaint Missing Font B'
+MISSING_FAMILIES = (MISSING_FAMILY_A, MISSING_FAMILY_B)
 
 # The same name for every layer in one stack, including a layer nested in a group:
 DUPLICATE_NAME = 'same'
@@ -100,7 +105,7 @@ class OpenRasterTest(IntraPaintTestCase):
                                              layer_index=parent.count if parent is not None else
                                              self.image_stack.layer_stack.count)
 
-    def _round_trip(self) -> ImageMetadata:
+    def _round_trip(self, missing_font_handler: Optional[MissingFontHandler] = None) -> ImageMetadata:
         """Saves the image stack to a temporary .ora file and loads it into self.loaded_stack."""
         with tempfile.TemporaryDirectory() as temp_dir:
             ora_path = os.path.join(temp_dir, 'round_trip.ora')
@@ -108,7 +113,7 @@ class OpenRasterTest(IntraPaintTestCase):
             self.assertTrue(os.path.isfile(ora_path))
             self.assertEqual([], [name for name in os.listdir(temp_dir) if name != 'round_trip.ora'],
                              'saving left extra files beside the .ora file')
-            return read_ora_image(self.loaded_stack, ora_path)
+            return read_ora_image(self.loaded_stack, ora_path, missing_font_handler)
 
     def _assert_layers_match(self, expected: Layer, actual: Layer) -> None:
         """Asserts that two layers and everything nested in them have the same names, types and pixels."""
@@ -415,6 +420,84 @@ class OpenRasterTest(IntraPaintTestCase):
                 self._add_text_layer(label)
                 self._save_with_edited_extended_data(edit)
                 self._assert_loaded_as_rendered_images()
+
+    def _add_missing_font_layers(self) -> dict[str, list[TextLayer]]:
+        """Adds text layers using two fonts that aren't installed, returning them by family."""
+        self._add_image_layer('background')
+        layers: dict[str, list[TextLayer]] = {MISSING_FAMILY_B: [], MISSING_FAMILY_A: []}
+        for family, text in ((MISSING_FAMILY_B, 'b plain'), (MISSING_FAMILY_A, 'a plain'),
+                             (MISSING_FAMILY_B, 'b rotated')):
+            layer = self._add_text_layer(text)
+            text_rect = layer.text_rect
+            # A missing family's `QFont(family)` renders differently from its parsed copy, so use the parsed copy
+            # that loading builds:
+            font = QFont()
+            font.fromString(QFont(family).toString())
+            text_rect.font = font
+            layer.set_text_rect(text_rect)
+            layers[family].append(layer)
+        layers[MISSING_FAMILY_B][1].transform = QTransform.fromTranslate(5, 2).rotate(30)
+        self._add_text_layer('installed font')
+        return layers
+
+    def test_missing_font_without_handler_loads_saved_images(self) -> None:
+        """With no handler, text layers whose font is missing load as image layers holding the saved rendering."""
+        self._add_missing_font_layers()
+        self._round_trip()
+        self.assertEqual(len(self.image_stack.layers), len(self.loaded_stack.layers))
+        for expected, actual in zip(self.image_stack.layers[1:], self.loaded_stack.layers[1:]):
+            if isinstance(expected, TextLayer) and expected.text_rect.font.family() in MISSING_FAMILIES:
+                assert isinstance(actual, ImageLayer) and not isinstance(actual, TextLayer)
+                self.assertEqual(expected.name, actual.name)
+                self.assertEqual(expected.transform, actual.transform)
+                self.assert_images_equal(actual.image, expected.image, f'pixels of layer "{expected.name}"')
+            else:
+                self._assert_layers_match(expected, actual)
+        self.assertEqual(1, len(self.loaded_stack.text_layers))
+
+    def test_missing_font_handler_runs_once_per_font(self) -> None:
+        """The handler gets each missing family once, in sorted order, with every layer using it and both images."""
+        layers = self._add_missing_font_layers()
+        calls: list[MissingFont] = []
+
+        def _handler(missing_font: MissingFont) -> MissingFontChoice:
+            calls.append(missing_font)
+            return MissingFontChoice.RASTERIZE
+
+        self._round_trip(_handler)
+        self.assertEqual([MISSING_FAMILY_A, MISSING_FAMILY_B], [call.family for call in calls])
+        for call in calls:
+            expected_layers = layers[call.family]
+            self.assertEqual([layer.name for layer in expected_layers], [layer.name for layer in call.layers])
+            self.assertNotEqual(call.family, call.fallback_family)
+            for expected, missing_layer in zip(expected_layers, call.layers):
+                self.assert_images_equal(missing_layer.saved_image, expected.image, f'saved "{expected.name}"')
+                self.assert_images_equal(missing_layer.fallback_image, expected.text_rect.render_to_image(),
+                                         f'fallback "{expected.name}"')
+
+    def test_missing_font_choice_applies_per_font(self) -> None:
+        """Each font's choice applies to every layer using it: the fallback keeps editable text layers."""
+        layers = self._add_missing_font_layers()
+        choices = {MISSING_FAMILY_A: MissingFontChoice.RASTERIZE, MISSING_FAMILY_B: MissingFontChoice.USE_FALLBACK}
+        self._round_trip(lambda missing_font: choices[missing_font.family])
+        loaded_by_name = {layer.name: layer for layer in self.loaded_stack.layers}
+        for family, family_layers in layers.items():
+            for expected in family_layers:
+                actual = loaded_by_name[expected.name]
+                if choices[family] == MissingFontChoice.USE_FALLBACK:
+                    self._assert_layers_match(expected, actual)
+                else:
+                    assert isinstance(actual, ImageLayer) and not isinstance(actual, TextLayer)
+                    self.assert_images_equal(actual.image, expected.image, f'pixels of layer "{expected.name}"')
+                    self.assertEqual(expected.transform, actual.transform)
+
+    def test_installed_fonts_skip_the_handler(self) -> None:
+        """A file whose text layers all use installed fonts never calls the handler."""
+        self._add_text_layer('installed')
+        calls: list[MissingFont] = []
+        self._round_trip(lambda missing_font: calls.append(missing_font) or MissingFontChoice.RASTERIZE)
+        self.assertEqual([], calls)
+        self.assertEqual(1, len(self.loaded_stack.text_layers))
 
     def test_unsupported_layer_type_is_not_flattened(self) -> None:
         """Saving a layer type the .ora writer doesn't know fails instead of saving it as plain pixels."""

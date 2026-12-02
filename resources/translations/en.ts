@@ -39,6 +39,20 @@ Choose "No" to open only the first frame.</numerusform></translation>
     </message>
 </context>
 <context>
+    <name>ui.modal.missing_font_modal</name>
+    <message numerus="yes">
+        <location filename="../../src/ui/modal/missing_font_modal.py"/>
+        <source>%n text layer(s) use the font "{family}", which isn't installed.
+
+Convert to image layers to keep the saved appearance, which can no longer be edited as text. Use {fallback_family} to keep the text editable, drawn with a different font.</source>
+        <translation><numerusform>%n text layer uses the font "{family}", which isn't installed.
+
+Convert to image layers to keep the saved appearance, which can no longer be edited as text. Use {fallback_family} to keep the text editable, drawn with a different font.</numerusform><numerusform>%n text layers use the font "{family}", which isn't installed.
+
+Convert to image layers to keep the saved appearance, which can no longer be edited as text. Use {fallback_family} to keep the text editable, drawn with a different font.</numerusform></translation>
+    </message>
+</context>
+<context>
     <name>ui.modal.variation_sweep_modal</name>
     <message numerus="yes">
         <location filename="../../src/ui/modal/variation_sweep_modal.py"/>

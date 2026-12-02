@@ -19,11 +19,12 @@ import shutil
 import tempfile
 import zipfile
 from dataclasses import dataclass
+from enum import Enum
 from typing import Optional, Any, Callable
 from xml.etree.ElementTree import ElementTree, Element, iterparse, register_namespace
 
 from PySide6.QtCore import QSize
-from PySide6.QtGui import QTransform, QImage
+from PySide6.QtGui import QTransform, QImage, QFontInfo
 
 from src.image.composite_mode import CompositeMode
 from src.image.image_metadata import ImageMetadata
@@ -46,6 +47,7 @@ from src.image.ora_metadata import (XMP_ARCHIVE_PATH, metadata_archive_files, me
 from src.image.text_rect import TextRect
 from src.util.visual.geometry_utils import get_scaled_placement
 from src.util.visual.image_utils import read_qimage
+from src.util.visual.text_drawing_utils import font_family_installed
 
 logger = logging.getLogger(__name__)
 
@@ -122,7 +124,7 @@ EXTENSION_ATTRIBUTES = 'extension_attributes'
 # Document-level data is stored in `<extension name="...">` children of the extended data root.
 #
 # Text layers store their `TextRect.serialize()` JSON under this attribute. If it can't be parsed, the layer loads as
-# an image layer.
+# an image layer. So does a layer whose font is missing, unless `read_ora_image`'s handler chooses the fallback font.
 TEXT_DATA_TAG = ORA_TEXT_DATA_TAG
 # Attributes written by this module, which layer extensions can't use:
 RESERVED_EXTENDED_TAGS = frozenset({LAYER_TAG_SRC, TRANSFORM_TAG, TRANSFORM_SRC_TAG, ATTR_TAG_ALPHA_LOCKED})
@@ -175,6 +177,82 @@ def _load_text_layer(attributes: dict[str, str], context: OraReadContext) -> Opt
 
 
 register_layer_loader(TEXT_DATA_TAG, _load_text_layer)
+
+
+class MissingFontChoice(Enum):
+    """How `read_ora_image` loads the text layers that use one missing font."""
+    RASTERIZE = 'rasterize'
+    """Load them as image layers holding the saved rendering, which loses their text data."""
+    USE_FALLBACK = 'use_fallback'
+    """Load them as editable text layers, re-rendered with the font Qt substitutes."""
+
+
+@dataclass(frozen=True)
+class MissingFontLayer:
+    """One text layer whose font is missing, with its saved and re-rendered images, both untransformed."""
+    name: str
+    saved_image: QImage
+    fallback_image: QImage
+
+
+@dataclass(frozen=True)
+class MissingFont:
+    """A font family that saved text layers use but that isn't installed, and every layer that uses it."""
+    family: str
+    fallback_family: str
+    """The family Qt draws the text with instead."""
+    layers: list[MissingFontLayer]
+
+
+MissingFontHandler = Callable[[MissingFont], MissingFontChoice]
+
+
+def _rasterized_text_paths(root_stack_element: Element, extended_data: dict[str, dict[str, Any]], directory: str,
+                           missing_font_handler: Optional[MissingFontHandler]) -> set[str]:
+    """Returns the `src` paths of text layers whose font is missing and that should load as image layers.
+
+    Each missing family gets one decision, applied to every layer that uses it. Families are offered in sorted order,
+    so decisions don't depend on layer order. Without a handler, every such layer is rasterized.
+    """
+    paths_by_family: dict[str, list[str]] = {}
+    layers_by_family: dict[str, list[MissingFontLayer]] = {}
+    fallback_families: dict[str, str] = {}
+    for element in root_stack_element.iter(LAYER_ELEMENT):
+        src = element.get(LAYER_TAG_SRC)
+        if src is None:
+            continue
+        src = _normalize_archive_path(src)
+        layer_data = extended_data.get(src)
+        if layer_data is None or TEXT_DATA_TAG not in layer_data[EXTENSION_ATTRIBUTES]:
+            continue
+        try:
+            text_rect = TextRect.deserialize(layer_data[EXTENSION_ATTRIBUTES][TEXT_DATA_TAG])
+        except (ValueError, KeyError, TypeError, AssertionError):
+            continue  # `_load_text_layer` reports it and loads an image layer.
+        font = text_rect.font
+        if font_family_installed(font):
+            continue
+        family = font.family()
+        paths_by_family.setdefault(family, []).append(src)
+        fallback_families.setdefault(family, QFontInfo(font).family())
+        if missing_font_handler is not None:
+            if TRANSFORM_SRC_TAG in layer_data:
+                saved_image = layer_data[TRANSFORM_SRC_TAG]
+            else:
+                saved_image = read_qimage(os.path.join(directory, src))
+            layers_by_family.setdefault(family, []).append(
+                MissingFontLayer(element.get(ATTR_TAG_NAME, ''), saved_image, text_rect.render_to_image()))
+    rasterized_paths: set[str] = set()
+    for family in sorted(paths_by_family):
+        if missing_font_handler is not None:
+            choice = missing_font_handler(MissingFont(family, fallback_families[family], layers_by_family[family]))
+            if choice == MissingFontChoice.USE_FALLBACK:
+                logger.info(f'Font "{family}" is missing, text layers using it are drawn with'
+                            f' "{fallback_families[family]}"')
+                continue
+        logger.info(f'Font "{family}" is missing, text layers using it load as image layers')
+        rasterized_paths.update(paths_by_family[family])
+    return rasterized_paths
 
 
 def _layer_file_stem(layer: Layer) -> str:
@@ -569,11 +647,17 @@ def save_ora_image(image_stack: ImageStack, file_path: str, metadata: Optional[I
     write_ora_snapshot(capture_ora_image(image_stack, file_path, metadata))
 
 
-def read_ora_image(image_stack: ImageStack, file_path: str) -> ImageMetadata:
-    """Read a .ora file into the image stack, returning its metadata."""
+def read_ora_image(image_stack: ImageStack, file_path: str,
+                   missing_font_handler: Optional[MissingFontHandler] = None) -> ImageMetadata:
+    """Read a .ora file into the image stack, returning its metadata.
+
+    Text layers whose font isn't installed load as image layers holding their saved rendering, unless
+    `missing_font_handler` returns `MissingFontChoice.USE_FALLBACK` for that font. The handler is called once per
+    missing font family, before any layer is loaded.
+    """
     tmpdir = tempfile.mkdtemp()
     try:
-        return _read_ora_image(image_stack, file_path, tmpdir)
+        return _read_ora_image(image_stack, file_path, tmpdir, missing_font_handler)
     finally:
         shutil.rmtree(tmpdir, ignore_errors=True)
 
@@ -586,8 +670,11 @@ class _OraStackParser:
     """
 
     def __init__(self, directory: str, archive_entries: dict[str, zipfile.ZipInfo], read_context: OraReadContext,
-                 extended_data: dict[str, dict[str, Any]], consumed_paths: set[str]) -> None:
+                 extended_data: dict[str, dict[str, Any]], consumed_paths: set[str],
+                 rasterized_paths: set[str]) -> None:
         self._directory = directory
+        # `src` paths of layers that load as image layers, skipping their layer loaders:
+        self._rasterized_paths = rasterized_paths
         self._archive_entries = archive_entries
         self._read_context = read_context
         self._extended_data = extended_data
@@ -686,7 +773,9 @@ class _OraStackParser:
             if ATTR_TAG_ALPHA_LOCKED in extended_layer_load_data:
                 alpha_locked = extended_layer_load_data[ATTR_TAG_ALPHA_LOCKED]
             extension_attributes = extended_layer_load_data[EXTENSION_ATTRIBUTES]
-        layer: Optional[Layer] = self._claim_with_loader(extension_attributes, element.get(ATTR_TAG_NAME))
+        layer: Optional[Layer] = None
+        if base_image_path not in self._rasterized_paths:
+            layer = self._claim_with_loader(extension_attributes, element.get(ATTR_TAG_NAME))
         if layer is None:
             if layer_image.isNull():
                 layer_image = read_qimage(os.path.join(self._directory, base_image_path))
@@ -733,7 +822,8 @@ class _OraStackParser:
         return layer, active_layer
 
 
-def _read_ora_image(image_stack: ImageStack, file_path: str, tmpdir: str) -> ImageMetadata:
+def _read_ora_image(image_stack: ImageStack, file_path: str, tmpdir: str,
+                    missing_font_handler: Optional[MissingFontHandler]) -> ImageMetadata:
     """Extracts a .ora file into `tmpdir` and loads it. Nothing may read from `tmpdir` after this returns."""
     with zipfile.ZipFile(file_path) as zip_file:
         zip_file.extractall(tmpdir)
@@ -778,7 +868,6 @@ def _read_ora_image(image_stack: ImageStack, file_path: str, tmpdir: str) -> Ima
                                                          if key not in RESERVED_EXTENDED_TAGS}
             extended_data[flattened_image_path] = extended_layer_data
 
-    parser = _OraStackParser(tmpdir, archive_entries, read_context, extended_data, consumed_paths)
     xml_path = os.path.join(tmpdir, XML_FILE_NAME)
     namespaces: dict[str, str] = {}
     xml_events = iterparse(xml_path, events=('start-ns',))
@@ -789,6 +878,8 @@ def _read_ora_image(image_stack: ImageStack, file_path: str, tmpdir: str) -> Ima
     img_size = QSize(int(str(xml_root.get(IMAGE_TAG_WIDTH))), int(str(xml_root.get(IMAGE_TAG_HEIGHT))))
     root_stack_element = xml_root.find(STACK_ELEMENT)
     assert root_stack_element is not None, 'No root stack element'
+    rasterized_paths = _rasterized_text_paths(root_stack_element, extended_data, tmpdir, missing_font_handler)
+    parser = _OraStackParser(tmpdir, archive_entries, read_context, extended_data, consumed_paths, rasterized_paths)
     image_record = OraForeignLayerData(
         attributes={key: value for key, value in xml_root.attrib.items() if key not in IMAGE_KNOWN_ATTRIBUTES},
         elements=[(index, child) for index, child in enumerate(xml_root) if child is not root_stack_element])

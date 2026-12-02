@@ -2,8 +2,8 @@
 from typing import Optional, cast
 
 from PySide6.QtCore import QRect, QRectF, QMargins, QSize, QPoint, Qt
-from PySide6.QtGui import QFont, QPainter, QFontMetrics, QPainterPath, QTransform, QColor, QPalette, QImage, \
-    QKeySequence
+from PySide6.QtGui import QFont, QFontDatabase, QFontInfo, QPainter, QFontMetrics, QPainterPath, QTransform, QColor, \
+    QPalette, QImage, QKeySequence
 from PySide6.QtWidgets import QApplication
 
 from src.util.visual.display_size import logger
@@ -21,6 +21,15 @@ ICON_V_SCROLL = f'{RESOURCES_DIR}/input_hints/v_scroll.svg'
 # noinspection SpellCheckingInspection
 ICON_H_SCROLL = f'{RESOURCES_DIR}/input_hints/horiz_scroll.svg'
 MAX_FONT_PT = 240
+
+
+def font_family_installed(font: QFont) -> bool:
+    """Returns whether the font's family is available, so text drawn with it uses that family and no substitute.
+
+    Only the family is checked. A missing style or weight within an installed family still counts as installed.
+    """
+    family = font.family()
+    return QFontDatabase.hasFamily(family) or QFontInfo(font).family().casefold() == family.casefold()
 
 
 def _find_line_size(font: QFont, text: str, exact=False) -> QSize:

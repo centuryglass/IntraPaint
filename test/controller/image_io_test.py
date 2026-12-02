@@ -8,7 +8,7 @@ from unittest.mock import MagicMock, patch
 from PIL import Image, PngImagePlugin, ExifTags
 from PIL.ExifTags import IFD
 from PySide6.QtCore import QSize
-from PySide6.QtGui import QColor, QImage
+from PySide6.QtGui import QColor, QFont, QImage
 from PySide6.QtWidgets import QApplication, QWidget
 
 from src.config.application_config import AppConfig
@@ -19,6 +19,8 @@ from src.image.image_metadata import ImageMetadata, encode_user_comment
 from src.ui.modal.save_loss_modal import SAVE_ANYWAY, SAVE_ORA, CANCEL
 from src.image.layers.image_layer import ImageLayer
 from src.image.layers.image_stack import ImageStack
+from src.image.open_raster import save_ora_image, MissingFontChoice
+from src.image.text_rect import TextRect
 from src.ui.modal.modal_utils import UNSAVED_SAVE, UNSAVED_DISCARD, UNSAVED_CANCEL
 from src.undo_stack import UndoStack
 from src.util.application_state import AppStateTracker
@@ -133,6 +135,29 @@ class TestImageIO(ImageIOTestCase):
             self.image_io.wait_for_pending_save()
             self.assertTrue(os.path.isfile(save_path))
             self.assertEqual(save_path, Cache().get(Cache.LAST_FILE_PATH))
+
+    def test_ora_load_asks_about_missing_fonts(self):
+        """Opening an .ora file asks the user about each missing font, and loads the layers as they choose."""
+        text_rect = TextRect()
+        text_rect.text = 'text'
+        font = QFont()
+        font.fromString(QFont('IntraPaint Missing Font').toString())
+        text_rect.font = font
+        source_stack = ImageStack(QSize(64, 64), QSize(64, 64), QSize(64, 64), QSize(64, 64), UndoStack())
+        source_stack.load_image(QImage(QSize(64, 64), QImage.Format.Format_ARGB32_Premultiplied))
+        source_stack.create_text_layer(text_rect)
+        save_path = os.path.join(self.temp_dir.name, 'missing_font.ora')
+        save_ora_image(source_stack, save_path, None)
+        for choice, text_layer_count in ((MissingFontChoice.RASTERIZE, 0), (MissingFontChoice.USE_FALLBACK, 1)):
+            with self.subTest(choice=choice), \
+                    patch('src.controller.image_io.request_missing_font_choice', return_value=choice) as dialog:
+                self.image_io.load(save_path, confirm_unsaved=False)
+                self.assertEqual(1, dialog.call_count)
+                parent, missing_font = dialog.call_args.args
+                self._forget_calls(dialog)
+                self.assertIs(self.window, parent)
+                self.assertEqual('IntraPaint Missing Font', missing_font.family)
+                self.assertEqual(text_layer_count, len(self.image_stack.text_layers))
 
     def test_ora_save_keeps_metadata(self):
         """An .ora save and load keeps the text entries, EXIF, XMP, IPTC and DPI, and leaves out the ICC profile."""
