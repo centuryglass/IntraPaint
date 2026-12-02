@@ -97,7 +97,7 @@ class AppControllerClipboardTest(IntraPaintTestCase):
 
     def test_paste_external_image_centers_in_view(self) -> None:
         """With no generator in use, pasting an image copied by another program centers it in the visible view."""
-        self.controller.load_image_generator(self.controller._null_generator)
+        self.controller._generators.load_image_generator(self.controller._generators.generators.null)
         foreign = _filled_image(QSize(20, 20), PASTE_COLOR)
         QApplication.clipboard().setImage(foreign)
         expected_center = self.controller._image_viewer.visible_scene_bounds.center().toPoint()

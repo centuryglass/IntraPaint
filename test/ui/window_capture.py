@@ -254,17 +254,18 @@ def _settings_scenes(controller: 'AppController') -> list[WindowScene]:
 
 
 def _generator_setup(controller: 'AppController') -> QWidget:
-    """Returns the generator window built as `AppController.show_generator_window` builds it, with the WebUI
+    """Returns the generator window built as `GeneratorManager.show_generator_window` builds it, with the WebUI
     generator selected and unavailable, since its description and setup text are the longest."""
     # pylint: disable=import-outside-toplevel,protected-access
     from src.ui.window.generator_setup_window import GeneratorSetupWindow
     window = GeneratorSetupWindow()
-    for generator in (controller._sd_webui_generator, controller._sd_comfyui_generator, controller._glid_web_generator,
-                      controller._test_generator, controller._null_generator):
+    generators = controller._generators.generators
+    for generator in (generators.sd_webui, generators.sd_comfyui, generators.glid_web, generators.test,
+                      generators.null):
         window.add_generator(generator)
-    window.mark_active_generator(controller._null_generator)
-    with patch.object(controller._sd_webui_generator, 'is_available', return_value=False):
-        window.select_generator(controller._sd_webui_generator)
+    window.mark_active_generator(generators.null)
+    with patch.object(generators.sd_webui, 'is_available', return_value=False):
+        window.select_generator(generators.sd_webui)
     return window
 
 

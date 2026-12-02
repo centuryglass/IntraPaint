@@ -65,6 +65,12 @@ class ImageMenu(MenuBuilder):
         self._center_window = center_window
         self._metadata_window: Optional[MetadataWindow] = None
 
+    def refresh_actions(self) -> None:
+        """Shows "Crop image to generation area" only while an image generator is loaded, since the generation area
+        is hidden without one."""
+        self.get_action_for_method(self.crop_image_to_gen_area).setVisible(
+            bool(Cache().get(Cache.IMAGE_GENERATION_AVAILABLE)))
+
     @menu_action(MENU_IMAGE, 'resize_canvas_shortcut', valid_app_states=[APP_STATE_EDITING])
     def resize_canvas(self) -> None:
         """Crop or extend the edited image without scaling its contents based on user input into a popup modal."""

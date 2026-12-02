@@ -1,5 +1,5 @@
 """
-AppController coordinates almost all IntraPaint application behavior.
+AppController builds the main window and the controllers behind it, and wires them together.
 
 Primary responsibilities:
 
@@ -11,35 +11,29 @@ Initialization:
 - Build the main application menu structure, and configure when all menu options should be enabled.
 - Load application themes, styles, and other display options.
 - Create the ToolController and ToolPanel, connecting appropriate signals.
-- Prepare all available ImageGenerator options, applying an appropriate one based on availability and command line
-  arguments.
 
 Image generator management:
-- Manage the set of available image generators.
-- Provides the GeneratorSetupWindow that allows the user to view and select generators.
-- Update settings, control panels, and menu options when the active generator changes.
-- Show or hide image generation tools depending on whether the active generator actually has image generation
-  capabilities.
+- Owns the GeneratorManager (`src/controller/generator_manager.py`), which builds, selects and switches generators.
+- Shows or hides image generation tools when the active generator changes, depending on whether it can generate
+  images.
 
 Application menu handling:
-- Defines the list of standard menu options, configures when they should be visible and/or enabled, and provides
-  the methods that handle those menu options.
-- Provides access to various ImageStack and ImageGenerator functions
+- Orders the menu bar, and builds one MenuBuilder per menu (`src/controller/menus/`).
+- Refreshes every menu's enabled and visible actions when the image or app state changes.
 
 Image I/O:
 - Owns the ImageIO (`src/controller/image_io.py`) that the File menu (`src/controller/menus/file_menu.py`) and the
   quit confirmation use.
 
 User settings:
-- Owns the SettingsController (`src/controller/settings_controller.py`), and attaches the active generator to it.
+- Owns the SettingsController (`src/controller/settings_controller.py`), which the GeneratorManager attaches the active
+  generator to.
 """
 import logging
 import platform
 import sys
 from argparse import Namespace
-from functools import partial
 from typing import Any, Optional
-from weakref import WeakSet
 
 import PySide6
 from PySide6.QtGui import QImage
@@ -51,22 +45,15 @@ from src.config.key_config import KeyConfig
 from src.controller import color_controller
 from src.controller.autosave_controller import AutosaveController
 from src.controller.generation_area_controller import GenerationAreaController
-from src.controller.image_generation.backend_install.detected_backend import DEFAULT_COMFYUI_URL, DEFAULT_WEBUI_URL
-from src.controller.image_generation.glid3_webservice_generator import Glid3WebserviceGenerator, DEFAULT_GLID_URL
-from src.controller.image_generation.glid3_xl_generator import Glid3XLGenerator
+from src.controller.generator_manager import GeneratorManager
 from src.controller.image_generation.image_generator import ImageGenerator
 from src.controller.image_generation.null_generator import NullGenerator
-from src.controller.image_generation.sd_adapters.controlnet_adapter import count_enabled_units
-from src.controller.image_generation.sd_comfyui_generator import SDComfyUIGenerator
-from src.controller.image_generation.sd_generator import STABLE_DIFFUSION_CONFIG_CATEGORY, SDGenerator
-from src.controller.image_generation.sd_webui_generator import SDWebUIGenerator
-from src.controller.image_generation.test_generator import TestGenerator
 from src.controller.image_io import ImageIO, UNTITLED_FILE_NAME
 from src.controller.menu_requirements import met_requirements
 from src.controller.menus.edit_menu import EditMenu, MENU_EDIT
 from src.controller.menus.file_menu import FileMenu, MENU_FILE
 from src.controller.menus.filters_menu import FiltersMenu, MENU_FILTERS
-from src.controller.menus.generation_menu import GenerationMenu, MENU_GENERATION
+from src.controller.menus.generation_menu import MENU_GENERATION
 from src.controller.menus.help_menu import HelpMenu, MENU_HELP
 from src.controller.menus.image_menu import ImageMenu, MENU_IMAGE
 from src.controller.menus.layer_menu import LayerMenu, MENU_LAYER
@@ -82,13 +69,11 @@ from src.image.layers.transform_layer import TransformLayer
 from src.tools.base_tool import BaseTool
 from src.tools.generation_area_tool import GenerationAreaTool
 from src.ui.layout.panel_fit import held_weakly
-from src.ui.modal.modal_utils import show_error_dialog
 from src.ui.panel.color_panel import ColorControlPanel
 from src.ui.panel.generators.stable_diffusion_panel import StableDiffusionPanel
 from src.ui.panel.layer_ui.layer_panel import LayerPanel
 from src.ui.panel.tool_panel import ToolPanel
 from src.ui.theme import apply_appearance_config
-from src.ui.window.generator_setup_window import GeneratorSetupWindow
 from src.ui.window.main_window import MainWindow
 from src.ui.window.navigation_window import NavigationWindow
 from src.ui.window.window_geometry import restore_window
@@ -98,9 +83,7 @@ from src.util.math_utils import clamp
 from src.util.menu_builder import MenuBuilder
 from src.util.pyinstaller import is_pyinstaller_bundle
 from src.util.qtexcepthook import QtExceptHook
-from src.util.shared_constants import EDIT_MODE_INPAINT
 from src.util.visual.display_size import get_screen_size
-from src.util.rich_text import rich_text_format
 
 logger = logging.getLogger(__name__)
 
@@ -116,18 +99,6 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
 APP_NAME = 'IntraPaint'
 APP_VERSION = 'v1.5.0'  # x-release-please-version
 
-GENERATION_MODE_SD_WEBUI = 'stable-diffusion-webui'
-GENERATION_MODE_COMFYUI = 'comfyui'
-GENERATION_MODE_LOCAL_GLID = 'glid-local'
-GENERATION_MODE_WEB_GLID = 'glid-api'
-GENERATION_MODE_NONE = 'none'
-GENERATION_MODE_TEST = 'mock'
-GENERATION_MODE_AUTO = 'auto'
-
-CONTROLNET_BADGE_SKIPPED = '!'
-
-GENERATOR_LOAD_ERROR_TITLE = _tr('Loading image generator failed')
-GENERATOR_LOAD_ERROR_MESSAGE = _tr('Unable to load the {generator_name} image generator')
 CONFIRM_QUIT_BUTTON = _tr('Quit without saving')
 
 
@@ -150,13 +121,11 @@ class AppController(MenuBuilder):
         cache = Cache()
         cache.apply_args(args)
         self._layer_dock_panel: Optional[LayerPanel] = None
-        self._generator_window: Optional[GeneratorSetupWindow] = None
 
         # Apply style and theme before creating widgets, which copy the palette and font when they're created:
         apply_appearance_config(config, self)
 
         # Initialize edited image data structures:
-        self._generator: Optional[ImageGenerator] = None
         self._image_stack = ImageStack(config.get(AppConfig.DEFAULT_IMAGE_SIZE), cache.get(Cache.EDIT_SIZE),
                                        config.get(AppConfig.MIN_EDIT_SIZE), config.get(AppConfig.MAX_EDIT_SIZE),
                                        UndoStack())
@@ -168,13 +137,16 @@ class AppController(MenuBuilder):
         # Initialize main window:
         self._window = MainWindow(self._image_stack, self._app_state, self._hotkey_filter)
         self.menu_window = self._window
-        self._image_io = ImageIO(self._window, self._image_stack, self._app_state, held_weakly(self._current_generator))
+        self._settings = SettingsController(self._window, held_weakly(self._set_alt_window_fractional_bounds))
+        self._generators = GeneratorManager(self._window, self._image_stack, self._app_state, args, self._settings,
+                                            held_weakly(self._set_alt_window_fractional_bounds))
+        self._image_io = ImageIO(self._window, self._image_stack, self._app_state,
+                                 held_weakly(self._generators.current_generator))
         autosave = AutosaveController(self._image_stack, self._image_io, self._app_state, self._window)
         self._autosave = autosave
         if self._except_hook is not None:
             self._except_hook.set_recovery(autosave.keep_for_recovery, lambda: autosave.enabled)
         self._image_viewer = self._window.image_panel.image_viewer
-        self._window.generate_signal.connect(self.start_and_manage_inpainting)
         self._window.confirm_close = held_weakly(self._confirm_quit)
         if args.window_size is not None:
             width, height = (int(dim) for dim in args.window_size.split('x'))
@@ -208,8 +180,6 @@ class AppController(MenuBuilder):
         for menu_path in ordered_menus:
             self.add_menu(menu_path)
 
-        self._settings = SettingsController(self._window, held_weakly(self._set_alt_window_fractional_bounds))
-
         # Set up menus:
         self._file_menu = FileMenu(self._app_state, self._window, self._image_stack, self._image_io)
         self._file_menu.build_menus()
@@ -220,7 +190,7 @@ class AppController(MenuBuilder):
         self._view_menu = ViewMenu(self._app_state, self._window, self._image_viewer)
         self._view_menu.build_menus()
         self._image_menu = ImageMenu(self._app_state, self._window, self._image_stack, self._image_io,
-                                     held_weakly(self._current_generator),
+                                     held_weakly(self._generators.current_generator),
                                      held_weakly(self._set_alt_window_centered_bounds))
         self._image_menu.build_menus()
         self._layer_menu = LayerMenu(self._app_state, self._window, self._image_stack,
@@ -235,9 +205,7 @@ class AppController(MenuBuilder):
         self._help_menu.build_menus()
         self._window_menu = WindowMenu(self._app_state, self._window)
         self._window_menu.build_menus()
-        self._generation_menu = GenerationMenu(self._app_state, self._window,
-                                               held_weakly(self.start_and_manage_inpainting),
-                                               held_weakly(self.show_generator_window))
+        self._generation_menu = self._generators.generation_menu
         self._generation_menu.build_menus()
         self._window.files_dropped.connect(self._file_menu.open_dropped_files)
 
@@ -263,7 +231,8 @@ class AppController(MenuBuilder):
         self._tool_controller = ToolController(self._image_stack, self._image_viewer)
         self._tool_panel = ToolPanel()
         self._generation_area_tool = GenerationAreaTool(self._image_stack, self._image_viewer)
-        self._generation_area_tool.control_panel.edit_resolution_requested.connect(self.edit_generation_resolution)
+        self._generation_area_tool.control_panel.edit_resolution_requested.connect(
+            self._generators.edit_generation_resolution)
         self._last_active_tool: Optional[BaseTool] = None
 
         # Fill the lower dock group:
@@ -295,55 +264,8 @@ class AppController(MenuBuilder):
 
         self._window.tools_dock.set_content(self._tool_panel)
         self._window.set_tool_controller(self._tool_controller)
-        self._generator_control_panel: Optional[QWidget] = None
-        self._wired_generator_panels: WeakSet[QWidget] = WeakSet()
-
-        # Prepare image generator options, and select one based on availability and command line arguments.
-        self._null_generator = NullGenerator(self._window, self._image_stack, self._app_state)
-        self._sd_webui_generator = SDWebUIGenerator(self._window, self._image_stack, self._app_state, args)
-        self._sd_comfyui_generator = SDComfyUIGenerator(self._window, self._image_stack, self._app_state, args)
-        if not is_pyinstaller_bundle():
-            self._glid_generator = Glid3XLGenerator(self._window, self._image_stack, self._app_state, args)
-        self._glid_web_generator = Glid3WebserviceGenerator(self._window, self._image_stack, self._app_state, args)
-        self._test_generator = TestGenerator(self._window, self._image_stack, self._app_state)
-
-        mode = args.mode
-        match mode:
-            case _ if mode == GENERATION_MODE_NONE:
-                self.load_image_generator(self._null_generator)
-            case _ if mode == GENERATION_MODE_SD_WEBUI:
-                self.load_image_generator(self._sd_webui_generator)
-            case _ if mode == GENERATION_MODE_COMFYUI:
-                self.load_image_generator(self._sd_comfyui_generator)
-            case _ if mode == GENERATION_MODE_WEB_GLID and not is_pyinstaller_bundle():
-                self.load_image_generator(self._glid_web_generator)
-            case _ if mode == GENERATION_MODE_LOCAL_GLID and not is_pyinstaller_bundle():
-                self.load_image_generator(self._glid_generator)
-            case _ if mode == GENERATION_MODE_TEST:
-                self.load_image_generator(self._test_generator)
-            case _:
-                if mode != GENERATION_MODE_AUTO:
-                    logger.error(f'Unexpected mode {mode}, defaulting to mode=auto')
-                server_url = args.server_url
-                if server_url == DEFAULT_WEBUI_URL:
-                    self.load_image_generator(self._sd_webui_generator)
-                elif server_url == DEFAULT_COMFYUI_URL:
-                    self.load_image_generator(self._sd_comfyui_generator)
-                elif server_url == DEFAULT_GLID_URL:
-                    self.load_image_generator(self._glid_web_generator)
-                elif self._sd_webui_generator.is_available():
-                    self.load_image_generator(self._sd_webui_generator)
-                elif self._sd_comfyui_generator.is_available():
-                    self.load_image_generator(self._sd_comfyui_generator)
-                elif self._glid_web_generator.is_available():
-                    self.load_image_generator(self._glid_web_generator)
-                elif args.dev:
-                    self.load_image_generator(self._test_generator)
-                elif not is_pyinstaller_bundle() and self._glid_generator.is_available():
-                    self.load_image_generator(self._glid_generator)
-                else:
-                    logger.info('No valid generator detected, starting with null generator enabled.')
-                    self.load_image_generator(self._null_generator)
+        self._generators.generator_changed.connect(self._generator_changed)
+        self._generators.load_initial_generator()
 
         # Restore previous active tool, save future active tool changes
         last_active_tool_key = cache.get(Cache.LAST_ACTIVE_TOOL)
@@ -392,12 +314,10 @@ class AppController(MenuBuilder):
         self._last_active_tool = new_active_tool
         self._update_image_cursor()
 
-    def _current_generator(self) -> Optional[ImageGenerator]:
-        return self._generator
-
     def _environment_info(self) -> str:
         """Returns the environment details appended to error reports."""
-        generator = self._generator.get_display_name() if self._generator is not None else 'none'
+        active = self._generators.generator
+        generator = active.get_display_name() if active is not None else 'none'
         return '\n'.join((f'IntraPaint version: {APP_VERSION}',
                           f'OS: {platform.platform()}',
                           f'Python: {platform.python_version()}',
@@ -424,78 +344,10 @@ class AppController(MenuBuilder):
         for config in (AppConfig(), Cache(), KeyConfig()):
             config.save_pending_changes()
 
-    def _watch_controlnet_badge(self) -> None:
-        """Shows the number of enabled ControlNet units as the ControlNet dock's badge, and keeps it current. Outside
-        Inpaint mode, enabled inpainting units make it a caution badge, since requests skip them."""
-        dock = self._window.controlnet_dock
-        generator = self._generator
-        keys = generator.get_controlnet_unit_cache_keys() if isinstance(generator, SDGenerator) \
-            and generator.get_controlnet_panel() is not None else []
-        cache = Cache()
-
-        def _update(*_args) -> None:
-            inpainting = cache.get(Cache.EDIT_MODE) == EDIT_MODE_INPAINT
-            enabled, skipped = count_enabled_units([cache.get(key) for key in keys], inpainting)
-            if enabled == 0:
-                dock.set_badge('')
-            elif skipped > 0:
-                tooltip = _tr('ControlNet: %n of {enabled} enabled unit(s) skipped. Inpainting units only apply in '
-                              'Inpaint mode.', 'Tooltip of the ControlNet rail button', skipped)
-                dock.set_badge(CONTROLNET_BADGE_SKIPPED, tooltip.format(enabled=enabled), caution=True)
-            else:
-                dock.set_badge(str(enabled), _tr('ControlNet: %n unit(s) on',
-                                                 'Tooltip of the ControlNet rail button', enabled))
-
-        for key in [*keys, Cache.EDIT_MODE]:
-            cache.connect(dock, key, _update)
-        _update()
-
-    def load_image_generator(self, generator: ImageGenerator) -> None:
-        """Load an image generator, updating controls and settings."""
-        # if not generator.is_available():
-        #     show_error_dialog(self._window, GENERATOR_LOAD_ERROR_TITLE,
-        #                       GENERATOR_LOAD_ERROR_MESSAGE.format(generator_name=generator.get_display_name()))
-        #     return
-        # unload last generator:
-        last_generator = self._null_generator if self._generator is None else self._generator
-        if self._generator is not None:
-            self._window.controlnet_dock.set_content(None)
-            self._settings.detach_generator()
-            self._generator.clear_menus()
-            self._generator.disconnect_or_disable()
-
-        # load new generator:
-        if not generator.configure_or_connect():
-            show_error_dialog(self._window, GENERATOR_LOAD_ERROR_TITLE,
-                              rich_text_format(GENERATOR_LOAD_ERROR_MESSAGE,
-                                               generator_name=generator.get_display_name()))
-            assert generator != self._null_generator
-            self.load_image_generator(self._null_generator if last_generator == generator else last_generator)
-            return
-        self._generator = generator
-        self._generator.menu_window = self._window
-        self._settings.attach_generator(self._generator)
-        self._generator.build_menus(insert_before=self._generation_menu.generator_anchor)
-
-        self._generator_control_panel = self._generator.get_control_panel()
-        if isinstance(self._generator_control_panel, StableDiffusionPanel):
-            # A generator keeps its panel, so each panel's signals connect once:
-            if self._generator_control_panel not in self._wired_generator_panels:
-                self._wired_generator_panels.add(self._generator_control_panel)
-                self._generator_control_panel.setup_requested.connect(self.show_generator_window)
-                self._generator_control_panel.settings_requested.connect(
-                    held_weakly(partial(self._settings.show, STABLE_DIFFUSION_CONFIG_CATEGORY)))
-        self._window.generation_dock.set_content(self._generator_control_panel)
-        self._window.controlnet_dock.set_content(self._generator.get_controlnet_panel())
-        self._watch_controlnet_badge()
-        if self._generator_window is not None:
-            self._generator_window.mark_active_generator(generator)
-
-        # Generation area tool management:
+    def _generator_changed(self, generator: ImageGenerator) -> None:
+        """Shows image generation tools and controls only while `generator` can generate images."""
+        show_image_gen_controls = not isinstance(generator, NullGenerator)
         gen_area_tool = self._tool_controller.find_tool_by_class(GenerationAreaTool)
-
-        # Remove gen area tool if null generator was activated, add it if a non-null generator was activated:
-        show_image_gen_controls = generator != self._null_generator
         if gen_area_tool is not None and not show_image_gen_controls:
             self._tool_controller.remove_tool(gen_area_tool)
         elif gen_area_tool is None and show_image_gen_controls:
@@ -514,32 +366,16 @@ class AppController(MenuBuilder):
         self._generation_area_controller.generation_area_visible = show_image_gen_controls
         # The Stable Diffusion panel owns the resolution, which the generation area panel only summarizes:
         self._generation_area_tool.control_panel.set_resolution_shown(
-            isinstance(self._generator_control_panel, StableDiffusionPanel))
-        generate_action = self._generation_menu.get_action_for_method(self._generation_menu.generate)
-        generate_action.setEnabled(self._generator is not None and not isinstance(self._generator, NullGenerator))
+            isinstance(self._generators.control_panel, StableDiffusionPanel))
         self._update_enabled_actions()
-
-    def edit_generation_resolution(self) -> None:
-        """Opens the Image generation dock in its tab group, and focuses its resolution field."""
-        self._window.generation_dock.set_open(True)
-        if isinstance(self._generator_control_panel, StableDiffusionPanel):
-            self._generator_control_panel.reveal_resolution()
 
     def _update_enabled_actions(self) -> None:
         met = met_requirements(self._image_stack)
         self._edit_menu.update_required_actions(met, self._app_state.app_state())
         self._layer_menu.update_required_actions(met, self._app_state.app_state())
 
-        # Hide everything related to generation area if no generator is in use:
-        generation_available = bool(Cache().get(Cache.IMAGE_GENERATION_AVAILABLE))
-        self._select_menu.get_action_for_method(self._select_menu.clear_context_pins).setVisible(generation_available)
-        self._image_menu.get_action_for_method(self._image_menu.crop_image_to_gen_area).setVisible(
-            generation_available)
-
-        self._layer_menu.refresh_actions()
-
-        self._generation_menu.refresh_actions()
-        self._edit_menu.refresh_actions()
+        for menu in (self._select_menu, self._image_menu, self._layer_menu, self._generation_menu, self._edit_menu):
+            menu.refresh_actions()
 
     def _update_window_title(self) -> None:
         """Shows the open file's name in the window title, marked while it has unsaved changes."""
@@ -553,35 +389,6 @@ class AppController(MenuBuilder):
         if confirmed:
             self._image_io.wait_for_pending_save()
         return confirmed
-
-    def start_and_manage_inpainting(self) -> None:
-        """Start inpainting/image editing based on the current state of the UI."""
-        if self._app_state.app_state() != APP_STATE_EDITING:
-            return
-        if self._generator == self._null_generator:
-            self.show_generator_window()
-        else:
-            assert self._generator is not None
-            self._generator.start_and_manage_image_generation()
-
-    def show_generator_window(self) -> None:
-        """Show the generator selection window."""
-        assert self._generator is not None
-        if self._generator_window is None:
-            self._generator_window = GeneratorSetupWindow()
-            self._generator_window.add_generator(self._sd_webui_generator)
-            self._generator_window.add_generator(self._sd_comfyui_generator)
-            if not is_pyinstaller_bundle():
-                self._generator_window.add_generator(self._glid_generator)
-            self._generator_window.add_generator(self._glid_web_generator)
-            if '--dev' in sys.argv or self._generator == self._test_generator:
-                self._generator_window.add_generator(self._test_generator)
-            self._generator_window.add_generator(self._null_generator)
-            self._generator_window.activate_signal.connect(self.load_image_generator)
-        self._generator_window.mark_active_generator(self._generator)
-        self._set_alt_window_fractional_bounds(self._generator_window)
-        self._generator_window.show()
-        self._generator_window.raise_()
 
     # Internal/protected:
 

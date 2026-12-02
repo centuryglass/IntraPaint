@@ -39,7 +39,7 @@ PIN_HIT_MARGIN_PX = 2
 def context_pins_available() -> bool:
     """Returns whether context pins can be shown and edited, which is whenever an image generator is loaded.
 
-    `AppController.load_image_generator` sets `Cache.IMAGE_GENERATION_AVAILABLE` where it shows or hides the
+    `AppController._generator_changed` sets `Cache.IMAGE_GENERATION_AVAILABLE` where it shows or hides the
     generation area.
     """
     return bool(Cache().get(Cache.IMAGE_GENERATION_AVAILABLE))

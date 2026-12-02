@@ -4112,30 +4112,8 @@
     <name>controller.app_controller</name>
     <message>
         <location filename="../../src/controller/app_controller.py"/>
-        <source>Loading image generator failed</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/controller/app_controller.py"/>
-        <source>Unable to load the {generator_name} image generator</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/controller/app_controller.py"/>
         <source>Quit without saving</source>
         <translation type="unfinished"></translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../../src/controller/app_controller.py"/>
-        <source>ControlNet: %n of {enabled} enabled unit(s) skipped. Inpainting units only apply in Inpaint mode.</source>
-        <comment>Tooltip of the ControlNet rail button</comment>
-        <translation type="unfinished"><numerusform></numerusform></translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../../src/controller/app_controller.py"/>
-        <source>ControlNet: %n unit(s) on</source>
-        <comment>Tooltip of the ControlNet rail button</comment>
-        <translation type="unfinished"><numerusform></numerusform></translation>
     </message>
 </context>
 <context>
@@ -4149,6 +4127,31 @@
         <location filename="../../src/controller/autosave_controller.py"/>
         <source>The recovery copy could not be opened: {error}</source>
         <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>controller.generator_manager</name>
+    <message>
+        <location filename="../../src/controller/generator_manager.py"/>
+        <source>Loading image generator failed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/controller/generator_manager.py"/>
+        <source>Unable to load the {generator_name} image generator</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../src/controller/generator_manager.py"/>
+        <source>ControlNet: %n of {enabled} enabled unit(s) skipped. Inpainting units only apply in Inpaint mode.</source>
+        <comment>Tooltip of the ControlNet rail button</comment>
+        <translation type="unfinished"><numerusform></numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../src/controller/generator_manager.py"/>
+        <source>ControlNet: %n unit(s) on</source>
+        <comment>Tooltip of the ControlNet rail button</comment>
+        <translation type="unfinished"><numerusform></numerusform></translation>
     </message>
 </context>
 <context>
