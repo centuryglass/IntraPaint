@@ -124,7 +124,8 @@ def _message_box(show: Callable[[], object]) -> QMessageBox:
 
 def _error_box(_controller: 'AppController') -> QWidget:
     # pylint: disable=import-outside-toplevel
-    from src.image.layers.image_stack import ERROR_MESSAGE_GROUP_MERGE_BLOCKED, ERROR_TITLE_MERGE_FAILED
+    from src.image.layers.image_stack import ERROR_TITLE_MERGE_FAILED
+    from src.image.layers.merge_ops import ERROR_MESSAGE_GROUP_MERGE_BLOCKED
     from src.ui.modal.modal_utils import show_error_dialog
     return _message_box(lambda: show_error_dialog(None, ERROR_TITLE_MERGE_FAILED, ERROR_MESSAGE_GROUP_MERGE_BLOCKED))
 

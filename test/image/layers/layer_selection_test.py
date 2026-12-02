@@ -6,7 +6,6 @@ from PySide6.QtCore import QPoint, QSize
 from src.image.composite_mode import CompositeMode
 from src.image.layers import layer_selection_ops
 from src.image.layers.image_layer import ImageLayer
-from src.image.layers.image_stack import ImageStack
 from src.image.layers.layer_selection_ops import delete_selected_layers, duplicate_selected_layers, \
     extend_layer_selection, group_selected_layers, merge_selected_layers, move_selected_layers, select_all_layers
 from src.undo_stack import UndoStack
@@ -354,9 +353,9 @@ class LayerSelectionTest(ImageStackOpTestCase):
     def test_merge_one_layer_merges_down(self) -> None:
         """With one layer selected, merge selected is merge down."""
         self.image_stack.active_layer = self.inner_a
-        with patch.object(ImageStack, 'merge_layer_down') as merge_down:
+        with patch('src.image.layers.layer_selection_ops.merge_layer_down') as merge_down:
             self.assertIsNone(merge_selected_layers(self.image_stack))
-        merge_down.assert_called_once_with(self.inner_a)
+        merge_down.assert_called_once_with(self.image_stack, self.inner_a)
 
     # Move:
 

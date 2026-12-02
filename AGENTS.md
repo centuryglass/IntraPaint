@@ -167,7 +167,7 @@ comments and docstrings you write or touch, to this file, and to new docs under 
 - **Lead with the rule.** The first line of a comment or docstring is a standalone summary; a reader who stops there
   must lose no invariant.
 - **One fact, one home.** State a fact fully where the thing is defined. Elsewhere, point or stay silent. A pointer
-  names a symbol or a section title, never a position ("see `ImageStack.merge_layer_down`", not "see the comment
+  names a symbol or a section title, never a position ("see `ImageStack.replace_layer`", not "see the comment
   above"), and it must resolve: check every "see X" before committing.
 - **Pin to a declaration, not a region.** One comment describes one thing below it. Split a paragraph that describes
   several things and re-attach each piece, so each moves with its code.

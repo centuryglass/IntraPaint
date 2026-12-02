@@ -2,8 +2,8 @@
 
 The selection is `ImageStack.selected_layers`. Each bulk command acts on `ImageStack.effective_selected_layers` and is
 one undo step. Undoing it restores the selection it acted on, although changing the selection is not an undo step by
-itself. With one layer selected, each command calls the single-layer `ImageStack` method, so it behaves as that method
-does.
+itself. With one layer selected, each command calls the single-layer operation (an `ImageStack` method or a `merge_ops`
+function), so it behaves as that operation does.
 """
 from typing import Optional
 
@@ -11,10 +11,11 @@ from PySide6.QtCore import QRect
 from PySide6.QtGui import QTransform
 
 from src.image.layers.image_layer import ImageLayer
-from src.image.layers.image_stack import ImageStack, ACTION_NAME_MERGE_LAYERS, WARNING_MESSAGE_HIDDEN_LAYERS_LOST, \
-    WARNING_TITLE_HIDDEN_LAYERS_LOST, layer_name_list
+from src.image.layers.image_stack import ImageStack, layer_name_list
 from src.image.layers.layer import Layer
 from src.image.layers.layer_group import LayerGroup
+from src.image.layers.merge_ops import ACTION_NAME_MERGE_LAYERS, WARNING_MESSAGE_HIDDEN_LAYERS_LOST, \
+    WARNING_TITLE_HIDDEN_LAYERS_LOST, merge_layer_down
 from src.image.layers.non_destructive_layer import NonDestructiveLayer
 from src.image.layers.transform_layer import TransformLayer
 from src.ui.modal.modal_utils import request_confirmation
@@ -122,13 +123,13 @@ def merge_selected_layers(image_stack: ImageStack) -> Optional[ImageLayer]:
       blend mode of the groups the selected layers are in don't apply.
     - Hidden layers, and layers in hidden groups, are removed without being drawn, once the user confirms it.
 
-    With one layer selected, this merges it down (`ImageStack.merge_layer_down`) and returns None. It also changes
+    With one layer selected, this merges it down (`merge_ops.merge_layer_down`) and returns None. It also changes
     nothing and returns None if a layer is locked or in a locked group, or the user cancels converting non-destructive
     layers or deleting hidden ones.
     """
     layers = image_stack.effective_selected_layers()
     if len(layers) == 1:
-        image_stack.merge_layer_down(layers[0])
+        merge_layer_down(image_stack, layers[0])
         return None
     if image_stack.layer_stack in layers:
         return None

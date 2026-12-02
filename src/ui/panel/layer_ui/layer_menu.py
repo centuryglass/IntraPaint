@@ -18,6 +18,8 @@ from src.image.layers.layer import Layer
 from src.image.layers.layer_group import LayerGroup
 from src.image.layers.layer_selection_ops import (delete_selected_layers, duplicate_selected_layers,
                                                      group_selected_layers, merge_selected_layers)
+from src.image.layers.merge_ops import flatten_layer, layer_is_flat, layer_to_image_size, merge_all_visible, \
+    merge_group, merge_layer_down
 from src.image.layers.transform_layer import TransformLayer
 from src.util.shared_constants import RESOURCES_DIR
 from src.util.visual.palette_icon import palette_icon
@@ -208,7 +210,7 @@ def build_layer_menu(layer: Layer, image_stack: ImageStack, rename: Callable[[],
 
     _new_group()
     if index is not None:
-        merge_option = _add_action(MENU_OPTION_MERGE_DOWN, lambda: image_stack.merge_layer_down(layer), True,
+        merge_option = _add_action(MENU_OPTION_MERGE_DOWN, lambda: merge_layer_down(image_stack, layer), True,
                                    'merge_layer_down_shortcut', ICON_PATH_MERGE)
         if not isinstance(layer, TransformLayer):
             merge_option.setEnabled(False)
@@ -218,20 +220,20 @@ def build_layer_menu(layer: Layer, image_stack: ImageStack, rename: Callable[[],
                     or not isinstance(next_layer, TransformLayer):
                 merge_option.setEnabled(False)
     if isinstance(layer, LayerGroup):
-        merge_group_option = _add_action(MENU_OPTION_MERGE_GROUP, lambda: image_stack.merge_group(layer), True,
+        merge_group_option = _add_action(MENU_OPTION_MERGE_GROUP, lambda: merge_group(image_stack, layer), True,
                                          'merge_group_shortcut')
-        if image_stack.layer_is_flat(layer):
+        if layer_is_flat(layer):
             merge_group_option.setEnabled(False)
-    merge_visible_option = _add_action(MENU_OPTION_MERGE_ALL_VISIBLE, image_stack.merge_all_visible,
+    merge_visible_option = _add_action(MENU_OPTION_MERGE_ALL_VISIBLE, lambda: merge_all_visible(image_stack),
                                        config_key='merge_all_visible_shortcut')
     visible_top_layers = [top_layer for top_layer in image_stack.layer_stack.child_layers if top_layer.shown]
     can_merge_visible = len(visible_top_layers) > 1 or (len(visible_top_layers) == 1
                                                         and isinstance(visible_top_layers[0], LayerGroup)
                                                         and visible_top_layers[0].count > 0)
     merge_visible_option.setEnabled(can_merge_visible)
-    flatten_action = _add_action(MENU_OPTION_FLATTEN, lambda: image_stack.flatten_layer(layer), True,
+    flatten_action = _add_action(MENU_OPTION_FLATTEN, lambda: flatten_layer(image_stack, layer), True,
                                  'flatten_layer_shortcut')
-    if image_stack.layer_is_flat(layer):
+    if layer_is_flat(layer):
         flatten_action.setEnabled(False)
 
     _new_group()
@@ -249,7 +251,7 @@ def build_layer_menu(layer: Layer, image_stack: ImageStack, rename: Callable[[],
     crop_menu = menu.addMenu(SUBMENU_CROP_AND_RESIZE)
     assert crop_menu is not None
     if isinstance(layer, ImageLayer):
-        _add_action(MENU_OPTION_LAYER_TO_IMAGE_SIZE, lambda: image_stack.layer_to_image_size(layer), True,
+        _add_action(MENU_OPTION_LAYER_TO_IMAGE_SIZE, lambda: layer_to_image_size(image_stack, layer), True,
                     'layer_to_image_size_shortcut', target=crop_menu)
         _add_action(MENU_OPTION_CROP_TO_CONTENT, layer.crop_to_content, True, 'crop_to_content_shortcut',
                     target=crop_menu)

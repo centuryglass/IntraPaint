@@ -354,7 +354,7 @@ class OtherChangeTest(ChangedAreaTestCase):
 class StackOperationTest(ChangedAreaTestCase):
     """ImageStack operations built from several layer changes: selection edits, pastes and moves.
 
-    Merges, flattening and `layer_to_image_size` keep the composite unchanged, which `image_stack_merge_test.py` checks,
+    Merges, flattening and `layer_to_image_size` keep the composite unchanged, which `merge_ops_test.py` checks,
     so they have nothing to cover here."""
 
     def test_clear_selected(self) -> None:
