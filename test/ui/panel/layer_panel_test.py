@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 from PySide6 import QtTest
 from PySide6.QtCore import QSize, QEvent, Qt, QPoint, QPointF
-from PySide6.QtGui import QEnterEvent, QHelpEvent, QTransform
+from PySide6.QtGui import QEnterEvent, QHelpEvent, QImage, QTransform
 from PySide6.QtWidgets import QApplication, QComboBox, QMenu, QPushButton, QSplitter, QToolButton, QWidget
 
 from src.config.cache import Cache
@@ -39,6 +39,7 @@ from src.ui.panel.layer_ui.layer_row import (EMPTY_GROUP_TOOLTIP, INDENT, LARGE_
                                              layer_size_text, refused_drop_color, selection_stripe_color)
 from src.ui.panel.layer_ui.layer_visibility_button import LayerVisibilityButton
 from src.undo_stack import UndoStack
+from src.util.visual.image_utils import image_is_fully_transparent
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)
@@ -847,6 +848,19 @@ class LayerPanelTest(IntraPaintTestCase):
         self.assertTrue(self._menu_actions(self.inner_top)[MENU_OPTION_DELETE])
         self.inner_top.locked = True
         self.assertFalse(self._menu_actions(self.inner_top)[MENU_OPTION_DELETE])
+
+    def test_menu_clear_selected_leaves_copy_buffer(self) -> None:
+        """Clear selected pixels clears the layer's selected content without copying it."""
+        image = QImage(self.inner_top.size, QImage.Format.Format_ARGB32_Premultiplied)
+        image.fill(Qt.GlobalColor.red)
+        self.inner_top.image = image
+        self.image_stack.selection_layer.select_all()
+        menu = self.row(self.inner_top).build_menu()
+        next(action for action in menu.actions() if action.text() == MENU_OPTION_CLEAR_SELECTED).trigger()
+        self.assertTrue(image_is_fully_transparent(self.inner_top.image))
+        layer_count = self.image_stack.count
+        self.image_stack.clipboard.paste()
+        self.assertEqual(layer_count, self.image_stack.count, 'paste added a layer from an empty copy buffer')
 
     # Fit forms:
 
