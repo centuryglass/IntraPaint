@@ -1,5 +1,4 @@
-"""The Generation menu: generate, reopen the last generated options and select a generator, with an anchor for the
-active generator's own actions."""
+"""The Generation menu: generate, reopen the last options and select a generator, plus the generator action anchor."""
 from typing import Callable, Optional
 
 from PySide6.QtGui import QAction
