@@ -285,7 +285,7 @@ def scale_all_layers(image_stack: ImageStack, width: int, height: int,
         raise ValueError(f'size must be greater than zero, got {width}x{height}')
     if not image_stack.confirm_no_locked_layers(ERROR_TITLE_IMAGE_SCALE_FAILED):
         return
-    with image_stack.undo_stack.combining_actions('image_stack_utils.scale_all_layers'):
+    with image_stack.undo_stack.combining_actions('canvas_ops.scale_all_layers'):
         initial_size = image_stack.size
         x_scale = width / initial_size.width()
         y_scale = height / initial_size.height()
@@ -315,4 +315,4 @@ def scale_all_layers(image_stack: ImageStack, width: int, height: int,
             def _revert(size=initial_size) -> None:
                 image_stack.size = size
 
-            image_stack.undo_stack.commit_action(_final_size_update, _revert, 'image_stack_utils.scale_all_layers')
+            image_stack.undo_stack.commit_action(_final_size_update, _revert, 'canvas_ops.scale_all_layers')

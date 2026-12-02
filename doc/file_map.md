@@ -248,7 +248,8 @@ Layer types, and the `ImageStack` that holds the layer tree, the selection layer
   transform.
 - `src/image/layers/image_layer.py`: Manages an edited image layer.
 - `src/image/layers/image_stack.py`: Manages an edited image composed of multiple layers.
-- `src/image/layers/image_stack_utils.py`: Provides various functions that act on an ImageStack.
+- `src/image/layers/image_stack_queries.py`: Read-only queries on an ImageStack: the color and layers at a point, and
+  the outline of all layers.
 - `src/image/layers/layer.py`: Interface for any entity that can exist within an image layer stack.
 - `src/image/layers/layer_clipboard.py`: The copy buffer for layer content: copy, copy merged, cut and paste within an
   image.

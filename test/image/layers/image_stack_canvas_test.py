@@ -1,13 +1,15 @@
-"""Tests canvas_ops.resize_canvas and merge_ops.layer_to_image_size: expanding and cropping the canvas with each
-LayerResizeMode, and fitting single layers and groups to it, with undo and redo."""
+"""Tests canvas_ops.resize_canvas, canvas_ops.scale_all_layers and merge_ops.layer_to_image_size: expanding and
+cropping the canvas with each LayerResizeMode, scaling the image, and fitting single layers and groups to it, with undo
+and redo."""
 import unittest
 from unittest.mock import patch
 
+from PIL import Image
 from PySide6.QtCore import QPoint, QRect, QSize, Qt
 from PySide6.QtGui import QColor, QPainter, QTransform
 
 from src.config.application_config import AppConfig
-from src.image.layers.canvas_ops import resize_canvas
+from src.image.layers.canvas_ops import resize_canvas, scale_all_layers
 from src.image.layers.image_layer import ImageLayer
 from src.image.layers.layer_resize_mode import LayerResizeMode
 from src.image.layers.merge_ops import layer_to_image_size
@@ -226,6 +228,23 @@ class ResizeCanvasTest(ImageStackOpTestCase):
         self.assertEqual([QPoint(2, 4)], selection_layer.context_pins)
         UndoStack().undo()
         self.assertEqual([QPoint(8, 8), QPoint(30, 20)], selection_layer.context_pins)
+
+
+class ScaleAllLayersTest(ImageStackOpTestCase):
+    """Tests canvas_ops.scale_all_layers."""
+
+    def test_scale_all_layers_is_one_undo_step(self) -> None:
+        """Scaling the image is undone in one step, restoring the image size and every layer's content."""
+        layers = [self.add_layer(f'layer {i}', i) for i in range(2)]
+        UndoStack().clear()
+        initial_images = [layer.image for layer in layers]
+        scale_all_layers(self.image_stack, 20, 10, Image.Resampling.NEAREST)
+        self.assertEqual(self.image_stack.size, QSize(20, 10))
+        self.assertEqual(UndoStack().undo_count(), 1)
+        UndoStack().undo()
+        self.assertEqual(self.image_stack.size, CANVAS_SIZE)
+        for layer, initial_image in zip(layers, initial_images):
+            self.assert_images_equal(layer.image, initial_image)
 
 
 class LayerToImageSizeTest(ImageStackOpTestCase):
