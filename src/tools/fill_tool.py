@@ -12,6 +12,7 @@ from src.controller import color_controller
 from src.image.layers.image_layer import ImageLayer
 from src.image.layers.image_stack import ImageStack
 from src.image.layers.layer import Layer
+from src.image.layers.layer_content_ops import get_layer_selection_mask
 from src.image.layers.layer_group import LayerGroup
 from src.tools.base_tool import BaseTool
 from src.ui.input_fields.fill_style_combo_box import FillStyleComboBox
@@ -117,7 +118,7 @@ class FillTool(BaseTool):
                 mask_painter = QPainter(mask)
                 mask_painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationIn)
                 if selection_only:
-                    selection_mask = self._image_stack.get_layer_selection_mask(layer)
+                    selection_mask = get_layer_selection_mask(self._image_stack, layer)
                     mask_painter.drawImage(0, 0, selection_mask)
                 if fill_brush.style() != Qt.BrushStyle.SolidPattern:
                     fill_brush.setColor(Qt.GlobalColor.black)

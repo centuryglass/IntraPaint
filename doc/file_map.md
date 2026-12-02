@@ -238,6 +238,8 @@ Layer types, and the `ImageStack` that holds the layer tree, the selection layer
 - `src/image/layers/image_stack.py`: Manages an edited image composed of multiple layers.
 - `src/image/layers/image_stack_utils.py`: Provides various functions that act on an ImageStack.
 - `src/image/layers/layer.py`: Interface for any entity that can exist within an image layer stack.
+- `src/image/layers/layer_content_ops.py`: Pixel edits through the selection or the generation area: select, fill,
+  stroke, clear and crop layer content.
 - `src/image/layers/layer_group.py`: Represents a group of linked image layers that can be manipulated as one in limited
   ways.
 - `src/image/layers/layer_resize_mode.py`: Options for resizing image layers when scaling the image canvas.

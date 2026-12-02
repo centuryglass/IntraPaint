@@ -1,4 +1,4 @@
-"""Tests ImageStack.fill_selected and ImageStack.stroke_selection on a non-rectangular selection.
+"""Tests layer_content_ops.fill_selected and stroke_selection on a non-rectangular selection.
 
 The selection is a rectangle with a hole, plus a separate square, so the outline has inner and outer edges. Results are
 checked against goldens of the painted layer's image, and every operation must be one undo step that leaves the other
@@ -10,7 +10,9 @@ from PySide6.QtCore import QPoint, QRect, QSize, Qt
 from PySide6.QtGui import QColor, QPainter, QTransform
 
 from src.image.layers.image_layer import ImageLayer
-from src.image.layers.image_stack import ImageStack, StrokePosition
+from src.image.layers.image_stack import ImageStack
+from src.image.layers.layer_content_ops import StrokePosition, fill_selected, get_layer_selection_mask, \
+    stroke_selection
 from src.image.layers.text_layer import TextLayer
 from src.image.text_rect import TextRect
 from src.undo_stack import UndoStack
@@ -74,14 +76,14 @@ class FillStrokeSelectionTest(ImageStackOpTestCase):
 
     def test_fill_selected(self) -> None:
         """Fill paints the color over the selected part of the active layer only, in one undo step."""
-        before, after = self.assert_undo_redo(lambda: self.image_stack.fill_selected(FILL_COLOR))
+        before, after = self.assert_undo_redo(lambda: fill_selected(self.image_stack, FILL_COLOR))
         self.assert_only_layer_changed(before, after, self.painted)
         self.assert_image_matches_golden(self.painted.image, FILL_PNG)
 
     def assert_strokes(self, position: StrokePosition) -> None:
         """Asserts that a stroke outlines the selection's outer, hole and square edges on the active layer only."""
         before, after = self.assert_undo_redo(
-            lambda: self.image_stack.stroke_selection(STROKE_COLOR, STROKE_WIDTH, position))
+            lambda: stroke_selection(self.image_stack, STROKE_COLOR, STROKE_WIDTH, position))
         self.assert_only_layer_changed(before, after, self.painted)
         self.assert_image_matches_golden(self.painted.image, STROKE_PNG[position])
 
@@ -99,11 +101,11 @@ class FillStrokeSelectionTest(ImageStackOpTestCase):
 
     def test_stroke_inside_stays_in_selection(self) -> None:
         """An inside stroke paints no pixel outside the selection, and an outside stroke none inside it."""
-        selected = image_data_as_numpy_8bit(self.image_stack.get_layer_selection_mask(self.painted))[:, :, 3] > 0
+        selected = image_data_as_numpy_8bit(get_layer_selection_mask(self.image_stack, self.painted))[:, :, 3] > 0
         for position, allowed in ((StrokePosition.INSIDE, selected), (StrokePosition.OUTSIDE, ~selected)):
             with self.subTest(position=position):
                 original = image_data_as_numpy_8bit(self.painted.image).copy()
-                self.image_stack.stroke_selection(STROKE_COLOR, STROKE_WIDTH, position)
+                stroke_selection(self.image_stack, STROKE_COLOR, STROKE_WIDTH, position)
                 changed = (image_data_as_numpy_8bit(self.painted.image) != original).any(axis=2)
                 UndoStack().undo()
                 self.assertTrue(changed.any())
@@ -114,7 +116,7 @@ class FillStrokeSelectionTest(ImageStackOpTestCase):
         self.painted.alpha_locked = True
         UndoStack().clear()
         alpha_before = image_data_as_numpy_8bit(self.painted.image)[:, :, 3].copy()
-        self.image_stack.fill_selected(QColor(255, 0, 0))
+        fill_selected(self.image_stack, QColor(255, 0, 0))
         pixels = image_data_as_numpy_8bit(self.painted.image)
         self.assertTrue((pixels[:, :, 3] == alpha_before).all())
         local_point = OUTER.topLeft() - LAYER_OFFSET
@@ -126,8 +128,8 @@ class FillStrokeSelectionTest(ImageStackOpTestCase):
         self.image_stack.active_layer = group
         UndoStack().clear()
         before = self.capture()
-        self.image_stack.fill_selected(FILL_COLOR)
-        self.image_stack.stroke_selection(STROKE_COLOR, STROKE_WIDTH, StrokePosition.CENTER)
+        fill_selected(self.image_stack, FILL_COLOR)
+        stroke_selection(self.image_stack, STROKE_COLOR, STROKE_WIDTH, StrokePosition.CENTER)
         self.capture().assert_matches(before, 'group')
         self.assertEqual(0, UndoStack().undo_count())
 
@@ -137,10 +139,10 @@ class FillStrokeSelectionTest(ImageStackOpTestCase):
         self.image_stack.active_layer = text_layer
         UndoStack().clear()
         with patch(CONFIRM_RENDER_TEXT, return_value=False):
-            self.image_stack.fill_selected(FILL_COLOR)
+            fill_selected(self.image_stack, FILL_COLOR)
         self.assertIs(text_layer, self.image_stack.active_layer)
         self.assertEqual(0, UndoStack().undo_count())
         with patch(CONFIRM_RENDER_TEXT, return_value=True):
-            self.image_stack.fill_selected(FILL_COLOR)
+            fill_selected(self.image_stack, FILL_COLOR)
         self.assertNotIsInstance(self.image_stack.active_layer, TextLayer)
         self.assertEqual(1, UndoStack().undo_count())

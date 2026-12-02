@@ -21,6 +21,7 @@ from src.image.layers.canvas_ops import resize_canvas
 from src.image.layers.image_layer import ImageLayer
 from src.image.layers.image_stack import ImageStack
 from src.image.layers.layer import Layer
+from src.image.layers.layer_content_ops import clear_selected, set_generation_area_content
 from src.image.text_rect import TextRect
 from src.undo_stack import UndoStack
 from src.util.visual.image_utils import image_data_as_numpy_8bit, image_data_as_numpy_8bit_readonly
@@ -360,12 +361,12 @@ class StackOperationTest(ChangedAreaTestCase):
     def test_clear_selected(self) -> None:
         """Clearing the selection from a rotated layer in a group, with undo and redo."""
         select_rect(self.image_stack, QRect(55, 15, 30, 25))
-        self.assert_undo_redo_covered(lambda: self.image_stack.clear_selected(self.rotated))
+        self.assert_undo_redo_covered(lambda: clear_selected(self.image_stack, self.rotated))
 
     def test_cut_and_paste(self) -> None:
         """Cutting the selection from the background and pasting it back, each with undo and redo."""
         select_rect(self.image_stack, QRect(20, 20, 30, 25))
-        self.assert_undo_redo_covered(lambda: self.image_stack.cut_selected(self.background))
+        self.assert_undo_redo_covered(lambda: clear_selected(self.image_stack, self.background, True))
         self.translated.visible = False
         self.assert_undo_redo_covered(self.image_stack.paste)
 
@@ -377,14 +378,14 @@ class StackOperationTest(ChangedAreaTestCase):
     def test_generation_area_content_into_layer(self) -> None:
         """Inserting generated content into a rotated layer, with undo and redo."""
         self.image_stack.generation_area = QRect(50, 20, 40, 40)
-        self.assert_undo_redo_covered(lambda: self.image_stack.set_generation_area_content(
-            _noise_image(QSize(20, 20), 31), self.rotated))
+        self.assert_undo_redo_covered(lambda: set_generation_area_content(
+            self.image_stack, _noise_image(QSize(20, 20), 31), self.rotated))
 
     def test_generation_area_content_into_group(self) -> None:
         """Inserting generated content into a group adds a new layer, with undo and redo."""
         self.image_stack.generation_area = QRect(10, 40, 40, 40)
-        self.assert_undo_redo_covered(lambda: self.image_stack.set_generation_area_content(
-            _noise_image(QSize(20, 20), 32), self.group))
+        self.assert_undo_redo_covered(lambda: set_generation_area_content(
+            self.image_stack, _noise_image(QSize(20, 20), 32), self.group))
 
     def test_move_layer_by_offset(self) -> None:
         """Moving a layer out of its group by offset, with undo and redo."""

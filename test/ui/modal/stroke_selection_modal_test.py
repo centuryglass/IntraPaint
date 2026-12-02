@@ -5,7 +5,7 @@ from PySide6.QtGui import QColor
 
 from src.config.cache import Cache
 from src.controller import color_controller
-from src.image.layers.image_stack import StrokePosition
+from src.image.layers.layer_content_ops import StrokePosition
 from src.ui.modal.stroke_selection_modal import StrokeSelectionModal
 from test.base_test_case import IntraPaintTestCase
 

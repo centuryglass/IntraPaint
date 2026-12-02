@@ -14,6 +14,7 @@ from PySide6.QtWidgets import QApplication
 from src.image.layers.image_layer import ImageLayer
 from src.image.layers.image_stack import ImageStack
 from src.image.layers.layer import Layer
+from src.image.layers.layer_content_ops import get_layer_selection_mask
 from src.image.layers.layer_group import LayerGroup
 from src.image.layers.non_destructive_layer import NonDestructiveLayer
 from src.image.layers.transform_layer import TransformLayer
@@ -153,7 +154,7 @@ class ImageFilter:
             selection_bounds = self._image_stack.selection_layer.map_rect_from_image(layer_bounds)
             if self._image_stack.selection_layer.is_empty(selection_bounds):
                 return False
-            layer_mask = self._image_stack.get_layer_selection_mask(layer)
+            layer_mask = get_layer_selection_mask(self._image_stack, layer)
             if layer_mask.size() != layer_image.size():
                 layer_mask = layer_mask.scaled(layer_image.width(), layer_image.height())
             masked_bounds = image_content_bounds(layer_mask)

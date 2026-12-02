@@ -13,8 +13,9 @@ from src.config.key_config import KeyConfig
 
 from src.image.layers.image_layer import ImageLayer
 from src.image.layers.image_stack import ImageStack
-from src.image.layers.image_stack_utils import crop_layer_to_selection
 from src.image.layers.layer import Layer
+from src.image.layers.layer_content_ops import clear_selected, crop_layer_to_selection, select_layer_content, \
+    select_layers_content
 from src.image.layers.layer_group import LayerGroup
 from src.image.layers.layer_selection_ops import (delete_selected_layers, duplicate_selected_layers,
                                                      group_selected_layers, merge_selected_layers)
@@ -127,7 +128,8 @@ def build_selection_menu(image_stack: ImageStack) -> QMenu:
     menu.addSeparator()
     select_content = menu.addAction(MENU_OPTION_SELECT_CONTENT_MULTIPLE)
     assert select_content is not None
-    select_content.triggered.connect(lambda: image_stack.select_layers_content(image_stack.effective_selected_layers()))
+    select_content.triggered.connect(
+        lambda: select_layers_content(image_stack, image_stack.effective_selected_layers()))
     _add_key_hint(select_content, 'select_layer_content_shortcut')
 
     menu.addSeparator()
@@ -237,14 +239,14 @@ def build_layer_menu(layer: Layer, image_stack: ImageStack, rename: Callable[[],
         flatten_action.setEnabled(False)
 
     _new_group()
-    _add_action(MENU_OPTION_CLEAR_SELECTED, lambda: image_stack.cut_selected(layer), True)
+    _add_action(MENU_OPTION_CLEAR_SELECTED, lambda: clear_selected(image_stack, layer, True), True)
 
     def do_copy() -> None:
         """Make the copy, then add it as a new layer."""
         masked = image_stack.copy_selected(layer)
         image_stack.create_layer(COPIED_LAYER_NAME.format(src_layer_name=layer.name), masked, layer_index=index)
     _add_action(MENU_OPTION_COPY_SELECTED, do_copy)
-    _add_action(MENU_OPTION_SELECT_CONTENT, lambda: image_stack.select_layer_content(layer), False,
+    _add_action(MENU_OPTION_SELECT_CONTENT, lambda: select_layer_content(image_stack, layer), False,
                 'select_layer_content_shortcut')
 
     _new_group()

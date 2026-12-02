@@ -9,19 +9,11 @@ from PySide6.QtCore import QPoint, QRectF
 from PySide6.QtGui import QColor, QPolygonF, QPainterPath
 from PySide6.QtWidgets import QApplication
 
-from src.config.application_config import AppConfig
-from src.image.layers.canvas_ops import ERROR_TITLE_CROP_FAILED, WARNING_MESSAGE_CROP_DELETED_LAYERS, \
-    WARNING_TITLE_CROP_DELETED_LAYERS
 from src.image.layers.image_layer import ImageLayer
-from src.image.layers.image_stack import ImageStack, ERROR_MESSAGE_CROP_FAILED_NO_OVERLAP, \
-    ACTION_NAME_CROP_LAYER_TO_SELECTION, ERROR_MESSAGE_CROP_FAILED_MULTI, ERROR_MESSAGE_CROP_FAILED_FULLY_CONTAINED
-from src.image.layers.layer import Layer
+from src.image.layers.image_stack import ImageStack
 from src.image.layers.layer_group import LayerGroup
 from src.image.layers.non_destructive_layer import NonDestructiveLayer
 from src.image.layers.transform_layer import TransformLayer
-from src.ui.modal.modal_utils import show_error_dialog, show_warning_dialog
-from src.util.visual.image_utils import image_content_bounds
-from src.util.rich_text import escape_rich_text
 
 # The `QCoreApplication.translate` context for strings in this file
 TR_ID = 'image.layers.image_stack_utils'
@@ -30,78 +22,6 @@ TR_ID = 'image.layers.image_stack_utils'
 def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
     """Helper to make `QCoreApplication.translate` more concise."""
     return QApplication.translate(TR_ID, key, disambiguation, n)
-
-
-def crop_layer_to_selection(image_stack: ImageStack, layer: Optional[Layer] = None) -> None:
-    """Crop a layer to perfectly fit selected content within that layer, using the active layer if no specific layer
-    is provided."""
-    if layer is None:
-        layer = image_stack.active_layer
-    if not image_stack.validate_layer_showing_errors(layer, allow_layer_stack=True):
-        return
-    if image_stack.selection_layer.is_empty():
-        show_error_dialog(None, ERROR_TITLE_CROP_FAILED, ERROR_MESSAGE_CROP_FAILED_NO_OVERLAP)
-        return
-    if isinstance(layer, LayerGroup):
-        all_layers = layer.recursive_child_layers
-    else:
-        all_layers = [layer]
-    non_destructive_layers = [crop_layer for crop_layer in all_layers if isinstance(crop_layer, NonDestructiveLayer)]
-    if len(non_destructive_layers) > 0:
-        layer_names = [layer.name for layer in non_destructive_layers]
-        if not NonDestructiveLayer.confirm_or_cancel_render_to_image(layer_names,
-                                                                     ACTION_NAME_CROP_LAYER_TO_SELECTION):
-            return
-    with image_stack.undo_stack.combining_actions('image_stack_utils.crop_layer_to_selection'):
-        no_overlap_count = 0
-        no_content_cropped_count = 0
-        crop_success_count = 0
-        to_delete = []
-        deleted_layer_names = []
-        if len(non_destructive_layers) > 0:
-            replacements: dict[int, Layer] = {}
-            for i, updated_layer in enumerate(all_layers):
-                if isinstance(updated_layer, NonDestructiveLayer):
-                    replacements[i] = image_stack.replace_layer_with_image(updated_layer)
-            for i, image_layer in replacements.items():
-                all_layers[i] = image_layer
-        for cropped_layer in all_layers:
-            if not isinstance(cropped_layer, ImageLayer):
-                assert isinstance(cropped_layer, LayerGroup)
-                continue
-            layer_mask = image_stack.get_layer_selection_mask(cropped_layer)
-            content_bounds = image_content_bounds(layer_mask)
-            layer_bounds = cropped_layer.bounds
-            if content_bounds == layer_bounds:
-                no_content_cropped_count += 1
-                continue
-            if content_bounds.isEmpty():
-                if len(all_layers) > 1:
-                    to_delete.append(cropped_layer)
-                else:
-                    no_overlap_count += 1
-                continue
-            cropped_layer.crop_to_bounds(content_bounds, False)
-            crop_success_count += 1
-        for deleted_layer in to_delete:
-            deleted_layer_names.append(deleted_layer.name)
-            image_stack.remove_layer(deleted_layer)
-            crop_success_count += 1
-        if crop_success_count == 0:
-            if no_overlap_count > 0 and no_content_cropped_count > 0:
-                show_error_dialog(None, ERROR_TITLE_CROP_FAILED, ERROR_MESSAGE_CROP_FAILED_MULTI)
-            elif no_overlap_count > 0:
-                show_error_dialog(None, ERROR_TITLE_CROP_FAILED, ERROR_MESSAGE_CROP_FAILED_NO_OVERLAP)
-            else:
-                assert no_content_cropped_count > 0
-                show_error_dialog(None, ERROR_TITLE_CROP_FAILED, ERROR_MESSAGE_CROP_FAILED_FULLY_CONTAINED)
-            if not layer_bounds.intersects(content_bounds):
-                return
-        if len(deleted_layer_names) > 0:
-            warning_message = WARNING_MESSAGE_CROP_DELETED_LAYERS.format(
-                layer_names=''.join(f'<li>{escape_rich_text(name)}</li>' for name in deleted_layer_names))
-            show_warning_dialog(None, WARNING_TITLE_CROP_DELETED_LAYERS, warning_message,
-                                AppConfig.WARN_WHEN_CROP_DELETES_LAYERS)
 
 
 def image_stack_color_at_point(image_stack: ImageStack, image_point: QPoint) -> QColor:

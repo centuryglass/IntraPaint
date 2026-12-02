@@ -364,9 +364,9 @@ class GeneratedImageSelectorBatchTest(IntraPaintTestCase):
         self.assertIs(self.selector._session.current, batch)
 
         applied = Mock()
-        with patch.object(self.image_stack, 'set_generation_area_content', applied):
+        with patch('src.controller.image_generation.apply_option.set_generation_area_content', applied):
             self.selector._session.apply(1, self.image_stack.active_layer, 'Option 1')
-        image = applied.call_args.args[0]
+        image = applied.call_args.args[1]
         self.assertEqual(image.pixelColor(4, 4).alpha(), 255)
         self.assertEqual(image.pixelColor(40, 40).alpha(), 0)
 
@@ -378,9 +378,9 @@ class GeneratedImageSelectorBatchTest(IntraPaintTestCase):
         select_rect(self.image_stack, QRect(QPoint(48, 48), QSize(16, 16)))
 
         applied = Mock()
-        with patch.object(self.image_stack, 'set_generation_area_content', applied):
+        with patch('src.controller.image_generation.apply_option.set_generation_area_content', applied):
             self.selector._session.apply(1, self.image_stack.active_layer, 'Option 1')
-        image = applied.call_args.args[0]
+        image = applied.call_args.args[1]
         self.assertEqual(image.pixelColor(4, 4).alpha(), 128)
         self.assertEqual(image.pixelColor(40, 40).alpha(), 128)
 
