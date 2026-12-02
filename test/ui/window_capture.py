@@ -213,12 +213,11 @@ def _settings_modal(controller: 'AppController', category: str) -> QWidget:
     # pylint: disable=import-outside-toplevel,protected-access
     from src.config.application_config import AppConfig
     from src.controller.image_generation.sd_generator import STABLE_DIFFUSION_CONFIG_CATEGORY
-    modal = controller._settings_modal
-    assert modal is not None
+    modal = controller._settings.modal
     if not getattr(modal, '_capture_has_sd', False):
         modal.load_from_config(AppConfig(), [STABLE_DIFFUSION_CONFIG_CATEGORY])
         setattr(modal, '_capture_has_sd', True)
-    controller.refresh_settings(modal)
+    controller._settings.refresh_settings()
     modal.select_category(category)
     setattr(modal, '_capture_keep', True)
     return modal

@@ -12,7 +12,6 @@ from shiboken6 import delete, isValid
 
 from src.config.application_config import AppConfig
 from src.config.cache import Cache
-from src.config.key_config import KeyConfig
 from src.controller.app_controller import AppController
 from src.controller.image_io import UNTITLED_FILE_NAME
 from src.ui.modal.modal_utils import UNSAVED_DISCARD, UNSAVED_CANCEL
@@ -105,7 +104,7 @@ class TestAppController(IntraPaintTestCase):
     def test_init(self):
         self.assertIsInstance(self.controller, AppController)
         self.assertIsInstance(self.controller._window, MainWindow)
-        self.assertIsInstance(self.controller._settings_modal, SettingsModal)
+        self.assertIsInstance(self.controller._settings.modal, SettingsModal)
         self.assertIsInstance(self.controller._generator, TestGenerator)
         self.assertTrue(self.controller._image_io.metadata.is_empty)
 
@@ -141,41 +140,6 @@ class TestAppController(IntraPaintTestCase):
         controller.load_image_generator(generator)
         self.assertTrue(Cache().get(Cache.IMAGE_GENERATION_AVAILABLE))
         self.assertTrue(clear_pins_action.isVisible())
-
-    @patch('src.controller.app_controller.SettingsModal')
-    def test_init_settings(self, MockSettingsModal):
-        settings_modal = MockSettingsModal.return_value
-        self.controller.init_settings(settings_modal)
-        settings_modal.load_from_config.assert_called()
-        MockSettingsModal.reset_mock()  # Its recorded calls hold the custom control the controller added.
-
-    @patch('src.controller.app_controller.SettingsModal')
-    def test_refresh_settings(self, MockSettingsModal):
-        settings_modal = MockSettingsModal.return_value
-        self.controller.refresh_settings(settings_modal)
-        self.assertTrue(settings_modal.update_settings.called)
-
-    @patch('src.controller.app_controller.show_warning_dialog')
-    def test_update_settings(self, mock_warning_dialog):
-        AppConfig().set('max_undo', 10)
-        KeyConfig().set('zoom_in', ['PgUp'])
-
-        # Define changed settings
-        changed_settings = {
-            'max_undo': 50,  # should be applied to app_config
-            'zoom_in': ['Home'],  # should be applied to key_config
-            'key5': 'value5'  # should be ignored
-        }
-        self.assertNotEqual(changed_settings['max_undo'], AppConfig().get('max_undo'))
-        self.assertNotEqual(changed_settings['zoom_in'], KeyConfig().get('zoom_in'))
-
-        self.controller.update_settings(changed_settings)
-
-        mock_warning_dialog.assert_called_once()  # The new undo limit applies after a restart.
-        self.assertEqual(changed_settings['max_undo'], AppConfig().get('max_undo'))
-        self.assertEqual(changed_settings['zoom_in'], KeyConfig().get('zoom_in'))
-        KeyConfig().set('zoom_in', ['PgUp'])
-        mock_warning_dialog.reset_mock()  # Its recorded calls hold the window (test/qt_cycles.py).
 
     @patch('src.ui.theme.qdarktheme')
     @patch('src.ui.theme.qt_material')

@@ -102,6 +102,8 @@ Coordinators that connect the image model, tools, UI, config and generators arou
 - `src/controller/image_io.py`: ImageIO owns opening and saving image files for the application.
 - `src/controller/menu_requirements.py`: Names the image-state requirements menu actions declare with
   `@menu_action(requires=...)`, and computes them.
+- `src/controller/settings_controller.py`: Owns the settings window: fills it from the config classes and the attached
+  generator, and applies saved changes.
 - `src/controller/tool_controller.py`: Manages available tools and handles tool input events.
 
 ## `src/controller/image_generation`

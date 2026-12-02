@@ -82,22 +82,22 @@
 <context>
     <name>config.application_config</name>
     <message>
-        <location filename="../../src/controller/app_controller.py"/>
-        <location filename="../../src/controller/image_generation/sd_generator.py"/>
-        <location filename="../config/application_config_definitions.json"/>
-        <source>Stable Diffusion</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/controller/app_controller.py"/>
         <location filename="../../src/controller/image_generation/glid3_webservice_generator.py"/>
         <location filename="../../src/controller/image_generation/glid3_xl_generator.py"/>
+        <location filename="../../src/controller/settings_controller.py"/>
         <location filename="../config/application_config_definitions.json"/>
         <source>GLID-3-XL</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../src/controller/app_controller.py"/>
+        <location filename="../../src/controller/image_generation/sd_generator.py"/>
+        <location filename="../../src/controller/settings_controller.py"/>
+        <location filename="../config/application_config_definitions.json"/>
+        <source>Stable Diffusion</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/controller/settings_controller.py"/>
         <location filename="../config/application_config_definitions.json"/>
         <source>Developer</source>
         <translation type="unfinished"></translation>
@@ -4112,16 +4112,6 @@
     <name>controller.app_controller</name>
     <message>
         <location filename="../../src/controller/app_controller.py"/>
-        <source>Restart required</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/controller/app_controller.py"/>
-        <source>The new maximum undo count will apply after IntraPaint is restarted.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/controller/app_controller.py"/>
         <source>Loading image generator failed</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5281,6 +5271,19 @@ Choose "No" to open only the first frame.</source>
     <message>
         <location filename="../../src/controller/menus/window_menu.py"/>
         <source>The layout "{layout_name}" could not be restored. It may be corrupt or saved by an older version. Delete it in Manage layouts.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>controller.settings_controller</name>
+    <message>
+        <location filename="../../src/controller/settings_controller.py"/>
+        <source>Restart required</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/controller/settings_controller.py"/>
+        <source>The new maximum undo count will apply after IntraPaint is restarted.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
