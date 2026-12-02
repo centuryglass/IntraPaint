@@ -3,7 +3,9 @@
 Each function takes the `ImageStack` first, acts only through its public members, and commits each change as one undo
 step.
 """
-from typing import Optional
+from __future__ import annotations
+
+from typing import Optional, TYPE_CHECKING
 
 from PIL import Image
 from PySide6.QtCore import QSize, QPoint, QRect, QRectF, QPointF
@@ -13,7 +15,6 @@ from PySide6.QtWidgets import QApplication
 from src.config.application_config import AppConfig
 from src.config.cache import Cache
 from src.image.layers.image_layer import ImageLayer
-from src.image.layers.image_stack import ImageStack
 from src.image.layers.layer_group import LayerGroup
 from src.image.layers.layer_resize_mode import LayerResizeMode
 from src.image.layers.non_destructive_layer import NonDestructiveLayer
@@ -22,6 +23,11 @@ from src.ui.modal.modal_utils import show_error_dialog, show_warning_dialog
 from src.util.rich_text import escape_rich_text
 from src.util.visual.geometry_utils import map_rect_precise, transform_needs_smooth_sampling
 from src.util.visual.pil_image_utils import pil_image_scaling
+
+# `image_stack.py` imports `layer_clipboard.py`, which imports this module through `layer_content_ops.py`, so
+# `ImageStack` appears only in annotations:
+if TYPE_CHECKING:
+    from src.image.layers.image_stack import ImageStack
 
 # The `QCoreApplication.translate` context for strings in this file
 TR_ID = 'image.layers.canvas_ops'

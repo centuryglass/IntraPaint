@@ -366,13 +366,13 @@ class StackOperationTest(ChangedAreaTestCase):
     def test_cut_and_paste(self) -> None:
         """Cutting the selection from the background and pasting it back, each with undo and redo."""
         select_rect(self.image_stack, QRect(20, 20, 30, 25))
-        self.assert_undo_redo_covered(lambda: clear_selected(self.image_stack, self.background, True))
+        self.assert_undo_redo_covered(lambda: self.image_stack.clipboard.cut_selected(self.background))
         self.translated.visible = False
-        self.assert_undo_redo_covered(self.image_stack.paste)
+        self.assert_undo_redo_covered(self.image_stack.clipboard.paste)
 
     def test_paste_image(self) -> None:
         """Pasting an image as a new layer, with undo and redo."""
-        self.assert_undo_redo_covered(lambda: self.image_stack.paste_image(_noise_image(LAYER_SIZE, 30),
+        self.assert_undo_redo_covered(lambda: self.image_stack.clipboard.paste_image(_noise_image(LAYER_SIZE, 30),
                                                                            QTransform.fromTranslate(70, 5)))
 
     def test_generation_area_content_into_layer(self) -> None:

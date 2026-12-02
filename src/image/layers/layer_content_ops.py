@@ -3,8 +3,10 @@
 Each function takes the `ImageStack` first, acts only through its public members, and commits each change as one undo
 step.
 """
+from __future__ import annotations
+
 from enum import Enum
-from typing import Optional
+from typing import Optional, TYPE_CHECKING
 
 from PySide6.QtCore import QPoint, QRect, Qt
 from PySide6.QtGui import QPainter, QImage, QTransform, QPolygonF, QColor, QPainterPath, QPen
@@ -14,7 +16,6 @@ from src.config.application_config import AppConfig
 from src.image.layers.canvas_ops import ERROR_TITLE_CROP_FAILED, WARNING_MESSAGE_CROP_DELETED_LAYERS, \
     WARNING_TITLE_CROP_DELETED_LAYERS
 from src.image.layers.image_layer import ImageLayer
-from src.image.layers.image_stack import ImageStack
 from src.image.layers.layer import Layer, LayerParent
 from src.image.layers.layer_group import LayerGroup
 from src.image.layers.non_destructive_layer import NonDestructiveLayer
@@ -22,6 +23,10 @@ from src.image.layers.transform_layer import TransformLayer
 from src.ui.modal.modal_utils import show_error_dialog, show_warning_dialog
 from src.util.rich_text import escape_rich_text
 from src.util.visual.image_utils import create_transparent_image, image_content_bounds, image_is_fully_transparent
+
+# `image_stack.py` imports `layer_clipboard.py`, which imports this module, so `ImageStack` appears only in annotations:
+if TYPE_CHECKING:
+    from src.image.layers.image_stack import ImageStack
 
 # The `QCoreApplication.translate` context for strings in this file
 TR_ID = 'image.layers.layer_content_ops'
@@ -102,44 +107,52 @@ def select_layers_content(image_stack: ImageStack, layers: list[Layer]) -> None:
     selection_layer.image = selection_image
 
 
-def clear_selected(image_stack: ImageStack, layer: Optional[Layer] = None,
-                   save_to_copy_buffer=False) -> Optional[QImage]:
-    """Replaces all masked image content in a layer with transparency, returning the content the operation copied.
+def clear_selected(image_stack: ImageStack, layer: Optional[Layer] = None) -> bool:
+    """Replaces all selected image content in a layer with transparency, as one undo step.
 
-    With `save_to_copy_buffer`, this is a cut: the content goes to the copy buffer through `ImageStack.copy_selected`.
-    Returns None when nothing was copied: the layer is locked or hidden, the masked content is empty, a text layer's
-    render-to-image confirmation was declined, or the content wasn't saved to the copy buffer.
+    Uses the active layer if `layer` is None. Returns False when it refuses: the layer is locked or hidden, or a
+    non-destructive layer's render-to-image confirmation was declined. A non-destructive layer with no selected content
+    is left unchanged without asking, and returns True.
     """
     if layer is None:
         layer = image_stack.active_layer
     if not image_stack.validate_layer_showing_errors(layer, allow_layer_stack=True):
-        return None
+        return False
     transformed_mask = get_layer_selection_mask(image_stack, layer)
     if isinstance(layer, NonDestructiveLayer):
-        if _masked_content_is_empty(layer, transformed_mask):
-            if save_to_copy_buffer:
-                image_stack.copy_selected(layer, transformed_mask)
-            return None  # cutting selection changes nothing, no need to render to image.
+        if image_is_fully_transparent(masked_layer_content(layer, transformed_mask)[0]):
+            return True  # Clearing changes nothing, so there is no need to render to an image.
         if not NonDestructiveLayer.confirm_or_cancel_render_to_image([layer.name], ACTION_NAME_CLEAR_SELECTED):
-            return None
+            return False
         with image_stack.undo_stack.combining_actions('ImageStack.clear_selected'):
-            copied = image_stack.copy_selected(layer, transformed_mask) if save_to_copy_buffer else None
             layer = image_stack.replace_layer_with_image(layer)
             layer.cut_masked(transformed_mask)
-        return copied
-    copied = image_stack.copy_selected(layer, transformed_mask) if save_to_copy_buffer else None
+        return True
     layer.cut_masked(transformed_mask)
-    return copied
+    return True
 
 
-def _masked_content_is_empty(layer: Layer, mask: QImage) -> bool:
-    """Returns whether a layer's content is fully transparent within a mask in the layer's local coordinates."""
+def masked_layer_content(layer: Layer, mask: QImage) -> tuple[QImage, QTransform]:
+    """Returns a layer's content within a mask, cropped to its non-transparent bounds, and the content's transform.
+
+    `mask` is in the layer's local coordinates. The transform places the cropped content in image coordinates. Content
+    with no opaque pixels is returned uncropped.
+    """
     image = layer.image
     painter = QPainter(image)
     painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationIn)
     painter.drawImage(QRect(0, 0, image.width(), image.height()), mask)
     painter.end()
-    return image_is_fully_transparent(image)
+    if isinstance(layer, TransformLayer):
+        transform = layer.transform
+    else:
+        offset = layer.bounds.topLeft()
+        transform = QTransform.fromTranslate(offset.x(), offset.y())
+    content_bounds = image_content_bounds(image)
+    if content_bounds.size() != image.size():
+        image = image.copy(content_bounds)
+        transform = QTransform.fromTranslate(content_bounds.x(), content_bounds.y()) * transform
+    return image, transform
 
 
 def fill_selected(image_stack: ImageStack, color: QColor, layer: Optional[Layer] = None) -> None:

@@ -1,7 +1,7 @@
 """Image exchange with the system clipboard, tracking images IntraPaint itself wrote.
 
-Copied images are also kept in the ImageStack copy buffer, so an internal paste can restore transforms; the system
-clipboard makes the same image available to other programs, and brings images copied elsewhere in. Ownership is
+Copied images are also kept in the image stack's `LayerClipboard`, so an internal paste can restore transforms; the
+system clipboard makes the same image available to other programs, and brings images copied elsewhere in. Ownership is
 tracked with a custom clipboard format that only exists while the content set by `set_clipboard_image` is still on the
 clipboard: any other program or clipboard owner that replaces the content replaces the formats with it. The format holds
 a token unique to this process, so an image copied in another IntraPaint instance counts as a foreign image.
