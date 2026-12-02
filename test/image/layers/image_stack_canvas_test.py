@@ -27,7 +27,7 @@ def _text_data() -> TextRect:
 from test.image.layers.image_stack_state import CANVAS_SIZE, ImageStackOpTestCase, masked_to_rect, select_rect
 from test.render_assertions import full_render
 
-ERROR_DIALOG = 'src.image.layers.image_stack.show_error_dialog'
+ERROR_DIALOG = 'src.image.layers.layer_stack.show_error_dialog'
 CONFIRM_RENDER_TEXT = 'src.image.layers.non_destructive_layer.request_confirmation'
 
 EXPANDED_SIZE = QSize(40, 30)

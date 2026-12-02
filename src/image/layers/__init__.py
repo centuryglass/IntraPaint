@@ -1,1 +1,1 @@
-"""Layer types, and the `ImageStack` that holds the layer tree, the selection layer and the generation area."""
+"""Layer types, the `LayerStack` that holds a layer tree, and the `ImageStack` built on it for the edited image."""

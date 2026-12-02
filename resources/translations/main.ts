@@ -5736,52 +5736,6 @@ Please remember to include the traceback from the Details expander.</source>
         <source>new image</source>
         <translation type="unfinished"></translation>
     </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>Locked layer "{layer_name}" would be affected, unlock the layer before retrying</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>Locked layers {comma_separated_layer_names} would be affected, unlock these layers before retrying.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>"{layer_name}"</source>
-        <comment>A layer name quoted in a list of layer names</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>Unlock the layer before attempting any changes.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>Merging layers failed</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>Layer "{layer_name}" is in a locked group</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>Unlock the layer group before trying to change layers within the group.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>Blocked action on main layer group</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>To edit the main layer group, edit its layers individually or use the options under the Image menu.</source>
-        <translation type="unfinished"></translation>
-    </message>
 </context>
 <context>
     <name>image.layers.layer_clipboard</name>
@@ -5826,6 +5780,55 @@ Please remember to include the traceback from the Details expander.</source>
     <message>
         <location filename="../../src/image/layers/layer_content_ops.py"/>
         <source>All selected layers are either fully covered by the selection or do not intersect with it at all.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>image.layers.layer_stack</name>
+    <message>
+        <location filename="../../src/image/layers/layer_stack.py"/>
+        <source>Locked layer "{layer_name}" would be affected, unlock the layer before retrying</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/layer_stack.py"/>
+        <source>Locked layers {comma_separated_layer_names} would be affected, unlock these layers before retrying.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/layer_stack.py"/>
+        <source>"{layer_name}"</source>
+        <comment>A layer name quoted in a list of layer names</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/layer_stack.py"/>
+        <source>Unlock the layer before attempting any changes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/layer_stack.py"/>
+        <source>Merging layers failed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/layer_stack.py"/>
+        <source>Layer "{layer_name}" is in a locked group</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/layer_stack.py"/>
+        <source>Unlock the layer group before trying to change layers within the group.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/layer_stack.py"/>
+        <source>Blocked action on main layer group</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/layer_stack.py"/>
+        <source>To edit the main layer group, edit its layers individually or use the options under the Image menu.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

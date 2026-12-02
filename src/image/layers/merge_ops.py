@@ -1,7 +1,7 @@
 """Operations that flatten and merge layers, and resize a layer to the image.
 
-Each function takes the `ImageStack` first, acts only through its public members, and commits each change as one undo
-step.
+Each function takes the stack first, acts only through its public members, and commits each change as one undo step.
+Functions that need only the layer tree take a `LayerStack`, and the rest an `ImageStack`.
 """
 import logging
 from typing import Optional, cast
@@ -13,10 +13,11 @@ from PySide6.QtWidgets import QApplication
 
 from src.image.composite_mode import CompositeMode
 from src.image.layers.image_layer import ImageLayer
-from src.image.layers.image_stack import ImageStack, ERROR_MESSAGE_LOCK_CONFLICT_PLURAL, \
-    ERROR_MESSAGE_LOCK_CONFLICT_SINGULAR, ERROR_MESSAGE_LOCKED_LAYER, ERROR_TITLE_MERGE_FAILED, layer_name_list
+from src.image.layers.image_stack import ImageStack
 from src.image.layers.layer import Layer
 from src.image.layers.layer_group import LayerGroup
+from src.image.layers.layer_stack import LayerStack, ERROR_MESSAGE_LOCK_CONFLICT_PLURAL, \
+    ERROR_MESSAGE_LOCK_CONFLICT_SINGULAR, ERROR_MESSAGE_LOCKED_LAYER, ERROR_TITLE_MERGE_FAILED, layer_name_list
 from src.image.layers.non_destructive_layer import NonDestructiveLayer
 from src.image.layers.transform_layer import TransformLayer
 from src.ui.modal.modal_utils import show_error_dialog, request_confirmation
@@ -68,7 +69,7 @@ def layer_is_flat(layer: Layer) -> bool:
     return False
 
 
-def flatten_layer(image_stack: ImageStack, layer: Optional[Layer] = None) -> None:
+def flatten_layer(image_stack: LayerStack, layer: Optional[Layer] = None) -> None:
     """Flatten a layer within the layer stack.
 
     Flattening a layer does the following:
@@ -165,7 +166,7 @@ def flatten_layer(image_stack: ImageStack, layer: Optional[Layer] = None) -> Non
     image_stack.replace_layer(layer, replacement_layer)
 
 
-def merge_group(image_stack: ImageStack, layer: Optional[Layer] = None) -> None:
+def merge_group(image_stack: LayerStack, layer: Optional[Layer] = None) -> None:
     """Merge a layer group into a single image layer.
 
     Parameters
@@ -269,7 +270,7 @@ def merge_all_visible(image_stack: ImageStack) -> None:
     image_stack.undo_stack.commit_action(_do_merge, _undo_merge, 'ImageStack.merge_all_visible')
 
 
-def merge_layer_down(image_stack: ImageStack, top_layer: Optional[Layer] = None) -> None:
+def merge_layer_down(image_stack: LayerStack, top_layer: Optional[Layer] = None) -> None:
     """Merges a layer with the one beneath it on the stack.
 
     - If this layer is on the bottom of the stack, the function will fail silently.
