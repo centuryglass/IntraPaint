@@ -5,7 +5,8 @@ from unittest.mock import patch
 from PySide6.QtGui import QAction, QColor, QImage
 from PySide6.QtWidgets import QApplication
 
-from src.controller.app_controller import AppController, MENU_FILTERS
+from src.controller.app_controller import AppController
+from src.controller.menus.filters_menu import MENU_FILTERS
 from src.ui.modal.image_filter_modal import ImageFilterModal
 from src.undo_stack import UndoStack
 from src.util.arg_parser import build_arg_parser
@@ -33,7 +34,7 @@ class TestRepeatLastFilter(IntraPaintTestCase):
         image = QImage(layer.size, QImage.Format.Format_ARGB32_Premultiplied)
         image.fill(RED)
         layer.set_image(image)
-        self.repeat_action = self.controller._repeat_filter_action
+        self.repeat_action = self.controller._filters_menu.repeat_filter_action
 
     def _filter_action(self, title: str) -> QAction:
         """Returns the Filters menu action with the given title."""
