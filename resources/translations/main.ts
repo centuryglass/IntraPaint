@@ -4137,11 +4137,6 @@
     </message>
     <message>
         <location filename="../../src/controller/app_controller.py"/>
-        <source>&amp;Select</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/controller/app_controller.py"/>
         <source>Fil&amp;ters</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5232,6 +5227,14 @@ Choose "No" to open only the first frame.</source>
     <message>
         <location filename="../../src/controller/menus/image_menu.py"/>
         <source>Transform</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>controller.menus.select_menu</name>
+    <message>
+        <location filename="../../src/controller/menus/select_menu.py"/>
+        <source>&amp;Select</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
