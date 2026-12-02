@@ -14,8 +14,8 @@ from src.image.image_metadata import ImageMetadata
 from src.image.layers.canvas_ops import resize_canvas
 from src.image.layers.image_layer import ImageLayer
 from src.image.layers.image_stack import ImageStack
-from src.image.layers.image_stack_utils import crop_layer_to_selection
 from src.image.layers.layer import Layer
+from src.image.layers.layer_content_ops import clear_selected, crop_layer_to_selection
 from src.image.layers.merge_ops import layer_to_image_size, merge_all_visible, merge_layer_down
 from src.image.layers.non_destructive_layer import NonDestructiveLayer
 from src.image.open_raster import save_ora_image, read_ora_image, RESERVED_EXTENDED_TAGS
@@ -138,7 +138,7 @@ class NonDestructiveGateTest(IntraPaintTestCase):
     def test_clear_selected(self) -> None:
         """Clearing a selection that covers the stub prompts."""
         select_rect(self.image_stack, QRect(0, 0, 8, 8))
-        self._assert_gated(lambda: self.image_stack.clear_selected(self.stub))
+        self._assert_gated(lambda: clear_selected(self.image_stack, self.stub))
 
     def test_crop_layer_to_selection(self) -> None:
         """Cropping the stub to a selection prompts."""

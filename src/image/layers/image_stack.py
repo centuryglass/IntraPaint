@@ -4,12 +4,11 @@ import logging
 import os
 import re
 from contextlib import contextmanager
-from enum import Enum
 from typing import Optional, cast, Callable, TypeAlias, Generator, Iterable
 
 from PIL import Image
-from PySide6.QtCore import QObject, QSize, QPoint, QRect, Signal, QTimer, Qt
-from PySide6.QtGui import QPainter, QPixmap, QImage, QTransform, QPolygonF, QColor, QPainterPath, QPen
+from PySide6.QtCore import QObject, QSize, QPoint, QRect, Signal, QTimer
+from PySide6.QtGui import QPainter, QPixmap, QImage, QTransform
 from PySide6.QtWidgets import QApplication
 
 from src.config.cache import Cache
@@ -43,10 +42,6 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
 
 
 NEW_IMAGE_LAYER_GROUP_NAME = _tr('new image')
-ACTION_NAME_CLEAR_SELECTED = _tr('cut/clear selection')
-ACTION_NAME_FILL_SELECTION = _tr('fill selection')
-ACTION_NAME_STROKE_SELECTION = _tr('stroke selection')
-ACTION_NAME_CROP_LAYER_TO_SELECTION = _tr('crop layer to selection')
 PASTE_LAYER_NAME = _tr('Paste layer')
 
 # `DEFAULT_LAYER_NAME_PATTERN` must match every name `DEFAULT_LAYER_NAME` formats:
@@ -65,10 +60,6 @@ def layer_name_list(layers: Iterable[Layer]) -> str:
     return join_display_list(_tr('"{layer_name}"', 'A layer name quoted in a list of layer names')
                              .format(layer_name=layer.name) for layer in layers)
 
-ERROR_MESSAGE_CROP_FAILED_NO_OVERLAP = _tr('The selection does not cover any part of the layer.')
-ERROR_MESSAGE_CROP_FAILED_FULLY_CONTAINED = _tr('The selection does not cut out any part of the layer.')
-ERROR_MESSAGE_CROP_FAILED_MULTI = _tr('All selected layers are either fully covered by the selection or do not '
-                                      'intersect with it at all.')
 
 ERROR_MESSAGE_LOCKED_LAYER = _tr('Unlock the layer before attempting any changes.')
 
@@ -85,16 +76,6 @@ RenderAdjustFn: TypeAlias = Callable[[int, QImage, QRect, QPainter], Optional[QI
 
 RENDER_DELAY_MS = 50
 SELECTION_UPDATE_DELAY_MS = 50
-
-
-class StrokePosition(Enum):
-    """Where `ImageStack.stroke_selection` draws its outline relative to the selection edge.
-
-    Values are the strings `Cache.STROKE_SELECTION_POSITION` stores.
-    """
-    INSIDE = 'inside'
-    CENTER = 'center'
-    OUTSIDE = 'outside'
 
 
 class ImageStack(QObject):
@@ -839,49 +820,27 @@ class ImageStack(QObject):
         self.move_layer(layer, new_parent, new_index)
 
 
-    def get_layer_selection_mask(self, layer: Layer) -> QImage:
-        """Transform the selection layer to another layer's local coordinates, crop to bounds, and return the
-        resulting image mask."""
-        return self._selection_space_to_layer(self.selection_layer.image, layer)
+    # Copies of layer_content_ops code until #1203 moves copy out of ImageStack:
+    # pylint: disable=duplicate-code
+    def _layer_selection_mask(self, layer: Layer) -> QImage:
+        """Returns the selection mapped to a layer's local coordinates and cropped to its bounds.
 
-    def _selection_space_to_layer(self, selection_mask: QImage, layer: Layer) -> QImage:
-        """Maps an image in the selection layer's local coordinates to a layer's local coordinates, cropped to the
-        layer's bounds."""
+        A copy of `layer_content_ops.get_layer_selection_mask` for `copy_selected`, since `layer_content_ops` imports
+        this module. #1203 removes it when copy moves out of `ImageStack`.
+        """
         transformed_mask = create_transparent_image(layer.size)
-        # mask image coordinates to image coordinates:
         painter_transform = self.selection_layer.transform
-        # Image coordinates to local layer coordinates:
         if isinstance(layer, TransformLayer):
             painter_transform = painter_transform * layer.transform.inverted()[0]
         else:
             layer_pos = layer.bounds.topLeft()
             painter_transform = painter_transform * QTransform.fromTranslate(-layer_pos.x(), -layer_pos.y())
+        selection_mask = self.selection_layer.image
         painter = QPainter(transformed_mask)
         painter.setTransform(painter_transform)
         painter.drawImage(QRect(0, 0, selection_mask.width(), selection_mask.height()), selection_mask)
         painter.end()
         return transformed_mask
-
-    def select_layer_content(self, layer: Optional[Layer] = None) -> None:
-        """Selects all pixels in a layer that are not fully transparent.  Defaults to the active layer if the layer
-        parameter is None."""
-        self.select_layers_content([self.active_layer if layer is None else layer])
-
-    def select_layers_content(self, layers: list[Layer]) -> None:
-        """Replaces the selection with every pixel that is not fully transparent in any of a list of layers."""
-        selection_image = create_transparent_image(self.selection_layer.size)
-        painter = QPainter(selection_image)
-        for layer in layers:
-            assert layer != self.selection_layer
-            if isinstance(layer, TransformLayer):
-                painter.setTransform(layer.transform * self.selection_layer.transform.inverted()[0])
-            else:
-                offset = layer.bounds.topLeft()
-                painter.setTransform(self.selection_layer.transform.inverted()[0]
-                                     * QTransform.fromTranslate(offset.x(), offset.y()))
-            painter.drawImage(0, 0, layer.image)
-        painter.end()
-        self.selection_layer.image = selection_image
 
     def copy_selected(self, layer: Optional[Layer] = None, mask: Optional[QImage] = None) -> Optional[QImage]:
         """Returns the image content within a layer that's covered by the mask, saving it in the copy buffer.
@@ -901,7 +860,7 @@ class ImageStack(QObject):
         if layer is None:
             layer = self.active_layer
         if mask is None:
-            mask = self.get_layer_selection_mask(layer)
+            mask = self._layer_selection_mask(layer)
         image = layer.image
         painter = QPainter(image)
         painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationIn)
@@ -925,6 +884,7 @@ class ImageStack(QObject):
             self._copy_buffer_layer_properties = (layer.opacity, layer.composition_mode)
         return image
 
+    # pylint: enable=duplicate-code
     def copy_merged(self) -> Optional[QImage]:
         """Returns the visible layers' combined content within the selection, saving it in the copy buffer.
 
@@ -958,115 +918,6 @@ class ImageStack(QObject):
         self._copy_buffer_layer_properties = (1.0, CompositeMode.NORMAL)
         return image
 
-    def clear_selected(self, layer: Optional[Layer] = None, save_to_copy_buffer=False) -> Optional[QImage]:
-        """Replaces all masked image content in a layer with transparency, returning the content the operation copied.
-
-        Returns None when nothing was copied: the layer is locked or hidden, the masked content is empty, a text
-        layer's render-to-image confirmation was declined, or the content wasn't saved to the copy buffer.
-        """
-        if layer is None:
-            layer = self.active_layer
-        if not self.validate_layer_showing_errors(layer, allow_layer_stack=True):
-            return None
-        transformed_mask = self.get_layer_selection_mask(layer)
-        if isinstance(layer, NonDestructiveLayer):
-            copy_buffer_backup = (self._copy_buffer, self._copy_buffer_transform, self._copy_buffer_layer_properties)
-            selected = self.copy_selected(layer, transformed_mask)
-            if not save_to_copy_buffer:
-                self._copy_buffer, self._copy_buffer_transform, self._copy_buffer_layer_properties = copy_buffer_backup
-            if selected is None or image_is_fully_transparent(selected):
-                return None  # cutting selection changes nothing, no need to render to image.
-            if not NonDestructiveLayer.confirm_or_cancel_render_to_image([layer.name], ACTION_NAME_CLEAR_SELECTED):
-                self._copy_buffer, self._copy_buffer_transform, self._copy_buffer_layer_properties = copy_buffer_backup
-                return None
-            with self.undo_stack.combining_actions('ImageStack.clear_selected'):
-                layer = self.replace_layer_with_image(layer)
-                layer.cut_masked(transformed_mask)
-            return selected if save_to_copy_buffer else None
-        copied = self.copy_selected(layer, transformed_mask) if save_to_copy_buffer else None
-        layer.cut_masked(transformed_mask)
-        return copied
-
-    def fill_selected(self, color: QColor, layer: Optional[Layer] = None) -> None:
-        """Paints a color over the selected region of a layer, defaulting to the active layer, as one undo step.
-
-        The color is drawn over existing content, and an alpha-locked layer keeps its alpha.
-        """
-        fill = self.selection_layer.image
-        painter = QPainter(fill)
-        painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
-        painter.fillRect(fill.rect(), color)
-        painter.end()
-        self._paint_selection_space_content(fill, layer, ACTION_NAME_FILL_SELECTION, 'ImageStack.fill_selected')
-
-    def stroke_selection(self, color: QColor, width: int, position: StrokePosition,
-                         layer: Optional[Layer] = None) -> None:
-        """Draws a line along the selection outline onto a layer, defaulting to the active layer, as one undo step.
-
-        The line is `width` image pixels wide. INSIDE and OUTSIDE keep the whole width on one side of the selection
-        edge, and CENTER straddles it. Like `fill_selected`, it draws over existing content and keeps an alpha lock.
-        """
-        assert width > 0
-        selection_pos = self.selection_layer.position
-        path = QPainterPath()
-        path.setFillRule(Qt.FillRule.OddEvenFill)
-        for polygon in self.selection_layer.outline:
-            # Outline polygons can repeat a point, and a zero-length segment gives a miter join no direction:
-            points = [point for i, point in enumerate(polygon) if point != polygon[i - 1]]
-            if len(points) < 2:
-                continue
-            path.addPolygon(QPolygonF(points).translated(-selection_pos.x(), -selection_pos.y()))
-            path.closeSubpath()
-        stroke = create_transparent_image(self.selection_layer.size)
-        painter = QPainter(stroke)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        # One side of a doubled line is clipped away for INSIDE and OUTSIDE, leaving `width` pixels:
-        pen_width = width if position == StrokePosition.CENTER else width * 2
-        painter.strokePath(path, QPen(color, pen_width, Qt.PenStyle.SolidLine, Qt.PenCapStyle.SquareCap,
-                                      Qt.PenJoinStyle.MiterJoin))
-        if position == StrokePosition.INSIDE:
-            painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationIn)
-            painter.drawImage(0, 0, self.selection_layer.image)
-        elif position == StrokePosition.OUTSIDE:
-            painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationOut)
-            painter.drawImage(0, 0, self.selection_layer.image)
-        painter.end()
-        self._paint_selection_space_content(stroke, layer, ACTION_NAME_STROKE_SELECTION,
-                                            'ImageStack.stroke_selection')
-
-    def _paint_selection_space_content(self, content: QImage, layer: Optional[Layer], action_name: str,
-                                       undo_name: str) -> None:
-        """Draws an image in selection layer coordinates over a layer's content as one undo step.
-
-        Groups are skipped. A non-destructive layer is rendered to an image layer first, if the user confirms.
-        """
-        if layer is None:
-            layer = self.active_layer
-        if not isinstance(layer, (ImageLayer, NonDestructiveLayer)) or not self.validate_layer_showing_errors(layer):
-            return
-        local_content = self._selection_space_to_layer(content, layer)
-        if image_is_fully_transparent(local_content):
-            return
-        if isinstance(layer, NonDestructiveLayer) \
-                and not NonDestructiveLayer.confirm_or_cancel_render_to_image([layer.name], action_name):
-            return
-        with self.undo_stack.combining_actions(undo_name):
-            if isinstance(layer, NonDestructiveLayer):
-                layer = self.replace_layer_with_image(layer)
-            assert isinstance(layer, ImageLayer)
-            with layer.borrow_image() as layer_image:
-                assert layer_image is not None
-                painter = QPainter(layer_image)
-                painter.drawImage(0, 0, local_content)
-                painter.end()
-
-    def cut_selected(self, layer: Optional[Layer] = None) -> Optional[QImage]:
-        """Replaces all masked image content in a layer with transparency, saving it in the copy buffer.
-
-        Returns the image content the cut removed, or None when the cut removed nothing or was cancelled.
-        """
-        return self.clear_selected(layer, True)
-
     def paste(self) -> None:
         """If the copy buffer contains image data, paste it into a new layer with the copied layer's opacity and
         composite mode."""
@@ -1087,64 +938,6 @@ class ImageStack(QObject):
         with self.undo_stack.combining_actions('ImageStack.paste'):
             new_layer = self.create_layer(PASTE_LAYER_NAME, image, transform=transform)
             self.activate_layer_as_undo_step(new_layer)
-
-    def set_generation_area_content(self,
-                                    image_data: QImage,
-                                    layer: Optional[Layer] = None,
-                                    composition_mode: QPainter.CompositionMode
-                                    = QPainter.CompositionMode.CompositionMode_SourceOver):
-        """Updates generation area content within a layer.
-        Parameters
-        ----------
-        image_data: QImage
-            Image data to draw into the generation area. If the size of the image doesn't match the size of the
-            bounds_rect, it will be scaled to fit.
-        layer: Layer | None, default=None
-            The layer object to copy, or its id. If None, the active layer will be used
-        composition_mode: QPainter.CompositionMode, default=Source
-            Mode used to insert image content.
-        """
-        if layer is None:
-            layer = self.active_layer
-        if not self.validate_layer_showing_errors(layer, allow_layer_stack=True):
-            return
-        scale = QTransform.fromScale(self._generation_area.width() / image_data.width(),
-                                     self._generation_area.height() / image_data.height())
-        offset = QTransform.fromTranslate(self._generation_area.x(), self.generation_area.y())
-        data_transform = scale * offset
-        if not isinstance(layer, ImageLayer):
-            new_layer = ImageLayer(image_data, self.default_new_layer_name(), self.undo_stack)
-            new_layer.set_transform(data_transform)
-            if isinstance(layer, LayerGroup):
-                parent: Optional[LayerParent] = layer
-                insert_index = 0
-            else:
-                parent = layer.layer_parent
-                assert parent is not None
-                layer_index = parent.get_layer_index(layer)
-                assert layer_index is not None and layer_index >= 0
-                insert_index = layer_index
-
-            assert isinstance(parent, LayerGroup)
-            def _insert(added=new_layer, layer_parent=parent, index=insert_index):
-                self.insert_layer_without_undo(added, layer_parent, index)
-
-            def _remove(removed=new_layer):
-                self.remove_layer_without_undo(removed)
-
-            self.undo_stack.commit_action(_insert, _remove, 'ImageStack.set_generation_area_content')
-        else:
-            assert isinstance(layer, ImageLayer)
-            data_transform = data_transform * layer.transform.inverted()[0]
-            target_bounds = layer.map_rect_from_image(self._generation_area)
-            if not data_transform.isIdentity():
-                transformed_image = create_transparent_image(target_bounds.size())
-                painter = QPainter(transformed_image)
-                painter.setTransform(data_transform * QTransform.fromTranslate(-target_bounds.x(), -target_bounds.y()))
-                painter.drawImage(QPoint(), image_data)
-                painter.end()
-                image_data = transformed_image
-            layer.insert_image_content(image_data, target_bounds, composition_mode)
 
     def load_layer_stack(self, layer_stack: LayerGroup, new_size: QSize,
                          new_active_layer: Optional[Layer] = None) -> None:

@@ -82,10 +82,9 @@ from src.image.filter.saturation import SaturationFilter
 from src.image.filter.sharpen import SharpenFilter
 from src.image.layers.image_layer import ImageLayer
 from src.image.layers.image_stack import ImageStack
-from src.image.layers.image_stack_utils import crop_layer_to_selection
 from src.image.layers.layer import Layer
 from src.image.layers.layer_group import LayerGroup
-from src.image.layers import layer_selection_ops, merge_ops
+from src.image.layers import layer_content_ops, layer_selection_ops, merge_ops
 from src.image.layers.transform_group import TransformGroup
 from src.image.layers.transform_layer import TransformLayer
 from src.tools.base_tool import BaseTool
@@ -939,7 +938,7 @@ class AppController(MenuBuilder):
             assert text_field is not None
             text_field.cut()
         else:
-            cut_image = self._image_stack.cut_selected()
+            cut_image = layer_content_ops.clear_selected(self._image_stack, save_to_copy_buffer=True)
             if cut_image is not None and not cut_image.isNull():
                 set_clipboard_image(cut_image)
             if not self._can_paste_image:
@@ -1002,19 +1001,19 @@ class AppController(MenuBuilder):
         if self._active_text_field_tracker.focused_can_cut_or_clear():
             self._active_text_field_tracker.clear_selected_in_focused()
         else:
-            self._image_stack.clear_selected()
+            layer_content_ops.clear_selected(self._image_stack)
 
     @menu_action(MENU_EDIT, 'fill_foreground_shortcut', valid_app_states=[APP_STATE_EDITING],
                  separator_before=True, requires={SELECTION, UNLOCKED_LAYER, PAINTABLE_LAYER})
     def fill_with_foreground(self) -> None:
         """Fill the selected area of the active layer with the foreground color."""
-        self._image_stack.fill_selected(color_controller.foreground())
+        layer_content_ops.fill_selected(self._image_stack, color_controller.foreground())
 
     @menu_action(MENU_EDIT, 'fill_background_shortcut', valid_app_states=[APP_STATE_EDITING],
                  requires={SELECTION, UNLOCKED_LAYER, PAINTABLE_LAYER})
     def fill_with_background(self) -> None:
         """Fill the selected area of the active layer with the background color."""
-        self._image_stack.fill_selected(color_controller.background())
+        layer_content_ops.fill_selected(self._image_stack, color_controller.background())
 
     @menu_action(MENU_EDIT, 'stroke_selection_shortcut', valid_app_states=[APP_STATE_EDITING],
                  requires={SELECTION, UNLOCKED_LAYER, PAINTABLE_LAYER})
@@ -1025,7 +1024,7 @@ class AppController(MenuBuilder):
         options = stroke_modal.show_stroke_modal()
         if options is not None:
             color, width, position = options
-            self._image_stack.stroke_selection(color, width, position)
+            layer_content_ops.stroke_selection(self._image_stack, color, width, position)
 
     def swap_colors(self) -> None:
         """Swap the foreground and background colors."""
@@ -1109,7 +1108,7 @@ class AppController(MenuBuilder):
                  valid_app_states=[APP_STATE_EDITING], separator_before=True)
     def select_active_layer_content(self) -> None:
         """Selects all pixels in the active layer that are not fully transparent."""
-        self._image_stack.select_layer_content()
+        layer_content_ops.select_layer_content(self._image_stack)
 
     @menu_action(MENU_SELECT, 'select_all_layers_shortcut', valid_app_states=[APP_STATE_EDITING])
     def select_all_layers(self) -> None:
@@ -1290,7 +1289,7 @@ class AppController(MenuBuilder):
                  requires={SELECTION, UNLOCKED_LAYER})
     def crop_layer_to_selection(self) -> None:
         """Crop the active layer to fit overlapping selection bounds."""
-        crop_layer_to_selection(self._image_stack)
+        layer_content_ops.crop_layer_to_selection(self._image_stack)
 
     @menu_action(MENU_LAYER, 'crop_to_content_shortcut',
                  valid_app_states=[APP_STATE_EDITING], requires={UNLOCKED_LAYER, NOT_TEXT_LAYER})

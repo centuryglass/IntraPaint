@@ -6,6 +6,7 @@ from PySide6.QtCore import QPoint, QSize
 from src.image.composite_mode import CompositeMode
 from src.image.layers import layer_selection_ops
 from src.image.layers.image_layer import ImageLayer
+from src.image.layers.layer_content_ops import select_layers_content
 from src.image.layers.layer_selection_ops import delete_selected_layers, duplicate_selected_layers, \
     extend_layer_selection, group_selected_layers, merge_selected_layers, move_selected_layers, select_all_layers
 from src.undo_stack import UndoStack
@@ -423,7 +424,7 @@ class LayerSelectionTest(ImageStackOpTestCase):
 
     def test_select_contents_of_several_layers(self) -> None:
         """Selecting several layers' contents selects their union."""
-        self.image_stack.select_layers_content([self.top, self.inner_b])
+        select_layers_content(self.image_stack, [self.top, self.inner_b])
         image = self.image_stack.selection_layer.image
         self.assertGreater(image.pixelColor(3, 3).alpha(), 0)
         self.assertGreater(image.pixelColor(20, 15).alpha(), 0)

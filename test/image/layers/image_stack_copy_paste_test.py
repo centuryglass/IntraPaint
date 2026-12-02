@@ -12,6 +12,7 @@ from PySide6.QtGui import QImage, QPainter, QTransform
 from src.image.composite_mode import CompositeMode
 from src.image.layers.image_layer import ImageLayer
 from src.image.layers.layer import Layer
+from src.image.layers.layer_content_ops import clear_selected
 from src.image.layers.text_layer import TextLayer
 from src.image.text_rect import TextRect
 from src.undo_stack import UndoStack
@@ -121,7 +122,7 @@ class CopyPasteTest(ImageStackOpTestCase):
         self.top.set_composition_mode(CompositeMode.MULTIPLY)
         self.image_stack.active_layer = self.top
         original = full_render(self.image_stack)
-        self.assert_undo_redo(lambda: self.image_stack.cut_selected(self.top))
+        self.assert_undo_redo(lambda: clear_selected(self.image_stack, self.top, True))
         pasted = self.paste()
         self.assertEqual((0.4, CompositeMode.MULTIPLY), (pasted.opacity, pasted.composition_mode))
         self.assert_images_equal(full_render(self.image_stack), original)
@@ -151,15 +152,15 @@ class CopyPasteTest(ImageStackOpTestCase):
         self.assertEqual(0, UndoStack().undo_count())
 
     def test_cut_returns_removed_content(self) -> None:
-        """cut_selected returns the content it removed, matching what paste puts in the new layer."""
-        removed = self.image_stack.cut_selected(self.top)
+        """A cut returns the content it removed, matching what paste puts in the new layer."""
+        removed = clear_selected(self.image_stack, self.top, True)
         assert removed is not None
         pasted = self.paste()
         self.assert_images_equal(removed, pasted.image)
 
     def test_clear_returns_nothing(self) -> None:
         """clear_selected without save_to_copy_buffer copies nothing, and returns None."""
-        removed = self.image_stack.clear_selected(self.top)
+        removed = clear_selected(self.image_stack, self.top)
         self.assertIsNone(removed)
 
     def test_paste_image(self) -> None:
@@ -177,7 +178,7 @@ class CopyPasteTest(ImageStackOpTestCase):
         original = full_render(self.image_stack)
         before_top = self.render_alone(self.top)
         self.image_stack.active_layer = self.top
-        self.assert_undo_redo(lambda: self.image_stack.cut_selected(self.top))
+        self.assert_undo_redo(lambda: clear_selected(self.image_stack, self.top, True))
         self.assert_images_equal(self.render_alone(self.top), self._cleared(before_top, SELECTED))
         self.paste()
         self.assert_images_equal(full_render(self.image_stack), original)
@@ -189,7 +190,7 @@ class CopyPasteTest(ImageStackOpTestCase):
         self.top.set_visible(False)
         self.bottom.set_visible(False)
         original = full_render(self.image_stack)
-        self.assert_undo_redo(lambda: self.image_stack.cut_selected(self.group))
+        self.assert_undo_redo(lambda: clear_selected(self.image_stack, self.group, True))
         self.assert_images_equal(full_render(self.image_stack), self._cleared(original, SELECTED))
         self.image_stack.active_layer = self.top
         self.paste()
@@ -199,7 +200,7 @@ class CopyPasteTest(ImageStackOpTestCase):
         """Clearing from a group clears a rotated child's pixels inside the selection only."""
         self.inner_b.set_transform(QTransform().rotate(90) * QTransform.fromTranslate(24, 2))
         before_group = self.render_alone(self.group)
-        self.assert_undo_redo(lambda: self.image_stack.clear_selected(self.group))
+        self.assert_undo_redo(lambda: clear_selected(self.image_stack, self.group))
         self.assert_images_equal(self.render_alone(self.group), self._cleared(before_group, SELECTED))
 
     def test_copy_with_mask(self) -> None:
@@ -228,7 +229,7 @@ class CopyPasteTest(ImageStackOpTestCase):
         restores the composite."""
         text_layer = self._add_text_layer()
         original = full_render(self.image_stack)
-        self.assert_undo_redo(lambda: self.image_stack.cut_selected(text_layer))
+        self.assert_undo_redo(lambda: clear_selected(self.image_stack, text_layer, True))
         self.assertEqual([], self.image_stack.text_layers)
         self.image_stack.active_layer = self.stack.child_layers[0]
         self.paste()
@@ -241,7 +242,7 @@ class CopyPasteTest(ImageStackOpTestCase):
         self.image_stack.copy_selected(self.top)
         UndoStack().clear()
         before = self.capture()
-        self.assertIsNone(self.image_stack.cut_selected(text_layer))
+        self.assertIsNone(clear_selected(self.image_stack, text_layer, True))
         self.capture().assert_matches(before, 'declined cut')
         self.assertEqual(0, UndoStack().undo_count())
         self.image_stack.active_layer = self.top

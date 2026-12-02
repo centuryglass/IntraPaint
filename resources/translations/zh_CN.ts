@@ -6290,26 +6290,6 @@ Please remember to include the traceback from the Details expander.</source>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
-        <source>cut/clear selection</source>
-        <translation>剪切/清除选区内容</translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>fill selection</source>
-        <translation>填充选区</translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>stroke selection</source>
-        <translation>描边选区</translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>crop layer to selection</source>
-        <translation>将图层裁剪到选区</translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
         <source>Paste layer</source>
         <translation>粘贴的图层</translation>
     </message>
@@ -6328,21 +6308,6 @@ Please remember to include the traceback from the Details expander.</source>
         <source>"{layer_name}"</source>
         <comment>A layer name quoted in a list of layer names</comment>
         <translation>“{layer_name}”</translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>The selection does not cover any part of the layer.</source>
-        <translation>选区未覆盖图层的任何部分。</translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>The selection does not cut out any part of the layer.</source>
-        <translation>选区没有裁掉图层的任何部分。</translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>All selected layers are either fully covered by the selection or do not intersect with it at all.</source>
-        <translation>所有选中的图层要么完全在选区内，要么与选区完全不相交。</translation>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
@@ -6373,6 +6338,44 @@ Please remember to include the traceback from the Details expander.</source>
         <location filename="../../src/image/layers/image_stack.py"/>
         <source>To edit the main layer group, edit its layers individually or use the options under the Image menu.</source>
         <translation>要编辑主图层组，请逐个编辑其中的图层，或使用“图像”菜单中的选项。</translation>
+    </message>
+</context>
+<context>
+    <name>image.layers.layer_content_ops</name>
+    <message>
+        <location filename="../../src/image/layers/layer_content_ops.py"/>
+        <source>cut/clear selection</source>
+        <translation>剪切/清除选区内容</translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/layer_content_ops.py"/>
+        <source>fill selection</source>
+        <translation>填充选区</translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/layer_content_ops.py"/>
+        <source>stroke selection</source>
+        <translation>描边选区</translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/layer_content_ops.py"/>
+        <source>crop layer to selection</source>
+        <translation>将图层裁剪到选区</translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/layer_content_ops.py"/>
+        <source>The selection does not cover any part of the layer.</source>
+        <translation>选区未覆盖图层的任何部分。</translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/layer_content_ops.py"/>
+        <source>The selection does not cut out any part of the layer.</source>
+        <translation>选区没有裁掉图层的任何部分。</translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/layer_content_ops.py"/>
+        <source>All selected layers are either fully covered by the selection or do not intersect with it at all.</source>
+        <translation>所有选中的图层要么完全在选区内，要么与选区完全不相交。</translation>
     </message>
 </context>
 <context>

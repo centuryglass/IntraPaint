@@ -12,6 +12,7 @@ from src.config.cache import Cache
 from src.image.layers.canvas_ops import resize_canvas
 from src.image.layers.image_layer import ImageLayer
 from src.image.layers.image_stack import ImageStack
+from src.image.layers.layer_content_ops import clear_selected
 from src.image.layers.layer_group import LayerGroup
 from src.image.layers.merge_ops import merge_all_visible, merge_group
 from src.image.layers.selection_layer import SelectionLayer
@@ -369,7 +370,7 @@ class ImageStackTest(IntraPaintTestCase):
             painter.fillRect(selection_bounds, Qt.GlobalColor.black)
             painter.end()
         self.image_stack.active_layer = self.image_stack.layer_stack
-        self.image_stack.clear_selected()
+        clear_selected(self.image_stack)
         self.assert_image_matches_golden(self.image_stack.qimage(crop_to_image=False), SELECTION_CLEARED_PNG)
 
     def test_selection_change_emits_content_changed_once(self) -> None:

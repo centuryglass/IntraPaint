@@ -5714,26 +5714,6 @@ Please remember to include the traceback from the Details expander.</source>
     </message>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
-        <source>cut/clear selection</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>fill selection</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>stroke selection</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>crop layer to selection</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
         <source>Paste layer</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5751,21 +5731,6 @@ Please remember to include the traceback from the Details expander.</source>
         <location filename="../../src/image/layers/image_stack.py"/>
         <source>"{layer_name}"</source>
         <comment>A layer name quoted in a list of layer names</comment>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>The selection does not cover any part of the layer.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>The selection does not cut out any part of the layer.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>All selected layers are either fully covered by the selection or do not intersect with it at all.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5796,6 +5761,44 @@ Please remember to include the traceback from the Details expander.</source>
     <message>
         <location filename="../../src/image/layers/image_stack.py"/>
         <source>To edit the main layer group, edit its layers individually or use the options under the Image menu.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>image.layers.layer_content_ops</name>
+    <message>
+        <location filename="../../src/image/layers/layer_content_ops.py"/>
+        <source>cut/clear selection</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/layer_content_ops.py"/>
+        <source>fill selection</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/layer_content_ops.py"/>
+        <source>stroke selection</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/layer_content_ops.py"/>
+        <source>crop layer to selection</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/layer_content_ops.py"/>
+        <source>The selection does not cover any part of the layer.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/layer_content_ops.py"/>
+        <source>The selection does not cut out any part of the layer.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/layer_content_ops.py"/>
+        <source>All selected layers are either fully covered by the selection or do not intersect with it at all.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

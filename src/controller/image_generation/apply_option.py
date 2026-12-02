@@ -19,6 +19,7 @@ from src.image.layers.image_layer import ImageLayer
 from src.image.layers.image_stack import ImageStack
 from src.image.composite_mode import CompositeMode
 from src.image.layers.layer import Layer
+from src.image.layers.layer_content_ops import set_generation_area_content
 from src.image.layers.layer_group import LayerGroup
 from src.image.layers.transform_layer import TransformLayer
 from src.util.shared_constants import EDIT_MODE_INPAINT
@@ -145,7 +146,7 @@ def apply_generated_image(image_stack: ImageStack,
         if result is not ApplyResult.APPLIED:
             layer = create_top_layer(image_stack, fallback_layer_name)
         image_stack.generation_area = generation_area
-        image_stack.set_generation_area_content(image, layer)
+        set_generation_area_content(image_stack, image, layer)
         image_stack.activate_layer_as_undo_step(layer)
         if clear_context_pins and AppConfig().get(AppConfig.CLEAR_CONTEXT_PINS_AFTER_GENERATING):
             image_stack.selection_layer.clear_context_pins()

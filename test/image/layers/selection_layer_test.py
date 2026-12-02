@@ -19,6 +19,7 @@ from src.config.application_config import AppConfig
 from src.config.cache import Cache
 from src.image.layers.canvas_ops import resize_canvas, scale_all_layers
 from src.image.layers.image_stack import ImageStack
+from src.image.layers.layer_content_ops import select_layer_content
 from src.image.layers.layer_resize_mode import LayerResizeMode
 from src.image.layers import selection_layer as selection_layer_module
 from src.image.layers.selection_layer import SelectionLayer
@@ -336,7 +337,7 @@ class SelectionLayerThresholdTest(SelectionLayerOperationTestCase):
         self._assert_thresholded(rect_mask(QRect(11, 10, 7, 8)))
 
     def test_select_layer_content(self) -> None:
-        """ImageStack.select_layer_content selects every pixel of the layer with alpha above zero."""
+        """layer_content_ops.select_layer_content selects every pixel of the layer with alpha above zero."""
         layer_image = QImage(SMALL_SIZE, QImage.Format.Format_ARGB32_Premultiplied)
         layer_image.fill(Qt.GlobalColor.transparent)
         painter = QPainter(layer_image)
@@ -344,7 +345,7 @@ class SelectionLayerThresholdTest(SelectionLayerOperationTestCase):
         painter.fillRect(QRect(20, 2, 4, 10), Qt.GlobalColor.blue)
         painter.end()
         layer = self.image_stack.create_layer('content', layer_image)
-        self.image_stack.select_layer_content(layer)
+        select_layer_content(self.image_stack, layer)
         self._assert_thresholded(rect_mask(QRect(3, 3, 6, 6), QRect(20, 2, 4, 10)))
 
 
@@ -644,14 +645,14 @@ class SelectionLayerUndoTest(SelectionLayerOperationTestCase):
         self._assert_undo_redo(lambda: self._paint(QRect(20, 20, 4, 4)), rect_mask(self.INITIAL, QRect(20, 20, 4, 4)))
 
     def test_select_layer_content(self) -> None:
-        """ImageStack.select_layer_content undoes to the previous selection."""
+        """layer_content_ops.select_layer_content undoes to the previous selection."""
         layer_image = QImage(SMALL_SIZE, QImage.Format.Format_ARGB32_Premultiplied)
         layer_image.fill(Qt.GlobalColor.transparent)
         painter = QPainter(layer_image)
         painter.fillRect(QRect(1, 1, 3, 3), Qt.GlobalColor.red)
         painter.end()
         layer = self.image_stack.create_layer('content', layer_image)
-        self._assert_undo_redo(lambda: self.image_stack.select_layer_content(layer), rect_mask(QRect(1, 1, 3, 3)))
+        self._assert_undo_redo(lambda: select_layer_content(self.image_stack, layer), rect_mask(QRect(1, 1, 3, 3)))
 
 
 class SelectionLayerStorageTest(SelectionLayerOperationTestCase):

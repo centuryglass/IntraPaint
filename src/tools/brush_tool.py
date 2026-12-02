@@ -15,6 +15,7 @@ from src.image.brush.layer_brush import LayerBrush
 from src.image.layers.image_layer import ImageLayer
 from src.image.layers.image_stack import ImageStack
 from src.image.layers.layer import Layer
+from src.image.layers.layer_content_ops import get_layer_selection_mask
 from src.image.layers.layer_group import LayerGroup
 from src.tools.base_tool import BaseTool
 from src.tools.brush_size_dragger import BrushSizeDragger
@@ -148,7 +149,7 @@ class BrushTool(BaseTool):
                 if not self.is_active or self._layer is None or self._layer == image_stack.selection_layer:
                     return
                 if selected_only:
-                    mask = image_stack.get_layer_selection_mask(self._layer)
+                    mask = get_layer_selection_mask(image_stack, self._layer)
                     self._brush.set_input_mask(mask)
                 else:
                     self._brush.set_input_mask(None)
@@ -311,7 +312,7 @@ class BrushTool(BaseTool):
             layer.visibility_changed.connect(self._layer_visibility_slot)
             self._layer_lock_slot(layer, layer.locked or layer.parent_locked)
             if layer != self._image_stack.selection_layer and Cache().get(Cache.PAINT_SELECTION_ONLY):
-                mask = self._image_stack.get_layer_selection_mask(layer)
+                mask = get_layer_selection_mask(self._image_stack, layer)
                 self._brush.set_input_mask(mask)
             else:
                 self._brush.set_input_mask(None)
@@ -653,7 +654,7 @@ class BrushTool(BaseTool):
         if not Cache().get(Cache.PAINT_SELECTION_ONLY) or not self.is_active or self._layer is None \
                 or self._layer == self._image_stack.selection_layer:
             return
-        mask = self._image_stack.get_layer_selection_mask(self._layer)
+        mask = get_layer_selection_mask(self._image_stack, self._layer)
         self._brush.set_input_mask(mask)
 
     def _active_layer_change_slot(self, active_layer: Layer) -> None:

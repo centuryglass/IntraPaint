@@ -10,7 +10,7 @@ from PySide6.QtWidgets import QApplication, QDialog, QFormLayout, QVBoxLayout, Q
 
 from src.config.cache import Cache
 from src.controller import color_controller
-from src.image.layers.image_stack import StrokePosition
+from src.image.layers.layer_content_ops import StrokePosition
 from src.ui.input_fields.field_factory import create_control_widget
 from src.ui.input_fields.segmented_control import DisplayMode, SegmentedControl
 from src.ui.modal.dialog_footer import DialogFooter
