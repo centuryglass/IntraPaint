@@ -384,7 +384,8 @@ class TestRestorePreviousChoicesAction(IntraPaintTestCase):
         return image
 
     def _action(self) -> QAction:
-        action = self.controller.get_action_for_method(self.controller.restore_previous_image_choices)
+        action = self.controller._generation_menu.get_action_for_method(
+            self.controller._generation_menu.restore_previous_image_choices)
         self.assertIsNotNone(action)
         return action
 

@@ -5032,9 +5032,8 @@
         <translation>加载 ControlNet 预处理器预览失败：{err}</translation>
     </message>
     <message>
-        <location filename="../../src/controller/image_generation/sd_generator.py"/>
         <source>&amp;Generation</source>
-        <translation>生成(&amp;G)</translation>
+        <translation type="vanished">生成(&amp;G)</translation>
     </message>
     <message>
         <source>
@@ -5801,6 +5800,14 @@ Choose "No" to open only the first frame.</source>
     <message>
         <location filename="../../src/controller/menus/filters_menu.py"/>
         <source>Repeat {filter_name}</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>controller.menus.generation_menu</name>
+    <message>
+        <location filename="../../src/controller/menus/generation_menu.py"/>
+        <source>&amp;Generation</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

@@ -4723,11 +4723,6 @@
         <source>Loading ControlNet preprocessor preview failed: {err}</source>
         <translation type="unfinished"></translation>
     </message>
-    <message>
-        <location filename="../../src/controller/image_generation/sd_generator.py"/>
-        <source>&amp;Generation</source>
-        <translation type="unfinished"></translation>
-    </message>
 </context>
 <context>
     <name>controller.image_generation.sd_webui_generator</name>
@@ -5190,6 +5185,14 @@ Choose "No" to open only the first frame.</source>
     <message>
         <location filename="../../src/controller/menus/filters_menu.py"/>
         <source>Repeat {filter_name}</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>controller.menus.generation_menu</name>
+    <message>
+        <location filename="../../src/controller/menus/generation_menu.py"/>
+        <source>&amp;Generation</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
