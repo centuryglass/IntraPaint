@@ -4132,27 +4132,12 @@
     </message>
     <message>
         <location filename="../../src/controller/app_controller.py"/>
-        <source>&amp;Layer</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/controller/app_controller.py"/>
         <source>Open recent</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../src/controller/app_controller.py"/>
         <source>Clear recent files</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/controller/app_controller.py"/>
-        <source>Stack</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/controller/app_controller.py"/>
-        <source>Transform</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5229,6 +5214,24 @@ Choose "No" to open only the first frame.</source>
     </message>
     <message>
         <location filename="../../src/controller/menus/image_menu.py"/>
+        <source>Transform</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>controller.menus.layer_menu</name>
+    <message>
+        <location filename="../../src/controller/menus/layer_menu.py"/>
+        <source>&amp;Layer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/controller/menus/layer_menu.py"/>
+        <source>Stack</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/controller/menus/layer_menu.py"/>
         <source>Transform</source>
         <translation type="unfinished"></translation>
     </message>

@@ -7,7 +7,7 @@ from PySide6.QtWidgets import QApplication, QMenu
 
 from src.config.key_config import KeyConfig
 from src.config.cache import Cache
-from src.controller.app_controller import AppController, MENU_FILE, MENU_EDIT, MENU_LAYER, \
+from src.controller.app_controller import AppController, MENU_FILE, MENU_EDIT, \
     MENU_GENERATION, KEYBINDINGS_CATEGORY
 from src.controller.image_generation.image_generator import ImageGenerator
 from src.controller.image_generation.sd_comfyui_generator import SDComfyUIGenerator
@@ -16,6 +16,7 @@ from src.controller.image_generation.sd_webui_generator import SDWebUIGenerator
 from src.controller.menus.filters_menu import MENU_FILTERS
 from src.controller.menus.help_menu import MENU_HELP
 from src.controller.menus.image_menu import MENU_IMAGE
+from src.controller.menus.layer_menu import MENU_LAYER
 from src.controller.menus.select_menu import MENU_SELECT
 from src.controller.menus.view_menu import MENU_VIEW
 from src.controller.menus.window_menu import MENU_WINDOW
@@ -151,8 +152,8 @@ class TestAppControllerMenus(IntraPaintTestCase):
         key_config = KeyConfig()
         checked = 0
         for builder in (self.controller, self.controller._view_menu, self.controller._image_menu,
-                        self.controller._select_menu, self.controller._filters_menu, self.controller._window_menu,
-                        self.controller._help_menu):
+                        self.controller._layer_menu, self.controller._select_menu, self.controller._filters_menu,
+                        self.controller._window_menu, self.controller._help_menu):
             for attr_name in dir(builder):
                 method = getattr(builder, attr_name, None)
                 if not callable(method) or not getattr(method, IS_MENU_ACTION_ATTR, False):
@@ -185,7 +186,7 @@ class TestAppControllerMenus(IntraPaintTestCase):
         """Layer > Flatten is enabled while the active image layer's opacity is below 100%, and disabled at 100%."""
         image_stack = self.controller._image_stack
         layer = image_stack.active_layer
-        action = self.controller.get_action_for_method(self.controller.flatten_layer)
+        action = self.controller._layer_menu.get_action_for_method(self.controller._layer_menu.flatten_layer)
         assert action is not None
         self.assertFalse(action.isEnabled())
         layer.opacity = 0.5
@@ -228,7 +229,8 @@ class TestAppControllerLayerSelectionMenus(IntraPaintTestCase):
     def test_merge_action_follows_a_multi_selection(self):
         """Selecting several layers makes merge down "Merge 2 layers", enabled only while none is locked, and
         triggering it merges them. One selected layer brings back merge down."""
-        merge_action = self.controller.get_action_for_method(self.controller.merge_layer_down)
+        layer_menu = self.controller._layer_menu
+        merge_action = layer_menu.get_action_for_method(layer_menu.merge_layer_down)
         single_merge_text = merge_action.text()
         self.image_stack.select_layers([self.upper, self.lower], self.upper)
         self.assertEqual(merge_action.text(), 'Merge 2 layers')
@@ -246,17 +248,18 @@ class TestAppControllerLayerSelectionMenus(IntraPaintTestCase):
     def test_actions_follow_a_multi_selection(self):
         """Selecting several layers gives duplicate and delete plural labels, and the menu actions stay usable through
         later updates, a duplicate, an undo and a return to one selected layer."""
-        copy_action = self.controller.get_action_for_method(self.controller.copy_layer)
-        delete_action = self.controller.get_action_for_method(self.controller.delete_layer)
+        layer_menu = self.controller._layer_menu
+        copy_action = layer_menu.get_action_for_method(layer_menu.copy_layer)
+        delete_action = layer_menu.get_action_for_method(layer_menu.delete_layer)
         single_copy_text = copy_action.text()
         self.image_stack.select_layers([self.upper, self.lower], self.upper)
         self.assertEqual(copy_action.text(), 'Duplicate 2 layers')
         self.assertEqual(delete_action.text(), 'Delete 2 layers')
-        self.assertIs(self.controller.get_action_for_method(self.controller.copy_layer), copy_action)
+        self.assertIs(layer_menu.get_action_for_method(layer_menu.copy_layer), copy_action)
         copy_action.trigger()
         self.assertEqual(['upper copy', 'upper', 'lower copy', 'lower', 'layer 1'],
                          [layer.name for layer in self.image_stack.layer_stack.child_layers])
         self.controller.undo()
         self.image_stack.active_layer = self.lower
         self.assertEqual(copy_action.text(), single_copy_text)
-        self.assertIs(self.controller.get_action_for_method(self.controller.delete_layer), delete_action)
+        self.assertIs(layer_menu.get_action_for_method(layer_menu.delete_layer), delete_action)
