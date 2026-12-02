@@ -42,7 +42,7 @@ from typing import Any, Optional, Callable
 from weakref import WeakSet
 
 import PySide6
-from PySide6.QtGui import QImage, QTransform
+from PySide6.QtGui import QImage
 from PySide6.QtWidgets import QApplication, QMenu, QWidget
 
 from src.config.application_config import AppConfig
@@ -63,7 +63,8 @@ from src.controller.image_generation.sd_generator import MENU_GENERATION, STABLE
 from src.controller.image_generation.sd_webui_generator import SDWebUIGenerator
 from src.controller.image_generation.test_generator import TestGenerator
 from src.controller.image_io import ImageIO, UNTITLED_FILE_NAME
-from src.controller.menu_requirements import met_requirements, SELECTION, UNLOCKED_LAYER, PAINTABLE_LAYER
+from src.controller.menu_requirements import met_requirements
+from src.controller.menus.edit_menu import EditMenu, MENU_EDIT
 from src.controller.menus.filters_menu import FiltersMenu, MENU_FILTERS
 from src.controller.menus.help_menu import HelpMenu, MENU_HELP
 from src.controller.menus.image_menu import ImageMenu, MENU_IMAGE
@@ -75,7 +76,6 @@ from src.controller.tool_controller import ToolController
 from src.hotkey_filter import HotkeyFilter
 from src.image.layers.image_stack import ImageStack
 from src.image.layers.layer import Layer
-from src.image.layers import layer_content_ops
 from src.image.layers.transform_layer import TransformLayer
 from src.tools.base_tool import BaseTool
 from src.tools.generation_area_tool import GenerationAreaTool
@@ -84,7 +84,6 @@ from src.ui.layout.panel_fit import held_weakly
 from src.ui.modal.modal_utils import show_error_dialog, show_warning_dialog
 from src.ui.modal.new_image_modal import NewImageModal
 from src.ui.modal.settings_modal import SettingsModal
-from src.ui.modal.stroke_selection_modal import StrokeSelectionModal
 from src.ui.panel.color_panel import ColorControlPanel
 from src.ui.panel.generators.stable_diffusion_panel import StableDiffusionPanel
 from src.ui.panel.layer_ui.layer_panel import LayerPanel
@@ -95,7 +94,6 @@ from src.ui.window.main_window import MainWindow
 from src.ui.window.navigation_window import NavigationWindow
 from src.ui.window.window_geometry import restore_window
 from src.undo_stack import UndoStack
-from src.util.active_text_field_tracker import ActiveTextFieldTracker
 from src.util.application_state import AppStateTracker, APP_STATE_NO_IMAGE, APP_STATE_EDITING, APP_STATE_LOADING, \
     APP_STATE_SELECTION
 from src.util.math_utils import clamp
@@ -104,8 +102,7 @@ from src.util.pyinstaller import is_pyinstaller_bundle
 from src.util.qtexcepthook import QtExceptHook
 from src.util.recent_files import recent_files, clear_recent_files
 from src.util.shared_constants import EDIT_MODE_INPAINT
-from src.util.system_clipboard import clipboard_has_image, clipboard_image_is_own_copy, get_clipboard_image, \
-    set_clipboard_image
+from src.util.system_clipboard import get_clipboard_image
 from src.util.visual.display_size import get_screen_size
 from src.util.rich_text import rich_text_format
 
@@ -136,13 +133,11 @@ GENERATION_MODE_AUTO = 'auto'
 
 CONTROLNET_BADGE_SKIPPED = '!'
 MENU_FILE = MenuPath('file', _tr('&File'))
-MENU_EDIT = MenuPath('edit', _tr('&Edit'))
 
 SUBMENU_RECENT_FILES = _tr('Open recent')
 MENU_ACTION_CLEAR_RECENT = _tr('Clear recent files')
 
 # The settings window category holding the editing, navigation and tool keys:
-KEYBINDINGS_CATEGORY = QApplication.translate('config.key_config', 'Keybindings')
 
 GENERATOR_LOAD_ERROR_TITLE = _tr('Loading image generator failed')
 GENERATOR_LOAD_ERROR_MESSAGE = _tr('Unable to load the {generator_name} image generator')
@@ -249,6 +244,10 @@ class AppController(MenuBuilder):
 
         # Set up menus:
         self.build_menus()
+        self._edit_menu = EditMenu(self._app_state, self._window, self._image_stack, self._image_viewer,
+                                   self._hotkey_filter, held_weakly(self.show_settings),
+                                   held_weakly(self._set_alt_window_centered_bounds))
+        self._edit_menu.build_menus()
         self._view_menu = ViewMenu(self._app_state, self._window, self._image_viewer)
         self._view_menu.build_menus()
         self._image_menu = ImageMenu(self._app_state, self._window, self._image_stack, self._image_io,
@@ -274,36 +273,6 @@ class AppController(MenuBuilder):
         self._generator_menu_anchor = generation_menu.insertSeparator(select_generator_action)
         self._build_recent_files_menu()
         self._window.files_dropped.connect(self.open_dropped_files)
-
-        # Because Qt has its own bindings on the cut/copy/clear/paste keyboard events, we need to bind these at the
-        # hotkeyFilter to ensure that the menu hotkeys can override the Qt bindings. The goal is to ensure that even
-        # when a text field is active, these events will get handled in the context of the ImageStack if they wouldn't
-        # do anything to the text. Swap and reset colors have no menu entries, so this is their only binding.
-        for binding_key, handler in ((KeyConfig.UNDO_SHORTCUT, self.undo),
-                                     (KeyConfig.REDO_SHORTCUT, self.redo),
-                                     (KeyConfig.CUT_SHORTCUT, self.cut),
-                                     (KeyConfig.COPY_SHORTCUT, self.copy),
-                                     (KeyConfig.COPY_MERGED_SHORTCUT, self.copy_merged),
-                                     (KeyConfig.PASTE_SHORTCUT, self.paste),
-                                     (KeyConfig.CLEAR_SHORTCUT, self.clear),
-                                     (KeyConfig.SWAP_COLORS_SHORTCUT, self.swap_colors),
-                                     (KeyConfig.RESET_COLORS_SHORTCUT, self.reset_colors)):
-            self._hotkey_filter.register_config_keybinding(f'AppController_{binding_key}', handler, binding_key)
-        # We'll also want flags for tracking whether cut/copy/paste/clear are currently valid for image content, so
-        # that we don't need to recalculate that every time they become invalid for an active text field:
-        self._can_copy_image = False
-        self._can_paste_image = clipboard_has_image()
-        self._can_clear_or_cut_image = False
-
-        # Finally, track active text inputs, so we always know when text-relevant events should be available:
-        # The tracker's focus and clipboard connections end with the window the actions belong to:
-        self._active_text_field_tracker = ActiveTextFieldTracker(self._window)
-        self._active_text_field_tracker.status_changed.connect(self._update_enabled_text_relevant_actions)
-        clipboard = QApplication.clipboard()
-        clipboard.dataChanged.connect(self._update_clipboard_paste_availability)
-        # The clipboard outlives the controller, so the connection ends with the window the actions belong to.
-        self._window.destroyed.connect(
-            lambda: clipboard.dataChanged.disconnect(self._update_clipboard_paste_availability))
 
         self._last_active = self._image_stack.active_layer
         self._active_layer_connections: list[tuple[Any, Any]] = []
@@ -660,11 +629,8 @@ class AppController(MenuBuilder):
 
         met = met_requirements(self._image_stack)
         self.update_required_actions(met, self._app_state.app_state())
+        self._edit_menu.update_required_actions(met, self._app_state.app_state())
         self._layer_menu.update_required_actions(met, self._app_state.app_state())
-
-        active_layer = self._image_stack.active_layer
-        selection_is_empty = self._image_stack.selection_layer.empty
-        is_locked = active_layer.locked or active_layer.parent_locked
 
         # Hide everything related to generation area if no generator is in use:
         generation_available = bool(Cache().get(Cache.IMAGE_GENERATION_AVAILABLE))
@@ -679,31 +645,7 @@ class AppController(MenuBuilder):
         restore_action.setEnabled(_test_state(self.restore_previous_image_choices)
                                   and self._window.can_restore_previous_options())
 
-        self._can_clear_or_cut_image = not is_locked and not selection_is_empty
-        self._can_copy_image = not selection_is_empty
-        self._update_enabled_text_relevant_actions()
-
-    def _update_enabled_text_relevant_actions(self) -> None:
-        """Update menu action enablement state that varies when a text input is active."""
-        undo_stack = self._image_stack.undo_stack
-        for method, valid_for_image, valid_for_text in (
-                (self.undo, undo_stack.undo_count() > 0, self._active_text_field_tracker.focused_can_undo()),
-                (self.redo, undo_stack.redo_count() > 0, self._active_text_field_tracker.focused_can_redo()),
-                (self.copy, self._can_copy_image, self._active_text_field_tracker.focused_can_copy()),
-                (self.paste, self._can_paste_image, self._active_text_field_tracker.focused_can_paste()),
-                (self.cut, self._can_clear_or_cut_image, self._active_text_field_tracker.focused_can_cut_or_clear()),
-                (self.clear, self._can_clear_or_cut_image, self._active_text_field_tracker.focused_can_cut_or_clear())):
-            self.get_action_for_method(method).setEnabled(valid_for_image or valid_for_text)
-
-    def _update_clipboard_paste_availability(self) -> None:
-        """Marks image paste available when the system clipboard gains image content, from any program.
-
-        The flag never reverts to False on clipboard changes: content kept in the copy buffer stays pasteable even
-        when the clipboard holds no image.
-        """
-        if clipboard_has_image() and not self._can_paste_image:
-            self._can_paste_image = True
-            self._update_enabled_actions()
+        self._edit_menu.refresh_actions()
 
     # Menu action definitions:
 
@@ -822,140 +764,6 @@ class AppController(MenuBuilder):
             self.wait_for_pending_save()
         return confirmed
 
-    # Edit menu:
-
-    @menu_action(MENU_EDIT, 'undo_shortcut',
-                 valid_app_states=[APP_STATE_EDITING, APP_STATE_NO_IMAGE])
-    def undo(self) -> None:
-        """Revert the most recent significant change made."""
-        if self._active_text_field_tracker.focused_can_undo():
-            text_field = self._active_text_field_tracker.focused_text_input
-            assert text_field is not None
-            text_field.undo()
-        else:
-            self._image_stack.undo_stack.undo()
-
-    @menu_action(MENU_EDIT, 'redo_shortcut',
-                 valid_app_states=[APP_STATE_EDITING, APP_STATE_NO_IMAGE])
-    def redo(self) -> None:
-        """Restore the most recent reverted change."""
-        if self._active_text_field_tracker.focused_can_redo():
-            text_field = self._active_text_field_tracker.focused_text_input
-            assert text_field is not None
-            text_field.redo()
-        else:
-            self._image_stack.undo_stack.redo()
-
-    @menu_action(MENU_EDIT, 'cut_shortcut', valid_app_states=[APP_STATE_EDITING], separator_before=True)
-    def cut(self) -> None:
-        """Cut selected content from the active image layer, or selected text in an active text field."""
-        if self._active_text_field_tracker.focused_can_cut_or_clear():
-            text_field = self._active_text_field_tracker.focused_text_input
-            assert text_field is not None
-            text_field.cut()
-        else:
-            cut_image = self._image_stack.clipboard.cut_selected()
-            if cut_image is not None and not cut_image.isNull():
-                set_clipboard_image(cut_image)
-            if not self._can_paste_image:
-                self._can_paste_image = True
-                self._update_enabled_actions()
-
-    @menu_action(MENU_EDIT, 'copy_shortcut', valid_app_states=[APP_STATE_EDITING])
-    def copy(self) -> None:
-        """Copy selected content from the active image layer, or selected text in an active text field."""
-        if self._active_text_field_tracker.focused_can_copy():
-            text_field = self._active_text_field_tracker.focused_text_input
-            assert text_field is not None
-            text_field.copy()
-        else:
-            copied_image = self._image_stack.clipboard.copy_selected()
-            if copied_image is not None and not copied_image.isNull():
-                set_clipboard_image(copied_image)
-            if not self._can_paste_image:
-                self._can_paste_image = True
-                self._update_enabled_actions()
-
-    @menu_action(MENU_EDIT, 'copy_merged_shortcut', valid_app_states=[APP_STATE_EDITING])
-    def copy_merged(self) -> None:
-        """Copy the selected region of all visible layers combined, as one image."""
-        copied_image = self._image_stack.clipboard.copy_merged()
-        if copied_image is not None and not copied_image.isNull():
-            set_clipboard_image(copied_image)
-        if not self._can_paste_image:
-            self._can_paste_image = True
-            self._update_enabled_actions()
-
-    @menu_action(MENU_EDIT, 'paste_shortcut', valid_app_states=[APP_STATE_EDITING])
-    def paste(self) -> None:
-        """Paste copied image content into a new layer, or copied text in an active text field."""
-        if self._active_text_field_tracker.focused_can_paste():
-            text_field = self._active_text_field_tracker.focused_text_input
-            assert text_field is not None
-            text_field.paste()
-            return
-        clipboard_image = get_clipboard_image()
-        if clipboard_image is not None and not clipboard_image_is_own_copy():
-            self._paste_image_from_system_clipboard(clipboard_image)
-        else:
-            self._image_stack.clipboard.paste()
-
-    def _paste_image_from_system_clipboard(self, image: QImage) -> None:
-        """Pastes an image copied in another program into a new layer, centered on the generation area when a
-        generator is active, or centered in the visible view otherwise."""
-        if self._generator != self._null_generator:
-            center = self._image_stack.generation_area.center()
-        else:
-            center = self._image_viewer.visible_scene_bounds.center().toPoint()
-        offset = QTransform.fromTranslate(center.x() - (image.width() - 1) // 2,
-                                          center.y() - (image.height() - 1) // 2)
-        self._image_stack.clipboard.paste_image(image, offset)
-
-    @menu_action(MENU_EDIT, 'clear_shortcut', valid_app_states=[APP_STATE_EDITING])
-    def clear(self) -> None:
-        """Clear selected content from the active image layer, or selected text in an active text field."""
-        if self._active_text_field_tracker.focused_can_cut_or_clear():
-            self._active_text_field_tracker.clear_selected_in_focused()
-        else:
-            layer_content_ops.clear_selected(self._image_stack)
-
-    @menu_action(MENU_EDIT, 'fill_foreground_shortcut', valid_app_states=[APP_STATE_EDITING],
-                 separator_before=True, requires={SELECTION, UNLOCKED_LAYER, PAINTABLE_LAYER})
-    def fill_with_foreground(self) -> None:
-        """Fill the selected area of the active layer with the foreground color."""
-        layer_content_ops.fill_selected(self._image_stack, color_controller.foreground())
-
-    @menu_action(MENU_EDIT, 'fill_background_shortcut', valid_app_states=[APP_STATE_EDITING],
-                 requires={SELECTION, UNLOCKED_LAYER, PAINTABLE_LAYER})
-    def fill_with_background(self) -> None:
-        """Fill the selected area of the active layer with the background color."""
-        layer_content_ops.fill_selected(self._image_stack, color_controller.background())
-
-    @menu_action(MENU_EDIT, 'stroke_selection_shortcut', valid_app_states=[APP_STATE_EDITING],
-                 requires={SELECTION, UNLOCKED_LAYER, PAINTABLE_LAYER})
-    def stroke_selection(self) -> None:
-        """Draw a line along the selection outline on the active layer, with options from a popup modal."""
-        stroke_modal = StrokeSelectionModal(self._window)
-        self._set_alt_window_centered_bounds(stroke_modal)
-        options = stroke_modal.show_stroke_modal()
-        if options is not None:
-            color, width, position = options
-            layer_content_ops.stroke_selection(self._image_stack, color, width, position)
-
-    def swap_colors(self) -> None:
-        """Swap the foreground and background colors."""
-        color_controller.swap()
-
-    def reset_colors(self) -> None:
-        """Set the foreground color to black and the background color to white."""
-        color_controller.reset()
-
-    @menu_action(MENU_EDIT, 'keyboard_shortcuts_shortcut', separator_before=True)
-    def show_keyboard_shortcuts(self) -> None:
-        """Show the settings window at the keybinding settings."""
-        self.show_settings(KEYBINDINGS_CATEGORY)
-
-    @menu_action(MENU_EDIT, 'settings_shortcut')
     def show_settings(self, category: Optional[str] = None) -> None:
         """Show the settings window, on the tab named `category` if one is given."""
         if self._settings_modal is None:

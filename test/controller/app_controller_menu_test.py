@@ -7,12 +7,12 @@ from PySide6.QtWidgets import QApplication, QMenu
 
 from src.config.key_config import KeyConfig
 from src.config.cache import Cache
-from src.controller.app_controller import AppController, MENU_FILE, MENU_EDIT, \
-    MENU_GENERATION, KEYBINDINGS_CATEGORY
+from src.controller.app_controller import AppController, MENU_FILE, MENU_GENERATION
 from src.controller.image_generation.image_generator import ImageGenerator
 from src.controller.image_generation.sd_comfyui_generator import SDComfyUIGenerator
 from src.controller.image_generation.sd_generator import LCM_SAMPLER, LCM_LORA_1_5, SDGenerator
 from src.controller.image_generation.sd_webui_generator import SDWebUIGenerator
+from src.controller.menus.edit_menu import MENU_EDIT, KEYBINDINGS_CATEGORY
 from src.controller.menus.filters_menu import MENU_FILTERS
 from src.controller.menus.help_menu import MENU_HELP
 from src.controller.menus.image_menu import MENU_IMAGE
@@ -176,7 +176,7 @@ class TestAppControllerMenus(IntraPaintTestCase):
     def test_keyboard_shortcuts_opens_keybinding_settings(self):
         """Edit > Keyboard shortcuts opens the settings window at the Keybindings category."""
         with patch.object(SettingsModal, 'show_modal') as show_modal:
-            self.controller.show_keyboard_shortcuts()
+            self.controller._edit_menu.show_keyboard_shortcuts()
         show_modal.assert_called_once_with(KEYBINDINGS_CATEGORY)
         modal = self.controller._settings_modal
         assert modal is not None
@@ -198,9 +198,9 @@ class TestAppControllerMenus(IntraPaintTestCase):
         """Edit > Fill and Stroke selection are enabled only with a selection on an unlocked, non-group layer."""
         image_stack = self.controller._image_stack
         layer = image_stack.active_layer
-        actions = [self.controller.get_action_for_method(method) for method in
-                   (self.controller.fill_with_foreground, self.controller.fill_with_background,
-                    self.controller.stroke_selection)]
+        edit_menu = self.controller._edit_menu
+        actions = [edit_menu.get_action_for_method(method) for method in
+                   (edit_menu.fill_with_foreground, edit_menu.fill_with_background, edit_menu.stroke_selection)]
         self.assertEqual([False] * 3, [action.isEnabled() for action in actions], 'no selection')
         image_stack.selection_layer.select_all()
         self.assertEqual([True] * 3, [action.isEnabled() for action in actions], 'selection')
@@ -259,7 +259,7 @@ class TestAppControllerLayerSelectionMenus(IntraPaintTestCase):
         copy_action.trigger()
         self.assertEqual(['upper copy', 'upper', 'lower copy', 'lower', 'layer 1'],
                          [layer.name for layer in self.image_stack.layer_stack.child_layers])
-        self.controller.undo()
+        self.controller._edit_menu.undo()
         self.image_stack.active_layer = self.lower
         self.assertEqual(copy_action.text(), single_copy_text)
         self.assertIs(layer_menu.get_action_for_method(layer_menu.delete_layer), delete_action)
