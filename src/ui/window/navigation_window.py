@@ -258,7 +258,8 @@ class NavigationWindow(ImagePanel):
         image_stack.size_changed.connect(self._image_size_change_slot)
         self._ready = True
         self._update_zoom_text()
-        self._update_hint(self._tool_controller.active_tool)
+        # `ImagePanel` applied the initial value to the viewer only:
+        self.set_image_generation_controls_visible(self.image_generation_controls_visible)
 
     @property
     def mouse_navigation_enabled(self) -> bool:

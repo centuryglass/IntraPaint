@@ -10,7 +10,7 @@ Initialization:
 - Create or load the initial image, depending on command line options.
 - Build the main application menu structure, and configure when all menu options should be enabled.
 - Load application themes, styles, and other display options.
-- Create the ToolController and ToolPanel, connecting appropriate signals.
+- Create the ToolController, and have the main window build its dock panels (`src/ui/window/dock_registry.py`).
 
 Image generator management:
 - Owns the GeneratorManager (`src/controller/generator_manager.py`), which builds, selects and switches generators.
@@ -69,13 +69,10 @@ from src.image.layers.transform_layer import TransformLayer
 from src.tools.base_tool import BaseTool
 from src.tools.generation_area_tool import GenerationAreaTool
 from src.ui.layout.panel_fit import held_weakly
-from src.ui.panel.color_panel import ColorControlPanel
 from src.ui.panel.generators.stable_diffusion_panel import StableDiffusionPanel
-from src.ui.panel.layer_ui.layer_panel import LayerPanel
-from src.ui.panel.tool_panel import ToolPanel
 from src.ui.theme import apply_appearance_config
+from src.ui.window.dock_registry import PanelContext
 from src.ui.window.main_window import MainWindow
-from src.ui.window.navigation_window import NavigationWindow
 from src.ui.window.window_geometry import restore_window
 from src.undo_stack import UndoStack
 from src.util.application_state import AppStateTracker, APP_STATE_NO_IMAGE, APP_STATE_EDITING
@@ -120,7 +117,6 @@ class AppController(MenuBuilder):
             self._except_hook.enable()
         cache = Cache()
         cache.apply_args(args)
-        self._layer_dock_panel: Optional[LayerPanel] = None
 
         # Apply style and theme before creating widgets, which copy the palette and font when they're created:
         apply_appearance_config(config, self)
@@ -193,8 +189,7 @@ class AppController(MenuBuilder):
                                      held_weakly(self._generators.current_generator),
                                      held_weakly(self._set_alt_window_centered_bounds))
         self._image_menu.build_menus()
-        self._layer_menu = LayerMenu(self._app_state, self._window, self._image_stack,
-                                     held_weakly(self._get_layer_panel))
+        self._layer_menu = LayerMenu(self._app_state, self._window, self._image_stack)
         self._layer_menu.build_menus()
         self._select_menu = SelectMenu(self._app_state, self._window, self._image_stack)
         self._select_menu.build_menus()
@@ -227,45 +222,23 @@ class AppController(MenuBuilder):
         self._window.previous_options_available.connect(self._refresh_enabled_actions)
         self._app_state.signal().connect(lambda _state: self._update_enabled_actions())
 
-        # ToolPanel/ToolController: Set up editing tools:
+        # Set up editing tools and the dock panels:
         self._tool_controller = ToolController(self._image_stack, self._image_viewer)
-        self._tool_panel = ToolPanel()
         self._generation_area_tool = GenerationAreaTool(self._image_stack, self._image_viewer)
         self._generation_area_tool.control_panel.edit_resolution_requested.connect(
             self._generators.edit_generation_resolution)
         self._last_active_tool: Optional[BaseTool] = None
 
-        # Fill the lower dock group:
-        self._tool_panel_navigation_panel = NavigationWindow(self._image_stack, self._image_viewer,
-                                                             include_zoom_controls=False, use_keybindings=False)
-        self._tool_panel_navigation_panel.mouse_navigation_enabled = False
-        self._tool_panel_color_picker = ColorControlPanel(standalone=True)
-        self._layer_dock_panel = LayerPanel(self._image_stack)
-        self._window.layers_dock.set_content(self._layer_dock_panel)
-        self._window.color_dock.set_content(self._tool_panel_color_picker)
-        self._window.navigation_dock.set_content(self._tool_panel_navigation_panel)
-
-        # Add all tools to the panel except for the generation area tool:
-        for tool in self._tool_controller.tools:
-            self._tool_panel.add_tool_button(tool)
-
-        # Connect signal handlers:
-        self._tool_panel.tool_selected.connect(self._tool_controller.set_active_tool)
-        self._tool_panel.settings_requested.connect(held_weakly(self._settings.show))
-        self._tool_controller.active_tool_changed.connect(self._tool_panel.setup_active_tool)
-        self._tool_controller.tool_added.connect(self._tool_panel.add_tool_button)
-        self._tool_controller.tool_removed.connect(self._tool_panel.remove_tool_button)
-
         self._tool_controller.active_tool_changed.connect(self._update_cursor_and_control_hint)
         active_tool = self._tool_controller.active_tool
         assert active_tool is not None
         self._update_cursor_and_control_hint(active_tool)
-        self._tool_panel.setup_active_tool(active_tool)
-
-        self._window.tools_dock.set_content(self._tool_panel)
         self._window.set_tool_controller(self._tool_controller)
         self._generators.generator_changed.connect(self._generator_changed)
         self._generators.load_initial_generator()
+        # After the generator loads, so panels start with its tools and `Cache.IMAGE_GENERATION_AVAILABLE`:
+        self._window.build_panels(PanelContext(self._image_stack, self._image_viewer, self._tool_controller,
+                                               held_weakly(self._settings.show)))
 
         # Restore previous active tool, save future active tool changes
         last_active_tool_key = cache.get(Cache.LAST_ACTIVE_TOOL)
@@ -352,17 +325,14 @@ class AppController(MenuBuilder):
             self._tool_controller.remove_tool(gen_area_tool)
         elif gen_area_tool is None and show_image_gen_controls:
             self._tool_controller.add_tool(self._generation_area_tool)
-        # Context pins only take effect with a generator. They show and accept edits while this flag is set, and are
-        # dropped when it clears:
+        # Image panels show generation controls, and context pins show and accept edits, while this flag is set. Pins
+        # are dropped when it clears:
         Cache().set(Cache.IMAGE_GENERATION_AVAILABLE, show_image_gen_controls)
         if not show_image_gen_controls:
             self._image_stack.selection_layer.clear_context_pins(False)
         active_tool = self._tool_controller.active_tool
         if active_tool is not None:
             self._window.image_panel.set_control_hint(active_tool.get_input_hint())
-        image_panels = (self._window.image_panel, self._tool_panel_navigation_panel)
-        for image_panel in image_panels:
-            image_panel.set_image_generation_controls_visible(show_image_gen_controls)
         self._generation_area_controller.generation_area_visible = show_image_gen_controls
         # The Stable Diffusion panel owns the resolution, which the generation area panel only summarizes:
         self._generation_area_tool.control_panel.set_resolution_shown(
@@ -391,10 +361,6 @@ class AppController(MenuBuilder):
         return confirmed
 
     # Internal/protected:
-
-    def _get_layer_panel(self) -> Optional[LayerPanel]:
-        """Returns the layer panel in the layers dock, or None before it is created."""
-        return self._layer_dock_panel
 
     def _set_alt_window_fractional_bounds(self, alt_window: QWidget, preferred_scale: float = 0.8) -> None:
         """Set a new window's bounds centered over the main window bounds, scaled to a given fraction of the main

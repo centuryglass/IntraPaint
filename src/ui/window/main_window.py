@@ -6,6 +6,7 @@ The primary image editing window: the canvas in the center, with every other pan
   saved or a restore fails. `apply_dock_state` applies a saved layout at any time, for named layouts
   (`src.ui.window.saved_layouts`).
 - Each tab group shows one dock at a time, and Qt's dock tab bars are never drawn (see `src.ui.window.dock_groups`).
+- `src.ui.window.dock_registry` declares the docks, and `build_panels` fills them.
 - The Tools, Image Generation and ControlNet docks always exist, so a restore can place them even before their
   generator provides content. A dock without content stays hidden (see `PanelDock.set_content`).
 - Icon rails along the window edges (`DockRails`) hold each dock's button, the recent tools and Generate. Dragging a
@@ -19,7 +20,6 @@ The primary image editing window: the canvas in the center, with every other pan
 import logging
 import os
 import sys
-from enum import StrEnum
 from functools import partial
 from typing import Callable, Optional
 
@@ -30,7 +30,6 @@ from PySide6.QtWidgets import QMainWindow, QStackedWidget, QApplication, QSizePo
     QWidget
 
 from src.config.cache import Cache
-from src.config.key_config import KeyConfig
 from src.hotkey_filter import HotkeyFilter
 from src.image.layers.image_stack import ImageStack
 from src.controller.image_generation.generation_session import GenerationSession
@@ -46,6 +45,8 @@ from src.ui.window.dock_menu import build_dock_menu
 from src.ui.window.dock_placement import DockEdge, move_all_to_edge
 from src.ui.window.dock_rail import DockRails
 from src.ui.window.dock_groups import close_background_docks, hide_dock_tab_bars
+from src.ui.window.dock_registry import DOCK_SPECS, DockGroup, DockID, PanelContext
+from src.ui.window.dock_state import read_dock_groups
 from src.ui.window.default_layouts import select_default_layout_state
 from src.ui.window.floating_title_bar import FloatingTitleBar
 from src.ui.window.rail_drag import RailDrag
@@ -54,7 +55,7 @@ from src.ui.window.window_geometry import capture_geometry
 from src.util.application_state import AppStateTracker, APP_STATE_LOADING, APP_STATE_NO_IMAGE, APP_STATE_EDITING, \
     APP_STATE_SELECTION
 from src.util.visual.display_size import get_screen_size
-from src.util.shared_constants import TIMELAPSE_MODE_FLAG, APP_ICON_PATH, RESOURCES_DIR
+from src.util.shared_constants import TIMELAPSE_MODE_FLAG, APP_ICON_PATH
 from src.util.validation import layout_debug
 from src.util.visual.image_format_utils import IMAGE_READ_FORMATS
 
@@ -69,26 +70,12 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
     return QApplication.translate(TR_ID, key, disambiguation, n)
 
 
-TOOLS_DOCK_TITLE = _tr('Tools')
-GENERATION_DOCK_TITLE = _tr('Image Generation')
-CONTROLNET_DOCK_TITLE = _tr('ControlNet')
-LAYERS_DOCK_TITLE = _tr('Layers')
-COLOR_DOCK_TITLE = _tr('Color')
-NAVIGATION_DOCK_TITLE = _tr('Navigation')
-
 DEFAULT_LOADING_MESSAGE = _tr('Loading...')
 GENERATE_ERROR_TITLE_UNEXPECTED = _tr('Inpainting failure')
 TOAST_GENERATION_STOPPED_EMPTY = _tr('Generation stopped before any images were ready.')
 TOAST_GENERATION_EMPTY = _tr('Generation finished without any images.')
 
 CLAMP_DELAY_MS = 50
-
-ICON_PATH_TOOLS_DOCK = f'{RESOURCES_DIR}/icons/tabs/wrench.svg'
-ICON_PATH_GENERATION_DOCK = f'{RESOURCES_DIR}/icons/tabs/sparkle.svg'
-ICON_PATH_CONTROLNET_DOCK = f'{RESOURCES_DIR}/icons/tabs/hex.svg'
-ICON_PATH_LAYERS_DOCK = f'{RESOURCES_DIR}/icons/tabs/layers.svg'
-ICON_PATH_COLOR_DOCK = f'{RESOURCES_DIR}/icons/tabs/colors.svg'
-ICON_PATH_NAVIGATION_DOCK = f'{RESOURCES_DIR}/icons/tabs/navigation.svg'
 
 # A saved dock layout carries this version, and `restore_dock_state` rejects any other. Increase it when the docks
 # change in a way an older layout can't describe. Increasing it invalidates every named layout in
@@ -105,16 +92,6 @@ MIN_CANVAS_SIZE = QSize(320, 240)
 
 # First-run share of a side area's height (or a strip area's width) that the upper dock group takes:
 UPPER_GROUP_SHARE = 0.6
-
-
-class DockID(StrEnum):
-    """The main window's dock object names. `saveState` stores placement by name, so renaming one drops it."""
-    TOOLS = 'tools_dock'
-    GENERATION = 'generation_dock'
-    CONTROLNET = 'controlnet_dock'
-    LAYERS = 'layers_dock'
-    COLOR = 'color_dock'
-    NAVIGATION = 'navigation_dock'
 
 
 class MainWindow(QMainWindow):
@@ -214,23 +191,12 @@ class MainWindow(QMainWindow):
         self.setCorner(Qt.Corner.TopRightCorner, Qt.DockWidgetArea.TopDockWidgetArea)
         self.setCorner(Qt.Corner.BottomLeftCorner, Qt.DockWidgetArea.BottomDockWidgetArea)
         self.setCorner(Qt.Corner.BottomRightCorner, Qt.DockWidgetArea.BottomDockWidgetArea)
-        self._tools_dock = PanelDock(TOOLS_DOCK_TITLE, DockID.TOOLS, self, app_state,
-                                     QIcon(ICON_PATH_TOOLS_DOCK), KeyConfig.SELECT_TOOL_TAB,
-                                     hotkey_filter)
-        self._generation_dock = PanelDock(GENERATION_DOCK_TITLE, DockID.GENERATION, self, app_state,
-                                          QIcon(ICON_PATH_GENERATION_DOCK), KeyConfig.SELECT_GENERATOR_TAB,
-                                          hotkey_filter)
-        self._controlnet_dock = PanelDock(CONTROLNET_DOCK_TITLE, DockID.CONTROLNET, self, app_state,
-                                          QIcon(ICON_PATH_CONTROLNET_DOCK), KeyConfig.SELECT_CONTROLNET_TAB,
-                                          hotkey_filter)
-        self._layers_dock = PanelDock(LAYERS_DOCK_TITLE, DockID.LAYERS, self, app_state,
-                                      QIcon(ICON_PATH_LAYERS_DOCK), KeyConfig.SHOW_LAYER_MENU_SHORTCUT,
-                                      hotkey_filter)
-        self._color_dock = PanelDock(COLOR_DOCK_TITLE, DockID.COLOR, self, app_state,
-                                     QIcon(ICON_PATH_COLOR_DOCK))
-        self._navigation_dock = PanelDock(NAVIGATION_DOCK_TITLE, DockID.NAVIGATION, self, app_state,
-                                          QIcon(ICON_PATH_NAVIGATION_DOCK), KeyConfig.NAVIGATION_WINDOW_SHORTCUT,
-                                          hotkey_filter)
+        # Every dock in `DOCK_SPECS` order, which `docks` follows:
+        self._docks: dict[DockID, PanelDock] = {}
+        for spec in DOCK_SPECS:
+            self._docks[spec.dock_id] = PanelDock(spec.title, spec.dock_id, self, app_state, QIcon(spec.icon_path),
+                                                  spec.toggle_key,
+                                                  hotkey_filter if spec.toggle_key is not None else None)
         self._rails = DockRails(self, app_state)
         self._rail_drag = RailDrag(self, self._rails, self._rails.sync)
         for dock in self.docks:
@@ -248,8 +214,8 @@ class MainWindow(QMainWindow):
             notch.customContextMenuRequested.connect(
                 lambda pos, notch_dock=dock, notch_widget=notch: self._show_dock_menu(
                     notch_dock, notch_widget.mapToGlobal(pos)))
-        self._rails.set_tools_dock(self._tools_dock)
-        self._rails.set_generation_dock(self._generation_dock)
+        self._rails.set_tools_dock(self.dock(DockID.TOOLS))
+        self._rails.set_generation_dock(self.dock(DockID.GENERATION))
         self._rails.generate_button.clicked.connect(self.generate_signal)
         self.reset_dock_layout()
 
@@ -258,50 +224,33 @@ class MainWindow(QMainWindow):
         self._app_state.set_enabled_states(self._image_panel, [APP_STATE_EDITING])
         self.resizeEvent(None)
 
+    def dock(self, dock_id: DockID) -> PanelDock:
+        """Returns the dock with an ID."""
+        return self._docks[dock_id]
+
+    def _group_docks(self, group: DockGroup) -> list[PanelDock]:
+        return [self._docks[spec.dock_id] for spec in DOCK_SPECS if spec.group == group]
+
     @property
     def upper_docks(self) -> list[PanelDock]:
         """Returns the docks tabified in the upper group of the first-run layout, in tab order."""
-        return [self._tools_dock, self._generation_dock, self._controlnet_dock]
+        return self._group_docks(DockGroup.UPPER)
 
     @property
     def lower_docks(self) -> list[PanelDock]:
         """Returns the docks tabified in the lower group of the first-run layout, in tab order."""
-        return [self._layers_dock, self._color_dock, self._navigation_dock]
+        return self._group_docks(DockGroup.LOWER)
 
     @property
     def docks(self) -> list[PanelDock]:
-        """Returns every dock, upper group first."""
-        return [*self.upper_docks, *self.lower_docks]
+        """Returns every dock, in `DOCK_SPECS` order."""
+        return list(self._docks.values())
 
-    @property
-    def layers_dock(self) -> PanelDock:
-        """Returns the dock holding the layer panel."""
-        return self._layers_dock
-
-    @property
-    def color_dock(self) -> PanelDock:
-        """Returns the dock holding the color picker."""
-        return self._color_dock
-
-    @property
-    def navigation_dock(self) -> PanelDock:
-        """Returns the dock holding the navigation panel."""
-        return self._navigation_dock
-
-    @property
-    def tools_dock(self) -> PanelDock:
-        """Returns the dock holding the tool panel."""
-        return self._tools_dock
-
-    @property
-    def generation_dock(self) -> PanelDock:
-        """Returns the dock holding the active generator's control panel."""
-        return self._generation_dock
-
-    @property
-    def controlnet_dock(self) -> PanelDock:
-        """Returns the dock holding the ControlNet panel, empty unless the active generator supports ControlNet."""
-        return self._controlnet_dock
+    def build_panels(self, context: PanelContext) -> None:
+        """Fills each dock whose spec has a factory with the content it builds."""
+        for spec in DOCK_SPECS:
+            if spec.factory is not None:
+                self._docks[spec.dock_id].set_content(spec.factory(context))
 
     def set_tool_controller(self, tool_controller: ToolController) -> None:
         """Shows the controller's recent tools in the rail of the Tools dock."""
@@ -319,7 +268,7 @@ class MainWindow(QMainWindow):
 
     def _show_navigation_dock(self) -> None:
         """Opens the Navigation dock in front of its group."""
-        self._navigation_dock.set_open(True)
+        self.dock(DockID.NAVIGATION).set_open(True)
 
     def dock_toggle_actions(self) -> list[QAction]:
         """Returns each dock's show/hide action, for the menu. An action is hidden while its dock has no content."""
@@ -465,10 +414,37 @@ class MainWindow(QMainWindow):
         with PanelDock.placing_docks():
             if not self.restoreState(state, DOCK_STATE_VERSION):
                 return False
+            self._place_unnamed_docks(state.data())
         for dock in self.docks:
             dock.sync_availability()
         close_background_docks(self, self.docks, state.data())
         return True
+
+    def _place_unnamed_docks(self, state: bytes) -> None:
+        """Closes each dock that a restored layout doesn't name, tabified behind the first placed dock of its
+        `DockGroup`, or in the right area if that group has no placed dock.
+
+        A dock added after a layout was saved, bundled layouts included, would otherwise stay wherever Qt left it.
+        """
+        groups = read_dock_groups(state)
+        if groups is None:
+            return
+        named = {saved.name for group in groups for saved in group.docks}
+        for spec in DOCK_SPECS:
+            if spec.dock_id in named:
+                continue
+            dock = self._docks[spec.dock_id]
+            anchor = next((self._docks[other.dock_id] for other in DOCK_SPECS
+                           if other.group == spec.group and other.dock_id in named
+                           and not self._docks[other.dock_id].isFloating()
+                           and self.dockWidgetArea(self._docks[other.dock_id]) != Qt.DockWidgetArea.NoDockWidgetArea),
+                          None)
+            dock.setFloating(False)
+            if anchor is None:
+                self.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, dock)
+            else:
+                self.tabifyDockWidget(anchor, dock)
+            dock.hide()
 
     def _save_state_with_waiting_docks(self) -> QByteArray:
         """Saves the dock layout with each empty dock that would open once filled shown, so it reopens after a restart

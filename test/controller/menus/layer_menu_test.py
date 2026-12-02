@@ -1,4 +1,6 @@
 """Tests the Layer menu's actions and enable checks, with an image stack and no `AppController`."""
+from unittest.mock import patch
+
 from PySide6.QtCore import QSize
 from PySide6.QtGui import QColor, QImage
 
@@ -6,6 +8,8 @@ from src.controller.menu_requirements import met_requirements
 from src.controller.menus.layer_menu import LayerMenu, MENU_LAYER
 from src.hotkey_filter import HotkeyFilter
 from src.image.layers.image_stack import ImageStack
+from src.ui.panel.layer_ui.layer_panel import LayerPanel
+from src.ui.window.dock_registry import DockID
 from src.ui.window.main_window import MainWindow
 from src.undo_stack import UndoStack
 from src.util.application_state import AppStateTracker, APP_STATE_EDITING
@@ -24,7 +28,7 @@ class LayerMenuTest(IntraPaintTestCase):
         image.fill(QColor('blue'))
         self.image_stack.load_image(image)
         self.window = MainWindow(self.image_stack, self.app_state, HotkeyFilter())
-        self.menu = LayerMenu(self.app_state, self.window, self.image_stack, lambda: None)
+        self.menu = LayerMenu(self.app_state, self.window, self.image_stack)
         self.menu.build_menus()
         self.app_state.set_app_state(APP_STATE_EDITING)
 
@@ -81,3 +85,14 @@ class LayerMenuTest(IntraPaintTestCase):
     def test_rename_without_panel_does_nothing(self) -> None:
         """Rename is a no-op until the layer panel exists."""
         self.menu.rename_layer()
+
+    def test_rename_opens_layers_dock(self) -> None:
+        """Rename opens the Layers dock and starts editing the active layer's name in its panel."""
+        dock = self.window.dock(DockID.LAYERS)
+        panel = LayerPanel(self.image_stack)
+        dock.set_content(panel)
+        dock.set_open(False)
+        with patch.object(panel, 'start_rename') as start_rename:
+            self.menu.rename_layer()
+        start_rename.assert_called_once()
+        self.assertFalse(dock.isHidden())

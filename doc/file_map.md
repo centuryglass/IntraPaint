@@ -677,6 +677,8 @@ The main window and its dock system, and the secondary windows such as navigatio
   or move it to a window edge.
 - `src/ui/window/dock_rail.py`: Icon rails along the main window's edges, with one button per `PanelDock`, the recent
   tools and Generate.
+- `src/ui/window/dock_registry.py`: Declares every main window dock panel in `DOCK_SPECS`, with the factory that builds
+  its content.
 - `src/ui/window/dock_state.py`: Reads and edits the byte layout of `QMainWindow.saveState`, for dock facts and
   placements Qt has no API for.
 - `src/ui/window/extra_network_window.py`: Search and pick extra networks (currently LoRA models) to add to the prompt,

@@ -10530,6 +10530,39 @@ Click to pick, or press Esc to cancel</source>
     </message>
 </context>
 <context>
+    <name>ui.window.dock_registry</name>
+    <message>
+        <location filename="../../src/ui/window/dock_registry.py"/>
+        <source>Tools</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/window/dock_registry.py"/>
+        <source>Image Generation</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/window/dock_registry.py"/>
+        <source>ControlNet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/window/dock_registry.py"/>
+        <source>Layers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/window/dock_registry.py"/>
+        <source>Color</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/window/dock_registry.py"/>
+        <source>Navigation</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>ui.window.extra_network_window</name>
     <message>
         <location filename="../../src/ui/window/extra_network_window.py"/>
@@ -10645,36 +10678,6 @@ Click to pick, or press Esc to cancel</source>
 </context>
 <context>
     <name>ui.window.main_window</name>
-    <message>
-        <location filename="../../src/ui/window/main_window.py"/>
-        <source>Tools</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/ui/window/main_window.py"/>
-        <source>Image Generation</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/ui/window/main_window.py"/>
-        <source>ControlNet</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/ui/window/main_window.py"/>
-        <source>Layers</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/ui/window/main_window.py"/>
-        <source>Color</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/ui/window/main_window.py"/>
-        <source>Navigation</source>
-        <translation type="unfinished"></translation>
-    </message>
     <message>
         <location filename="../../src/ui/window/main_window.py"/>
         <source>Loading...</source>

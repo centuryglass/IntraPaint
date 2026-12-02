@@ -6,6 +6,7 @@ from PySide6.QtGui import QAction, QPalette
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QSizePolicy, QApplication, QGridLayout
 
 from src.config.application_config import AppConfig
+from src.config.cache import Cache
 from src.hotkey_filter import HotkeyFilter
 from src.image.layers.image_stack import ImageStack
 from src.ui.canvas_extras import CanvasExtraCategory
@@ -54,10 +55,13 @@ class ImagePanel(QWidget):
                  include_rulers: bool = False, include_navigation_button: bool = False) -> None:
         super().__init__()
         self._image_stack = image_stack
-        self._showing_image_gen_controls = True
+        # Follows `Cache.IMAGE_GENERATION_AVAILABLE`. Applied here without `set_image_generation_controls_visible`,
+        # which subclasses extend with state they haven't built yet:
+        self._showing_image_gen_controls = bool(Cache().get(Cache.IMAGE_GENERATION_AVAILABLE))
         self._layout = QVBoxLayout(self)
 
         self._image_viewer = ImageViewer(None, image_stack, hotkey_filter, use_keybindings)
+        self._image_viewer.set_generation_area_visible(self._showing_image_gen_controls)
         self._horizontal_ruler: Optional[Ruler] = None
         self._vertical_ruler: Optional[Ruler] = None
         self._ruler_corner: Optional[QWidget] = None
@@ -81,6 +85,7 @@ class ImagePanel(QWidget):
             self._control_bar.navigation_requested.connect(self.navigation_window_requested)
             self._layout.addWidget(self._control_bar)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+        Cache().connect(self, Cache.IMAGE_GENERATION_AVAILABLE, self.set_image_generation_controls_visible)
 
     def _build_ruler_grid(self) -> QWidget:
         """Returns a widget holding the image viewer, with rulers above it and to its left."""
@@ -255,8 +260,14 @@ class ImagePanel(QWidget):
         self._horizontal_ruler.set_highlights(horizontal)
         self._vertical_ruler.set_highlights(vertical)
 
+    @property
+    def image_generation_controls_visible(self) -> bool:
+        """Returns whether controls related to image generation are shown."""
+        return self._showing_image_gen_controls
+
     def set_image_generation_controls_visible(self, visible: bool) -> None:
-        """Sets whether controls related to image generation will be shown."""
+        """Sets whether controls related to image generation will be shown. `Cache.IMAGE_GENERATION_AVAILABLE` sets it
+        whenever it changes."""
         if visible == self._showing_image_gen_controls:
             return
         self._showing_image_gen_controls = visible

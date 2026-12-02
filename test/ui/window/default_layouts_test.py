@@ -11,6 +11,7 @@ from src.hotkey_filter import HotkeyFilter
 from src.image.layers.image_stack import ImageStack
 from src.ui.window import default_layouts
 from src.ui.window.default_layouts import LAYOUT_1080P, LAYOUT_4K_TALL, LAYOUT_SMALL, select_default_layout_state
+from src.ui.window.dock_registry import DockID
 from src.ui.window.main_window import MainWindow
 from src.undo_stack import UndoStack
 from src.util.application_state import AppStateTracker
@@ -72,7 +73,7 @@ class DefaultLayoutWindowTest(IntraPaintTestCase):
         window = MainWindow(self.image_stack, AppStateTracker(), HotkeyFilter())
         self.windows.append(window)
         for dock in window.docks:
-            if dock is not window.controlnet_dock:
+            if dock is not window.dock(DockID.CONTROLNET):
                 dock.set_content(QLabel(dock.windowTitle()))
         return window
 
@@ -90,8 +91,8 @@ class DefaultLayoutWindowTest(IntraPaintTestCase):
                     self.assertFalse(dock.isFloating(), dock.objectName())
                     self.assertNotEqual(window.dockWidgetArea(dock), Qt.DockWidgetArea.NoDockWidgetArea,
                                         dock.objectName())
-                self.assertTrue(window.tools_dock.is_showing)
-                self.assertTrue(window.layers_dock.is_showing)
+                self.assertTrue(window.dock(DockID.TOOLS).is_showing)
+                self.assertTrue(window.dock(DockID.LAYERS).is_showing)
 
     def test_first_layout_follows_the_screen_and_reset_follows_the_window(self) -> None:
         """A new window picks its layout by the screen size, and resetting a shown window picks by the window size."""
@@ -131,7 +132,7 @@ class DefaultLayoutWindowTest(IntraPaintTestCase):
         window.layout().activate()
         for dock in window.docks:
             self.assertEqual(window.dockWidgetArea(dock), Qt.DockWidgetArea.RightDockWidgetArea)
-        self.assertEqual({dock for dock in window.docks if not dock.isHidden()}, {window.tools_dock, window.layers_dock})
+        self.assertEqual({dock for dock in window.docks if not dock.isHidden()}, {window.dock(DockID.TOOLS), window.dock(DockID.LAYERS)})
 
     @staticmethod
     def _dock_summary(window: MainWindow) -> dict[str, tuple]:

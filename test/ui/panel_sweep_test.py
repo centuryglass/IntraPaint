@@ -43,14 +43,14 @@ def sweep_scenes(controller) -> list[PanelScene]:
     same controls where users see them.
     """
     return [scene for scene in panel_scenes(controller)
-            if scene.fixed_sizes is None and not scene.name.endswith('_controls') and scene.name != 'tool_panel'] \
+            if scene.fixed_sizes is None and not scene.name.endswith('_controls') and scene.name != 'tools_panel'] \
         + tools_panel_scenes(controller)
 
 
 # Every sweep scene's name, in `sweep_scenes` order. Test names come from this list, since building the scenes needs an
 # AppController. `test_scene_names_match_sweep_scenes` fails when a panel or tool is added or removed without updating it.
 SWEEP_SCENE_NAMES = (
-    'layer_panel',
+    'layers_panel',
     'color_panel',
     'navigation_panel',
     'sd_webui_panel',

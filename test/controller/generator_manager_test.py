@@ -15,6 +15,7 @@ from src.controller.image_generation.image_generator import ImageGenerator
 from src.controller.settings_controller import SettingsController
 from src.hotkey_filter import HotkeyFilter
 from src.image.layers.image_stack import ImageStack
+from src.ui.window.dock_registry import DockID
 from src.ui.window.main_window import MainWindow
 from src.undo_stack import UndoStack
 from src.util.application_state import AppStateTracker, APP_STATE_EDITING
@@ -138,7 +139,7 @@ class GeneratorManagerTest(IntraPaintTestCase):
         self.manager.load_initial_generator()
         self.assertIs(self.manager.generator, self.manager.generators.test)
         self.assertEqual(self.loaded, [self.manager.generators.test])
-        self.assertIs(self.window.generation_dock.content, self.manager.control_panel)
+        self.assertIs(self.window.dock(DockID.GENERATION).content, self.manager.control_panel)
 
     def test_switch_reports_each_load(self) -> None:
         """Each successful load fires `generator_changed` once."""

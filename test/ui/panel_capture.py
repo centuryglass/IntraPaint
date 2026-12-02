@@ -33,6 +33,7 @@ from src.ui.input_fields.segmented_control import SegmentedControl
 from src.ui.layout.dock_panel import DockPanel
 from src.ui.layout.panel_fit import (HYSTERESIS, FitContent, Orientation, cross_extent, field_width_cap,
                                      scroll_extent)
+from src.ui.window.dock_registry import DOCK_SPECS, DockID
 from src.util.application_state import AppStateTracker
 
 if TYPE_CHECKING:
@@ -651,7 +652,7 @@ def _tool_control_scenes(controller: 'AppController') -> list[PanelScene]:
 def _show_tool(controller: 'AppController', tool) -> QWidget:
     # pylint: disable=protected-access
     controller._tool_controller.active_tool = tool
-    return controller._tool_panel
+    return controller._window.dock(DockID.TOOLS).content
 
 
 def tools_panel_scenes(controller: 'AppController') -> list[PanelScene]:
@@ -721,9 +722,9 @@ def controlnet_panel(webui: bool, set_up_units: bool = False) -> DockPanel:
     return panel
 
 
-def _layer_panel(controller: 'AppController') -> Optional[QWidget]:
-    """Returns the Layers panel, after giving the controller's image a group, nested layers and a layer with a meta
-    line, so captures show the row anatomy. The layers are added once per controller."""
+def _add_sample_layers(controller: 'AppController') -> None:
+    """Gives the controller's image a group, nested layers and a layer with a meta line, so Layers panel captures show
+    the row anatomy. The layers are added once per controller."""
     # pylint: disable=protected-access
     image_stack = controller._image_stack
     root = image_stack.layer_stack
@@ -737,7 +738,32 @@ def _layer_panel(controller: 'AppController') -> Optional[QWidget]:
         nested = image_stack.create_layer_group('Face', layer_parent=group, layer_index=0)
         image_stack.create_layer('Eyes fix', layer_parent=nested, layer_index=0).locked = True
         image_stack.active_layer = shading
-    return controller._window.layers_dock.content
+
+
+# Setup a dock panel scene runs on the controller before the panel is captured:
+_DOCK_SCENE_SETUP: dict[DockID, Callable[['AppController'], None]] = {
+    DockID.LAYERS: _add_sample_layers,
+}
+
+
+def _dock_scene_name(dock_id: DockID) -> str:
+    """Returns the scene name for a dock's panel: `layers_dock` -> `layers_panel`."""
+    return dock_id.removesuffix('_dock') + '_panel'
+
+
+def _dock_panel(controller: 'AppController', dock_id: DockID) -> Optional[QWidget]:
+    """Returns a dock's content, after running its scene setup."""
+    # pylint: disable=protected-access
+    setup = _DOCK_SCENE_SETUP.get(dock_id)
+    if setup is not None:
+        setup(controller)
+    return controller._window.dock(dock_id).content
+
+
+def dock_panel_scenes() -> list[PanelScene]:
+    """Returns a scene for each dock panel `DOCK_SPECS` gives a factory, in `DOCK_SPECS` order."""
+    return [PanelScene(_dock_scene_name(spec.dock_id), lambda c, dock_id=spec.dock_id: _dock_panel(c, dock_id))
+            for spec in DOCK_SPECS if spec.factory is not None]
 
 
 def panel_scenes(controller: 'AppController') -> list[PanelScene]:
@@ -752,10 +778,7 @@ def panel_scenes(controller: 'AppController') -> list[PanelScene]:
     # connected to deleted graphics items.
     return [
         PanelScene('main_window', lambda c: c._window, WINDOW_SIZES, _large_screen),
-        PanelScene('tool_panel', lambda c: c._tool_panel),
-        PanelScene('layer_panel', _layer_panel),
-        PanelScene('color_panel', lambda c: c._tool_panel_color_picker),
-        PanelScene('navigation_panel', lambda c: c._tool_panel_navigation_panel),
+        *dock_panel_scenes(),
         PanelScene('sd_webui_panel', lambda _c: stable_diffusion_panel(True)),
         PanelScene('sd_comfyui_panel', lambda _c: stable_diffusion_panel(False)),
         PanelScene('glid_panel', lambda _c: GlidPanel(AppStateTracker())),

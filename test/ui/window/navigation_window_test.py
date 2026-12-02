@@ -130,17 +130,33 @@ class NavigationPanelTest(IntraPaintTestCase):
         self.panel.tool_toggle.set_value(GENERATION_AREA_LABEL)
         self.assertEqual(self.panel.image_viewer.toolTip(), '\n'.join(GEN_AREA_HINT_LINES))
 
-    def test_toggle_hides_without_generator(self) -> None:
-        """Hiding generation controls hides the toggle and switches back to moving the view."""
+    def test_toggle_follows_generation_available(self) -> None:
+        """Clearing `Cache.IMAGE_GENERATION_AVAILABLE` hides the toggle and switches back to moving the view, and
+        setting it shows the toggle again."""
         self.panel.tool_toggle.set_value(GENERATION_AREA_LABEL)
-        self.panel.set_image_generation_controls_visible(False)
+        Cache().set(Cache.IMAGE_GENERATION_AVAILABLE, False)
         self.assertFalse(self.panel.tool_toggle.isVisible())
         self.assertEqual(self.panel.tool_toggle.value(), ZOOM_LABEL)
+        Cache().set(Cache.IMAGE_GENERATION_AVAILABLE, True)
+        self.assertTrue(self.panel.tool_toggle.isVisible())
+
+    def test_panel_built_without_generator_hides_toggle(self) -> None:
+        """A panel built while no generator is loaded starts with the toggle hidden, moving the view."""
+        self.panel.tool_toggle.set_value(GENERATION_AREA_LABEL)
+        Cache().set(Cache.IMAGE_GENERATION_AVAILABLE, False)
+        Cache().set(Cache.LAST_NAV_PANEL_TOOL, GENERATION_AREA_LABEL)
+        panel = self._new_panel()
+        try:
+            self.assertFalse(panel.image_generation_controls_visible)
+            self.assertFalse(panel.tool_toggle.isVisible())
+            self.assertEqual(panel.tool_toggle.value(), ZOOM_LABEL)
+        finally:
+            panel.close()
+            panel.deleteLater()
 
     def test_pin_hint_hides_without_generator(self) -> None:
         """The viewer's tooltip leaves out the context pin hint once the generator is unloaded."""
         Cache().set(Cache.IMAGE_GENERATION_AVAILABLE, False)
-        self.panel.set_image_generation_controls_visible(False)
         self.assertEqual(self.panel.image_viewer.toolTip(), '\n'.join(VIEW_HINT_LINES))
 
     def test_highlight_follows_main_view(self) -> None:
