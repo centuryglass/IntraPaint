@@ -263,7 +263,7 @@ class TestAppController(IntraPaintTestCase):
             window = self.controller.menu_window
             self.assertIsInstance(window, MainWindow)
             self.assertTrue(window.isVisible())
-            self.controller.quit(skip_confirmation=True)
+            self.controller._file_menu.quit(skip_confirmation=True)
         timer.timeout.connect(_on_timeout)
         timer.start()
         self.controller.start_app()
@@ -276,7 +276,7 @@ class TestAppController(IntraPaintTestCase):
     @patch(UNSAVED_CHOICE, return_value=UNSAVED_DISCARD)
     def test_quit_modified_asks_once(self, mock_choice, mock_exit):
         self._make_modified()
-        self.controller.quit()
+        self.controller._file_menu.quit()
         mock_choice.assert_called_once()
         mock_exit.assert_called_once()
         mock_choice.reset_mock()  # Its recorded calls hold the window (test/qt_cycles.py).
@@ -285,7 +285,7 @@ class TestAppController(IntraPaintTestCase):
     @patch(UNSAVED_CHOICE, return_value=UNSAVED_DISCARD)
     def test_quit_clean_does_not_ask(self, mock_choice, mock_exit):
         UndoStack().clear()
-        self.controller.quit()
+        self.controller._file_menu.quit()
         mock_choice.assert_not_called()
         mock_exit.assert_called_once()
 
@@ -294,7 +294,7 @@ class TestAppController(IntraPaintTestCase):
     def test_quit_cancelled_keeps_window_open(self, mock_choice, mock_exit):
         self._make_modified()
         self.controller._window.show()
-        self.controller.quit()
+        self.controller._file_menu.quit()
         mock_choice.assert_called_once()
         mock_exit.assert_not_called()
         self.assertTrue(self.controller._window.isVisible())
@@ -304,7 +304,7 @@ class TestAppController(IntraPaintTestCase):
     @patch(UNSAVED_CHOICE, return_value=UNSAVED_DISCARD)
     def test_quit_skip_confirmation_does_not_ask(self, mock_choice, mock_exit):
         self._make_modified()
-        self.controller.quit(skip_confirmation=True)
+        self.controller._file_menu.quit(skip_confirmation=True)
         mock_choice.assert_not_called()
         mock_exit.assert_called_once()
 
@@ -343,17 +343,17 @@ class TestAppController(IntraPaintTestCase):
         self.assertFalse(window.isWindowModified())
 
     @patch(UNSAVED_CHOICE, return_value=UNSAVED_CANCEL)
-    @patch('src.controller.app_controller.NewImageModal')
+    @patch('src.controller.menus.file_menu.NewImageModal')
     def test_new_image_asks_only_when_modified(self, mock_modal, mock_choice):
         """New Image replaces a clean document without asking, and a cancelled prompt keeps a modified one."""
         mock_modal.return_value.show_image_modal.return_value = QSize(32, 24)
         UndoStack().clear()
-        self.controller.new_image()
+        self.controller._file_menu.new_image()
         mock_choice.assert_not_called()
         self.assertEqual(self.controller._image_stack.size, QSize(32, 24))
         mock_modal.return_value.show_image_modal.return_value = QSize(40, 40)
         self._make_modified()
-        self.controller.new_image()
+        self.controller._file_menu.new_image()
         mock_choice.assert_called_once()
         self.assertEqual(self.controller._image_stack.size, QSize(32, 24))
         # Their recorded calls hold the window (test/qt_cycles.py):

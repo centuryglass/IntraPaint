@@ -7,12 +7,13 @@ from PySide6.QtWidgets import QApplication, QMenu
 
 from src.config.key_config import KeyConfig
 from src.config.cache import Cache
-from src.controller.app_controller import AppController, MENU_FILE, MENU_GENERATION
+from src.controller.app_controller import AppController, MENU_GENERATION
 from src.controller.image_generation.image_generator import ImageGenerator
 from src.controller.image_generation.sd_comfyui_generator import SDComfyUIGenerator
 from src.controller.image_generation.sd_generator import LCM_SAMPLER, LCM_LORA_1_5, SDGenerator
 from src.controller.image_generation.sd_webui_generator import SDWebUIGenerator
 from src.controller.menus.edit_menu import MENU_EDIT, KEYBINDINGS_CATEGORY
+from src.controller.menus.file_menu import MENU_FILE
 from src.controller.menus.filters_menu import MENU_FILTERS
 from src.controller.menus.help_menu import MENU_HELP
 from src.controller.menus.image_menu import MENU_IMAGE
