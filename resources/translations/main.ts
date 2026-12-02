@@ -4137,16 +4137,6 @@
     </message>
     <message>
         <location filename="../../src/controller/app_controller.py"/>
-        <source>Fil&amp;ters</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/controller/app_controller.py"/>
-        <source>Repeat {filter_name}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/controller/app_controller.py"/>
         <source>Open recent</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5196,6 +5186,19 @@ Choose "No" to open only the first frame.</source>
     <message>
         <location filename="../../src/controller/image_io.py"/>
         <source>The {file_format} format saves the image without color. Use another format if you want to preserve image colors.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>controller.menus.filters_menu</name>
+    <message>
+        <location filename="../../src/controller/menus/filters_menu.py"/>
+        <source>Fil&amp;ters</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/controller/menus/filters_menu.py"/>
+        <source>Repeat {filter_name}</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

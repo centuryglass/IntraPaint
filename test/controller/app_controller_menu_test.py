@@ -8,11 +8,12 @@ from PySide6.QtWidgets import QApplication, QMenu
 from src.config.key_config import KeyConfig
 from src.config.cache import Cache
 from src.controller.app_controller import AppController, MENU_FILE, MENU_EDIT, MENU_LAYER, \
-    MENU_FILTERS, MENU_GENERATION, KEYBINDINGS_CATEGORY
+    MENU_GENERATION, KEYBINDINGS_CATEGORY
 from src.controller.image_generation.image_generator import ImageGenerator
 from src.controller.image_generation.sd_comfyui_generator import SDComfyUIGenerator
 from src.controller.image_generation.sd_generator import LCM_SAMPLER, LCM_LORA_1_5, SDGenerator
 from src.controller.image_generation.sd_webui_generator import SDWebUIGenerator
+from src.controller.menus.filters_menu import MENU_FILTERS
 from src.controller.menus.help_menu import MENU_HELP
 from src.controller.menus.image_menu import MENU_IMAGE
 from src.controller.menus.select_menu import MENU_SELECT
@@ -150,7 +151,8 @@ class TestAppControllerMenus(IntraPaintTestCase):
         key_config = KeyConfig()
         checked = 0
         for builder in (self.controller, self.controller._view_menu, self.controller._image_menu,
-                        self.controller._select_menu, self.controller._window_menu, self.controller._help_menu):
+                        self.controller._select_menu, self.controller._filters_menu, self.controller._window_menu,
+                        self.controller._help_menu):
             for attr_name in dir(builder):
                 method = getattr(builder, attr_name, None)
                 if not callable(method) or not getattr(method, IS_MENU_ACTION_ATTR, False):

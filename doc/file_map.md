@@ -166,6 +166,8 @@ Converts between IntraPaint's Qt images and saved settings and the `sd_backend_c
 
 The main window's top-level menus, one `MenuBuilder` class per menu.
 
+- `src/controller/menus/filters_menu.py`: The Filters menu: a Repeat action followed by one entry per image filter, each
+  opening the filter's dialog.
 - `src/controller/menus/help_menu.py`: The Help menu: documentation, issue tracker and release links, and the About
   dialogs.
 - `src/controller/menus/image_menu.py`: The Image menu: canvas resizing and scaling, cropping, whole-image transforms

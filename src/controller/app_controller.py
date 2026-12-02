@@ -24,7 +24,6 @@ Image generator management:
 Application menu handling:
 - Defines the list of standard menu options, configures when they should be visible and/or enabled, and provides
   the methods that handle those menu options.
-- Dynamically creates menu options for all image filters.
 - Provides access to various ImageStack and ImageGenerator functions
 
 Image I/O:
@@ -66,6 +65,7 @@ from src.controller.image_generation.test_generator import TestGenerator
 from src.controller.image_io import ImageIO, UNTITLED_FILE_NAME
 from src.controller.menu_requirements import met_requirements, SELECTION, UNLOCKED_LAYER, HAS_PREVIOUS_LAYER, \
     HAS_NEXT_LAYER, NOT_LAYER_STACK, NOT_FLAT, LAYER_GROUP, NOT_LAYER_GROUP, NOT_TEXT_LAYER, PAINTABLE_LAYER
+from src.controller.menus.filters_menu import FiltersMenu, MENU_FILTERS
 from src.controller.menus.help_menu import HelpMenu, MENU_HELP
 from src.controller.menus.image_menu import ImageMenu, MENU_IMAGE
 from src.controller.menus.select_menu import SelectMenu, MENU_SELECT
@@ -73,14 +73,6 @@ from src.controller.menus.view_menu import ViewMenu, MENU_VIEW
 from src.controller.menus.window_menu import WindowMenu, MENU_WINDOW
 from src.controller.tool_controller import ToolController
 from src.hotkey_filter import HotkeyFilter
-from src.image.filter.blur import BlurFilter
-from src.image.filter.brightness_contrast import BrightnessContrastFilter
-from src.image.filter.filter import ImageFilter
-from src.image.filter.invert import InvertFilter
-from src.image.filter.posterize import PosterizeFilter
-from src.image.filter.rgb_color_balance import RGBColorBalanceFilter
-from src.image.filter.saturation import SaturationFilter
-from src.image.filter.sharpen import SharpenFilter
 from src.image.layers.image_layer import ImageLayer
 from src.image.layers.image_stack import ImageStack
 from src.image.layers.layer import Layer
@@ -150,8 +142,6 @@ CONTROLNET_BADGE_SKIPPED = '!'
 MENU_FILE = MenuPath('file', _tr('&File'))
 MENU_EDIT = MenuPath('edit', _tr('&Edit'))
 MENU_LAYER = MenuPath('layer', _tr('&Layer'))
-MENU_FILTERS = MenuPath('filters', _tr('Fil&ters'))
-REPEAT_FILTER_TITLE = _tr('Repeat {filter_name}')
 
 SUBMENU_RECENT_FILES = _tr('Open recent')
 MENU_ACTION_CLEAR_RECENT = _tr('Clear recent files')
@@ -274,6 +264,9 @@ class AppController(MenuBuilder):
         self._image_menu.build_menus()
         self._select_menu = SelectMenu(self._app_state, self._window, self._image_stack)
         self._select_menu.build_menus()
+        self._filters_menu = FiltersMenu(self._app_state, self._window, self._image_stack,
+                                         held_weakly(self._set_alt_window_centered_bounds))
+        self._filters_menu.build_menus()
         self._help_menu = HelpMenu(self._app_state, self._window, APP_VERSION)
         self._help_menu.build_menus()
         self._window_menu = WindowMenu(self._app_state, self._window)
@@ -285,43 +278,6 @@ class AppController(MenuBuilder):
         self._generator_menu_anchor = generation_menu.insertSeparator(select_generator_action)
         self._build_recent_files_menu()
         self._window.files_dropped.connect(self.open_dropped_files)
-
-        # Since image filter menus follow a very simple pattern, add them here instead of using @menu_action.
-        # At the same time, make sure the filter tool's list of available options contains all filters.
-        # The repeat action stays disabled until _record_applied_filter registers it with AppStateTracker.
-        self._last_filter: Optional[tuple[ImageFilter, list[Any], bool]] = None
-        repeat_action = self.add_menu_action(MENU_FILTERS, self.repeat_last_filter, KeyConfig.REPEAT_FILTER_SHORTCUT)
-        assert repeat_action is not None
-        repeat_action.setEnabled(False)
-        self._repeat_filter_action = repeat_action
-        self.get_menu(MENU_FILTERS).addSeparator()
-        filter_class_names: list[str] = []
-        for filter_class in (RGBColorBalanceFilter,
-                             BrightnessContrastFilter,
-                             SaturationFilter,
-                             PosterizeFilter,
-                             InvertFilter,
-                             BlurFilter,
-                             SharpenFilter):
-            image_filter = filter_class(self._image_stack)
-            filter_class_names.append(image_filter.get_name())
-
-            def _open_filter_modal(filter_instance=image_filter) -> None:
-                modal = filter_instance.get_filter_modal(self._app_state)
-                modal.filter_applied.connect(lambda values: self._record_applied_filter(filter_instance, values))
-                self._set_alt_window_centered_bounds(modal)
-                modal.exec()
-                modal.deleteLater()
-
-            config_key = image_filter.get_config_key()
-            action = self.add_menu_action(MENU_FILTERS,
-                                          _open_filter_modal,
-                                          config_key)
-            assert action is not None
-            self._app_state.set_enabled_states(action, [APP_STATE_EDITING])
-            if filter_class is BlurFilter:
-                self.get_menu(MENU_FILTERS).insertSeparator(action)
-        cache.update_options(Cache.FILTER_TOOL_SELECTED_FILTER, filter_class_names)  # type: ignore
 
         # Because Qt has its own bindings on the cut/copy/clear/paste keyboard events, we need to bind these at the
         # hotkeyFilter to ensure that the menu hotkeys can override the Qt bindings. The goal is to ensure that even
@@ -1273,25 +1229,9 @@ class AppController(MenuBuilder):
         window_bounds.moveCenter(center)
         alt_window.setGeometry(window_bounds)
 
-    def repeat_last_filter(self) -> None:
-        """Applies the last filter applied from the Filters menu again, with the same values and no dialog."""
-        if self._last_filter is None:
-            return
-        image_filter, param_values, active_layer_only = self._last_filter
-        image_filter.active_layer_only = active_layer_only
-        image_filter.selection_only = not self._image_stack.selection_layer.empty
-        image_filter.apply_filter(param_values, self._app_state)
-
     def _has_layers_changed_slot(self, has_layers: bool) -> None:
         """Moves the application to the editing state when the image gains a layer, and out of it when it has none."""
         self._app_state.set_app_state(APP_STATE_EDITING if has_layers else APP_STATE_NO_IMAGE)
-
-    def _record_applied_filter(self, image_filter: ImageFilter, param_values: list[Any]) -> None:
-        """Saves a filter applied from its dialog for repeat_last_filter, and names it in the repeat action."""
-        if self._last_filter is None:
-            self._app_state.set_enabled_states(self._repeat_filter_action, [APP_STATE_EDITING])
-        self._last_filter = (image_filter, list(param_values), image_filter.active_layer_only)
-        self._repeat_filter_action.setText(REPEAT_FILTER_TITLE.format(filter_name=image_filter.get_name()))
 
     def _set_alt_window_centered_bounds(self, alt_window: QWidget) -> None:
         """Set a new window's bounds centered over the main window bounds, scaled to the sizeHint and restricted to
