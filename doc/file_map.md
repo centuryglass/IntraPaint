@@ -92,13 +92,16 @@ Typed, JSON-backed config services: app settings, cached values, keybindings and
 
 Coordinators that connect the image model, tools, UI, config and generators around `AppController`.
 
-- `src/controller/app_controller.py`: AppController coordinates almost all IntraPaint application behavior.
+- `src/controller/app_controller.py`: AppController builds the main window and the controllers behind it, and wires them
+  together.
 - `src/controller/autosave_controller.py`: Keeps a crash recovery copy of the open document, and offers to restore one
   left by a session that crashed.
 - `src/controller/color_controller.py`: Foreground/background color pair operations, and the recent and saved color
   lists.
 - `src/controller/generation_area_controller.py`: Keeps the generation resolution, recent frame sizes and generation
   area position in step with the image.
+- `src/controller/generator_manager.py`: Owns the image generators: picks one at startup, switches between them, and
+  owns the generator setup window.
 - `src/controller/image_io.py`: ImageIO owns opening and saving image files for the application.
 - `src/controller/menu_requirements.py`: Names the image-state requirements menu actions declare with
   `@menu_action(requires=...)`, and computes them.

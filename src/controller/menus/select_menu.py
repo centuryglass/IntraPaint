@@ -40,6 +40,11 @@ class SelectMenu(MenuBuilder):
         self.menu_window = window
         self._image_stack = image_stack
 
+    def refresh_actions(self) -> None:
+        """Shows "Clear context pins" only while an image generator is loaded, since pins only apply to generation."""
+        self.get_action_for_method(self.clear_context_pins).setVisible(
+            bool(Cache().get(Cache.IMAGE_GENERATION_AVAILABLE)))
+
     @menu_action(MENU_SELECT, 'select_all_shortcut', valid_app_states=[APP_STATE_EDITING])
     def select_all(self) -> None:
         """Selects the entire image."""

@@ -70,12 +70,14 @@ pip install -r requirements-dev.txt   # for development: adds the test, lint and
 ## Architecture
 
 - **Entry point:** `IntraPaint.py` sets up logging/translations/import paths, then constructs `AppController`.
-- **`src/controller/app_controller.py`, `AppController`,** is the central coordinator: config init, image data
-  (`ImageStack`), main window, menu structure, tool controller, generator selection, image I/O, and settings. Most
-  cross-cutting behavior routes through here.
+- **`src/controller/app_controller.py`, `AppController`,** is the central coordinator. It builds the image data
+  (`ImageStack`), the main window and tool controller, and the collaborators under `src/controller/`: one class per
+  menu (`menus/`), `ImageIO`, `SettingsController` and `GeneratorManager`. It wires them together, and reacts
+  app-wide when the active generator changes.
 - **`src/controller/image_generation/`:** pluggable image generator backends behind a common interface
-  (`sd_comfyui_generator`, `sd_webui_generator`, `null_generator`, `test_generator`, the GLID ones). The active
-  generator is chosen by availability and the `--mode` flag.
+  (`sd_comfyui_generator`, `sd_webui_generator`, `null_generator`, `test_generator`, the GLID ones).
+  `GeneratorManager` (`src/controller/generator_manager.py`) owns them, picks one at startup from availability and
+  the `--mode` flag, and switches between them.
 - **Backend clients:** the `sd-backend-client` package (`sd_backend_client`) talks to ComfyUI and Forge/A1111.
   `src/controller/image_generation/sd_adapters/` converts between IntraPaint's Qt and `Cache` values and its types.
 - **`src/image/`:** image model: `layers/` (layer stack, groups, transforms), `mypaint/` (libmypaint brush engine

@@ -2,15 +2,15 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="en" sourcelanguage="en_US">
 <context>
-    <name>controller.app_controller</name>
+    <name>controller.generator_manager</name>
     <message numerus="yes">
-        <location filename="../../src/controller/app_controller.py"/>
+        <location filename="../../src/controller/generator_manager.py"/>
         <source>ControlNet: %n of {enabled} enabled unit(s) skipped. Inpainting units only apply in Inpaint mode.</source>
         <comment>Tooltip of the ControlNet rail button</comment>
         <translation><numerusform>ControlNet: %n of {enabled} enabled units skipped. Inpainting units only apply in Inpaint mode.</numerusform><numerusform>ControlNet: %n of {enabled} enabled units skipped. Inpainting units only apply in Inpaint mode.</numerusform></translation>
     </message>
     <message numerus="yes">
-        <location filename="../../src/controller/app_controller.py"/>
+        <location filename="../../src/controller/generator_manager.py"/>
         <source>ControlNet: %n unit(s) on</source>
         <comment>Tooltip of the ControlNet rail button</comment>
         <translation><numerusform>ControlNet: %n unit on</numerusform><numerusform>ControlNet: %n units on</numerusform></translation>

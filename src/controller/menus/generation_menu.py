@@ -4,6 +4,8 @@ from typing import Callable, Optional
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QApplication
 
+from src.controller.image_generation.image_generator import ImageGenerator
+from src.controller.image_generation.null_generator import NullGenerator
 from src.ui.window.main_window import MainWindow
 from src.util.application_state import AppStateTracker, APP_STATE_EDITING
 from src.util.menu_builder import MenuBuilder, MenuPath, menu_action, MENU_DATA_ATTR, MenuData
@@ -28,7 +30,8 @@ class GenerationMenu(MenuBuilder):
     """
 
     def __init__(self, app_state: AppStateTracker, window: MainWindow, generate: Callable[[], None],
-                 select_generator: Callable[[], None]) -> None:
+                 select_generator: Callable[[], None],
+                 current_generator: Callable[[], Optional[ImageGenerator]]) -> None:
         """Prepares the menu for `window`.
 
         Parameters
@@ -42,12 +45,15 @@ class GenerationMenu(MenuBuilder):
             Starts generation with the active generator.
         select_generator: Callable[[], None]
             Opens the generator selection window.
+        current_generator: Callable[[], Optional[ImageGenerator]]
+            Returns the active generator. Generate is disabled while it is None or the null generator.
         """
         super().__init__(app_state)
         self.menu_window = window
         self._window = window
         self._generate = generate
         self._select_generator = select_generator
+        self._current_generator = current_generator
         self._generator_anchor: Optional[QAction] = None
 
     @property
@@ -62,17 +68,26 @@ class GenerationMenu(MenuBuilder):
         select_action = self.get_action_for_method(self.show_generator_window)
         menu.insertSeparator(select_action)
         self._generator_anchor = menu.insertSeparator(select_action)
-        # "Reopen last generated options" also needs a stored batch, so `refresh_actions` alone sets its enabled state:
-        self._app_state.disconnect_from_state(self.get_action_for_method(self.restore_previous_image_choices))
+        # Generate also needs a generator, and "Reopen last generated options" a stored batch, so `refresh_actions`
+        # alone sets their enabled states:
+        for method in (self.generate, self.restore_previous_image_choices):
+            self._app_state.disconnect_from_state(self.get_action_for_method(method))
 
     def refresh_actions(self) -> None:
-        """Enables "Reopen last generated options" when the app state allows it and a stored batch still fits the
-        image."""
+        """Enables Generate when the app state allows it and a generator other than the null generator is active, and
+        "Reopen last generated options" when the app state allows it and a stored batch still fits the image."""
+        generator = self._current_generator()
+        has_generator = generator is not None and not isinstance(generator, NullGenerator)
+        self.get_action_for_method(self.generate).setEnabled(self._state_allows(self.generate) and has_generator)
         method = self.restore_previous_image_choices
+        self.get_action_for_method(method).setEnabled(self._state_allows(method)
+                                                      and self._window.can_restore_previous_options())
+
+    def _state_allows(self, method: Callable[[], None]) -> bool:
+        """Returns whether the current app state is one of the states `method`'s @menu_action declares valid."""
         data = getattr(method, MENU_DATA_ATTR, None)
         assert isinstance(data, MenuData)
-        state_valid = data.valid_app_states is None or self._app_state.app_state() in data.valid_app_states
-        self.get_action_for_method(method).setEnabled(state_valid and self._window.can_restore_previous_options())
+        return data.valid_app_states is None or self._app_state.app_state() in data.valid_app_states
 
     @menu_action(MENU_GENERATION, 'generate_shortcut', valid_app_states=[APP_STATE_EDITING])
     def generate(self) -> None:

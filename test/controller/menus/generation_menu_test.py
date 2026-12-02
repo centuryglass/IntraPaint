@@ -1,16 +1,20 @@
 """Tests the Generation menu's callbacks, generator anchor and restore check, with an image stack and no
 `AppController`."""
+from typing import Optional
 from unittest.mock import MagicMock
 
 from PySide6.QtCore import QSize
 from PySide6.QtGui import QColor, QImage
 
+from src.controller.image_generation.image_generator import ImageGenerator
+from src.controller.image_generation.null_generator import NullGenerator
+from src.controller.image_generation.test_generator import TestGenerator
 from src.controller.menus.generation_menu import GenerationMenu, MENU_GENERATION
 from src.hotkey_filter import HotkeyFilter
 from src.image.layers.image_stack import ImageStack
 from src.ui.window.main_window import MainWindow
 from src.undo_stack import UndoStack
-from src.util.application_state import AppStateTracker, APP_STATE_EDITING
+from src.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_NO_IMAGE
 from test.base_test_case import IntraPaintTestCase
 
 
@@ -28,7 +32,10 @@ class GenerationMenuTest(IntraPaintTestCase):
         self.window = MainWindow(image_stack, self.app_state, HotkeyFilter())
         self.generate = MagicMock()
         self.select_generator = MagicMock()
-        self.menu = GenerationMenu(self.app_state, self.window, self.generate, self.select_generator)
+        self.generator: Optional[ImageGenerator] = TestGenerator(self.window, image_stack, self.app_state)
+        self.null_generator = NullGenerator(self.window, image_stack, self.app_state)
+        self.menu = GenerationMenu(self.app_state, self.window, self.generate, self.select_generator,
+                                   lambda: self.generator)
         self.menu.build_menus()
         self.app_state.set_app_state(APP_STATE_EDITING)
 
@@ -58,3 +65,18 @@ class GenerationMenuTest(IntraPaintTestCase):
         self.window.can_restore_previous_options = MagicMock(return_value=True)
         self.menu.refresh_actions()
         self.assertTrue(action.isEnabled())
+
+    def test_generate_needs_a_generator(self) -> None:
+        """Generate is enabled only in the editing state, with a generator other than the null generator."""
+        action = self.menu.get_action_for_method(self.menu.generate)
+        generator = self.generator
+        self.menu.refresh_actions()
+        self.assertTrue(action.isEnabled())
+        for missing in (None, self.null_generator):
+            self.generator = missing
+            self.menu.refresh_actions()
+            self.assertFalse(action.isEnabled(), missing)
+        self.generator = generator
+        self.app_state.set_app_state(APP_STATE_NO_IMAGE)
+        self.menu.refresh_actions()
+        self.assertFalse(action.isEnabled())

@@ -105,7 +105,7 @@ class TestAppController(IntraPaintTestCase):
         self.assertIsInstance(self.controller, AppController)
         self.assertIsInstance(self.controller._window, MainWindow)
         self.assertIsInstance(self.controller._settings.modal, SettingsModal)
-        self.assertIsInstance(self.controller._generator, TestGenerator)
+        self.assertIsInstance(self.controller._generators.generator, TestGenerator)
         self.assertTrue(self.controller._image_io.metadata.is_empty)
 
     def test_app_state_follows_image_layers(self):
@@ -121,7 +121,7 @@ class TestAppController(IntraPaintTestCase):
     def test_context_pins_follow_generator(self):
         """Unloading the generator clears context pins and hides their menu action, and loading one restores it."""
         controller = self.controller
-        generator = controller._generator
+        generator = controller._generators.generator
         selection_layer = controller._image_stack.selection_layer
         clear_pins_action = controller._select_menu.get_action_for_method(
             controller._select_menu.clear_context_pins)
@@ -129,7 +129,7 @@ class TestAppController(IntraPaintTestCase):
         self.assertTrue(clear_pins_action.isVisible())
         selection_layer.set_context_pins([QPoint(4, 4)], False)
 
-        controller.load_image_generator(controller._null_generator)
+        controller._generators.load_image_generator(controller._generators.generators.null)
         self.assertFalse(Cache().get(Cache.IMAGE_GENERATION_AVAILABLE))
         self.assertEqual(selection_layer.context_pins, [])
         self.assertFalse(clear_pins_action.isVisible())
@@ -137,7 +137,7 @@ class TestAppController(IntraPaintTestCase):
         controller._select_menu.clear_context_pins()
         self.assertEqual(selection_layer.context_pins, [QPoint(4, 4)])
 
-        controller.load_image_generator(generator)
+        controller._generators.load_image_generator(generator)
         self.assertTrue(Cache().get(Cache.IMAGE_GENERATION_AVAILABLE))
         self.assertTrue(clear_pins_action.isVisible())
 

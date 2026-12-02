@@ -117,7 +117,7 @@ class TestAppControllerMenus(IntraPaintTestCase):
         cache.set(Cache.LORA_MODELS, [{'name': LCM_LORA_1_5, 'alias': LCM_LORA_1_5, 'path': 'lcm.safetensors'}])
         cache.set(Cache.STYLES, [{'name': 'style', 'prompt': '', 'negative_prompt': ''}])
         cache.update_options(Cache.SAMPLING_METHOD, [LCM_SAMPLER])
-        mock_generator = controller._generator
+        mock_generator = controller._generators.generator
         menu = controller.get_menu(MENU_GENERATION)
 
         def _raw_layout() -> list[str]:
@@ -127,9 +127,9 @@ class TestAppControllerMenus(IntraPaintTestCase):
         initial_layout = _raw_layout()
         snapshot = {'mock': _menu_tree(menu)}
         for name, generator_class in (('webui', SDWebUIGenerator), ('comfyui', SDComfyUIGenerator)):
-            controller.load_image_generator(self._offline_generator(generator_class))
+            controller._generators.load_image_generator(self._offline_generator(generator_class))
             snapshot[name] = _menu_tree(menu)
-        controller.load_image_generator(mock_generator)
+        controller._generators.load_image_generator(mock_generator)
         self.assertEqual(_raw_layout(), initial_layout)
         self.assert_json_matches_snapshot(snapshot, GENERATION_SNAPSHOT_PATH)
 
@@ -140,8 +140,8 @@ class TestAppControllerMenus(IntraPaintTestCase):
         webui = self._offline_generator(SDWebUIGenerator)
         comfy = self._offline_generator(SDComfyUIGenerator)
         assert isinstance(webui, SDGenerator) and isinstance(comfy, SDGenerator)
-        controller.load_image_generator(webui)
-        controller.load_image_generator(comfy)
+        controller._generators.load_image_generator(webui)
+        controller._generators.load_image_generator(comfy)
         for generator in (webui, comfy):
             # With LoRA images already loaded, the menu action opens the window directly:
             generator._lora_images = {}
