@@ -173,12 +173,15 @@ Fill connected image areas with solid colors, gradients or basic patterns.
 
 Check **Gradient**, below "Only inside selection", to fill with a gradient instead of a solid color. Each click stretches the gradient over the filled area, from its left edge to its right edge at 0 degrees. Fill patterns and "Only inside selection" still apply, and the gradient stretches over just the part that gets filled. The gradient editor appears below the checkbox:
 
-- **Gradient bar**: Shows the gradient, with a marker below it for each color stop. Click the bar to add a stop with the color already there. Drag a marker to move its stop. Drag a marker well above or below the bar, or select it and press **Delete**, to remove its stop. A gradient always keeps at least two stops.
+- **Gradient bar**: Shows the gradient, with a marker below it for each color stop. Click the bar to add a stop with the color already there. Drag a marker to move its stop. To remove a stop, drag its marker well above or below the bar, right-click it and choose **Delete gradient stop**, or select it and press **Delete**. A gradient always keeps at least two stops.
 - **Stop color button**: Opens a color dialog to change the selected stop's color.
+- **Delete button**: The trash can icon beside the stop color button removes the selected stop.
 - **Type dropdown**: Linear gradients run in a straight line. Radial gradients spread out from the center in an ellipse that fits the filled area. Conical gradients sweep around the center.
 - **Spread dropdown**: What linear and radial gradients do past their ends: keep the end color (Pad), start over (Repeat), or run backwards (Reflect).
 - **Angle**: The direction of a linear gradient, or where a conical gradient starts, in degrees counterclockwise. At 90 degrees, a linear gradient runs from bottom to top.
 - **Foreground to background button**: By default, the gradient runs from the foreground color to the background color, and follows them when they change. Editing any stop fixes the current colors in place. This button goes back to following the foreground and background colors.
+
+While **Gradient** is checked, the Pattern dropdown's icons show the current gradient, so you can check its angle and colors before filling.
 
 IntraPaint remembers the gradient between sessions.
 

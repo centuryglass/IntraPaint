@@ -143,3 +143,35 @@ class GradientEditorTest(IntraPaintTestCase):
         self.assertEqual(self.editor.gradient, gradient)
         self.assertEqual(self.editor.kind_combo.currentData(), GradientKind.CONICAL.value)
         self.assertEqual(self.editor.angle_field.value(), 120)
+
+    def test_delete_button_removes_selected_stop(self) -> None:
+        """The delete button removes the selected stop, and disables once only the minimum remain."""
+        self.assertFalse(self.editor.delete_stop_button.isEnabled())
+        self.bar.add_stop(0.25)
+        self.assertTrue(self.editor.delete_stop_button.isEnabled())
+        self.assertEqual(self.bar.selected, 2)
+        self.editor.delete_stop_button.click()
+        self.assertEqual([position for position, _ in _cached().stops], [0.0, 1.0])
+        self.assertFalse(self.editor.delete_stop_button.isEnabled())
+
+    def test_context_menu_deletes_stop(self) -> None:
+        """Right-clicking a stop selects it, and its menu's delete action removes it. The menu is never opened."""
+        self.bar.add_stop(0.5)
+        self.bar.set_selected(0)
+        menu = self.bar.build_context_menu(self._bar_point(0.5, marker=True))
+        assert menu is not None
+        self.assertEqual(self.bar.selected, 2)
+        actions = menu.actions()
+        self.assertEqual(len(actions), 1)
+        self.assertTrue(actions[0].isEnabled())
+        actions[0].trigger()
+        menu.deleteLater()
+        self.assertEqual([position for position, _ in _cached().stops], [0.0, 1.0])
+
+    def test_context_menu_needs_stop_and_spare(self) -> None:
+        """There is no menu away from the stops, and its delete action is disabled when only the minimum remain."""
+        self.assertIsNone(self.bar.build_context_menu(self._bar_point(0.5)))
+        menu = self.bar.build_context_menu(self._bar_point(1.0, marker=True))
+        assert menu is not None
+        self.assertFalse(menu.actions()[0].isEnabled())
+        menu.deleteLater()

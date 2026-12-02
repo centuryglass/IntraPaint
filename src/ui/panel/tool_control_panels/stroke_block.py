@@ -36,12 +36,12 @@ from functools import partial
 from typing import Callable, Optional
 
 from PySide6.QtCore import QSize, Qt, Signal
-from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (QApplication, QBoxLayout, QCheckBox, QGridLayout, QLabel, QLayout, QVBoxLayout,
                                QWidget)
 
 from src.config.cache import Cache
 from src.config.key_config import KeyConfig
+from src.controller import color_controller
 from src.ui.ink_style import set_signal
 from src.ui.input_fields.fill_style_combo_box import FillStyleComboBox
 from src.ui.input_fields.number_field import NumberField
@@ -57,6 +57,7 @@ from src.ui.widget.panel_section import PanelSection
 from src.ui.widget.section_popover import SectionPopover
 from src.util.layout import add_layout
 from src.util.shared_text import join_display_list, keys_tooltip
+from src.util.visual.gradient import Gradient
 from src.ui.input_fields.field_factory import create_control_widget
 
 # The `QCoreApplication.translate` context for strings in this file
@@ -205,8 +206,13 @@ def build_stroke_fields(owner: QWidget, keys: StrokeKeys) -> list[tuple[SliderFi
     return fields
 
 
-def build_paint_row(color_key: Optional[str], pattern_key: Optional[str], parent: QWidget) -> Optional[QWidget]:
-    """Returns the color pair and Pattern dropdown as one row, or None if the tool has neither."""
+def build_paint_row(color_key: Optional[str], pattern_key: Optional[str], parent: QWidget,
+                    use_gradient_key: Optional[str] = None) -> Optional[QWidget]:
+    """Returns the color pair and Pattern dropdown as one row, or None if the tool has neither.
+
+    The Pattern icons show `color_key`'s color. While the bool `use_gradient_key` is set, they show `Cache.GRADIENT`
+    instead.
+    """
     if color_key is None and pattern_key is None:
         return None
     cache = Cache()
@@ -224,12 +230,19 @@ def build_paint_row(color_key: Optional[str], pattern_key: Optional[str], parent
         row_layout.addWidget(pattern_label)
         row_layout.addWidget(pattern_dropdown, stretch=1)  # Stretches to the row's edge, see `StrokeBlock._arrange`
         if color_key is not None:
-            def _pattern_color_update(color_str: str) -> None:
-                if QColor(color_str).isValid():
-                    pattern_dropdown.set_icon_colors(QColor(color_str))
+            def _update_pattern_icons(_value: object = None) -> None:
+                if use_gradient_key is not None and cache.get(use_gradient_key):
+                    pattern_dropdown.set_icon_gradient(Gradient.deserialize(cache.get(Cache.GRADIENT)),
+                                                       color_controller.foreground(), color_controller.background())
+                else:
+                    pattern_dropdown.set_icon_colors(cache.get_color(color_key, Qt.GlobalColor.black))
 
-            cache.connect(row, color_key, _pattern_color_update)
-            pattern_dropdown.set_icon_colors(cache.get_color(color_key, Qt.GlobalColor.black))
+            icon_keys = [color_key]
+            if use_gradient_key is not None:
+                icon_keys += [use_gradient_key, Cache.GRADIENT, Cache.LAST_BRUSH_COLOR, Cache.BACKGROUND_COLOR]
+            for key in dict.fromkeys(icon_keys):
+                cache.connect(row, key, _update_pattern_icons)
+            _update_pattern_icons()
     if pattern_key is None:
         row_layout.addStretch(1)
     return row

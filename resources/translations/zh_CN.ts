@@ -10905,7 +10905,12 @@ Click to pick, or press Esc to cancel</source>
     <name>ui.widget.gradient_editor</name>
     <message>
         <location filename="../../src/ui/widget/gradient_editor.py"/>
-        <source>Click to add a stop. Drag a stop to move it, or drag it off the bar to remove it. Delete removes the selected stop.</source>
+        <source>Click to add a stop. Drag a stop to move it, or drag it off the bar to remove it. Delete or right-click also removes a stop.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/widget/gradient_editor.py"/>
+        <source>Delete gradient stop</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
