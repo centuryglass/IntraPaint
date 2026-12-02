@@ -31,6 +31,7 @@ from src.image.metadata_save_rules import MetadataKind, format_name, split_metad
 from src.image.open_raster import capture_ora_image, write_ora_snapshot, read_ora_image, ORA_FILE_EXTENSION
 from src.image.recovery_files import RestoredDocument
 from src.ui.modal.animation_save_modal import AnimationSaveModal, saved_animation_options
+from src.ui.modal.missing_font_modal import request_missing_font_choice
 from src.ui.modal.modal_parent import modal_parent
 from src.ui.modal.save_loss_modal import SaveLoss, request_save_loss_choice, SAVE_ORA, CANCEL
 from src.ui.modal.modal_utils import show_error_dialog, request_confirmation, open_image_file, open_image_layers, \
@@ -534,7 +535,9 @@ class ImageIO:
         try:
             assert file_path is not None
             if file_path.lower().endswith('.ora'):
-                self.metadata = read_ora_image(self._image_stack, file_path)
+                self.metadata = read_ora_image(self._image_stack, file_path,
+                                               lambda missing_font: request_missing_font_choice(self._window,
+                                                                                                missing_font))
             else:
                 image, self.metadata = load_image(file_path)
                 if self._should_load_frames(file_path, image.size()):

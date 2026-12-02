@@ -7339,6 +7339,41 @@ Please remember to include the traceback from the Details expander.</source>
     </message>
 </context>
 <context>
+    <name>ui.modal.missing_font_modal</name>
+    <message>
+        <location filename="../../src/ui/modal/missing_font_modal.py"/>
+        <source>Font not installed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/modal/missing_font_modal.py"/>
+        <source>Saved</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/modal/missing_font_modal.py"/>
+        <source>With {fallback_family}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/modal/missing_font_modal.py"/>
+        <source>Convert to image layers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/modal/missing_font_modal.py"/>
+        <source>Use {fallback_family}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../src/ui/modal/missing_font_modal.py"/>
+        <source>%n text layer(s) use the font "{family}", which isn't installed.
+
+Convert to image layers to keep the saved appearance, which can no longer be edited as text. Use {fallback_family} to keep the text editable, drawn with a different font.</source>
+        <translation type="unfinished"><numerusform></numerusform></translation>
+    </message>
+</context>
+<context>
     <name>ui.modal.modal_utils</name>
     <message>
         <location filename="../../src/ui/modal/modal_utils.py"/>

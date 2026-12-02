@@ -456,6 +456,8 @@ Modal dialogs: settings, new image, resize and scale, filters, login, dock layou
 - `src/ui/modal/layout_name_modal.py`: Popup modal for naming a saved panel layout.
 - `src/ui/modal/login_modal.py`: Popup modal window used for entering login information.
 - `src/ui/modal/manage_layouts_modal.py`: Popup modal for applying, renaming and deleting saved panel layouts.
+- `src/ui/modal/missing_font_modal.py`: Dialog asking how to open .ora text layers whose font isn't installed: as image
+  layers, or with a fallback font.
 - `src/ui/modal/modal_parent.py`: Chooses the parent for modal dialogs, so the window manager keeps them above the
   windows they block.
 - `src/ui/modal/modal_utils.py`: Provides simple popup windows for error messages, requesting confirmation, and loading
