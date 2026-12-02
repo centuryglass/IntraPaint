@@ -254,7 +254,7 @@ def crop_layer_to_selection(image_stack: ImageStack, layer: Optional[Layer] = No
         if not NonDestructiveLayer.confirm_or_cancel_render_to_image(layer_names,
                                                                      ACTION_NAME_CROP_LAYER_TO_SELECTION):
             return
-    with image_stack.undo_stack.combining_actions('image_stack_utils.crop_layer_to_selection'):
+    with image_stack.undo_stack.combining_actions('layer_content_ops.crop_layer_to_selection'):
         no_overlap_count = 0
         no_content_cropped_count = 0
         crop_success_count = 0

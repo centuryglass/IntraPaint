@@ -8,7 +8,7 @@ from PySide6.QtWidgets import QWidget, QApplication
 from src.controller import color_controller
 from src.config.key_config import KeyConfig
 from src.image.layers.image_stack import ImageStack
-from src.image.layers.image_stack_utils import image_stack_color_at_point
+from src.image.layers.image_stack_queries import image_stack_color_at_point
 from src.tools.base_tool import BaseTool
 from src.ui.panel.color_panel import ColorControlPanel
 from src.util.shared_constants import RESOURCES_DIR

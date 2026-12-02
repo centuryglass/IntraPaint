@@ -1,27 +1,17 @@
-"""Provides various functions that act on an ImageStack.
+"""Read-only queries on an ImageStack: the color and layers at a point, and the outline of all layers.
 
-Includes only functions that the ImageStack itself does not need to access, which don't access any protected internal
-data.
+Each function takes the `ImageStack` first, reads only its public members, and changes nothing.
 """
 from typing import Optional
 
 from PySide6.QtCore import QPoint, QRectF
 from PySide6.QtGui import QColor, QPolygonF, QPainterPath
-from PySide6.QtWidgets import QApplication
 
 from src.image.layers.image_layer import ImageLayer
 from src.image.layers.image_stack import ImageStack
 from src.image.layers.layer_group import LayerGroup
 from src.image.layers.non_destructive_layer import NonDestructiveLayer
 from src.image.layers.transform_layer import TransformLayer
-
-# The `QCoreApplication.translate` context for strings in this file
-TR_ID = 'image.layers.image_stack_utils'
-
-
-def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
-    """Helper to make `QCoreApplication.translate` more concise."""
-    return QApplication.translate(TR_ID, key, disambiguation, n)
 
 
 def image_stack_color_at_point(image_stack: ImageStack, image_point: QPoint) -> QColor:

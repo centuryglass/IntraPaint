@@ -12,7 +12,7 @@ from PySide6.QtWidgets import QWidget
 
 from src.config.cache import Cache
 from src.image.layers.image_stack import ImageStack
-from src.image.layers.image_stack_utils import image_stack_outline_path
+from src.image.layers.image_stack_queries import image_stack_outline_path
 from src.util.visual.geometry_utils import get_scaled_placement, get_rect_transformation
 from src.util.visual.image_utils import get_transparency_tile_pixmap
 

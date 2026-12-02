@@ -8,7 +8,7 @@ from PySide6.QtWidgets import QWidget, QApplication
 from src.config.cache import Cache
 from src.config.key_config import KeyConfig
 from src.image.layers.image_stack import ImageStack
-from src.image.layers.image_stack_utils import top_layer_at_point
+from src.image.layers.image_stack_queries import top_layer_at_point
 from src.image.layers.layer import Layer
 from src.image.layers.text_layer import TextLayer
 from src.image.layers.transform_layer import TransformLayer
