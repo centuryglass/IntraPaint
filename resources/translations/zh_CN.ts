@@ -4139,11 +4139,6 @@
     </message>
     <message>
         <location filename="../../src/controller/app_controller.py"/>
-        <source>&amp;Select</source>
-        <translation>选择(&amp;S)</translation>
-    </message>
-    <message>
-        <location filename="../../src/controller/app_controller.py"/>
         <source>Fil&amp;ters</source>
         <translation>滤镜(&amp;T)</translation>
     </message>
@@ -4203,6 +4198,10 @@
         <source>ControlNet: %n unit(s) on</source>
         <comment>Tooltip of the ControlNet rail button</comment>
         <translation><numerusform>ControlNet：已启用 %n 个控制单元</numerusform></translation>
+    </message>
+    <message>
+        <source>&amp;Select</source>
+        <translation type="vanished">选择(&amp;S)</translation>
     </message>
     <message>
         <source>&amp;Image</source>
@@ -5807,6 +5806,14 @@ Choose "No" to open only the first frame.</source>
     <message>
         <location filename="../../src/controller/menus/image_menu.py"/>
         <source>Transform</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>controller.menus.select_menu</name>
+    <message>
+        <location filename="../../src/controller/menus/select_menu.py"/>
+        <source>&amp;Select</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

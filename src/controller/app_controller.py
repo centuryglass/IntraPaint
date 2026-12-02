@@ -68,6 +68,7 @@ from src.controller.menu_requirements import met_requirements, SELECTION, UNLOCK
     HAS_NEXT_LAYER, NOT_LAYER_STACK, NOT_FLAT, LAYER_GROUP, NOT_LAYER_GROUP, NOT_TEXT_LAYER, PAINTABLE_LAYER
 from src.controller.menus.help_menu import HelpMenu, MENU_HELP
 from src.controller.menus.image_menu import ImageMenu, MENU_IMAGE
+from src.controller.menus.select_menu import SelectMenu, MENU_SELECT
 from src.controller.menus.view_menu import ViewMenu, MENU_VIEW
 from src.controller.menus.window_menu import WindowMenu, MENU_WINDOW
 from src.controller.tool_controller import ToolController
@@ -149,7 +150,6 @@ CONTROLNET_BADGE_SKIPPED = '!'
 MENU_FILE = MenuPath('file', _tr('&File'))
 MENU_EDIT = MenuPath('edit', _tr('&Edit'))
 MENU_LAYER = MenuPath('layer', _tr('&Layer'))
-MENU_SELECT = MenuPath('select', _tr('&Select'))
 MENU_FILTERS = MenuPath('filters', _tr('Fil&ters'))
 REPEAT_FILTER_TITLE = _tr('Repeat {filter_name}')
 
@@ -272,6 +272,8 @@ class AppController(MenuBuilder):
                                      held_weakly(self._current_generator),
                                      held_weakly(self._set_alt_window_centered_bounds))
         self._image_menu.build_menus()
+        self._select_menu = SelectMenu(self._app_state, self._window, self._image_stack)
+        self._select_menu.build_menus()
         self._help_menu = HelpMenu(self._app_state, self._window, APP_VERSION)
         self._help_menu.build_menus()
         self._window_menu = WindowMenu(self._app_state, self._window)
@@ -712,7 +714,7 @@ class AppController(MenuBuilder):
 
         # Hide everything related to generation area if no generator is in use:
         generation_available = bool(Cache().get(Cache.IMAGE_GENERATION_AVAILABLE))
-        self.get_action_for_method(self.clear_context_pins).setVisible(generation_available)
+        self._select_menu.get_action_for_method(self._select_menu.clear_context_pins).setVisible(generation_available)
         self._image_menu.get_action_for_method(self._image_menu.crop_image_to_gen_area).setVisible(
             generation_available)
 
@@ -1086,53 +1088,6 @@ class AppController(MenuBuilder):
         self._set_alt_window_fractional_bounds(self._generator_window)
         self._generator_window.show()
         self._generator_window.raise_()
-
-    # Select menu:
-    @menu_action(MENU_SELECT, 'select_all_shortcut', valid_app_states=[APP_STATE_EDITING])
-    def select_all(self) -> None:
-        """Selects the entire image."""
-        self._image_stack.selection_layer.image = self._image_stack.qimage(crop_to_image=False)
-
-    @menu_action(MENU_SELECT, 'select_none_shortcut', valid_app_states=[APP_STATE_EDITING])
-    def select_none(self) -> None:
-        """Clears the selection."""
-        self._image_stack.selection_layer.clear()
-
-    @menu_action(MENU_SELECT, 'invert_selection_shortcut',
-                 valid_app_states=[APP_STATE_EDITING])
-    def invert_selection(self) -> None:
-        """Swaps selected and unselected areas."""
-        self._image_stack.selection_layer.invert_selection()
-
-    @menu_action(MENU_SELECT, 'select_layer_content_shortcut',
-                 valid_app_states=[APP_STATE_EDITING], separator_before=True)
-    def select_active_layer_content(self) -> None:
-        """Selects all pixels in the active layer that are not fully transparent."""
-        layer_content_ops.select_layer_content(self._image_stack)
-
-    @menu_action(MENU_SELECT, 'select_all_layers_shortcut', valid_app_states=[APP_STATE_EDITING])
-    def select_all_layers(self) -> None:
-        """Selects every layer in the layer panel."""
-        layer_selection_ops.select_all_layers(self._image_stack)
-
-    @menu_action(MENU_SELECT, 'grow_selection_shortcut',
-                 valid_app_states=[APP_STATE_EDITING], separator_before=True, requires={SELECTION})
-    def grow_selection(self, num_pixels=1) -> None:
-        """Expand the selection by a given pixel count, 1 by default."""
-        self._image_stack.selection_layer.grow_or_shrink_selection(num_pixels)
-
-    @menu_action(MENU_SELECT, 'shrink_selection_shortcut',
-                 valid_app_states=[APP_STATE_EDITING], requires={SELECTION})
-    def shrink_selection(self, num_pixels=1) -> None:
-        """Contract the selection by a given pixel count, 1 by default."""
-        self._image_stack.selection_layer.grow_or_shrink_selection(-num_pixels)
-
-    @menu_action(MENU_SELECT, 'clear_context_pins_shortcut',
-                 valid_app_states=[APP_STATE_EDITING], separator_before=True)
-    def clear_context_pins(self) -> None:
-        """Removes all context pins, if an image generator is loaded."""
-        if Cache().get(Cache.IMAGE_GENERATION_AVAILABLE):
-            self._image_stack.selection_layer.clear_context_pins()
 
     # Layer menu:
     @menu_action(MENU_LAYER, 'new_layer_shortcut',
