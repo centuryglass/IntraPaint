@@ -7,10 +7,11 @@ stops (`Gradient.frozen`).
 from dataclasses import replace
 from typing import Optional
 
-from PySide6.QtCore import QPointF, QRectF, QSize, Qt, Signal
-from PySide6.QtGui import (QColor, QIcon, QKeyEvent, QLinearGradient, QMouseEvent, QPainter, QPaintEvent, QPalette,
-                           QPen, QPolygonF)
-from PySide6.QtWidgets import QApplication, QComboBox, QPushButton, QSizePolicy, QVBoxLayout, QWidget
+from PySide6.QtCore import QPoint, QPointF, QRectF, QSize, Qt, Signal
+from PySide6.QtGui import (QAction, QColor, QContextMenuEvent, QIcon, QKeyEvent, QLinearGradient, QMouseEvent,
+                           QPainter, QPaintEvent, QPalette, QPen, QPolygonF)
+from PySide6.QtWidgets import (QApplication, QComboBox, QHBoxLayout, QMenu, QPushButton, QSizePolicy, QToolButton,
+                               QVBoxLayout, QWidget)
 
 from src.config.cache import Cache
 from src.controller import color_controller
@@ -19,8 +20,10 @@ from src.ui.input_fields.slider_field import SliderField
 from src.ui.layout.label_column_layout import LabelColumnLayout
 from src.ui.modal.color_dialog import ColorDialog
 from src.util.layout import add_layout
+from src.util.shared_constants import RESOURCES_DIR, SMALL_ICON_SIZE
 from src.util.visual.gradient import MIN_STOPS, Gradient, GradientKind, GradientSpread
 from src.util.visual.image_utils import get_color_icon, tile_pattern_fill
+from src.util.visual.palette_icon import palette_icon
 
 # The `QCoreApplication.translate` context for strings in this file
 TR_ID = 'ui.widget.gradient_editor'
@@ -32,7 +35,8 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
 
 
 STOP_BAR_TOOLTIP = _tr('Click to add a stop. Drag a stop to move it, or drag it off the bar to remove it. Delete '
-                       'removes the selected stop.')
+                       'or right-click also removes a stop.')
+DELETE_STOP_LABEL = _tr('Delete gradient stop')
 STOP_COLOR_LABEL = _tr('Stop color')
 STOP_COLOR_TOOLTIP = _tr('Choose the selected stop\'s color')
 TYPE_LABEL = _tr('Type')
@@ -58,6 +62,7 @@ MARKER_HALF_WIDTH = 5.0
 MIN_BAR_WIDTH = 80
 DEFAULT_BAR_WIDTH = 160
 CHECKER_TILE_SIZE = 4
+ICON_PATH_DELETE_STOP = f'{RESOURCES_DIR}/icons/layer/delete_icon.svg'
 # A stop dragged this far above or below the widget is removed when released:
 REMOVE_DISTANCE = 20
 ANGLE_MAX = 360
@@ -218,6 +223,32 @@ class GradientStopBar(QWidget):
         else:
             self.gradient_changed.emit()
 
+    def build_context_menu(self, position: QPoint) -> Optional[QMenu]:
+        """Selects the stop under a bar-local position and returns its menu, or returns None if no stop is there.
+        The caller owns the menu."""
+        index = self._stop_at(QPointF(position))
+        if index is None:
+            return None
+        self.set_selected(index)
+        menu = QMenu(self)
+        delete_action = QAction(DELETE_STOP_LABEL, menu)
+        delete_action.setEnabled(len(self._gradient.stops) > MIN_STOPS)
+        delete_action.triggered.connect(self._delete_action_triggered)
+        menu.addAction(delete_action)
+        return menu
+
+    def _delete_action_triggered(self, _checked: bool = False) -> None:
+        self.remove_selected()
+
+    def contextMenuEvent(self, event: Optional[QContextMenuEvent]) -> None:  # pylint: disable=invalid-name
+        """Opens the menu for the stop under the cursor."""
+        if event is None or self._dragging:
+            return
+        menu = self.build_context_menu(event.pos())
+        if menu is not None:
+            menu.exec(event.globalPos())
+            menu.deleteLater()
+
     def keyPressEvent(self, event: Optional[QKeyEvent]) -> None:
         """Delete or Backspace removes the selected stop."""
         assert event is not None
@@ -274,10 +305,21 @@ class GradientEditor(QWidget):
         self._stop_bar.selection_changed.connect(self._selection_changed)
         layout.addWidget(self._stop_bar)
 
+        stop_row = QHBoxLayout()
+        stop_row.setContentsMargins(0, 0, 0, 0)
+        add_layout(layout, stop_row)
         self._stop_color_button = QPushButton(STOP_COLOR_LABEL, self)
         self._stop_color_button.setToolTip(STOP_COLOR_TOOLTIP)
         self._stop_color_button.clicked.connect(self.choose_stop_color)
-        layout.addWidget(self._stop_color_button)
+        stop_row.addWidget(self._stop_color_button, stretch=1)
+        self._delete_stop_button = QToolButton(self)
+        self._delete_stop_button.setIcon(palette_icon(ICON_PATH_DELETE_STOP))
+        self._delete_stop_button.setIconSize(QSize(SMALL_ICON_SIZE, SMALL_ICON_SIZE))
+        self._delete_stop_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
+        self._delete_stop_button.setToolTip(DELETE_STOP_LABEL)
+        self._delete_stop_button.setAccessibleName(DELETE_STOP_LABEL)
+        self._delete_stop_button.clicked.connect(self._delete_stop_clicked)
+        stop_row.addWidget(self._delete_stop_button)
 
         form = LabelColumnLayout()
         add_layout(layout, form)
@@ -332,6 +374,11 @@ class GradientEditor(QWidget):
         return self._stop_color_button
 
     @property
+    def delete_stop_button(self) -> QToolButton:
+        """The button that removes the selected stop, disabled while only `MIN_STOPS` remain."""
+        return self._delete_stop_button
+
+    @property
     def reset_button(self) -> QPushButton:
         """The "Foreground to background" button."""
         return self._reset_button
@@ -379,6 +426,7 @@ class GradientEditor(QWidget):
         self._angle_field.setEnabled(gradient.kind != GradientKind.RADIAL)
         self._spread_combo.setEnabled(gradient.kind != GradientKind.CONICAL)
         self._reset_button.setEnabled(not gradient.follows_color_pair)
+        self._delete_stop_button.setEnabled(len(gradient.stops) > MIN_STOPS)
         self._update_stop_color_button()
 
     def _cache_gradient_changed(self, _serialized: str) -> None:
@@ -394,6 +442,9 @@ class GradientEditor(QWidget):
     def _update_stop_color_button(self) -> None:
         stops = self.gradient.frozen(color_controller.foreground(), color_controller.background()).stops
         self._stop_color_button.setIcon(QIcon(get_color_icon(stops[self._stop_bar.selected][1])))
+
+    def _delete_stop_clicked(self, _checked: bool = False) -> None:
+        self._stop_bar.remove_selected()
 
     def _stop_bar_changed(self) -> None:
         self._save(self._stop_bar.gradient)

@@ -1,12 +1,13 @@
 """QComboBox used to select between brush/fill patterns."""
 from typing import Optional
 
-from PySide6.QtCore import QSize, QRect
-from PySide6.QtGui import QBrush, Qt, QPixmap, QPainter, QColor
+from PySide6.QtCore import QSize, QRect, QRectF
+from PySide6.QtGui import QBrush, Qt, QPixmap, QPainter, QColor, QImage
 from PySide6.QtWidgets import QApplication, QComboBox, QWidget
 
 from src.config.cache import Cache
 from src.util.shared_constants import ICON_SIZE, SMALL_ICON_SIZE
+from src.util.visual.gradient import Gradient
 
 # The `QCoreApplication.translate` context for strings in this file
 TR_ID = 'ui.input_fields.fill_style_combo_box'
@@ -133,6 +134,41 @@ class FillStyleComboBox(QComboBox):
         painter.fillRect(QRect(0, 0, ICON_SIZE, ICON_SIZE), brush)
         painter.end()
         return icon
+
+    @staticmethod
+    def _draw_gradient_icon(brush_style: Qt.BrushStyle, gradient: Gradient, foreground: QColor,
+                            background: QColor) -> QPixmap:
+        """Returns an icon of the gradient fitted to the icon, masked by a pattern the way `FillTool` masks a fill."""
+        bounds = QRectF(0.0, 0.0, ICON_SIZE, ICON_SIZE)
+        bg_color = Qt.GlobalColor.white if gradient.color_at(0.5, foreground, background).lightness() < 128 \
+            else Qt.GlobalColor.black
+        fill = QImage(ICON_SIZE, ICON_SIZE, QImage.Format.Format_ARGB32_Premultiplied)
+        fill.fill(Qt.GlobalColor.transparent)
+        if brush_style != Qt.BrushStyle.NoBrush:
+            fill_painter = QPainter(fill)
+            fill_painter.fillRect(bounds, gradient.brush(bounds, foreground, background))
+            if brush_style != Qt.BrushStyle.SolidPattern:
+                mask_brush = QBrush(brush_style)
+                mask_brush.setColor(Qt.GlobalColor.black)
+                fill_painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationIn)
+                fill_painter.fillRect(bounds, mask_brush)
+            fill_painter.end()
+        icon = QPixmap(QSize(ICON_SIZE, ICON_SIZE))
+        icon.fill(bg_color)
+        painter = QPainter(icon)
+        painter.drawRect(QRect(0, 0, ICON_SIZE - 1, ICON_SIZE - 1))
+        painter.drawImage(0, 0, fill)
+        painter.end()
+        return icon
+
+    def set_icon_gradient(self, gradient: Gradient, foreground: QColor, background: QColor) -> None:
+        """Updates all icons to show a gradient through each pattern. The colors resolve a gradient that follows the
+        color pair."""
+        for brush_name, brush_style in FillStyleComboBox._brush_styles.items():
+            index = self.findData(brush_name, KEY_ROLE)
+            if index >= 0:
+                self.setItemIcon(index, FillStyleComboBox._draw_gradient_icon(brush_style, gradient, foreground,
+                                                                              background))
 
     def set_icon_colors(self, color: QColor) -> None:
         """Updates all icons with a new color."""

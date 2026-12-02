@@ -75,7 +75,8 @@ class FillToolPanel(FitToolPanel):
     def __init__(self, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
         self._layout = QBoxLayout(QBoxLayout.Direction.TopToBottom, self)
-        paint_row = build_paint_row(Cache.LAST_BRUSH_COLOR, Cache.FILL_TOOL_BRUSH_PATTERN, self)
+        paint_row = build_paint_row(Cache.LAST_BRUSH_COLOR, Cache.FILL_TOOL_BRUSH_PATTERN, self,
+                                    Cache.FILL_TOOL_USE_GRADIENT)
         assert paint_row is not None
         # Keeps the Pattern dropdown's right edge level with the Color threshold slider's:
         paint_row.setMaximumWidth(NUMBER_FIELD_MAX_WIDTH)
