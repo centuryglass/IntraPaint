@@ -14,7 +14,8 @@ from src.config.key_config import KeyConfig
 from src.image.layers.image_layer import ImageLayer
 from src.image.layers.image_stack import ImageStack
 from src.image.layers.layer import Layer
-from src.image.layers.layer_content_ops import crop_layer_to_selection, select_layer_content, select_layers_content
+from src.image.layers.layer_content_ops import clear_selected, crop_layer_to_selection, select_layer_content, \
+    select_layers_content
 from src.image.layers.layer_group import LayerGroup
 from src.image.layers.layer_selection_ops import (delete_selected_layers, duplicate_selected_layers,
                                                      group_selected_layers, merge_selected_layers)
@@ -238,7 +239,7 @@ def build_layer_menu(layer: Layer, image_stack: ImageStack, rename: Callable[[],
         flatten_action.setEnabled(False)
 
     _new_group()
-    _add_action(MENU_OPTION_CLEAR_SELECTED, lambda: image_stack.clipboard.cut_selected(layer), True)
+    _add_action(MENU_OPTION_CLEAR_SELECTED, lambda: clear_selected(image_stack, layer), True)
 
     def do_copy() -> None:
         """Make the copy, then add it as a new layer."""
