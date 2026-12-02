@@ -60,7 +60,7 @@ class AppControllerClipboardTest(IntraPaintTestCase):
 
     def test_copy_publishes_system_clipboard_image(self) -> None:
         """Copying places the selected content on the system clipboard as IntraPaint's own copy."""
-        self.controller.copy()
+        self.controller._edit_menu.copy()
         self.assertTrue(clipboard_image_is_own_copy())
         read_back = get_clipboard_image()
         assert read_back is not None
@@ -68,7 +68,7 @@ class AppControllerClipboardTest(IntraPaintTestCase):
 
     def test_cut_publishes_system_clipboard_image(self) -> None:
         """Cutting places the removed content on the system clipboard as IntraPaint's own copy."""
-        self.controller.cut()
+        self.controller._edit_menu.cut()
         self.assertTrue(clipboard_image_is_own_copy())
         read_back = get_clipboard_image()
         assert read_back is not None
@@ -76,8 +76,8 @@ class AppControllerClipboardTest(IntraPaintTestCase):
 
     def test_paste_after_internal_copy_pastes_in_place(self) -> None:
         """Pasting after an internal copy uses the copy buffer, restoring the copied content's position."""
-        self.controller.copy()
-        self.controller.paste()
+        self.controller._edit_menu.copy()
+        self.controller._edit_menu.paste()
         pasted = self.image_stack.active_layer
         assert isinstance(pasted, ImageLayer)
         self.assertEqual('Paste layer', pasted.name)
@@ -88,7 +88,7 @@ class AppControllerClipboardTest(IntraPaintTestCase):
         foreign = _filled_image(QSize(20, 20), PASTE_COLOR)
         QApplication.clipboard().setImage(foreign)
         expected_center = self.image_stack.generation_area.center()
-        self.controller.paste()
+        self.controller._edit_menu.paste()
         pasted = self.image_stack.active_layer
         assert isinstance(pasted, ImageLayer)
         self.assertEqual('Paste layer', pasted.name)
@@ -101,14 +101,14 @@ class AppControllerClipboardTest(IntraPaintTestCase):
         foreign = _filled_image(QSize(20, 20), PASTE_COLOR)
         QApplication.clipboard().setImage(foreign)
         expected_center = self.controller._image_viewer.visible_scene_bounds.center().toPoint()
-        self.controller.paste()
+        self.controller._edit_menu.paste()
         pasted = self.image_stack.active_layer
         assert isinstance(pasted, ImageLayer)
         self.assertEqual(pasted.transformed_bounds.center(), expected_center)
 
     def test_clipboard_image_enables_paste(self) -> None:
         """The paste action enables when the system clipboard gains image content from another program."""
-        paste_action = self.controller.get_action_for_method(self.controller.paste)
+        paste_action = self.controller._edit_menu.get_action_for_method(self.controller._edit_menu.paste)
         self.assertFalse(paste_action.isEnabled())
         QApplication.clipboard().setImage(_filled_image(QSize(20, 20), PASTE_COLOR))
         self.assertTrue(paste_action.isEnabled())
@@ -118,7 +118,7 @@ class AppControllerClipboardTest(IntraPaintTestCase):
         QApplication.clipboard().setImage(_filled_image(QSize(20, 20), PASTE_COLOR))
         controller = self._create_controller()
         controller._update_enabled_actions()
-        self.assertTrue(controller.get_action_for_method(controller.paste).isEnabled())
+        self.assertTrue(controller._edit_menu.get_action_for_method(controller._edit_menu.paste).isEnabled())
 
     def test_deleted_window_disconnects_clipboard(self) -> None:
         """Deleting the controller's window ends every connection the controller made to the application clipboard."""

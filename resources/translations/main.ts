@@ -2367,7 +2367,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../src/controller/app_controller.py"/>
+        <location filename="../../src/controller/menus/edit_menu.py"/>
         <location filename="../config/key_config_definitions.json"/>
         <source>Keybindings</source>
         <translation type="unfinished"></translation>
@@ -4127,11 +4127,6 @@
     </message>
     <message>
         <location filename="../../src/controller/app_controller.py"/>
-        <source>&amp;Edit</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/controller/app_controller.py"/>
         <source>Open recent</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5171,6 +5166,14 @@ Choose "No" to open only the first frame.</source>
     <message>
         <location filename="../../src/controller/image_io.py"/>
         <source>The {file_format} format saves the image without color. Use another format if you want to preserve image colors.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>controller.menus.edit_menu</name>
+    <message>
+        <location filename="../../src/controller/menus/edit_menu.py"/>
+        <source>&amp;Edit</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

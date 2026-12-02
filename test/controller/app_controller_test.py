@@ -82,7 +82,7 @@ class TestAppController(IntraPaintTestCase):
 
     def test_text_field_tracker_is_deleted_with_the_window(self):
         """The text field tracker's focus and clipboard connections end when the window is deleted."""
-        tracker = self.controller._active_text_field_tracker
+        tracker = self.controller._edit_menu.active_text_field_tracker
         delete(self.controller._window)
         self.assertFalse(isValid(tracker))
 
