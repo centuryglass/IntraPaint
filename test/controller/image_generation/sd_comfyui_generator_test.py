@@ -294,7 +294,7 @@ class SDComfyUIGeneratorTest(SdGeneratorTestCase):
         """A context pin stretches the uploaded context crop past the selection bounds."""
         Cache().set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
         Cache().set(Cache.INPAINT_FULL_RES, True)
-        self.image_stack.selection_layer.add_context_pin(CONTEXT_PIN)
+        self.image_stack.context_pins.add(CONTEXT_PIN)
         self._generate_and_check('inpaint_full_res_context_pin')
 
     def test_inpaint_controlnet_reusing_generation_area(self) -> None:

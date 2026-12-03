@@ -89,4 +89,4 @@ class SelectMenu(MenuBuilder):
     def clear_context_pins(self) -> None:
         """Removes all context pins, if an image generator is loaded."""
         if Cache().get(Cache.IMAGE_GENERATION_AVAILABLE):
-            self._image_stack.selection_layer.clear_context_pins()
+            self._image_stack.context_pins.clear()

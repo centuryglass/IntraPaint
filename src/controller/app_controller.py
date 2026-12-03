@@ -329,7 +329,7 @@ class AppController(MenuBuilder):
         # are dropped when it clears:
         Cache().set(Cache.IMAGE_GENERATION_AVAILABLE, show_image_gen_controls)
         if not show_image_gen_controls:
-            self._image_stack.selection_layer.clear_context_pins(False)
+            self._image_stack.context_pins.clear(False)
         active_tool = self._tool_controller.active_tool
         if active_tool is not None:
             self._window.image_panel.set_control_hint(active_tool.get_input_hint())

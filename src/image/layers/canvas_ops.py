@@ -72,6 +72,7 @@ def resize_canvas(image_stack: ImageStack, new_size: QSize, x_offset: int, y_off
     assert isinstance(new_size, QSize)
     last_size = image_stack.size
     selection_state = image_stack.selection_layer.save_state()
+    last_pins = image_stack.context_pins.points
     transform = QTransform.fromTranslate(x_offset, y_offset)
     canvas_image_bounds = QRect(QPoint(), new_size)
     expand_mode = resize_mode if resize_mode is not None \
@@ -119,8 +120,8 @@ def resize_canvas(image_stack: ImageStack, new_size: QSize, x_offset: int, y_off
             with image_stack.batching_content_updates():
                 image_stack.size = bounds.size()
                 image_stack.selection_layer.set_transform(image_stack.selection_layer.transform * translate)
-                moved_pins = [translate.map(pin) for pin in image_stack.selection_layer.context_pins]
-                image_stack.selection_layer.set_context_pins([pin for pin in moved_pins if bounds.contains(pin)], False)
+                moved_pins = [translate.map(pin) for pin in image_stack.context_pins.points]
+                image_stack.context_pins.set_points([pin for pin in moved_pins if bounds.contains(pin)], False)
                 deleted_layer_names = []
                 mapped_bounds = image_stack.selection_layer.map_rect_from_image(bounds)
                 image_stack.selection_layer.adjust_local_bounds(mapped_bounds, False)
@@ -167,13 +168,14 @@ def resize_canvas(image_stack: ImageStack, new_size: QSize, x_offset: int, y_off
                     show_warning_dialog(None, WARNING_TITLE_CROP_DELETED_LAYERS, warning_message,
                                         AppConfig.WARN_WHEN_CROP_DELETES_LAYERS)
 
-        def _undo_resize(size=last_size, sel_state=selection_state, stack_state=layer_state):
+        def _undo_resize(size=last_size, sel_state=selection_state, stack_state=layer_state, pins=last_pins):
             with image_stack.batching_content_updates():
                 image_stack.size = size
                 image_stack.layer_stack.restore_state(stack_state)
                 # restore_state reinserts deleted layers without updating z-values.
                 image_stack.update_z_values()
                 image_stack.selection_layer.restore_state(sel_state)
+                image_stack.context_pins.set_points(pins, False)
 
         image_stack.undo_stack.commit_action(_resize, _undo_resize, 'ImageStack.resize_canvas')
 
@@ -220,10 +222,10 @@ def transform_image(image_stack: ImageStack, transform: QTransform) -> None:
     new_generation_area = map_rect_precise(last_generation_area, transform).toAlignedRect()
     selection_state = image_stack.selection_layer.save_state()
     last_selection_transform = image_stack.selection_layer.transform
+    last_pins = image_stack.context_pins.points
     # Pins are pixel coordinates, so each pin's pixel center is transformed:
     pixel_center = QPointF(0.5, 0.5)
-    new_pins = [(transform.map(QPointF(pin) + pixel_center) - pixel_center).toPoint()
-                for pin in image_stack.selection_layer.context_pins]
+    new_pins = [(transform.map(QPointF(pin) + pixel_center) - pixel_center).toPoint() for pin in last_pins]
 
     def _apply() -> None:
         with image_stack.batching_content_updates():
@@ -233,7 +235,7 @@ def transform_image(image_stack: ImageStack, transform: QTransform) -> None:
             selection_layer = image_stack.selection_layer
             selection_layer.set_transform(last_selection_transform * transform)
             selection_layer.apply_transform()
-            selection_layer.set_context_pins(new_pins, False)
+            image_stack.context_pins.set_points(new_pins, False)
             image_stack.set_generation_area_without_undo(new_generation_area)
 
     def _undo() -> None:
@@ -242,6 +244,7 @@ def transform_image(image_stack: ImageStack, transform: QTransform) -> None:
             for layer, last_transform in zip(layers, last_transforms):
                 layer.set_transform(last_transform)
             image_stack.selection_layer.restore_state(selection_state)
+            image_stack.context_pins.set_points(last_pins, False)
             image_stack.set_generation_area_without_undo(last_generation_area)
 
     image_stack.undo_stack.commit_action(_apply, _undo, 'ImageStack.transform_image')
@@ -311,8 +314,9 @@ def scale_all_layers(image_stack: ImageStack, width: int, height: int,
             selection_layer = image_stack.selection_layer
             selection_state = selection_layer.save_state()
             last_selection_transform = selection_layer.transform
+            last_pins = image_stack.context_pins.points
             new_pins = [QPoint(min(int(pin.x() * x_scale), width - 1), min(int(pin.y() * y_scale), height - 1))
-                        for pin in selection_layer.context_pins]
+                        for pin in last_pins]
 
             def _final_size_update(size=new_size) -> None:
                 image_stack.size = size
@@ -321,10 +325,11 @@ def scale_all_layers(image_stack: ImageStack, width: int, height: int,
                 canvas_bounds = QRect(QPoint(), size)
                 if selection_layer.transformed_bounds != canvas_bounds:
                     selection_layer.adjust_local_bounds(selection_layer.map_rect_from_image(canvas_bounds), False)
-                selection_layer.set_context_pins(new_pins, False)
+                image_stack.context_pins.set_points(new_pins, False)
 
             def _revert(size=initial_size) -> None:
                 image_stack.size = size
                 selection_layer.restore_state(selection_state)
+                image_stack.context_pins.set_points(last_pins, False)
 
             image_stack.undo_stack.commit_action(_final_size_update, _revert, 'canvas_ops.scale_all_layers')

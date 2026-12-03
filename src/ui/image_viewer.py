@@ -12,6 +12,7 @@ from PySide6.QtWidgets import QWidget, QSizePolicy
 from src.config.application_config import AppConfig
 from src.config.cache import Cache
 from src.hotkey_filter import HotkeyFilter
+from src.image.layers.image_stack_queries import selection_gen_area
 from src.image.layers.image_stack import ImageStack
 from src.image.layers.layer import Layer
 from src.image.layers.transform_layer import TransformLayer
@@ -142,7 +143,7 @@ class ImageViewer(ImageGraphicsView):
         selection_layer.content_changed.connect(self._selection_content_change_slot)
         self._context_pin_items: list[ContextPinItem] = []
         self._context_pin_marker_size = DEFAULT_MARKER_SIZE
-        selection_layer.context_pins_changed.connect(self._context_pins_change_slot)
+        image_stack.context_pins.changed.connect(self._context_pins_change_slot)
         Cache().connect(self, Cache.IMAGE_GENERATION_AVAILABLE, self._update_context_pin_visibility)
         for limit_context_key in (Cache.INPAINT_FULL_RES, Cache.WEBUI_TILING, Cache.WEBUI_TILING_AVAILABLE):
             Cache().connect(self, limit_context_key, self._selection_content_change_slot)
@@ -192,7 +193,7 @@ class ImageViewer(ImageGraphicsView):
         # so the screen would diverge from saved output.
         self._add_layer_item(image_stack.layer_stack)
         self._generation_area_change_slot(image_stack.generation_area)
-        self._context_pins_change_slot(selection_layer.context_pins)
+        self._context_pins_change_slot(image_stack.context_pins.points)
         self.resizeEvent(None)
 
     @property
@@ -215,7 +216,7 @@ class ImageViewer(ImageGraphicsView):
         self._update_manual_resolution_label()
         selection_layer = self._image_stack.selection_layer
         self._generation_area_selection_outline.setVisible(visible and selection_layer.visible
-                                                           and selection_layer.get_selection_gen_area() is not None)
+                                                           and selection_gen_area(self._image_stack) is not None)
         if visible and self._follow_generation_area:
             self.follow_generation_area = True
 
@@ -316,7 +317,7 @@ class ImageViewer(ImageGraphicsView):
         self._active_layer_outline.setVisible(True)
         self._active_layer_outline.outlined_region = QRectF(self._image_stack.active_layer.bounds)
         selection_layer = self._image_stack.selection_layer
-        bounds = selection_layer.get_selection_gen_area()
+        bounds = selection_gen_area(self._image_stack)
         if bounds is not None:
             self._generation_area_selection_outline.setVisible(self._generation_area_shown
                                                                and selection_layer.visible)
@@ -405,7 +406,7 @@ class ImageViewer(ImageGraphicsView):
     def _selection_content_change_slot(self, *_args) -> None:
         """Sync 'inpaint masked only' bounds with selection layer changes."""
         selection_layer = self._image_stack.selection_layer
-        bounds = selection_layer.get_selection_gen_area()
+        bounds = selection_gen_area(self._image_stack)
         if bounds is not None:
             self._generation_area_selection_outline.setVisible(self._generation_area_shown
                                                                and selection_layer.visible)
@@ -421,7 +422,7 @@ class ImageViewer(ImageGraphicsView):
         for pin_item in self._context_pin_items:
             scene.removeItem(pin_item)
         self._context_pin_items.clear()
-        for pin in self._image_stack.selection_layer.context_pins:
+        for pin in self._image_stack.context_pins.points:
             pin_item = ContextPinItem(pin, self._context_pin_marker_size)
             pin_item.setZValue(CONTEXT_PIN_Z_VALUE)
             self._canvas_extras.register(pin_item, CanvasExtraCategory.GENERATION_AREA)

@@ -211,15 +211,15 @@ class FollowSelectionTest(IntraPaintTestCase):
 
     def test_context_pin_moves_area(self) -> None:
         """Pin changes are followed like selection edits, but only alongside a selection."""
-        self.selection_layer.add_context_pin(QPoint(500, 120))
+        self.image_stack.context_pins.add(QPoint(500, 120))
         self._settle()
         self.assertEqual(self.image_stack.generation_area, FOLLOW_AREA)
-        self.selection_layer.clear_context_pins()
+        self.image_stack.context_pins.clear()
         self._settle()
         self._select(QRect(150, 150, 20, 20))
         self._settle()
         self.assertEqual(self.image_stack.generation_area, FOLLOW_AREA)
-        self.selection_layer.add_context_pin(QPoint(320, 120))
+        self.image_stack.context_pins.add(QPoint(320, 120))
         self._settle()
         self.assertEqual(self.image_stack.generation_area, QRect(121, 100, 200, 200))
 

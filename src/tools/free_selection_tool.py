@@ -52,7 +52,8 @@ class FreeSelectionTool(BaseTool):
         self._scene = scene
         self._image_stack = image_stack
         hotkey_filter = image_viewer.hotkey_filter
-        self._control_panel = FreeSelectionPanel(image_stack.selection_layer, self, hotkey_filter)
+        self._control_panel = FreeSelectionPanel(image_stack.selection_layer, image_stack.context_pins, self,
+                                                 hotkey_filter)
         self._pin_dragger = ContextPinDragger(image_stack, image_viewer)
         self._path_item = PathCreationItem(self._scene, image_stack.undo_stack)
         self._preview_line = TempDashedLineItem(scene)

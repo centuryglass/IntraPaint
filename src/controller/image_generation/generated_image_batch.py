@@ -11,6 +11,7 @@ from PySide6.QtGui import QImage, QPainter, QTransform
 
 from src.config.cache import Cache
 from src.controller.image_generation.variation_sweep import SweepValue, VariationSweep
+from src.image.layers.image_stack_queries import selection_gen_area
 from src.image.layers.image_stack import ImageStack
 from src.util.shared_constants import EDIT_MODE_INPAINT
 from src.util.visual.geometry_utils import map_rect_precise
@@ -107,7 +108,7 @@ class GeneratedImageBatch:
         self.selection_polys = image_stack.selection_layer.outline
         self.mask_image = paste_mask if paste_mask is not None else image_stack.selection_layer.mask_image
         self.edit_mode = Cache().get(Cache.EDIT_MODE)
-        change_bounds = image_stack.selection_layer.get_selection_gen_area(True)
+        change_bounds = selection_gen_area(image_stack, True)
         if change_bounds is None or change_bounds == self.generation_area:
             # The whole generation area changed, so "zoom to changes" has nothing smaller to zoom to.
             self.change_bounds: Optional[QRect] = None
@@ -129,7 +130,7 @@ class GeneratedImageBatch:
         cache = Cache()
         if self.edit_mode != EDIT_MODE_INPAINT or not cache.limited_context_in_effect():
             return None
-        crop = image_stack.selection_layer.get_selection_gen_area()
+        crop = selection_gen_area(image_stack)
         if crop is None or crop.size() == self.generation_area.size():
             return None
         return FullResolutionFrame(crop.translated(-self.generation_area.x(), -self.generation_area.y()),

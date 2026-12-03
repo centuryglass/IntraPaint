@@ -164,7 +164,7 @@ class ImageViewerCanvasExtrasTest(IntraPaintTestCase):
         image.fill(QColor(Qt.GlobalColor.red))
         self.image_stack.create_layer(image_data=image)
         self.image_stack.generation_area = QRect(8, 8, 32, 32)
-        self.image_stack.selection_layer.set_context_pins([QPoint(4, 4)])
+        self.image_stack.context_pins.set_points([QPoint(4, 4)])
         self.viewer = ImageViewer(None, self.image_stack, HotkeyFilter(), use_keybindings=False)
         self.extras = self.viewer.canvas_extras
 
@@ -193,7 +193,7 @@ class ImageViewerCanvasExtrasTest(IntraPaintTestCase):
 
     def test_replaced_context_pins_leave_container(self) -> None:
         """Replacing the context pins leaves only the new pin markers in the generation area category."""
-        self.image_stack.selection_layer.set_context_pins([QPoint(10, 10), QPoint(20, 20)])
+        self.image_stack.context_pins.set_points([QPoint(10, 10), QPoint(20, 20)])
         container = self.extras.container(CanvasExtraCategory.GENERATION_AREA)
         pins = [child for child in container.childItems() if isinstance(child, ContextPinItem)]
         self.assertCountEqual(pins, self.viewer._context_pin_items)

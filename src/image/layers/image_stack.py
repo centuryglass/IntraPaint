@@ -10,6 +10,7 @@ from PySide6.QtWidgets import QApplication
 
 from src.config.cache import Cache
 from src.image.composite_mode import CompositeMode
+from src.image.context_pins import ContextPins
 from src.image.layers.image_layer import ImageLayer
 from src.image.layers.layer import Layer
 from src.image.layers.layer_clipboard import LayerClipboard
@@ -78,6 +79,7 @@ class ImageStack(LayerStack):
         # Create selection layer:
         self._selection_layer = SelectionLayer(image_size, self.generation_area_bounds_changed, undo_stack)
         self._selection_layer.update_generation_area(self._generation_area)
+        self._context_pins = ContextPins(undo_stack)
 
         self._selection_update_timer = QTimer()
         self._selection_update_timer.setInterval(SELECTION_UPDATE_DELAY_MS)
@@ -115,6 +117,11 @@ class ImageStack(LayerStack):
     def selection_layer(self) -> SelectionLayer:
         """Returns the unique SelectionLayer used for highlighting image regions."""
         return self._selection_layer
+
+    @property
+    def context_pins(self) -> ContextPins:
+        """Returns the context pins that stretch the inpainting crop."""
+        return self._context_pins
 
     @property
     def bounds(self) -> QRect:
@@ -422,10 +429,10 @@ class ImageStack(LayerStack):
         self._finish_load()
 
     def _clear_for_load(self, new_size: QSize) -> None:
-        """Removes every layer and resets the selection layer to cover `new_size`."""
+        """Removes every layer and context pin, and resets the selection layer to cover `new_size`."""
         self.ora_foreign_data = None
         self.selection_layer.clear(False)
-        self.selection_layer.clear_context_pins(False)
+        self._context_pins.clear(False)
         self.selection_layer.adjust_local_bounds(QRect(QPoint(), new_size), False)
         self.selection_layer.set_transform(QTransform())
         assert self.selection_layer.transformed_bounds.size() == new_size

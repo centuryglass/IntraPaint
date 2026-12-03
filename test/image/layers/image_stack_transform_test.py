@@ -75,7 +75,7 @@ class TransformImageTest(ImageStackOpTestCase):
         self.offset = self.add_layer('offset', 4, OFFSET_LAYER_SIZE, OFFSET_LAYER_POS, min_alpha=90)
         self.add_layer('full', 5, min_alpha=120)
         select_rect(self.image_stack, SELECTED_RECT)
-        self.image_stack.selection_layer.set_context_pins(PINS, False)
+        self.image_stack.context_pins.set_points(PINS, False)
         self.image_stack.generation_area = GENERATION_AREA
 
     def _check(self, name: str) -> None:
@@ -99,12 +99,12 @@ class TransformImageTest(ImageStackOpTestCase):
         self.assertEqual(QRect(QPoint(), expected_size), selection_layer.transformed_bounds)
         self.assert_images_equal(selection_layer.image, _numpy_transformed(old_selection, array_change))
         self.assertEqual(_mapped_rect(SELECTED_RECT, pixel_map), selection_layer.get_content_bounds())
-        self.assertEqual([pixel_map(pin) for pin in PINS], selection_layer.context_pins)
+        self.assertEqual([pixel_map(pin) for pin in PINS], stack.context_pins.points)
         self.assertEqual(_mapped_rect(GENERATION_AREA, pixel_map), stack.generation_area)
 
         UndoStack().undo()
         self.assertEqual(before.size, stack.size)
-        self.assertEqual(PINS, selection_layer.context_pins)
+        self.assertEqual(PINS, stack.context_pins.points)
         self.assertEqual(GENERATION_AREA, stack.generation_area)
 
     def test_flip_horizontal(self) -> None:

@@ -53,7 +53,7 @@ def apply_generation_area_frame(image_stack: ImageStack, size: QSize) -> None:
         cache = Cache()
         context = cache.get(Cache.INPAINT_FULL_RES_PADDING) if cache.limited_context_in_effect() else 0
         selection_layer = image_stack.selection_layer
-        target = follow_selection_target(selection_layer.get_selection_bounds(), selection_layer.context_pins,
+        target = follow_selection_target(selection_layer.get_selection_bounds(), image_stack.context_pins.points,
                                          context)
         if target is not None:
             position = follow_selection_position(new_area, target, mode, image_stack.bounds)
@@ -86,7 +86,7 @@ class GenerationAreaController(QObject):
         image_stack.generation_area_bounds_changed.connect(self._area_bounds_changed)
         selection_layer = image_stack.selection_layer
         selection_layer.content_changed.connect(self._selection_changed)
-        selection_layer.context_pins_changed.connect(self._selection_changed)
+        image_stack.context_pins.changed.connect(self._selection_changed)
         cache = Cache()
         cache.connect(self, Cache.GENERATION_SIZE, lambda _: self._resolution_changed())
         cache.connect(self, Cache.GENERATION_RESOLUTION_RULE, lambda _: self.apply_resolution_rule())
@@ -163,7 +163,7 @@ class GenerationAreaController(QObject):
 
     def _current_selection_state(self) -> tuple[Optional[QRect], list[QPoint]]:
         selection_layer = self._image_stack.selection_layer
-        return selection_layer.get_selection_bounds(), selection_layer.context_pins
+        return selection_layer.get_selection_bounds(), self._image_stack.context_pins.points
 
     def _start_follow_timer(self) -> None:
         self._follow_timer.start(FOLLOW_SELECTION_DELAY_MS)

@@ -200,6 +200,8 @@ The edited image model: layers, brushes, filters, MyPaint bindings, composite mo
   bottom of the stack.
 - `src/image/composite_mode.py`: Layer composition modes: conversion between Qt and OpenRaster modes, and the modes
   QPainter lacks.
+- `src/image/context_pins.py`: Context pins: image-space points that stretch the inpainting crop without being
+  inpainted.
 - `src/image/image_metadata.py`: The metadata an image file carries, kept per source so a save writes back what a load
   read.
 - `src/image/metadata_cache_fields.py`: The mapping between A1111 / Forge parameter fields and the `Cache` keys of the
@@ -254,8 +256,8 @@ Layer types, the `LayerStack` that holds a layer tree, and the `ImageStack` buil
 - `src/image/layers/image_layer.py`: Manages an edited image layer.
 - `src/image/layers/image_stack.py`: The edited image: a `LayerStack` with an image size, a selection layer, a
   generation area and rendering.
-- `src/image/layers/image_stack_queries.py`: Read-only queries on an ImageStack: the color and layers at a point, and
-  the outline of all layers.
+- `src/image/layers/image_stack_queries.py`: Read-only queries on an ImageStack: the color and layers at a point, the
+  outline of all layers, and the inpaint crop.
 - `src/image/layers/layer.py`: Interface for any entity that can exist within an image layer stack.
 - `src/image/layers/layer_clipboard.py`: The copy buffer for layer content: copy, copy merged, cut and paste within an
   image.

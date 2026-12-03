@@ -221,13 +221,13 @@ class ResizeCanvasTest(ImageStackOpTestCase):
         restores both."""
         selection_layer = self.image_stack.selection_layer
         old_selection = masked_to_rect(selection_layer.image, CROP_RECT).copy(CROP_RECT)
-        selection_layer.set_context_pins([QPoint(8, 8), QPoint(30, 20)], False)
+        self.image_stack.context_pins.set_points([QPoint(8, 8), QPoint(30, 20)], False)
         self.assert_undo_redo(lambda: resize_canvas(self.image_stack,
             CROP_RECT.size(), -CROP_RECT.x(), -CROP_RECT.y(), LayerResizeMode.RESIZE_NONE, True))
         self.assert_images_equal(selection_layer.image, old_selection)
-        self.assertEqual([QPoint(2, 4)], selection_layer.context_pins)
+        self.assertEqual([QPoint(2, 4)], self.image_stack.context_pins.points)
         UndoStack().undo()
-        self.assertEqual([QPoint(8, 8), QPoint(30, 20)], selection_layer.context_pins)
+        self.assertEqual([QPoint(8, 8), QPoint(30, 20)], self.image_stack.context_pins.points)
 
 
 class ScaleAllLayersTest(ImageStackOpTestCase):

@@ -149,5 +149,5 @@ def apply_generated_image(image_stack: ImageStack,
         set_generation_area_content(image_stack, image, layer)
         image_stack.activate_layer_as_undo_step(layer)
         if clear_context_pins and AppConfig().get(AppConfig.CLEAR_CONTEXT_PINS_AFTER_GENERATING):
-            image_stack.selection_layer.clear_context_pins()
+            image_stack.context_pins.clear()
     return ApplyOutcome(result, layer)

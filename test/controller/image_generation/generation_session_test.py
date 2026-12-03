@@ -13,6 +13,7 @@ from src.config.cache import Cache
 from src.controller.image_generation.generated_image_batch import GeneratedImageBatch
 from src.controller.image_generation.generation_session import GenerationSession
 from src.controller.image_generation.result_patch import ResultLayers
+from src.image.layers.image_stack_queries import selection_gen_area
 from src.image.layers.image_stack import ImageStack
 from src.controller.image_generation.apply_option import ApplyResult
 from src.image.composite_mode import CompositeMode
@@ -252,7 +253,7 @@ class LimitedContextFullImageTest(IntraPaintTestCase):
         self.session = GenerationSession(self.image_stack, AppStateTracker())
 
     def _crop(self) -> QRect:
-        crop = self.image_stack.selection_layer.get_selection_gen_area()
+        crop = selection_gen_area(self.image_stack)
         assert crop is not None
         return crop
 

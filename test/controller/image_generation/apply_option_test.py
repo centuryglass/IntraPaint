@@ -116,11 +116,11 @@ class ApplyOptionTest(IntraPaintTestCase):
 
     def test_context_pins_clear_only_when_requested_and_configured(self) -> None:
         """Pins clear when the caller asks and `CLEAR_CONTEXT_PINS_AFTER_GENERATING` is set."""
-        selection = self.image_stack.selection_layer
+        context_pins = self.image_stack.context_pins
         for configured in (False, True):
             for requested in (False, True):
                 with self.subTest(configured=configured, requested=requested), \
-                        mock.patch.object(selection, 'clear_context_pins') as clear_pins:
+                        mock.patch.object(context_pins, 'clear') as clear_pins:
                     AppConfig().set(AppConfig.CLEAR_CONTEXT_PINS_AFTER_GENERATING, configured)
                     self._apply(clear_context_pins=requested)
                     self.assertEqual(clear_pins.called, configured and requested)

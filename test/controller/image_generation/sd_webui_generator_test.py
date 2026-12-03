@@ -173,7 +173,7 @@ class SDWebUIGeneratorTest(SdGeneratorTestCase):
         """With a pin stretching the crop, the image and mask are cropped locally and sent with inpaint_full_res off."""
         Cache().set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
         Cache().set(Cache.INPAINT_FULL_RES, True)
-        self.image_stack.selection_layer.add_context_pin(CONTEXT_PIN)
+        self.image_stack.context_pins.add(CONTEXT_PIN)
         self._generate_and_check('inpaint_full_res_context_pin')
         body = self.backend.posts()[0].arguments['body']
         self.assertFalse(body['inpaint_full_res'])
