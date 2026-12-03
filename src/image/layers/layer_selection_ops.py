@@ -1,9 +1,10 @@
 """Commands that act on every selected layer: duplicate, delete, group, merge, move, and selection changes.
 
-The selection is `ImageStack.selected_layers`. Each bulk command acts on `ImageStack.effective_selected_layers` and is
+The selection is `LayerStack.selected_layers`. Each bulk command acts on `LayerStack.effective_selected_layers` and is
 one undo step. Undoing it restores the selection it acted on, although changing the selection is not an undo step by
-itself. With one layer selected, each command calls the single-layer operation (an `ImageStack` method or a `merge_ops`
-function), so it behaves as that operation does.
+itself. With one layer selected, each command calls the single-layer operation (a `LayerStack` method or a `merge_ops`
+function), so it behaves as that operation does. `merge_selected_layers` creates an image layer, so it alone takes an
+`ImageStack`.
 """
 from typing import Optional
 
@@ -11,9 +12,10 @@ from PySide6.QtCore import QRect
 from PySide6.QtGui import QTransform
 
 from src.image.layers.image_layer import ImageLayer
-from src.image.layers.image_stack import ImageStack, layer_name_list
+from src.image.layers.image_stack import ImageStack
 from src.image.layers.layer import Layer
 from src.image.layers.layer_group import LayerGroup
+from src.image.layers.layer_stack import LayerStack, layer_name_list
 from src.image.layers.merge_ops import ACTION_NAME_MERGE_LAYERS, WARNING_MESSAGE_HIDDEN_LAYERS_LOST, \
     WARNING_TITLE_HIDDEN_LAYERS_LOST, merge_layer_down
 from src.image.layers.non_destructive_layer import NonDestructiveLayer
@@ -23,7 +25,7 @@ from src.util.rich_text import rich_text_format
 from src.util.visual.image_utils import create_transparent_image
 
 
-def _restore_selection_on_undo(image_stack: ImageStack, action_type: str) -> None:
+def _restore_selection_on_undo(image_stack: LayerStack, action_type: str) -> None:
     """Commits a step whose undo restores the current selection. A bulk command commits it before its first change, so
     its undo runs after every other step's undo, once the selected layers are back in the stack."""
     selected = image_stack.selected_layers_in_order()
@@ -32,13 +34,13 @@ def _restore_selection_on_undo(image_stack: ImageStack, action_type: str) -> Non
                                          action_type)
 
 
-def _apply_selection(image_stack: ImageStack, layers: list[Layer], active: Layer, action_type: str) -> None:
+def _apply_selection(image_stack: LayerStack, layers: list[Layer], active: Layer, action_type: str) -> None:
     """Commits a step that selects layers, and does nothing on undo. A bulk command commits it after its last change."""
     image_stack.undo_stack.commit_action(lambda: image_stack.select_layers(layers, active), lambda: None,
                                          action_type)
 
 
-def duplicate_selected_layers(image_stack: ImageStack) -> None:
+def duplicate_selected_layers(image_stack: LayerStack) -> None:
     """Copies each selected layer just above its original. The copies become the selection, with the topmost copy
     active."""
     layers = image_stack.effective_selected_layers()
@@ -60,7 +62,7 @@ def duplicate_selected_layers(image_stack: ImageStack) -> None:
         _apply_selection(image_stack, copies, copies[0], action_type)
 
 
-def group_selected_layers(image_stack: ImageStack) -> Optional[LayerGroup]:
+def group_selected_layers(image_stack: LayerStack) -> Optional[LayerGroup]:
     """Moves the selected layers into a new group, which becomes the only selected layer and is active.
 
     The group takes the place of the topmost selected layer, in that layer's parent. The layers keep their order,
@@ -175,7 +177,7 @@ def merge_selected_layers(image_stack: ImageStack) -> Optional[ImageLayer]:
     return merged
 
 
-def _next_unselected(image_stack: ImageStack, layer: Layer, removed: list[Layer], below: bool) -> Optional[Layer]:
+def _next_unselected(image_stack: LayerStack, layer: Layer, removed: list[Layer], below: bool) -> Optional[Layer]:
     """Returns the nearest layer below or above a layer that isn't removed or inside a removed group, or None."""
     candidate: Optional[Layer] = layer
     while candidate is not None:
@@ -189,7 +191,7 @@ def _next_unselected(image_stack: ImageStack, layer: Layer, removed: list[Layer]
     return None
 
 
-def delete_selected_layers(image_stack: ImageStack) -> None:
+def delete_selected_layers(image_stack: LayerStack) -> None:
     """Removes the selected layers, or changes nothing and shows the locked-layer error if any of them is locked.
 
     The new active layer is the one just below the lowest deleted layer, then the one above the topmost, then the
@@ -214,7 +216,7 @@ def delete_selected_layers(image_stack: ImageStack) -> None:
         _apply_selection(image_stack, [next_active], next_active, action_type)
 
 
-def selected_layers_can_move_into(image_stack: ImageStack, layer: Layer, new_parent: LayerGroup) -> bool:
+def selected_layers_can_move_into(image_stack: LayerStack, layer: Layer, new_parent: LayerGroup) -> bool:
     """Returns whether dragging a layer's row may drop the layers it moves into a group: refused when the group is one
     of them, or inside one."""
     for moved in moved_by_drag(image_stack, layer):
@@ -223,7 +225,7 @@ def selected_layers_can_move_into(image_stack: ImageStack, layer: Layer, new_par
     return True
 
 
-def moved_by_drag(image_stack: ImageStack, layer: Layer) -> list[Layer]:
+def moved_by_drag(image_stack: LayerStack, layer: Layer) -> list[Layer]:
     """Returns the layers that dragging a layer's row moves: the effective selection if the layer is selected, and
     otherwise the layer alone."""
     if image_stack.is_layer_selected(layer):
@@ -231,16 +233,16 @@ def moved_by_drag(image_stack: ImageStack, layer: Layer) -> list[Layer]:
     return [layer]
 
 
-def move_selected_layers(image_stack: ImageStack, new_parent: LayerGroup, index: int) -> None:
+def move_selected_layers(image_stack: LayerStack, new_parent: LayerGroup, index: int) -> None:
     """Moves the selected layers, in order, to an index in a group's layer list as it is before the move. The
     selection and active layer stay as they were."""
     move_layers(image_stack, image_stack.effective_selected_layers(), new_parent, index)
 
 
-def move_layers(image_stack: ImageStack, layers: list[Layer], new_parent: LayerGroup, index: int) -> None:
+def move_layers(image_stack: LayerStack, layers: list[Layer], new_parent: LayerGroup, index: int) -> None:
     """Moves layers, in stack order, to an index in a group's layer list as it is before the move.
 
-    A list of more than one layer must be `ImageStack.effective_selected_layers`, which stays selected. `moved_by_drag`
+    A list of more than one layer must be `LayerStack.effective_selected_layers`, which stays selected. `moved_by_drag`
     returns a list that qualifies."""
     if len(layers) == 1:
         layer = layers[0]
@@ -283,7 +285,7 @@ def move_layers(image_stack: ImageStack, layers: list[Layer], new_parent: LayerG
         _apply_selection(image_stack, selected, active, action_type)
 
 
-def select_all_layers(image_stack: ImageStack) -> None:
+def select_all_layers(image_stack: LayerStack) -> None:
     """Selects every layer under the root. The active layer stays active, unless it is the root."""
     layers = image_stack.layer_stack.recursive_child_layers
     if len(layers) == 0:
@@ -292,7 +294,7 @@ def select_all_layers(image_stack: ImageStack) -> None:
     image_stack.select_layers(layers, None if active is image_stack.layer_stack else active)
 
 
-def extend_layer_selection(image_stack: ImageStack, offset: int) -> None:
+def extend_layer_selection(image_stack: LayerStack, offset: int) -> None:
     """Adds the layer above (offset -1) or below (offset 1) the active layer to the selection, and makes it active.
     Does nothing at either end of the stack, since the root can't join a multi-selection."""
     assert offset in (1, -1), f'Unexpected offset {offset}'

@@ -247,12 +247,13 @@ Image filters behind the `ImageFilter` interface: blur, sharpen, and color and c
 
 ## `src/image/layers`
 
-Layer types, and the `ImageStack` that holds the layer tree, the selection layer and the generation area.
+Layer types, the `LayerStack` that holds a layer tree, and the `ImageStack` built on it for the edited image.
 
 - `src/image/layers/canvas_ops.py`: Operations that change canvas geometry: resize, crop, scale, flip, rotate and
   transform.
 - `src/image/layers/image_layer.py`: Manages an edited image layer.
-- `src/image/layers/image_stack.py`: Manages an edited image composed of multiple layers.
+- `src/image/layers/image_stack.py`: The edited image: a `LayerStack` with an image size, a selection layer, a
+  generation area and rendering.
 - `src/image/layers/image_stack_queries.py`: Read-only queries on an ImageStack: the color and layers at a point, and
   the outline of all layers.
 - `src/image/layers/layer.py`: Interface for any entity that can exist within an image layer stack.
@@ -265,6 +266,8 @@ Layer types, and the `ImageStack` that holds the layer tree, the selection layer
 - `src/image/layers/layer_resize_mode.py`: Options for resizing image layers when scaling the image canvas.
 - `src/image/layers/layer_selection_ops.py`: Commands that act on every selected layer: duplicate, delete, group, merge,
   move, and selection changes.
+- `src/image/layers/layer_stack.py`: The layer tree: a root group, its active and selected layers, and the undoable
+  edits that change the tree.
 - `src/image/layers/merge_ops.py`: Operations that flatten and merge layers, and resize a layer to the image.
 - `src/image/layers/non_destructive_layer.py`: Base class for layers that render their image from source data and refuse
   pixel edits until converted.

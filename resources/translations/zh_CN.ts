@@ -6370,52 +6370,6 @@ Please remember to include the traceback from the Details expander.</source>
         <source>new image</source>
         <translation>新图像</translation>
     </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>Locked layer "{layer_name}" would be affected, unlock the layer before retrying</source>
-        <translation>已锁定的图层“{layer_name}”会受到影响，请先解锁该图层再重试</translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>Locked layers {comma_separated_layer_names} would be affected, unlock these layers before retrying.</source>
-        <translation>已锁定的图层 {comma_separated_layer_names} 会受到影响，请先解锁这些图层再重试。</translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>"{layer_name}"</source>
-        <comment>A layer name quoted in a list of layer names</comment>
-        <translation>“{layer_name}”</translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>Unlock the layer before attempting any changes.</source>
-        <translation>请先解锁该图层，再进行更改。</translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>Merging layers failed</source>
-        <translation>合并图层失败</translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>Layer "{layer_name}" is in a locked group</source>
-        <translation>图层“{layer_name}”位于已锁定的组中</translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>Unlock the layer group before trying to change layers within the group.</source>
-        <translation>请先解锁该图层组，再更改组内的图层。</translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>Blocked action on main layer group</source>
-        <translation>已阻止对主图层组的操作</translation>
-    </message>
-    <message>
-        <location filename="../../src/image/layers/image_stack.py"/>
-        <source>To edit the main layer group, edit its layers individually or use the options under the Image menu.</source>
-        <translation>要编辑主图层组，请逐个编辑其中的图层，或使用“图像”菜单中的选项。</translation>
-    </message>
 </context>
 <context>
     <name>image.layers.layer_clipboard</name>
@@ -6461,6 +6415,55 @@ Please remember to include the traceback from the Details expander.</source>
         <location filename="../../src/image/layers/layer_content_ops.py"/>
         <source>All selected layers are either fully covered by the selection or do not intersect with it at all.</source>
         <translation>所有选中的图层要么完全在选区内，要么与选区完全不相交。</translation>
+    </message>
+</context>
+<context>
+    <name>image.layers.layer_stack</name>
+    <message>
+        <location filename="../../src/image/layers/layer_stack.py"/>
+        <source>Locked layer "{layer_name}" would be affected, unlock the layer before retrying</source>
+        <translation>已锁定的图层“{layer_name}”会受到影响，请先解锁该图层再重试</translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/layer_stack.py"/>
+        <source>Locked layers {comma_separated_layer_names} would be affected, unlock these layers before retrying.</source>
+        <translation>已锁定的图层 {comma_separated_layer_names} 会受到影响，请先解锁这些图层再重试。</translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/layer_stack.py"/>
+        <source>"{layer_name}"</source>
+        <comment>A layer name quoted in a list of layer names</comment>
+        <translation>“{layer_name}”</translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/layer_stack.py"/>
+        <source>Unlock the layer before attempting any changes.</source>
+        <translation>请先解锁该图层，再进行更改。</translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/layer_stack.py"/>
+        <source>Merging layers failed</source>
+        <translation>合并图层失败</translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/layer_stack.py"/>
+        <source>Layer "{layer_name}" is in a locked group</source>
+        <translation>图层“{layer_name}”位于已锁定的组中</translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/layer_stack.py"/>
+        <source>Unlock the layer group before trying to change layers within the group.</source>
+        <translation>请先解锁该图层组，再更改组内的图层。</translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/layer_stack.py"/>
+        <source>Blocked action on main layer group</source>
+        <translation>已阻止对主图层组的操作</translation>
+    </message>
+    <message>
+        <location filename="../../src/image/layers/layer_stack.py"/>
+        <source>To edit the main layer group, edit its layers individually or use the options under the Image menu.</source>
+        <translation>要编辑主图层组，请逐个编辑其中的图层，或使用“图像”菜单中的选项。</translation>
     </message>
 </context>
 <context>

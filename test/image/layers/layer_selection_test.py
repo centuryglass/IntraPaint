@@ -218,7 +218,7 @@ class LayerSelectionTest(ImageStackOpTestCase):
         UndoStack().clear()
         self.image_stack.select_layers([self.top, self.inner_a], self.top)
         before = self.capture()
-        with patch('src.image.layers.image_stack.show_error_dialog') as error_dialog:
+        with patch('src.image.layers.layer_stack.show_error_dialog') as error_dialog:
             delete_selected_layers(self.image_stack)
         error_dialog.assert_called_once()
         self.capture().assert_matches(before, 'refused delete')
@@ -303,7 +303,7 @@ class LayerSelectionTest(ImageStackOpTestCase):
         UndoStack().clear()
         self.image_stack.select_layers([self.top, self.inner_a], self.top)
         before = self.capture()
-        with patch('src.image.layers.image_stack.show_error_dialog') as error_dialog:
+        with patch('src.image.layers.layer_stack.show_error_dialog') as error_dialog:
             self.assertIsNone(merge_selected_layers(self.image_stack))
         error_dialog.assert_called_once()
         self.capture().assert_matches(before, 'refused merge')
