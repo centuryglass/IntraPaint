@@ -1051,10 +1051,10 @@
         "label": "Scheduler:",
         "category": "Cache",
         "subcategory": "Image generation",
-        "description": "Algorithm used to divide  the image generation process into steps.",
+        "description": "Noise schedule that spaces the sampler's steps. Automatic uses the sampler's own default.",
         "type": "string",
-        "default": "default",
-        "options": ["default"],
+        "default": "Automatic",
+        "options": ["Automatic"],
         "saved": true,
         "translate": false
     },

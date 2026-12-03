@@ -112,6 +112,13 @@ class MetadataCacheFieldsTest(IntraPaintTestCase):
         self.assertEqual([SEED_FIELD], [rejected.field for rejected in apply_to_cache(params, (SEED_FIELD,))])
         self.assertEqual(-1, Cache().get(Cache.SEED))
 
+    def test_webui_scheduler_label_applies_as_shared_name(self) -> None:
+        """A saved WebUI scheduler label, such as 'Karras', selects the scheduler's shared name."""
+        params = A1111Parameters.parse('p\nSteps: 20, Sampler: Euler a, Schedule type: Karras')
+        self.assertEqual([], apply_to_cache(params, (SCHEDULE_TYPE_FIELD,)))
+        self.assertEqual('karras', Cache().get(Cache.SCHEDULER))
+        self.assertFalse(differs_from_editor(params, SCHEDULE_TYPE_FIELD))
+
     def test_string_seed_matches_saved_seed(self) -> None:
         """A seed the spinbox sets as text compares equal to the same saved seed."""
         Cache().set(Cache.SEED, '-1')
