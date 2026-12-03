@@ -16,7 +16,7 @@ from src.image.layers.merge_ops import layer_to_image_size
 from src.image.layers.text_layer import TextLayer
 from src.image.text_rect import TextRect
 from src.undo_stack import UndoStack
-from src.util.visual.image_utils import create_transparent_image
+from src.util.visual.image_utils import create_transparent_image, image_data_as_numpy_8bit
 
 
 def _text_data() -> TextRect:
@@ -245,6 +245,29 @@ class ScaleAllLayersTest(ImageStackOpTestCase):
         self.assertEqual(self.image_stack.size, CANVAS_SIZE)
         for layer, initial_image in zip(layers, initial_images):
             self.assert_images_equal(layer.image, initial_image)
+
+    def _assert_selection_scaled(self, size: QSize, expected_bounds: QRect) -> None:
+        """Selects a rectangle, scales the image to size, and checks the selection mask under undo and redo."""
+        self.add_layer('layer', 1)
+        select_rect(self.image_stack, QRect(2, 2, 12, 10))
+        selection_layer = self.image_stack.selection_layer
+        self.assert_undo_redo(lambda: scale_all_layers(self.image_stack, size.width(), size.height()))
+        self.assertEqual(QRect(QPoint(), size), selection_layer.transformed_bounds)
+        self.assertEqual(expected_bounds, selection_layer.get_content_bounds())
+        alpha_values = set(image_data_as_numpy_8bit(selection_layer.image)[:, :, 3].ravel().tolist())
+        self.assertLessEqual(len(alpha_values), 2, 'selection mask should stay binary')
+
+    def test_scale_up_scales_selection(self) -> None:
+        """A whole-number upscale scales the selection mask exactly."""
+        self._assert_selection_scaled(CANVAS_SIZE * 2, QRect(4, 4, 24, 20))
+
+    def test_fractional_scale_keeps_selection_binary(self) -> None:
+        """A fractional scale samples the nearest mask pixel, so the selection stays binary."""
+        self._assert_selection_scaled(QSize(48, 36), QRect(3, 3, 18, 15))
+
+    def test_scale_down_scales_selection(self) -> None:
+        """Downscaling shrinks the selection mask with the image."""
+        self._assert_selection_scaled(CANVAS_SIZE / 2, QRect(1, 1, 6, 5))
 
 
 class LayerToImageSizeTest(ImageStackOpTestCase):

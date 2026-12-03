@@ -6,7 +6,7 @@ import cv2
 import numpy as np
 from PIL import Image
 from PySide6.QtCore import QRect, QPoint, QSize, Signal, SignalInstance, QByteArray, QDataStream, QIODevice
-from PySide6.QtGui import QImage, QPolygonF, QPainter, QColor
+from PySide6.QtGui import QImage, QPolygonF, QPainter, QColor, QTransform
 from PySide6.QtWidgets import QApplication
 
 from src.config.application_config import AppConfig
@@ -434,6 +434,10 @@ class SelectionLayer(ImageLayer):
         self._refresh_after_change(change_bounds)
         if self.size != image.size():
             self.set_size(image.size())
+
+    def _transformed_image_is_smooth(self, transform: QTransform) -> bool:
+        """Never samples smoothly, so a transformed mask stays binary and whole-number scales are exact."""
+        return False
 
     def _undo_snapshot(self) -> QImage:
         return self._image.copy()

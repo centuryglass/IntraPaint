@@ -86,11 +86,15 @@ class TransformLayer(Layer):
         painter = QPainter(image)
         paint_transform = layer_transform * QTransform.fromTranslate(-offset.x(), -offset.y())
         painter.setTransform(paint_transform)
-        if transform_needs_smooth_sampling(paint_transform):
+        if self._transformed_image_is_smooth(paint_transform):
             painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
         painter.drawImage(self.bounds, self.get_qimage())
         painter.end()
         return image, final_transform
+
+    def _transformed_image_is_smooth(self, transform: QTransform) -> bool:
+        """Returns whether `transformed_image` samples smoothly when drawing through a transformation."""
+        return transform_needs_smooth_sampling(transform)
 
     def map_from_image(self, image_point: QPoint | QPointF) -> QPoint:
         """Map a top level image point to the appropriate spot in the layer image."""

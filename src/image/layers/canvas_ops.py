@@ -277,7 +277,11 @@ def crop_image_stack_to_gen_area(image_stack: ImageStack) -> None:
 
 def scale_all_layers(image_stack: ImageStack, width: int, height: int,
                      image_scale_mode: Optional[Image.Resampling] = None) -> None:
-    """Scale all layer content by applying PIL scaling or adjusting layer transformations, as one undo action."""
+    """Scale all layer content by applying PIL scaling or adjusting layer transformations, as one undo action.
+
+    The selection mask scales with nearest-neighbor sampling and is fit to the new canvas, and context pins scale
+    with it.
+    """
     initial_size = image_stack.size
     if width == initial_size.width() and height == initial_size.height():
         return
@@ -303,16 +307,24 @@ def scale_all_layers(image_stack: ImageStack, width: int, height: int,
                     layer.image = pil_image_scaling(image, new_size, image_scale_mode)
                 else:
                     layer.transform = layer.transform * scale_transform
-            selection_layer = image_stack.selection_layer
-            selection_layer.set_context_pins([QPoint(min(int(pin.x() * x_scale), width - 1),
-                                                     min(int(pin.y() * y_scale), height - 1))
-                                              for pin in selection_layer.context_pins])
             new_size = QSize(width, height)
+            selection_layer = image_stack.selection_layer
+            selection_state = selection_layer.save_state()
+            last_selection_transform = selection_layer.transform
+            new_pins = [QPoint(min(int(pin.x() * x_scale), width - 1), min(int(pin.y() * y_scale), height - 1))
+                        for pin in selection_layer.context_pins]
 
             def _final_size_update(size=new_size) -> None:
                 image_stack.size = size
+                selection_layer.set_transform(last_selection_transform * scale_transform)
+                selection_layer.apply_transform()
+                canvas_bounds = QRect(QPoint(), size)
+                if selection_layer.transformed_bounds != canvas_bounds:
+                    selection_layer.adjust_local_bounds(selection_layer.map_rect_from_image(canvas_bounds), False)
+                selection_layer.set_context_pins(new_pins, False)
 
             def _revert(size=initial_size) -> None:
                 image_stack.size = size
+                selection_layer.restore_state(selection_state)
 
             image_stack.undo_stack.commit_action(_final_size_update, _revert, 'canvas_ops.scale_all_layers')
