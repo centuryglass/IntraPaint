@@ -258,7 +258,6 @@ class ImageFilterModal(QDialog):
         self._compare_button.pressed.connect(lambda: self._preview.set_comparing(True))
         self._compare_button.released.connect(lambda: self._preview.set_comparing(False))
         assert self._footer.cancel_button is not None
-        self._cancel_button = self._footer.cancel_button
 
         self._layout = QVBoxLayout(self)
         self._body = QBoxLayout(QBoxLayout.Direction.LeftToRight)

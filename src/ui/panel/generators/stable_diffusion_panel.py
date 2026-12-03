@@ -525,7 +525,6 @@ class StableDiffusionPanel(DockPanel):
 
     def _build_sampling_section(self, ui: PanelLayout, cache: Cache) -> None:
         section = ui.section(SECTION_TITLE_SAMPLING, collapsible=True, priority=SAMPLING_PRIORITY)
-        self._sampling_section = section
         self._seed_input = SeedValueSpinbox(Cache.SEED, Cache.LAST_SEED)
         limit_field_width(self._seed_input)
         section.add(LabeledRows([(normalize_row_label(cache.get_label(Cache.SEED)), self._seed_input)]), REQUIRED)

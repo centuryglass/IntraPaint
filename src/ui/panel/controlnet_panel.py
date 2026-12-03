@@ -268,7 +268,6 @@ class ControlNetPanel(DockPanel):
 
     def __init__(self,
                  preprocessors: list[ControlNetPreprocessor],
-                 model_list: list[str],
                  control_types: dict[str, ControlTypeDef],
                  control_unit_cache_keys: list[str],
                  show_webui_options: bool) -> None:
@@ -278,8 +277,6 @@ class ControlNetPanel(DockPanel):
         ----------
         preprocessors: list[ControlNetPreprocessor]
             List of all available ControlNet preprocessor modules, pre-parameterized to enable easy UI setup.
-        model_list: list[str]
-            List of all available ControlNet models.
         control_types: dict[str, ControlTypeDef]
             Data defining how preprocessors and models can be sorted into categories.
         control_unit_cache_keys: list[str]
@@ -289,7 +286,6 @@ class ControlNetPanel(DockPanel):
         """
         # `build` runs in the superclass constructor and needs these:
         self._preprocessors = preprocessors
-        self._model_list = model_list
         self._control_types = control_types
         self._show_webui_options = show_webui_options
         self._units = [_UnitState(key, _load_saved_unit(key)) for key in control_unit_cache_keys]

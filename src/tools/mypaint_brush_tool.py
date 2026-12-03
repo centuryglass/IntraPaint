@@ -47,7 +47,6 @@ class MyPaintBrushTool(BrushTool):
         super().__init__(KeyConfig.BRUSH_TOOL_KEY, BRUSH_LABEL, BRUSH_TOOLTIP, QIcon(ICON_PATH_MYPAINT_BRUSH_TOOL),
                          image_stack, image_viewer, MyPaintLayerBrush())
         self._size_key = Cache.PAINT_TOOL_BRUSH_SIZE if size_key is None else size_key
-        self._last_click = None
         self._control_panel: Optional[MyPaintBrushToolPanel] = None
         self._active = False
         self._drawing = False

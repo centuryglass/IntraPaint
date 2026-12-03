@@ -12,7 +12,6 @@ from src.image.layers.image_stack import ImageStack
 from src.tools.brush_tool import BrushTool
 from src.ui.image_viewer import ImageViewer
 from src.ui.input_fields.fill_style_combo_box import FillStyleComboBox, BRUSH_PATTERN_SOLID
-from src.ui.panel.tool_control_panels.draw_tool_panel import DrawToolPanel
 from src.util.math_utils import clamp
 
 logger = logging.getLogger(__name__)
@@ -33,7 +32,6 @@ class QtPaintBrushTool(BrushTool):
         else:
             assert isinstance(brush, QtPaintBrush)
         super().__init__(activation_config_key, label_text, tooltip_text, icon, image_stack, image_viewer, brush)
-        self._last_click = None
         self._drawing = False
         self._size_key = size_key
         self._opacity_key = opacity_key

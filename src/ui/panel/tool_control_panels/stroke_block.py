@@ -303,7 +303,7 @@ class StrokeBlock(QWidget):
         fields_layout.setSpacing(4)
         field_keys = StrokeKeys(size_key, opacity_key, hardness_key, pressure_size_key, pressure_opacity_key,
                                 pressure_hardness_key, None, size_label, opacity_label, opacity_tooltip)
-        for (field, has_pressure_link), key in zip(build_stroke_fields(self, field_keys),
+        for (field, _), key in zip(build_stroke_fields(self, field_keys),
                                                    (k for k in (size_key, opacity_key, hardness_key) if k)):
             self._fields[key] = field
             fields_layout.addWidget(field)

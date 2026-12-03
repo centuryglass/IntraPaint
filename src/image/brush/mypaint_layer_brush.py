@@ -4,7 +4,6 @@ Performs drawing operations on an image layer using the MyPaint brush engine.
 import math
 from typing import Optional
 
-from PySide6.QtCore import QRect
 from PySide6.QtGui import QColor, QImage
 
 from src.image.brush.layer_brush import LayerBrush
@@ -20,7 +19,6 @@ class MyPaintLayerBrush(LayerBrush):
         """Initialize a MyPaint surface, and connect to the image layer."""
         self._mp_surface = MyPaintLayerSurface(None)
         super().__init__(None)
-        self._last_stroke_bounds = QRect()
         self._last_eraser_value: Optional[float] = None
         super()._set_brush_color(self._mp_surface.brush.color)
         if layer is not None:
@@ -50,7 +48,6 @@ class MyPaintLayerBrush(LayerBrush):
     def start_stroke(self) -> None:
         """Signals the start of a brush stroke, to be called once whenever user input starts or resumes."""
         super().start_stroke()
-        self._last_stroke_bounds = QRect()
         self._mp_surface.start_stroke()
 
     def end_stroke(self) -> None:

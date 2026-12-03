@@ -48,8 +48,6 @@ class TransformHandle(QGraphicsObject):
         self._rect = QRectF()
         self._arrow_icon = QIcon(scale_icon_path)
         self._rot_arrow_icon = QIcon(rotate_icon_path)
-        self._saved_bounds = None
-        self._saved_arrow_bounds = None
         self._icon = self._arrow_icon
 
     @property

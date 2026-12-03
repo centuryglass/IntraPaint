@@ -275,7 +275,6 @@ class ImageScaleModal(QDialog):
         self._footer.accepted.connect(self._confirm)
         self._footer.rejected.connect(self.reject)
         self._create_button = self._footer.confirm_button
-        self._cancel_button = self._footer.cancel_button
 
         self._layout = QVBoxLayout(self)
         self._layout.addWidget(self._scroll, stretch=1)

@@ -28,8 +28,6 @@ from src.util.visual.geometry_utils import get_scaled_placement
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_GLID_MODEL = f'{PROJECT_DIR}/models/inpaint.pt'
-
 _MODE_OPTION_HELP_BASE = ('Set how image generation operations should be completed. \nOptions:\n'
                           '"auto": Attempt to guess at the most appropriate image generation mode.\n'
                           '"stable-diffusion-webui": Image generation through the Stable-Diffusion-WebUI API.\n'

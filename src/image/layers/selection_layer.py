@@ -4,8 +4,7 @@ from typing import Optional
 
 import cv2
 import numpy as np
-from PIL import Image
-from PySide6.QtCore import QRect, QPoint, QSize, Signal, SignalInstance, QByteArray, QDataStream, QIODevice
+from PySide6.QtCore import QRect, QPoint, QSize, SignalInstance, QByteArray, QDataStream, QIODevice
 from PySide6.QtGui import QImage, QPolygonF, QPainter, QColor, QTransform
 from PySide6.QtWidgets import QApplication
 
@@ -13,7 +12,6 @@ from src.config.application_config import AppConfig
 from src.image.layers.image_layer import ImageLayer
 from src.undo_stack import UndoStack
 from src.util.visual.image_utils import NpAnyArray
-from src.util.visual.pil_image_utils import qimage_to_pil_image
 
 # The `QCoreApplication.translate` context for strings in this file
 TR_ID = 'image.layers.selection_layer'
@@ -192,8 +190,6 @@ class SelectionLayer(ImageLayer):
     - Contents are not saved.
     """
 
-    selection_cleared = Signal()
-
     def __init__(self, size: QSize, generation_window_signal: SignalInstance, undo_stack: UndoStack) -> None:
         """
         Initializes a new selection layer.
@@ -332,11 +328,6 @@ class SelectionLayer(ImageLayer):
     def mask_image(self) -> QImage:
         """Gets the generation area mask content as a QImage"""
         return self.cropped_image_content(self.map_rect_from_image(self._generation_area))
-
-    @property
-    def pil_mask_image(self) -> Image.Image:
-        """Gets the generation area mask content as a PIL image mask"""
-        return qimage_to_pil_image(self.mask_image)
 
     # Mask storage. `_image` is the Alpha8 mask, and every other image the layer exposes is built from it.
 

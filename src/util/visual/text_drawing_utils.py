@@ -18,8 +18,6 @@ ICON_LMB = f'{RESOURCES_DIR}/input_hints/lmb.svg'
 ICON_MMB = f'{RESOURCES_DIR}/input_hints/mmb.svg'
 ICON_RMB = f'{RESOURCES_DIR}/input_hints/rmb.svg'
 ICON_V_SCROLL = f'{RESOURCES_DIR}/input_hints/v_scroll.svg'
-# noinspection SpellCheckingInspection
-ICON_H_SCROLL = f'{RESOURCES_DIR}/input_hints/horiz_scroll.svg'
 MAX_FONT_PT = 240
 
 

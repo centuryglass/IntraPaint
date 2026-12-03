@@ -208,7 +208,6 @@ class ShapeToolPanel(FitToolPanel):
                                               zero_text=NO_LINE_TEXT)
         self._line_color_label = QLabel(COLOR_LABEL, self)
         self._line_color_source = self._source_control(Cache.SHAPE_TOOL_LINE_SOURCE, Cache.SHAPE_TOOL_LINE_COLOR)
-        self._line_color_button = self._line_color_source.swatch
         self._pen_style_dropdown = PenStyleComboBox(Cache.SHAPE_TOOL_LINE_STYLE, self)
         self._fit_combo(self._pen_style_dropdown)
         self._line_color_label.setBuddy(self._line_color_source.combo)
@@ -241,7 +240,6 @@ class ShapeToolPanel(FitToolPanel):
         # Fill section:
         self._fill_color_label = QLabel(COLOR_LABEL, self)
         self._fill_color_source = self._source_control(Cache.SHAPE_TOOL_FILL_SOURCE, Cache.SHAPE_TOOL_FILL_COLOR)
-        self._fill_color_button = self._fill_color_source.swatch
         self._fill_color_label.setBuddy(self._fill_color_source.combo)
         self._fill_style_dropdown = FillStyleComboBox(Cache.SHAPE_TOOL_FILL_PATTERN, True, self)
         self._fit_combo(self._fill_style_dropdown)
