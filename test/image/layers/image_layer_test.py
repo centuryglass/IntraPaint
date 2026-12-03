@@ -101,6 +101,37 @@ class ImageLayerTest(IntraPaintTestCase):
         self.image_layer.visible = True
         self.assertTrue(self.image_layer.visible)
 
+    def _paint_test_content(self) -> QImage:
+        image = create_transparent_image(IMG_SIZE)
+        painter = QPainter(image)
+        painter.fillRect(QRect(40, 60, 100, 80), Qt.GlobalColor.red)
+        painter.end()
+        self.image_layer.set_image(image)
+        UndoStack().clear()
+        return image
+
+    def test_crop_to_bounds_undo(self) -> None:
+        """Cropping keeps the area's content and moves the layer, and undo puts back the whole image and transform."""
+        image = self._paint_test_content()
+        bounds = QRect(30, 50, 200, 100)
+        self.image_layer.crop_to_bounds(bounds, False)
+        self.assertEqual(self.image_layer.size, bounds.size())
+        self.assertEqual(self.image_layer.image, image.copy(bounds))
+        self.assertEqual(self.image_layer.transformed_bounds, bounds)
+        UndoStack().undo()
+        self.assertEqual(self.image_layer.image, image)
+        self.assertTrue(self.image_layer.transform.isIdentity())
+
+    def test_save_and_restore_state(self) -> None:
+        """A saved state restores the layer's image and properties."""
+        image = self._paint_test_content()
+        state = self.image_layer.save_state()
+        self.image_layer.set_image(create_transparent_image(QSize(10, 10)))
+        self.image_layer.set_opacity(0.5)
+        self.image_layer.restore_state(state)
+        self.assertEqual(self.image_layer.image, image)
+        self.assertEqual(self.image_layer.opacity, 1.0)
+
     def test_borrow_image(self) -> None:
         """Test setting content with a QImage when using the borrow_image method"""
         new_image = QImage(INIT_IMAGE).convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)

@@ -2,7 +2,7 @@
 from typing import Optional
 
 from PySide6.QtCore import Qt, QPoint
-from PySide6.QtGui import QIcon, QColor, QMouseEvent, QImage
+from PySide6.QtGui import QIcon, QColor, QMouseEvent
 from PySide6.QtWidgets import QWidget, QApplication
 
 from src.config.application_config import AppConfig
@@ -19,7 +19,8 @@ from src.ui.canvas_extras import CanvasExtraCategory
 from src.ui.image_viewer import ImageViewer
 from src.ui.panel.tool_control_panels.brush_selection_panel import BrushSelectionPanel
 from src.util.shared_constants import RESOURCES_DIR
-from src.util.visual.selection_mode import SelectionMode, brush_selection_mode_for_gesture, compose_selection_image
+from src.util.visual.selection_mode import SelectionMode, brush_selection_mode_for_gesture
+from src.util.visual.tiled_mask import TiledMask
 from src.util.visual.text_drawing_utils import left_button_hint_text
 
 # The `QCoreApplication.translate` context for strings in this file
@@ -58,7 +59,7 @@ class SelectionBrushTool(BrushTool):
         self.crosshair_variant = CrosshairVariant.SELECTION_BRUSH
         self._pin_dragger = ContextPinDragger(image_stack, image_viewer)
         self._stroke_mode = SelectionMode.ADD
-        self._selection_before_stroke: Optional[QImage] = None  # Set only while an INTERSECT stroke is in progress.
+        self._selection_before_stroke: Optional[TiledMask] = None  # Set only while an INTERSECT stroke is in progress.
 
         # Setup brush, load size from config
         self.brush_color = QColor()
@@ -116,7 +117,7 @@ class SelectionBrushTool(BrushTool):
         self._brush.eraser = self._stroke_mode == SelectionMode.SUBTRACT
         if self._stroke_mode in (SelectionMode.REPLACE, SelectionMode.INTERSECT):
             if self._stroke_mode == SelectionMode.INTERSECT:
-                self._selection_before_stroke = self._image_stack.selection_layer.image
+                self._selection_before_stroke = self._image_stack.selection_layer.mask_snapshot()
             self._image_stack.selection_layer.clear()
 
     def _after_stroke_end(self) -> None:
@@ -124,8 +125,12 @@ class SelectionBrushTool(BrushTool):
         if self._stroke_mode not in (SelectionMode.REPLACE, SelectionMode.INTERSECT):
             return
         if self._selection_before_stroke is not None:
-            with self._image_stack.selection_layer.borrow_image() as selection_image:
-                compose_selection_image(selection_image, self._selection_before_stroke, SelectionMode.INTERSECT)
+            selection_layer = self._image_stack.selection_layer
+            # The selection holds only the stroke, so intersecting within its bounds covers everything.
+            stroke_bounds = selection_layer.get_content_bounds().translated(-selection_layer.position)
+            if not stroke_bounds.isEmpty():
+                selection_layer.compose(self._selection_before_stroke.to_alpha8(stroke_bounds), stroke_bounds,
+                                        SelectionMode.INTERSECT)
             self._selection_before_stroke = None
         self._stroke_mode = SelectionMode.ADD
 

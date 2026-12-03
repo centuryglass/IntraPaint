@@ -16,7 +16,7 @@ from src.ui.canvas_extras import CanvasExtraCategory
 from src.ui.image_viewer import ImageViewer
 from src.ui.panel.tool_control_panels.shape_selection_panel import ShapeSelectionPanel
 from src.util.shared_constants import RESOURCES_DIR
-from src.util.visual.selection_mode import SelectionMode, selection_mode_for_gesture, compose_selection_path
+from src.util.visual.selection_mode import SelectionMode, selection_mode_for_gesture
 from src.util.visual.shape_mode import ShapeMode
 from src.util.visual.text_drawing_utils import left_button_hint_text
 
@@ -127,8 +127,8 @@ class ShapeSelectionTool(ShapeDragTool):
         if mode.keeps_unrelated_content and not self._image_stack.merged_layer_bounds.intersects(
                 shape.boundingRect().toAlignedRect()):
             return
-        with self._image_stack.selection_layer.borrow_image() as selection_image:
-            shape.translate(-self._image_stack.selection_layer.position)
-            path = QPainterPath()
-            path.addPolygon(shape)
-            compose_selection_path(selection_image, path, self._color, mode)
+        selection_layer = self._image_stack.selection_layer
+        shape.translate(-selection_layer.position)
+        path = QPainterPath()
+        path.addPolygon(shape)
+        selection_layer.compose_path(path, mode)

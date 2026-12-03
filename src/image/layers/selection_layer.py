@@ -5,8 +5,8 @@ from typing import Optional
 import cv2
 import numpy as np
 from PIL import Image
-from PySide6.QtCore import QRect, QPoint, QSize, Signal, SignalInstance, QByteArray, QDataStream, QIODevice
-from PySide6.QtGui import QImage, QPolygonF, QPainter, QColor, QTransform
+from PySide6.QtCore import QRect, QPoint, QSize, Qt, Signal, SignalInstance, QByteArray, QDataStream, QIODevice
+from PySide6.QtGui import QImage, QPolygonF, QPainter, QPainterPath, QColor, QTransform
 from PySide6.QtWidgets import QApplication
 
 from src.config.application_config import AppConfig
@@ -14,6 +14,8 @@ from src.image.layers.image_layer import ImageLayer
 from src.undo_stack import UndoStack
 from src.util.visual.image_utils import NpAnyArray
 from src.util.visual.pil_image_utils import qimage_to_pil_image
+from src.util.visual.selection_mode import SelectionMode
+from src.util.visual.tiled_mask import TiledMask, FULL_VALUE
 
 # The `QCoreApplication.translate` context for strings in this file
 TR_ID = 'image.layers.selection_layer'
@@ -75,6 +77,13 @@ def _array_bounds(array: NpAnyArray) -> QRect:
 
 def _area(array: NpAnyArray, rect: QRect) -> NpAnyArray:
     return array[rect.y():rect.y() + rect.height(), rect.x():rect.x() + rect.width()]
+
+
+def _alpha8_image(array: NpAnyArray) -> QImage:
+    """Returns a new Alpha8 image holding a 2D uint8 array's values."""
+    array = np.ascontiguousarray(array)
+    height, width = array.shape
+    return QImage(array.data, width, height, width, QImage.Format.Format_Alpha8).copy()
 
 
 def _polygons_from_points(points: NpAnyArray, counts: NpAnyArray) -> list[QPolygonF]:
@@ -176,9 +185,11 @@ class SelectionLayer(ImageLayer):
     The selection layer has the following properties:
 
     - Only one selection layer ever exists, and its size always matches the image size.
-    - Layer data is 1-bit, stored as an Alpha8 mask holding 0 or 255. `get_qimage`, `image` and `mask_image` build
-      ARGB32_Premultiplied images from it on each read, with pixels either #00000000 or the opaque selection color.
-      `set_image` and `borrow_image` accept any alpha content and keep every pixel with nonzero alpha.
+    - Layer data is 1-bit, stored in `_mask`, a `TiledMask` holding 0 or 255, so memory follows the selected area.
+      `ImageLayer._image` stays a null image. `get_qimage`, `image` and `mask_image` build ARGB32_Premultiplied
+      images from the mask on each read, with pixels either #00000000 or the opaque selection color. `set_image`,
+      `borrow_image` and `compose` accept any alpha content and keep every pixel with nonzero alpha.
+    - Undo history and saved states hold `TiledMask` copies, which share unchanged tiles.
     - The layer cannot be copied.
     - Selection bounds are available as polygons through the `outline` property
     - When the "inpaint selected area only" option is checked, the mask layer pixmap will track the masked area bounds.
@@ -203,6 +214,7 @@ class SelectionLayer(ImageLayer):
         self._bounding_box: Optional[QRect] = None
         self._selection_color = QColor()
         self._selected_count = 0  # Number of selected pixels in the mask
+        self._mask = TiledMask(QSize(0, 0))
         self._borrowed: Optional[QImage] = None  # Scratch image handed out by borrow_image
         super().__init__(size, SELECTION_LAYER_NAME, undo_stack)
 
@@ -241,15 +253,15 @@ class SelectionLayer(ImageLayer):
 
     def _update_bounds(self) -> None:
         """Update saved selection bounds within the generation window."""
-        if self._image.isNull() or self._image.size().isEmpty():
+        if self._mask.size.isEmpty():
             return
         pos = self.position
-        search_area = QRect(self._generation_area).translated(-pos.x(), -pos.y()).intersected(
-            QRect(QPoint(), self._image.size()))
+        search_area = QRect(self._generation_area).translated(-pos.x(), -pos.y()).intersected(self._mask.bounds)
         if self._selected_count == 0 or search_area.isEmpty():
             self._bounding_box = None
             return
-        bounds = _array_bounds(_area(_mask_array(self._image), search_area))
+        search_image = self._mask.to_alpha8(search_area)
+        bounds = _array_bounds(_mask_array(search_image))
         if bounds.isNull():
             self._bounding_box = None
         else:
@@ -286,47 +298,94 @@ class SelectionLayer(ImageLayer):
         bounds = QRect(self._generation_area)
         pos = self.position
         bounds.translate(-pos.x(), -pos.y())
-        return bool(np.all(_area(_mask_array(self._image), bounds) > 0))
+        return self._mask.all_full(bounds.intersected(self._mask.bounds))
 
     def select_all(self) -> None:
         """Selects the entire image."""
-        full_selection = QImage(self.size, QImage.Format.Format_Alpha8)
-        full_selection.fill(255)
-        self.image = full_selection
+        mask = TiledMask(self._mask.size)
+        mask.fill(FULL_VALUE)
+        self._commit_mask(mask, 'SelectionLayer.select_all')
 
     def invert_selection(self) -> None:
         """Select all unselected areas, and unselect all selected areas."""
-        inverted = self._image.copy()
-        mask = _mask_array(inverted)
-        np.bitwise_not(mask, out=mask)
-        self.image = inverted
+        mask = self._mask.copy()
+        mask.invert()
+        self._commit_mask(mask, 'SelectionLayer.invert_selection')
 
     def grow_or_shrink_selection(self, num_pixels: int) -> None:
         """Expand the selection outwards a given amount, or shrink it if num_pixels is negative.
 
         Every edge moves by abs(num_pixels) pixels, and corners stay square.
         """
-        if num_pixels == 0:
-            self.image = self._image.copy()
-            return
-        mask_uint8 = np.ascontiguousarray(_mask_array(self._image))
-        kernel_size = 2 * abs(num_pixels) + 1
-        kernel: NpAnyArray = np.ones((kernel_size, kernel_size), np.uint8)
+        mask = self._mask.copy()
         if num_pixels > 0:
-            adjusted = cv2.dilate(mask_uint8, kernel, iterations=1)
-        else:
-            adjusted = cv2.erode(mask_uint8, kernel, iterations=1)
-        height, width = adjusted.shape
-        self.image = QImage(adjusted.data, width, height, width, QImage.Format.Format_Alpha8).copy()
+            mask.grow(num_pixels)
+        elif num_pixels < 0:
+            mask.shrink(-num_pixels)
+        self._commit_mask(mask, 'SelectionLayer.grow_or_shrink_selection')
 
     def clear(self, save_to_undo_history: bool = True) -> None:
         """Deselects everything."""
-        cleared = QImage(self.size, QImage.Format.Format_Alpha8)
-        cleared.fill(0)
+        cleared = TiledMask(self._mask.size)
         if save_to_undo_history:
-            self.image = cleared
+            self._commit_mask(cleared, 'SelectionLayer.clear')
         else:
-            self.set_image(cleared)
+            self._set_mask(cleared)
+
+    def compose(self, content: QImage, bounds: QRect, mode: SelectionMode) -> None:
+        """Combines a shape with the selection as one undo step, touching only the shape's bounds.
+
+        Parameters:
+            content: QImage
+                An image the size of bounds, where pixels with nonzero alpha are inside the shape. It is not read when
+                bounds is empty.
+            bounds: QRect
+                The area content covers, in layer coordinates. Parts outside the layer are ignored.
+            mode: SelectionMode
+                ADD and SUBTRACT change only bounds. REPLACE and INTERSECT also deselect everything outside it.
+        """
+        assert not self.locked and not self.parent_locked, 'Tried to change image in a locked layer'
+        clipped = bounds.intersected(self._mask.bounds)
+        if mode in (SelectionMode.REPLACE, SelectionMode.INTERSECT):
+            mask = TiledMask(self._mask.size)
+        else:
+            mask = self._mask.copy()
+        if not clipped.isEmpty():
+            if content.size() != bounds.size():
+                raise ValueError(f'Content size {content.size()} does not match bounds {bounds}')
+            shape_image = _binary_mask(content.copy(clipped.translated(-bounds.x(), -bounds.y())))
+            shape = _mask_array(shape_image)
+            if mode == SelectionMode.REPLACE:
+                result = shape
+            else:
+                current_image = self._mask.to_alpha8(clipped)
+                current = _mask_array(current_image)
+                if mode == SelectionMode.ADD:
+                    result = current | shape
+                elif mode == SelectionMode.SUBTRACT:
+                    result = current & ~shape
+                else:
+                    result = current & shape
+            mask.write(clipped, _alpha8_image(result))
+        self._commit_mask(mask, 'SelectionLayer.compose')
+
+    def compose_path(self, path: QPainterPath, mode: SelectionMode) -> None:
+        """Combines a path, in layer coordinates, with the selection as one undo step, as `compose` does."""
+        bounds = path.boundingRect().toAlignedRect().adjusted(-1, -1, 1, 1).intersected(self._mask.bounds)
+        if bounds.isEmpty():
+            self.compose(QImage(), bounds, mode)
+            return
+        content = QImage(bounds.size(), QImage.Format.Format_ARGB32_Premultiplied)
+        content.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(content)
+        painter.translate(-bounds.x(), -bounds.y())
+        painter.fillPath(path, Qt.GlobalColor.black)
+        painter.end()
+        self.compose(content, bounds, mode)
+
+    def mask_snapshot(self) -> TiledMask:
+        """Returns a copy of the selection mask, sharing tiles with it until either one changes."""
+        return self._mask.copy()
 
     @property
     def mask_image(self) -> QImage:
@@ -338,11 +397,11 @@ class SelectionLayer(ImageLayer):
         """Gets the generation area mask content as a PIL image mask"""
         return qimage_to_pil_image(self.mask_image)
 
-    # Mask storage. `_image` is the Alpha8 mask, and every other image the layer exposes is built from it.
+    # Mask storage. `_mask` holds the selection, and every image the layer exposes is built from it.
 
     def get_qimage(self) -> QImage:
         """Builds the whole selection as an ARGB32_Premultiplied image. Prefer `cropped_image_content` for a region."""
-        return self._argb_from_mask(QRect(QPoint(), self._image.size()))
+        return self._argb_from_mask(self._mask.bounds)
 
     def cropped_image_content(self, bounds_rect: QRect) -> QImage:
         """Builds the selection within a rectangle as an ARGB32_Premultiplied image."""
@@ -354,48 +413,109 @@ class SelectionLayer(ImageLayer):
             return True
         if bounds is None:
             return False
-        area = bounds.intersected(QRect(QPoint(), self._image.size()))
-        return area.isEmpty() or not _area(_mask_array(self._image), area).any()
+        return not self._mask.any_nonzero(bounds)
 
     def _argb_from_mask(self, rect: QRect) -> QImage:
-        rect = rect.intersected(QRect(QPoint(), self._image.size()))
+        rect = rect.intersected(self._mask.bounds)
         if rect.isEmpty():
             return QImage()
         image = QImage(rect.size(), QImage.Format.Format_ARGB32_Premultiplied)
         image.fill(QColor(self._selection_color.red(), self._selection_color.green(), self._selection_color.blue()))
         painter = QPainter(image)
         painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationIn)
-        painter.drawImage(0, 0, self._image.copy(rect))
+        painter.drawImage(0, 0, self._mask.to_alpha8(rect))
         painter.end()
         return image
 
     def set_qimage(self, image: QImage) -> None:
         """Replaces the selection, keeping every pixel of the image that has nonzero alpha."""
         assert not self.locked and not self.parent_locked, 'Tried to change image in a locked layer'
-        previous = self._image
-        mask = _binary_mask(image)
-        change_bounds: Optional[QRect] = None
-        if previous.size() == mask.size() and not previous.isNull():
-            change_bounds = _array_bounds(_mask_array(previous) != _mask_array(mask))
-        self._image = mask
-        self._selected_count = int(np.count_nonzero(_mask_array(mask)))
-        self._refresh_after_change(change_bounds)
+        self._replace_mask(TiledMask.from_alpha8(_binary_mask(image)))
         if self.size != image.size():
             self.set_size(image.size())
+
+    def _replace_mask(self, mask: TiledMask) -> None:
+        """Stores a new mask, then updates the bounds and outline where it differs from the old one."""
+        previous = self._mask
+        self._mask = mask
+        self._selected_count = mask.nonzero_count()
+        if previous.size != mask.size or previous.size.isEmpty():
+            self._refresh_after_change(None)
+            return
+        self._update_bounds()
+        for change_bounds in previous.difference_rects(mask):
+            self._refresh_after_change(change_bounds)
+
+    def _set_mask(self, mask: TiledMask, offset: Optional[QPoint] = None) -> None:
+        """Stores a new mask, resizing and moving the layer as `set_image` does. The layer takes ownership of mask."""
+        assert not self.locked and not self.parent_locked, 'Tried to change image in a locked layer'
+        if mask.size != self.size:
+            self.set_size(mask.size)
+        if offset is not None and not offset.isNull():
+            transform = self.transform
+            transform.translate(offset.x(), offset.y())
+            self.set_transform(transform)
+        self._replace_mask(mask)
+        self.invalidate_pixmap()
+        self.signal_content_changed(self.bounds)
+
+    def _commit_mask(self, mask: TiledMask, action_name: str) -> None:
+        """Replaces the mask with a new one of the same size as one undo step."""
+        previous = self._mask.copy()
+
+        def _apply(new_mask: TiledMask = mask) -> None:
+            self._restore_snapshot(new_mask)
+
+        def _undo(old_mask: TiledMask = previous) -> None:
+            self._restore_snapshot(old_mask)
+
+        self.undo_stack.commit_action(_apply, _undo, action_name)
+
+    def adjust_local_bounds(self, relative_bounds: QRect, register_to_undo_history: bool = True) -> None:
+        """Crops or extends the mask to relative_bounds, as `ImageLayer.adjust_local_bounds` does, copying only the
+        selected area."""
+        resized = TiledMask(relative_bounds.size())
+        kept = self._mask.content_bounds().intersected(relative_bounds)
+        if not kept.isEmpty():
+            resized.write(kept.translated(-relative_bounds.x(), -relative_bounds.y()), self._mask.to_alpha8(kept))
+        offset = relative_bounds.topLeft()
+        if not register_to_undo_history:
+            self._set_mask(resized, offset)
+            return
+        previous = self._mask.copy()
+
+        def _resize(new_mask: TiledMask = resized, off: QPoint = offset) -> None:
+            self._restore_snapshot(new_mask, off)
+
+        def _restore(old_mask: TiledMask = previous, off: QPoint = -offset) -> None:
+            self._restore_snapshot(old_mask, off)
+
+        self.undo_stack.commit_action(_resize, _restore, 'ImageLayer.adjust_local_bounds')
 
     def _transformed_image_is_smooth(self, transform: QTransform) -> bool:
         """Never samples smoothly, so a transformed mask stays binary and whole-number scales are exact."""
         return False
 
-    def _undo_snapshot(self) -> QImage:
-        return self._image.copy()
+    def _undo_snapshot(self) -> TiledMask:
+        return self._mask.copy()
+
+    def _set_blank(self, size: QSize) -> None:
+        self._set_mask(TiledMask(size))
+
+    def _restore_snapshot(self, snapshot: object, offset: Optional[QPoint] = None) -> None:
+        """Puts back a `TiledMask` from `_undo_snapshot`, leaving the snapshot unchanged, or an image through
+        `set_image`."""
+        if isinstance(snapshot, TiledMask):
+            self._set_mask(snapshot.copy(), offset)
+        else:
+            super()._restore_snapshot(snapshot, offset)
 
     def _content_copy(self, bounds: QRect) -> QImage:
         return self._argb_from_mask(bounds)
 
     def _borrow_target(self, change_bounds: QRect) -> QImage:
         """Hands out a full-size scratch image with only change_bounds filled in. Pixels elsewhere are not read."""
-        scratch = QImage(self._image.size(), QImage.Format.Format_ARGB32_Premultiplied)
+        scratch = QImage(self._mask.size, QImage.Format.Format_ARGB32_Premultiplied)
         painter = QPainter(scratch)
         painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Source)
         painter.drawImage(change_bounds.topLeft(), self._argb_from_mask(change_bounds))
@@ -417,11 +537,8 @@ class SelectionLayer(ImageLayer):
 
     def _ingest(self, content: QImage, bounds: QRect) -> None:
         """Replaces the mask within bounds with the thresholded content."""
-        region = _area(_mask_array(self._image), bounds)
-        new_mask = _binary_mask(content)  # The array doesn't keep its image alive
-        new_content = _mask_array(new_mask)
-        self._selected_count += int(np.count_nonzero(new_content)) - int(np.count_nonzero(region))
-        region[...] = new_content
+        self._mask.write(bounds, _binary_mask(content))
+        self._selected_count = self._mask.nonzero_count()
 
     def _handle_content_change(self, image: QImage, last_bounds_content: QImage,
                                change_bounds: Optional[QRect] = None) -> None:
@@ -435,22 +552,19 @@ class SelectionLayer(ImageLayer):
             change_bounds: Optional[QRect]
                 The area (in local coordinates) where the mask changed. If None, the whole mask is treated as changed.
         """
-        if self._image.isNull() or self._image.size().isEmpty():
+        if self._mask.size.isEmpty():
             return
         self._update_bounds()
         if self._selected_count == 0:
             self._outline.clear()
             return
         if change_bounds is not None:
-            change_bounds = change_bounds.intersected(QRect(QPoint(), self._image.size()))
+            change_bounds = change_bounds.intersected(self._mask.bounds)
             if change_bounds.isEmpty():
                 return
-        mask = _mask_array(self._image)
 
         # Find edge polygons, using image coordinates:
         pos = self.position
-        x_offset = pos.x()
-        y_offset = pos.y()
         if change_bounds is not None:
             # Re-trace the change bounds plus a margin, grown until it holds every polygon that touches it. A polygon
             # that touches the traced area but is only partly inside it would come back clipped or duplicated.
@@ -459,22 +573,28 @@ class SelectionLayer(ImageLayer):
                                                                           -OUTLINE_RETRACE_MARGIN,
                                                                           OUTLINE_RETRACE_MARGIN,
                                                                           OUTLINE_RETRACE_MARGIN))
-            final_local_bounds = final_image_bounds.translated(-pos.x(), -pos.y())\
-                .intersected(QRect(0, 0, self.width, self.height))
-            mask = _area(mask, final_local_bounds)
-            x_offset += final_local_bounds.x()
-            y_offset += final_local_bounds.y()
+            trace_area = final_image_bounds.translated(-pos.x(), -pos.y()).intersected(self._mask.bounds)
         else:
             self._outline.clear()
+            trace_area = self._mask.content_bounds()
         # Tracing only the selected pixels' bounds keeps the cost tied to the selection, not the canvas. findContours
         # treats the image edge as unselected, so the crop needs no padding.
-        content_bounds = _array_bounds(mask)
-        if content_bounds.isNull():
+        if trace_area.isEmpty() or not self._mask.any_nonzero(trace_area):
             return
-        mask = _area(mask, content_bounds)
-        x_offset += content_bounds.x()
-        y_offset += content_bounds.y()
-        if mask.all():
+        if self._mask.all_full(trace_area):
+            content_bounds = trace_area
+            mask: Optional[NpAnyArray] = None
+        else:
+            trace_image = self._mask.to_alpha8(trace_area)
+            mask = _mask_array(trace_image)
+            content_bounds = _array_bounds(mask)
+            mask = _area(mask, content_bounds)
+            content_bounds.translate(trace_area.topLeft())
+            if mask.all():
+                mask = None
+        x_offset = pos.x() + content_bounds.x()
+        y_offset = pos.y() + content_bounds.y()
+        if mask is None:
             # A fully selected area is one rectangle, with its vertices in findContours order.
             right = content_bounds.width()
             bottom = content_bounds.height()
@@ -506,9 +626,9 @@ class SelectionLayer(ImageLayer):
 
         The result covers the whole layer, not just the generation area. It is an empty QRect when nothing is selected.
         """
-        if self._selected_count == 0 or self._image.isNull():
+        if self._selected_count == 0:
             return QRect()
-        bounds = _array_bounds(_mask_array(self._image))
+        bounds = self._mask.content_bounds()
         if bounds.isEmpty():
             return QRect()
         return bounds.translated(self.position)
