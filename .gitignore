@@ -11,6 +11,7 @@ tamint-transformers
 ldm
 *@neomake*.py
 api_test.py
+.idea
 
 
 # Cython build output for src/util/visual/image_fill.py, which IntraPaint.py builds on launch when it's missing

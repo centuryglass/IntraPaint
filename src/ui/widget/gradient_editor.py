@@ -313,7 +313,7 @@ class GradientEditor(QWidget):
         self._stop_color_button.clicked.connect(self.choose_stop_color)
         stop_row.addWidget(self._stop_color_button, stretch=1)
         self._delete_stop_button = QToolButton(self)
-        self._delete_stop_button.setIcon(palette_icon(ICON_PATH_DELETE_STOP))
+        self._delete_stop_button.setIcon(palette_icon(ICON_PATH_DELETE_STOP, signal=True))
         self._delete_stop_button.setIconSize(QSize(SMALL_ICON_SIZE, SMALL_ICON_SIZE))
         self._delete_stop_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
         self._delete_stop_button.setToolTip(DELETE_STOP_LABEL)
