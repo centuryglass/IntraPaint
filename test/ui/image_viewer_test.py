@@ -39,7 +39,7 @@ class ImageViewerContextPinTest(IntraPaintTestCase):
 
     def test_viewer_created_after_pins_draws_them(self) -> None:
         """A viewer created while pins exist, like a navigation panel opened later, draws markers for them."""
-        self.selection_layer.set_context_pins([QPoint(5, 5), QPoint(20, 40)])
+        self.image_stack.context_pins.set_points([QPoint(5, 5), QPoint(20, 40)])
         viewer = ImageViewer(None, self.image_stack, HotkeyFilter(), use_keybindings=False)
         self.assertEqual(self._marker_count(viewer), 2)
 
@@ -47,14 +47,14 @@ class ImageViewerContextPinTest(IntraPaintTestCase):
         """Markers are added and removed as pins change."""
         viewer = ImageViewer(None, self.image_stack, HotkeyFilter(), use_keybindings=False)
         self.assertEqual(self._marker_count(viewer), 0)
-        self.selection_layer.add_context_pin(QPoint(5, 5))
+        self.image_stack.context_pins.add(QPoint(5, 5))
         self.assertEqual(self._marker_count(viewer), 1)
-        self.selection_layer.clear_context_pins()
+        self.image_stack.context_pins.clear()
         self.assertEqual(self._marker_count(viewer), 0)
 
     def test_marker_size_follows_view_size(self) -> None:
         """Resizing the view rescales existing markers, within the size limits."""
-        self.selection_layer.set_context_pins([QPoint(5, 5)])
+        self.image_stack.context_pins.set_points([QPoint(5, 5)])
         viewer = ImageViewer(None, self.image_stack, HotkeyFilter(), use_keybindings=False)
         viewer.resize(MARKER_REFERENCE_VIEW_SIDE * 2, MARKER_REFERENCE_VIEW_SIDE)
         viewer.resizeEvent(None)

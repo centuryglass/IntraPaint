@@ -20,6 +20,7 @@ from PySide6.QtWidgets import QWidget, QApplication, QVBoxLayout, QPushButton, Q
 from src.config.cache import Cache
 from src.config.key_config import KeyConfig
 from src.hotkey_filter import HotkeyFilter
+from src.image.context_pins import ContextPins
 from src.image.layers.selection_layer import SelectionLayer
 from src.tools.base_tool import BaseTool
 from src.ui.button_weight import ButtonWeight, set_button_weight
@@ -91,7 +92,8 @@ class SelectionPanel(FitToolPanel):
     host that calls `set_fit_space`, the panel plans for its own size when resized.
     """
 
-    def __init__(self, selection_layer: SelectionLayer, selection_tool: BaseTool, hotkey_filter: HotkeyFilter,
+    def __init__(self, selection_layer: SelectionLayer, context_pins: ContextPins, selection_tool: BaseTool,
+                 hotkey_filter: HotkeyFilter,
                  modifiers: SelectionModifiers = SelectionModifiers.ADD_AND_SUBTRACT) -> None:
         super().__init__()
         self._hotkey_filter = hotkey_filter
@@ -145,13 +147,13 @@ class SelectionPanel(FitToolPanel):
                                                 _with_shortcut(CLEAR_PINS_TOOLTIP,
                                                                KeyConfig.CLEAR_CONTEXT_PINS_SHORTCUT))
         set_button_weight(clear_pins_button, ButtonWeight.DANGER)
-        clear_pins_button.clicked.connect(lambda: selection_layer.clear_context_pins())  # pylint: disable=unnecessary-lambda
+        clear_pins_button.clicked.connect(lambda: context_pins.clear())  # pylint: disable=unnecessary-lambda
         self._clear_pins_button = clear_pins_button
 
         def _update_clear_pins_enabled(pins: list[QPoint]) -> None:
             clear_pins_button.setEnabled(len(pins) > 0)
-        selection_layer.context_pins_changed.connect(_update_clear_pins_enabled)
-        _update_clear_pins_enabled(selection_layer.context_pins)
+        context_pins.changed.connect(_update_clear_pins_enabled)
+        _update_clear_pins_enabled(context_pins.points)
 
         def _update_clear_pins_visibility(_=None) -> None:
             """Show the clear pins button only while an image generator is loaded and inpainting is selected."""

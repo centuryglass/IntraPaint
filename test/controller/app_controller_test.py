@@ -122,20 +122,19 @@ class TestAppController(IntraPaintTestCase):
         """Unloading the generator clears context pins and hides their menu action, and loading one restores it."""
         controller = self.controller
         generator = controller._generators.generator
-        selection_layer = controller._image_stack.selection_layer
         clear_pins_action = controller._select_menu.get_action_for_method(
             controller._select_menu.clear_context_pins)
         self.assertTrue(Cache().get(Cache.IMAGE_GENERATION_AVAILABLE))
         self.assertTrue(clear_pins_action.isVisible())
-        selection_layer.set_context_pins([QPoint(4, 4)], False)
+        controller._image_stack.context_pins.set_points([QPoint(4, 4)], False)
 
         controller._generators.load_image_generator(controller._generators.generators.null)
         self.assertFalse(Cache().get(Cache.IMAGE_GENERATION_AVAILABLE))
-        self.assertEqual(selection_layer.context_pins, [])
+        self.assertEqual(controller._image_stack.context_pins.points, [])
         self.assertFalse(clear_pins_action.isVisible())
-        selection_layer.set_context_pins([QPoint(4, 4)], False)
+        controller._image_stack.context_pins.set_points([QPoint(4, 4)], False)
         controller._select_menu.clear_context_pins()
-        self.assertEqual(selection_layer.context_pins, [QPoint(4, 4)])
+        self.assertEqual(controller._image_stack.context_pins.points, [QPoint(4, 4)])
 
         controller._generators.load_image_generator(generator)
         self.assertTrue(Cache().get(Cache.IMAGE_GENERATION_AVAILABLE))

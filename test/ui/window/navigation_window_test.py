@@ -45,32 +45,32 @@ class ZoomToolTest(ToolTestCase):
         """With no image generator loaded, the right button leaves pins alone."""
         Cache().set(Cache.IMAGE_GENERATION_AVAILABLE, False)
         self.mouse_drag([QPoint(40, 30)], RIGHT)
-        self.assertEqual(self.selection_layer.context_pins, [])
+        self.assertEqual(self.image_stack.context_pins.points, [])
         self.assertEqual(UndoStack().undo_count(), 0)
 
     def test_right_click_adds_and_removes_pin(self) -> None:
         """A right-click adds a pin, and a second right-click on it removes the pin, each as one undo step."""
         self.mouse_drag([QPoint(40, 30)], RIGHT)
-        self.assertEqual(self.selection_layer.context_pins, [QPoint(40, 30)])
+        self.assertEqual(self.image_stack.context_pins.points, [QPoint(40, 30)])
         self.mouse_drag([QPoint(40, 30)], RIGHT)
-        self.assertEqual(self.selection_layer.context_pins, [])
+        self.assertEqual(self.image_stack.context_pins.points, [])
         self.assertEqual(UndoStack().undo_count(), 2)
 
     def test_right_drag_moves_pin_and_dropping_outside_deletes_it(self) -> None:
         """A right-drag moves a pin, and releasing it outside the image deletes it."""
-        self.selection_layer.set_context_pins([QPoint(40, 30)], False)
+        self.image_stack.context_pins.set_points([QPoint(40, 30)], False)
         self.mouse_drag([QPoint(40, 30), QPoint(60, 50)], RIGHT)
-        self.assertEqual(self.selection_layer.context_pins, [QPoint(60, 50)])
+        self.assertEqual(self.image_stack.context_pins.points, [QPoint(60, 50)])
         self.mouse_drag([QPoint(60, 50), QPoint(-20, 50)], RIGHT)
-        self.assertEqual(self.selection_layer.context_pins, [])
+        self.assertEqual(self.image_stack.context_pins.points, [])
 
     def test_left_drag_pans_without_touching_pins(self) -> None:
         """A plain left-button drag moves the main view and leaves pins alone."""
-        self.selection_layer.set_context_pins([QPoint(40, 30)], False)
+        self.image_stack.context_pins.set_points([QPoint(40, 30)], False)
         with mock.patch.object(self.tool, '_move_view') as move_view:
             self.mouse_drag([QPoint(40, 30), QPoint(50, 40)])
         self.assertEqual(move_view.call_count, 2)
-        self.assertEqual(self.selection_layer.context_pins, [QPoint(40, 30)])
+        self.assertEqual(self.image_stack.context_pins.points, [QPoint(40, 30)])
         self.assertEqual(UndoStack().undo_count(), 0)
 
     def test_shift_left_drag_zooms_to_viewport(self) -> None:

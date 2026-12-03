@@ -192,10 +192,10 @@ class SelectionBrushSizeDragTest(_BrushSizeDragTestBase):
         """The drag neither adds a context pin nor moves one under the press point."""
         selection_layer = self.image_stack.selection_layer
         self._size_drag(QPoint(CENTER.x() + 30, CENTER.y()))
-        self.assertEqual(selection_layer.context_pins, [])
-        selection_layer.set_context_pins([CENTER], False)
+        self.assertEqual(self.image_stack.context_pins.points, [])
+        self.image_stack.context_pins.set_points([CENTER], False)
         self._size_drag(QPoint(CENTER.x() + 30, CENTER.y() + 30))
-        self.assertEqual(selection_layer.context_pins, [CENTER])
+        self.assertEqual(self.image_stack.context_pins.points, [CENTER])
 
 
 del _BrushSizeDragTestBase

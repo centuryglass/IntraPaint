@@ -20,39 +20,39 @@ class ContextPinGestureTests:
     def test_right_click_adds_pin_without_selecting(self) -> None:
         """A right-click away from every pin adds a pin there, selects nothing, and records one undo step."""
         self.mouse_drag([QPoint(20, 20)], RIGHT)
-        self.assertEqual(self.selection_layer.context_pins, [QPoint(20, 20)])
+        self.assertEqual(self.image_stack.context_pins.points, [QPoint(20, 20)])
         self.assertTrue(self.selection_layer.is_empty())
         self.assertEqual(UndoStack().undo_count(), 1)
         UndoStack().undo()
-        self.assertEqual(self.selection_layer.context_pins, [])
+        self.assertEqual(self.image_stack.context_pins.points, [])
 
     def test_right_drag_moves_existing_pin(self) -> None:
         """A right-drag from a pin moves it, leaves other pins alone, and records one undo step."""
-        self.selection_layer.set_context_pins([QPoint(20, 20), QPoint(50, 40)], False)
+        self.image_stack.context_pins.set_points([QPoint(20, 20), QPoint(50, 40)], False)
         self.mouse_drag([QPoint(20, 20), QPoint(30, 25), QPoint(40, 10)], RIGHT)
-        self.assertCountEqual(self.selection_layer.context_pins, [QPoint(50, 40), QPoint(40, 10)])
+        self.assertCountEqual(self.image_stack.context_pins.points, [QPoint(50, 40), QPoint(40, 10)])
         self.assertTrue(self.selection_layer.is_empty())
         self.assertEqual(UndoStack().undo_count(), 1)
         UndoStack().undo()
-        self.assertCountEqual(self.selection_layer.context_pins, [QPoint(20, 20), QPoint(50, 40)])
+        self.assertCountEqual(self.image_stack.context_pins.points, [QPoint(20, 20), QPoint(50, 40)])
 
     def test_right_click_on_pin_removes_it(self) -> None:
         """A right-click on an existing pin removes it, as one undo step."""
-        self.selection_layer.set_context_pins([QPoint(20, 20)], False)
+        self.image_stack.context_pins.set_points([QPoint(20, 20)], False)
         self.mouse_drag([QPoint(20, 20)], RIGHT)
-        self.assertEqual(self.selection_layer.context_pins, [])
+        self.assertEqual(self.image_stack.context_pins.points, [])
         self.assertEqual(UndoStack().undo_count(), 1)
         UndoStack().undo()
-        self.assertEqual(self.selection_layer.context_pins, [QPoint(20, 20)])
+        self.assertEqual(self.image_stack.context_pins.points, [QPoint(20, 20)])
 
     def test_release_off_image_deletes_pin(self) -> None:
         """Dropping a dragged pin outside the image deletes it, as one undo step."""
-        self.selection_layer.set_context_pins([QPoint(20, 20)], False)
+        self.image_stack.context_pins.set_points([QPoint(20, 20)], False)
         self.mouse_drag([QPoint(20, 20), QPoint(5, 20), QPoint(-20, 20)], RIGHT)
-        self.assertEqual(self.selection_layer.context_pins, [])
+        self.assertEqual(self.image_stack.context_pins.points, [])
         self.assertEqual(UndoStack().undo_count(), 1)
         UndoStack().undo()
-        self.assertEqual(self.selection_layer.context_pins, [QPoint(20, 20)])
+        self.assertEqual(self.image_stack.context_pins.points, [QPoint(20, 20)])
 
     def test_no_pin_editing_or_hint_without_generator(self) -> None:
         """With no image generator loaded, the right button leaves pins alone and the control hint omits pins."""
@@ -61,14 +61,14 @@ class ContextPinGestureTests:
         Cache().set(Cache.IMAGE_GENERATION_AVAILABLE, False)
         self.assertNotIn(pin_hint_start, self.tool.get_input_hint())
         self.mouse_drag([QPoint(20, 20)], RIGHT)
-        self.assertEqual(self.selection_layer.context_pins, [])
-        self.selection_layer.set_context_pins([QPoint(30, 30)], False)
+        self.assertEqual(self.image_stack.context_pins.points, [])
+        self.image_stack.context_pins.set_points([QPoint(30, 30)], False)
         self.mouse_drag([QPoint(30, 30), QPoint(40, 40)], RIGHT)
-        self.assertEqual(self.selection_layer.context_pins, [QPoint(30, 30)])
+        self.assertEqual(self.image_stack.context_pins.points, [QPoint(30, 30)])
         self.assertEqual(UndoStack().undo_count(), 0)
 
     def test_left_button_adds_no_pin(self) -> None:
         """The left button never touches context pins."""
-        self.selection_layer.set_context_pins([QPoint(20, 20)], False)
+        self.image_stack.context_pins.set_points([QPoint(20, 20)], False)
         self.mouse_drag([QPoint(20, 20), QPoint(30, 30)])
-        self.assertEqual(self.selection_layer.context_pins, [QPoint(20, 20)])
+        self.assertEqual(self.image_stack.context_pins.points, [QPoint(20, 20)])

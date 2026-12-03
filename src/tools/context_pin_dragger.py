@@ -105,14 +105,14 @@ class ContextPinDragger:
             self._finish_drag(False)
         if not self._image_stack.has_image:
             return False
-        selection_layer = self._image_stack.selection_layer
+        pins = self._image_stack.context_pins.points
         press_position = QPointF(event.position())
         grabbed_pin = self._pin_at(press_position)
         if grabbed_pin is not None:
-            self._pin_drag = _PinDrag(PinDragState.DRAGGING_EXISTING, selection_layer.context_pins, grabbed_pin,
+            self._pin_drag = _PinDrag(PinDragState.DRAGGING_EXISTING, pins, grabbed_pin,
                                       grabbed_pin - image_coordinates, press_position)
         elif self._image_stack.bounds.contains(image_coordinates):
-            self._pin_drag = _PinDrag(PinDragState.DRAGGING_NEW, selection_layer.context_pins, image_coordinates,
+            self._pin_drag = _PinDrag(PinDragState.DRAGGING_NEW, pins, image_coordinates,
                                       QPoint(), press_position)
         else:
             return False
@@ -156,7 +156,7 @@ class ContextPinDragger:
         position = image_coordinates + pin_drag.grab_offset
         pin_drag.pin = position if self._image_stack.bounds.contains(position) else None
         other_pins = pin_drag.other_pins()
-        self._image_stack.selection_layer.set_context_pins(
+        self._image_stack.context_pins.set_points(
             other_pins if pin_drag.pin is None else [*other_pins, pin_drag.pin], False)
 
     def _finish_drag(self, keep_dropped_pin: bool) -> None:
@@ -168,11 +168,11 @@ class ContextPinDragger:
         assert self._pin_drag is not None
         pin_drag = self._pin_drag
         self._pin_drag = None
-        selection_layer = self._image_stack.selection_layer
+        context_pins = self._image_stack.context_pins
         clicked_existing = pin_drag.state == PinDragState.DRAGGING_EXISTING and not pin_drag.moved
         if not keep_dropped_pin or clicked_existing or pin_drag.pin is None:
-            selection_layer.set_context_pins(pin_drag.other_pins(), False)
-        selection_layer.record_context_pin_change(pin_drag.initial_pins)
+            context_pins.set_points(pin_drag.other_pins(), False)
+        context_pins.record_change(pin_drag.initial_pins)
 
     def _pin_at(self, widget_point: QPointF) -> Optional[QPoint]:
         """Returns the context pin whose drawn marker is under a point in the image viewer, preferring the closest."""
@@ -180,7 +180,7 @@ class ContextPinDragger:
             -PIN_HIT_MARGIN_PX, -PIN_HIT_MARGIN_PX, PIN_HIT_MARGIN_PX, PIN_HIT_MARGIN_PX)
         closest: Optional[QPoint] = None
         closest_distance = 0.0
-        for pin in self._image_stack.selection_layer.context_pins:
+        for pin in self._image_stack.context_pins.points:
             offset = widget_point - QPointF(self._image_viewer.scene_point_to_widget(QPointF(pin) + QPointF(0.5, 0.5)))
             if not marker_bounds.contains(offset):
                 continue

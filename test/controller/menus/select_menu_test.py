@@ -63,10 +63,10 @@ class SelectMenuTest(IntraPaintTestCase):
 
     def test_clear_context_pins_needs_generation(self) -> None:
         """Context pins are cleared only while an image generator is available."""
-        self.selection.set_context_pins([QPoint(2, 2)], False)
+        self.image_stack.context_pins.set_points([QPoint(2, 2)], False)
         Cache().set(Cache.IMAGE_GENERATION_AVAILABLE, False)
         self.menu.clear_context_pins()
-        self.assertEqual(self.selection.context_pins, [QPoint(2, 2)])
+        self.assertEqual(self.image_stack.context_pins.points, [QPoint(2, 2)])
         Cache().set(Cache.IMAGE_GENERATION_AVAILABLE, True)
         self.menu.clear_context_pins()
-        self.assertEqual(self.selection.context_pins, [])
+        self.assertEqual(self.image_stack.context_pins.points, [])

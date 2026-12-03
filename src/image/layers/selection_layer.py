@@ -1,6 +1,6 @@
 """A layer used to mark masked regions for inpainting."""
 import logging
-from typing import Any, Optional
+from typing import Optional
 
 import cv2
 import numpy as np
@@ -10,9 +10,7 @@ from PySide6.QtGui import QImage, QPolygonF, QPainter, QColor, QTransform
 from PySide6.QtWidgets import QApplication
 
 from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.image.layers.image_layer import ImageLayer, ImageLayerState
-from src.controller.image_generation.mask_blur import blur_extent_in_image
+from src.image.layers.image_layer import ImageLayer
 from src.undo_stack import UndoStack
 from src.util.visual.image_utils import NpAnyArray
 from src.util.visual.pil_image_utils import qimage_to_pil_image
@@ -36,9 +34,6 @@ OUTLINE_RETRACE_MARGIN = 10
 
 # Side length in pixels of the grid cells `_OutlineIndex` sorts polygons into.
 OUTLINE_GRID_CELL_SIZE = 128
-
-# Upper bound on the passes that grow the inpaint crop's context to fit the mask blur band.
-MAX_BLUR_CONTEXT_PASSES = 4
 
 
 def _mask_array(mask: QImage) -> NpAnyArray:
@@ -194,14 +189,9 @@ class SelectionLayer(ImageLayer):
     - The selection layer cannot be deleted or moved.
     - The selection layer can't be set as the active layer.
     - Contents are not saved.
-
-    The layer also holds context pins: image-space points that stretch the inpainting crop from
-    `get_selection_gen_area` without being inpainted themselves. Pins are part of the saved layer state, so undoing a
-    layer state change restores them, but they are never written to image files.
     """
 
     selection_cleared = Signal()
-    context_pins_changed = Signal(list)
 
     def __init__(self, size: QSize, generation_window_signal: SignalInstance, undo_stack: UndoStack) -> None:
         """
@@ -209,7 +199,6 @@ class SelectionLayer(ImageLayer):
         """
         self._outline = _OutlineIndex()
         self._generation_area = QRect()
-        self._context_pins: list[QPoint] = []
         self._bounding_box: Optional[QRect] = None
         self._selection_color = QColor()
         self._selected_count = 0  # Number of selected pixels in the mask
@@ -264,69 +253,6 @@ class SelectionLayer(ImageLayer):
             self._bounding_box = None
         else:
             self._bounding_box = bounds.translated(search_area.topLeft() + pos)
-
-    @property
-    def context_pins(self) -> list[QPoint]:
-        """Returns a copy of the context pin list, in image coordinates."""
-        return [QPoint(pin) for pin in self._context_pins]
-
-    def set_context_pins(self, pins: list[QPoint], save_to_undo_history: bool = True) -> None:
-        """Replaces all context pins, dropping duplicates."""
-        new_pins: list[QPoint] = []
-        for pin in pins:
-            if pin not in new_pins:
-                new_pins.append(QPoint(pin))
-        if new_pins == self._context_pins:
-            return
-        if not save_to_undo_history:
-            self._apply_context_pins(new_pins)
-            return
-        last_pins = self.context_pins
-        self.undo_stack.commit_action(lambda: self._apply_context_pins(new_pins),
-                                  lambda: self._apply_context_pins(last_pins),
-                                  'SelectionLayer.set_context_pins')
-
-    def record_context_pin_change(self, previous_pins: list[QPoint]) -> None:
-        """Adds one undo step from previous_pins to the current pins, which are already applied.
-
-        Used after a series of `set_context_pins(..., False)` calls, such as a pin drag, so the whole series undoes
-        at once. Does nothing if the pins match previous_pins.
-        """
-        current_pins = self.context_pins
-        if current_pins == previous_pins:
-            return
-        last_pins = [QPoint(pin) for pin in previous_pins]
-        self.undo_stack.commit_action(lambda: self._apply_context_pins(current_pins),
-                                  lambda: self._apply_context_pins(last_pins),
-                                  'SelectionLayer.set_context_pins', skip_initial_call=True)
-
-    def add_context_pin(self, pin: QPoint) -> None:
-        """Adds a context pin at an image coordinate, as an undoable action."""
-        self.set_context_pins([*self._context_pins, pin])
-
-    def remove_context_pin(self, pin: QPoint) -> None:
-        """Removes the context pin at an image coordinate, as an undoable action."""
-        self.set_context_pins([existing for existing in self._context_pins if existing != pin])
-
-    def clear_context_pins(self, save_to_undo_history: bool = True) -> None:
-        """Removes all context pins."""
-        self.set_context_pins([], save_to_undo_history)
-
-    def _apply_context_pins(self, pins: list[QPoint]) -> None:
-        self._context_pins = [QPoint(pin) for pin in pins]
-        self.context_pins_changed.emit(self.context_pins)
-
-    def save_state(self) -> 'SelectionLayerState':
-        """Export the current layer state, including context pins."""
-        image_state = super().save_state()
-        assert isinstance(image_state, ImageLayerState)
-        return SelectionLayerState(image_state, self.context_pins)
-
-    def restore_state(self, saved_state: Any) -> None:
-        """Restore the layer state and context pins from a previous saved state."""
-        assert isinstance(saved_state, SelectionLayerState)
-        super().restore_state(saved_state.image_state)
-        self.set_context_pins(saved_state.context_pins, False)
 
     def generation_area_is_empty(self) -> bool:
         """Returns whether the current selection mask is empty."""
@@ -565,119 +491,13 @@ class SelectionLayer(ImageLayer):
             return QRect()
         return bounds.translated(self.position)
 
-    def get_selection_gen_area(self, ignore_config: bool = False, include_context_pins: bool = True) -> Optional[QRect]:
-        """Returns the smallest QRect within the generation area containing all masked areas and pins, plus context.
-
-        Used for showing the actual area visible to the image model while `Cache.limited_context_in_effect` is true.
-        The context amount is set by the `Cache.INPAINT_FULL_RES_PADDING` option, measured in pixels. Context
-        pins only count while some of the generation area is selected, and pins outside the generation area stretch the
-        bounds to its edge. The returned rectangle uses image coordinates.
-
-        Parameters
-        ----------
-        ignore_config : bool
-            If true, return the masked area bounds even when `Cache.limited_context_in_effect` is false.
-        include_context_pins : bool
-            If false, return the bounds the selection would have without any context pins.
-        Returns
-        -------
-        QRect or None
-           Rectangle containing all non-transparent selected content plus context, or None if the selection is empty
-           or `Cache.limited_context_in_effect` is false and ignore_config is false.
-        """
-        cache = Cache()
-        if (not ignore_config and not cache.limited_context_in_effect()) or self._bounding_box is None:
-            return None
-        context = cache.get(Cache.INPAINT_FULL_RES_PADDING)
-        pad_x, pad_y = context, context
-        selection_rect = self._padded_gen_area(pad_x, pad_y, include_context_pins)
-        # Grow the context until the mask blur band fits inside the crop. The band's width in image pixels depends on
-        # the crop's size, so iterate; the generation area bounds the growth.
-        mask_blur = AppConfig().get(AppConfig.MASK_BLUR)
-        generation_resolution = cache.get(Cache.GENERATION_SIZE)
-        for _ in range(MAX_BLUR_CONTEXT_PASSES):
-            if selection_rect is None:
-                return None
-            band_x, band_y = blur_extent_in_image(mask_blur, selection_rect.size(), generation_resolution)
-            if band_x <= pad_x and band_y <= pad_y:
-                break
-            pad_x, pad_y = max(pad_x, band_x), max(pad_y, band_y)
-            selection_rect = self._padded_gen_area(pad_x, pad_y, include_context_pins)
-        return selection_rect
-
-    def _padded_gen_area(self, pad_x: int, pad_y: int, include_context_pins: bool) -> Optional[QRect]:
-        """Returns the selection and pin bounds padded by pad_x and pad_y, expanded to the generation area's aspect
-        ratio and clipped to the generation area. Returns None if the selection is empty."""
-        assert self._bounding_box is not None
-        top: int = self._bounding_box.top()
-        bottom: int = self._bounding_box.bottom()
-        left: int = self._bounding_box.left()
-        right: int = self._bounding_box.right()
-        if include_context_pins:
-            for pin in self._context_pins:
-                top = min(top, pin.y())
-                bottom = max(bottom, pin.y())
-                left = min(left, pin.x())
-                right = max(right, pin.x())
-        if top >= bottom:
-            return None  # mask was empty
-
-        # Add context:
-        generation_area = self._generation_area
-        area_left = generation_area.x()
-        area_right = area_left + generation_area.width() - 1
-        area_top = generation_area.y()
-        area_bottom = area_top + generation_area.height() - 1
-        top = max(area_top, top - pad_y)
-        bottom = min(area_bottom, bottom + pad_y)
-        left = max(area_left, left - pad_x)
-        right = min(area_right, right + pad_x)
-        height = bottom - top
-        width = right - left
-
-        # Expand to match image section's aspect ratio:
-        image_ratio = generation_area.width() / generation_area.height()
-        bounds_ratio = width / height
-
-        if image_ratio > bounds_ratio:
-            target_width = int(image_ratio * height)
-            width_to_add = target_width - width
-            assert width_to_add >= 0
-            d_left = min(left - area_left, width_to_add // 2)
-            width_to_add -= d_left
-            d_right = min(area_right - right, width_to_add)
-            width_to_add -= d_right
-            if width_to_add > 0:
-                d_left = min(left - area_left, d_left + width_to_add)
-            left -= d_left
-            right += d_right
-        else:
-            target_height = int(width // image_ratio)
-            if target_height < height:
-                logger.warning(f'Target height < height! old size={width}x{height}, target_height={target_height},'
-                               f' image_ratio={image_ratio}, bounds_ratio={bounds_ratio}')
-            height_to_add = max(target_height - height, 0)
-            d_top = min(top - area_top, height_to_add // 2)
-            height_to_add -= d_top
-            d_bottom = min(area_bottom - bottom, height_to_add)
-            height_to_add -= d_bottom
-            if height_to_add > 0:
-                d_top = min(top - area_top, d_top + height_to_add)
-            top -= int(d_top)
-            bottom += int(d_bottom)
-        selection_rect = QRect(QPoint(int(left), int(top)),
-                               QPoint(int(right), int(bottom)))
-        return selection_rect
+    @property
+    def generation_area_selection_bounds(self) -> Optional[QRect]:
+        """Returns the bounds of the selected pixels inside the generation area, in image coordinates, or None if none
+        are selected there."""
+        return None if self._bounding_box is None else QRect(self._bounding_box)
 
     @property
     def position(self) -> QPoint:
         """Returns the mask layer's position relative to image bounds."""
         return self.transformed_bounds.topLeft()
-
-
-class SelectionLayerState:
-    """Preserves a copy of the selection layer's state, including its context pins."""
-
-    def __init__(self, image_state: ImageLayerState, context_pins: list[QPoint]) -> None:
-        self.image_state = image_state
-        self.context_pins = context_pins

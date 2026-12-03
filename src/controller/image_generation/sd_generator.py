@@ -26,6 +26,7 @@ from src.controller.image_generation.sd_adapters.soft_inpainting_adapter import 
 from src.controller.image_generation.sd_adapters.progress_adapter import progress_status_update
 from src.controller.image_generation.variation_sweep import VariationSweep
 from src.image.layers.canvas_ops import scale_all_layers
+from src.image.layers.image_stack_queries import selection_gen_area
 from src.image.layers.image_stack import ImageStack
 from src.ui.modal.modal_utils import show_error_dialog
 from src.ui.modal.settings_modal import SettingsModal
@@ -457,11 +458,10 @@ class SDGenerator(ImageGenerator, ABC):
         if edit_mode != EDIT_MODE_INPAINT or not cache.limited_context_in_effect():
             return QRect(QPoint(), image_size)
 
-        selection_layer = self._image_stack.selection_layer
-        selection_gen_area = selection_layer.get_selection_gen_area()
-        if selection_gen_area is None or selection_gen_area.size() == gen_area.size():
+        crop = selection_gen_area(self._image_stack)
+        if crop is None or crop.size() == gen_area.size():
             return QRect(QPoint(), image_size)
-        bounds = selection_gen_area.translated(-gen_area.topLeft())
+        bounds = crop.translated(-gen_area.topLeft())
         if scale_to_generation_resolution and image_size != gen_area.size():
             transform = QTransform.fromScale(image_size.width()/gen_area.width(), image_size.height()/gen_area.height())
             bounds = map_rect_precise(bounds, transform).toAlignedRect()
