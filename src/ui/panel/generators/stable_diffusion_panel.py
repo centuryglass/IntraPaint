@@ -21,6 +21,8 @@ do. The sections run Prompt, Mask, Sampling, Size and batch, then Advanced. A st
 - The panel stays unaware of the backend connection. The generator shows `DisabledBanner` through
   `set_disconnected`.
 """
+# pylint: disable=too-many-lines
+# The panel class, plus the row widgets and field factories the other generator panels import from here.
 from functools import partial
 from typing import Callable, Optional, Sequence
 
@@ -523,7 +525,6 @@ class StableDiffusionPanel(DockPanel):
 
     def _build_sampling_section(self, ui: PanelLayout, cache: Cache) -> None:
         section = ui.section(SECTION_TITLE_SAMPLING, collapsible=True, priority=SAMPLING_PRIORITY)
-        self._sampling_section = section
         self._seed_input = SeedValueSpinbox(Cache.SEED, Cache.LAST_SEED)
         limit_field_width(self._seed_input)
         section.add(LabeledRows([(normalize_row_label(cache.get_label(Cache.SEED)), self._seed_input)]), REQUIRED)
@@ -538,8 +539,10 @@ class StableDiffusionPanel(DockPanel):
         _last_seed_update(cache.get(Cache.LAST_SEED))
         section.add(self._last_seed_label, REQUIRED)
         self._sampler_combobox = option_combo_box(cache, Cache.SAMPLING_METHOD, variation_hook=self.variation_hook)
-        section.add(LabeledRows([(normalize_row_label(cache.get_label(Cache.SAMPLING_METHOD)),
-                                  self._sampler_combobox)]), REQUIRED)
+        self._scheduler_combobox = option_combo_box(cache, Cache.SCHEDULER, variation_hook=self.variation_hook)
+        section.add(LabeledRows([(normalize_row_label(cache.get_label(Cache.SAMPLING_METHOD)), self._sampler_combobox),
+                                 (normalize_row_label(cache.get_label(Cache.SCHEDULER)), self._scheduler_combobox)]),
+                    REQUIRED)
 
         section.widget.bind_summary(self._sampling_summary, self._sampler_combobox.valueChanged,
                                     self._seed_input.valueChanged)

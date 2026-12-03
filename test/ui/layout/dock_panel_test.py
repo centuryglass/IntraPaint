@@ -5,6 +5,7 @@ import gc
 import os
 import sys
 import weakref
+from typing import Optional
 
 from PySide6.QtCore import QPoint, QSize, Qt
 from PySide6.QtWidgets import QApplication, QCheckBox, QLineEdit, QPushButton, QScrollArea, QSlider, QWidget
@@ -70,6 +71,18 @@ class MeasureCountingPanel(SamplePanel):
 
     def measure(self) -> QSize:
         self.measure_count += 1
+        return super().measure()
+
+
+class NestedPlanPanel(SamplePanel):
+    """A `SamplePanel` whose next `measure` call plans for `nested_size` first, as a resize during a plan does."""
+
+    nested_size: Optional[QSize] = None
+
+    def measure(self) -> QSize:
+        if self.nested_size is not None:
+            size, self.nested_size = self.nested_size, None
+            self.set_host_facts(size)
         return super().measure()
 
 
@@ -398,6 +411,22 @@ class DockPanelTest(IntraPaintTestCase):
             self.assertGreater(panel.minimumSizeHint().height(), 90)
         finally:
             host.release()
+
+    def test_nested_plan_leaves_no_floor(self) -> None:
+        """A plan nested in another, as a resize during a plan starts, leaves the minimum size a fresh panel has."""
+        size = QSize(1400, 90)
+        panels = (SamplePanel(), NestedPlanPanel())
+        hosts = [PanelHost(panel) for panel in panels]
+        try:
+            panels[1].nested_size = QSize(1400, 600)
+            for panel, host in zip(panels, hosts):
+                tell_orientation(panel, STRIP, size)
+                host.capture(size)
+            self.assertIsNone(panels[1].nested_size, 'the nested plan ran')
+            self.assertEqual(panels[1].minimumSizeHint(), panels[0].minimumSizeHint())
+        finally:
+            for host in hosts:
+                host.release()
 
     def test_layout_snapshots(self) -> None:
         """The orientation each sample size lays out in, where each control sits, which sections show, their geometry

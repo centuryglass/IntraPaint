@@ -21,9 +21,9 @@ from src.util.shared_constants import EDIT_MODE_INPAINT, EDIT_MODE_TXT2IMG
 # `Cache.COMFYUI_MODEL_CONFIG` value that lets the server pick a config file matching the model name.
 COMFYUI_MODEL_CONFIG_AUTO = 'auto'
 
-# WebUI scheduler value that lets the server choose a scheduler for the sampler. `DiffusionParams.scheduler` defaults to
-# 'normal', which would override the sampler's own default.
-WEBUI_SCHEDULER_AUTOMATIC = 'Automatic'
+# `Cache.SCHEDULER` value that uses the sampler's own default scheduler. The WebUI resolves it on the server. ComfyUI
+# has no equivalent, so ComfyUI requests leave `DiffusionParams.scheduler` at the library default.
+SCHEDULER_AUTOMATIC = 'Automatic'
 
 # Seam-fix padding for WebUI "Ultimate SD Upscale" requests. ComfyUI requests use the library default.
 WEBUI_SEAM_FIX_PADDING = 32
@@ -35,6 +35,7 @@ _SHARED_SWEEP_FIELDS = {
     Cache.GUIDANCE_SCALE: 'cfg_scale',
     Cache.DENOISING_STRENGTH: 'denoising_strength',
     Cache.SAMPLING_METHOD: 'sampler',
+    Cache.SCHEDULER: 'scheduler',
 }
 COMFYUI_SWEEP_FIELDS = {**_SHARED_SWEEP_FIELDS, Cache.CLIP_SKIP: 'clip_skip'}
 WEBUI_SWEEP_FIELDS = {**_SHARED_SWEEP_FIELDS, Cache.MASKED_CONTENT: 'inpainting_fill'}
@@ -117,7 +118,7 @@ def build_comfy_params(edit_mode: str, source_image: Optional[QImage] = None, ma
     _shared_params(params, edit_mode, source_image, mask, _comfyui_control_keys())
     params.sd_model_name = cache.get(Cache.SD_MODEL)
     scheduler = cache.get(Cache.SCHEDULER)
-    if scheduler != '':
+    if scheduler not in ('', SCHEDULER_AUTOMATIC):
         params.scheduler = scheduler
     if seed is not None:
         params.seed = seed
@@ -136,8 +137,7 @@ def build_webui_body(edit_mode: str, source_image: Optional[QImage] = None,
                      mask: Optional[QImage] = None) -> DiffusionRequestBody:
     """Returns a WebUI request body for a txt2img, img2img or inpainting request.
 
-    The body leaves `sd_model_name` empty, since the WebUI generator selects the model through the server's settings,
-    and sets the scheduler to `WEBUI_SCHEDULER_AUTOMATIC`.
+    The body leaves `sd_model_name` empty, since the WebUI generator selects the model through the server's settings.
 
     Parameters
     ----------
@@ -160,7 +160,8 @@ def build_webui_body(edit_mode: str, source_image: Optional[QImage] = None,
     cache = Cache()
     body = DiffusionRequestBody()
     _shared_params(body, edit_mode, source_image, mask, _webui_control_keys())
-    body.scheduler = WEBUI_SCHEDULER_AUTOMATIC
+    scheduler = cache.get(Cache.SCHEDULER)
+    body.scheduler = SCHEDULER_AUTOMATIC if scheduler == '' else scheduler
     body.n_iter = cache.get(Cache.BATCH_COUNT)
     body.restore_faces = cache.get(Cache.WEBUI_RESTORE_FACES)
     body.tiling = cache.get(Cache.WEBUI_TILING)
@@ -202,7 +203,7 @@ def apply_sweep_value(params: DiffusionParams, key: str, value: SweepValue) -> N
     """Sets the request field a sweepable `Cache` key controls to `value`, leaving `Cache` unchanged.
 
     A dropdown key's `value` is one of its `Cache` options. A masked content option is sent as the `InpaintFillOption`
-    at its option index.
+    at its option index, and `SCHEDULER_AUTOMATIC` leaves a ComfyUI request's scheduler at the library default.
 
     Raises
     ------
@@ -213,6 +214,8 @@ def apply_sweep_value(params: DiffusionParams, key: str, value: SweepValue) -> N
     field = fields[key]
     if key == Cache.MASKED_CONTENT:
         setattr(params, field, InpaintFillOption(Cache().get_options(key).index(value)))
+    elif key == Cache.SCHEDULER and value == SCHEDULER_AUTOMATIC and fields is COMFYUI_SWEEP_FIELDS:
+        setattr(params, field, type(params).model_fields[field].default)
     else:
         setattr(params, field, value)
 

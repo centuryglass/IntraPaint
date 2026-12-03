@@ -10,8 +10,8 @@ from src.config.application_config import AppConfig
 from src.config.cache import Cache
 from src.controller.image_generation.sd_adapters.controlnet_adapter import CONTROLNET_REUSE_IMAGE_CODE, \
     SavedControlNetUnit
-from src.controller.image_generation.sd_adapters.params_adapter import build_comfy_params, build_webui_body, \
-    build_upscale_params, WEBUI_SEAM_FIX_PADDING
+from src.controller.image_generation.sd_adapters.params_adapter import apply_sweep_value, build_comfy_params, \
+    build_webui_body, build_upscale_params, SCHEDULER_AUTOMATIC, WEBUI_SEAM_FIX_PADDING
 from src.util.shared_constants import EDIT_MODE_TXT2IMG, EDIT_MODE_IMG2IMG, EDIT_MODE_INPAINT
 from test.base_test_case import IntraPaintTestCase, TEST_RESOURCE_DIR
 
@@ -147,6 +147,28 @@ class ParamsAdapterTest(IntraPaintTestCase):
         self.assertIsNone(body.include_init_images)
         self.assertNotIn('denoising_strength', body.to_dict())
         self.assertEqual(body.to_dict()['scheduler'], 'Automatic', 'the server picks the sampler default scheduler')
+
+    def test_scheduler_choice_reaches_requests(self) -> None:
+        """A chosen scheduler reaches both backends, by each one's name. Automatic reaches the WebUI unchanged and
+        leaves ComfyUI on the library default."""
+        cache = Cache()
+        self.assertEqual(cache.get(Cache.SCHEDULER), SCHEDULER_AUTOMATIC)
+        self.assertEqual(build_comfy_params(EDIT_MODE_TXT2IMG).scheduler,
+                         ComfyUIDiffusionParams.model_fields['scheduler'].default)
+        cache.set(Cache.SCHEDULER, 'ddim_uniform', add_missing_options=True)
+        self.assertEqual(build_comfy_params(EDIT_MODE_TXT2IMG).scheduler, 'ddim_uniform')
+        self.assertEqual(build_webui_body(EDIT_MODE_TXT2IMG).to_dict()['scheduler'], 'ddim')
+
+    def test_scheduler_sweep_values(self) -> None:
+        """A scheduler sweep value sets the request's scheduler. Automatic on ComfyUI sets the library default."""
+        comfy_params = build_comfy_params(EDIT_MODE_TXT2IMG)
+        apply_sweep_value(comfy_params, Cache.SCHEDULER, 'karras')
+        self.assertEqual(comfy_params.scheduler, 'karras')
+        apply_sweep_value(comfy_params, Cache.SCHEDULER, SCHEDULER_AUTOMATIC)
+        self.assertEqual(comfy_params.scheduler, ComfyUIDiffusionParams.model_fields['scheduler'].default)
+        body = build_webui_body(EDIT_MODE_TXT2IMG)
+        apply_sweep_value(body, Cache.SCHEDULER, 'karras')
+        self.assertEqual(body.to_dict()['scheduler'], 'karras')
 
     def test_seeds_beyond_c_integers_reach_requests(self) -> None:
         """Seeds a C integer can't hold, entered as the seed fields' text, reach both backends' requests as ints."""

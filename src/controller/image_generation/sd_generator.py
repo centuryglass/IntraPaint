@@ -610,7 +610,6 @@ class SDGenerator(ImageGenerator, ABC):
                     control_keys = self.get_controlnet_unit_cache_keys()
                     if len(controlnet_preprocessor_list) > 0 and len(control_types) > 0:
                         controlnet_panel = ControlNetPanel(controlnet_preprocessor_list,
-                                                           controlnet_model_list,
                                                            control_types,
                                                            control_keys,
                                                            self._show_extended_controlnet_options)

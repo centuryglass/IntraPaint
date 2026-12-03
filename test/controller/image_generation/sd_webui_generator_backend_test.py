@@ -127,14 +127,17 @@ class SDWebUIGeneratorBackendTest(SdGeneratorTestCase):
         self.assertEqual(cache.get(Cache.SCRIPTS_IMG2IMG), ['x/y/z plot', ULTIMATE_UPSCALE_SCRIPT])
         self.assertEqual([json.loads(style) for style in cache.get(Cache.STYLES)], [STYLE])
         self.assertTrue(cache.get(Cache.WEBUI_TILING_AVAILABLE))
+        self.assertEqual(cache.get_options(Cache.SCHEDULER), ['Automatic', 'karras'])
         self.assertEqual(self._option_posts(), [])
 
     def test_cache_generator_specific_data_survives_failed_queries(self) -> None:
-        """A failed settings query skips the settings sync, and failed script or style queries skip only those."""
-        for endpoint in (Endpoints.OPTIONS, Endpoints.SCRIPTS):
+        """A failed settings query skips the settings sync, and failed script, style or scheduler queries skip only
+        those."""
+        for endpoint in (Endpoints.OPTIONS, Endpoints.SCRIPTS, Endpoints.SCHEDULERS):
             self.backend.route('GET', endpoint, _server_error)
         self._connect_settings()
         cache = Cache()
+        self.assertEqual(cache.get_options(Cache.SCHEDULER), ['Automatic'])
         self.assertEqual(cache.get(Cache.SCRIPTS_IMG2IMG), [])
         self.assertEqual(len(cache.get(Cache.STYLES)), 1)
         self.assertEqual(self._option_posts(), [])

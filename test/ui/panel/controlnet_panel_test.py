@@ -61,8 +61,7 @@ class ControlNetPanelTest(IntraPaintTestCase):
 
     @staticmethod
     def _panel(webui: bool = False) -> ControlNetPanel:
-        return ControlNetPanel(_preprocessors(), [CONTROLNET_MODEL_NONE, CANNY_MODEL, DEPTH_MODEL], _control_types(),
-                               CACHE_KEYS, webui)
+        return ControlNetPanel(_preprocessors(), _control_types(), CACHE_KEYS, webui)
 
     @staticmethod
     def _saved(index: int = 0) -> SavedControlNetUnit:

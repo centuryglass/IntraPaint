@@ -1,11 +1,11 @@
 """The edited image: a `LayerStack` with an image size, a selection layer, a generation area and rendering."""
 import logging
 import os
-from typing import Optional, Callable, TypeAlias
+from typing import Optional, Callable
 
 from PIL import Image
 from PySide6.QtCore import QSize, QPoint, QRect, Signal, QTimer
-from PySide6.QtGui import QPainter, QPixmap, QImage, QTransform
+from PySide6.QtGui import QPixmap, QImage, QTransform
 from PySide6.QtWidgets import QApplication
 
 from src.config.cache import Cache
@@ -40,7 +40,6 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
 
 NEW_IMAGE_LAYER_GROUP_NAME = _tr('new image')
 
-RenderAdjustFn: TypeAlias = Callable[[int, QImage, QRect, QPainter], Optional[QImage]]
 
 SELECTION_UPDATE_DELAY_MS = 50
 

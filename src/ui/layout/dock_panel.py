@@ -587,6 +587,10 @@ class DockPanel(QWidget):
     def _plan(self, orientation: Optional[Orientation], available: QSize, force: bool) -> None:
         planner = self._fit_planner()
         planner.update(orientation, available, force)
+        # A resize during the plan starts a nested plan, which applies its own arrangement and records its own floor.
+        # Measuring that arrangement against this plan's size would record a floor neither size has:
+        if planner.available != available:
+            return
         if not force and self._floor_inputs == (orientation, available):
             return
         self._floor_inputs = (orientation, QSize(available))

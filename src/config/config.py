@@ -45,7 +45,6 @@ INVALID_JSON_ERROR = _tr('Reading JSON config values failed: {err}')
 UNKNOWN_KEY_ERROR = _tr('Tried to access unknown config value "{key}"')
 INVALID_OPTION_KEY_ERROR = _tr('Tried to track fixed options for key "{key}", which does not have a fixed list of'
                                ' options.')
-INVALID_KEYCODE_ERROR = _tr('Tried to get key code "{key}", found "{code_string}"')
 DUPLICATE_KEY_ERROR = _tr('Tried to add duplicate config entry for key "{key}"')
 NEWER_VERSION_WARNING = _tr('{path} was written by a newer version of IntraPaint (config version {version}). Its'
                             ' values will load, but changes won\'t be saved.')
@@ -82,6 +81,7 @@ class _ConfigConnection(QObject):
         self.key = key
         self.owner = owner
         self.options = options
+        self.removed = False  # Set by `Config._remove_connection`, which returns early once it is set.
         self._callback = callback
         # Connected to the owner's `destroyed` signal. A slot on this object would make PySide hold the connection
         # from the owner, which cycles with `owner`; this closure holds the connection weakly instead.
@@ -565,7 +565,15 @@ class Config:
         registry[key][owner] = connection
 
     def _remove_connection(self, connection: _ConfigConnection) -> None:
-        """Disconnects a connection and drops it from its registry. Safe to call more than once."""
+        """Disconnects a connection and drops it from its registry. Later calls on the same connection do nothing.
+
+        A second call can't be left to fail quietly: PySide reports a failed `disconnect` as a `RuntimeWarning`, not
+        an exception. Owner `destroyed` handlers make second calls common, since they can run mid-loop wherever a
+        garbage collection pass deletes an owner, such as while `close` copies a registry.
+        """
+        if connection.removed:
+            return
+        connection.removed = True
         registry = self._option_connected if connection.options else self._connected
         connections = registry.get(connection.key, {})
         if connections.get(connection.owner) is connection:

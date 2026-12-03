@@ -88,7 +88,6 @@ class ZoomTool(BaseTool):
     def __init__(self, image_stack: ImageStack, main_view: ImageViewer, controller_view: ImageViewer) -> None:
         super().__init__('', ZOOM_LABEL, ZOOM_TOOLTIP, QIcon(ICON_PATH_ZOOM_TOOL))
         self._main_view = main_view
-        self._control_view = controller_view
         scene = controller_view.scene()
         self._selection_handler = ClickAndDragSelection(scene)
         self._dragging = False

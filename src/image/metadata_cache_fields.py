@@ -8,6 +8,7 @@ import logging
 from typing import Any, Callable, NamedTuple, Optional
 
 from PySide6.QtCore import QSize
+from sd_backend_client.api.shared_data.sampler_names import comfyui_scheduler_name
 
 from src.config.cache import Cache
 from src.image.image_metadata import A1111Parameters
@@ -63,7 +64,8 @@ def _field_mappings() -> dict[str, _FieldMapping]:
         NEGATIVE_PROMPT_FIELD: _FieldMapping(Cache.NEGATIVE_PROMPT, str, str),
         STEPS_FIELD: _FieldMapping(Cache.SAMPLING_STEPS, int, str),
         SAMPLER_FIELD: _FieldMapping(Cache.SAMPLING_METHOD, str, str),
-        SCHEDULE_TYPE_FIELD: _FieldMapping(Cache.SCHEDULER, str, str),
+        # A1111 saves its scheduler label, such as 'Karras', and `Cache.SCHEDULER` holds the shared name:
+        SCHEDULE_TYPE_FIELD: _FieldMapping(Cache.SCHEDULER, comfyui_scheduler_name, str),
         CFG_SCALE_FIELD: _FieldMapping(Cache.GUIDANCE_SCALE, float, str),
         SEED_FIELD: _FieldMapping(Cache.SEED, int, str),
         SIZE_FIELD: _FieldMapping(Cache.GENERATION_SIZE, _parse_size, _format_size),

@@ -23,9 +23,6 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
     return QApplication.translate(TR_ID, key, disambiguation, n)
 
 
-SCALING_OPTION_NONE = _tr('None')
-
-
 # English tool labels saved by earlier versions in `Cache.LAST_ACTIVE_TOOL` and `Cache.RECENT_TOOLS`, mapped to the
 # activation key those values hold now.
 _LEGACY_TOOL_LABELS = {
@@ -50,6 +47,11 @@ _LEGACY_TOOL_LABELS = {
 
 class Cache(CacheKeys, Config, metaclass=AppService):
     """Use the Config module's data sharing capabilities to cache temporary values."""
+
+    # Defaults from released versions, so installs that never changed them follow the current default:
+    PREVIOUS_DEFAULTS = {
+        'scheduler': ['default']
+    }
 
     def __init__(self, json_path: str = DEFAULT_FILE_PATH) -> None:
         """Initialize the cache, registering expected value types."""

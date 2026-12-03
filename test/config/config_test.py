@@ -9,6 +9,7 @@ import os
 import shutil
 import tempfile
 import threading
+import warnings
 from typing import Any
 from unittest.mock import patch
 
@@ -416,6 +417,24 @@ class ConfigTest(IntraPaintTestCase):
                 for connection in connections:
                     config._remove_connection(connection)  # pylint: disable=protected-access
                 self.assertNotIn(owner, config._connected[STR_KEY])  # pylint: disable=protected-access
+
+    def test_removing_a_connection_twice_does_not_warn(self) -> None:
+        """Removing a connection its owner's deletion already removed emits no PySide disconnect warning.
+
+        `close` does this when a garbage collection pass deletes an owner while it copies a registry.
+        """
+        config = self._config()
+        owner = QLabel()
+        config.connect(owner, STR_KEY, lambda _value: None)
+        config.connect_to_option_changes(owner, OPTION_KEY, lambda _options: None)
+        connections = [config._connected[STR_KEY][owner],  # pylint: disable=protected-access
+                       config._option_connected[OPTION_KEY][owner]]  # pylint: disable=protected-access
+        delete(owner)
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter('always')
+            for connection in connections:
+                config._remove_connection(connection)  # pylint: disable=protected-access
+        self.assertEqual([str(warning.message) for warning in caught], [])
 
     def test_get_inner_key(self) -> None:
         """`get` with an inner key reads one entry of a dict value, returning None for a missing entry, and raises

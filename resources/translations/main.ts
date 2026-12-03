@@ -882,11 +882,6 @@
 <context>
     <name>config.cache</name>
     <message>
-        <location filename="../../src/config/cache.py"/>
-        <source>None</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Generation area size:</source>
         <translation type="unfinished"></translation>
@@ -1783,12 +1778,12 @@
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
-        <source>Algorithm used to divide  the image generation process into steps.</source>
+        <source>Noise schedule that spaces the sampler's steps. Automatic uses the sampler's own default.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
-        <source>default</source>
+        <source>Automatic</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2247,11 +2242,6 @@
     <message>
         <location filename="../../src/config/config.py"/>
         <source>Tried to track fixed options for key "{key}", which does not have a fixed list of options.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/config/config.py"/>
-        <source>Tried to get key code "{key}", found "{code_string}"</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4871,11 +4861,6 @@
     </message>
     <message>
         <location filename="../../src/controller/image_generation/sd_webui_generator.py"/>
-        <source>Updating prompt styles failed</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/controller/image_generation/sd_webui_generator.py"/>
         <source>Failed to load Stable Diffusion settings</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5997,21 +5982,6 @@ Please remember to include the traceback from the Details expander.</source>
     <message>
         <location filename="../../src/tools/clone_stamp_tool.py"/>
         <source>{right_mouse_icon}: set source - {left_mouse_icon}: draw</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/tools/clone_stamp_tool.py"/>
-        <source>Offset:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/tools/clone_stamp_tool.py"/>
-        <source>Position:</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/tools/clone_stamp_tool.py"/>
-        <source>Update selection only</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -9221,16 +9191,6 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
 </context>
 <context>
     <name>ui.panel.tool_control_panels.brush_selection_panel</name>
-    <message>
-        <location filename="../../src/ui/panel/tool_control_panels/brush_selection_panel.py"/>
-        <source>Select</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/ui/panel/tool_control_panels/brush_selection_panel.py"/>
-        <source>Deselect</source>
-        <translation type="unfinished"></translation>
-    </message>
     <message>
         <location filename="../../src/ui/panel/tool_control_panels/brush_selection_panel.py"/>
         <source>Brush</source>

@@ -1,6 +1,6 @@
 """Represents a group of linked image layers that can be manipulated as one in limited ways."""
 from contextlib import contextmanager, ExitStack
-from typing import Optional, Any, TypeAlias, Callable, Generator
+from typing import Optional, Any, Callable, Generator
 
 from PySide6.QtCore import QRect, Signal, QPoint, QSize, QTimer
 from PySide6.QtGui import QPainter, QImage, QTransform, QRegion
@@ -17,7 +17,6 @@ from src.util.visual.geometry_utils import map_rect_precise
 from src.util.visual.image_utils import create_transparent_image, image_is_fully_transparent
 from src.util.visual.tile_cache import TileCache
 
-RenderAdjustFn: TypeAlias = Callable[[int, QImage, QRect, QPainter], Optional[QImage]]
 
 RENDER_DELAY_MS = 10
 
