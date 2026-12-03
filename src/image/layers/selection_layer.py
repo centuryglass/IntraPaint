@@ -183,6 +183,7 @@ class SelectionLayer(ImageLayer):
     - Selection bounds are available as polygons through the `outline` property
     - When the "inpaint selected area only" option is checked, the mask layer pixmap will track the masked area bounds.
     - Functions are provided to adjust the selection area.
+    - It is a `CanvasFollower`, so canvas geometry changes redraw the mask with the image.
 
     The following properties can't be defined within this class itself, but should be enforced by the image stack:
     - The selection layer is always above all other layers.
@@ -253,6 +254,27 @@ class SelectionLayer(ImageLayer):
             self._bounding_box = None
         else:
             self._bounding_box = bounds.translated(search_area.topLeft() + pos)
+
+    def save_canvas_state(self) -> object:
+        """Returns the layer state, for `CanvasFollower`."""
+        return self.save_state()
+
+    def restore_canvas_state(self, state: object) -> None:
+        """Restores a state from `save_canvas_state`, for `CanvasFollower`."""
+        self.restore_state(state)
+
+    def canvas_transformed(self, transform: QTransform, new_bounds: QRect) -> None:
+        """Redraws the mask through a canvas transformation, then crops or extends it to cover new_bounds exactly."""
+        self.set_transform(self.transform * transform)
+        self.apply_transform()
+        if self.transformed_bounds != new_bounds:
+            self.adjust_local_bounds(self.map_rect_from_image(new_bounds), False)
+
+    def canvas_reset(self, new_size: QSize) -> None:
+        """Clears the selection and resizes it to cover a new canvas of new_size, for `CanvasFollower`."""
+        self.clear(False)
+        self.adjust_local_bounds(QRect(QPoint(), new_size), False)
+        self.set_transform(QTransform())
 
     def generation_area_is_empty(self) -> bool:
         """Returns whether the current selection mask is empty."""

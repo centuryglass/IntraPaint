@@ -3,13 +3,18 @@
 `ImageStack` owns one `ContextPins`. Pins are never written to image files. `image_stack_queries.selection_gen_area`
 reads them, and they only count while some of the generation area is selected.
 """
-from PySide6.QtCore import QObject, QPoint, Signal
+from PySide6.QtCore import QObject, QPoint, QRect, QSize, Signal
+from PySide6.QtGui import QTransform
 
 from src.undo_stack import UndoStack, UndoStackRef
+from src.util.visual.geometry_utils import map_pixel
 
 
 class ContextPins(QObject):
-    """An ordered list of unique image-space points, with undoable changes and a signal on each change."""
+    """An ordered list of unique image-space points, with undoable changes and a signal on each change.
+
+    It is a `CanvasFollower`: canvas geometry changes move each pin with its pixel, and drop pins that leave the canvas.
+    """
 
     changed = Signal(list)
 
@@ -62,6 +67,25 @@ class ContextPins(QObject):
     def clear(self, save_to_undo_history: bool = True) -> None:
         """Removes all pins."""
         self.set_points([], save_to_undo_history)
+
+    def save_canvas_state(self) -> object:
+        """Returns a copy of the pin list, for `CanvasFollower`."""
+        return self.points
+
+    def restore_canvas_state(self, state: object) -> None:
+        """Restores a pin list from `save_canvas_state`, for `CanvasFollower`."""
+        assert isinstance(state, list)
+        self.set_points(state, False)
+
+    def canvas_transformed(self, transform: QTransform, new_bounds: QRect) -> None:
+        """Moves each pin with its pixel (`map_pixel`), dropping pins outside new_bounds."""
+        mapped = [map_pixel(pin, transform) for pin in self._points]
+        self.set_points([pin for pin in mapped if new_bounds.contains(pin)], False)
+
+    # The protocol's signature; pins don't depend on the new size:
+    def canvas_reset(self, new_size: QSize) -> None:  # pylint: disable=unused-argument
+        """Removes all pins, for `CanvasFollower`."""
+        self.clear(False)
 
     def _apply(self, points: list[QPoint]) -> None:
         self._points = [QPoint(pin) for pin in points]

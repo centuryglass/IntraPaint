@@ -4,13 +4,13 @@ import random
 import sys
 import unittest
 
-from PySide6.QtCore import QPointF, QRectF
+from PySide6.QtCore import QPoint, QPointF, QRectF
 from PySide6.QtGui import QTransform
 from PySide6.QtWidgets import QApplication
 
 from src.util.visual.geometry_utils import extract_transform_parameters, combine_transform_parameters, transform_str, \
     transforms_approx_equal, panel_position, transform_at_panel_position, transform_needs_smooth_sampling, \
-    max_axis_scale
+    max_axis_scale, map_pixel
 from src.util.math_utils import convert_degrees
 
 app = QApplication.instance() or QApplication(sys.argv)
@@ -193,3 +193,16 @@ class TestGeometryUtils(unittest.TestCase):
         for label, transform, expected in cases:
             with self.subTest(label):
                 self.assertAlmostEqual(expected, max_axis_scale(transform), 9)
+
+    def test_map_pixel(self):
+        """map_pixel moves a pixel exactly under translation, flips and right-angle turns, and floors under scales."""
+        cases = [
+            ('translated', QTransform.fromTranslate(-6, 4), QPoint(10, 20), QPoint(4, 24)),
+            ('flipped horizontally', QTransform(-1, 0, 0, 1, 32, 0), QPoint(0, 5), QPoint(31, 5)),
+            ('rotated 90', QTransform(0, 1, -1, 0, 24, 0), QPoint(3, 4), QPoint(19, 3)),
+            ('rotated 180', QTransform(-1, 0, 0, -1, 32, 24), QPoint(3, 4), QPoint(28, 19)),
+            ('scaled', QTransform.fromScale(0.5, 2), QPoint(511, 20), QPoint(255, 40)),
+        ]
+        for label, transform, pixel, expected in cases:
+            with self.subTest(label):
+                self.assertEqual(expected, map_pixel(pixel, transform))

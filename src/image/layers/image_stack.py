@@ -11,6 +11,7 @@ from PySide6.QtWidgets import QApplication
 from src.config.cache import Cache
 from src.image.composite_mode import CompositeMode
 from src.image.context_pins import ContextPins
+from src.image.layers.canvas_follower import CanvasFollower
 from src.image.layers.image_layer import ImageLayer
 from src.image.layers.layer import Layer
 from src.image.layers.layer_clipboard import LayerClipboard
@@ -80,6 +81,7 @@ class ImageStack(LayerStack):
         self._selection_layer = SelectionLayer(image_size, self.generation_area_bounds_changed, undo_stack)
         self._selection_layer.update_generation_area(self._generation_area)
         self._context_pins = ContextPins(undo_stack)
+        self._canvas_followers: list[CanvasFollower] = [self._selection_layer, self._context_pins]
 
         self._selection_update_timer = QTimer()
         self._selection_update_timer.setInterval(SELECTION_UPDATE_DELAY_MS)
@@ -122,6 +124,21 @@ class ImageStack(LayerStack):
     def context_pins(self) -> ContextPins:
         """Returns the context pins that stretch the inpainting crop."""
         return self._context_pins
+
+    @property
+    def canvas_followers(self) -> list[CanvasFollower]:
+        """Returns the objects that follow every canvas geometry change, in the order they were added."""
+        return list(self._canvas_followers)
+
+    def add_canvas_follower(self, follower: CanvasFollower) -> None:
+        """Adds an object that follows every later canvas geometry change and load. The selection layer and context
+        pins are added at construction."""
+        assert follower not in self._canvas_followers
+        self._canvas_followers.append(follower)
+
+    def remove_canvas_follower(self, follower: CanvasFollower) -> None:
+        """Stops an object from following canvas geometry changes."""
+        self._canvas_followers.remove(follower)
 
     @property
     def bounds(self) -> QRect:
@@ -429,12 +446,10 @@ class ImageStack(LayerStack):
         self._finish_load()
 
     def _clear_for_load(self, new_size: QSize) -> None:
-        """Removes every layer and context pin, and resets the selection layer to cover `new_size`."""
+        """Removes every layer, and resets every canvas follower for a canvas of `new_size`."""
         self.ora_foreign_data = None
-        self.selection_layer.clear(False)
-        self._context_pins.clear(False)
-        self.selection_layer.adjust_local_bounds(QRect(QPoint(), new_size), False)
-        self.selection_layer.set_transform(QTransform())
+        for follower in self._canvas_followers:
+            follower.canvas_reset(new_size)
         assert self.selection_layer.transformed_bounds.size() == new_size
         self._active_layer_id = self._layer_stack.id
         self._set_selected_ids({self._active_layer_id})
