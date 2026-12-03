@@ -86,6 +86,21 @@ class CopyPasteTest(ImageStackOpTestCase):
                 layer.set_visible(False)
         self.assert_images_equal(full_render(self.image_stack), expected)
 
+    def test_copy_merged_offset_selection_at_canvas_edge(self) -> None:
+        """Copy merged copies the composite where a selection offset from the canvas overlaps the canvas corner."""
+        selection_layer = self.image_stack.selection_layer
+        selection_layer.set_transform(QTransform.fromTranslate(-4, -3))
+        select_rect(self.image_stack, QRect(-10, -10, 20, 18))
+        expected = masked_to_rect(full_render(self.image_stack), QRect(0, 0, 10, 8))
+        self.assertIsNotNone(self.image_stack.clipboard.copy_merged())
+        UndoStack().clear()
+        self.image_stack.active_layer = self.top
+        pasted = self.paste()
+        for layer in list(self.stack.child_layers):
+            if layer is not pasted:
+                layer.set_visible(False)
+        self.assert_images_equal(full_render(self.image_stack), expected)
+
     def test_copy_merged_without_selection_copies_whole_image(self) -> None:
         """With nothing selected, Copy merged copies the whole visible composite."""
         self.image_stack.selection_layer.clear()

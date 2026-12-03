@@ -26,7 +26,6 @@ from src.util.shared_text import (ERROR_MESSAGE_LAYER_NONE, ERROR_MESSAGE_LAYER_
                                   ERROR_MESSAGE_LAYER_GROUP_LOCKED, ERROR_MESSAGE_LAYER_HIDDEN,
                                   ERROR_MESSAGE_LAYER_GROUP_HIDDEN, ERROR_MESSAGE_EMPTY_MASK, ERROR_TITLE_EDIT_FAILED,
                                   LOCK_ERROR_MESSAGES)
-from src.util.visual.image_utils import image_is_fully_transparent
 from src.util.visual.key_hint_text import rich_text_key_hints
 from src.util.visual.text_drawing_utils import left_button_hint_text, middle_button_hint_text, \
     vertical_scroll_hint_text
@@ -273,8 +272,7 @@ class BaseTool(QObject):
             error_message = rich_text_format(ERROR_MESSAGE_LAYER_GROUP_HIDDEN, group_name=hidden_parent.name)
         elif (image_stack is not None and Cache().get(Cache.PAINT_SELECTION_ONLY)
               and self._enable_selection_restrictions):
-            mask_image = image_stack.selection_layer.image_bits_readonly
-            if image_is_fully_transparent(mask_image):
+            if image_stack.selection_layer.is_empty():
                 error_message = ERROR_MESSAGE_EMPTY_MASK
         if show_error_messages and error_message is not None:
             show_error_dialog(None, ERROR_TITLE_EDIT_FAILED, error_message,

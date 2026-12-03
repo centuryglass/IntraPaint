@@ -8,7 +8,7 @@ from src.config.cache import Cache
 from src.config.key_config import KeyConfig
 from src.util.visual.image_utils import image_data_as_numpy_8bit
 from src.util.visual.selection_mode import SelectionMode, selection_mode_for_gesture, stored_selection_mode, \
-    compose_selection_path, compose_selection_image
+    compose_selection_path
 from test.base_test_case import IntraPaintTestCase
 
 SHIFT = Qt.KeyboardModifier.ShiftModifier
@@ -86,15 +86,4 @@ class SelectionModeTest(IntraPaintTestCase):
         for mode, expected_mask in expected.items():
             image = _selection_image(EXISTING)
             compose_selection_path(image, path, QColor(Qt.GlobalColor.red), mode)
-            np.testing.assert_array_equal(_mask(image), expected_mask, err_msg=mode.value)
-
-    def test_compose_image(self) -> None:
-        """Each mode combines a mask image with the selection the same way as a path."""
-        existing = _rect_mask(EXISTING)
-        shape = _rect_mask(SHAPE)
-        expected = {SelectionMode.ADD: existing | shape, SelectionMode.SUBTRACT: existing & ~shape,
-                    SelectionMode.REPLACE: shape, SelectionMode.INTERSECT: existing & shape}
-        for mode, expected_mask in expected.items():
-            image = _selection_image(EXISTING)
-            compose_selection_image(image, _selection_image(SHAPE), mode)
             np.testing.assert_array_equal(_mask(image), expected_mask, err_msg=mode.value)

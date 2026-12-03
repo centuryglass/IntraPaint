@@ -84,12 +84,19 @@ class LayerClipboard:
             image = image_stack.qimage().copy()
             origin = QPoint(0, 0)
         else:
-            origin = image_stack.layer_stack.bounds.topLeft()
-            image = image_stack.qimage(crop_to_image=False).copy()
+            # The copy and its mask cover only the selected part of the layer stack:
+            stack_bounds = image_stack.layer_stack.bounds
+            selected_bounds = selection_layer.get_content_bounds().intersected(stack_bounds)
+            if selected_bounds.isEmpty():
+                return None
+            origin = selected_bounds.topLeft()
+            image = image_stack.qimage(crop_to_image=False).copy(selected_bounds.translated(-stack_bounds.topLeft()))
             mask = create_transparent_image(image.size())
+            local_bounds = selection_layer.local_content_bounds()
             painter = QPainter(mask)
-            painter.setTransform(selection_layer.transform * QTransform.fromTranslate(-origin.x(), -origin.y()))
-            painter.drawImage(0, 0, selection_layer.image)
+            painter.setTransform(QTransform.fromTranslate(local_bounds.x(), local_bounds.y())
+                                 * selection_layer.transform * QTransform.fromTranslate(-origin.x(), -origin.y()))
+            painter.drawImage(0, 0, selection_layer.cropped_image_content(local_bounds))
             painter.end()
             painter = QPainter(image)
             painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationIn)

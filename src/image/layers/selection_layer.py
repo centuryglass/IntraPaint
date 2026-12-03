@@ -617,12 +617,17 @@ class SelectionLayer(ImageLayer):
 
         The result covers the whole layer, not just the generation area. It is an empty QRect when nothing is selected.
         """
-        if self._selected_count == 0:
-            return QRect()
-        bounds = self._mask.content_bounds()
+        bounds = self.local_content_bounds()
         if bounds.isEmpty():
             return QRect()
         return bounds.translated(self.position)
+
+    def local_content_bounds(self) -> QRect:
+        """Returns the smallest rectangle containing every selected pixel, in layer coordinates, or an empty QRect when
+        nothing is selected. Pass it to `cropped_image_content` to read only the selected area."""
+        if self._selected_count == 0:
+            return QRect()
+        return self._mask.content_bounds()
 
     @property
     def generation_area_selection_bounds(self) -> Optional[QRect]:

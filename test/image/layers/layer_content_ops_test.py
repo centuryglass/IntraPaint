@@ -1,22 +1,26 @@
-"""Tests layer_content_ops.fill_selected and stroke_selection on a non-rectangular selection.
+"""Tests layer_content_ops.fill_selected, stroke_selection and get_layer_selection_mask.
 
-The selection is a rectangle with a hole, plus a separate square, so the outline has inner and outer edges. Results are
-checked against goldens of the painted layer's image, and every operation must be one undo step that leaves the other
-layers alone.
+`FillStrokeSelectionTest` uses a rectangle with a hole, plus a separate square, so the outline has inner and outer
+edges. Results are checked against goldens of the painted layer's image, and every operation must be one undo step that
+leaves the other layers alone. `CroppedSelectionReadTest` checks that reading only the selected area gives the same
+pixels as drawing the whole selection image.
 """
+from typing import Iterator
 from unittest.mock import patch
 
 from PySide6.QtCore import QPoint, QRect, QSize, Qt
-from PySide6.QtGui import QColor, QPainter, QTransform
+from PySide6.QtGui import QColor, QImage, QPainter, QPainterPath, QPen, QPolygonF, QTransform
 
 from src.image.layers.image_layer import ImageLayer
 from src.image.layers.image_stack import ImageStack
+from src.image.layers.layer import Layer
 from src.image.layers.layer_content_ops import StrokePosition, fill_selected, get_layer_selection_mask, \
-    stroke_selection
+    selection_space_to_layer, stroke_selection
 from src.image.layers.text_layer import TextLayer
 from src.image.text_rect import TextRect
 from src.undo_stack import UndoStack
 from src.util.visual.image_utils import create_transparent_image, image_data_as_numpy_8bit
+from src.util.visual.selection_mode import SelectionMode
 from test.image.layers.image_stack_state import ImageStackOpTestCase, StackState, MIN_GEN_AREA, MAX_GEN_AREA
 
 GOLDEN_DIR = 'test/resources/test_images/fill_stroke_selection'
@@ -146,3 +150,127 @@ class FillStrokeSelectionTest(ImageStackOpTestCase):
             fill_selected(self.image_stack, FILL_COLOR)
         self.assertNotIsInstance(self.image_stack.active_layer, TextLayer)
         self.assertEqual(1, UndoStack().undo_count())
+
+
+# Selections in canvas coordinates: touching two canvas edges, inside the canvas, and nothing.
+CROP_CASE_SELECTIONS = {
+    'edges': [QRect(0, 0, 14, 10), QRect(54, 30, 10, 18)],
+    'middle': [QRect(20, 14, 18, 16)],
+    'empty': [],
+}
+CROP_CASE_LAYER_TRANSFORMS = {
+    'offset': QTransform.fromTranslate(LAYER_OFFSET.x(), LAYER_OFFSET.y()),
+    'rotated': QTransform().translate(30, 2).rotate(30).scale(1.25, 0.8),
+}
+SELECTION_OFFSET = QPoint(7, 3)
+
+
+def _drawn_over(base: QImage, content: QImage) -> QImage:
+    image = base.copy()
+    painter = QPainter(image)
+    painter.drawImage(0, 0, content)
+    painter.end()
+    return image
+
+
+def _full_read_fill(image_stack: ImageStack, layer: Layer, color: QColor) -> QImage:
+    """Returns the layer image `fill_selected` should leave, built from the whole selection image."""
+    fill = image_stack.selection_layer.image
+    painter = QPainter(fill)
+    painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
+    painter.fillRect(fill.rect(), color)
+    painter.end()
+    return _drawn_over(layer.image, selection_space_to_layer(image_stack, fill, layer))
+
+
+def _full_read_stroke(image_stack: ImageStack, layer: Layer, width: int, position: StrokePosition) -> QImage:
+    """Returns the layer image `stroke_selection` should leave, stroked over the whole selection image."""
+    selection_layer = image_stack.selection_layer
+    path = QPainterPath()
+    path.setFillRule(Qt.FillRule.OddEvenFill)
+    for polygon in selection_layer.outline:
+        points = [point for i, point in enumerate(polygon) if point != polygon[i - 1]]
+        if len(points) >= 2:
+            path.addPolygon(QPolygonF(points).translated(-selection_layer.position.x(), -selection_layer.position.y()))
+            path.closeSubpath()
+    stroke = create_transparent_image(selection_layer.size)
+    painter = QPainter(stroke)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    pen_width = width if position == StrokePosition.CENTER else width * 2
+    painter.strokePath(path, QPen(STROKE_COLOR, pen_width, Qt.PenStyle.SolidLine, Qt.PenCapStyle.SquareCap,
+                                  Qt.PenJoinStyle.MiterJoin))
+    if position != StrokePosition.CENTER:
+        painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationIn
+                                   if position == StrokePosition.INSIDE
+                                   else QPainter.CompositionMode.CompositionMode_DestinationOut)
+        painter.drawImage(0, 0, selection_layer.image)
+    painter.end()
+    return _drawn_over(layer.image, selection_space_to_layer(image_stack, stroke, layer))
+
+
+class CroppedSelectionReadTest(ImageStackOpTestCase):
+    """Compares results read from the selected area with results drawn from the whole selection image.
+
+    Each case combines a selection from `CROP_CASE_SELECTIONS`, a painted layer transform, and a selection layer that
+    is either aligned with the canvas or offset from it.
+    """
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.image_stack = ImageStack(CANVAS, CANVAS, MIN_GEN_AREA, MAX_GEN_AREA, UndoStack())
+        self.painted = self.add_layer('painted', 2, LAYER_SIZE)
+        self.group = self.add_group('group')
+        self.add_layer('grouped', 3, QSize(20, 16), QPoint(36, 28), parent=self.group)
+        self.image_stack.active_layer = self.painted
+
+    def _set_case(self, rects: list[QRect], layer_transform: QTransform, offset_selection: bool) -> None:
+        self.painted.set_transform(layer_transform)
+        offset = SELECTION_OFFSET if offset_selection else QPoint()
+        self.image_stack.selection_layer.set_transform(QTransform.fromTranslate(offset.x(), offset.y()))
+        selection_layer = self.image_stack.selection_layer
+        selection_layer.clear()
+        for rect in rects:
+            selection_layer.compose_path(self._rect_path(rect.translated(-selection_layer.position)),
+                                         SelectionMode.ADD)
+        UndoStack().clear()
+
+    @staticmethod
+    def _rect_path(rect: QRect) -> QPainterPath:
+        path = QPainterPath()
+        path.addRect(rect)
+        return path
+
+    def _cases(self) -> Iterator[None]:
+        for selection_name, rects in CROP_CASE_SELECTIONS.items():
+            for transform_name, transform in CROP_CASE_LAYER_TRANSFORMS.items():
+                for offset_selection in (False, True):
+                    with self.subTest(selection=selection_name, layer=transform_name, offset=offset_selection):
+                        self._set_case(rects, transform, offset_selection)
+                        yield
+
+    def test_selection_mask_matches_full_read(self) -> None:
+        """A layer's or group's selection mask matches the whole selection drawn into its coordinates."""
+        for _ in self._cases():
+            for layer in (self.painted, self.group):
+                expected = selection_space_to_layer(self.image_stack, self.image_stack.selection_layer.image, layer)
+                self.assert_images_equal(get_layer_selection_mask(self.image_stack, layer), expected, layer.name)
+
+    def test_fill_matches_full_read(self) -> None:
+        """Fill paints the same pixels as a fill of the whole selection image."""
+        for _ in self._cases():
+            expected = _full_read_fill(self.image_stack, self.painted, FILL_COLOR)
+            fill_selected(self.image_stack, FILL_COLOR)
+            self.assert_images_equal(self.painted.image, expected)
+            UndoStack().undo()
+
+    def test_stroke_matches_full_read(self) -> None:
+        """Each stroke position paints the same pixels as a stroke over the whole selection image, with narrow and
+        wide lines."""
+        for _ in self._cases():
+            for position in StrokePosition:
+                for width in (STROKE_WIDTH, 9):
+                    expected = _full_read_stroke(self.image_stack, self.painted, width, position)
+                    stroke_selection(self.image_stack, STROKE_COLOR, width, position)
+                    self.assert_images_equal(self.painted.image, expected, f'{position.value}, width {width}')
+                    if UndoStack().undo_count() > 0:
+                        UndoStack().undo()
