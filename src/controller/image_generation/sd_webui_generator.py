@@ -20,7 +20,7 @@ from src.config.cache import Cache
 from src.controller.image_generation.sd_adapters.credentials_adapter import create_webservice, login_without_prompt
 from src.controller.image_generation.sd_adapters.image_adapter import pil_to_qimage, qimage_to_pil
 from src.controller.image_generation.sd_adapters.params_adapter import apply_sweep_value, backend_sweep_keys, \
-    build_webui_body, build_upscale_params
+    build_webui_body, build_upscale_params, SCHEDULER_AUTOMATIC
 from src.controller.image_generation.variation_sweep import VariationSweep
 from src.controller.image_generation.sd_generator import SD_BASE_DESCRIPTION, STABLE_DIFFUSION_CONFIG_CATEGORY, \
     SDGenerator, INSTALLATION_STABILITY_MATRIX, GETTING_SD_MODELS, IMAGE_PREVIEW_STABILITY_MATRIX_PACKAGES, \
@@ -340,6 +340,13 @@ class SDWebUIGenerator(SDGenerator):
         assert self._webservice is not None
         cache = Cache()
         cache.set(Cache.WEBUI_TILING_AVAILABLE, True)
+        # Servers older than A1111 1.9 list no schedulers, and keep only the automatic option:
+        try:
+            schedulers = [option.name for option in self._webservice.list_schedulers()]
+            cache.update_options(Cache.SCHEDULER, [SCHEDULER_AUTOMATIC, *schedulers])
+        except SDBackendError as err:
+            logger.error(f'Loading scheduler options failed: {err}')
+            cache.restore_default_options(Cache.SCHEDULER)
         try:
             # Synchronize local config options with remote WebUI settings:
             for cross_config_key in (Cache.SD_MODEL, Cache.CLIP_SKIP):

@@ -133,7 +133,7 @@ class SDComfyUIGeneratorBackendTest(SdGeneratorTestCase):
         cache = Cache()
         self.assertEqual(cache.get_options(Cache.COMFYUI_MODEL_CONFIG), ['auto'])
         self.assertEqual(cache.get(Cache.HYPERNETWORK_MODELS), [])
-        self.assertEqual(cache.get_options(Cache.SCHEDULER), ['default'])
+        self.assertEqual(cache.get_options(Cache.SCHEDULER), ['Automatic'])
 
         self.backend.route('GET', _models_endpoint(ComfyModelType.CONFIG), MODEL_CONFIGS)
         generator.cache_generator_specific_data()

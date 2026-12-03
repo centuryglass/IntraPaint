@@ -1783,12 +1783,12 @@
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
-        <source>Algorithm used to divide  the image generation process into steps.</source>
+        <source>Noise schedule that spaces the sampler's steps. Automatic uses the sampler's own default.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
-        <source>default</source>
+        <source>Automatic</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

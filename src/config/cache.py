@@ -51,6 +51,11 @@ _LEGACY_TOOL_LABELS = {
 class Cache(CacheKeys, Config, metaclass=AppService):
     """Use the Config module's data sharing capabilities to cache temporary values."""
 
+    # Defaults from released versions, so installs that never changed them follow the current default:
+    PREVIOUS_DEFAULTS = {
+        'scheduler': ['default']
+    }
+
     def __init__(self, json_path: str = DEFAULT_FILE_PATH) -> None:
         """Initialize the cache, registering expected value types."""
         super().__init__(CONFIG_DEFINITIONS, json_path)

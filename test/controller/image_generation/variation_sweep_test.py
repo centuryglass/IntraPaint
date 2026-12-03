@@ -64,9 +64,11 @@ class VariationSweepTest(IntraPaintTestCase):
         self.assertEqual(sampler.caption('DPM++ 2M'), 'Sampling method DPM++ 2M')
 
     def test_backend_sweep_keys(self) -> None:
-        """Both backends sweep steps, CFG scale, denoising strength and the sampler, only ComfyUI sweeps CLIP skip, only
-        the WebUI sweeps masked content, and only while inpainting. Text to image has no denoising strength to sweep."""
-        shared = {Cache.SAMPLING_STEPS, Cache.GUIDANCE_SCALE, Cache.DENOISING_STRENGTH, Cache.SAMPLING_METHOD}
+        """Both backends sweep steps, CFG scale, denoising strength, the sampler and the scheduler, only ComfyUI sweeps
+        CLIP skip, only the WebUI sweeps masked content, and only while inpainting. Text to image has no denoising
+        strength to sweep."""
+        shared = {Cache.SAMPLING_STEPS, Cache.GUIDANCE_SCALE, Cache.DENOISING_STRENGTH, Cache.SAMPLING_METHOD,
+                  Cache.SCHEDULER}
         self.assertEqual(backend_sweep_keys(EDIT_MODE_INPAINT, True), shared | {Cache.MASKED_CONTENT})
         self.assertEqual(backend_sweep_keys(EDIT_MODE_INPAINT, False), shared | {Cache.CLIP_SKIP})
         self.assertEqual(backend_sweep_keys(EDIT_MODE_IMG2IMG, True), shared)
