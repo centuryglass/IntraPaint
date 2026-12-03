@@ -126,6 +126,16 @@ def map_rect_precise(rect: QRect | QRectF, transform: QTransform) -> QRectF:
     return transformed_poly.boundingRect()
 
 
+def map_pixel(pixel: QPoint, transform: QTransform) -> QPoint:
+    """Returns the pixel a transformation moves a pixel to: the floored top-left of the pixel's mapped square.
+
+    Translations, flips and right-angle turns move each pixel exactly. A scale picks the first pixel the mapped square
+    covers.
+    """
+    mapped = map_rect_precise(QRect(pixel, QSize(1, 1)), transform)
+    return QPoint(math.floor(mapped.x()), math.floor(mapped.y()))
+
+
 def panel_position(rect: QRect | QRectF, transform: QTransform) -> QPointF:
     """Returns the X/Y position the text tool panel shows for a transformed rectangle: the scene position of the
        rectangle's local top-left corner.

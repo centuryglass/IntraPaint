@@ -251,6 +251,8 @@ Image filters behind the `ImageFilter` interface: blur, sharpen, and color and c
 
 Layer types, the `LayerStack` that holds a layer tree, and the `ImageStack` built on it for the edited image.
 
+- `src/image/layers/canvas_follower.py`: The CanvasFollower protocol: objects outside the layer tree that move with
+  every canvas geometry change.
 - `src/image/layers/canvas_ops.py`: Operations that change canvas geometry: resize, crop, scale, flip, rotate and
   transform.
 - `src/image/layers/image_layer.py`: Manages an edited image layer.
