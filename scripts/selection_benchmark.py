@@ -21,6 +21,7 @@ import gc
 import json
 import os
 import statistics
+import string
 import subprocess
 import sys
 import tempfile
@@ -109,9 +110,9 @@ def _setup_environment() -> None:
     user_dirs = tempfile.mkdtemp(prefix='intrapaint-benchmark-')
     os.environ['INTRAPAINT_DATA_DIR'] = os.path.join(user_dirs, 'data')
     os.environ['INTRAPAINT_LOG_DIR'] = os.path.join(user_dirs, 'log')
-    os.chdir(os.getcwd())
     from PySide6.QtWidgets import QApplication  # pylint: disable=import-outside-toplevel
-    QApplication.instance() or QApplication([])
+    if QApplication.instance() is None:
+        QApplication([])
     from test.base_test_case import install_test_context  # pylint: disable=import-outside-toplevel
     install_test_context()
 
@@ -350,11 +351,9 @@ def _tool_scenario(rec: Recorder, tool_name: str) -> None:
     elif tool_name == 'wand':
         from src.tools.magic_wand_tool import MagicWandTool
         from src.util.visual.magic_wand_area import FillArea
+        from PySide6.QtGui import QPainter
         with layer.borrow_image() as image:
             image.fill(QColor(255, 255, 255))
-        with layer.borrow_image() as image:
-            image.setPixelColor(0, 0, image.pixelColor(0, 0))
-            from PySide6.QtGui import QPainter
             painter = QPainter(image)
             painter.fillRect(4000, 4000, 300, 300, QColor(0, 0, 0))
             painter.end()
@@ -451,11 +450,11 @@ def main() -> None:
         with open(args.json, 'w', encoding='utf-8') as out:
             json.dump({_describe(repo): data for repo, data in results.items()}, out, indent=2)
     for index, repo in enumerate(repos):
-        print(f'- **{chr(ord("A") + index)}:** `{_describe(repo)}`')
-    columns = ''.join(f' {chr(ord("A") + i)} |' for i in range(len(repos)))
+        print(f'- **{string.ascii_uppercase[index]}:** `{_describe(repo)}`')
+    columns = ''.join(f' {string.ascii_uppercase[i]} |' for i in range(len(repos)))
     for title, cell in (('Median time', lambda row: _format(row['ms'], ' ms')),
-                        ('Peak / kept RSS growth', lambda row: f'{_format(row["peak_mb"], " MB")} / '
-                                                               f'{_format(row["retained_mb"], " MB")}')):
+                        ('Peak / kept RSS growth', lambda row: f"{_format(row['peak_mb'], ' MB')} / "
+                                                               f"{_format(row['retained_mb'], ' MB')}")):
         print(f'\n### {title}\n')
         print('| Scenario | Operation |' + columns)
         print('|' + ' --- |' * (2 + len(repos)))
