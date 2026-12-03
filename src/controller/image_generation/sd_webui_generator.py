@@ -196,7 +196,6 @@ SD_WEBUI_GENERATOR_SETUP = SD_WEBUI_GENERATOR_SETUP_OPTIONS + SD_WEBUI_GENERATOR
 
 SD_PREVIEW_IMAGE = f'{RESOURCES_DIR}/generator_preview/stable-diffusion.png'
 AUTH_ERROR_DETAIL_KEY = 'detail'
-STYLE_ERROR_TITLE = _tr('Updating prompt styles failed')
 
 ERROR_TITLE_SETTINGS_LOAD_FAILED = _tr('Failed to load Stable Diffusion settings')
 ERROR_TITLE_SETTINGS_SAVE_FAILED = _tr('Failed to save Stable Diffusion settings')

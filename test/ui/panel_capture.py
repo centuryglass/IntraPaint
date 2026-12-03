@@ -709,8 +709,8 @@ def controlnet_panel(webui: bool, set_up_units: bool = False) -> DockPanel:
                   'default_option': 'depth_midas', 'default_model': models[2]}}
     keys = [Cache.CONTROLNET_ARGS_0_WEBUI, Cache.CONTROLNET_ARGS_1_WEBUI, Cache.CONTROLNET_ARGS_2_WEBUI] if webui \
         else [Cache.CONTROLNET_ARGS_0_COMFYUI, Cache.CONTROLNET_ARGS_1_COMFYUI, Cache.CONTROLNET_ARGS_2_COMFYUI]
-    panel = ControlNetPanel([ControlNetPreprocessor(name=PREPROCESSOR_NONE), canny, depth], models, control_types,
-                            keys, webui)
+    panel = ControlNetPanel([ControlNetPreprocessor(name=PREPROCESSOR_NONE), canny, depth], control_types, keys,
+                            webui)
     if set_up_units:
         panel.tab_bar.setCurrentIndex(1)
         panel._control_type_combobox.setCurrentText('Depth')

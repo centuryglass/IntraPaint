@@ -3,7 +3,7 @@ Provides a widget that can be dragged to resize UI elements.
 """
 from typing import Optional
 
-from PySide6.QtCore import Qt, QPoint, QSize, QRect, Signal
+from PySide6.QtCore import Qt, QPoint, QSize, Signal
 from PySide6.QtGui import QPainter, QPen, QResizeEvent, QMouseEvent, QPaintEvent, QCursor, QPalette
 from PySide6.QtWidgets import QWidget, QSizePolicy, QBoxLayout, QHBoxLayout, QVBoxLayout, QLayout
 
@@ -27,7 +27,6 @@ class DraggableDivider(QWidget):
             self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self._last_pos: Optional[QPoint] = None
         self._hidden = False
-        self._center_box = QRect(0, 0, 0, 0)
         self.resizeEvent(None)
         self._inactive_cursor = QCursor(Qt.CursorShape.OpenHandCursor)
         self._dragging_cursor = QCursor(Qt.CursorShape.ClosedHandCursor)

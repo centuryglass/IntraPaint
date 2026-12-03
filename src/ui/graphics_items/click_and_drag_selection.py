@@ -183,11 +183,6 @@ class ClickAndDragSelection(QObject):
         self._selection_shape.opacity = new_value
 
     @property
-    def last_selection_bounds(self) -> Optional[QRect]:
-        """Return the bounds from the last selection, or None if no selection has happened yet."""
-        return QRect(self._last_bounds) if self._last_bounds is not None else None
-
-    @property
     def mode(self) -> ShapeMode:
         """Return the active selection mode."""
         return self._mode

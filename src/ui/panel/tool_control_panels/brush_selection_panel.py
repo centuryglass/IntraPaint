@@ -26,9 +26,6 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
     return QApplication.translate(TR_ID, key, disambiguation, n)
 
 
-# Also used by the draw tool's mode toggle:
-TOOL_MODE_SELECT = _tr('Select')
-TOOL_MODE_DESELECT = _tr('Deselect')
 BRUSH_SECTION_TITLE = _tr('Brush')
 # The mode hint is these sentences joined by spaces, leaving out the ones whose modifier is unbound:
 HINT_SUBTRACT = _tr('Hold {keys} to subtract.')

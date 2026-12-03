@@ -177,7 +177,6 @@ class NewImageModal(QDialog):
         self._footer.accepted.connect(self._confirm)
         self._footer.rejected.connect(self._cancel)
         self._create_button = self._footer.confirm_button
-        self._cancel_button = self._footer.cancel_button
 
         self._layout = QVBoxLayout(self)
         size_body = QWidget(self)

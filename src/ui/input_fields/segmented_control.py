@@ -138,7 +138,6 @@ class SegmentedControl(QWidget):
         self._segments = list(segments)
         self._display_mode = display_mode
         self._check_icons(display_mode)
-        self._combo_fallback = combo_fallback
         self._index = 0
         self._hint_index: Optional[int] = None
         self._hover_index: Optional[int] = None

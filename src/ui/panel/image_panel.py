@@ -66,7 +66,6 @@ class ImagePanel(QWidget):
         self._vertical_ruler: Optional[Ruler] = None
         self._ruler_corner: Optional[QWidget] = None
         self._handle_strips: tuple[GuideHandleStrip, ...] = ()
-        self._ruler_highlight_action: Optional[QAction] = None
         self._guides: Optional[RulerGuides] = None
         self._guide_items: dict[Qt.Orientation, list[GuideLineItem]] = {Qt.Orientation.Horizontal: [],
                                                                         Qt.Orientation.Vertical: []}
@@ -115,7 +114,6 @@ class ImagePanel(QWidget):
         hide_action = QAction(MENU_ACTION_HIDE_RULERS, grid_widget)
         hide_action.triggered.connect(_hide_rulers)
         highlight_action = QAction(MENU_ACTION_RULER_HIGHLIGHTS, grid_widget)
-        self._ruler_highlight_action = highlight_action
         highlight_action.setCheckable(True)
         highlight_action.setChecked(AppConfig().get(AppConfig.SHOW_RULER_HIGHLIGHTS))
 

@@ -882,11 +882,6 @@
 <context>
     <name>config.cache</name>
     <message>
-        <location filename="../../src/config/cache.py"/>
-        <source>None</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Generation area size:</source>
         <translation>生成区域大小：</translation>
@@ -2248,11 +2243,6 @@
     <message>
         <location filename="../../src/config/config.py"/>
         <source>Tried to track fixed options for key "{key}", which does not have a fixed list of options.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/config/config.py"/>
-        <source>Tried to get key code "{key}", found "{code_string}"</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5446,11 +5436,6 @@
     </message>
     <message>
         <location filename="../../src/controller/image_generation/sd_webui_generator.py"/>
-        <source>Updating prompt styles failed</source>
-        <translation>更新风格模板失败</translation>
-    </message>
-    <message>
-        <location filename="../../src/controller/image_generation/sd_webui_generator.py"/>
         <source>Failed to load Stable Diffusion settings</source>
         <translation>无法加载 Stable Diffusion 设置</translation>
     </message>
@@ -5468,6 +5453,10 @@
         <location filename="../../src/controller/image_generation/sd_webui_generator.py"/>
         <source>The connection to the Stable Diffusion WebUI image generator was lost. Any changes to connected generator settings were not saved.</source>
         <translation>与 Stable Diffusion WebUI 图像生成器的连接已断开。对生成器提供的设置所做的更改未能保存。</translation>
+    </message>
+    <message>
+        <source>Updating prompt styles failed</source>
+        <translation type="vanished">更新风格模板失败</translation>
     </message>
     <message>
         <source>
@@ -6634,19 +6623,16 @@ Please remember to include the traceback from the Details expander.</source>
         <translation>{right_mouse_icon}：设置源 - {left_mouse_icon}：绘制</translation>
     </message>
     <message>
-        <location filename="../../src/tools/clone_stamp_tool.py"/>
         <source>Offset:</source>
-        <translation>偏移：</translation>
+        <translation type="vanished">偏移：</translation>
     </message>
     <message>
-        <location filename="../../src/tools/clone_stamp_tool.py"/>
         <source>Position:</source>
-        <translation>位置：</translation>
+        <translation type="vanished">位置：</translation>
     </message>
     <message>
-        <location filename="../../src/tools/clone_stamp_tool.py"/>
         <source>Update selection only</source>
-        <translation>仅更新选区</translation>
+        <translation type="vanished">仅更新选区</translation>
     </message>
 </context>
 <context>
@@ -9859,16 +9845,6 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     <name>ui.panel.tool_control_panels.brush_selection_panel</name>
     <message>
         <location filename="../../src/ui/panel/tool_control_panels/brush_selection_panel.py"/>
-        <source>Select</source>
-        <translation>选择</translation>
-    </message>
-    <message>
-        <location filename="../../src/ui/panel/tool_control_panels/brush_selection_panel.py"/>
-        <source>Deselect</source>
-        <translation>取消选择</translation>
-    </message>
-    <message>
-        <location filename="../../src/ui/panel/tool_control_panels/brush_selection_panel.py"/>
         <source>Brush</source>
         <translation>画笔</translation>
     </message>
@@ -9886,6 +9862,14 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
         <location filename="../../src/ui/panel/tool_control_panels/brush_selection_panel.py"/>
         <source>Right-click adds a context pin.</source>
         <translation>右键单击可添加周边范围锚点。</translation>
+    </message>
+    <message>
+        <source>Select</source>
+        <translation type="vanished">选择</translation>
+    </message>
+    <message>
+        <source>Deselect</source>
+        <translation type="vanished">取消选择</translation>
     </message>
 </context>
 <context>

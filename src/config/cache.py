@@ -23,9 +23,6 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
     return QApplication.translate(TR_ID, key, disambiguation, n)
 
 
-SCALING_OPTION_NONE = _tr('None')
-
-
 # English tool labels saved by earlier versions in `Cache.LAST_ACTIVE_TOOL` and `Cache.RECENT_TOOLS`, mapped to the
 # activation key those values hold now.
 _LEGACY_TOOL_LABELS = {

@@ -38,8 +38,6 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
 ACTION_NAME_FILTER = _tr('Apply image filter')
 
 
-MAX_PREVIEW_SIZE = 800
-MIN_PREVIEW_SIZE = 200
 ICON_PATH_FILTER_GENERIC = f'{RESOURCES_DIR}/icons/tools/filter_icon.svg'
 
 

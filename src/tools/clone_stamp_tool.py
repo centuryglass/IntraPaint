@@ -36,11 +36,6 @@ CLONE_STAMP_LABEL = _tr('Clone stamp')
 CLONE_STAMP_TOOLTIP = _tr('Copy image content from one area to another')
 CLONE_STAMP_CONTROL_HINT = _tr('{right_mouse_icon}: set source - {left_mouse_icon}: draw')
 
-
-LABEL_TEXT_OFFSET = _tr('Offset:')
-LABEL_TEXT_POSITION = _tr('Position:')
-LABEL_TEXT_SELECTION_ONLY = _tr('Update selection only')
-
 # Stored `Cache.CLONE_STAMP_TOOL_SOURCE_MODE` values; they must match cache_value_definitions.json and must not be
 # translated.
 SOURCE_MODE_FIXED_OFFSET = 'Fixed offset'

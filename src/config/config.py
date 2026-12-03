@@ -45,7 +45,6 @@ INVALID_JSON_ERROR = _tr('Reading JSON config values failed: {err}')
 UNKNOWN_KEY_ERROR = _tr('Tried to access unknown config value "{key}"')
 INVALID_OPTION_KEY_ERROR = _tr('Tried to track fixed options for key "{key}", which does not have a fixed list of'
                                ' options.')
-INVALID_KEYCODE_ERROR = _tr('Tried to get key code "{key}", found "{code_string}"')
 DUPLICATE_KEY_ERROR = _tr('Tried to add duplicate config entry for key "{key}"')
 NEWER_VERSION_WARNING = _tr('{path} was written by a newer version of IntraPaint (config version {version}). Its'
                             ' values will load, but changes won\'t be saved.')

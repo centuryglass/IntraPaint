@@ -275,11 +275,6 @@ class LayerProperties(QWidget):
         if self._layer is not None:
             self._layer.set_composition_mode(original)
 
-    @property
-    def previewing(self) -> bool:
-        """Whether a blend mode preview is showing on the layer."""
-        return self._preview_original is not None
-
     def paintEvent(self, _event: Optional[QPaintEvent]) -> None:  # pylint: disable=invalid-name
         """Draws the stripe that matches the active row's."""
         painter = QPainter(self)
