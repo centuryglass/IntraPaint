@@ -172,6 +172,54 @@ class TiledMask:
                 return False
         return True
 
+    def difference_rects(self, other: 'TiledMask') -> list[QRect]:
+        """Returns rectangles holding every pixel whose value differs from other's, one per group of changed tiles that
+        touch each other, including diagonally. The list is empty if the masks match.
+
+        Tiles that are absent or full in both masks, or that share pixels since a `copy()`, are not compared pixel by
+        pixel.
+
+        Raises
+        ------
+        ValueError
+            If the masks differ in size or tile size.
+        """
+        if other.size != self._size or other.tile_size != self._tile_size:
+            raise ValueError(f'Cannot compare a {self._size} mask with tile size {self._tile_size} to a {other.size}'
+                             f' mask with tile size {other.tile_size}')
+        # pylint: disable=protected-access  # Reads another instance of this class.
+        changed: dict[TileKey, QRect] = {}
+        for key in self._tiles.keys() | self._full | other._tiles.keys() | other._full:
+            tile = self._tiles.get(key)
+            other_tile = other._tiles.get(key)
+            if tile is None and other_tile is None:
+                if (key in self._full) != (key in other._full):
+                    changed[key] = self._valid_rect(key)
+                continue
+            if tile is not None and other_tile is not None and tile.cacheKey() == other_tile.cacheKey():
+                continue
+            differs = self._tile_values(key) != other._tile_values(key)
+            rows = np.flatnonzero(differs.any(axis=1))
+            if rows.size == 0:
+                continue
+            cols = np.flatnonzero(differs.any(axis=0))
+            valid = self._valid_rect(key)  # Its top left is the tile's.
+            changed[key] = QRect(valid.x() + int(cols[0]), valid.y() + int(rows[0]),
+                                 int(cols[-1] - cols[0] + 1), int(rows[-1] - rows[0] + 1))
+        rects: list[QRect] = []
+        while changed:
+            key, rect = changed.popitem()
+            pending = [key]
+            while pending:
+                x, y = pending.pop()
+                for neighbor in ((x + dx, y + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)):
+                    neighbor_rect = changed.pop(neighbor, None)
+                    if neighbor_rect is not None:
+                        rect = rect.united(neighbor_rect)
+                        pending.append(neighbor)
+            rects.append(rect)
+        return rects
+
     # Writing:
 
     def write(self, area: QRect, content: QImage) -> None:
@@ -261,6 +309,16 @@ class TiledMask:
     @staticmethod
     def _area_of(rect: QRect) -> int:
         return rect.width() * rect.height()
+
+    def _tile_values(self, key: TileKey) -> NpAnyArray:
+        """Returns a read-only array of a tile's values inside the mask, whether the tile is absent, full or holds
+        pixels."""
+        valid = self._valid_rect(key)
+        tile = self._tiles.get(key)
+        if tile is not None:
+            return _slice(_alpha8_array(tile, False), valid, self._tile_rect(key).topLeft())
+        value = FULL_VALUE if key in self._full else EMPTY_VALUE
+        return np.full((valid.height(), valid.width()), value, np.uint8)
 
     def _pixel_tile(self, key: TileKey) -> QImage:
         """Returns a tile's pixel image, creating it from an absent or full tile if needed."""

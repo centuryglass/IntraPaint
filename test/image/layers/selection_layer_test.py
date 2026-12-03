@@ -22,6 +22,9 @@ from src.image.layers import selection_layer as selection_layer_module
 from src.image.layers.selection_layer import SelectionLayer
 from src.undo_stack import UndoStack
 from src.util.visual.image_utils import image_data_as_numpy_8bit
+from src.util.visual.selection_mode import SelectionMode, compose_selection_path
+from src.util.visual.tile_cache import tile_keys
+from src.util.visual.tiled_mask import TiledMask
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)
@@ -512,13 +515,70 @@ class SelectionLayerUndoTest(SelectionLayerOperationTestCase):
         self._assert_undo_redo(lambda: select_layer_content(self.image_stack, layer), rect_mask(QRect(1, 1, 3, 3)))
 
 
-class SelectionLayerStorageTest(SelectionLayerOperationTestCase):
-    """Tests the Alpha8 mask storage behind the layer's ARGB32 facade."""
+class SelectionLayerComposeTest(SelectionLayerOperationTestCase):
+    """Tests `compose_path` and `compose` against `compose_selection_path` on a whole selection image."""
 
-    def test_mask_is_stored_as_alpha8(self) -> None:
-        """The stored mask has one byte per pixel, while the images the layer hands out are ARGB32_Premultiplied."""
+    INITIAL = QRect(6, 6, 10, 10)
+
+    def _shape(self) -> QPainterPath:
+        path = QPainterPath()
+        path.addEllipse(QRectF(10, 3, 15, 12))
+        return path
+
+    def _expected(self, mode: SelectionMode) -> np.ndarray:
+        image = self.selection_layer.image
+        compose_selection_path(image, self._shape(), QColor(Qt.GlobalColor.red), mode)
+        return image_data_as_numpy_8bit(image)[:, :, 3] > 0
+
+    def test_compose_path_matches_whole_image_compose(self) -> None:
+        """Each mode selects the same pixels as composing the path over the whole selection image, as one undo step
+        that undoes and redoes exactly."""
+        for mode in SelectionMode:
+            with self.subTest(mode=mode):
+                self.selection_layer.clear(False)
+                self._paint(self.INITIAL)
+                UndoStack().clear()
+                before = selection_mask(self.selection_layer)
+                expected = self._expected(mode)
+                self.selection_layer.compose_path(self._shape(), mode)
+                self.assert_selection(expected, f'{mode}:')
+                self.assertEqual(UndoStack().undo_count(), 1)
+                UndoStack().undo()
+                self.assert_selection(before, f'{mode} after undo:')
+                UndoStack().redo()
+                self.assert_selection(expected, f'{mode} after redo:')
+
+    def test_compose_clips_to_layer(self) -> None:
+        """Content that extends past the layer changes only the part inside it."""
+        content = QImage(QSize(10, 10), QImage.Format.Format_ARGB32_Premultiplied)
+        content.fill(Qt.GlobalColor.black)
+        self.selection_layer.compose(content, QRect(-4, 26, 10, 10), SelectionMode.ADD)
+        self.assert_selection(rect_mask(QRect(0, 26, 6, 6)))
+
+    def test_empty_shape_replace_clears(self) -> None:
+        """Replacing with an empty shape deselects everything, and intersecting with one does too."""
+        for mode in (SelectionMode.REPLACE, SelectionMode.INTERSECT):
+            with self.subTest(mode=mode):
+                self._paint(self.INITIAL)
+                self.selection_layer.compose(QImage(), QRect(), mode)
+                self.assertTrue(self.selection_layer.is_empty())
+
+    def test_mask_snapshot_is_independent(self) -> None:
+        """A snapshot keeps its content when the selection changes afterwards."""
+        self._paint(self.INITIAL)
+        snapshot = self.selection_layer.mask_snapshot()
+        self._paint(QRect(8, 8, 4, 4), Qt.GlobalColor.transparent)
+        self.assertEqual(snapshot.nonzero_count(), self.INITIAL.width() * self.INITIAL.height())
+
+
+class SelectionLayerStorageTest(SelectionLayerOperationTestCase):
+    """Tests the tiled mask storage behind the layer's ARGB32 facade."""
+
+    def test_mask_is_stored_in_tiles(self) -> None:
+        """The stored mask is a `TiledMask`, while the images the layer hands out are ARGB32_Premultiplied."""
         self._paint(QRect(4, 4, 8, 8))
-        self.assertEqual(self.selection_layer._image.format(), QImage.Format.Format_Alpha8)
+        self.assertIsInstance(self.selection_layer._mask, TiledMask)
+        self.assertEqual(self.selection_layer._mask.pixel_tile_count(), 1)
         self.assertEqual(self.selection_layer.image.format(), QImage.Format.Format_ARGB32_Premultiplied)
         self.assertEqual(self.selection_layer.mask_image.format(), QImage.Format.Format_ARGB32_Premultiplied)
 
@@ -633,3 +693,75 @@ class SelectionLayerScalingTest(IntraPaintTestCase):
         outline = selection_layer.outline
         self.assertEqual(len(outline), 1)
         self.assertEqual(outline[0].boundingRect().toAlignedRect(), QRect(QPoint(), self.CANVAS_SIZE))
+
+    def test_invert_and_grow_on_large_canvas(self) -> None:
+        """Inverting and growing small edits on a large canvas keep pixel tiles only near the edits, and growing
+        re-traces only around them."""
+        image_stack = ImageStack(self.CANVAS_SIZE, QSize(512, 512), QSize(8, 8), QSize(8000, 8000), UndoStack())
+        selection_layer = image_stack.selection_layer
+        edits = [QRect(100 + i * 600, 100, self.EDIT_SIZE, self.EDIT_SIZE) for i in range(5)]
+        for bounds in edits:
+            path = QPainterPath()
+            path.addEllipse(QRectF(bounds))
+            selection_layer.compose_path(path, SelectionMode.ADD)
+        mask = selection_layer._mask
+        tiles_after_edits = mask.pixel_tile_count()
+        self.assertLessEqual(tiles_after_edits, 4 * len(edits))
+
+        with mock.patch.object(cv2, 'findContours', wraps=cv2.findContours) as find_contours:
+            selection_layer.grow_or_shrink_selection(3)
+            self.assertEqual(find_contours.call_count, len(edits))
+            for call in find_contours.call_args_list:
+                traced_height, traced_width = call.args[0].shape
+                self.assertLessEqual(max(traced_width, traced_height), 3 * self.MAX_RETRACE_SIDE)
+        self.assertLessEqual(selection_layer._mask.pixel_tile_count(), 4 * len(edits))
+
+        selection_layer.invert_selection()
+        self.assertLessEqual(selection_layer._mask.pixel_tile_count(), 4 * len(edits))
+        self.assertFalse(selection_layer.is_empty(QRect(2000, 2000, 10, 10)))
+        self.assertTrue(selection_layer.is_empty(QRect(110, 110, 4, 4)))
+
+
+class SelectionLayerMemoryTest(IntraPaintTestCase):
+    """Checks that the mask holds pixel tiles only where the selection has edges."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.image_stack = ImageStack(QSize(8000, 8000), QSize(512, 512), QSize(8, 8), QSize(8000, 8000),
+                                      UndoStack())
+        self.selection_layer = self.image_stack.selection_layer
+
+    def test_select_all_holds_no_pixel_tiles(self) -> None:
+        """Selecting all of an 8000x8000 canvas stores only full tiles."""
+        self.selection_layer.select_all()
+        self.assertEqual(self.selection_layer._mask.pixel_tile_count(), 0)
+        self.assertEqual(self.selection_layer._mask.nonzero_count(), 8000 * 8000)
+        self.assertTrue(self.selection_layer.generation_area_fully_selected())
+
+    def test_small_dab_holds_only_its_tiles(self) -> None:
+        """A small bounded edit stores pixels only for the tiles it touches."""
+        bounds = QRect(1000, 1000, 20, 20)
+        with self.selection_layer.borrow_image(bounds) as image:
+            assert image is not None
+            painter = QPainter(image)
+            painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Source)
+            painter.fillRect(bounds, Qt.GlobalColor.transparent)
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(Qt.GlobalColor.black)
+            painter.drawEllipse(bounds)
+            painter.end()
+        mask = self.selection_layer._mask
+        self.assertEqual(mask.pixel_tile_count(), len(tile_keys(bounds, mask.tile_size)))
+
+    def test_select_all_and_clear_undo_steps_hold_no_pixel_tiles(self) -> None:
+        """Ten select-all and clear undo steps, undone and redone, never store pixels."""
+        for _ in range(5):
+            self.selection_layer.select_all()
+            self.selection_layer.clear()
+        for _ in range(10):
+            UndoStack().undo()
+            self.assertEqual(self.selection_layer._mask.pixel_tile_count(), 0)
+        for _ in range(10):
+            UndoStack().redo()
+            self.assertEqual(self.selection_layer._mask.pixel_tile_count(), 0)
+        self.assertTrue(self.selection_layer.is_empty())

@@ -15,7 +15,7 @@ from src.ui.graphics_items.temp_dashed_line_item import TempDashedLineItem
 from src.ui.image_viewer import ImageViewer
 from src.ui.panel.tool_control_panels.free_selection_panel import FreeSelectionPanel
 from src.util.shared_constants import RESOURCES_DIR
-from src.util.visual.selection_mode import selection_mode_for_gesture, compose_selection_path
+from src.util.visual.selection_mode import selection_mode_for_gesture
 from src.util.visual.key_hint_text import rich_text_key_hints
 from src.util.visual.text_drawing_utils import left_button_hint_text
 
@@ -113,11 +113,9 @@ class FreeSelectionTool(BaseTool):
             self._path_item.clear_points()
             if bounds.isEmpty() and mode.keeps_unrelated_content:
                 return
-            with layer.borrow_image(bounds if mode.keeps_unrelated_content else None) as selection_img:
-                path = QPainterPath()
-                path.addPolygon(polygon)
-                compose_selection_path(selection_img, path.translated(-layer_pos.x(), -layer_pos.y()),
-                                       Qt.GlobalColor.red, mode)
+            path = QPainterPath()
+            path.addPolygon(polygon)
+            layer.compose_path(path.translated(-layer_pos.x(), -layer_pos.y()), mode)
 
     def mouse_click(self, event: Optional[QMouseEvent], image_coordinates: QPoint) -> bool:
         """Add a polygon point on left-click, or start a context pin drag on right-click."""

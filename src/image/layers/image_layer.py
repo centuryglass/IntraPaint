@@ -55,8 +55,7 @@ class ImageLayer(TransformLayer):
         if isinstance(image_data, QImage):
             self.set_image(image_data)
         elif isinstance(image_data, QSize):
-            qimage = create_transparent_image(image_data)
-            self.set_image(qimage)
+            self._set_blank(image_data)
         else:
             raise TypeError(f'Invalid layer image data: {image_data}')
         self._alpha_locked = False
@@ -132,7 +131,7 @@ class ImageLayer(TransformLayer):
             self.set_image(img, off)
 
         def _undo_image(img=last_image, off=undo_offset) -> None:
-            self.set_image(img, off)
+            self._restore_snapshot(img, off)
 
         self.undo_stack.commit_action(_update_image, _undo_image, 'Layer.image')
 
@@ -181,9 +180,19 @@ class ImageLayer(TransformLayer):
 
             self.signal_content_changed(change_bounds)
 
-    def _undo_snapshot(self) -> QImage:
-        """Returns a copy of the layer image to keep in undo history or saved state. `set_image` must accept it."""
+    def _undo_snapshot(self) -> object:
+        """Returns a copy of the layer content to keep in undo history or saved state, in any form `_restore_snapshot`
+        accepts."""
         return self.image
+
+    def _set_blank(self, size: QSize) -> None:
+        """Replaces the layer content with transparency at size, without recording undo history."""
+        self.set_image(create_transparent_image(size))
+
+    def _restore_snapshot(self, snapshot: object, offset: Optional[QPoint] = None) -> None:
+        """Puts back content from `_undo_snapshot`, moving the layer by offset as `set_image` does."""
+        assert isinstance(snapshot, QImage)
+        self.set_image(snapshot, offset)
 
     def _content_copy(self, bounds: QRect) -> QImage:
         """Returns the layer content within bounds as an ARGB32_Premultiplied image, for undo history."""
@@ -238,7 +247,7 @@ class ImageLayer(TransformLayer):
                 self.set_image(img, off)
 
             def _restore(img=source_image, off=source_offset):
-                self.set_image(img, off)
+                self._restore_snapshot(img, off)
 
             self.undo_stack.commit_action(_resize, _restore, 'ImageLayer.adjust_local_bounds')
         else:
@@ -353,8 +362,8 @@ class ImageLayer(TransformLayer):
             if show_warnings:
                 show_error_dialog(None, CROP_LAYER_ERROR_TITLE, CROP_LAYER_ERROR_MESSAGE_SELECTION_FULL)
         else:
-            full_image = self._image.copy()
-            cropped_image = full_image.copy(bounds)
+            full_image = self._undo_snapshot()
+            cropped_image = self._content_copy(bounds)
             transform = self.transform
             crop_transform = QTransform(transform)
             crop_transform.translate(float(bounds.x()), float(bounds.y()))
@@ -366,7 +375,7 @@ class ImageLayer(TransformLayer):
 
             def _undo_crop(img=full_image, matrix=transform):
                 with self.with_alpha_lock_disabled():
-                    self.set_image(img)
+                    self._restore_snapshot(img)
                     self.set_transform(matrix)
 
             self.undo_stack.commit_action(_do_crop, _undo_crop, 'ImageLayer.crop_to_content')
@@ -414,7 +423,7 @@ class ImageLayer(TransformLayer):
             self.set_opacity(saved_state.opacity)
             self.set_composition_mode(saved_state.mode)
             self.set_transform(saved_state.transform)
-            self.set_image(saved_state.image)
+            self._restore_snapshot(saved_state.image)
             self.set_alpha_locked(saved_state.alpha_locked)
             self.set_locked(saved_state.locked)
 
@@ -425,7 +434,7 @@ class ImageLayerState:
     """Preserves a copy of an image layer's state."""
 
     def __init__(self, name: str, visible: bool, opacity: float, mode: CompositeMode,
-                 transform: QTransform, image: QImage, locked: bool, alpha_locked: bool) -> None:
+                 transform: QTransform, image: object, locked: bool, alpha_locked: bool) -> None:
         self.name = name
         self.visible = visible
         self.opacity = opacity

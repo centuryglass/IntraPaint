@@ -252,3 +252,40 @@ class TiledMaskTest(IntraPaintTestCase):
         mask.shrink(4)
         self.assertTrue(mask.all_full(mask.bounds))
         self.assertEqual(mask.pixel_tile_count(), 0)
+
+    def test_difference_rects_hold_every_difference(self) -> None:
+        """Every pixel that differs between two masks lies in a rect, and every rect holds a difference."""
+        for _ in range(RANDOM_ROUNDS):
+            mask, expected = self.random_mask()
+            other = mask.copy()
+            other_expected = expected.copy()
+            for _ in range(int(self.rng.integers(0, 3))):
+                self.write(other, other_expected, self.random_area(), None)
+            differs = expected != other_expected
+            covered = np.zeros(differs.shape, bool)
+            rects = mask.difference_rects(other)
+            for rect in rects:
+                self.assertTrue(_crop(differs, rect).any(), f'{rect} holds no difference')
+                covered[rect.y():rect.bottom() + 1, rect.x():rect.right() + 1] = True
+            self.assertTrue(np.all(covered[differs]))
+            if not differs.any():
+                self.assertEqual(rects, [])
+
+    def test_difference_rects_split_distant_changes(self) -> None:
+        """Changes in tiles that don't touch get separate rects, and changes in touching tiles share one."""
+        mask = TiledMask(QSize(TILE * 8, TILE * 8), TILE)
+        other = mask.copy()
+        for rect in (QRect(2, 2, 3, 3), QRect(TILE * 6 + 1, TILE * 6 + 1, 2, 2), QRect(TILE + 1, TILE + 1, 2, 2)):
+            other.write(rect, _image(np.full((rect.height(), rect.width()), 255, np.uint8)))
+        rects = sorted(mask.difference_rects(other), key=lambda r: r.x())
+        self.assertEqual(rects, [QRect(2, 2, TILE + 1, TILE + 1), QRect(TILE * 6 + 1, TILE * 6 + 1, 2, 2)])
+
+    def test_difference_rects_skip_shared_and_matching_tiles(self) -> None:
+        """A copy has no differences, full and empty tiles compare without pixels, and other sizes are refused."""
+        mask, _ = self.random_mask()
+        self.assertEqual(mask.difference_rects(mask.copy()), [])
+        full = TiledMask(MASK_SIZE, TILE)
+        full.fill(255)
+        self.assertEqual(full.difference_rects(TiledMask(MASK_SIZE, TILE)), [full.bounds])
+        with self.assertRaises(ValueError):
+            mask.difference_rects(TiledMask(QSize(4, 4), TILE))
