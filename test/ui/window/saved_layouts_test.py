@@ -9,6 +9,7 @@ from PySide6.QtWidgets import QApplication, QLabel
 from src.hotkey_filter import HotkeyFilter
 from src.image.layers.image_stack import ImageStack
 from src.ui.window import saved_layouts
+from src.ui.window.dock_registry import DockID
 from src.ui.window.dock_state import read_dock_groups
 from src.ui.window.main_window import MainWindow, DOCK_STATE_VERSION
 from src.undo_stack import UndoStack
@@ -89,8 +90,8 @@ class ApplyDockStateTest(IntraPaintTestCase):
         test_size = QSize(64, 64)
         self.image_stack = ImageStack(test_size, test_size, test_size, test_size, UndoStack())
         self.window = MainWindow(self.image_stack, AppStateTracker(), HotkeyFilter())
-        for dock in (self.window.tools_dock, self.window.generation_dock, self.window.layers_dock,
-                     self.window.color_dock, self.window.navigation_dock):
+        for dock in (self.window.dock(DockID.TOOLS), self.window.dock(DockID.GENERATION), self.window.dock(DockID.LAYERS),
+                     self.window.dock(DockID.COLOR), self.window.dock(DockID.NAVIGATION)):
             dock.set_content(QLabel(dock.windowTitle()))
         self.window.resize(1280, 720)
         self.window.show()
@@ -108,11 +109,11 @@ class ApplyDockStateTest(IntraPaintTestCase):
 
     def _rearrange(self) -> None:
         window = self.window
-        window.removeDockWidget(window.tools_dock)
-        window.addDockWidget(Area.LeftDockWidgetArea, window.tools_dock)
-        window.tools_dock.show()
-        window.color_dock.setFloating(True)
-        window.navigation_dock.hide()
+        window.removeDockWidget(window.dock(DockID.TOOLS))
+        window.addDockWidget(Area.LeftDockWidgetArea, window.dock(DockID.TOOLS))
+        window.dock(DockID.TOOLS).show()
+        window.dock(DockID.COLOR).setFloating(True)
+        window.dock(DockID.NAVIGATION).hide()
         window.layout().activate()
 
     def test_apply_restores_arrangement(self) -> None:
@@ -120,26 +121,26 @@ class ApplyDockStateTest(IntraPaintTestCase):
         self._rearrange()
         saved = self.window.save_dock_state()
         expected = self._arrangement()
-        expected_area = self.window.dockWidgetArea(self.window.tools_dock)
+        expected_area = self.window.dockWidgetArea(self.window.dock(DockID.TOOLS))
 
         self.window.reset_dock_layout()
         self.window.layout().activate()
         self.assertNotEqual(self._arrangement(), expected)
         self.assertTrue(self.window.apply_dock_state(saved))
         self.assertEqual(self._arrangement(), expected)
-        self.assertEqual(self.window.dockWidgetArea(self.window.tools_dock), expected_area)
-        self.assertTrue(self.window.color_dock.isFloating())
+        self.assertEqual(self.window.dockWidgetArea(self.window.dock(DockID.TOOLS)), expected_area)
+        self.assertTrue(self.window.dock(DockID.COLOR).isFloating())
 
     def test_waiting_dock_survives_round_trip(self) -> None:
         """A closed dock that opens once its content arrives is saved shown, and opens when applied and filled."""
-        self.window.tools_dock.hide()
-        self.window.controlnet_dock.set_open(True)
+        self.window.dock(DockID.TOOLS).hide()
+        self.window.dock(DockID.CONTROLNET).set_open(True)
         saved = self.window.save_dock_state()
         self.window.reset_dock_layout()
         self.assertTrue(self.window.apply_dock_state(saved))
-        self.assertTrue(self.window.controlnet_dock.isHidden())
-        self.window.controlnet_dock.set_content(QLabel('controlnet'))
-        self.assertFalse(self.window.controlnet_dock.isHidden())
+        self.assertTrue(self.window.dock(DockID.CONTROLNET).isHidden())
+        self.window.dock(DockID.CONTROLNET).set_content(QLabel('controlnet'))
+        self.assertFalse(self.window.dock(DockID.CONTROLNET).isHidden())
 
     def test_invalid_state_leaves_layout_unchanged(self) -> None:
         """Empty, corrupt and wrong-version text is rejected and the live layout is kept."""

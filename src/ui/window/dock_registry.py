@@ -1,0 +1,135 @@
+"""
+Declares every main window dock panel in `DOCK_SPECS`, with the factory that builds its content.
+
+- `MainWindow` builds one `PanelDock` per spec, in `DOCK_SPECS` order, and `MainWindow.build_panels` fills each dock
+  that has a factory. Adding a panel takes a spec here, its content class and its toggle key definition, if any.
+- A spec without a factory gets its content later through `PanelDock.set_content`, as the generator panels do from
+  `src.controller.generator_manager.GeneratorManager`.
+- A dock that a restored layout doesn't name is closed in its spec's `DockGroup`
+  (`MainWindow._place_unnamed_docks`), so a new panel needs no change to the bundled or saved layouts.
+"""
+from dataclasses import dataclass
+from enum import Enum, StrEnum
+from typing import Callable, Optional, TYPE_CHECKING
+
+from PySide6.QtWidgets import QApplication, QWidget
+
+from src.config.key_config import KeyConfig
+from src.ui.panel.color_panel import ColorControlPanel
+from src.ui.panel.layer_ui.layer_panel import LayerPanel
+from src.ui.panel.tool_panel import ToolPanel
+from src.ui.window.navigation_window import NavigationWindow
+from src.util.shared_constants import RESOURCES_DIR
+
+if TYPE_CHECKING:
+    from src.controller.tool_controller import ToolController
+    from src.image.layers.image_stack import ImageStack
+    from src.ui.image_viewer import ImageViewer
+
+# The `QCoreApplication.translate` context for strings in this file
+TR_ID = 'ui.window.dock_registry'
+
+
+def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
+    """Helper to make `QCoreApplication.translate` more concise."""
+    return QApplication.translate(TR_ID, key, disambiguation, n)
+
+
+TOOLS_DOCK_TITLE = _tr('Tools')
+GENERATION_DOCK_TITLE = _tr('Image Generation')
+CONTROLNET_DOCK_TITLE = _tr('ControlNet')
+LAYERS_DOCK_TITLE = _tr('Layers')
+COLOR_DOCK_TITLE = _tr('Color')
+NAVIGATION_DOCK_TITLE = _tr('Navigation')
+
+_ICON_DIR = f'{RESOURCES_DIR}/icons/tabs'
+
+
+class DockID(StrEnum):
+    """The main window's dock object names. `saveState` stores placement by name, so renaming one drops it."""
+    TOOLS = 'tools_dock'
+    GENERATION = 'generation_dock'
+    CONTROLNET = 'controlnet_dock'
+    LAYERS = 'layers_dock'
+    COLOR = 'color_dock'
+    NAVIGATION = 'navigation_dock'
+
+
+class DockGroup(Enum):
+    """The tab groups of the first-run layout. A dock that a restored layout doesn't name joins its group."""
+    UPPER = 'upper'
+    LOWER = 'lower'
+
+
+@dataclass(frozen=True)
+class PanelContext:
+    """What panel factories build content from.
+
+    `show_settings` opens the settings window, on the tab named by its argument if one is given.
+    """
+    image_stack: 'ImageStack'
+    image_viewer: 'ImageViewer'
+    tool_controller: 'ToolController'
+    show_settings: Callable[[Optional[str]], None]
+
+
+@dataclass(frozen=True)
+class DockSpec:
+    """One dock panel's declaration.
+
+    `toggle_key` is the `KeyConfig` key that toggles the dock, if any. `factory` builds the dock's content at startup,
+    or is None if other code supplies it with `PanelDock.set_content`.
+    """
+    dock_id: DockID
+    title: str
+    icon_path: str
+    toggle_key: Optional[str]
+    group: DockGroup
+    factory: Optional[Callable[[PanelContext], QWidget]]
+
+
+def _build_tools_panel(context: PanelContext) -> QWidget:
+    """Returns a Tools panel with a button for each of the controller's tools, kept in sync with it."""
+    tool_controller = context.tool_controller
+    panel = ToolPanel()
+    for tool in tool_controller.tools:
+        panel.add_tool_button(tool)
+    panel.tool_selected.connect(tool_controller.set_active_tool)
+    panel.settings_requested.connect(context.show_settings)
+    tool_controller.active_tool_changed.connect(panel.setup_active_tool)
+    tool_controller.tool_added.connect(panel.add_tool_button)
+    tool_controller.tool_removed.connect(panel.remove_tool_button)
+    panel.setup_active_tool(tool_controller.active_tool)
+    return panel
+
+
+def _build_layers_panel(context: PanelContext) -> QWidget:
+    return LayerPanel(context.image_stack)
+
+
+def _build_color_panel(_context: PanelContext) -> QWidget:
+    return ColorControlPanel(standalone=True)
+
+
+def _build_navigation_panel(context: PanelContext) -> QWidget:
+    """Returns a navigation panel that leaves zooming and panning its own view to its controls."""
+    panel = NavigationWindow(context.image_stack, context.image_viewer, include_zoom_controls=False,
+                             use_keybindings=False)
+    panel.mouse_navigation_enabled = False
+    return panel
+
+
+# Every dock, in first-run tab order within each group. `MainWindow.docks` follows this order.
+DOCK_SPECS: tuple[DockSpec, ...] = (
+    DockSpec(DockID.TOOLS, TOOLS_DOCK_TITLE, f'{_ICON_DIR}/wrench.svg', KeyConfig.SELECT_TOOL_TAB,
+             DockGroup.UPPER, _build_tools_panel),
+    DockSpec(DockID.GENERATION, GENERATION_DOCK_TITLE, f'{_ICON_DIR}/sparkle.svg', KeyConfig.SELECT_GENERATOR_TAB,
+             DockGroup.UPPER, None),
+    DockSpec(DockID.CONTROLNET, CONTROLNET_DOCK_TITLE, f'{_ICON_DIR}/hex.svg', KeyConfig.SELECT_CONTROLNET_TAB,
+             DockGroup.UPPER, None),
+    DockSpec(DockID.LAYERS, LAYERS_DOCK_TITLE, f'{_ICON_DIR}/layers.svg', KeyConfig.SHOW_LAYER_MENU_SHORTCUT,
+             DockGroup.LOWER, _build_layers_panel),
+    DockSpec(DockID.COLOR, COLOR_DOCK_TITLE, f'{_ICON_DIR}/colors.svg', None, DockGroup.LOWER, _build_color_panel),
+    DockSpec(DockID.NAVIGATION, NAVIGATION_DOCK_TITLE, f'{_ICON_DIR}/navigation.svg',
+             KeyConfig.NAVIGATION_WINDOW_SHORTCUT, DockGroup.LOWER, _build_navigation_panel),
+)

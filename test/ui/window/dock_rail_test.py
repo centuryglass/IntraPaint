@@ -16,6 +16,7 @@ from src.ui.ink_style import PRIMARY_BUTTON_PROPERTY, caution_color
 from src.ui.widget.key_hint_label import KeyHintLabel
 from src.ui.widget.tool_button import ToolButton
 from src.ui.window.dock_rail import RAIL_SPACING, RULE_SPACE, SIDE_RAIL_WIDTH
+from src.ui.window.dock_registry import DockID
 from src.ui.window.main_window import MainWindow
 from src.undo_stack import UndoStack
 from src.util.application_state import AppStateTracker, APP_STATE_EDITING
@@ -40,8 +41,8 @@ class DockRailTest(IntraPaintTestCase):
         size = QSize(64, 64)
         image_stack = ImageStack(size, size, size, size, UndoStack())
         self.window = MainWindow(image_stack, AppStateTracker(), HotkeyFilter())
-        self.window.tools_dock.set_content(QLabel('tools'))
-        self.window.generation_dock.set_content(QLabel('generation'))
+        self.window.dock(DockID.TOOLS).set_content(QLabel('tools'))
+        self.window.dock(DockID.GENERATION).set_content(QLabel('generation'))
         self.tool_controller = ToolController(image_stack, self.window.image_panel.image_viewer, use_hotkeys=False)
         self.window.set_tool_controller(self.tool_controller)
         self.window.resize(1280, 720)
@@ -87,13 +88,13 @@ class DockRailTest(IntraPaintTestCase):
         self.assertEqual([[button.dock for button in group] for group in groups],
                          [window.upper_docks, window.lower_docks])
         first_start = self._start(groups[0][0])
-        self.assertGreaterEqual(first_start, window.tools_dock.y())
-        self.assertLess(first_start, window.tools_dock.y() + RULE_SPACE)
-        self.assertEqual(self._start(groups[1][0]), window.layers_dock.y())
+        self.assertGreaterEqual(first_start, window.dock(DockID.TOOLS).y())
+        self.assertLess(first_start, window.dock(DockID.TOOLS).y() + RULE_SPACE)
+        self.assertEqual(self._start(groups[1][0]), window.dock(DockID.LAYERS).y())
         self.assertEqual(len(self.right_rail.rules), 1)
         rule = self.right_rail.rules[0]
-        self.assertLess(self._end(rule), window.layers_dock.y())
-        self.assertGreater(self._start(rule), window.layers_dock.y() - RULE_SPACE)
+        self.assertLess(self._end(rule), window.dock(DockID.LAYERS).y())
+        self.assertGreater(self._start(rule), window.dock(DockID.LAYERS).y() - RULE_SPACE)
 
     def test_buttons_follow_a_moved_split(self) -> None:
         """Resizing the split between two groups moves the second group's buttons with it."""
@@ -101,46 +102,46 @@ class DockRailTest(IntraPaintTestCase):
         window = self.window
         layers_button = self.right_rail.groups[1][0]
         for height in (200, 400):
-            window.resizeDocks([window.tools_dock], [height], Qt.Orientation.Vertical)
+            window.resizeDocks([window.dock(DockID.TOOLS)], [height], Qt.Orientation.Vertical)
             window.layout().activate()
-            self.assertEqual(self._start(layers_button), window.layers_dock.y(), height)
+            self.assertEqual(self._start(layers_button), window.dock(DockID.LAYERS).y(), height)
 
     def test_groups_split_side_by_side_line_up_in_a_strip_rail(self) -> None:
         """In the bottom area, a dock split to the right of another has its button start at its left edge."""
         self._fill_lower_docks()
         window = self.window
         bottom = Area.BottomDockWidgetArea
-        window.addDockWidget(bottom, window.layers_dock, Qt.Orientation.Horizontal)
-        window.addDockWidget(bottom, window.tools_dock, Qt.Orientation.Horizontal)
-        window.resizeDocks([window.layers_dock, window.tools_dock], [600, 600], Qt.Orientation.Horizontal)
+        window.addDockWidget(bottom, window.dock(DockID.LAYERS), Qt.Orientation.Horizontal)
+        window.addDockWidget(bottom, window.dock(DockID.TOOLS), Qt.Orientation.Horizontal)
+        window.resizeDocks([window.dock(DockID.LAYERS), window.dock(DockID.TOOLS)], [600, 600], Qt.Orientation.Horizontal)
         window.rails.sync()
         window.layout().activate()
         groups = window.rails.rail(bottom).groups
         self.assertEqual([[button.dock for button in group] for group in groups],
-                         [[window.layers_dock], [window.tools_dock]])
-        self.assertGreater(window.tools_dock.x(), self._end(groups[0][0], side=False))
-        self.assertEqual(self._start(groups[1][0], side=False), window.tools_dock.x())
+                         [[window.dock(DockID.LAYERS)], [window.dock(DockID.TOOLS)]])
+        self.assertGreater(window.dock(DockID.TOOLS).x(), self._end(groups[0][0], side=False))
+        self.assertEqual(self._start(groups[1][0], side=False), window.dock(DockID.TOOLS).x())
 
     def test_a_group_near_the_rail_end_ends_there(self) -> None:
         """A dock too narrow for its button at the end of a strip rail has its button end at the rail's end."""
         self._fill_lower_docks()
         window = self.window
         bottom = Area.BottomDockWidgetArea
-        window.addDockWidget(bottom, window.layers_dock, Qt.Orientation.Horizontal)
-        window.addDockWidget(bottom, window.tools_dock, Qt.Orientation.Horizontal)
-        window.resizeDocks([window.layers_dock, window.tools_dock], [1000, 20], Qt.Orientation.Horizontal)
+        window.addDockWidget(bottom, window.dock(DockID.LAYERS), Qt.Orientation.Horizontal)
+        window.addDockWidget(bottom, window.dock(DockID.TOOLS), Qt.Orientation.Horizontal)
+        window.resizeDocks([window.dock(DockID.LAYERS), window.dock(DockID.TOOLS)], [1000, 20], Qt.Orientation.Horizontal)
         window.rails.sync()
         window.layout().activate()
         rail = window.rails.rail(bottom)
         layers_button, tools_button = rail.buttons[0], rail.buttons[1]
         self.assertGreater(self._start(tools_button, side=False), self._end(layers_button, side=False) + RULE_SPACE)
-        self.assertLess(self._start(tools_button, side=False), window.tools_dock.x())
+        self.assertLess(self._start(tools_button, side=False), window.dock(DockID.TOOLS).x())
         self.assertLessEqual(self._end(tools_button, side=False), self._end(rail, side=False))
 
     def test_a_closed_group_follows_the_group_before_it(self) -> None:
         """A group with no open dock packs in after the previous group, keeping its buttons."""
         self._fill_lower_docks()
-        self.window.layers_dock.hide()
+        self.window.dock(DockID.LAYERS).hide()
         self.window.layout().activate()
         groups = self.right_rail.groups
         self.assertEqual(len(groups), 2)
@@ -151,7 +152,7 @@ class DockRailTest(IntraPaintTestCase):
         """When the upper group's dock is shorter than its buttons, the next group's buttons come after them."""
         self._fill_lower_docks()
         window = self.window
-        window.resizeDocks([window.tools_dock], [40], Qt.Orientation.Vertical)
+        window.resizeDocks([window.dock(DockID.TOOLS)], [40], Qt.Orientation.Vertical)
         window.layout().activate()
         buttons = [button for button in self.right_rail.buttons if not button.isHidden()]
         for earlier, later in zip(buttons, buttons[1:]):
@@ -171,7 +172,7 @@ class DockRailTest(IntraPaintTestCase):
         """The right rail shows the Tools and Image Generation buttons, not ControlNet's, at the side rail width."""
         self.assertTrue(self.right_rail.isVisible())
         shown = [button.dock for button in self.right_rail.buttons if not button.isHidden()]
-        self.assertEqual(shown, [self.window.tools_dock, self.window.generation_dock])
+        self.assertEqual(shown, [self.window.dock(DockID.TOOLS), self.window.dock(DockID.GENERATION)])
         for button in self.right_rail.buttons:
             if not button.isHidden():
                 self.assertEqual(button.width(), SIDE_RAIL_WIDTH)
@@ -179,7 +180,7 @@ class DockRailTest(IntraPaintTestCase):
     def test_side_rail_keycaps_shorten_to_fit(self) -> None:
         """A side rail button shows its dock's binding as keycaps, compact if the full form is too wide, and none if
         even the shortest compact keycap is too wide."""
-        dock = self.window.tools_dock
+        dock = self.window.dock(DockID.TOOLS)
         button = self._button(dock)
         key = dock.shortcut_config_key
         assert key is not None
@@ -194,7 +195,7 @@ class DockRailTest(IntraPaintTestCase):
 
     def test_clicking_the_active_button_hides_its_dock_and_clicking_again_shows_it(self) -> None:
         """A button hides its dock while the dock is showing, and shows and raises it otherwise."""
-        tools = self.window.tools_dock
+        tools = self.window.dock(DockID.TOOLS)
         button = self._button(tools)
         self.assertTrue(tools.is_showing)
         self.assertTrue(button.isChecked())
@@ -207,15 +208,15 @@ class DockRailTest(IntraPaintTestCase):
 
     def test_clicking_a_button_raises_a_dock_behind_a_tab(self) -> None:
         """A dock hidden behind another tab comes to the front when its button is clicked."""
-        generation = self.window.generation_dock
+        generation = self.window.dock(DockID.GENERATION)
         self.assertFalse(generation.is_showing)
         self._button(generation).click()
         self.assertTrue(generation.is_showing)
-        self.assertFalse(self.window.tools_dock.is_showing)
+        self.assertFalse(self.window.dock(DockID.TOOLS).is_showing)
 
     def test_button_follows_its_dock_to_another_area(self) -> None:
         """Moving a dock to another window edge moves its button to that edge's rail, as an icon and name strip."""
-        tools = self.window.tools_dock
+        tools = self.window.dock(DockID.TOOLS)
         self.window.addDockWidget(Area.BottomDockWidgetArea, tools)
         tools.show()
         bottom_rail = self.window.rails.rail(Area.BottomDockWidgetArea)
@@ -230,14 +231,14 @@ class DockRailTest(IntraPaintTestCase):
         self.assertTrue(generate.property(PRIMARY_BUTTON_PROPERTY))
         self.assertEqual(KeyConfig().get(KeyConfig.GENERATE_SHORTCUT), ['F4'])
         self.assertIn('<img', generate.toolTip(), 'the tooltip shows the key as a keycap')
-        self.assertFalse(self.window.generation_dock.is_showing)
+        self.assertFalse(self.window.dock(DockID.GENERATION).is_showing)
         self.assertFalse(generate.isHidden())
         AppStateTracker().set_app_state(APP_STATE_EDITING)
         emitted = []
         self.window.generate_signal.connect(lambda: emitted.append(True))
         generate.click()
         self.assertEqual(emitted, [True])
-        self._button(self.window.generation_dock).click()
+        self._button(self.window.dock(DockID.GENERATION)).click()
         self.assertTrue(generate.isHidden())
 
     def test_recent_tools_fill_only_the_space_left_over(self) -> None:
@@ -282,28 +283,28 @@ class DockRailTest(IntraPaintTestCase):
     def test_badge_shows_only_while_the_dock_is_hidden(self) -> None:
         """A dock's badge text appears on its button while the dock is behind another in its group, and the tooltip
         names it."""
-        dock = self.window.generation_dock
+        dock = self.window.dock(DockID.GENERATION)
         button = self._button(dock)
         dock.open_in_group()
         dock.set_badge('2', 'ControlNet: 2 units on')
         self.assertEqual(button.badge_text, '')
         self.assertNotIn('2 units on', button.toolTip())
-        self.window.tools_dock.open_in_group()
+        self.window.dock(DockID.TOOLS).open_in_group()
         self.assertEqual(button.badge_text, '2')
         self.assertIn('ControlNet: 2 units on', button.toolTip())
         dock.open_in_group()
         self.assertEqual(button.badge_text, '')
         self.assertNotIn('2 units on', button.toolTip())
-        self.window.tools_dock.open_in_group()
+        self.window.dock(DockID.TOOLS).open_in_group()
         dock.set_badge('')
         self.assertEqual(button.badge_text, '')
         self.assertNotIn('2 units on', button.toolTip())
 
     def test_caution_badge_takes_the_caution_color(self) -> None:
         """A caution badge draws its pill in the caution color, and an ordinary badge doesn't."""
-        dock = self.window.generation_dock
+        dock = self.window.dock(DockID.GENERATION)
         button = self._button(dock)
-        self.window.tools_dock.open_in_group()
+        self.window.dock(DockID.TOOLS).open_in_group()
         caution = caution_color()
         assert caution is not None
 

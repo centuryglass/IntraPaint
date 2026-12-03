@@ -1,5 +1,5 @@
 """The Layer menu: layer creation, grouping, merging, cropping, stack order and per-layer transforms."""
-from typing import Callable, Optional
+from typing import Callable
 
 from PySide6.QtWidgets import QApplication
 
@@ -14,6 +14,7 @@ from src.image.layers.transform_group import TransformGroup
 from src.image.layers.transform_layer import TransformLayer
 from src.ui.panel.layer_ui.layer_menu import delete_layers_text, duplicate_layers_text, merge_layers_text
 from src.ui.panel.layer_ui.layer_panel import LayerPanel
+from src.ui.window.dock_registry import DockID
 from src.ui.window.main_window import MainWindow
 from src.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_SELECTION
 from src.util.menu_builder import MenuBuilder, MenuPath, menu_action, MENU_DATA_ATTR, MenuData
@@ -39,8 +40,7 @@ class LayerMenu(MenuBuilder):
     `update_required_actions`, which it builds on.
     """
 
-    def __init__(self, app_state: AppStateTracker, window: MainWindow, image_stack: ImageStack,
-                 layer_panel: Callable[[], Optional[LayerPanel]]) -> None:
+    def __init__(self, app_state: AppStateTracker, window: MainWindow, image_stack: ImageStack) -> None:
         """Prepares the menu to edit the layers of `image_stack`.
 
         Parameters
@@ -48,16 +48,14 @@ class LayerMenu(MenuBuilder):
         app_state: AppStateTracker
             Enables and disables the actions.
         window: MainWindow
-            The window whose menu bar holds the menu, and whose layers dock the rename action opens.
+            The window whose menu bar holds the menu, and whose Layers dock holds the panel the rename action edits
+            in.
         image_stack: ImageStack
             The image whose layers the actions edit.
-        layer_panel: Callable[[], Optional[LayerPanel]]
-            Returns the layer panel the rename action edits in, or None before the panel exists.
         """
         super().__init__(app_state)
         self.menu_window = window
         self._image_stack = image_stack
-        self._layer_panel = layer_panel
 
     def refresh_actions(self) -> None:
         """Applies the enable checks and labels that depend on the layer selection and the layer stack.
@@ -145,9 +143,10 @@ class LayerMenu(MenuBuilder):
     @menu_action(MENU_LAYER, 'rename_layer_shortcut', valid_app_states=[APP_STATE_EDITING], separator_before=True)
     def rename_layer(self) -> None:
         """Edit the active layer's name in the layer panel, opening its dock if it is closed."""
-        panel = self._layer_panel()
-        if panel is not None:
-            self.menu_window.layers_dock.open_in_group()
+        dock = self.menu_window.dock(DockID.LAYERS)
+        panel = dock.content
+        if isinstance(panel, LayerPanel):
+            dock.open_in_group()
             panel.start_rename()
 
     @menu_action(MENU_LAYER_STACK, 'select_previous_layer_shortcut',

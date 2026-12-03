@@ -11,6 +11,7 @@ from src.hotkey_filter import HotkeyFilter
 from src.image.layers.image_stack import ImageStack
 from src.ui.layout.dock_panel import DockPanel
 from src.ui.window.floating_title_bar import FloatingTitleBar
+from src.ui.window.dock_registry import DockID
 from src.ui.window.main_window import MainWindow
 from src.ui.window.panel_dock import PanelDock
 from src.undo_stack import UndoStack
@@ -42,11 +43,11 @@ class FloatingTitleBarTest(IntraPaintTestCase):
         size = QSize(64, 64)
         self.window = MainWindow(ImageStack(size, size, size, size, UndoStack()), AppStateTracker(), HotkeyFilter())
         for dock in self.window.docks:
-            if dock is not self.window.controlnet_dock:
+            if dock is not self.window.dock(DockID.CONTROLNET):
                 dock.set_content(QLabel(dock.windowTitle()))
         self.window.resize(1600, 1000)
         self.window.show()
-        self.dock = self.window.layers_dock
+        self.dock = self.window.dock(DockID.LAYERS)
         self.dock.setFloating(True)
         self._activate()
 
@@ -123,7 +124,7 @@ class FloatingTitleBarTest(IntraPaintTestCase):
         self.assertFalse(self.dock.isFloating())
         self.assertIsNot(self.dock.titleBarWidget(), self._title_bar_or_none())
         self.assertIn(self.dock, self._rail_docks())
-        self.assertIn(self.window.color_dock, self.dock.group_mates())
+        self.assertIn(self.window.dock(DockID.COLOR), self.dock.group_mates())
 
     def _title_bar_or_none(self):
         title_bar = self.dock.titleBarWidget()

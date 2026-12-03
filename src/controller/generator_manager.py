@@ -30,6 +30,7 @@ from src.image.layers.image_stack import ImageStack
 from src.ui.layout.panel_fit import held_weakly
 from src.ui.modal.modal_utils import show_error_dialog
 from src.ui.panel.generators.stable_diffusion_panel import StableDiffusionPanel
+from src.ui.window.dock_registry import DockID
 from src.ui.window.generator_setup_window import GeneratorSetupWindow
 from src.ui.window.main_window import MainWindow
 from src.util.application_state import AppStateTracker, APP_STATE_EDITING
@@ -207,7 +208,7 @@ class GeneratorManager(QObject):
         null_generator = self._generators.null
         last_generator = null_generator if self._generator is None else self._generator
         if self._generator is not None:
-            self._window.controlnet_dock.set_content(None)
+            self._window.dock(DockID.CONTROLNET).set_content(None)
             self._settings.detach_generator()
             self._generator.clear_menus()
             self._generator.disconnect_or_disable()
@@ -232,8 +233,8 @@ class GeneratorManager(QObject):
                 self._control_panel.setup_requested.connect(self.show_generator_window)
                 self._control_panel.settings_requested.connect(
                     held_weakly(partial(self._settings.show, STABLE_DIFFUSION_CONFIG_CATEGORY)))
-        self._window.generation_dock.set_content(self._control_panel)
-        self._window.controlnet_dock.set_content(generator.get_controlnet_panel())
+        self._window.dock(DockID.GENERATION).set_content(self._control_panel)
+        self._window.dock(DockID.CONTROLNET).set_content(generator.get_controlnet_panel())
         self._watch_controlnet_badge()
         if self._setup_window is not None:
             self._setup_window.mark_active_generator(generator)
@@ -271,14 +272,14 @@ class GeneratorManager(QObject):
 
     def edit_generation_resolution(self) -> None:
         """Opens the Image generation dock in its tab group, and focuses its resolution field."""
-        self._window.generation_dock.set_open(True)
+        self._window.dock(DockID.GENERATION).set_open(True)
         if isinstance(self._control_panel, StableDiffusionPanel):
             self._control_panel.reveal_resolution()
 
     def _watch_controlnet_badge(self) -> None:
         """Shows the number of enabled ControlNet units as the ControlNet dock's badge, and keeps it current. Outside
         Inpaint mode, enabled inpainting units make it a caution badge, since requests skip them."""
-        dock = self._window.controlnet_dock
+        dock = self._window.dock(DockID.CONTROLNET)
         generator = self._generator
         keys = generator.get_controlnet_unit_cache_keys() if isinstance(generator, SDGenerator) \
             and generator.get_controlnet_panel() is not None else []

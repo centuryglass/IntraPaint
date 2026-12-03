@@ -22,6 +22,7 @@ from src.ui.generated_image_selector import CURRENT_CONTENT_LABEL, GeneratedImag
 from src.ui.generated_option_view import CAPTION_HEIGHT, ImageOption, OptionOverlay, overlay_sampling
 from src.ui.generated_selector_bars import CANCEL_BUTTON_TEXT, CLOSE_BUTTON_TEXT, USE_OPTION_BUTTON_TEXT, VIEW_GRID, \
     VIEW_SINGLE, _control_hint
+from src.ui.window.dock_registry import DockID
 from src.ui.window.main_window import MainWindow
 from src.undo_stack import UndoStack
 from src.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_SELECTION
@@ -1038,7 +1039,7 @@ class GeneratedImageSelectorTypedNumberTest(_RunScreenTestCase):
     def setUp(self) -> None:
         super().setUp()
         # A dock without content ignores its shortcut, so the panel docks get content:
-        for dock in (self.window.tools_dock, self.window.generation_dock):
+        for dock in (self.window.dock(DockID.TOOLS), self.window.dock(DockID.GENERATION)):
             dock.set_content(QLabel(dock.windowTitle()))
 
         def _action() -> None:

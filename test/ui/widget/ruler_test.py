@@ -6,6 +6,7 @@ from PySide6.QtGui import QColor, QPainter, QPalette
 from PySide6.QtWidgets import QApplication
 
 from src.config.application_config import AppConfig
+from src.config.cache import Cache
 from src.hotkey_filter import HotkeyFilter
 from src.image.layers.image_stack import ImageStack
 from src.ui.panel.image_panel import ImagePanel
@@ -63,6 +64,7 @@ class ImagePanelRulerTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
+        Cache().set(Cache.IMAGE_GENERATION_AVAILABLE, True)
         self.image_stack = ImageStack(IMAGE_SIZE, QSize(256, 256), QSize(8, 8), QSize(2048, 2048), UndoStack())
         self.panel = ImagePanel(self.image_stack, HotkeyFilter(), include_rulers=True)
         self.panel.resize(PANEL_SIZE)
@@ -152,8 +154,8 @@ class ImagePanelRulerTest(IntraPaintTestCase):
         self.assertEqual([(h.start, h.end) for h in self.horizontal.highlights], [(0, 256)])
 
     def test_generation_area_highlight_hidden_with_generation_controls(self) -> None:
-        """Without image generation controls, the generation area isn't highlighted."""
-        self.panel.set_image_generation_controls_visible(False)
+        """Without an image generator, the generation area isn't highlighted."""
+        Cache().set(Cache.IMAGE_GENERATION_AVAILABLE, False)
         self.assertEqual(self.horizontal.highlights, [])
 
     def test_selection_highlight(self) -> None:

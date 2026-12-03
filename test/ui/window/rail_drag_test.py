@@ -11,6 +11,7 @@ from src.hotkey_filter import HotkeyFilter
 from src.image.layers.image_stack import ImageStack
 from src.ui.window.dock_rail import RailButton
 from src.ui.window.floating_title_bar import FloatingTitleBar
+from src.ui.window.dock_registry import DockID
 from src.ui.window.main_window import MainWindow
 from src.ui.window.panel_dock import PanelDock
 from src.ui.window.qt_dock_drag import TITLE_PRESS_INSET, TITLE_PRESS_Y
@@ -93,7 +94,7 @@ class RailDragTest(IntraPaintTestCase):
         size = QSize(64, 64)
         self.window = MainWindow(ImageStack(size, size, size, size, UndoStack()), AppStateTracker(), HotkeyFilter())
         for dock in self.window.docks:
-            if dock is not self.window.controlnet_dock:
+            if dock is not self.window.dock(DockID.CONTROLNET):
                 dock.set_content(QLabel(dock.windowTitle()))
         self.window.resize(1600, 1000)
         self.window.show()
@@ -144,7 +145,7 @@ class RailDragTest(IntraPaintTestCase):
     def test_docked_docks_have_no_title_bar_and_floating_docks_do(self) -> None:
         """A docked dock's content starts at its top edge. Floating shows its floating title bar, and docking hides it
         again."""
-        dock = self.window.layers_dock
+        dock = self.window.dock(DockID.LAYERS)
         assert dock.content is not None
         self.assertEqual(dock.content.geometry().top(), 0)
         dock.setFloating(True)
@@ -155,7 +156,7 @@ class RailDragTest(IntraPaintTestCase):
 
     def test_notch_shows_only_while_docked_and_above_the_content(self) -> None:
         """A docked dock shows its notch in the upper-left corner above the content. Floating hides it."""
-        dock = self.window.layers_dock
+        dock = self.window.dock(DockID.LAYERS)
         notch = dock.notch
         self.assertTrue(notch.isVisible())
         self.assertEqual(notch.pos(), QPoint(0, 0))
@@ -169,7 +170,7 @@ class RailDragTest(IntraPaintTestCase):
 
     def test_dragging_the_notch_floats_the_dock_under_the_pointer(self) -> None:
         """Dragging the notch out of the dock hands off to Qt's dock drag, as a rail button drag does."""
-        dock = self.window.layers_dock
+        dock = self.window.dock(DockID.LAYERS)
         notch = dock.notch
         start = notch.mapToGlobal(QPoint(2, 2))
         outside = self.window.mapToGlobal(QPoint(300, 300))
@@ -182,7 +183,7 @@ class RailDragTest(IntraPaintTestCase):
 
     def test_short_notch_press_does_not_drag(self) -> None:
         """A press that moves less than the drag distance leaves the dock docked."""
-        dock = self.window.layers_dock
+        dock = self.window.dock(DockID.LAYERS)
         start = dock.notch.mapToGlobal(QPoint(2, 2))
         _send(dock.notch, QEvent.Type.MouseButtonPress, start, LEFT, LEFT)
         _send(dock.notch, QEvent.Type.MouseMove, start + QPoint(1, 0), NO_BUTTON, LEFT)
@@ -191,7 +192,7 @@ class RailDragTest(IntraPaintTestCase):
 
     def test_notch_press_off_the_triangle_is_ignored(self) -> None:
         """The corner of the notch's square opposite the triangle does not start a drag."""
-        dock = self.window.layers_dock
+        dock = self.window.dock(DockID.LAYERS)
         corner = dock.notch.mapToGlobal(QPoint(14, 14))
         _send(dock.notch, QEvent.Type.MouseButtonPress, corner, LEFT, LEFT)
         _send(dock.notch, QEvent.Type.MouseMove, corner + QPoint(DRAG_DISTANCE * 3, 0), NO_BUTTON, LEFT)
@@ -199,42 +200,42 @@ class RailDragTest(IntraPaintTestCase):
 
     def test_short_press_is_a_click(self) -> None:
         """Moving less than the drag distance before release still toggles the dock."""
-        button = self._button(self.window.layers_dock)
+        button = self._button(self.window.dock(DockID.LAYERS))
         start = self._center(button)
         self._drag(button, start + QPoint(DRAG_DISTANCE - 2, 0))
-        self.assertTrue(self.window.layers_dock.isHidden())
+        self.assertTrue(self.window.dock(DockID.LAYERS).isHidden())
 
     def test_drag_onto_another_group_tabs_the_dock_there(self) -> None:
         """Dropping a button on another group's buttons tabs its dock into that group, open, and the rail regroups."""
         window = self.window
-        tools_button = self._button(window.tools_dock)
-        target = self._center(self._button(window.color_dock))
+        tools_button = self._button(window.dock(DockID.TOOLS))
+        target = self._center(self._button(window.dock(DockID.COLOR)))
         self._drag(tools_button, self._center(tools_button) + QPoint(0, DRAG_DISTANCE), target)
-        self.assertIn(window.tools_dock, self._group(window.layers_dock))
-        self.assertTrue(window.tools_dock.is_showing)
-        self.assertTrue(window.layers_dock.isHidden())
+        self.assertIn(window.dock(DockID.TOOLS), self._group(window.dock(DockID.LAYERS)))
+        self.assertTrue(window.dock(DockID.TOOLS).is_showing)
+        self.assertTrue(window.dock(DockID.LAYERS).isHidden())
         self.assertIn(tools_button, self.rail.groups[1])
         self.assertFalse(window.rail_drag.marker.isVisible())
 
     def test_drag_past_the_last_group_splits_below_it(self) -> None:
         """Dropping a closed dock's button past the last group puts the dock below that group, open, alone."""
         window = self.window
-        color_button = self._button(window.color_dock)
+        color_button = self._button(window.dock(DockID.COLOR))
         self._drag(color_button, self._center(color_button) + QPoint(0, DRAG_DISTANCE),
                    self._rail_point(self._group_end(1) + 20))
-        self.assertEqual(self._group(window.color_dock), {window.color_dock})
-        self.assertTrue(window.color_dock.is_showing)
-        self.assertGreater(window.color_dock.geometry().top(), window.layers_dock.geometry().bottom())
+        self.assertEqual(self._group(window.dock(DockID.COLOR)), {window.dock(DockID.COLOR)})
+        self.assertTrue(window.dock(DockID.COLOR).is_showing)
+        self.assertGreater(window.dock(DockID.COLOR).geometry().top(), window.dock(DockID.LAYERS).geometry().bottom())
 
     def test_drag_between_groups_splits_beside_the_nearer_group(self) -> None:
         """Just after the upper group's buttons, the drop puts the dock below the upper group."""
         window = self.window
-        nav_button = self._button(window.navigation_dock)
+        nav_button = self._button(window.dock(DockID.NAVIGATION))
         self._drag(nav_button, self._center(nav_button) + QPoint(0, -DRAG_DISTANCE),
                    self._rail_point(self._group_end(0) + 4))
-        self.assertGreater(window.navigation_dock.geometry().top(), window.tools_dock.geometry().bottom())
-        self.assertLess(window.navigation_dock.geometry().bottom(), window.layers_dock.geometry().top())
-        self.assertEqual(self._group(window.navigation_dock), {window.navigation_dock})
+        self.assertGreater(window.dock(DockID.NAVIGATION).geometry().top(), window.dock(DockID.TOOLS).geometry().bottom())
+        self.assertLess(window.dock(DockID.NAVIGATION).geometry().bottom(), window.dock(DockID.LAYERS).geometry().top())
+        self.assertEqual(self._group(window.dock(DockID.NAVIGATION)), {window.dock(DockID.NAVIGATION)})
 
     def _rail_order(self, group_index: int) -> list[PanelDock]:
         return [button.dock for button in self.rail.groups[group_index] if not button.isHidden()]
@@ -242,12 +243,12 @@ class RailDragTest(IntraPaintTestCase):
     def test_drop_in_its_own_place_does_nothing(self) -> None:
         """Dropping a button where it already is in its group changes nothing, and shows no marker on the way."""
         window = self.window
-        color_button = self._button(window.color_dock)
+        color_button = self._button(window.dock(DockID.COLOR))
         start = self._center(color_button)
         self._press_and_move(color_button, start + QPoint(0, DRAG_DISTANCE), start + QPoint(0, -DRAG_DISTANCE))
         self.assertFalse(window.rail_drag.marker.isVisible())
         _send(color_button, QEvent.Type.MouseButtonRelease, start, LEFT, NO_BUTTON)
-        self.assertTrue(window.color_dock.isHidden())
+        self.assertTrue(window.dock(DockID.COLOR).isHidden())
         self.assertEqual(self._rail_order(1), window.lower_docks)
 
     def test_drag_within_its_group_reorders_it_and_opens_the_new_first_dock(self) -> None:
@@ -295,8 +296,8 @@ class RailDragTest(IntraPaintTestCase):
     def test_marker_outlines_the_target_group(self) -> None:
         """While over another group, the marker covers that group's buttons."""
         window = self.window
-        tools_button = self._button(window.tools_dock)
-        layers_button = self._button(window.layers_dock)
+        tools_button = self._button(window.dock(DockID.TOOLS))
+        layers_button = self._button(window.dock(DockID.LAYERS))
         self._press_and_move(tools_button, self._center(tools_button) + QPoint(0, DRAG_DISTANCE),
                              self._center(layers_button))
         marker = window.rail_drag.marker
@@ -307,7 +308,7 @@ class RailDragTest(IntraPaintTestCase):
     def test_leaving_the_rail_hands_off_to_qt_dock_drag(self) -> None:
         """Dragging a button out of its rail floats its dock under the pointer through Qt's own dock drag."""
         window = self.window
-        dock = window.layers_dock
+        dock = window.dock(DockID.LAYERS)
         button = self._button(dock)
         outside = window.mapToGlobal(QPoint(300, 300))
         self._press_and_move(button, self._center(button) + QPoint(0, DRAG_DISTANCE), outside)
@@ -358,7 +359,7 @@ class RailDragTest(IntraPaintTestCase):
 
     def test_hand_off_holds_the_dock_by_its_upper_left(self) -> None:
         """The handed-off dock floats with the pointer near its upper-left corner, give or take Qt's frame offset."""
-        dock = self.window.layers_dock
+        dock = self.window.dock(DockID.LAYERS)
         outside = self.window.mapToGlobal(QPoint(300, 300))
         self._hand_off(dock, outside)
         held = dock.mapFromGlobal(outside)
@@ -370,16 +371,16 @@ class RailDragTest(IntraPaintTestCase):
         """Dragging a handed-off dock back over its rail shows the marker, and releasing there places it as a rail
         drop would."""
         window = self.window
-        dock = window.tools_dock
+        dock = window.dock(DockID.TOOLS)
         self._hand_off(dock, window.mapToGlobal(QPoint(300, 300)))
         self.assertTrue(dock.isFloating())
-        target = self._center(self._button(window.color_dock))
+        target = self._center(self._button(window.dock(DockID.COLOR)))
         _send(dock, QEvent.Type.MouseMove, target, NO_BUTTON, LEFT)
         self.assertTrue(window.rail_drag.marker.isVisible())
         _send(dock, QEvent.Type.MouseButtonRelease, target, LEFT, NO_BUTTON)
         self._activate()
         self.assertFalse(dock.isFloating())
-        self.assertIn(dock, self._group(window.layers_dock))
+        self.assertIn(dock, self._group(window.dock(DockID.LAYERS)))
         self.assertTrue(dock.is_showing)
         self.assertFalse(window.rail_drag.marker.isVisible())
 
@@ -387,21 +388,21 @@ class RailDragTest(IntraPaintTestCase):
         """A floating dock dragged by its own title bar and released on another group's buttons is tabbed into that
         group, open."""
         window = self.window
-        dock = window.navigation_dock
+        dock = window.dock(DockID.NAVIGATION)
         dock.open_in_group()
         dock.setFloating(True)
-        target = self._center(self._button(window.tools_dock))
+        target = self._center(self._button(window.dock(DockID.TOOLS)))
         _send(dock, QEvent.Type.MouseMove, target, NO_BUTTON, LEFT)
         _send(dock, QEvent.Type.MouseButtonRelease, target, LEFT, NO_BUTTON)
         self._activate()
         self.assertFalse(dock.isFloating())
-        self.assertIn(dock, self._group(window.tools_dock))
+        self.assertIn(dock, self._group(window.dock(DockID.TOOLS)))
         self.assertTrue(dock.is_showing)
 
     def test_floating_dock_released_off_the_rails_stays_floating(self) -> None:
         """Leaving the rail hides the marker, and a release elsewhere leaves the dock to Qt."""
         window = self.window
-        dock = window.navigation_dock
+        dock = window.dock(DockID.NAVIGATION)
         dock.open_in_group()
         dock.setFloating(True)
         _send(dock, QEvent.Type.MouseMove, self._rail_point(self._group_end(1) + 20), NO_BUTTON, LEFT)
@@ -415,10 +416,10 @@ class RailDragTest(IntraPaintTestCase):
         """A floating dock docked while over a rail drops that rail placement, so its next release leaves it
         floating."""
         window = self.window
-        dock = window.navigation_dock
+        dock = window.dock(DockID.NAVIGATION)
         dock.open_in_group()
         dock.setFloating(True)
-        target = self._center(self._button(window.tools_dock))
+        target = self._center(self._button(window.dock(DockID.TOOLS)))
         _send(dock, QEvent.Type.MouseMove, target, NO_BUTTON, LEFT)
         self.assertTrue(window.rail_drag.marker.isVisible())
         dock.setFloating(False)
@@ -432,10 +433,10 @@ class RailDragTest(IntraPaintTestCase):
         """Where Qt's dock drag is a platform drag, the mouse and move events a floating dock gets over a rail leave it
         floating."""
         window = self.window
-        dock = window.navigation_dock
+        dock = window.dock(DockID.NAVIGATION)
         dock.open_in_group()
         dock.setFloating(True)
-        target = self._center(self._button(window.tools_dock))
+        target = self._center(self._button(window.dock(DockID.TOOLS)))
         with patch('src.ui.window.rail_drag.uses_platform_dock_drag', return_value=True):
             _send(dock, QEvent.Type.MouseMove, target, NO_BUTTON, LEFT)
             self.assertFalse(window.rail_drag.marker.isVisible())
@@ -446,7 +447,7 @@ class RailDragTest(IntraPaintTestCase):
     def test_platform_dock_drag_hand_off_sends_no_move_after_the_drag(self) -> None:
         """Where the move that starts Qt's dock drag returns after the drop, the hand-off sends the dock nothing
         more."""
-        dock = self.window.layers_dock
+        dock = self.window.dock(DockID.LAYERS)
         sent: list[QEvent.Type] = []
 
         def record(widget: QWidget, event: QEvent) -> bool:
@@ -480,7 +481,7 @@ class RailDragTest(IntraPaintTestCase):
         return drop.isAccepted()
 
     def _floating_navigation_dock(self) -> PanelDock:
-        dock = self.window.navigation_dock
+        dock = self.window.dock(DockID.NAVIGATION)
         dock.open_in_group()
         dock.setFloating(True)
         return dock
@@ -490,7 +491,7 @@ class RailDragTest(IntraPaintTestCase):
         it."""
         window = self.window
         dock = self._floating_navigation_dock()
-        target = window.mapFromGlobal(self._center(self._button(window.tools_dock)))
+        target = window.mapFromGlobal(self._center(self._button(window.dock(DockID.TOOLS))))
         self._send_drag(_DockDragEnter(target, dock))
         move = _DockDragMove(target, dock)
         self._send_drag(move)
@@ -505,13 +506,13 @@ class RailDragTest(IntraPaintTestCase):
         window = self.window
         dock = self._floating_navigation_dock()
         away = window.mapToGlobal(QPoint(300, 300))
-        self.assertTrue(self._platform_drag(dock, away, self._center(self._button(window.tools_dock))))
+        self.assertTrue(self._platform_drag(dock, away, self._center(self._button(window.dock(DockID.TOOLS)))))
         self.assertTrue(dock.isFloating())
         self.assertFalse(window.rail_drag.marker.isVisible())
         window.rail_drag.finish_platform_drag()
         self._activate()
         self.assertFalse(dock.isFloating())
-        self.assertIn(dock, self._group(window.tools_dock))
+        self.assertIn(dock, self._group(window.dock(DockID.TOOLS)))
         self.assertTrue(dock.is_showing)
 
     def test_platform_dock_drag_between_groups_splits_beside_the_nearer_group(self) -> None:
@@ -532,7 +533,7 @@ class RailDragTest(IntraPaintTestCase):
         """A platform dock drag that leaves the rail hides the marker, and its drop elsewhere places nothing."""
         window = self.window
         dock = self._floating_navigation_dock()
-        on_rail = self._center(self._button(window.tools_dock))
+        on_rail = self._center(self._button(window.dock(DockID.TOOLS)))
         away = window.mapToGlobal(QPoint(300, 300))
         self._platform_drag(dock, on_rail, away)
         self.assertFalse(window.rail_drag.marker.isVisible())
@@ -544,7 +545,7 @@ class RailDragTest(IntraPaintTestCase):
         """A drag over a rail that isn't Qt's dock drag shows no marker."""
         window = self.window
         dock = self._floating_navigation_dock()
-        target = window.mapFromGlobal(self._center(self._button(window.tools_dock)))
+        target = window.mapFromGlobal(self._center(self._button(window.dock(DockID.TOOLS))))
         data = QMimeData()
         self._send_drag(QDragMoveEvent(target, Qt.DropAction.MoveAction, data, NO_BUTTON,
                                        Qt.KeyboardModifier.NoModifier))
