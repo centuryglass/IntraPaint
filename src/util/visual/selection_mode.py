@@ -2,7 +2,7 @@
 
 `SelectionMode` is the persisted choice (`Cache.SELECTION_MODE`). `selection_mode_for_gesture` applies the add and
 subtract modifiers on top of it for one gesture, and `brush_selection_mode_for_gesture` applies the selection brush's
-narrower rule. `compose_selection_path` and `compose_selection_image` apply the result to a selection layer image.
+narrower rule. `compose_selection_path` applies the result to a selection layer image.
 """
 from enum import Enum
 from typing import Optional
@@ -110,20 +110,4 @@ def compose_selection_path(image: QImage, path: QPainterPath, color: QColor, mod
     if mode in (SelectionMode.ADD, SelectionMode.REPLACE):
         painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceOver)
         painter.fillPath(path, color)
-    painter.end()
-
-
-def compose_selection_image(image: QImage, mask: QImage, mode: SelectionMode) -> None:
-    """Combines `mask`, an image the same size as `image` where non-transparent pixels are selected, with the
-       selection in `image`, in place."""
-    painter = QPainter(image)
-    if mode == SelectionMode.ADD:
-        painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceOver)
-    elif mode == SelectionMode.SUBTRACT:
-        painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationOut)
-    elif mode == SelectionMode.REPLACE:
-        painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Source)
-    else:
-        painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationIn)
-    painter.drawImage(0, 0, mask)
     painter.end()

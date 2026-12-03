@@ -17,8 +17,9 @@ from src.ui.image_viewer import ImageViewer
 from src.ui.panel.tool_control_panels.magic_wand_panel import MagicWandPanel
 from src.util.shared_constants import RESOURCES_DIR
 from src.util.visual.image_fill import flood_fill, color_fill
+from src.util.visual.image_utils import create_transparent_image, image_content_bounds
 from src.util.visual.magic_wand_area import FillArea
-from src.util.visual.selection_mode import selection_mode_for_gesture, compose_selection_image
+from src.util.visual.selection_mode import selection_mode_for_gesture
 from src.util.visual.text_drawing_utils import left_button_hint_text
 
 # The `QCoreApplication.translate` context for strings in this file
@@ -108,6 +109,7 @@ class MagicWandTool(BaseTool):
             else:
                 layer_pos = layer_bounds.topLeft()
             if fill_area == FillArea.HOLES:
+                # The whole selection is read, so a click outside the selected area floods all of the unselected area:
                 image = self._image_stack.selection_layer.image
                 paint_transform = QTransform()
                 sample_point = image_coordinates - mask_pos
@@ -134,16 +136,23 @@ class MagicWandTool(BaseTool):
                 mask = color_fill(image, image.pixelColor(sample_point), threshold)
             else:
                 mask = flood_fill(image, sample_point, self._color, threshold, False)
-            selection_image = self._image_stack.selection_layer.image
             assert mask is not None
-            mask_image = QImage(selection_image.size(), QImage.Format.Format_ARGB32_Premultiplied)
-            mask_image.fill(Qt.GlobalColor.transparent)
-            mask_painter = QPainter(mask_image)
-            mask_painter.setTransform(paint_transform)
-            mask_painter.drawImage(QRect(QPoint(), mask.size()), mask)
-            mask_painter.end()
-            compose_selection_image(selection_image, mask_image, mode)
-            self._image_stack.selection_layer.image = selection_image
+            # The mask is composed over only the part of the selection it covers:
+            selection_layer = self._image_stack.selection_layer
+            mask_content_bounds = image_content_bounds(mask)
+            mask_bounds = QRect()
+            if not mask_content_bounds.isEmpty():
+                mask_bounds = paint_transform.mapRect(mask_content_bounds).adjusted(-1, -1, 1, 1).intersected(
+                    selection_layer.bounds)
+            mask_image = QImage()
+            if not mask_bounds.isEmpty():
+                mask_image = create_transparent_image(mask_bounds.size())
+                mask_painter = QPainter(mask_image)
+                mask_painter.setTransform(paint_transform
+                                          * QTransform.fromTranslate(-mask_bounds.x(), -mask_bounds.y()))
+                mask_painter.drawImage(QRect(QPoint(), mask.size()), mask)
+                mask_painter.end()
+            selection_layer.compose(mask_image, mask_bounds, mode)
             return True
         return False
 

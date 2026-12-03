@@ -9,7 +9,7 @@ from enum import Enum
 from typing import Optional, TYPE_CHECKING
 
 from PySide6.QtCore import QPoint, QRect, Qt
-from PySide6.QtGui import QPainter, QImage, QTransform, QPolygonF, QColor, QPainterPath, QPen
+from PySide6.QtGui import QPainter, QImage, QTransform, QPolygonF, QColor, QPainterPath, QPainterPathStroker, QPen
 from PySide6.QtWidgets import QApplication
 
 from src.config.application_config import AppConfig
@@ -61,15 +61,47 @@ class StrokePosition(Enum):
 def get_layer_selection_mask(image_stack: ImageStack, layer: Layer) -> QImage:
     """Transform the selection layer to another layer's local coordinates, crop to bounds, and return the
     resulting image mask."""
-    return selection_space_to_layer(image_stack, image_stack.selection_layer.image, layer)
+    area = _selected_area_in_layer(image_stack, layer)
+    if area.isEmpty():
+        return create_transparent_image(layer.size)
+    return selection_space_to_layer(image_stack, image_stack.selection_layer.cropped_image_content(area), layer,
+                                    area.topLeft())
 
 
-def selection_space_to_layer(image_stack: ImageStack, selection_mask: QImage, layer: Layer) -> QImage:
+def _selected_area_in_layer(image_stack: ImageStack, layer: Layer) -> QRect:
+    """Returns the selection's content bounds within `_layer_area_in_selection`, in selection layer coordinates.
+
+    The result is empty when nothing selected overlaps the layer.
+    """
+    area = image_stack.selection_layer.local_content_bounds()
+    if area.isEmpty():
+        return area
+    return area.intersected(_layer_area_in_selection(image_stack, layer))
+
+
+def _layer_area_in_selection(image_stack: ImageStack, layer: Layer) -> QRect:
+    """Returns the area a layer covers in selection layer coordinates, clipped to the selection layer.
+
+    It has a one-pixel margin, so a transformed layer's edge pixels still sample the selection.
+    """
+    selection_layer = image_stack.selection_layer
+    layer_area = layer.transformed_bounds if isinstance(layer, TransformLayer) else layer.bounds
+    return selection_layer.map_rect_from_image(layer_area).adjusted(-1, -1, 1, 1).intersected(selection_layer.bounds)
+
+
+def selection_space_to_layer(image_stack: ImageStack, selection_mask: QImage, layer: Layer,
+                             offset: Optional[QPoint] = None) -> QImage:
     """Maps an image in the selection layer's local coordinates to a layer's local coordinates, cropped to the
-    layer's bounds."""
+    layer's bounds.
+
+    `offset` is where the image's top left corner is in selection layer coordinates, so a crop of the selection can
+    be passed. It defaults to the origin.
+    """
     transformed_mask = create_transparent_image(layer.size)
     # mask image coordinates to image coordinates:
     painter_transform = image_stack.selection_layer.transform
+    if offset is not None:
+        painter_transform = QTransform.fromTranslate(offset.x(), offset.y()) * painter_transform
     # Image coordinates to local layer coordinates:
     if isinstance(layer, TransformLayer):
         painter_transform = painter_transform * layer.transform.inverted()[0]
@@ -160,12 +192,16 @@ def fill_selected(image_stack: ImageStack, color: QColor, layer: Optional[Layer]
 
     The color is drawn over existing content, and an alpha-locked layer keeps its alpha.
     """
-    fill = image_stack.selection_layer.image
-    painter = QPainter(fill)
-    painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
-    painter.fillRect(fill.rect(), color)
-    painter.end()
-    _paint_selection_space_content(image_stack, fill, layer, ACTION_NAME_FILL_SELECTION,
+    if layer is None:
+        layer = image_stack.active_layer
+    area = _selected_area_in_layer(image_stack, layer)
+    fill = QImage() if area.isEmpty() else image_stack.selection_layer.cropped_image_content(area)
+    if not fill.isNull():
+        painter = QPainter(fill)
+        painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
+        painter.fillRect(fill.rect(), color)
+        painter.end()
+    _paint_selection_space_content(image_stack, fill, area.topLeft(), layer, ACTION_NAME_FILL_SELECTION,
                                    'ImageStack.fill_selected')
 
 
@@ -177,6 +213,8 @@ def stroke_selection(image_stack: ImageStack, color: QColor, width: int, positio
     edge, and CENTER straddles it. Like `fill_selected`, it draws over existing content and keeps an alpha lock.
     """
     assert width > 0
+    if layer is None:
+        layer = image_stack.active_layer
     selection_layer = image_stack.selection_layer
     selection_pos = selection_layer.position
     path = QPainterPath()
@@ -188,36 +226,47 @@ def stroke_selection(image_stack: ImageStack, color: QColor, width: int, positio
             continue
         path.addPolygon(QPolygonF(points).translated(-selection_pos.x(), -selection_pos.y()))
         path.closeSubpath()
-    stroke = create_transparent_image(selection_layer.size)
-    painter = QPainter(stroke)
-    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
     # One side of a doubled line is clipped away for INSIDE and OUTSIDE, leaving `width` pixels:
     pen_width = width if position == StrokePosition.CENTER else width * 2
-    painter.strokePath(path, QPen(color, pen_width, Qt.PenStyle.SolidLine, Qt.PenCapStyle.SquareCap,
-                                  Qt.PenJoinStyle.MiterJoin))
-    if position == StrokePosition.INSIDE:
-        painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationIn)
-        painter.drawImage(0, 0, selection_layer.image)
-    elif position == StrokePosition.OUTSIDE:
-        painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationOut)
-        painter.drawImage(0, 0, selection_layer.image)
-    painter.end()
-    _paint_selection_space_content(image_stack, stroke, layer, ACTION_NAME_STROKE_SELECTION,
+    pen = QPen(color, pen_width, Qt.PenStyle.SolidLine, Qt.PenCapStyle.SquareCap, Qt.PenJoinStyle.MiterJoin)
+    # The stroke image covers the antialiased stroke where it overlaps the selection layer and the target layer:
+    area = QRect()
+    if not path.isEmpty():
+        area = QPainterPathStroker(pen).createStroke(path).boundingRect().toAlignedRect().adjusted(-1, -1, 1, 1)
+        area = area.intersected(_layer_area_in_selection(image_stack, layer))
+        if position == StrokePosition.INSIDE:
+            area = area.intersected(selection_layer.local_content_bounds())
+    stroke = QImage()
+    if not area.isEmpty():
+        stroke = create_transparent_image(area.size())
+        painter = QPainter(stroke)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.translate(-area.x(), -area.y())
+        painter.strokePath(path, pen)
+        if position != StrokePosition.CENTER:
+            painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationIn
+                                       if position == StrokePosition.INSIDE
+                                       else QPainter.CompositionMode.CompositionMode_DestinationOut)
+            painter.drawImage(area.topLeft(), selection_layer.cropped_image_content(area))
+        painter.end()
+    _paint_selection_space_content(image_stack, stroke, area.topLeft(), layer, ACTION_NAME_STROKE_SELECTION,
                                    'ImageStack.stroke_selection')
 
 
-def _paint_selection_space_content(image_stack: ImageStack, content: QImage, layer: Optional[Layer],
+def _paint_selection_space_content(image_stack: ImageStack, content: QImage, offset: QPoint, layer: Layer,
                                    action_name: str, undo_name: str) -> None:
     """Draws an image in selection layer coordinates over a layer's content as one undo step.
 
-    Groups are skipped. A non-destructive layer is rendered to an image layer first, if the user confirms.
+    `offset` is the content's top left corner in selection layer coordinates. Null content changes nothing, after the
+    layer is validated. Groups are skipped. A non-destructive layer is rendered to an image layer first, if the user
+    confirms.
     """
-    if layer is None:
-        layer = image_stack.active_layer
     if not isinstance(layer, (ImageLayer, NonDestructiveLayer)) \
             or not image_stack.validate_layer_showing_errors(layer):
         return
-    local_content = selection_space_to_layer(image_stack, content, layer)
+    if content.isNull():
+        return
+    local_content = selection_space_to_layer(image_stack, content, layer, offset)
     if image_is_fully_transparent(local_content):
         return
     if isinstance(layer, NonDestructiveLayer) \
