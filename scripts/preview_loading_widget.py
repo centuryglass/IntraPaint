@@ -79,7 +79,6 @@ class LoadingPreviewWindow(QWidget):
         phase_row = QHBoxLayout()
         phase_row.addWidget(QLabel('Phase'))
         phase_row.addWidget(self._phase_slider)
-        # The layout gets its widget last, so it can take filled rows (see add_layout):
         layout = QVBoxLayout()
         add_layout(layout, choice_row)
         add_layout(layout, control_row)
