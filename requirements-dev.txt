@@ -3,17 +3,17 @@
 -r requirements.txt
 
 # `pytest` runs the whole suite headlessly (see pyproject.toml and conftest.py).
-pytest==9.1.1
+pytest==9.2.0
 
 # `pytest --random-order` shuffles the test order, to find tests that depend on what ran before them. The
 # random-order workflow runs the suite this way.
 pytest-random-order==1.2.0
 
 # `python scripts/pylint_check.py` is the CI lint gate; `scripts/pylint.sh` shows the full report.
-pylint==4.0.9
+pylint==4.1.5
 
 # `python scripts/markdown_lint.py` is CI's Markdown gate, configured by .pymarkdown.yaml.
-pymarkdownlnt==0.9.41
+pymarkdownlnt==0.9.42
 
 # `pyinstaller IntraPaint.spec` creates a packaged build in dist/.
 # The spec's splash screen needs tkinter in the building Python. CI's `bundle` job builds and launch-tests the spec on
