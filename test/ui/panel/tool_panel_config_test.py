@@ -65,7 +65,7 @@ class ToolPanelConfigTest(ToolTestCase):
         cache.set(antialias_key, False)
         cache.set(Cache.PAINT_SELECTION_ONLY, True)
         cache.set(Cache.EXPECT_TABLET_INPUT, True)
-        panel = build_panel()
+        panel = build_panel(cache, KeyConfig())
         block = panel.stroke_block
         for key, value, pressure_key, linked in ((size_key, 23, pressure_size, False),
                                                  (opacity_key, 0.35, pressure_opacity, True),
@@ -124,9 +124,9 @@ class ToolPanelConfigTest(ToolTestCase):
         cache.set(Cache.FILTER_TOOL_CACHED_PARAMETERS, json.dumps(params))
         cache.set(Cache.FILTER_TOOL_SELECTED_FILTER, 'RGBA color balance')
 
-        def _build() -> FilterToolPanel:
-            panel = FilterTool(self.image_stack, self.image_viewer, AppConfig(), Cache(),
-                               KeyConfig()).get_control_panel()
+        def _build(tool_cache: Cache, key_config: KeyConfig) -> FilterToolPanel:
+            panel = FilterTool(self.image_stack, self.image_viewer, AppConfig(), tool_cache,
+                               key_config).get_control_panel()
             assert isinstance(panel, FilterToolPanel)
             return panel
         panel = self._assert_stroke_block_reads(_build, Cache.FILTER_TOOL_BRUSH_SIZE, Cache.FILTER_TOOL_OPACITY,
@@ -161,7 +161,8 @@ class ToolPanelConfigTest(ToolTestCase):
         self.assertTrue(_checkbox(panel, ONLY_INSIDE_SELECTION_LABEL).isChecked())
 
     def _selection_panel(self, panel_class: type, tool: MagicMock):
-        return panel_class(self.image_stack.selection_layer, self.image_stack.context_pins, tool, HotkeyFilter())
+        return panel_class(self.image_stack.selection_layer, self.image_stack.context_pins, tool, HotkeyFilter(),
+                           Cache(), KeyConfig())
 
     def test_selection_panels(self) -> None:
         """Each selection panel shows the stored mode, the pin button's state and the configured mode keys."""
