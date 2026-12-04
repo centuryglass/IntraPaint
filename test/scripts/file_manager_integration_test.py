@@ -7,6 +7,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import types
 from unittest import mock
 from xml.sax.saxutils import unescape
 
@@ -44,6 +45,8 @@ class FileManagerIntegrationTest(IntraPaintTestCase):
         self.dirs = integration.UserDirs(os.path.join(self.dir, 'data'), os.path.join(self.dir, 'config'))
         self.uca_path = os.path.join(self.dirs.config, 'Thunar', 'uca.xml')
         self.enterContext(mock.patch.dict(os.environ, {'XDG_CONFIG_DIRS': os.path.join(self.dir, 'no-system-config')}))
+        self.has_nautilus_python = self.enterContext(
+            mock.patch.object(integration, '_nautilus_python_installed', return_value=False))
 
     def _write_entry(self, *lines: str) -> str:
         path = os.path.join(self.dir, 'IntraPaint.desktop')
@@ -229,3 +232,73 @@ class FileManagerIntegrationTest(IntraPaintTestCase):
         self.assertEqual(notifications, ['Name IntraPaint cannot edit metadata in notes.txt (text/plain).',
                                          'Name Select a single image.',
                                          'Name Only local image files can be opened.'])
+
+    def test_nautilus_switches_between_script_and_extension(self) -> None:
+        """Nautilus gets the extension only with nautilus-python, and installing one variant removes the other."""
+        script_path, extension_path = integration._nautilus_paths(self.dirs)  # pylint: disable=protected-access
+        manager = self._manager('Nautilus')
+        self.assertEqual(manager.install(ACTION, self.dirs), [script_path])
+        self.has_nautilus_python.return_value = True
+        self.assertEqual(manager.install(ACTION, self.dirs), [extension_path])
+        self.assertFalse(os.path.exists(script_path))
+        self.has_nautilus_python.return_value = False
+        manager.install(ACTION, self.dirs)
+        self.assertFalse(os.path.exists(extension_path))
+        self.has_nautilus_python.return_value = True
+        manager.install(ACTION, self.dirs)
+        self.has_nautilus_python.return_value = False
+        self.assertEqual(manager.remove(self.dirs), [extension_path])
+
+    def test_nautilus_extension(self) -> None:
+        """The extension offers its item for one supported local image only, and launches the command on its path."""
+        self.has_nautilus_python.return_value = True
+        content = self._install_one('Nautilus', ACTION)
+        spawned: list[list[str]] = []
+
+        class MenuItem:
+            """Stands in for Nautilus.MenuItem, calling the activate handler on demand."""
+
+            def __init__(self, name: str, label: str) -> None:
+                self.name, self.label, self.handler = name, label, None
+
+            def connect(self, _signal: str, handler, *args) -> None:
+                """Records the handler and its arguments."""
+                self.handler = lambda: handler(self, *args)
+
+        class FileInfo:
+            """Stands in for Nautilus.FileInfo."""
+
+            def __init__(self, path: str, mime_type: str, scheme: str = 'file') -> None:
+                self.path, self.mime_type, self.scheme = path, mime_type, scheme
+
+            def get_uri_scheme(self) -> str:
+                """Returns the URI scheme."""
+                return self.scheme
+
+            def get_mime_type(self) -> str:
+                """Returns the MIME type."""
+                return self.mime_type
+
+            def get_location(self):
+                """Returns an object with the file's path."""
+                return types.SimpleNamespace(get_path=lambda: self.path)
+
+        glib = types.SimpleNamespace(spawn_async=lambda argv, flags: spawned.append(argv),
+                                     SpawnFlags=types.SimpleNamespace(SEARCH_PATH=1))
+        gobject = types.SimpleNamespace(GObject=type('GObject', (), {}))
+        nautilus = types.SimpleNamespace(MenuProvider=type('MenuProvider', (), {}), MenuItem=MenuItem)
+        repository = types.SimpleNamespace(GLib=glib, GObject=gobject, Nautilus=nautilus)
+        modules = {'gi': types.ModuleType('gi'), 'gi.repository': repository}
+        namespace: dict = {}
+        with mock.patch.dict(sys.modules, modules):
+            exec(compile(content, 'intrapaint_metadata.py', 'exec'), namespace)  # pylint: disable=exec-used
+        menu = namespace['IntraPaintMetadataMenu']()
+        image = FileInfo('/images/a b.png', 'image/png')
+        self.assertEqual(menu.get_file_items([image, image]), [])
+        self.assertEqual(menu.get_file_items([FileInfo('/notes.txt', 'text/plain')]), [])
+        self.assertEqual(menu.get_file_items([FileInfo('/a.png', 'image/png', 'sftp')]), [])
+        self.assertEqual(menu.get_file_items(None, [FileInfo('/a.png', 'image/gif')]), [])
+        [item] = menu.get_file_items(None, [image])  # The Nautilus 3 API passes the window first.
+        self.assertEqual(item.label, 'Name')
+        item.handler()
+        self.assertEqual(spawned, [ACTION.command + ['/images/a b.png']])

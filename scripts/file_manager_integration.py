@@ -18,6 +18,7 @@ Usage:
     python3 scripts/file_manager_integration.py --remove                 # remove what an install added
 """
 import argparse
+import glob
 import os
 import re
 import shlex
@@ -359,6 +360,70 @@ def _nautilus_script(action: MenuAction) -> list[str]:
             f'exec {command} "$(realpath -- "$1")"']
 
 
+# Where distributions install nautilus-python's loader, for the Nautilus 3 and 4 extension APIs.
+_NAUTILUS_PYTHON_GLOBS = ('/usr/lib*/nautilus/extensions-*/libnautilus-python.so',
+                          '/usr/lib/*/nautilus/extensions-*/libnautilus-python.so')
+
+
+def _nautilus_python_installed() -> bool:
+    return any(glob.glob(pattern) for pattern in _NAUTILUS_PYTHON_GLOBS)
+
+
+def _nautilus_extension(action: MenuAction) -> list[str]:
+    """Returns a nautilus-python extension, which adds a top-level item for one selected local image.
+
+    nautilus-python picks the Nautilus API version before loading it. `get_file_items` takes `(files)` from API 4 and
+    `(window, files)` before it. `GLib.spawn_async` detaches the child, so Nautilus is never left with a zombie.
+    """
+    return ['"""Adds "View/edit metadata (IntraPaint)" to the right-click menu for one selected image."""',
+            f'# {GENERATED_KEY}: added by IntraPaint\'s scripts/file_manager_integration.py, which --remove deletes.',
+            'from gi.repository import GLib, GObject, Nautilus',
+            '',
+            f'COMMAND = {action.command!r}',
+            f'MIME_TYPES = frozenset({sorted(action.mime_types)!r})',
+            '',
+            '',
+            'class IntraPaintMetadataMenu(GObject.GObject, Nautilus.MenuProvider):',
+            '    def get_file_items(self, *args):',
+            '        files = args[-1]',
+            '        if len(files) != 1:',
+            '            return []',
+            '        file = files[0]',
+            '        if file.get_uri_scheme() != "file" or file.get_mime_type() not in MIME_TYPES:',
+            '            return []',
+            f'        item = Nautilus.MenuItem(name="IntraPaint::metadata", label={action.name!r})',
+            '        item.connect("activate", self._open, file.get_location().get_path())',
+            '        return [item]',
+            '',
+            '    def _open(self, _item, path):',
+            '        GLib.spawn_async(COMMAND + [path], flags=GLib.SpawnFlags.SEARCH_PATH)']
+
+
+def _nautilus_paths(dirs: UserDirs) -> tuple[str, str]:
+    """Returns the paths of the Nautilus script and of the nautilus-python extension."""
+    return (os.path.join(dirs.data, 'nautilus', 'scripts', NAUTILUS_SCRIPT_NAME),
+            os.path.join(dirs.data, 'nautilus-python', 'extensions', 'intrapaint_metadata.py'))
+
+
+def _install_nautilus(action: MenuAction, dirs: UserDirs) -> list[str]:
+    """Writes the extension when nautilus-python is installed, and the script otherwise, removing the other one."""
+    script_path, extension_path = _nautilus_paths(dirs)
+    if _nautilus_python_installed():
+        path, content, unused_path = extension_path, _nautilus_extension(action), script_path
+    else:
+        path, content, unused_path = script_path, _nautilus_script(action), extension_path
+    _write_generated(path, '\n'.join(content) + '\n', executable=path == script_path)
+    if _remove_generated(unused_path):
+        print(f'Nautilus: removed {unused_path}')
+    if _is_running('nautilus'):
+        print('Nautilus: it is running, and loads extensions only when it starts. Run "nautilus -q" to load it.')
+    return [path]
+
+
+def _remove_nautilus(dirs: UserDirs) -> list[str]:
+    return [path for path in _nautilus_paths(dirs) if _remove_generated(path)]
+
+
 THUNAR_UNIQUE_ID = 'intrapaint-metadata'
 # One <action> holding THUNAR_UNIQUE_ID, with the whitespace around it, never reaching into a neighboring action.
 _THUNAR_ACTION = re.compile(r'[ \t]*<action>(?:(?!</action>).)*?<unique-id>' + re.escape(THUNAR_UNIQUE_ID)
@@ -462,8 +527,7 @@ FILE_MANAGERS = [
     _single_file_manager('PCManFM', ('pcmanfm', 'pcmanfm-qt'),
                          os.path.join('file-manager', 'actions', 'intrapaint-metadata.desktop'), _file_manager_action),
     FileManager('Thunar', ('thunar',), _install_thunar, _remove_thunar),
-    _single_file_manager('Nautilus', ('nautilus',), os.path.join('nautilus', 'scripts', NAUTILUS_SCRIPT_NAME),
-                         _nautilus_script, file_executable=True),
+    FileManager('Nautilus', ('nautilus',), _install_nautilus, _remove_nautilus),
 ]
 
 
