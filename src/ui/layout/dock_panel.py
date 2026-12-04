@@ -555,7 +555,8 @@ class DockPanel(QWidget):
         self._update_plan(orientation, self._inside_inset(size))
 
     def refit(self) -> None:
-        """Plans again for the latest size, after the content's own size changed."""
+        """Plans again for the latest size, after the content's own size changed. The minimum size is then the one the
+        current content needs at that size, whatever earlier content needed."""
         planner = self._fit_planner()
         available = planner.available
         self._update_plan(None, available if available is not None else self._inside_inset(self.size()), force=True)
@@ -603,7 +604,8 @@ class DockPanel(QWidget):
             self._measuring_final = False
         if need > cross_extent(available, plan_orientation):
             floor = (plan_orientation, scroll, need + 2 * self._inset)
-        elif self._cross_floor is not None and self._cross_floor[:2] == (plan_orientation, scroll):
+        # A forced plan follows a change to the content, so a floor the old content needed no longer applies:
+        elif not force and self._cross_floor is not None and self._cross_floor[:2] == (plan_orientation, scroll):
             floor = self._cross_floor
         else:
             floor = None
@@ -616,7 +618,8 @@ class DockPanel(QWidget):
         dock stops shrinking the panel where its content would escape the panel.
 
         The floor is learned when the content overflows and applies while the orientation and the scroll-axis size stay
-        the same, since the smallest placement's cross extent depends on both.
+        the same, since the smallest placement's cross extent depends on both. `refit` learns it again from the current
+        content.
 
         While a plan runs, it returns the hint it last returned outside one, as `sizeHint` does. Showing a widget
         activates the layouts of every shown ancestor, so a trial arrangement's hints would otherwise reach the dock's

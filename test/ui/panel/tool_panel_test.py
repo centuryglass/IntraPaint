@@ -13,6 +13,7 @@ from src.hotkey_filter import HotkeyFilter
 from src.image.layers.image_stack import ImageStack
 from src.tools.draw_tool import DrawTool
 from src.tools.eyedropper_tool import EyedropperTool
+from src.tools.fill_tool import FillTool
 from src.tools.free_selection_tool import FreeSelectionTool
 from src.tools.generation_area_tool import GenerationAreaTool
 from src.tools.text_tool import TextTool
@@ -281,6 +282,29 @@ class ToolPanelTest(IntraPaintTestCase):
                         self.assertEqual(self._tool_panel.button_layout, SIDE_BUTTON_FORMS[index + 1])
                         self._host(SIDE, QSize(width + HYSTERESIS, height))
                         self.assertEqual(self._tool_panel.button_layout, layout)
+
+    def test_switching_tools_drops_the_minimum_height_the_last_tool_needed(self) -> None:
+        """A strip that grew for a tall tool control panel reports the minimum size a fresh panel would once a shorter
+        tool is active."""
+        fill_tool = FillTool(self._image_stack)
+        draw_tool = self._tool(DrawTool)
+        for tool in (fill_tool, draw_tool):
+            self._tool_panel.add_tool_button(tool)
+        Cache().set(Cache.FILL_TOOL_USE_GRADIENT, True)
+        self._tool_panel.setup_active_tool(fill_tool)
+        self._host(STRIP, QSize(1400, 160))
+        tall_minimum = self._tool_panel.minimumSizeHint().height()
+        self._tool_panel.setup_active_tool(draw_tool)
+        self._host(STRIP, QSize(1400, 160))
+        fresh = ToolPanel()
+        for tool in (fill_tool, draw_tool):
+            fresh.add_tool_button(tool)
+        fresh.setup_active_tool(draw_tool)
+        tell_orientation(fresh, STRIP, QSize(1400, 160))
+        fresh.resize(QSize(1400, 160))
+        settle_layouts(fresh)
+        self.assertGreater(tall_minimum, fresh.minimumSizeHint().height())
+        self.assertEqual(self._tool_panel.minimumSizeHint(), fresh.minimumSizeHint())
 
     def test_short_strip_uses_one_dense_row(self) -> None:
         """A strip too short for larger buttons uses the smallest strip form."""
