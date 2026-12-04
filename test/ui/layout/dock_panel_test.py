@@ -112,6 +112,15 @@ class OversizedPanel(DockPanel):
         ui.section('Wide').add(QPushButton('A button label far wider than a narrow side panel'), REQUIRED)
 
 
+class ResizableBlockPanel(DockPanel):
+    """One section holding a block whose minimum height a test changes."""
+
+    def build(self, ui: PanelLayout) -> None:
+        self.block = QWidget()
+        self.block.setMinimumHeight(20)
+        ui.section('Block').add(self.block, REQUIRED)
+
+
 class PackedPanel(DockPanel):
     """Three sections of fixed-height content that pack into strip columns, and a trailing column."""
 
@@ -411,6 +420,25 @@ class DockPanelTest(IntraPaintTestCase):
             self.assertGreater(panel.minimumSizeHint().height(), 90)
         finally:
             host.release()
+
+    def test_refit_after_content_shrinks_leaves_the_minimum_size_a_fresh_panel_has(self) -> None:
+        """Content that overflowed and then shrank, with the size unchanged, leaves no floor once `refit` runs."""
+        size = QSize(1400, 90)
+        panels = (ResizableBlockPanel(), ResizableBlockPanel())
+        hosts = [PanelHost(panel) for panel in panels]
+        try:
+            used = panels[1]
+            used.block.setMinimumHeight(300)
+            for panel, host in zip(panels, hosts):
+                tell_orientation(panel, STRIP, size)
+                host.capture(size)
+            self.assertGreater(used.minimumSizeHint().height(), 300)
+            used.block.setMinimumHeight(20)
+            used.refit()
+            self.assertEqual(used.minimumSizeHint(), panels[0].minimumSizeHint())
+        finally:
+            for host in hosts:
+                host.release()
 
     def test_nested_plan_leaves_no_floor(self) -> None:
         """A plan nested in another, as a resize during a plan starts, leaves the minimum size a fresh panel has."""
