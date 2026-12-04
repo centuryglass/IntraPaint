@@ -19,7 +19,7 @@ class StartupTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self._log_dir = tempfile.TemporaryDirectory()
-        patcher = patch.object(startup, 'LOG_DIR', self._log_dir.name)
+        patcher = patch.object(startup, 'LOG_FILE_PATH', os.path.join(self._log_dir.name, 'IntraPaint.log'))
         patcher.start()
         self.addCleanup(patcher.stop)
 
