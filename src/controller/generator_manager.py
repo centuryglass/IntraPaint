@@ -14,8 +14,7 @@ from PySide6.QtCore import QObject, Signal
 from PySide6.QtWidgets import QApplication, QWidget
 
 from src.config.cache import Cache
-from src.controller.image_generation.backend_install.detected_backend import DEFAULT_COMFYUI_URL, DEFAULT_WEBUI_URL
-from src.controller.image_generation.glid3_webservice_generator import Glid3WebserviceGenerator, DEFAULT_GLID_URL
+from src.controller.image_generation.glid3_webservice_generator import Glid3WebserviceGenerator
 from src.controller.image_generation.glid3_xl_generator import Glid3XLGenerator
 from src.controller.image_generation.image_generator import ImageGenerator
 from src.controller.image_generation.null_generator import NullGenerator
@@ -75,18 +74,16 @@ class GeneratorSet:
     test: ImageGenerator
 
 
-def choose_initial_generator(mode: str, server_url: str, dev: bool, generators: GeneratorSet,
-                             bundled: bool) -> ImageGenerator:
-    """Returns the generator to load at startup for the `--mode`, `--server_url` and `--dev` arguments.
+def choose_initial_generator(mode: str, dev: bool, generators: GeneratorSet, bundled: bool) -> ImageGenerator:
+    """Returns the generator to load at startup for the `--mode` and `--dev` arguments.
 
     An explicit mode picks its generator, except that both GLID-3-XL modes are unsupported when `bundled` is set. Any
     other mode auto-detects, in this order:
 
-    1. a generator whose default URL is `server_url`
-    2. the first available of the WebUI, ComfyUI and GLID-3-XL web generators
-    3. the test generator, if `dev` is set
-    4. local GLID-3-XL, if it is available
-    5. the null generator
+    1. the first available of the WebUI, ComfyUI and GLID-3-XL web generators
+    2. the test generator, if `dev` is set
+    3. local GLID-3-XL, if it is available
+    4. the null generator
 
     Availability checks may contact a server, but nothing is loaded.
     """
@@ -102,11 +99,6 @@ def choose_initial_generator(mode: str, server_url: str, dev: bool, generators: 
         return explicit[mode]
     if mode != GENERATION_MODE_AUTO:
         logger.error(f'Unexpected mode {mode}, defaulting to mode=auto')
-    by_default_url = {DEFAULT_WEBUI_URL: generators.sd_webui,
-                      DEFAULT_COMFYUI_URL: generators.sd_comfyui,
-                      DEFAULT_GLID_URL: generators.glid_web}
-    if server_url in by_default_url:
-        return by_default_url[server_url]
     for generator in (generators.sd_webui, generators.sd_comfyui, generators.glid_web):
         if generator.is_available():
             return generator
@@ -141,7 +133,7 @@ class GeneratorManager(QObject):
         app_state: AppStateTracker
             Enables and disables generator actions.
         args: Namespace
-            Command line arguments: `mode`, `server_url` and `dev` choose the initial generator, and the generators
+            Command line arguments: `mode` and `dev` choose the initial generator, and the generators
             read their own options from it.
         settings: SettingsController
             Shows each loaded generator's settings.
@@ -196,8 +188,8 @@ class GeneratorManager(QObject):
 
     def load_initial_generator(self) -> None:
         """Loads the generator `choose_initial_generator` picks from the command line arguments."""
-        self.load_image_generator(choose_initial_generator(self._args.mode, self._args.server_url, self._args.dev,
-                                                           self._generators, is_pyinstaller_bundle()))
+        self.load_image_generator(choose_initial_generator(self._args.mode, self._args.dev, self._generators,
+                                                           is_pyinstaller_bundle()))
 
     def load_image_generator(self, generator: ImageGenerator) -> None:
         """Unloads the active generator and loads `generator` in its place.
