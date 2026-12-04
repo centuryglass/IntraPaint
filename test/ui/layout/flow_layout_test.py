@@ -4,7 +4,7 @@ import sys
 import shiboken6
 from PySide6.QtWidgets import QApplication, QPushButton, QWidget, QWidgetItem
 
-from src.ui.layout.flow_layout import FlowWidget
+from intrapaint.ui.layout.flow_layout import FlowWidget
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)

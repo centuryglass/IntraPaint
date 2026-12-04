@@ -1,9 +1,9 @@
 """Tests DialogFooter."""
 from PySide6.QtWidgets import QPushButton
 
-from src.ui.button_weight import ButtonWeight, button_weight
-from src.ui.modal.dialog_footer import DialogFooter
-from src.util.layout import layout_contents
+from intrapaint.ui.button_weight import ButtonWeight, button_weight
+from intrapaint.ui.modal.dialog_footer import DialogFooter
+from intrapaint.util.layout import layout_contents
 from test.base_test_case import IntraPaintTestCase
 
 

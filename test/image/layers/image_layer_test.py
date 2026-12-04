@@ -5,11 +5,11 @@ from PySide6.QtCore import QSize, QRect, QPoint, QRectF
 from PySide6.QtGui import QImage, QPainter, QTransform, Qt, QPainterPath, QPolygonF
 from PySide6.QtWidgets import QApplication
 
-from src.image.composite_mode import CompositeMode
-from src.image.layers.image_layer import ImageLayer
-from src.undo_stack import UndoStack
-from src.util.visual.geometry_utils import map_rect_precise
-from src.util.visual.image_utils import image_is_fully_transparent, create_transparent_image
+from intrapaint.image.composite_mode import CompositeMode
+from intrapaint.image.layers.image_layer import ImageLayer
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.visual.geometry_utils import map_rect_precise
+from intrapaint.util.visual.image_utils import image_is_fully_transparent, create_transparent_image
 from test.base_test_case import IntraPaintTestCase
 
 IMG_SIZE = QSize(512, 512)

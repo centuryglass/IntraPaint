@@ -4,10 +4,10 @@ import numpy as np
 from PySide6.QtCore import QRect, QSize, Qt
 from PySide6.QtGui import QImage, QPainterPath, QColor
 
-from src.config.cache import Cache
-from src.config.key_config import KeyConfig
-from src.util.visual.image_utils import image_data_as_numpy_8bit
-from src.util.visual.selection_mode import SelectionMode, selection_mode_for_gesture, stored_selection_mode, \
+from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
+from intrapaint.util.visual.image_utils import image_data_as_numpy_8bit
+from intrapaint.util.visual.selection_mode import SelectionMode, selection_mode_for_gesture, stored_selection_mode, \
     compose_selection_path
 from test.base_test_case import IntraPaintTestCase
 

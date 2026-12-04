@@ -7,17 +7,17 @@ from PySide6.QtCore import QEvent, QPoint, QPointF, QSize, Qt
 from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import QApplication, QLabel, QWidget
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.hotkey_filter import HotkeyFilter
-from src.image.layers.image_stack import ImageStack
-from src.ui.layout.dock_panel import DockPanel
-from src.ui.window.floating_title_bar import FloatingTitleBar
-from src.ui.window.dock_registry import DockID
-from src.ui.window.main_window import MainWindow
-from src.ui.window.panel_dock import PanelDock
-from src.undo_stack import UndoStack
-from src.util.application_state import AppStateTracker
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.hotkey_filter import HotkeyFilter
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.ui.layout.dock_panel import DockPanel
+from intrapaint.ui.window.floating_title_bar import FloatingTitleBar
+from intrapaint.ui.window.dock_registry import DockID
+from intrapaint.ui.window.main_window import MainWindow
+from intrapaint.ui.window.panel_dock import PanelDock
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.application_state import AppStateTracker
 from test.base_test_case import IntraPaintTestCase
 from test.ui.window.procedural_layout import use_procedural_layout
 
@@ -38,7 +38,7 @@ class FloatingTitleBarTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        screen_patch = patch('src.ui.window.main_window.get_screen_size', new=lambda *_: QSize(4000, 3000))
+        screen_patch = patch('intrapaint.ui.window.main_window.get_screen_size', new=lambda *_: QSize(4000, 3000))
         screen_patch.start()
         self.addCleanup(screen_patch.stop)
         use_procedural_layout(self)

@@ -7,11 +7,11 @@ from shiboken6 import delete as sip_delete
 from PySide6.QtGui import QImage, QPalette
 from PySide6.QtWidgets import QApplication, QWidget
 
-from src.config.application_config import AppConfig
-from src.config.key_config import KeyConfig
-from src.ui.widget.key_hint_label import KeyHintLabel
-from src.util.visual.keycap import KEYCAP_DEPTH
-from src.util.visual.text_drawing_utils import rich_text_key_hint
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.key_config import KeyConfig
+from intrapaint.ui.widget.key_hint_label import KeyHintLabel
+from intrapaint.util.visual.keycap import KEYCAP_DEPTH
+from intrapaint.util.visual.text_drawing_utils import rich_text_key_hint
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)

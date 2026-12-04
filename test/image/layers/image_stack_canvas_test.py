@@ -8,15 +8,15 @@ from PIL import Image
 from PySide6.QtCore import QPoint, QRect, QSize, Qt
 from PySide6.QtGui import QColor, QPainter, QTransform
 
-from src.config.application_config import AppConfig
-from src.image.layers.canvas_ops import resize_canvas, scale_all_layers
-from src.image.layers.image_layer import ImageLayer
-from src.image.layers.layer_resize_mode import LayerResizeMode
-from src.image.layers.merge_ops import layer_to_image_size
-from src.image.layers.text_layer import TextLayer
-from src.image.text_rect import TextRect
-from src.undo_stack import UndoStack
-from src.util.visual.image_utils import create_transparent_image, image_data_as_numpy_8bit
+from intrapaint.config.application_config import AppConfig
+from intrapaint.image.layers.canvas_ops import resize_canvas, scale_all_layers
+from intrapaint.image.layers.image_layer import ImageLayer
+from intrapaint.image.layers.layer_resize_mode import LayerResizeMode
+from intrapaint.image.layers.merge_ops import layer_to_image_size
+from intrapaint.image.layers.text_layer import TextLayer
+from intrapaint.image.text_rect import TextRect
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.visual.image_utils import create_transparent_image, image_data_as_numpy_8bit
 
 
 def _text_data() -> TextRect:
@@ -27,8 +27,8 @@ def _text_data() -> TextRect:
 from test.image.layers.image_stack_state import CANVAS_SIZE, ImageStackOpTestCase, masked_to_rect, select_rect
 from test.render_assertions import full_render
 
-ERROR_DIALOG = 'src.image.layers.layer_stack.show_error_dialog'
-CONFIRM_RENDER_TEXT = 'src.image.layers.non_destructive_layer.request_confirmation'
+ERROR_DIALOG = 'intrapaint.image.layers.layer_stack.show_error_dialog'
+CONFIRM_RENDER_TEXT = 'intrapaint.image.layers.non_destructive_layer.request_confirmation'
 
 EXPANDED_SIZE = QSize(40, 30)
 EXPAND_OFFSET = QPoint(4, 2)

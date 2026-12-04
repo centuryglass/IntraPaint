@@ -1,9 +1,9 @@
 """Tests that a config-bound `ComboBox` keeps showing the config's value when the key's option list changes."""
 from PySide6.QtCore import QObject
 
-from src.config.cache import Cache
-from src.ui.input_fields.combo_box import ComboBox
-from src.ui.input_fields.field_factory import create_control_widget
+from intrapaint.config.cache import Cache
+from intrapaint.ui.input_fields.combo_box import ComboBox
+from intrapaint.ui.input_fields.field_factory import create_control_widget
 from test.base_test_case import IntraPaintTestCase
 
 MODELS = ['alpha.safetensors', 'beta.safetensors', 'gamma.safetensors']

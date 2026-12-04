@@ -5,11 +5,11 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QKeySequence
 from PySide6.QtWidgets import QApplication
 
-from src.ui.widget.key_hint_label import KeyHintLabel
-from src.ui.widget.keycap_badge import KeycapBadge
-from src.util.visual.key_hint_text import fitted_key_hint_labels, key_hint_labels, key_hint_text, \
+from intrapaint.ui.widget.key_hint_label import KeyHintLabel
+from intrapaint.ui.widget.keycap_badge import KeycapBadge
+from intrapaint.util.visual.key_hint_text import fitted_key_hint_labels, key_hint_labels, key_hint_text, \
     rich_text_key_hints, shortest_key_label
-from src.util.visual.keycap import keycap_font, keycap_row_size
+from intrapaint.util.visual.keycap import keycap_font, keycap_row_size
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)

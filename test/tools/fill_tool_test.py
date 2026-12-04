@@ -5,14 +5,14 @@ import numpy as np
 from PySide6.QtCore import QPoint, QRect, QSize, Qt
 from PySide6.QtGui import QColor, QImage, QPainter, QTransform
 
-from src.config.cache import Cache
-from src.controller import color_controller
-from src.image.layers.image_layer import ImageLayer
-from src.tools.fill_tool import FillTool
-from src.ui.input_fields.fill_style_combo_box import BRUSH_PATTERN_DENSE_4
-from src.undo_stack import UndoStack
-from src.util.visual.gradient import Gradient, GradientKind
-from src.util.visual.image_utils import image_data_as_numpy_8bit_readonly
+from intrapaint.config.cache import Cache
+from intrapaint.controller import color_controller
+from intrapaint.image.layers.image_layer import ImageLayer
+from intrapaint.tools.fill_tool import FillTool
+from intrapaint.ui.input_fields.fill_style_combo_box import BRUSH_PATTERN_DENSE_4
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.visual.gradient import Gradient, GradientKind
+from intrapaint.util.visual.image_utils import image_data_as_numpy_8bit_readonly
 from test.tools.eyedropper_tool_test import solid_image
 from test.tools.tool_test_case import ToolTestCase
 
@@ -317,7 +317,7 @@ class FillToolTest(ToolTestCase):
         """With PAINT_SELECTION_ONLY on and nothing selected, a click shows an error and changes nothing."""
         Cache().set(Cache.PAINT_SELECTION_ONLY, True)
         initial_image = self.layer.image
-        with patch('src.tools.base_tool.show_error_dialog') as mock_error:
+        with patch('intrapaint.tools.base_tool.show_error_dialog') as mock_error:
             self.mouse_drag([SEED_POINT])
         mock_error.assert_called_once()
         self.assert_images_equal(self.layer.image, initial_image)
@@ -341,7 +341,7 @@ class FillToolTest(ToolTestCase):
         self.layer.locked = True
         UndoStack().clear()
         initial_image = self.layer.image
-        with patch('src.tools.base_tool.show_error_dialog') as mock_error:
+        with patch('intrapaint.tools.base_tool.show_error_dialog') as mock_error:
             self.mouse_drag([SEED_POINT])
         mock_error.assert_called_once()
         self.assert_images_equal(self.layer.image, initial_image)
@@ -355,7 +355,7 @@ class FillToolTest(ToolTestCase):
         self.image_stack.active_layer = grouped
         group.visible = False
         initial_image = grouped.image
-        with patch('src.tools.base_tool.show_error_dialog') as mock_error:
+        with patch('intrapaint.tools.base_tool.show_error_dialog') as mock_error:
             self.mouse_drag([SEED_POINT])
         mock_error.assert_called_once()
         self.assertIn('"hidden group"', mock_error.call_args.args[2])
@@ -365,7 +365,7 @@ class FillToolTest(ToolTestCase):
         """A click on a hidden layer shows an error and changes nothing."""
         self.layer.visible = False
         initial_image = self.layer.image
-        with patch('src.tools.base_tool.show_error_dialog') as mock_error:
+        with patch('intrapaint.tools.base_tool.show_error_dialog') as mock_error:
             self.mouse_drag([SEED_POINT])
         mock_error.assert_called_once()
         self.assert_images_equal(self.layer.image, initial_image)

@@ -5,8 +5,8 @@ from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QImage, QPalette
 from PySide6.QtWidgets import QApplication, QLabel, QMenu, QPushButton, QToolTip
 
-from src.ui.ink_style import InkStyle, POPUP_SHADOW_OFFSET
-from src.ui.theme import apply_rounded_popups
+from intrapaint.ui.ink_style import InkStyle, POPUP_SHADOW_OFFSET
+from intrapaint.ui.theme import apply_rounded_popups
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)

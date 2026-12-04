@@ -4,15 +4,15 @@ from unittest.mock import MagicMock, patch
 from PySide6.QtCore import QSize
 from PySide6.QtGui import QColor, QImage
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.controller.image_io import ImageIO
-from src.controller.menus.image_menu import ImageMenu, MENU_IMAGE, MENU_IMAGE_TRANSFORM
-from src.hotkey_filter import HotkeyFilter
-from src.image.layers.image_stack import ImageStack
-from src.ui.window.main_window import MainWindow
-from src.undo_stack import UndoStack
-from src.util.application_state import AppStateTracker
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.controller.image_io import ImageIO
+from intrapaint.controller.menus.image_menu import ImageMenu, MENU_IMAGE, MENU_IMAGE_TRANSFORM
+from intrapaint.hotkey_filter import HotkeyFilter
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.ui.window.main_window import MainWindow
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.application_state import AppStateTracker
 from test.base_test_case import IntraPaintTestCase
 
 
@@ -58,7 +58,7 @@ class ImageMenuTest(IntraPaintTestCase):
         """A generator that handles upscaling replaces the default scaling."""
         self.generator = MagicMock()
         self.generator.upscale.return_value = True
-        with patch('src.controller.menus.image_menu.ImageScaleModal') as modal_class:
+        with patch('intrapaint.controller.menus.image_menu.ImageScaleModal') as modal_class:
             modal_class.return_value.show_image_modal.return_value = QSize(16, 8)
             with patch.object(self.menu, '_scale') as scale:
                 self.menu.scale_image()
@@ -67,7 +67,7 @@ class ImageMenuTest(IntraPaintTestCase):
 
     def test_scale_without_generator_scales_layers(self) -> None:
         """With no generator, the image scales to the chosen size."""
-        with patch('src.controller.menus.image_menu.ImageScaleModal') as modal_class:
+        with patch('intrapaint.controller.menus.image_menu.ImageScaleModal') as modal_class:
             modal_class.return_value.show_image_modal.return_value = QSize(16, 8)
             self.menu.scale_image()
         self.assertEqual(self.image_stack.size, QSize(16, 8))

@@ -30,9 +30,9 @@ import time
 import zlib
 
 EDITING_STATE_LINE = 'State change: from init to editing'
-# Logged by src/util/optional_import.py when an optional tool fails to import, e.g. the MyPaint brush tool when
+# Logged by intrapaint/util/optional_import.py when an optional tool fails to import, e.g. the MyPaint brush tool when
 # libmypaint doesn't load. Other optional imports (themes, GLID-3-XL) are expected to fail in a bundle.
-OPTIONAL_IMPORT_FAILURE = 'Failed to load optional import from src.tools.'
+OPTIONAL_IMPORT_FAILURE = 'Failed to load optional import from intrapaint.tools.'
 HELP_TIMEOUT_SECONDS = 120
 QT_TRANSLATION_FILE = 'qtbase_zh_CN.qm'
 METADATA_TEST_PARAMETERS = 'smoke test prompt'

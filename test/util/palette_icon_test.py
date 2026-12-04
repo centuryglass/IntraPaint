@@ -6,9 +6,9 @@ from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QColor, QImage, QImageReader, QPalette
 from PySide6.QtWidgets import QApplication
 
-from src.ui.theme import THEME_INK, apply_theme
-from src.util.visual.palette_icon import recolor_neutral_pixels, palette_icon, palette_rich_text_image
-from src.util.visual.text_drawing_utils import ICON_LMB
+from intrapaint.ui.theme import THEME_INK, apply_theme
+from intrapaint.util.visual.palette_icon import recolor_neutral_pixels, palette_icon, palette_rich_text_image
+from intrapaint.util.visual.text_drawing_utils import ICON_LMB
 from test.base_test_case import IntraPaintTestCase
 
 TEXT_COLOR = QColor('#e5e5e2')

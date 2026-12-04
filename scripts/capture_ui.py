@@ -32,10 +32,11 @@ of each form, and the windows opened from menus.
 `--edit-mode` sets `Cache.EDIT_MODE` before any panel is built, for either kind of capture. Panels that show or hide
 controls by edit mode (the Stable Diffusion panels, the selection tool's controls) render that mode's layout.
 
-`--language CODE` captures in a translated language (any `.qm` in `resources/translations/`), to check translations for
-clipped or overflowing text. The translator is installed before `src/` is imported, as `IntraPaint.py` does. The theme
-fonts have no CJK glyphs and this script doesn't hide the system's fonts, so those characters come from whichever
-system font Qt falls back to. Their metrics, and so the clipping seen, depend on the machine.
+`--language CODE` captures in a translated language (any `.qm` in `intrapaint/resources/translations/`), to check
+translations for clipped or overflowing text. The translator is installed before `intrapaint/` is imported, as
+`IntraPaint.py` does. The theme fonts have no CJK glyphs and this script doesn't hide the system's fonts, so those
+characters come from whichever system font Qt falls back to. Their metrics, and so the clipping seen, depend on the
+machine.
 
 Usage: python scripts/capture_ui.py [--output DIR] [--only NAME_PART ...] [--edit-mode MODE]
        python scripts/capture_ui.py --windows [--output DIR] [--only NAME_PART ...]
@@ -54,7 +55,8 @@ import tempfile
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, PROJECT_ROOT)
-# Must be set before src.util.shared_constants is imported, so the run never writes to the real user data directories:
+# Must be set before intrapaint.util.shared_constants is imported, so the run never writes to the real user data
+# directories:
 _USER_DIR_ROOT = tempfile.mkdtemp(prefix='intrapaint-capture-user-dirs-')
 os.environ['INTRAPAINT_DATA_DIR'] = os.path.join(_USER_DIR_ROOT, 'data')
 os.environ['INTRAPAINT_LOG_DIR'] = os.path.join(_USER_DIR_ROOT, 'logs')
@@ -66,7 +68,7 @@ from PySide6.QtCore import QPoint, QRect, QSize, Qt
 from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPalette, QPen
 from PySide6.QtWidgets import QApplication
 
-from src.util.translation import ENGLISH, available_languages, install_translation
+from intrapaint.util.translation import ENGLISH, available_languages, install_translation
 
 
 def _requested_language() -> str:
@@ -76,24 +78,24 @@ def _requested_language() -> str:
     return early_parser.parse_known_args()[0].language
 
 
-# Config labels and module-level `_tr` constants are translated when `src/` is imported, so the translator has to be
-# installed before the imports below. An unknown language is rejected by the full parser in `main`.
+# Config labels and module-level `_tr` constants are translated when `intrapaint/` is imported, so the translator has to
+# be installed before the imports below. An unknown language is rejected by the full parser in `main`.
 _APP = QApplication.instance() or QApplication(sys.argv)
 _LANGUAGE = _requested_language()
 _TRANSLATORS = install_translation(_APP, _LANGUAGE if _LANGUAGE in available_languages() else ENGLISH)
 
 from test.base_test_case import install_test_context, remove_test_config_copies
-from src.config.application_config import AppConfig
-from src.image.mypaint.libmypaint import init_libmypaint
+from intrapaint.config.application_config import AppConfig
+from intrapaint.image.mypaint.libmypaint import init_libmypaint
 
 # libmypaint loads before the panel imports below, since importing the MyPaint brush tool reads its setting table:
 install_test_context()
 init_libmypaint(AppConfig())
 
-from src.ui.layout.dock_panel import DockPanel
-from src.ui.layout.panel_fit import Orientation
-from src.util.shared_constants import EDIT_MODE_IMG2IMG, EDIT_MODE_INPAINT, EDIT_MODE_TXT2IMG
-from src.config.cache import Cache
+from intrapaint.ui.layout.dock_panel import DockPanel
+from intrapaint.ui.layout.panel_fit import Orientation
+from intrapaint.util.shared_constants import EDIT_MODE_IMG2IMG, EDIT_MODE_INPAINT, EDIT_MODE_TXT2IMG
+from intrapaint.config.cache import Cache
 from test.ui.panel_capture import (SWEEP_HEIGHTS, SWEEP_WIDTHS, PanelHost, PanelScene, find_arrangement_problems,
                                    find_layout_problems, is_hint, layout_report, layout_widget_rects, misaligned_edges,
                                    mock_app_controller, panel_scenes, tools_panel_scenes)

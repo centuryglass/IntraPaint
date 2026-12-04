@@ -14,21 +14,21 @@ from PySide6.QtCore import QPoint, QRect, QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QImage, QPainter, QTransform
 from PySide6.QtWidgets import QApplication
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.image.filter.blur import BlurFilter, MODE_BOX
-from src.image.filter.brightness_contrast import BrightnessContrastFilter
-from src.image.filter.filter import ImageFilter
-from src.image.filter.invert import InvertFilter
-from src.image.filter.posterize import PosterizeFilter
-from src.image.filter.rgb_color_balance import RGBColorBalanceFilter
-from src.image.filter.saturation import SaturationFilter
-from src.image.filter.sharpen import SharpenFilter
-from src.image.layers.image_layer import ImageLayer
-from src.image.layers.image_stack import ImageStack
-from src.undo_stack import UndoStack
-from src.util.application_state import AppStateTracker
-from src.util.async_task import AsyncTask
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.image.filter.blur import BlurFilter, MODE_BOX
+from intrapaint.image.filter.brightness_contrast import BrightnessContrastFilter
+from intrapaint.image.filter.filter import ImageFilter
+from intrapaint.image.filter.invert import InvertFilter
+from intrapaint.image.filter.posterize import PosterizeFilter
+from intrapaint.image.filter.rgb_color_balance import RGBColorBalanceFilter
+from intrapaint.image.filter.saturation import SaturationFilter
+from intrapaint.image.filter.sharpen import SharpenFilter
+from intrapaint.image.layers.image_layer import ImageLayer
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.application_state import AppStateTracker
+from intrapaint.util.async_task import AsyncTask
 from test.base_test_case import IntraPaintTestCase
 from test.image.brush.brush_test_case import brush_test_pattern
 

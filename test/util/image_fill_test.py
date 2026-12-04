@@ -5,7 +5,7 @@ from PySide6.QtCore import QPoint
 from PySide6.QtGui import QImage, QColor
 from PySide6.QtWidgets import QApplication
 
-from src.util.visual.image_fill import flood_fill
+from intrapaint.util.visual.image_fill import flood_fill
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)

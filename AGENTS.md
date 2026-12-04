@@ -70,30 +70,30 @@ pip install -r requirements-dev.txt   # for development: adds the test, lint and
 ## Architecture
 
 - **Entry point:** `IntraPaint.py` sets up logging/translations/import paths, then constructs `AppController`.
-- **`src/controller/app_controller.py`, `AppController`,** is the central coordinator. It builds the image data
-  (`ImageStack`), the main window and tool controller, and the collaborators under `src/controller/`: one class per
+- **`intrapaint/controller/app_controller.py`, `AppController`,** is the central coordinator. It builds the image data
+  (`ImageStack`), the main window and tool controller, and the collaborators under `intrapaint/controller/`: one class per
   menu (`menus/`), `ImageIO`, `SettingsController` and `GeneratorManager`. It wires them together, and reacts
   app-wide when the active generator changes.
-- **`src/controller/image_generation/`:** pluggable image generator backends behind a common interface
+- **`intrapaint/controller/image_generation/`:** pluggable image generator backends behind a common interface
   (`sd_comfyui_generator`, `sd_webui_generator`, `null_generator`, `test_generator`, the GLID ones).
-  `GeneratorManager` (`src/controller/generator_manager.py`) owns them, picks one at startup from availability and
+  `GeneratorManager` (`intrapaint/controller/generator_manager.py`) owns them, picks one at startup from availability and
   the `--mode` flag, and switches between them.
 - **Backend clients:** the `sd-backend-client` package (`sd_backend_client`) talks to ComfyUI and Forge/A1111.
-  `src/controller/image_generation/sd_adapters/` converts between IntraPaint's Qt and `Cache` values and its types.
-- **`src/image/`:** image model: `layers/` (layer stack, groups, transforms), `mypaint/` (libmypaint brush engine
+  `intrapaint/controller/image_generation/sd_adapters/` converts between IntraPaint's Qt and `Cache` values and its types.
+- **`intrapaint/image/`:** image model: `layers/` (layer stack, groups, transforms), `mypaint/` (libmypaint brush engine
   bindings), `filter/`, `brush/`.
-- **`src/tools/`:** the editing tools (brush, selection, text, shapes, fill, etc.).
-- **`src/ui/`:** Qt UI: `window/`, `panel/`, `modal/`, `widget/`, `input_fields/`, `layout/`, `graphics_items/`.
-- **Global services belong to the installed `AppContext`** (`src/app_context.py`): the config classes, `UndoStack`,
+- **`intrapaint/tools/`:** the editing tools (brush, selection, text, shapes, fill, etc.).
+- **`intrapaint/ui/`:** Qt UI: `window/`, `panel/`, `modal/`, `widget/`, `input_fields/`, `layout/`, `graphics_items/`.
+- **Global services belong to the installed `AppContext`** (`intrapaint/app_context.py`): the config classes, `UndoStack`,
   `AppStateTracker` and `HotkeyFilter`. `AppConfig()` and the other accessors return the installed context's
   instance and take no arguments; constructor arguments go through `AppContext`. Every test installs a new context,
   so a module-level or class-level attribute must not hold a service, and `test/base_test_case_test.py` fails on one.
-  Code under `src/` reaches the undo stack through the `ImageStack` or layer it works on, never `UndoStack()`
+  Code under `intrapaint/` reaches the undo stack through the `ImageStack` or layer it works on, never `UndoStack()`
   (`UndoStack`'s docstring). Only `AppController` calls `AppStateTracker()` and `HotkeyFilter()`, and other code
   receives them (`AppStateTracker`'s and `HotkeyFilter`'s docstrings).
-- **On-canvas markers register with `ImageViewer.canvas_extras`** (`src/ui/canvas_extras.py`), which groups them by
+- **On-canvas markers register with `ImageViewer.canvas_extras`** (`intrapaint/ui/canvas_extras.py`), which groups them by
   category so each category can be hidden. A tool that adds a marker to the viewer's scene registers it there.
-- **`src/util/`:** helpers, including `visual/image_fill` (Cython-compiled).
+- **`intrapaint/util/`:** helpers, including `visual/image_fill` (Cython-compiled).
 - **`doc/file_map.md` lists every source file with its docstring summary.** It can help with orientation, though
   searching the tree directly is often faster.
 
@@ -101,13 +101,13 @@ pip install -r requirements-dev.txt   # for development: adds the test, lint and
 
 Config is JSON-backed and typed, with `get()` / `set()` / `connect()` (signal on change).
 
-- **`resources/config/*.json` are the source of truth** for what options exist and what they do. When adding or
+- **`intrapaint/resources/config/*.json` are the source of truth** for what options exist and what they do. When adding or
   changing a config option, edit the relevant definition file there:
   - `application_config_definitions.json` → `AppConfig` (application settings)
   - `cache_value_definitions.json` → `Cache` (persisted state/values)
   - `key_config_definitions.json` → `KeyConfig` (keybindings)
   - `a1111_setting_definitions.json` → `A1111Config`
-- `src/config/config_from_key.py` maps a key to the config that owns it. Each config class is a global service
+- `intrapaint/config/config_from_key.py` maps a key to the config that owns it. Each config class is a global service
   ("Architecture"), accessed like `AppConfig().get(key)`. A missing key raises `KeyError` at runtime.
 - **Saved files are sparse and versioned.** A config file holds only entries that differ from their definition's
   default, plus an integer `config_version`. A changed default reaches every install that never customized the key.
@@ -115,7 +115,7 @@ Config is JSON-backed and typed, with `get()` / `set()` / `connect()` (signal on
   - Changing a default needs no migration. If a release may have written the old default, add it to the config class's
     `PREVIOUS_DEFAULTS` (`Config`'s docstring). Anything else that rewrites saved data is a new entry in
     `Config._migrations`, which bumps the version. A file with a newer version loads as-is and isn't rewritten.
-- **Key constants like `Cache.BACKGROUND_COLOR` come from `src/config/generated_keys.py`.** After adding, renaming
+- **Key constants like `Cache.BACKGROUND_COLOR` come from `intrapaint/config/generated_keys.py`.** After adding, renaming
   or removing a definition, run `python scripts/generate_config_keys.py` and commit the result;
   `test/config/generated_keys_test.py` fails until you do.
 
@@ -126,14 +126,14 @@ Config is JSON-backed and typed, with `get()` / `set()` / `connect()` (signal on
   connected to a plain closure runs the closure on the thread the sender `QObject` lives on, whatever the connection
   type. A closure on a `moveToThread` worker's signal therefore runs on the worker thread, even with
   `QueuedConnection`; connect it to a `QObject` slot instead, or have the closure call
-  `src.util.main_thread.run_on_main_thread`. `AsyncTask` signals are safe because the `AsyncTask` lives on the main
+  `intrapaint.util.main_thread.run_on_main_thread`. `AsyncTask` signals are safe because the `AsyncTask` lives on the main
   thread.
 
 - **Translate all user-facing strings.** Wrap them in the Qt translation helper: files define a `TR_ID` and a local
   `_tr()` wrapper around `QApplication.translate`. Follow the existing pattern in the file you're editing; don't emit
   raw user-visible text. Pass `_tr` a string literal, with runtime values as `str.format` placeholders. A change that
   adds or edits a translated string, or a config definition's label, description or options, commits the
-  `resources/translations/main.ts` that `python scripts/build_translations.py` regenerates; CI's lint job fails
+  `intrapaint/resources/translations/main.ts` that `python scripts/build_translations.py` regenerates; CI's lint job fails
   without it.
 - **Ask the maintainer before adding a dependency,** and keep them minimal. Every new package has to survive both
   PyInstaller builds and the exact-pin policy under "Running".
@@ -141,7 +141,7 @@ Config is JSON-backed and typed, with `get()` / `set()` / `connect()` (signal on
   GLID-3-XL stack) are imported lazily or behind `try`/`except ImportError`, and IntraPaint must start without any of
   them installed.
 - Match the surrounding code's style, naming, and structure.
-- **Nest layouts with `src.util.layout.add_layout`, and read them with `layout_contents`.** Qt's `addLayout`,
+- **Nest layouts with `intrapaint.util.layout.add_layout`, and read them with `layout_contents`.** Qt's `addLayout`,
   `insertLayout`, `addChildLayout`, `itemAt` and `itemAtPosition` leave PySide wrappers that can corrupt the heap
   later in a long run. `test/layout_item_calls_test.py` fails on any call to them; `add_layout` explains its
   empty-child rule.
@@ -158,7 +158,7 @@ Config is JSON-backed and typed, with `get()` / `set()` / `connect()` (signal on
 
 | File | Covers |
 | --- | --- |
-| [`doc/agents/panel_layout.md`](doc/agents/panel_layout.md) | Where a panel's look comes from, and which layout problems fail tests: `src/ui/layout/`, `src/ui/panel/`, `test/ui/panel_capture.py`, `test/ui/panel_sweep_test.py`, `test/ui/panel_layout_test.py`, `scripts/capture_ui.py` |
+| [`doc/agents/panel_layout.md`](doc/agents/panel_layout.md) | Where a panel's look comes from, and which layout problems fail tests: `intrapaint/ui/layout/`, `intrapaint/ui/panel/`, `test/ui/panel_capture.py`, `test/ui/panel_sweep_test.py`, `test/ui/panel_layout_test.py`, `scripts/capture_ui.py` |
 
 ## Comments and docs
 
@@ -203,33 +203,33 @@ comments and docstrings you write or touch, to this file, and to new docs under 
     `QT_QPA_PLATFORM=xcb pytest ...` to watch a test render.
   - installs an `AppContext` whose configs load temporary copies of `test/resources/*_test.json` before collection,
     so tests can't rewrite the committed fixtures.
-  - applies the fixture's style, theme and font size (`src/ui/theme.py`), and on Linux hides the system's fonts from Qt,
-    so text metrics and palette colors are the same on every machine. A test that switches theme restores `THEME_INK`
-    afterwards.
+  - applies the fixture's style, theme and font size (`intrapaint/ui/theme.py`), and on Linux hides the system's fonts
+    from Qt, so text metrics and palette colors are the same on every machine. A test that switches theme restores
+    `THEME_INK` afterwards.
   - fails any test that opens a modal dialog or menu, which would otherwise block forever offscreen. Mock the dialog,
     or avoid the code path.
 - **Run the tests a change can reach, not the whole suite.** CI runs every test on every push, so a local run only has
   to catch what the change could break.
   - A change confined to files no test imports runs no tests: Markdown, `doc/`, `scripts/` (except
     `build_translations.py`, which `test/scripts/` tests), `.claude/`, `.opencode/`, `.githooks/` and `.github/`.
-  - A change under `src/` runs the matching directory under `test/` (`src/tools/` runs `test/tools/`), and every test
-    file that names a changed module (`grep -rl <module> test/`).
-  - A change to any Python file also runs `test/layout_item_calls_test.py`, which reads every Python file under `src/`,
+  - A change under `intrapaint/` runs the matching directory under `test/` (`intrapaint/tools/` runs `test/tools/`), and
+    every test file that names a changed module (`grep -rl <module> test/`).
+  - A change to any Python file also runs `test/layout_item_calls_test.py`, which reads every Python file under `intrapaint/`,
     `test/` and `scripts/`.
   - A change that can alter a panel's look also runs `test/ui/panel_layout_test.py` and
     `test/ui/style_gallery_test.py`, plus the slower `test/ui/panel_sweep_test.py` only for the scenes it reaches
-    (`-k <scene>`, with names from `SWEEP_SCENE_NAMES`). A change to `src/ui/layout/` reaches every scene.
-  - The full suite runs when a change touches what every test depends on (`src/config/`, `src/util/`,
-    `src/ui/theme.py`, `resources/`, `conftest.py`, `test/base_test_case.py`, `requirements*.txt`), when changing
-    the cycle check (`test/qt_cycles.py`), and when the scope is unclear.
+    (`-k <scene>`, with names from `SWEEP_SCENE_NAMES`). A change to `intrapaint/ui/layout/` reaches every scene.
+  - The full suite runs when a change touches what every test depends on (`intrapaint/config/`, `intrapaint/util/`,
+    `intrapaint/ui/theme.py`, `intrapaint/resources/`, `conftest.py`, `test/base_test_case.py`, `requirements*.txt`),
+    when changing the cycle check (`test/qt_cycles.py`), and when the scope is unclear.
 - **Tests extend `IntraPaintTestCase`** (`test/base_test_case.py`), in files named `<name>_test.py` under `test/`. Its
   `setUp` and `tearDown` install a fresh `AppContext` (`install_test_context`), so every test gets new global
   services, and `setUp` changes to the project root. Tests share one process, so a test that changes other global
   state restores it. `tearDown` deletes every parentless widget the test created, so a widget shared between tests is
   created in `setUpClass`.
 - **A test fails when it leaves Qt objects in reference cycles** (checked on Python 3.13 only), so a change in
-  `src/` that adds a cycle fails the tests that reach it. `test/qt_cycles.py` describes the check and its report of the
-  code in each cycle.
+  `intrapaint/` that adds a cycle fails the tests that reach it. `test/qt_cycles.py` describes the check and its report
+  of the code in each cycle.
 - **Golden images go through `assert_image_matches_golden`**, and JSON snapshots through
   `assert_json_matches_snapshot`, both in `test/base_test_case.py`. Its module docstring covers updating either.
 - **Style and panel layouts are pinned.** `test/ui/style_gallery_test.py` compares each standard control's states with
@@ -405,12 +405,12 @@ PyMarkdown can make itself. It runs on every change, including Markdown-only one
 
 ## Legacy / don't-touch
 
-- **`src/glid_3_xl/`** and the GLID-3-XL generators/server are legacy. Assume they won't be touched unless something
+- **`glid_3_xl/`** and the GLID-3-XL generators/server are legacy. Assume they won't be touched unless something
   there is actively broken.
 - The project root may contain a few vendored/symlinked library directories (e.g. `latent-diffusion`,
   `taming-transformers`, `colabFiles`) that are not part of the app's own source; don't treat them as
-  code to modify. `lib/` is different: it holds the checked-in libmypaint binaries the app loads and bundles
-  (`lib/README.md`).
+  code to modify. `intrapaint/lib/` is different: it holds the checked-in libmypaint binaries the app loads and bundles
+  (`intrapaint/lib/README.md`).
 
 ## Packaging
 

@@ -5,8 +5,8 @@ from PySide6.QtCore import QPointF
 from PySide6.QtGui import QColor, QPainterPathStroker, QPolygonF
 from PySide6.QtWidgets import QApplication, QGraphicsScene, QGraphicsView
 
-from src.config.application_config import AppConfig
-from src.ui.graphics_items.selection_outline import SelectionOutline
+from intrapaint.config.application_config import AppConfig
+from intrapaint.ui.graphics_items.selection_outline import SelectionOutline
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)

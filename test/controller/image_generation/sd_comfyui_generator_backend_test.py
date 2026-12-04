@@ -6,12 +6,12 @@ from unittest import mock
 from sd_backend_client import BackendTimeoutError, ComfyUiWebservice, GenerationHandle, PREPROCESSOR_NONE, ServerError
 from sd_backend_client.api.comfyui_webservice import ComfyEndpoints, ComfyModelType
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.controller.image_generation.sd_comfyui_generator import SDComfyUIGenerator
-from src.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_LOADING
-from src.util.shared_constants import EDIT_MODE_TXT2IMG
-from src.util.shared_text import ERROR_MESSAGE_TIMEOUT
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.controller.image_generation.sd_comfyui_generator import SDComfyUIGenerator
+from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_LOADING
+from intrapaint.util.shared_constants import EDIT_MODE_TXT2IMG
+from intrapaint.util.shared_text import ERROR_MESSAGE_TIMEOUT
 from test.controller.image_generation.fake_sd_backend import FakeResponse
 from test.controller.image_generation.sd_comfyui_generator_test import OBJECT_INFO, CANNY_PREPROCESSOR, \
     CANNY_MODEL, TILE_MODEL, UPSCALE_MODEL, ULTIMATE_UPSCALE_NODE
@@ -207,6 +207,6 @@ class SDComfyUIGeneratorBackendTest(SdGeneratorTestCase):
         generator._active_handle = handle  # pylint: disable=protected-access
         AppStateTracker().set_app_state(APP_STATE_LOADING)
         self.addCleanup(AppStateTracker().set_app_state, APP_STATE_EDITING)
-        with self.assertLogs('src.controller.image_generation.sd_generator', 'ERROR'):
+        with self.assertLogs('intrapaint.controller.image_generation.sd_generator', 'ERROR'):
             generator.cancel_generation()
         handle.cancel.assert_called_once()

@@ -1,6 +1,6 @@
 """Test the numeric helpers in math_utils."""
-from src.util.math_utils import avoiding_zero, matching_comparison_to_zero, clamp, convert_degrees
-from src.util.shared_constants import MIN_NONZERO
+from intrapaint.util.math_utils import avoiding_zero, matching_comparison_to_zero, clamp, convert_degrees
+from intrapaint.util.shared_constants import MIN_NONZERO
 from test.base_test_case import IntraPaintTestCase
 
 

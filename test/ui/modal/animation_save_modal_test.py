@@ -1,9 +1,9 @@
 """Tests AnimationSaveModal."""
 from unittest.mock import patch
 
-from src.config.cache import Cache
-from src.ui.modal.animation_save_modal import AnimationSaveModal
-from src.util.visual.image_format_utils import AnimationSaveOptions
+from intrapaint.config.cache import Cache
+from intrapaint.ui.modal.animation_save_modal import AnimationSaveModal
+from intrapaint.util.visual.image_format_utils import AnimationSaveOptions
 from test.base_test_case import IntraPaintTestCase
 
 

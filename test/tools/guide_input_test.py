@@ -2,8 +2,8 @@
 import numpy as np
 from PySide6.QtCore import QPoint, QRect, Qt
 
-from src.tools.mypaint_brush_tool import MyPaintBrushTool
-from src.tools.shape_selection_tool import ShapeSelectionTool
+from intrapaint.tools.mypaint_brush_tool import MyPaintBrushTool
+from intrapaint.tools.shape_selection_tool import ShapeSelectionTool
 from test.tools.selection_tool_test_case import SelectionToolTestCase, rect_mask
 
 HORIZONTAL = Qt.Orientation.Horizontal

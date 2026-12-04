@@ -2,7 +2,7 @@
 from PySide6.QtCore import QPoint, QRect, QSize
 from PySide6.QtGui import QFont, QFontMetrics
 
-from src.image.text_rect import TextRect
+from intrapaint.image.text_rect import TextRect
 from test.base_test_case import IntraPaintTestCase
 
 

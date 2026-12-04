@@ -3,7 +3,7 @@ import threading
 import traceback
 from unittest.mock import patch
 
-from src.util.qtexcepthook import QtExceptHook
+from intrapaint.util.qtexcepthook import QtExceptHook
 from test.base_test_case import IntraPaintTestCase
 
 
@@ -46,7 +46,7 @@ class QtExceptHookTest(IntraPaintTestCase):
             return 0
 
         with patch.object(hook._dialog, 'exec', _click_quit), \
-                patch('src.util.qtexcepthook.QApplication.quit', lambda *_: calls.append('quit')), \
+                patch('intrapaint.util.qtexcepthook.QApplication.quit', lambda *_: calls.append('quit')), \
                 patch('sys.__excepthook__'):
             hook._excepthook(*_exc_info())  # pylint: disable=protected-access
         self.assertEqual(['recover', 'quit'], calls)
@@ -73,7 +73,7 @@ class QtExceptHookTest(IntraPaintTestCase):
         hook = QtExceptHook()
         exc_info = _exc_info()
         with patch.object(hook._dialog, 'exec', return_value=0), patch('sys.__excepthook__'), \
-                self.assertLogs('src.util.qtexcepthook', 'ERROR') as logs:
+                self.assertLogs('intrapaint.util.qtexcepthook', 'ERROR') as logs:
             hook._excepthook(*exc_info)  # pylint: disable=protected-access
         self.assertEqual(1, len(logs.records))
         self.assertEqual(exc_info, logs.records[0].exc_info)
@@ -88,8 +88,8 @@ class QtExceptHookTest(IntraPaintTestCase):
             hook._excepthook(*exc_info)  # pylint: disable=protected-access
 
         with patch.object(hook._dialog, 'exec', return_value=0) as exec_mock, patch('sys.__excepthook__'), \
-                patch('src.util.qtexcepthook.run_on_main_thread', queued.append), \
-                self.assertLogs('src.util.qtexcepthook', 'ERROR') as logs:
+                patch('intrapaint.util.qtexcepthook.run_on_main_thread', queued.append), \
+                self.assertLogs('intrapaint.util.qtexcepthook', 'ERROR') as logs:
             thread = threading.Thread(target=_worker)
             thread.start()
             thread.join()

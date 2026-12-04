@@ -6,7 +6,7 @@ from PySide6.QtCore import QMimeData, QSize
 from PySide6.QtGui import QColor, QImage
 from PySide6.QtWidgets import QApplication
 
-from src.util.system_clipboard import _OWNERSHIP_MARKER, clipboard_has_image, clipboard_image_is_own_copy, \
+from intrapaint.util.system_clipboard import _OWNERSHIP_MARKER, clipboard_has_image, clipboard_image_is_own_copy, \
     get_clipboard_image, set_clipboard_image
 from test.base_test_case import IntraPaintTestCase, assert_images_equal
 

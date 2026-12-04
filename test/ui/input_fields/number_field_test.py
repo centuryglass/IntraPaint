@@ -7,9 +7,9 @@ from PySide6.QtGui import QHoverEvent, QWheelEvent
 from PySide6 import QtTest
 from PySide6.QtWidgets import QApplication, QLineEdit
 
-from src.ui.input_fields.number_field import NumberField, PIXELS_PER_STEP, PRESSURE_LINK_WIDTH
-from src.ui.input_fields.slider_field import SliderField, number_field_for_parameter
-from src.util.parameter import Parameter, TYPE_FLOAT, TYPE_INT
+from intrapaint.ui.input_fields.number_field import NumberField, PIXELS_PER_STEP, PRESSURE_LINK_WIDTH
+from intrapaint.ui.input_fields.slider_field import SliderField, number_field_for_parameter
+from intrapaint.util.parameter import Parameter, TYPE_FLOAT, TYPE_INT
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)

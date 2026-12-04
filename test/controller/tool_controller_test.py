@@ -8,23 +8,23 @@ from PySide6.QtCore import QPoint, QPointF, Qt
 from PySide6.QtGui import QWheelEvent
 from PySide6.QtWidgets import QApplication
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.config.config_entry import RangeKey
-from src.controller import tool_controller
-from src.controller.tool_controller import ToolController, WHEEL_NOTCH_DELTA
-from src.hotkey_filter import HotkeyFilter
-from src.tools.base_tool import BaseTool
-from src.tools.draw_tool import DrawTool
-from src.tools.eraser_tool import EraserTool
-from src.tools.eyedropper_tool import EyedropperTool
-from src.tools.fill_tool import FillTool
-from src.tools.magic_wand_tool import MagicWandTool
-from src.tools.shape_selection_tool import ShapeSelectionTool
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.config.config_entry import RangeKey
+from intrapaint.controller import tool_controller
+from intrapaint.controller.tool_controller import ToolController, WHEEL_NOTCH_DELTA
+from intrapaint.hotkey_filter import HotkeyFilter
+from intrapaint.tools.base_tool import BaseTool
+from intrapaint.tools.draw_tool import DrawTool
+from intrapaint.tools.eraser_tool import EraserTool
+from intrapaint.tools.eyedropper_tool import EyedropperTool
+from intrapaint.tools.fill_tool import FillTool
+from intrapaint.tools.magic_wand_tool import MagicWandTool
+from intrapaint.tools.shape_selection_tool import ShapeSelectionTool
 from test.tools.tool_test_case import ToolTestCase
 
-IMAGE_FILL_MODULE = 'src.util.visual.image_fill'
-FILL_TOOL_MODULES = ('src.tools.fill_tool', 'src.tools.magic_wand_tool')
+IMAGE_FILL_MODULE = 'intrapaint.util.visual.image_fill'
+FILL_TOOL_MODULES = ('intrapaint.tools.fill_tool', 'intrapaint.tools.magic_wand_tool')
 
 
 class ToolControllerTest(ToolTestCase):

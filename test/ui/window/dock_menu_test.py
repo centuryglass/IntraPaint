@@ -6,19 +6,19 @@ from PySide6.QtCore import QPoint, QSize, Qt
 from PySide6.QtGui import QAction, QContextMenuEvent
 from PySide6.QtWidgets import QApplication, QLabel, QMenu, QTabBar
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.hotkey_filter import HotkeyFilter
-from src.image.layers.image_stack import ImageStack
-from src.ui.window.dock_menu import MENU_DOCK, MENU_FLOAT, MENU_HIDE_PANEL, MENU_MOVE_ALL_TO_EDGE, \
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.hotkey_filter import HotkeyFilter
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.ui.window.dock_menu import MENU_DOCK, MENU_FLOAT, MENU_HIDE_PANEL, MENU_MOVE_ALL_TO_EDGE, \
     MENU_MOVE_TO_EDGE, MENU_SPLIT_BESIDE, MENU_TAB_WITH, edge_title, group_label, side_title
-from src.ui.window.dock_placement import DockEdge, SplitSide, move_all_to_edge, move_to_edge, tab_with
-from src.ui.window.dock_registry import DockID
-from src.ui.window.dock_state import read_dock_groups
-from src.ui.window.main_window import MainWindow
-from src.ui.window.panel_dock import PanelDock
-from src.undo_stack import UndoStack
-from src.util.application_state import AppStateTracker
+from intrapaint.ui.window.dock_placement import DockEdge, SplitSide, move_all_to_edge, move_to_edge, tab_with
+from intrapaint.ui.window.dock_registry import DockID
+from intrapaint.ui.window.dock_state import read_dock_groups
+from intrapaint.ui.window.main_window import MainWindow
+from intrapaint.ui.window.panel_dock import PanelDock
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.application_state import AppStateTracker
 from test.base_test_case import IntraPaintTestCase
 from test.ui.window.procedural_layout import use_procedural_layout
 
@@ -32,7 +32,7 @@ class DockMenuTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        screen_patch = patch('src.ui.window.main_window.get_screen_size', new=lambda *_: QSize(4000, 3000))
+        screen_patch = patch('intrapaint.ui.window.main_window.get_screen_size', new=lambda *_: QSize(4000, 3000))
         screen_patch.start()
         self.addCleanup(screen_patch.stop)
         use_procedural_layout(self)
@@ -386,7 +386,7 @@ class BundledLayoutPlacementTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        screen_patch = patch('src.ui.window.main_window.get_screen_size', new=lambda *_: QSize(4000, 3000))
+        screen_patch = patch('intrapaint.ui.window.main_window.get_screen_size', new=lambda *_: QSize(4000, 3000))
         screen_patch.start()
         self.addCleanup(screen_patch.stop)
         test_size = QSize(64, 64)

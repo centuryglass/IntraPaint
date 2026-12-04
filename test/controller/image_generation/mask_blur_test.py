@@ -2,7 +2,8 @@
 from PySide6.QtCore import QRect, QSize
 from PySide6.QtGui import QColor, QImage, QPainter
 
-from src.controller.image_generation.mask_blur import blur_extent, blur_extent_in_image, blurred_mask_estimate, grow_mask
+from intrapaint.controller.image_generation.mask_blur import (blur_extent, blur_extent_in_image, blurred_mask_estimate,
+                                                              grow_mask)
 from test.base_test_case import IntraPaintTestCase
 
 

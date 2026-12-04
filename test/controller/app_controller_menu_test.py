@@ -5,27 +5,27 @@ from unittest.mock import patch
 
 from PySide6.QtWidgets import QApplication, QMenu
 
-from src.config.key_config import KeyConfig
-from src.config.cache import Cache
-from src.controller.app_controller import AppController
-from src.controller.image_generation.image_generator import ImageGenerator
-from src.controller.image_generation.sd_comfyui_generator import SDComfyUIGenerator
-from src.controller.image_generation.sd_generator import LCM_SAMPLER, LCM_LORA_1_5, SDGenerator
-from src.controller.image_generation.sd_webui_generator import SDWebUIGenerator
-from src.controller.menus.edit_menu import MENU_EDIT, KEYBINDINGS_CATEGORY
-from src.controller.menus.file_menu import MENU_FILE
-from src.controller.menus.generation_menu import MENU_GENERATION
-from src.controller.menus.filters_menu import MENU_FILTERS
-from src.controller.menus.help_menu import MENU_HELP
-from src.controller.menus.image_menu import MENU_IMAGE
-from src.controller.menus.layer_menu import MENU_LAYER
-from src.controller.menus.select_menu import MENU_SELECT
-from src.controller.menus.view_menu import MENU_VIEW
-from src.controller.menus.window_menu import MENU_WINDOW
-from src.ui.modal.settings_modal import SettingsModal
-from src.util.application_state import AppStateTracker
-from src.util.arg_parser import build_arg_parser
-from src.util.menu_builder import MENU_DATA_ATTR, IS_MENU_ACTION_ATTR, MenuPath
+from intrapaint.config.key_config import KeyConfig
+from intrapaint.config.cache import Cache
+from intrapaint.controller.app_controller import AppController
+from intrapaint.controller.image_generation.image_generator import ImageGenerator
+from intrapaint.controller.image_generation.sd_comfyui_generator import SDComfyUIGenerator
+from intrapaint.controller.image_generation.sd_generator import LCM_SAMPLER, LCM_LORA_1_5, SDGenerator
+from intrapaint.controller.image_generation.sd_webui_generator import SDWebUIGenerator
+from intrapaint.controller.menus.edit_menu import MENU_EDIT, KEYBINDINGS_CATEGORY
+from intrapaint.controller.menus.file_menu import MENU_FILE
+from intrapaint.controller.menus.generation_menu import MENU_GENERATION
+from intrapaint.controller.menus.filters_menu import MENU_FILTERS
+from intrapaint.controller.menus.help_menu import MENU_HELP
+from intrapaint.controller.menus.image_menu import MENU_IMAGE
+from intrapaint.controller.menus.layer_menu import MENU_LAYER
+from intrapaint.controller.menus.select_menu import MENU_SELECT
+from intrapaint.controller.menus.view_menu import MENU_VIEW
+from intrapaint.controller.menus.window_menu import MENU_WINDOW
+from intrapaint.ui.modal.settings_modal import SettingsModal
+from intrapaint.util.application_state import AppStateTracker
+from intrapaint.util.arg_parser import build_arg_parser
+from intrapaint.util.menu_builder import MENU_DATA_ATTR, IS_MENU_ACTION_ATTR, MenuPath
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)

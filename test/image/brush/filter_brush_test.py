@@ -7,21 +7,21 @@ import pytest
 from PySide6.QtCore import QPoint, QRect, QSize
 from PySide6.QtGui import QColor, QImage
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.image.brush.filter_brush import FilterBrush
-from src.image.filter.blur import BlurFilter, MODE_GAUSSIAN, MODE_SIMPLE
-from src.image.filter.brightness_contrast import BrightnessContrastFilter
-from src.image.filter.filter import ImageFilter
-from src.image.filter.invert import InvertFilter
-from src.image.filter.posterize import PosterizeFilter
-from src.image.filter.rgb_color_balance import RGBColorBalanceFilter
-from src.image.filter.saturation import SaturationFilter
-from src.image.filter.sharpen import SharpenFilter
-from src.image.layers.image_layer import ImageLayer
-from src.image.layers.image_stack import ImageStack
-from src.undo_stack import UndoStack
-from src.util.visual.image_utils import image_data_as_numpy_8bit, create_transparent_image
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.image.brush.filter_brush import FilterBrush
+from intrapaint.image.filter.blur import BlurFilter, MODE_GAUSSIAN, MODE_SIMPLE
+from intrapaint.image.filter.brightness_contrast import BrightnessContrastFilter
+from intrapaint.image.filter.filter import ImageFilter
+from intrapaint.image.filter.invert import InvertFilter
+from intrapaint.image.filter.posterize import PosterizeFilter
+from intrapaint.image.filter.rgb_color_balance import RGBColorBalanceFilter
+from intrapaint.image.filter.saturation import SaturationFilter
+from intrapaint.image.filter.sharpen import SharpenFilter
+from intrapaint.image.layers.image_layer import ImageLayer
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.visual.image_utils import image_data_as_numpy_8bit, create_transparent_image
 from test.image.brush.brush_test_case import BrushTestCase, LAYER_SIZE, brush_test_pattern, opacity_gradient_image, \
     line_points, rect_mask
 from test.image.brush.qt_paint_brush_test import zigzag_points

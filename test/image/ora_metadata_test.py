@@ -1,4 +1,4 @@
-"""Tests that .ora files keep every part of `ImageMetadata`, where `src/image/ora_metadata.py` puts each one."""
+"""Tests that .ora files keep every part of `ImageMetadata`, where `intrapaint/image/ora_metadata.py` puts each one."""
 import json
 import os
 import sys
@@ -13,16 +13,16 @@ from PySide6.QtCore import QSize
 from PySide6.QtGui import QColor, QImage
 from PySide6.QtWidgets import QApplication
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.image.image_metadata import ImageMetadata, XMP_TEXT_KEY, COMMENT_KEY
-from src.image.layers.image_stack import ImageStack
-from src.image.open_raster import (save_ora_image, read_ora_image, MIMETYPE_FILE_NAME, XML_FILE_NAME,
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.image.image_metadata import ImageMetadata, XMP_TEXT_KEY, COMMENT_KEY
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.image.open_raster import (save_ora_image, read_ora_image, MIMETYPE_FILE_NAME, XML_FILE_NAME,
                                    EXTENDED_DATA_XML_FILE_NAME, METADATA_TAG)
-from src.image.ora_extensions import DocumentExtension, register_document_extension, METADATA_EXTENSION_NAME
-from src.image.ora_metadata import XMP_ARCHIVE_PATH, EXIF_ARCHIVE_PATH, IPTC_ARCHIVE_PATH, decode_dpi
-from src.undo_stack import UndoStack
-from src.util.visual.image_format_utils import load_image, save_image_with_metadata
+from intrapaint.image.ora_extensions import DocumentExtension, register_document_extension, METADATA_EXTENSION_NAME
+from intrapaint.image.ora_metadata import XMP_ARCHIVE_PATH, EXIF_ARCHIVE_PATH, IPTC_ARCHIVE_PATH, decode_dpi
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.visual.image_format_utils import load_image, save_image_with_metadata
 from test.base_test_case import IntraPaintTestCase
 from test.image.image_metadata_test import photo_metadata, PHOTO_XMP, _exif
 

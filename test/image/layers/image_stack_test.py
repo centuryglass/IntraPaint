@@ -8,19 +8,19 @@ from PySide6.QtCore import QSize, QRect, QPoint, Qt
 from PySide6.QtGui import QImage, QPainter, QTransform
 from PySide6.QtWidgets import QApplication
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.image.layers.canvas_ops import resize_canvas
-from src.image.layers.image_layer import ImageLayer
-from src.image.layers.image_stack import ImageStack
-from src.image.layers.layer_content_ops import clear_selected
-from src.image.layers.layer_group import LayerGroup
-from src.image.layers.merge_ops import merge_all_visible, merge_group
-from src.image.layers.selection_layer import SelectionLayer
-from src.image.layers.transform_layer import TransformLayer
-from src.image.open_raster import read_ora_image
-from src.undo_stack import UndoStack
-from src.util.visual.image_utils import create_transparent_image
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.image.layers.canvas_ops import resize_canvas
+from intrapaint.image.layers.image_layer import ImageLayer
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.image.layers.layer_content_ops import clear_selected
+from intrapaint.image.layers.layer_group import LayerGroup
+from intrapaint.image.layers.merge_ops import merge_all_visible, merge_group
+from intrapaint.image.layers.selection_layer import SelectionLayer
+from intrapaint.image.layers.transform_layer import TransformLayer
+from intrapaint.image.open_raster import read_ora_image
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.visual.image_utils import create_transparent_image
 from test.base_test_case import IntraPaintTestCase
 
 IMG_SIZE = QSize(512, 512)
@@ -101,7 +101,7 @@ class ImageStackTest(IntraPaintTestCase):
         image = image.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
         self.assertEqual(self.image_stack.qimage(), image)
         layer = self.image_stack.active_layer
-        from src.image.layers.image_layer import ImageLayer
+        from intrapaint.image.layers.image_layer import ImageLayer
         self.assertIsInstance(layer, ImageLayer)
         assert layer is not None
         self.assertEqual(layer.image, image)
@@ -248,7 +248,7 @@ class ImageStackTest(IntraPaintTestCase):
         self.image_stack.create_layer(None, create_transparent_image(QSize(10, 10)))
         emitted: list[bool] = []
         self.image_stack.has_layers_changed.connect(emitted.append)
-        with patch('src.image.layers.canvas_ops.show_warning_dialog'):
+        with patch('intrapaint.image.layers.canvas_ops.show_warning_dialog'):
             resize_canvas(self.image_stack, QSize(10, 10), -50, -50, crop_layers=True)
         self.assertEqual(0, self.image_stack.count)
         self.assertEqual([False], emitted)

@@ -3,16 +3,16 @@ from unittest.mock import patch
 
 from PySide6.QtCore import QPoint, QSize
 
-from src.image.composite_mode import CompositeMode
-from src.image.layers import layer_selection_ops
-from src.image.layers.image_layer import ImageLayer
-from src.image.layers.layer_content_ops import select_layers_content
-from src.image.layers.layer_selection_ops import delete_selected_layers, duplicate_selected_layers, \
+from intrapaint.image.composite_mode import CompositeMode
+from intrapaint.image.layers import layer_selection_ops
+from intrapaint.image.layers.image_layer import ImageLayer
+from intrapaint.image.layers.layer_content_ops import select_layers_content
+from intrapaint.image.layers.layer_selection_ops import delete_selected_layers, duplicate_selected_layers, \
     extend_layer_selection, group_selected_layers, merge_selected_layers, move_selected_layers, select_all_layers
-from src.undo_stack import UndoStack
+from intrapaint.undo_stack import UndoStack
 from test.image.layers.image_stack_state import ImageStackOpTestCase
 
-CONFIRMATION = 'src.image.layers.layer_selection_ops.request_confirmation'
+CONFIRMATION = 'intrapaint.image.layers.layer_selection_ops.request_confirmation'
 MERGE_GOLDEN = 'test/resources/test_images/layer_selection/merge_selected.png'
 
 
@@ -218,7 +218,7 @@ class LayerSelectionTest(ImageStackOpTestCase):
         UndoStack().clear()
         self.image_stack.select_layers([self.top, self.inner_a], self.top)
         before = self.capture()
-        with patch('src.image.layers.layer_stack.show_error_dialog') as error_dialog:
+        with patch('intrapaint.image.layers.layer_stack.show_error_dialog') as error_dialog:
             delete_selected_layers(self.image_stack)
         error_dialog.assert_called_once()
         self.capture().assert_matches(before, 'refused delete')
@@ -303,7 +303,7 @@ class LayerSelectionTest(ImageStackOpTestCase):
         UndoStack().clear()
         self.image_stack.select_layers([self.top, self.inner_a], self.top)
         before = self.capture()
-        with patch('src.image.layers.layer_stack.show_error_dialog') as error_dialog:
+        with patch('intrapaint.image.layers.layer_stack.show_error_dialog') as error_dialog:
             self.assertIsNone(merge_selected_layers(self.image_stack))
         error_dialog.assert_called_once()
         self.capture().assert_matches(before, 'refused merge')
@@ -344,7 +344,7 @@ class LayerSelectionTest(ImageStackOpTestCase):
         UndoStack().clear()
         self.image_stack.select_layers([self.top, text_layer, self.bottom], self.top)
         before = self.capture()
-        with patch('src.image.layers.non_destructive_layer.request_confirmation',
+        with patch('intrapaint.image.layers.non_destructive_layer.request_confirmation',
                    return_value=False) as confirmation:
             self.assertIsNone(merge_selected_layers(self.image_stack))
         confirmation.assert_called_once()
@@ -354,7 +354,7 @@ class LayerSelectionTest(ImageStackOpTestCase):
     def test_merge_one_layer_merges_down(self) -> None:
         """With one layer selected, merge selected is merge down."""
         self.image_stack.active_layer = self.inner_a
-        with patch('src.image.layers.layer_selection_ops.merge_layer_down') as merge_down:
+        with patch('intrapaint.image.layers.layer_selection_ops.merge_layer_down') as merge_down:
             self.assertIsNone(merge_selected_layers(self.image_stack))
         merge_down.assert_called_once_with(self.image_stack, self.inner_a)
 

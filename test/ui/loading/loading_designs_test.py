@@ -9,11 +9,11 @@ from PySide6.QtCore import QRect, QRectF, Qt
 from PySide6.QtGui import QImage, QPainter, QColor
 from PySide6.QtWidgets import QApplication
 
-from src.ui.loading.diffusion_ring import DiffusionRing, signal_level
-from src.ui.loading.halftone_press import HalftonePress
-from src.ui.loading.loading_design import LoadingDesign
-from src.ui.loading.loading_designs import load_loading_designs, pick_design, DEFAULT_SPRITE_DURATION_MS
-from src.ui.loading.sprite_sheet_design import SpriteSheetDesign
+from intrapaint.ui.loading.diffusion_ring import DiffusionRing, signal_level
+from intrapaint.ui.loading.halftone_press import HalftonePress
+from intrapaint.ui.loading.loading_design import LoadingDesign
+from intrapaint.ui.loading.loading_designs import load_loading_designs, pick_design, DEFAULT_SPRITE_DURATION_MS
+from intrapaint.ui.loading.sprite_sheet_design import SpriteSheetDesign
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)
@@ -74,7 +74,7 @@ class LoadDesignsTest(IntraPaintTestCase):
 
     def test_missing_folder_leaves_procedural_designs(self) -> None:
         """Without the resource folder, the procedural designs are still available."""
-        with self.assertLogs('src.ui.loading.loading_designs', 'WARNING'):
+        with self.assertLogs('intrapaint.ui.loading.loading_designs', 'WARNING'):
             designs = load_loading_designs(os.path.join(self.resource_dir, 'missing'))
         self.assertEqual([design.label for design in designs], ['Halftone Press'])
 
@@ -107,7 +107,7 @@ class LoadDesignsTest(IntraPaintTestCase):
         save_image(os.path.join(ring_dir, 'b.png'), 36, 36, Qt.GlobalColor.blue)
         save_image(os.path.join(ring_dir, 'wide.png'), 72, 36)
         save_image(os.path.join(ring_dir, 'big.png'), 72, 72)
-        with self.assertLogs('src.ui.loading.loading_designs', 'WARNING') as logs:
+        with self.assertLogs('intrapaint.ui.loading.loading_designs', 'WARNING') as logs:
             designs = load_loading_designs(self.resource_dir)
         self.assertEqual(len(designs), 2)
         design = designs[1]
@@ -126,7 +126,7 @@ class LoadDesignsTest(IntraPaintTestCase):
         save_json(too_many_path.replace('.png', '.json'), {'frame_count': 2})
         with open(os.path.join(self.resource_dir, 'pixel_orbit', 'notes.txt'), 'w', encoding='utf-8') as notes:
             notes.write('not an image')
-        with self.assertLogs('src.ui.loading.loading_designs', 'WARNING') as logs:
+        with self.assertLogs('intrapaint.ui.loading.loading_designs', 'WARNING') as logs:
             designs = load_loading_designs(self.resource_dir)
         self.assertEqual([design.label for design in designs], ['Halftone Press'])
         self.assertEqual(len(logs.records), 3)
@@ -189,7 +189,8 @@ class DesignFrameTest(IntraPaintTestCase):
         assert isinstance(ring, DiffusionRing)
         self.assertEqual(signal_level(0.0), 0.0)
         self.assertEqual(signal_level(ring.rest_phase), 1.0)
-        clean = QImage('resources/loading/diffusion_ring/color_wheel.png').convertToFormat(QImage.Format.Format_ARGB32)
+        clean = QImage('intrapaint/resources/loading/diffusion_ring/color_wheel.png').convertToFormat(
+            QImage.Format.Format_ARGB32)
         self.assert_images_equal(ring.frame(ring.rest_phase), clean)
         noisy = ring.frame(0.0)
         self.assertNotEqual(noisy, clean)

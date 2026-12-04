@@ -2,10 +2,10 @@
 from PySide6.QtCore import QPoint
 from PySide6.QtGui import QColor
 
-from src.config.cache import Cache
-from src.controller import color_controller
-from src.tools.shape_tool import ShapeTool
-from src.util.visual.shape_mode import ShapeMode
+from intrapaint.config.cache import Cache
+from intrapaint.controller import color_controller
+from intrapaint.tools.shape_tool import ShapeTool
+from intrapaint.util.visual.shape_mode import ShapeMode
 from test.tools.tool_test_case import ToolTestCase
 
 FOREGROUND = '#ff112233'

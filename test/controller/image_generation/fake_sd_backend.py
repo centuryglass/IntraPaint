@@ -24,7 +24,7 @@ from PySide6.QtGui import QImage
 from sd_backend_client import ServerError
 from sd_backend_client.api import webservice as library_webservice
 
-from src.util.visual.image_utils import BASE_64_PREFIX
+from intrapaint.util.visual.image_utils import BASE_64_PREFIX
 
 # Raw base64 PNG data starts with the encoded PNG signature.
 BASE_64_PNG_START = 'iVBORw0KGgo'

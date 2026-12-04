@@ -6,12 +6,12 @@ import numpy as np
 from PySide6.QtCore import QPoint, QRect, Qt
 from PySide6.QtWidgets import QApplication
 
-from src.config.cache import Cache
-from src.tools.shape_selection_tool import ShapeSelectionTool
-from src.ui.panel.tool_control_panels.shape_selection_panel import ShapeSelectionPanel
-from src.undo_stack import UndoStack
-from src.util.visual.selection_mode import SelectionMode
-from src.util.visual.shape_mode import ShapeMode
+from intrapaint.config.cache import Cache
+from intrapaint.tools.shape_selection_tool import ShapeSelectionTool
+from intrapaint.ui.panel.tool_control_panels.shape_selection_panel import ShapeSelectionPanel
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.visual.selection_mode import SelectionMode
+from intrapaint.util.visual.shape_mode import ShapeMode
 from test.base_test_case import press_key
 from test.tools.context_pin_gesture_tests import ContextPinGestureTests
 from test.tools.selection_tool_test_case import SelectionToolTestCase, rect_mask, mask_bounds

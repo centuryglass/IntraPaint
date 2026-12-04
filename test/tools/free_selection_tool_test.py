@@ -7,11 +7,11 @@ import numpy as np
 from PySide6.QtCore import QPoint, QRect, Qt
 from PySide6.QtWidgets import QApplication
 
-from src.config.cache import Cache
-from src.hotkey_filter import HotkeyFilter
-from src.tools.free_selection_tool import FreeSelectionTool
-from src.undo_stack import UndoStack
-from src.util.visual.selection_mode import SelectionMode
+from intrapaint.config.cache import Cache
+from intrapaint.hotkey_filter import HotkeyFilter
+from intrapaint.tools.free_selection_tool import FreeSelectionTool
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.visual.selection_mode import SelectionMode
 from test.base_test_case import press_key
 from test.tools.context_pin_gesture_tests import ContextPinGestureTests
 from test.tools.selection_tool_test_case import SelectionToolTestCase, rect_mask

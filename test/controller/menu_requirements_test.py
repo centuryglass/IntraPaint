@@ -1,12 +1,12 @@
 """Tests met_requirements, which reports which menu action requirements an image stack meets."""
 from PySide6.QtCore import QSize
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.controller.menu_requirements import met_requirements, SELECTION, UNLOCKED_LAYER, HAS_PREVIOUS_LAYER, \
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.controller.menu_requirements import met_requirements, SELECTION, UNLOCKED_LAYER, HAS_PREVIOUS_LAYER, \
     HAS_NEXT_LAYER, NOT_LAYER_STACK, NOT_FLAT, LAYER_GROUP, NOT_LAYER_GROUP, NOT_TEXT_LAYER, PAINTABLE_LAYER
-from src.image.layers.image_stack import ImageStack
-from src.undo_stack import UndoStack
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.undo_stack import UndoStack
 from test.base_test_case import IntraPaintTestCase
 
 

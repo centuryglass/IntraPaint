@@ -1,6 +1,6 @@
 """Tests the input hint text BaseTool builds from configured modifier keys."""
-from src.config.key_config import KeyConfig
-from src.tools.base_tool import BaseTool, FIXED_ASPECT_HINT
+from intrapaint.config.key_config import KeyConfig
+from intrapaint.tools.base_tool import BaseTool, FIXED_ASPECT_HINT
 from test.base_test_case import IntraPaintTestCase
 
 

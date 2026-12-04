@@ -6,16 +6,16 @@ from unittest.mock import patch
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtWidgets import QApplication, QLabel
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.hotkey_filter import HotkeyFilter
-from src.image.layers.image_stack import ImageStack
-from src.ui.window import saved_layouts
-from src.ui.window.dock_registry import DockID
-from src.ui.window.dock_state import read_dock_groups
-from src.ui.window.main_window import MainWindow, DOCK_STATE_VERSION
-from src.undo_stack import UndoStack
-from src.util.application_state import AppStateTracker
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.hotkey_filter import HotkeyFilter
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.ui.window import saved_layouts
+from intrapaint.ui.window.dock_registry import DockID
+from intrapaint.ui.window.dock_state import read_dock_groups
+from intrapaint.ui.window.main_window import MainWindow, DOCK_STATE_VERSION
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.application_state import AppStateTracker
 from test.base_test_case import IntraPaintTestCase
 from test.ui.window.procedural_layout import use_procedural_layout
 
@@ -85,7 +85,7 @@ class ApplyDockStateTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         screen = SimpleNamespace(size=QSize(4000, 3000))
-        screen_patch = patch('src.ui.window.main_window.get_screen_size', new=lambda *_: screen.size)
+        screen_patch = patch('intrapaint.ui.window.main_window.get_screen_size', new=lambda *_: screen.size)
         screen_patch.start()
         self.addCleanup(screen_patch.stop)
         use_procedural_layout(self)

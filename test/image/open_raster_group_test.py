@@ -13,15 +13,15 @@ from PySide6.QtCore import QPoint, QRect
 from PySide6.QtGui import QImage
 from PySide6.QtWidgets import QApplication
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.image.composite_mode import CompositeMode
-from src.image.layers.image_stack import ImageStack
-from src.image.layers.layer import Layer
-from src.image.layers.layer_group import LayerGroup
-from src.image.layers.transform_layer import TransformLayer
-from src.image.open_raster import MERGED_IMAGE_FILE_NAME, read_ora_image, save_ora_image
-from src.undo_stack import UndoStack
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.image.composite_mode import CompositeMode
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.image.layers.layer import Layer
+from intrapaint.image.layers.layer_group import LayerGroup
+from intrapaint.image.layers.transform_layer import TransformLayer
+from intrapaint.image.open_raster import MERGED_IMAGE_FILE_NAME, read_ora_image, save_ora_image
+from intrapaint.undo_stack import UndoStack
 from test.image.layers.layer_group_render_test import CANVAS_SIZE, OPAQUE, GroupRenderTestCase
 from test.render_assertions import full_render
 

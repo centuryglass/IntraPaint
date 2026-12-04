@@ -14,10 +14,10 @@ api_test.py
 .idea
 
 
-# Cython build output for src/util/visual/image_fill.py, which IntraPaint.py builds on launch when it's missing
-src/util/visual/image_fill.c
-src/util/visual/image_fill.*.so
-src/util/visual/image_fill.*.pyd
+# Cython build output for intrapaint/util/visual/image_fill.py, which IntraPaint.py builds on launch when it's missing
+intrapaint/util/visual/image_fill.c
+intrapaint/util/visual/image_fill.*.so
+intrapaint/util/visual/image_fill.*.pyd
 
 # Virtual environment created by .claude/hooks/session-start.sh
 .venv/

@@ -10,9 +10,9 @@ from PySide6.QtCore import QSize, QRect, QPoint, QPointF
 from PySide6.QtGui import QTransform, QImage, QColor, QPainter, Qt
 from PySide6.QtWidgets import QApplication
 
-from src.image.layers.image_layer import ImageLayer
-from src.undo_stack import UndoStack
-from src.util.visual.geometry_utils import (extract_transform_parameters, combine_transform_parameters,
+from intrapaint.image.layers.image_layer import ImageLayer
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.visual.geometry_utils import (extract_transform_parameters, combine_transform_parameters,
                                             transforms_approx_equal, transform_str)
 from test.base_test_case import IntraPaintTestCase
 

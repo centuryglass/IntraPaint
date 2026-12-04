@@ -1,9 +1,9 @@
 """Tests for the soft inpainting controls under themes that provide no Ink colors."""
 from PySide6.QtGui import QPalette
 
-from src.ui.ink_style import caution_color
-from src.ui.panel.generators.soft_inpainting_controls import SoftInpaintingControls
-from src.ui.theme import THEME_INK, THEME_SYSTEM, apply_theme
+from intrapaint.ui.ink_style import caution_color
+from intrapaint.ui.panel.generators.soft_inpainting_controls import SoftInpaintingControls
+from intrapaint.ui.theme import THEME_INK, THEME_SYSTEM, apply_theme
 from test.base_test_case import IntraPaintTestCase
 
 

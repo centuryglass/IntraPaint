@@ -1,4 +1,4 @@
-"""Tests choosing and loading the UI language in src/util/translation.py."""
+"""Tests choosing and loading the UI language in intrapaint/util/translation.py."""
 import importlib.util
 import json
 import os
@@ -7,9 +7,9 @@ import textwrap
 
 from PySide6.QtWidgets import QApplication
 
-from src.config.application_config import AppConfig
-from src.util.translation import ENGLISH, ENGLISH_NAME, SYSTEM_LANGUAGE, available_languages, install_translation, \
-    language_name, resolve_language, saved_language_setting
+from intrapaint.config.application_config import AppConfig
+from intrapaint.util.translation import (ENGLISH, ENGLISH_NAME, SYSTEM_LANGUAGE, available_languages,
+                                         install_translation, language_name, resolve_language, saved_language_setting)
 from test.base_test_case import IntraPaintTestCase, PROJECT_ROOT
 
 _SPEC = importlib.util.spec_from_file_location('build_translations',

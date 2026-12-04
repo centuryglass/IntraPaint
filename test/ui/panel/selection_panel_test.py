@@ -6,23 +6,23 @@ from PySide6.QtCore import QPoint, QSize, Qt
 from PySide6.QtGui import QImage, QPainter, QColor
 from PySide6.QtWidgets import QApplication, QCheckBox, QLabel, QSpinBox
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.config.key_config import KeyConfig
-from src.hotkey_filter import HotkeyFilter
-from src.image.layers.image_stack import ImageStack
-from src.ui.layout.panel_fit import Orientation
-from src.ui.panel.tool_control_panels.brush_selection_panel import BrushSelectionPanel
-from src.ui.panel.tool_control_panels.magic_wand_panel import MagicWandPanel
-from src.ui.panel.tool_control_panels.free_selection_panel import FreeSelectionPanel
-from src.ui.panel.tool_control_panels.selection_panel import SelectionPanel
-from src.ui.panel.tool_control_panels.shape_selection_panel import ShapeSelectionPanel
-from src.ui.widget.panel_section import PanelSection
-from src.undo_stack import UndoStack
-from src.util.layout import layout_contents
-from src.util.visual.magic_wand_area import FillArea
-from src.util.visual.selection_mode import SelectionMode
-from src.util.shared_constants import EDIT_MODE_INPAINT, EDIT_MODE_IMG2IMG
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
+from intrapaint.hotkey_filter import HotkeyFilter
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.ui.layout.panel_fit import Orientation
+from intrapaint.ui.panel.tool_control_panels.brush_selection_panel import BrushSelectionPanel
+from intrapaint.ui.panel.tool_control_panels.magic_wand_panel import MagicWandPanel
+from intrapaint.ui.panel.tool_control_panels.free_selection_panel import FreeSelectionPanel
+from intrapaint.ui.panel.tool_control_panels.selection_panel import SelectionPanel
+from intrapaint.ui.panel.tool_control_panels.shape_selection_panel import ShapeSelectionPanel
+from intrapaint.ui.widget.panel_section import PanelSection
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.layout import layout_contents
+from intrapaint.util.visual.magic_wand_area import FillArea
+from intrapaint.util.visual.selection_mode import SelectionMode
+from intrapaint.util.shared_constants import EDIT_MODE_INPAINT, EDIT_MODE_IMG2IMG
 from test.base_test_case import IntraPaintTestCase, press_key
 
 app = QApplication.instance() or QApplication(sys.argv)

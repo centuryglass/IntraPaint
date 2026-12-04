@@ -5,10 +5,10 @@ import numpy as np
 from PySide6.QtCore import QPoint, QSize, QRect, Qt
 from PySide6.QtGui import QImage
 
-from src.image.brush.layer_brush import LayerBrush
-from src.image.layers.image_layer import ImageLayer
-from src.undo_stack import UndoStack
-from src.util.visual.image_utils import image_data_as_numpy_8bit, create_transparent_image
+from intrapaint.image.brush.layer_brush import LayerBrush
+from intrapaint.image.layers.image_layer import ImageLayer
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.visual.image_utils import image_data_as_numpy_8bit, create_transparent_image
 from test.base_test_case import IntraPaintTestCase
 
 LAYER_SIZE = QSize(192, 128)

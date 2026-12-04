@@ -5,9 +5,9 @@ import numpy as np
 from PySide6.QtCore import QRect, QRectF, QSize
 from PySide6.QtGui import QImage
 
-from src.config.cache import Cache
-from src.undo_stack import UndoStack
-from src.util.visual.image_utils import image_data_as_numpy_8bit
+from intrapaint.config.cache import Cache
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.visual.image_utils import image_data_as_numpy_8bit
 from test.tools.tool_test_case import ToolTestCase
 
 

@@ -3,12 +3,12 @@ from typing import cast
 
 from PySide6.QtCore import QLocale, QPoint, QSize
 
-from src.config.cache import Cache
-from src.config.application_config import AppConfig
-from src.image.layers.image_stack import ImageStack
-from src.ui.input_fields import geometry_block
-from src.ui.modal.resize_canvas_modal import CONTROLS_COLUMN_WIDTH, ResizeCanvasModal
-from src.undo_stack import UndoStack
+from intrapaint.config.cache import Cache
+from intrapaint.config.application_config import AppConfig
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.ui.input_fields import geometry_block
+from intrapaint.ui.modal.resize_canvas_modal import CONTROLS_COLUMN_WIDTH, ResizeCanvasModal
+from intrapaint.undo_stack import UndoStack
 from test.base_test_case import IntraPaintTestCase
 
 

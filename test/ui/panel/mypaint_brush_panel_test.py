@@ -8,19 +8,20 @@ from PySide6.QtCore import QSize, Qt
 from PySide6.QtWidgets import QApplication, QToolButton, QWidget
 from PySide6.QtTest import QTest
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.image.mypaint.mypaint_brush import MyPaintBrush
-from src.ui.layout.panel_fit import Orientation
-from src.ui.widget.panel_section import HEADER_HEIGHT, PanelSection
-from src.ui.panel.mypaint_brush_grid import (BrushList, brush_cell_size, MIN_CELL_SIZE, MAX_CELL_SIZE, MIN_COLUMNS,
-                                             MIN_ROWS, BRUSH_PATH_ROLE, star_rect)
-from src.ui.panel.mypaint_brush_panel import (MypaintBrushPanel, FAVORITES_CATEGORY_NAME, ALL_CATEGORY_NAME,
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.image.mypaint.mypaint_brush import MyPaintBrush
+from intrapaint.ui.layout.panel_fit import Orientation
+from intrapaint.ui.widget.panel_section import HEADER_HEIGHT, PanelSection
+from intrapaint.ui.panel.mypaint_brush_grid import (BrushList, brush_cell_size, MIN_CELL_SIZE, MAX_CELL_SIZE,
+                                                    MIN_COLUMNS, MIN_ROWS, BRUSH_PATH_ROLE, star_rect)
+from intrapaint.ui.panel.mypaint_brush_panel import (MypaintBrushPanel, FAVORITES_CATEGORY_NAME, ALL_CATEGORY_NAME,
                                               FAV_CONFIG_KEY, BRUSH_DIR, FavoritesRow, _saved_brush_path,
                                               _resolved_brush_path)
-from src.ui.panel.tool_control_panels.mypaint_brush_tool_panel import (MyPaintBrushToolPanel, SIDE_ROWS_WITH_DYNAMICS,
-                                                                        STRIP_LIST_MIN_COLUMNS)
-from src.util.shared_constants import RESOURCE_ROOT, RESOURCES_DIR
+from intrapaint.ui.panel.tool_control_panels.mypaint_brush_tool_panel import (MyPaintBrushToolPanel,
+                                                                              SIDE_ROWS_WITH_DYNAMICS,
+                                                                              STRIP_LIST_MIN_COLUMNS)
+from intrapaint.util.shared_constants import RESOURCE_ROOT, RESOURCES_DIR
 from test.base_test_case import IntraPaintTestCase
 from test.ui.panel.tool_panel_test import settle_layouts
 

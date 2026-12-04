@@ -20,20 +20,20 @@ from PySide6.QtGui import QImage, QPainter, QColor
 from PySide6.QtWidgets import QApplication
 from sd_backend_client import ControlNetModel, ControlNetPreprocessor, ControlNetUnit, PreprocessorParams
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.controller.image_generation.image_generator import ImageGenerator
-from src.controller.image_generation.result_patch import ResultLayers
-from src.controller.image_generation.sd_generator import SDGenerator
-from src.controller.image_generation.variation_sweep import VariationSweep
-from src.controller.image_generation.sd_adapters.controlnet_adapter import CONTROLNET_REUSE_IMAGE_CODE, \
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.controller.image_generation.image_generator import ImageGenerator
+from intrapaint.controller.image_generation.result_patch import ResultLayers
+from intrapaint.controller.image_generation.sd_generator import SDGenerator
+from intrapaint.controller.image_generation.variation_sweep import VariationSweep
+from intrapaint.controller.image_generation.sd_adapters.controlnet_adapter import CONTROLNET_REUSE_IMAGE_CODE, \
     SavedControlNetUnit
-from src.image.layers.image_stack import ImageStack
-from src.undo_stack import UndoStack
-from src.util.application_state import AppStateTracker
-from src.util.async_task import AsyncTask
-from src.util.shared_constants import EDIT_MODE_INPAINT
-from src.util.shared_text import UPSCALED_LAYER_NAME
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.application_state import AppStateTracker
+from intrapaint.util.async_task import AsyncTask
+from intrapaint.util.shared_constants import EDIT_MODE_INPAINT
+from intrapaint.util.shared_text import UPSCALED_LAYER_NAME
 from test.base_test_case import IntraPaintTestCase, TEST_IMAGE_DIR, PROJECT_ROOT
 from test.controller.image_generation.fake_sd_backend import FakeSdBackend, RecordedRequest, snapshot_requests
 

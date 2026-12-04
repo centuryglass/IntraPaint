@@ -2,11 +2,11 @@
 from PySide6.QtCore import QPointF
 from PySide6.QtGui import QColor
 
-from src.config.cache import Cache
-from src.ui.panel.color_panel import ColorControlPanel
-from src.ui.widget.color_picker.hex_field import parse_hex_color, format_hex_color
-from src.ui.widget.color_picker.okhsv_ring_square import OkhsvRingSquare, MAX_SQUARE_RENDER_SIZE
-from src.util.visual import color_math
+from intrapaint.config.cache import Cache
+from intrapaint.ui.panel.color_panel import ColorControlPanel
+from intrapaint.ui.widget.color_picker.hex_field import parse_hex_color, format_hex_color
+from intrapaint.ui.widget.color_picker.okhsv_ring_square import OkhsvRingSquare, MAX_SQUARE_RENDER_SIZE
+from intrapaint.util.visual import color_math
 from test.base_test_case import IntraPaintTestCase
 from test.ui.widget.color_picker_test_utils import press as _press, move as _move, release as _release, \
     SignalRecorder

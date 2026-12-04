@@ -4,11 +4,11 @@ from unittest.mock import patch
 from PySide6.QtCore import QLocale, QSize
 from PySide6.QtGui import QColor
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.controller import color_controller
-from src.ui.input_fields import geometry_block
-from src.ui.modal.new_image_modal import NewImageModal, BACKGROUND_COLOR_OPTION_CUSTOM, \
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.controller import color_controller
+from intrapaint.ui.input_fields import geometry_block
+from intrapaint.ui.modal.new_image_modal import NewImageModal, BACKGROUND_COLOR_OPTION_CUSTOM, \
     BACKGROUND_COLOR_OPTION_BLACK, BACKGROUND_COLOR_OPTION_WHITE, BACKGROUND_COLOR_OPTION_BACKGROUND
 from test.base_test_case import IntraPaintTestCase
 
@@ -47,11 +47,12 @@ class NewImageModalTest(IntraPaintTestCase):
     def test_custom_swatch_opens_color_dialog(self) -> None:
         """The custom swatch takes the color dialog's result, and keeps the old selection if the dialog is canceled."""
         modal = NewImageModal(512, 512)
-        with patch('src.ui.modal.new_image_modal.ColorDialog.show_color_dialog', return_value=QColor('#ff102030')):
+        with patch('intrapaint.ui.modal.new_image_modal.ColorDialog.show_color_dialog',
+                   return_value=QColor('#ff102030')):
             modal._swatches[BACKGROUND_COLOR_OPTION_CUSTOM].click()
         self.assertEqual(modal.background_color(), QColor('#ff102030'))
         modal._swatches[BACKGROUND_COLOR_OPTION_BLACK].click()
-        with patch('src.ui.modal.new_image_modal.ColorDialog.show_color_dialog', return_value=None):
+        with patch('intrapaint.ui.modal.new_image_modal.ColorDialog.show_color_dialog', return_value=None):
             modal._swatches[BACKGROUND_COLOR_OPTION_CUSTOM].click()
         self.assertEqual(modal.background_color(), QColor('black'))
         self.assertTrue(modal._swatches[BACKGROUND_COLOR_OPTION_BLACK].isChecked())

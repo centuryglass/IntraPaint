@@ -5,9 +5,9 @@ from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import QApplication, QLabel, QToolButton, QWidget
 from shiboken6 import delete as sip_delete
 
-from src.config.key_config import KeyConfig
-from src.ui.widget.shortcut_tooltip import (set_shortcut_tooltip, set_step_shortcut_tooltip, shortcut_tooltip_text,
-                                            rich_shortcut_tooltip_text)
+from intrapaint.config.key_config import KeyConfig
+from intrapaint.ui.widget.shortcut_tooltip import (set_shortcut_tooltip, set_step_shortcut_tooltip,
+                                                   shortcut_tooltip_text, rich_shortcut_tooltip_text)
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)

@@ -4,8 +4,8 @@ import sys
 
 from PySide6.QtWidgets import QApplication
 
-from src.config.cache import Cache
-from src.ui.window.prompt_style_window import PromptStyleWindow, PLACEHOLDER
+from intrapaint.config.cache import Cache
+from intrapaint.ui.window.prompt_style_window import PromptStyleWindow, PLACEHOLDER
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)

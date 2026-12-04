@@ -6,8 +6,10 @@ from typing import Any, Callable, Iterator, Optional
 
 import requests
 
-from src.controller.image_generation.backend_install.download import ChecksumMismatchError, DownloadCancelledError, \
-    DownloadError, InsufficientDiskSpaceError, download_file, part_path
+from intrapaint.controller.image_generation.backend_install.download import (ChecksumMismatchError,
+                                                                             DownloadCancelledError, DownloadError,
+                                                                             InsufficientDiskSpaceError, download_file,
+                                                                             part_path)
 from test.base_test_case import IntraPaintTestCase
 
 URL = 'https://example.invalid/model.safetensors'

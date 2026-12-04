@@ -17,15 +17,15 @@ from PySide6.QtCore import QSize
 from PySide6.QtWidgets import QCheckBox, QLabel
 from shiboken6 import delete
 
-from src.config import application_config
-from src.config.a1111_config import A1111Config
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.config.config import Config, CONFIG_VERSION_KEY
-from src.config.config_entry import RangeKey
-from src.config.config_from_key import get_config_from_key
-from src.config.key_config import KeyConfig
-from src.ui.theme import THEME_INK, THEME_SYSTEM
+from intrapaint.config import application_config
+from intrapaint.config.a1111_config import A1111Config
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.config.config import Config, CONFIG_VERSION_KEY
+from intrapaint.config.config_entry import RangeKey
+from intrapaint.config.config_from_key import get_config_from_key
+from intrapaint.config.key_config import KeyConfig
+from intrapaint.ui.theme import THEME_INK, THEME_SYSTEM
 from test.base_test_case import IntraPaintTestCase, PROJECT_ROOT
 
 # Upper bound for a worker thread that should finish immediately. Only a deadlock reaches it.
@@ -101,7 +101,7 @@ WRONG_TYPE_VALUES: dict[str, Any] = {
     UNSAVED_KEY: None,
 }
 
-CONFIG_DEFINITION_DIR = os.path.join(PROJECT_ROOT, 'resources', 'config')
+CONFIG_DEFINITION_DIR = os.path.join(PROJECT_ROOT, 'intrapaint', 'resources', 'config')
 DEFINITION_FILE_CLASSES: dict[str, type[Config]] = {
     'application_config_definitions.json': AppConfig,
     'cache_value_definitions.json': Cache,
@@ -743,7 +743,7 @@ class ConfigTest(IntraPaintTestCase):
             file.write(json.dumps(data)[:10])
             raise OSError('disk full')
 
-        with patch('src.config.config.json.dump', _fail_partway):
+        with patch('intrapaint.config.config.json.dump', _fail_partway):
             with self.assertRaises(OSError):
                 config._write_to_json()  # pylint: disable=protected-access
         with open(self.json_path, encoding='utf-8') as file:
@@ -841,7 +841,8 @@ class ConfigMigrationTest(IntraPaintTestCase):
 
 
 class ConfigKeyOwnershipTest(IntraPaintTestCase):
-    """Checks the real definition files in `resources/config/` against the config classes and `get_config_from_key`."""
+    """Checks the real definition files in `intrapaint/resources/config/` against the config classes and
+    `get_config_from_key`."""
 
     def setUp(self) -> None:
         super().setUp()
@@ -856,7 +857,8 @@ class ConfigKeyOwnershipTest(IntraPaintTestCase):
         return keys
 
     def test_definition_files_match_config_classes(self) -> None:
-        """Every definition file in `resources/config/` belongs to a config class, which defines exactly its keys."""
+        """Every definition file in `intrapaint/resources/config/` belongs to a config class, which defines exactly its
+        keys."""
         self.assertEqual(sorted(name for name in os.listdir(CONFIG_DEFINITION_DIR) if name.endswith('.json')),
                          sorted(DEFINITION_FILE_CLASSES))
         for file_name, keys in self._definition_keys().items():

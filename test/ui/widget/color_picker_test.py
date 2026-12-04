@@ -4,17 +4,17 @@ from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QApplication, QDockWidget, QLabel, QMainWindow, QScrollArea, QWidget
 from PySide6 import QtTest
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.ui.modal.color_dialog import ColorDialog
-from src.ui.layout.panel_fit import FitContent, Orientation
-from src.ui.panel.color_panel import ColorControlPanel
-from src.ui.panel.tool_panel import ToolPanel
-from src.ui.widget.color_pair_widget import ColorPairWidget
-from src.ui.widget.color_picker.color_comparison import ColorComparison
-from src.ui.widget.color_picker.color_picker_parts import ColorPickerParts
-from src.ui.widget.color_picker.color_slider_block import MODE_RGB
-from src.ui.widget.color_picker.okhsv_ring_square import MIN_SIZE as RING_MIN_SIZE
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.ui.modal.color_dialog import ColorDialog
+from intrapaint.ui.layout.panel_fit import FitContent, Orientation
+from intrapaint.ui.panel.color_panel import ColorControlPanel
+from intrapaint.ui.panel.tool_panel import ToolPanel
+from intrapaint.ui.widget.color_pair_widget import ColorPairWidget
+from intrapaint.ui.widget.color_picker.color_comparison import ColorComparison
+from intrapaint.ui.widget.color_picker.color_picker_parts import ColorPickerParts
+from intrapaint.ui.widget.color_picker.color_slider_block import MODE_RGB
+from intrapaint.ui.widget.color_picker.okhsv_ring_square import MIN_SIZE as RING_MIN_SIZE
 from test.base_test_case import IntraPaintTestCase
 from test.ui.widget.color_picker_test_utils import press, move, release, SignalRecorder
 

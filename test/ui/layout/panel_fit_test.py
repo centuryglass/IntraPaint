@@ -7,7 +7,7 @@ from typing import Sequence
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtWidgets import QApplication, QComboBox, QLineEdit, QPushButton, QVBoxLayout, QWidget
 
-from src.ui.layout.panel_fit import (field_max_width, limit_field_width, strip_section_max_width,
+from intrapaint.ui.layout.panel_fit import (field_max_width, limit_field_width, strip_section_max_width,
                                      strip_section_min_width, HYSTERESIS, REQUIRED, FitItem, FitPlanner, Orientation,
                                      Placement, base_placement, field_width_cap, fresh_minimum_size,
                                      orientation_for_dock, orientation_for_size, plan_fit, plan_orientation,

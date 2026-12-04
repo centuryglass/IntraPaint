@@ -1,8 +1,8 @@
 """Tests the pure column packer, the column widgets that hold packed sections, and the packer panels use."""
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QWidget
 
-from src.ui.layout.column_packing import PackedColumns, SectionPacker, pack_columns
-from src.ui.widget.panel_section import PanelSection
+from intrapaint.ui.layout.column_packing import PackedColumns, SectionPacker, pack_columns
+from intrapaint.ui.widget.panel_section import PanelSection
 from test.base_test_case import IntraPaintTestCase
 
 

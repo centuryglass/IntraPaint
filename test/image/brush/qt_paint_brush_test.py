@@ -4,10 +4,10 @@ from unittest.mock import patch
 from PySide6.QtCore import QPoint, QRect, Qt
 from PySide6.QtGui import QColor, QBrush, QImage
 
-from src.image.brush.qt_paint_brush import QtPaintBrush
-from src.image.layers.image_layer import ImageLayer
-from src.undo_stack import UndoStack
-from src.util.visual.image_utils import image_data_as_numpy_8bit, create_transparent_image
+from intrapaint.image.brush.qt_paint_brush import QtPaintBrush
+from intrapaint.image.layers.image_layer import ImageLayer
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.visual.image_utils import image_data_as_numpy_8bit, create_transparent_image
 from test.image.brush.brush_test_case import BrushTestCase, LAYER_SIZE, StrokePoint, brush_test_pattern, \
     opacity_gradient_image, line_points, rect_mask
 
@@ -202,7 +202,7 @@ class QtPaintBrushTest(BrushTestCase):
         points = zigzag_points()
         expected_image = self.stroke(points)
         UndoStack().undo()
-        with patch('src.image.brush.layer_brush.MAX_DRAW_SECONDS', 0.0):
+        with patch('intrapaint.image.brush.layer_brush.MAX_DRAW_SECONDS', 0.0):
             self.brush.start_stroke()
             for x, y, *_ in points:
                 self.brush.stroke_to(x, y, None, None, None)

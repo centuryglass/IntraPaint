@@ -7,19 +7,19 @@ from PySide6.QtCore import QEvent, QMimeData, QObject, QPoint, QPointF, QSize, Q
 from PySide6.QtGui import QDragEnterEvent, QDragLeaveEvent, QDragMoveEvent, QDropEvent, QMouseEvent
 from PySide6.QtWidgets import QApplication, QLabel, QWidget
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.hotkey_filter import HotkeyFilter
-from src.image.layers.image_stack import ImageStack
-from src.ui.window.dock_rail import RailButton
-from src.ui.window.floating_title_bar import FloatingTitleBar
-from src.ui.window.dock_registry import DockID
-from src.ui.window.main_window import MainWindow
-from src.ui.window.panel_dock import PanelDock
-from src.ui.window.qt_dock_drag import TITLE_PRESS_INSET, TITLE_PRESS_Y
-from src.ui.window.rail_drag import DRAG_DISTANCE, PLATFORM_DOCK_DRAG_FORMAT, RailReorder
-from src.undo_stack import UndoStack
-from src.util.application_state import AppStateTracker
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.hotkey_filter import HotkeyFilter
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.ui.window.dock_rail import RailButton
+from intrapaint.ui.window.floating_title_bar import FloatingTitleBar
+from intrapaint.ui.window.dock_registry import DockID
+from intrapaint.ui.window.main_window import MainWindow
+from intrapaint.ui.window.panel_dock import PanelDock
+from intrapaint.ui.window.qt_dock_drag import TITLE_PRESS_INSET, TITLE_PRESS_Y
+from intrapaint.ui.window.rail_drag import DRAG_DISTANCE, PLATFORM_DOCK_DRAG_FORMAT, RailReorder
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.application_state import AppStateTracker
 from test.base_test_case import IntraPaintTestCase
 from test.ui.window.procedural_layout import use_procedural_layout
 
@@ -89,7 +89,7 @@ class RailDragTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        screen_patch = patch('src.ui.window.main_window.get_screen_size', new=lambda *_: QSize(4000, 3000))
+        screen_patch = patch('intrapaint.ui.window.main_window.get_screen_size', new=lambda *_: QSize(4000, 3000))
         screen_patch.start()
         self.addCleanup(screen_patch.stop)
         use_procedural_layout(self)
@@ -440,7 +440,7 @@ class RailDragTest(IntraPaintTestCase):
         dock.open_in_group()
         dock.setFloating(True)
         target = self._center(self._button(window.dock(DockID.TOOLS)))
-        with patch('src.ui.window.rail_drag.uses_platform_dock_drag', return_value=True):
+        with patch('intrapaint.ui.window.rail_drag.uses_platform_dock_drag', return_value=True):
             _send(dock, QEvent.Type.MouseMove, target, NO_BUTTON, LEFT)
             self.assertFalse(window.rail_drag.marker.isVisible())
             _send(dock, QEvent.Type.MouseButtonRelease, target, LEFT, NO_BUTTON)
@@ -459,8 +459,8 @@ class RailDragTest(IntraPaintTestCase):
             return send_event(widget, event)
         send_event = QApplication.sendEvent
         start = dock.notch.mapToGlobal(QPoint(2, 2))
-        with patch('src.ui.window.qt_dock_drag.uses_platform_dock_drag', return_value=True), \
-                patch('src.ui.window.qt_dock_drag.QApplication.sendEvent', side_effect=record):
+        with patch('intrapaint.ui.window.qt_dock_drag.uses_platform_dock_drag', return_value=True), \
+                patch('intrapaint.ui.window.qt_dock_drag.QApplication.sendEvent', side_effect=record):
             _send(dock.notch, QEvent.Type.MouseButtonPress, start, LEFT, LEFT)
             _send(dock.notch, QEvent.Type.MouseMove, start + QPoint(DRAG_DISTANCE, DRAG_DISTANCE), NO_BUTTON, LEFT)
         self.assertEqual(sent, [QEvent.Type.MouseButtonPress, QEvent.Type.MouseMove])

@@ -2,8 +2,8 @@
 import json
 import os
 
-from src.config.cache import Cache
-from src.util.recent_files import MAX_RECENT_FILES, add_recent_file, clear_recent_files, recent_files
+from intrapaint.config.cache import Cache
+from intrapaint.util.recent_files import MAX_RECENT_FILES, add_recent_file, clear_recent_files, recent_files
 from test.base_test_case import IntraPaintTestCase
 
 
@@ -44,7 +44,7 @@ class TestRecentFiles(IntraPaintTestCase):
 
     def test_value_is_saved_between_runs(self) -> None:
         """The config definition keeps the list in the saved cache file, so it survives a restart."""
-        with open('resources/config/cache_value_definitions.json', encoding='utf-8') as definitions_file:
+        with open('intrapaint/resources/config/cache_value_definitions.json', encoding='utf-8') as definitions_file:
             definition = json.load(definitions_file)[Cache.RECENT_FILES]
         self.assertTrue(definition['saved'])
         self.assertEqual(definition['default'], [])

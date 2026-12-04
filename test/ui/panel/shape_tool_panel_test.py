@@ -6,14 +6,14 @@ from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QColor, QValidator
 from PySide6.QtWidgets import QApplication, QCheckBox, QGridLayout, QWidget
 
-from src.config.cache import Cache
-from src.controller import color_controller
-from src.ui.input_fields.pen_join_style_combo_box import JOIN_STYLE_BEVEL, JOIN_STYLE_MITER
-from src.ui.input_fields.pen_style_combo_box import LINE_STYLE_CUSTOM, LINE_STYLE_SOLID
-from src.ui.input_fields.segmented_control import DisplayMode
-from src.ui.layout.panel_fit import Orientation
-from src.ui.panel.tool_control_panels.shape_tool_panel import ShapeToolPanel, build_dash_pattern_validator
-from src.util.visual.shape_mode import ShapeMode
+from intrapaint.config.cache import Cache
+from intrapaint.controller import color_controller
+from intrapaint.ui.input_fields.pen_join_style_combo_box import JOIN_STYLE_BEVEL, JOIN_STYLE_MITER
+from intrapaint.ui.input_fields.pen_style_combo_box import LINE_STYLE_CUSTOM, LINE_STYLE_SOLID
+from intrapaint.ui.input_fields.segmented_control import DisplayMode
+from intrapaint.ui.layout.panel_fit import Orientation
+from intrapaint.ui.panel.tool_control_panels.shape_tool_panel import ShapeToolPanel, build_dash_pattern_validator
+from intrapaint.util.visual.shape_mode import ShapeMode
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)

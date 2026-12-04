@@ -9,15 +9,15 @@ from unittest.mock import patch
 from PySide6.QtCore import QPoint, QRect, QSize, Qt
 from PySide6.QtGui import QPainter, QTransform
 
-from src.image.layers.image_layer import ImageLayer
-from src.image.layers.layer_content_ops import crop_layer_to_selection
-from src.image.layers.text_layer import TextLayer
-from src.image.text_rect import TextRect
+from intrapaint.image.layers.image_layer import ImageLayer
+from intrapaint.image.layers.layer_content_ops import crop_layer_to_selection
+from intrapaint.image.layers.text_layer import TextLayer
+from intrapaint.image.text_rect import TextRect
 from test.image.layers.image_stack_state import CANVAS_SIZE, ImageStackOpTestCase, masked_to_rect, select_rect
 
-ERROR_DIALOG = 'src.image.layers.layer_content_ops.show_error_dialog'
-WARNING_DIALOG = 'src.image.layers.layer_content_ops.show_warning_dialog'
-CONFIRM_RENDER_TEXT = 'src.image.layers.non_destructive_layer.request_confirmation'
+ERROR_DIALOG = 'intrapaint.image.layers.layer_content_ops.show_error_dialog'
+WARNING_DIALOG = 'intrapaint.image.layers.layer_content_ops.show_warning_dialog'
+CONFIRM_RENDER_TEXT = 'intrapaint.image.layers.non_destructive_layer.request_confirmation'
 
 SELECTION = QRect(10, 4, 16, 14)
 

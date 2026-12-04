@@ -1,10 +1,11 @@
 name: native-libs
 
-# Builds the libmypaint that IntraPaint bundles in lib/<platform tag>/, for every platform, and uploads each as an
-# artifact. Run it by hand from the Actions tab when the pinned libmypaint version changes; it also runs on pull
+# Builds the libmypaint that IntraPaint bundles in intrapaint/lib/<platform tag>/, for every platform, and uploads each
+# as an artifact. Run it by hand from the Actions tab when the pinned libmypaint version changes; it also runs on pull
 # requests that change the build. Nothing commits the results: the maintainer copies an artifact's library files into
-# lib/<platform tag>/ and its BUILD_INFO.txt into lib/MANIFEST.md through a normal pull request. BUILD_INFO.txt stays
-# out of lib/<platform tag>/, because `_load_from_dir` in src/image/mypaint/libmypaint.py loads every file there.
+# intrapaint/lib/<platform tag>/ and its BUILD_INFO.txt into intrapaint/lib/MANIFEST.md through a normal pull request.
+# BUILD_INFO.txt stays out of intrapaint/lib/<platform tag>/, because `_load_from_dir` in
+# intrapaint/image/mypaint/libmypaint.py loads every file there.
 #
 # The pinned version lives in scripts/build_libmypaint.sh (Linux, macOS) and in the Windows job's LIBMYPAINT_VERSION
 # below; scripts/check_libmypaint.py checks every build's brush setting count.

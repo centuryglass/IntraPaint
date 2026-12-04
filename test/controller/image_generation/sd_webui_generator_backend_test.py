@@ -8,14 +8,14 @@ from PySide6.QtCore import Qt
 from sd_backend_client import A1111Webservice, BackendTimeoutError
 from sd_backend_client.api.a1111_webservice import ULTIMATE_UPSCALE_SCRIPT
 
-from src.config.a1111_config import A1111Config
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.controller.image_generation.sd_webui_generator import SDWebUIGenerator
-from src.undo_stack import UndoStack
-from src.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_NO_IMAGE
-from src.util.async_task import AsyncTask
-from src.util.shared_text import DESCRIBE_ERROR_TITLE, DESCRIBE_ERROR_MESSAGE_NO_IMAGE, ERROR_MESSAGE_TIMEOUT
+from intrapaint.config.a1111_config import A1111Config
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.controller.image_generation.sd_webui_generator import SDWebUIGenerator
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_NO_IMAGE
+from intrapaint.util.async_task import AsyncTask
+from intrapaint.util.shared_text import DESCRIBE_ERROR_TITLE, DESCRIBE_ERROR_MESSAGE_NO_IMAGE, ERROR_MESSAGE_TIMEOUT
 from test.controller.image_generation.fake_sd_backend import FakeResponse, image_to_png_bytes
 from test.controller.image_generation.sd_generator_test_case import SdGeneratorTestCase, solid_image
 
@@ -73,7 +73,7 @@ class SDWebUIGeneratorBackendTest(SdGeneratorTestCase):
         start_patch = mock.patch.object(AsyncTask, 'start', AsyncTask.run)
         start_patch.start()
         self.addCleanup(start_patch.stop)
-        error_dialog_patch = mock.patch('src.controller.image_generation.sd_webui_generator.show_error_dialog')
+        error_dialog_patch = mock.patch('intrapaint.controller.image_generation.sd_webui_generator.show_error_dialog')
         self.show_error_dialog = error_dialog_patch.start()
         self.addCleanup(error_dialog_patch.stop)
 

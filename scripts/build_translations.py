@@ -1,17 +1,17 @@
 """Builds IntraPaint's translation catalog and translation files, and checks them in CI.
 
-`resources/translations/main.ts` is the catalog: every translatable string, with no translations. It is extracted from
-the `_tr` and `QApplication.translate` calls under `src/` and from the config definition files, by reading them with
-`ast` and `json`. No source file is modified, and no Qt tool runs during extraction.
+`intrapaint/resources/translations/main.ts` is the catalog: every translatable string, with no translations. It is
+extracted from the `_tr` and `QApplication.translate` calls under `intrapaint/` and from the config definition files, by
+reading them with `ast` and `json`. No source file is modified, and no Qt tool runs during extraction.
 
 `en.ts` holds the English singular and plural forms of each plural message (a `_tr` call with a count, whose source
 has `%n`), and is created with the first one. The build adds new plural messages to it with empty forms, drops removed
 ones, and fails until every message's forms are written. It is compiled to `en.qm` like a translation, but has no
 `languages.json` entry and no glossary.
 
-Every other `.ts` file in `resources/translations/` is a translation into the language its `language` attribute names.
-Each is merged with the catalog: translations of strings still in the catalog are kept, new strings are added
-unfinished, and translations of removed strings are kept as vanished. Each is compiled with `lrelease` (see
+Every other `.ts` file in `intrapaint/resources/translations/` is a translation into the language its `language`
+attribute names. Each is merged with the catalog: translations of strings still in the catalog are kept, new strings are
+added unfinished, and translations of removed strings are kept as vanished. Each is compiled with `lrelease` (see
 `_find_lrelease`) into the `.qm` file of the same name beside it, which IntraPaint loads at startup.
 
 Output is deterministic, so a rebuild with no source changes leaves the files untouched:
@@ -46,7 +46,7 @@ English instead of shipping its draft.
 
 `languages.json` needs one entry per translation file, keyed by the file's name without `.ts`, whose
 `machine_translated` value is true or false. The language picker labels a machine-translated language as such
-(`src/util/translation.py`). An entry with no translation file fails.
+(`intrapaint/util/translation.py`). An entry with no translation file fails.
 
 Usage: python scripts/build_translations.py [--check]
   Without options, rewrites main.ts, merges every translation file and rebuilds its .qm file.
@@ -71,21 +71,21 @@ PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, PROJECT_DIR)
 
 # pylint: disable=wrong-import-position
-from src.config.definition_tr_contexts import DEFINITION_TR_CONTEXTS  # noqa: E402
+from intrapaint.config.definition_tr_contexts import DEFINITION_TR_CONTEXTS  # noqa: E402
 
-TRANSLATION_DIR = 'resources/translations'
+TRANSLATION_DIR = 'intrapaint/resources/translations'
 CATALOG_NAME = 'main.ts'
 # English plural forms for the catalog's plural messages. Qt only applies plural forms through a loaded translation, so
-# without this file English shows a plural source like '%n layer(s)' as written. src/util/translation.py loads it under
-# every language.
+# without this file English shows a plural source like '%n layer(s)' as written. intrapaint/util/translation.py loads it
+# under every language.
 ENGLISH_PLURALS_STEM = 'en'
 ENGLISH_PLURAL_FORM_COUNT = 2
 MANIFEST_NAME = 'languages.json'
 MANIFEST_MACHINE_TRANSLATED = 'machine_translated'
 GLOSSARY_DIR = 'doc/translation'
 ENGLISH_GLOSSARY_NAME = 'glossary.md'
-SOURCE_DIR = 'src'
-DEFINITION_DIR = 'resources/config'
+SOURCE_DIR = 'intrapaint'
+DEFINITION_DIR = 'intrapaint/resources/config'
 SOURCE_LANGUAGE = 'en_US'
 UPDATE_COMMAND = 'python scripts/build_translations.py'
 

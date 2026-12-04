@@ -6,16 +6,16 @@ from PySide6.QtGui import QImage
 from sd_backend_client import CONTROLNET_MODEL_NONE, PREPROCESSOR_NONE, PREPROCESSOR_RES_PARAM_KEY, \
     ControlNetPreprocessor, ParameterDef, PreprocessorParams
 
-from src.config.cache import Cache
-from src.controller.image_generation.sd_adapters.controlnet_adapter import CONTROLNET_REUSE_IMAGE_CODE, \
+from intrapaint.config.cache import Cache
+from intrapaint.controller.image_generation.sd_adapters.controlnet_adapter import CONTROLNET_REUSE_IMAGE_CODE, \
     SavedControlNetUnit, to_request_unit
-from src.ui.input_fields.slider_field import SliderField
-from src.ui.layout.panel_fit import Orientation
-from src.ui.panel.controlnet_panel import ControlNetPanel, SOURCE_GENERATION_AREA_VALUE, SOURCE_IMAGE_FILE_VALUE, \
-    preprocessor_display_name
-from src.ui.widget.parameter_def_widget import create_parameter_field, create_parameter_widget, parameter_label, \
-    parameter_tooltip
-from src.util.shared_constants import EDIT_MODE_IMG2IMG, EDIT_MODE_INPAINT
+from intrapaint.ui.input_fields.slider_field import SliderField
+from intrapaint.ui.layout.panel_fit import Orientation
+from intrapaint.ui.panel.controlnet_panel import (ControlNetPanel, SOURCE_GENERATION_AREA_VALUE,
+                                                  SOURCE_IMAGE_FILE_VALUE, preprocessor_display_name)
+from intrapaint.ui.widget.parameter_def_widget import (create_parameter_field, create_parameter_widget, parameter_label,
+                                                       parameter_tooltip)
+from intrapaint.util.shared_constants import EDIT_MODE_IMG2IMG, EDIT_MODE_INPAINT
 from test.base_test_case import IntraPaintTestCase, TEST_RESOURCE_DIR
 from test.ui.panel_capture import PanelHost
 

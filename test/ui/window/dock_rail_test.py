@@ -7,20 +7,20 @@ from PySide6.QtCore import QPoint, QSize, Qt
 from PySide6.QtWidgets import QApplication, QLabel
 from shiboken6 import delete
 
-from src.config.cache import Cache
-from src.config.application_config import AppConfig
-from src.config.key_config import KeyConfig
-from src.controller.tool_controller import ToolController
-from src.hotkey_filter import HotkeyFilter
-from src.image.layers.image_stack import ImageStack
-from src.ui.ink_style import PRIMARY_BUTTON_PROPERTY, caution_color
-from src.ui.widget.key_hint_label import KeyHintLabel
-from src.ui.widget.tool_button import ToolButton
-from src.ui.window.dock_rail import RAIL_SPACING, RULE_SPACE, SIDE_RAIL_WIDTH
-from src.ui.window.dock_registry import DockID
-from src.ui.window.main_window import MainWindow
-from src.undo_stack import UndoStack
-from src.util.application_state import AppStateTracker, APP_STATE_EDITING
+from intrapaint.config.cache import Cache
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.key_config import KeyConfig
+from intrapaint.controller.tool_controller import ToolController
+from intrapaint.hotkey_filter import HotkeyFilter
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.ui.ink_style import PRIMARY_BUTTON_PROPERTY, caution_color
+from intrapaint.ui.widget.key_hint_label import KeyHintLabel
+from intrapaint.ui.widget.tool_button import ToolButton
+from intrapaint.ui.window.dock_rail import RAIL_SPACING, RULE_SPACE, SIDE_RAIL_WIDTH
+from intrapaint.ui.window.dock_registry import DockID
+from intrapaint.ui.window.main_window import MainWindow
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING
 from test.base_test_case import IntraPaintTestCase
 from test.ui.window.procedural_layout import use_procedural_layout
 
@@ -35,7 +35,7 @@ class DockRailTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        screen_patch = patch('src.ui.window.main_window.get_screen_size', new=lambda *_: LARGE_SCREEN)
+        screen_patch = patch('intrapaint.ui.window.main_window.get_screen_size', new=lambda *_: LARGE_SCREEN)
         screen_patch.start()
         self.addCleanup(screen_patch.stop)
         use_procedural_layout(self)

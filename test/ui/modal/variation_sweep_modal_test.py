@@ -3,9 +3,9 @@ from PySide6.QtCore import QEvent, Qt
 from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import QApplication
 
-from src.config.cache import Cache
-from src.controller.image_generation.variation_sweep import MAX_SWEEP_IMAGES
-from src.ui.modal.variation_sweep_modal import DEFAULT_VALUE_COUNT, OptionSweepModal, VariationSweepModal, \
+from intrapaint.config.cache import Cache
+from intrapaint.controller.image_generation.variation_sweep import MAX_SWEEP_IMAGES
+from intrapaint.ui.modal.variation_sweep_modal import DEFAULT_VALUE_COUNT, OptionSweepModal, VariationSweepModal, \
     variation_popup
 from test.base_test_case import IntraPaintTestCase
 

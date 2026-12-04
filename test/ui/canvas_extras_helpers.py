@@ -3,7 +3,7 @@ from PySide6.QtCore import QEvent, QPointF
 from PySide6.QtGui import QEnterEvent
 from PySide6.QtWidgets import QApplication, QWidget
 
-from src.ui.canvas_extras import CanvasExtraCategory, CanvasExtras
+from intrapaint.ui.canvas_extras import CanvasExtraCategory, CanvasExtras
 
 
 def move_cursor_over(view: QWidget, over: bool) -> None:

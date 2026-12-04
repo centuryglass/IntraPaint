@@ -8,9 +8,9 @@ import re
 from PySide6.QtCore import QRect, QRectF, QSize, QMargins, Qt
 from PySide6.QtGui import QFont, QImage, QKeySequence
 
-from src.util.visual.text_drawing_utils import find_text_size, max_font_size, MAX_FONT_PT, create_text_path, \
+from intrapaint.util.visual.text_drawing_utils import find_text_size, max_font_size, MAX_FONT_PT, create_text_path, \
     get_key_display_string, left_button_hint_text, rich_text_key_hint, ICON_LMB
-from src.util.visual.palette_icon import palette_rich_text_image
+from intrapaint.util.visual.palette_icon import palette_rich_text_image
 from test.base_test_case import IntraPaintTestCase
 
 

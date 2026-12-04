@@ -7,16 +7,16 @@ from PySide6.QtCore import QEvent, QPoint, QPointF, QSize, Qt
 from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import QApplication
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.controller.tool_controller import ToolController
-from src.hotkey_filter import HotkeyFilter
-from src.image.layers.image_stack import ImageStack
-from src.tools.base_tool import BaseTool
-from src.ui.image_viewer import MIN_OUTLINE_PIXEL_SIZE
-from src.ui.panel.image_panel import ImagePanel
-from src.undo_stack import UndoStack
-from src.util.visual.selection_mode import SelectionMode
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.controller.tool_controller import ToolController
+from intrapaint.hotkey_filter import HotkeyFilter
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.tools.base_tool import BaseTool
+from intrapaint.ui.image_viewer import MIN_OUTLINE_PIXEL_SIZE
+from intrapaint.ui.panel.image_panel import ImagePanel
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.visual.selection_mode import SelectionMode
 from test.base_test_case import IntraPaintTestCase
 
 ToolT = TypeVar('ToolT', bound=BaseTool)

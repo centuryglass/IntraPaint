@@ -1,6 +1,6 @@
 import gc
 
-from src.util.gc_paused import gc_paused
+from intrapaint.util.gc_paused import gc_paused
 from test.base_test_case import IntraPaintTestCase
 
 

@@ -5,7 +5,7 @@ import sys
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QDockWidget, QLabel, QMainWindow
 
-from src.ui.window.dock_state import SavedDock, SavedGroup, move_dock_in_tab_group, move_dock_to_area_start, \
+from intrapaint.ui.window.dock_state import SavedDock, SavedGroup, move_dock_in_tab_group, move_dock_to_area_start, \
     read_dock_groups, split_dock_beside
 from test.base_test_case import IntraPaintTestCase
 

@@ -6,12 +6,12 @@ from PySide6.QtCore import QEvent, QPointF, Qt
 from PySide6.QtGui import QColor, QKeyEvent, QKeySequence, QPalette
 from PySide6.QtWidgets import QApplication
 
-from src.config.cache import Cache
-from src.hotkey_filter import HotkeyFilter
-from src.ui.panel.color_panel import ColorControlPanel
-from src.ui.widget.color_picker.color_slider_block import ColorSliderBlock, MODE_RGB, MODE_HSV, MODE_OKLCH, MODES
-from src.ui.widget.color_picker.gradient_slider import GradientSlider
-from src.util.visual import color_math
+from intrapaint.config.cache import Cache
+from intrapaint.hotkey_filter import HotkeyFilter
+from intrapaint.ui.panel.color_panel import ColorControlPanel
+from intrapaint.ui.widget.color_picker.color_slider_block import ColorSliderBlock, MODE_RGB, MODE_HSV, MODE_OKLCH, MODES
+from intrapaint.ui.widget.color_picker.gradient_slider import GradientSlider
+from intrapaint.util.visual import color_math
 from test.base_test_case import IntraPaintTestCase, press_key
 from test.ui.widget.color_picker_test_utils import press, move, release, SignalRecorder
 

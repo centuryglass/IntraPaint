@@ -5,9 +5,9 @@ from PySide6.QtCore import QSize
 from PySide6.QtGui import QColor, QImage
 from PySide6.QtWidgets import QApplication
 
-from src.image.layers.image_layer import ImageLayer
-from src.image.layers.layer_stack import LayerStack
-from src.undo_stack import UndoStack
+from intrapaint.image.layers.image_layer import ImageLayer
+from intrapaint.image.layers.layer_stack import LayerStack
+from intrapaint.undo_stack import UndoStack
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)

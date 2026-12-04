@@ -3,11 +3,11 @@ from unittest.mock import patch
 
 from PySide6.QtGui import QColor
 
-from src.config.cache import Cache
-from src.ui.widget.color_button import ColorButton
+from intrapaint.config.cache import Cache
+from intrapaint.ui.widget.color_button import ColorButton
 from test.base_test_case import IntraPaintTestCase
 
-DIALOG_PATH = 'src.ui.widget.color_button.ColorDialog.show_color_dialog'
+DIALOG_PATH = 'intrapaint.ui.widget.color_button.ColorDialog.show_color_dialog'
 
 
 class ColorButtonTest(IntraPaintTestCase):

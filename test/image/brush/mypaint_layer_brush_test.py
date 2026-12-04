@@ -5,18 +5,18 @@ The test layer is 3x2 MyPaint tiles, so most strokes cross tile boundaries.
 from PySide6.QtCore import QPoint, QRect
 from PySide6.QtGui import QColor, QImage
 
-from src.image.brush.mypaint_layer_brush import MyPaintLayerBrush
-from src.image.layers.image_layer import ImageLayer
-from src.image.mypaint.mypaint_brush import MyPaintBrush
-from src.image.mypaint.libmypaint import TILE_DIM
-from src.undo_stack import UndoStack
-from src.util.visual.image_utils import image_data_as_numpy_8bit_readonly
-from src.util.visual.image_utils import create_transparent_image
+from intrapaint.image.brush.mypaint_layer_brush import MyPaintLayerBrush
+from intrapaint.image.layers.image_layer import ImageLayer
+from intrapaint.image.mypaint.mypaint_brush import MyPaintBrush
+from intrapaint.image.mypaint.libmypaint import TILE_DIM
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.visual.image_utils import image_data_as_numpy_8bit_readonly
+from intrapaint.util.visual.image_utils import create_transparent_image
 from test.image.brush.brush_test_case import BrushTestCase, LAYER_SIZE, StrokePoint, brush_test_pattern, \
     opacity_gradient_image, line_points, rect_mask
 
 GOLDEN_DIR = 'test/resources/test_images/mypaint'
-BRUSH_DIR = 'resources/brushes'
+BRUSH_DIR = 'intrapaint/resources/brushes'
 BULK_BRUSH = f'{BRUSH_DIR}/classic/bulk.myb'
 BLEND_BRUSH = f'{BRUSH_DIR}/classic/blend+paint.myb'
 ERASER_BRUSH = f'{BRUSH_DIR}/classic/ink_eraser.myb'

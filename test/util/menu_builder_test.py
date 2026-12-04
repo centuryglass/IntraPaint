@@ -1,9 +1,9 @@
 """Tests the @menu_action decorator and MenuBuilder."""
 from PySide6.QtWidgets import QMainWindow
 
-from src.config.key_config import KeyConfig
-from src.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_LOADING
-from src.util.menu_builder import MenuBuilder, menu_action, MenuPath
+from intrapaint.config.key_config import KeyConfig
+from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_LOADING
+from intrapaint.util.menu_builder import MenuBuilder, menu_action, MenuPath
 from test.base_test_case import IntraPaintTestCase
 
 MENU = MenuPath('test', 'Test menu')

@@ -13,14 +13,749 @@ Entry points and build configuration.
 - `IntraPaint_server.py`: Starts the GLID-3-XL image inpainting server.
 - `setup.py`: Builds the Cython `image_fill` extension in place: `python setup.py build_ext --inplace`.
 
-## `resources/config`
+## `intrapaint`
 
-Config option definitions, the source of truth for every option (AGENTS.md, "Config system").
+IntraPaint's application source: config, controllers, the image model, editing tools, UI and utilities.
 
-- `resources/config/a1111_setting_definitions.json`: Definitions for `A1111Config`, the Stable Diffusion WebUI settings.
-- `resources/config/application_config_definitions.json`: Definitions for `AppConfig`, the application settings.
-- `resources/config/cache_value_definitions.json`: Definitions for `Cache`, persisted state and values.
-- `resources/config/key_config_definitions.json`: Definitions for `KeyConfig`, the keybindings.
+- `intrapaint/__main__.py`: Runs IntraPaint with `python -m intrapaint`. Unlike `IntraPaint.py`, it does not build a
+  missing `image_fill`.
+- `intrapaint/app_context.py`: Holds the application's global services in one replaceable `AppContext`.
+- `intrapaint/hotkey_filter.py`: Passes ImageViewer input events to an active editing tool.
+- `intrapaint/startup.py`: Starts IntraPaint: parses arguments, sets up logging, Qt and translation, then runs the
+  editor or a standalone mode.
+- `intrapaint/undo_stack.py`: The document's undo/redo history, as a thin wrapper over a QUndoStack.
+
+## `intrapaint/config`
+
+Typed, JSON-backed config services: app settings, cached values, keybindings and WebUI settings.
+
+- `intrapaint/config/a1111_config.py`: Provides access to configurable options for the Automatic1111 or Forge Stable
+  Diffusion WebUI.
+- `intrapaint/config/application_config.py`: Provides access to the user-editable application config.
+- `intrapaint/config/cache.py`: Use the Config module's data sharing capabilities to cache temporary values.
+- `intrapaint/config/config.py`: A shared resource to set inpainting configuration and to provide default values.
+- `intrapaint/config/config_entry.py`: Represents configurable typed values loaded from JSON definitions.
+- `intrapaint/config/config_from_key.py`: Get the config object that contains a particular key.
+- `intrapaint/config/definition_tr_contexts.py`: The translation context of each config definition file's labels,
+  descriptions, categories and options.
+- `intrapaint/config/generated_keys.py`: Config key constants, generated from
+  `intrapaint/resources/config/*_definitions.json`.
+- `intrapaint/config/key_config.py`: Provides access to the user-editable application keybinding config.
+
+## `intrapaint/controller`
+
+Coordinators that connect the image model, tools, UI, config and generators around `AppController`.
+
+- `intrapaint/controller/app_controller.py`: AppController builds the main window and the controllers behind it, and
+  wires them together.
+- `intrapaint/controller/autosave_controller.py`: Keeps a crash recovery copy of the open document, and offers to
+  restore one left by a session that crashed.
+- `intrapaint/controller/color_controller.py`: Foreground/background color pair operations, and the recent and saved
+  color lists.
+- `intrapaint/controller/generation_area_controller.py`: Keeps the generation resolution, recent frame sizes and
+  generation area position in step with the image.
+- `intrapaint/controller/generator_manager.py`: Owns the image generators: picks one at startup, switches between them,
+  and owns the generator setup window.
+- `intrapaint/controller/image_io.py`: ImageIO owns opening and saving image files for the application.
+- `intrapaint/controller/menu_requirements.py`: Names the image-state requirements menu actions declare with
+  `@menu_action(requires=...)`, and computes them.
+- `intrapaint/controller/settings_controller.py`: Owns the settings window: fills it from the config classes and the
+  attached generator, and applies saved changes.
+- `intrapaint/controller/tool_controller.py`: Manages available tools and handles tool input events.
+
+## `intrapaint/controller/image_generation`
+
+Image generator backends behind `ImageGenerator`, and the session that applies their results.
+
+- `intrapaint/controller/image_generation/apply_option.py`: Writes a generated image option into the image stack. Shared
+  by every route that applies an option.
+- `intrapaint/controller/image_generation/generated_image_batch.py`: One batch of generated image options, with the
+  generation context needed to apply or re-open them later.
+- `intrapaint/controller/image_generation/generation_session.py`: Owns the open document's generated image batches, the
+  edits that apply an option, and the task that generates.
+- `intrapaint/controller/image_generation/glid3_webservice_generator.py`: Generate images using GLID-3-XL running on a
+  web server.
+- `intrapaint/controller/image_generation/glid3_xl_generator.py`: Generate images using GLID-3-XL running locally.
+- `intrapaint/controller/image_generation/image_generator.py`: Interface for providing image generation capabilities.
+- `intrapaint/controller/image_generation/mask_blur.py`: Geometry of the inpainting mask blur band, shared by everything
+  that needs to know how wide it is.
+- `intrapaint/controller/image_generation/null_generator.py`: Represents the option to run IntraPaint without an image
+  generator.
+- `intrapaint/controller/image_generation/result_patch.py`: Turns a generated inpainting result into a patch that holds
+  only what the result changed.
+- `intrapaint/controller/image_generation/sd_comfyui_generator.py`: Generates images through Stable Diffusion and
+  ComfyUI, using the `sd_backend_client` library's ComfyUI client.
+- `intrapaint/controller/image_generation/sd_generator.py`: Shared base for the Stable Diffusion generators, with
+  optional ControlNet and upscaling support.
+- `intrapaint/controller/image_generation/sd_webui_generator.py`: Generates images through the Stable Diffusion WebUI
+  (A1111 or Forge).
+- `intrapaint/controller/image_generation/test_generator.py`: Mock generator for testing and development.
+- `intrapaint/controller/image_generation/variation_sweep.py`: Describes a fixed-seed test variations run: one
+  generation setting swept across a list of values.
+
+## `intrapaint/controller/image_generation/backend_install`
+
+Installing the Stable Diffusion backends IntraPaint can generate with.
+
+- `intrapaint/controller/image_generation/backend_install/download.py`: Downloads one file resumably and installs it
+  only once its SHA-256 matches.
+
+## `intrapaint/controller/image_generation/sd_adapters`
+
+Converts between IntraPaint's Qt images and saved settings and the `sd_backend_client` library's models.
+
+- `intrapaint/controller/image_generation/sd_adapters/controlnet_adapter.py`: Converts between saved ControlNet settings
+  and the library's `ControlNetUnit`.
+- `intrapaint/controller/image_generation/sd_adapters/credentials_adapter.py`: Supplies the `credentials_provider` the
+  library's `A1111Webservice` calls when the server answers 401.
+- `intrapaint/controller/image_generation/sd_adapters/image_adapter.py`: Converts images between IntraPaint's QImages
+  and the PIL images `sd_backend_client` takes and returns.
+- `intrapaint/controller/image_generation/sd_adapters/params_adapter.py`: Builds `sd_backend_client` request parameters
+  from IntraPaint's cached generation settings.
+- `intrapaint/controller/image_generation/sd_adapters/progress_adapter.py`: Converts the library's `GenerationProgress`
+  snapshots into IntraPaint's generation status updates.
+- `intrapaint/controller/image_generation/sd_adapters/soft_inpainting_adapter.py`: Reads and writes the saved soft
+  inpainting settings, whose controls come from the connected backend.
+
+## `intrapaint/controller/menus`
+
+The main window's top-level menus, one `MenuBuilder` class per menu.
+
+- `intrapaint/controller/menus/edit_menu.py`: The Edit menu: undo, redo, clipboard actions, fills, stroking, settings,
+  and the text-field-aware enable checks.
+- `intrapaint/controller/menus/file_menu.py`: The File menu: new, open, recent files, save, reload and quit, delegating
+  the file work to `ImageIO`.
+- `intrapaint/controller/menus/filters_menu.py`: The Filters menu: a Repeat action followed by one entry per image
+  filter, each opening the filter's dialog.
+- `intrapaint/controller/menus/generation_menu.py`: The Generation menu: generate, reopen the last options and select a
+  generator, plus the generator action anchor.
+- `intrapaint/controller/menus/help_menu.py`: The Help menu: documentation, issue tracker and release links, and the
+  About dialogs.
+- `intrapaint/controller/menus/image_menu.py`: The Image menu: canvas resizing and scaling, cropping, whole-image
+  transforms and the metadata window.
+- `intrapaint/controller/menus/layer_menu.py`: The Layer menu: layer creation, grouping, merging, cropping, stack order
+  and per-layer transforms.
+- `intrapaint/controller/menus/select_menu.py`: The Select menu: whole-image, layer-content and inverted selections,
+  selection resizing and context pins.
+- `intrapaint/controller/menus/view_menu.py`: The View menu: zoom, rulers, control hints, selection overlay, canvas
+  markers and full screen.
+- `intrapaint/controller/menus/window_menu.py`: The Window menu: panel toggles, saved panel layouts, and moving every
+  panel to a window edge.
+
+## `intrapaint/image`
+
+The edited image model: layers, brushes, filters, MyPaint bindings, composite modes and file formats.
+
+- `intrapaint/image/animation.py`: Maps animation frames to layers: one top-level layer per frame, with the first frame
+  at the bottom of the stack.
+- `intrapaint/image/composite_mode.py`: Layer composition modes: conversion between Qt and OpenRaster modes, and the
+  modes QPainter lacks.
+- `intrapaint/image/context_pins.py`: Context pins: image-space points that stretch the inpainting crop without being
+  inpainted.
+- `intrapaint/image/image_metadata.py`: The metadata an image file carries, kept per source so a save writes back what a
+  load read.
+- `intrapaint/image/metadata_cache_fields.py`: The mapping between A1111 / Forge parameter fields and the `Cache` keys
+  of the editor's generation settings.
+- `intrapaint/image/metadata_file.py`: Reads an image file's metadata, and writes edited metadata back to the file
+  without changing its pixels.
+- `intrapaint/image/metadata_save_rules.py`: Which parts of an image's metadata a save to each file format keeps.
+- `intrapaint/image/open_raster.py`: Provides compatibility between the OpenRaster file format and ImageStack object
+  data.
+- `intrapaint/image/ora_extensions.py`: Extension points for the IntraPaint data `open_raster` stores in .ora files
+  beyond the OpenRaster baseline.
+- `intrapaint/image/ora_foreign_data.py`: Data from another program's .ora file that IntraPaint carries through a load
+  and save without interpreting it.
+- `intrapaint/image/ora_metadata.py`: Stores an image's `ImageMetadata` in an .ora archive and reads it back, so a save
+  keeps every part a load read.
+- `intrapaint/image/recovery_files.py`: Reads and writes the crash recovery copies that `AutosaveController` keeps of
+  the open document.
+- `intrapaint/image/text_rect.py`: Represents exact instructions for rendering text data into an image.
+- `intrapaint/image/xmp_location.py`: Finds and removes the place properties of an XMP packet.
+
+## `intrapaint/image/brush`
+
+Brushes that paint strokes into an image layer: Qt, MyPaint, smudge, clone stamp and filter brushes.
+
+- `intrapaint/image/brush/clone_stamp_brush.py`: Brush implementing the clone stamp tool, copying image content from one
+  spot to another.
+- `intrapaint/image/brush/filter_brush.py`: Brush class that applies ImageFilter to brush stroke regions.
+- `intrapaint/image/brush/layer_brush.py`: Interface for performing drawing operations on an image layer.
+- `intrapaint/image/brush/mypaint_layer_brush.py`: Performs drawing operations on an image layer using the MyPaint brush
+  engine.
+- `intrapaint/image/brush/qt_paint_brush.py`: Performs drawing operations on an image layer using basic Qt drawing
+  operations.
+- `intrapaint/image/brush/smudge_brush.py`: Brush implementing smudge tool operations.
+
+## `intrapaint/image/filter`
+
+Image filters behind the `ImageFilter` interface: blur, sharpen, and color and contrast adjustments.
+
+- `intrapaint/image/filter/blur.py`: Define image blurring functions.
+- `intrapaint/image/filter/brightness_contrast.py`: Adjust image brightness/contrast.
+- `intrapaint/image/filter/filter.py`: Generic interface for image filtering functions.
+- `intrapaint/image/filter/invert.py`: Define image inversion filter.
+- `intrapaint/image/filter/posterize.py`: Simplify images by reducing color count.
+- `intrapaint/image/filter/rgb_color_balance.py`: Adjust RGB color levels.
+- `intrapaint/image/filter/saturation.py`: Define image saturation changes.
+- `intrapaint/image/filter/sharpen.py`: Define image sharpening functions.
+
+## `intrapaint/image/layers`
+
+Layer types, the `LayerStack` that holds a layer tree, and the `ImageStack` built on it for the edited image.
+
+- `intrapaint/image/layers/canvas_follower.py`: The CanvasFollower protocol: objects outside the layer tree that move
+  with every canvas geometry change.
+- `intrapaint/image/layers/canvas_ops.py`: Operations that change canvas geometry: resize, crop, scale, flip, rotate and
+  transform.
+- `intrapaint/image/layers/image_layer.py`: Manages an edited image layer.
+- `intrapaint/image/layers/image_stack.py`: The edited image: a `LayerStack` with an image size, a selection layer, a
+  generation area and rendering.
+- `intrapaint/image/layers/image_stack_queries.py`: Read-only queries on an ImageStack: the color and layers at a point,
+  the outline of all layers, and the inpaint crop.
+- `intrapaint/image/layers/layer.py`: Interface for any entity that can exist within an image layer stack.
+- `intrapaint/image/layers/layer_clipboard.py`: The copy buffer for layer content: copy, copy merged, cut and paste
+  within an image.
+- `intrapaint/image/layers/layer_content_ops.py`: Pixel edits through the selection or the generation area: select,
+  fill, stroke, clear and crop layer content.
+- `intrapaint/image/layers/layer_group.py`: Represents a group of linked image layers that can be manipulated as one in
+  limited ways.
+- `intrapaint/image/layers/layer_resize_mode.py`: Options for resizing image layers when scaling the image canvas.
+- `intrapaint/image/layers/layer_selection_ops.py`: Commands that act on every selected layer: duplicate, delete, group,
+  merge, move, and selection changes.
+- `intrapaint/image/layers/layer_stack.py`: The layer tree: a root group, its active and selected layers, and the
+  undoable edits that change the tree.
+- `intrapaint/image/layers/merge_ops.py`: Operations that flatten and merge layers, and resize a layer to the image.
+- `intrapaint/image/layers/non_destructive_layer.py`: Base class for layers that render their image from source data and
+  refuse pixel edits until converted.
+- `intrapaint/image/layers/selection_layer.py`: A layer used to mark masked regions for inpainting.
+- `intrapaint/image/layers/text_layer.py`: Represents a layer in the image holding text data.
+- `intrapaint/image/layers/transform_group.py`: A temporary layer class used to coordinate transformations applied to
+  multiple layers.
+- `intrapaint/image/layers/transform_layer.py`: Interface for layers that have a persistent transformation.
+
+## `intrapaint/image/mypaint`
+
+Wraps the LibMyPaint C library, providing advanced brush simulation.
+
+- `intrapaint/image/mypaint/libmypaint.py`: Low-level wrapper for the libmypaint library, which `init_libmypaint` loads
+  once at startup.
+- `intrapaint/image/mypaint/mypaint_brush.py`: Python wrapper for libmypaint brush data.
+- `intrapaint/image/mypaint/mypaint_layer_surface.py`: Connects a libmypaint tiled surface to an ImageLayer.
+- `intrapaint/image/mypaint/mypaint_layer_tile.py`: Connects a libmypaint image tile to a region in an ImageLayer.
+- `intrapaint/image/mypaint/mypaint_scene_tile.py`: Connects a libmypaint image tile to a QGraphicsItem.
+- `intrapaint/image/mypaint/numpy_image_utils.py`: Utility functions for converting between libmypaint pixel data,
+  QImage, and numpy image arrays.
+
+## `intrapaint/tools`
+
+Editing tools driven by canvas input: brushes, selection, shapes, text, fill, transforms and the eyedropper.
+
+- `intrapaint/tools/base_tool.py`: Basic interface for tools that interact with image data.
+- `intrapaint/tools/brush_size_dragger.py`: Brush size drag gesture shared by the brush tools: the size drag modifier
+  plus a right-button drag sets the size.
+- `intrapaint/tools/brush_tool.py`: Base template for tools that use a MyPaint surface within an image layer.
+- `intrapaint/tools/clone_stamp_tool.py`: Use brush strokes to transfer image content over an offset.
+- `intrapaint/tools/context_pin_dragger.py`: Right-button context pin editing, shared by the selection tools and the
+  navigation panel.
+- `intrapaint/tools/draw_tool.py`: Implements drawing controls using a minimal QPainter-based brush.
+- `intrapaint/tools/eraser_tool.py`: Draw tool variant meant for erasing only.
+- `intrapaint/tools/eyedropper_tool.py`: Samples colors within the image, setting brush color.
+- `intrapaint/tools/fill_tool.py`: Fill areas within an image.
+- `intrapaint/tools/filter_tool.py`: Use brush strokes to apply image filters.
+- `intrapaint/tools/free_selection_tool.py`: Select or deselect polygonal areas.
+- `intrapaint/tools/generation_area_tool.py`: An image editing tool that moves the selected editing region.
+- `intrapaint/tools/layer_transform_state.py`: The layer transform tool's state: one immutable value that holds a
+  layer's transform as editable fields.
+- `intrapaint/tools/layer_transform_tool.py`: An image editing tool that moves, scales, rotates and skews the active
+  layer, through one TransformState.
+- `intrapaint/tools/magic_wand_tool.py`: Fill areas within an image.
+- `intrapaint/tools/mypaint_brush_tool.py`: Implements brush controls using a MyPaint surface.
+- `intrapaint/tools/qt_paint_brush_tool.py`: Base implementation for BrushTool classes that use a QtPaintBrush.
+- `intrapaint/tools/selection_brush_tool.py`: Selects image content for image generation or editing.
+- `intrapaint/tools/shape_drag_tool.py`: Base for tools that drag out a rectangle, ellipse or other shape, and act on it
+  when the drag ends.
+- `intrapaint/tools/shape_selection_tool.py`: Select or deselect rectangular or ellipsoid areas.
+- `intrapaint/tools/shape_tool.py`: Draws various geometric shapes.
+- `intrapaint/tools/smudge_tool.py`: Implements image smudge operations.
+- `intrapaint/tools/text_tool.py`: Add text to an image.
+
+## `intrapaint/ui`
+
+The Qt user interface: windows, panels, widgets, input fields, canvas items, and the Ink style and theme.
+
+- `intrapaint/ui/brush_crosshair.py`: Fixed-size crosshair cursors for the variable-size brush tools.
+- `intrapaint/ui/button_weight.py`: The four push button weights: primary, standard, flat and danger.
+- `intrapaint/ui/canvas_extras.py`: Groups the image viewer's on-canvas markers by category, so each category can be
+  hidden without touching its items.
+- `intrapaint/ui/generated_image_selector.py`: Provides an interface for choosing between AI-generated changes to
+  selected image content.
+- `intrapaint/ui/generated_option_view.py`: Draws a batch of generated image options: the scene item for each option,
+  and the view that shows them.
+- `intrapaint/ui/generated_selector_bars.py`: The generated image selector's top and bottom bars: what a batch is, how
+  it is viewed, and what to do with it.
+- `intrapaint/ui/image_viewer.py`: Interact with edited image layers through the Qt6 2D graphics engine.
+- `intrapaint/ui/ink_dock_edges.py`: Draws the panel edge lines `InkStyle` adds around docks: main window separators and
+  dock rail inner edges.
+- `intrapaint/ui/ink_style.py`: Draws the IntraPaint Ink theme's controls: ink outlines, flat fills, and sticker-style
+  primary actions.
+- `intrapaint/ui/metadata_mode.py`: Runs the standalone metadata mode, `IntraPaint.py --metadata [image]`, which opens
+  only the metadata window.
+- `intrapaint/ui/theme.py`: Applies the application's Qt style, theme and font size.
+
+## `intrapaint/ui/graphics_items`
+
+QGraphicsItem subclasses drawn on the canvas: outlines, handles, pins, markers and temporary previews.
+
+- `intrapaint/ui/graphics_items/animated_dash_item.py`: QGraphicsObject parent for classes that draw animated dash
+  patterns.
+- `intrapaint/ui/graphics_items/area_resize_handle.py`: Square resize handle drawn on a rectangle's outline at a fixed
+  screen size.
+- `intrapaint/ui/graphics_items/border.py`: Fills in all bounds except an inner rectangular region with a solid color.
+- `intrapaint/ui/graphics_items/brush_outline.py`: Circle that shows a brush's footprint in the image scene.
+- `intrapaint/ui/graphics_items/click_and_drag_selection.py`: An object that creates a temporary graphics item used to
+  visualize clicking and dragging to select a region.
+- `intrapaint/ui/graphics_items/context_pin_item.py`: Push-pin marker drawn over a context pin.
+- `intrapaint/ui/graphics_items/crosshair_item.py`: Fixed-size crosshair that marks a point in the image scene.
+- `intrapaint/ui/graphics_items/guide_line_item.py`: Scene item for one ruler guide: a line across the image that is
+  only ever drawn.
+- `intrapaint/ui/graphics_items/hatched_region.py`: Covers a scene region with diagonal hatching drawn at a fixed screen
+  size, to mark it as excluded.
+- `intrapaint/ui/graphics_items/layer_graphics_item.py`: Renders an image layer into a QGraphicsScene.
+- `intrapaint/ui/graphics_items/layer_lock_alert_item.py`: A temporary graphics item that appears above a Layer to
+  indicate that it's locked.
+- `intrapaint/ui/graphics_items/manual_resolution_label.py`: A label on the generation area's top edge that shows the
+  resolution while the resolution rule is Manual.
+- `intrapaint/ui/graphics_items/outline.py`: Outlines a region in a variable QGraphicsView, adjusting line width based
+  on view scale.
+- `intrapaint/ui/graphics_items/path_creation_item.py`: Editable path item used to create a polygon.
+- `intrapaint/ui/graphics_items/pixmap_item.py`: Extends QGraphicsPixmapItem to add alternate composition modes.
+- `intrapaint/ui/graphics_items/placement_outline.py`: Adjusts a rectangle's size and scale after transformations are
+  applied.
+- `intrapaint/ui/graphics_items/polygon_outline.py`: Displays polygon outlines as animated dashes with subtle color
+  changes.
+- `intrapaint/ui/graphics_items/selection_outline.py`: A polygon outline used to represent selected image content.
+- `intrapaint/ui/graphics_items/temp_dashed_line_item.py`: Temporary animated line to show in the scene.
+- `intrapaint/ui/graphics_items/temp_image_item.py`: A graphics item that briefly displays a message, then removes
+  itself from the scene.
+- `intrapaint/ui/graphics_items/toast_message.py`: A graphics item that briefly displays a message, then removes itself
+  from the scene.
+- `intrapaint/ui/graphics_items/transform_handle.py`: Draggable GraphicsItem used to reposition scene elements.
+- `intrapaint/ui/graphics_items/transform_outline.py`: Draws the transform tool's outline with corner, edge and origin
+  handles, and turns drags on them into intents.
+- `intrapaint/ui/graphics_items/viewport_highlight.py`: Shows another view's visible region within a scene: everything
+  outside it dims, and it gets an accent outline.
+
+## `intrapaint/ui/input_fields`
+
+Widgets that edit one value: number fields, sliders, combo boxes, segmented controls and setting fields.
+
+- `intrapaint/ui/input_fields/big_int_spinbox.py`: QSpinbox implementation that supports a larger range of integer
+  values.
+- `intrapaint/ui/input_fields/check_box.py`: A simple wrapper for QCheckBox to give it an interface consistent with
+  other input widgets.
+- `intrapaint/ui/input_fields/combo_box.py`: A simple wrapper for QComboBox to give it an interface consistent with
+  other input widgets.
+- `intrapaint/ui/input_fields/field_factory.py`: Builds input widgets for `Parameter` and `Config` values, keeping the
+  model layer free of UI imports.
+- `intrapaint/ui/input_fields/fill_style_combo_box.py`: QComboBox used to select between brush/fill patterns.
+- `intrapaint/ui/input_fields/geometry_block.py`: The X, Y, W and H fields, ratio lock and optional scale, angle and
+  skew fields that several tool panels share.
+- `intrapaint/ui/input_fields/line_edit.py`: A simple wrapper for QLineEdit to give it an interface consistent with
+  other input widgets.
+- `intrapaint/ui/input_fields/number_field.py`: A one-line numeric field that scrubs by dragging and types an exact
+  value on click, drawn in the Ink style.
+- `intrapaint/ui/input_fields/pen_join_style_combo_box.py`: QComboBox used to select between line join drawing styles.
+- `intrapaint/ui/input_fields/pen_style_combo_box.py`: QComboBox used to select between line drawing styles.
+- `intrapaint/ui/input_fields/plain_text_edit.py`: A simple wrapper for QPlainTextEdit to give it an interface
+  consistent with other input widgets.
+- `intrapaint/ui/input_fields/pressure_curve_input.py`: Widget used to adjust a tablet pressure curve.
+- `intrapaint/ui/input_fields/seed_value_spinbox.py`: A widget packaging a seed value input with 'randomize' and
+  'repeat' buttons.
+- `intrapaint/ui/input_fields/segmented_control.py`: A row of 2-5 mutually exclusive segments, for short choices that
+  change often, drawn in the Ink style.
+- `intrapaint/ui/input_fields/selection_mode_bar.py`: A segmented control bound to `Cache.SELECTION_MODE`, in the fixed
+  order Replace, Add, Subtract, Intersect.
+- `intrapaint/ui/input_fields/setting_fields.py`: Input fields for the typed values in the settings window.
+- `intrapaint/ui/input_fields/shape_mode_combo_box.py`: QComboBox used to select between shape types.
+- `intrapaint/ui/input_fields/size_field.py`: Provides an input widget for setting a QSize value.
+- `intrapaint/ui/input_fields/slider_field.py`: `NumberField` with a fill that shows the value's place in a finite
+  range.
+- `intrapaint/ui/input_fields/slider_spinbox.py`: A horizontal slider and spinbox that both control the same value.
+
+## `intrapaint/ui/layout`
+
+Layouts and panel placement: the dock panel fit planner, column and flow layouts, and dividers.
+
+- `intrapaint/ui/layout/bordered_widget.py`: A QFrame with a flat border, drawn in the palette's ink color unless a
+  color is set.
+- `intrapaint/ui/layout/column_packing.py`: Column packing: stacks sections top to bottom in columns while they fit a
+  height budget.
+- `intrapaint/ui/layout/divider.py`: Minimal horizontal or vertical divider widgets.
+- `intrapaint/ui/layout/dock_panel.py`: Base class for panels that show as much as fits in the space their host reports.
+- `intrapaint/ui/layout/draggable_divider.py`: Provides a widget that can be dragged to resize UI elements.
+- `intrapaint/ui/layout/flow_layout.py`: A layout that wraps its widgets onto more lines, and a widget that measures its
+  height at a given width.
+- `intrapaint/ui/layout/label_column_layout.py`: A form layout where every row shares one label column, for the
+  non-numeric rows of a panel.
+- `intrapaint/ui/layout/line_share_layout.py`: A vertical stack of text boxes that share spare height in whole text
+  lines, by weight.
+- `intrapaint/ui/layout/panel_fit.py`: Orientation and fit planning for panels: what a panel shows, and in which form,
+  from the space its host reports.
+
+## `intrapaint/ui/loading`
+
+The loading indicator's designs, each a `LoadingDesign`, and the registry that picks one for each load.
+
+- `intrapaint/ui/loading/diffusion_ring.py`: Diffusion Ring: a clean ring image that dissolves into noise and resolves
+  back, the way diffusion sampling does.
+- `intrapaint/ui/loading/halftone_press.py`: Halftone Press: three screened ink layers at print angles, with a rotating
+  wave that swells the dots.
+- `intrapaint/ui/loading/loading_design.py`: The interface every loading indicator design implements.
+- `intrapaint/ui/loading/loading_designs.py`: Finds every available loading design, and picks one at random for each
+  load.
+- `intrapaint/ui/loading/sprite_sheet_design.py`: A loading design that plays the frames of one sprite sheet in a loop.
+
+## `intrapaint/ui/modal`
+
+Modal dialogs: settings, new image, resize and scale, filters, login, dock layouts and save warnings.
+
+- `intrapaint/ui/modal/animation_save_modal.py`: Popup modal asking how to save a multi-layer image as an animation.
+- `intrapaint/ui/modal/color_dialog.py`: A color dialog built on the color picker's parts, comparing the new color with
+  the starting one.
+- `intrapaint/ui/modal/controls_column.py`: The scrolling controls column that dialogs with a preview share.
+- `intrapaint/ui/modal/dialog_footer.py`: The footer button row every dialog shares: secondary actions at the left, then
+  Cancel and the confirm button.
+- `intrapaint/ui/modal/image_filter_modal.py`: Popup modal window that applies an arbitrary image filtering action.
+- `intrapaint/ui/modal/image_scale_modal.py`: Popup modal window used for scaling the edited image.
+- `intrapaint/ui/modal/layout_name_modal.py`: Popup modal for naming a saved panel layout.
+- `intrapaint/ui/modal/login_modal.py`: Popup modal window used for entering login information.
+- `intrapaint/ui/modal/manage_layouts_modal.py`: Popup modal for applying, renaming and deleting saved panel layouts.
+- `intrapaint/ui/modal/missing_font_modal.py`: Dialog asking how to open .ora text layers whose font isn't installed: as
+  image layers, or with a fallback font.
+- `intrapaint/ui/modal/modal_parent.py`: Chooses the parent for modal dialogs, so the window manager keeps them above
+  the windows they block.
+- `intrapaint/ui/modal/modal_utils.py`: Provides simple popup windows for error messages, requesting confirmation, and
+  loading images.
+- `intrapaint/ui/modal/new_image_modal.py`: Popup modal window used for creating a new image at an arbitrary size.
+- `intrapaint/ui/modal/resize_canvas_modal.py`: Popup modal window used for cropping or extending the edited image
+  without scaling its contents.
+- `intrapaint/ui/modal/save_loss_modal.py`: Pre-save dialog listing everything a save would lose, with a way to save as
+  .ora instead or cancel.
+- `intrapaint/ui/modal/settings_controls.py`: Chooses the control the settings window shows for each config value.
+- `intrapaint/ui/modal/settings_modal.py`: The settings window (Edit > Preferences): a category sidebar, a search field,
+  and a page of sections per category.
+- `intrapaint/ui/modal/stroke_selection_modal.py`: Popup modal window that sets the width, color and position of the
+  line Edit > Stroke selection draws.
+- `intrapaint/ui/modal/variation_sweep_modal.py`: Popup modals that set up a test variations run for one numeric or
+  dropdown generation setting.
+
+## `intrapaint/ui/panel`
+
+Dock panels: image, tools, layers, color, brushes, ControlNet and generator controls.
+
+- `intrapaint/ui/panel/color_panel.py`: The color picker as a panel that edits a config color: the header, then Wheel,
+  Sliders, Recent and Saved sections.
+- `intrapaint/ui/panel/controlnet_panel.py`: The ControlNet panel, for the Stable Diffusion WebUI and ComfyUI ControlNet
+  units.
+- `intrapaint/ui/panel/controlnet_widgets.py`: Widgets the ControlNet panel shows in a strip: a unit list in place of
+  its tabs, and a preprocessor preview.
+- `intrapaint/ui/panel/image_panel.py`: Displays the image panel with rulers, zoom controls and input hints.
+- `intrapaint/ui/panel/mypaint_brush_dynamics.py`: Edits the base value of one libmypaint setting at a time on the
+  active MyPaint brush.
+- `intrapaint/ui/panel/mypaint_brush_grid.py`: The brush picker's tile grid and category list, with the favorite star
+  drawn on tiles and buttons.
+- `intrapaint/ui/panel/mypaint_brush_panel.py`: Selects between the MyPaint brushes found in resources/brushes and
+  AppConfig.ADDED_MYPAINT_BRUSH_DIR.
+- `intrapaint/ui/panel/panel_reset.py`: Restores a panel's or active tool's config values to the defaults in their
+  definition files.
+- `intrapaint/ui/panel/tool_panel.py`: The Tools dock's panel: a grid of tool buttons, a header naming the active tool,
+  and the tool's controls.
+
+## `intrapaint/ui/panel/generators`
+
+Control panels for each image generator, and the prompt and advanced-option controls they share.
+
+- `intrapaint/ui/panel/generators/comfyui_advanced_controls.py`: The ComfyUI generator's settings for the Advanced
+  section: model loading and tiled VAE encoding.
+- `intrapaint/ui/panel/generators/field_pair.py`: `FieldPair`, the two-form control the Stable Diffusion panel's action
+  block and sections use for related fields.
+- `intrapaint/ui/panel/generators/generator_panel.py`: Base classes for image generator panels.
+- `intrapaint/ui/panel/generators/glid_panel.py`: Control panel for GLID-3-XL inpainting.
+- `intrapaint/ui/panel/generators/prompt_boxes.py`: The prompt box and the negative prompt fold under it, sharing the
+  height they get in whole text lines.
+- `intrapaint/ui/panel/generators/soft_inpainting_controls.py`: Soft inpainting controls for the Mask section of the
+  Stable Diffusion panel.
+- `intrapaint/ui/panel/generators/stable_diffusion_panel.py`: The Stable Diffusion generation panel, for the WebUI and
+  ComfyUI backends.
+- `intrapaint/ui/panel/generators/testing_panel.py`: Control panel for the test generator (`--mode mock`), which exists
+  for developers and for mock-mode captures.
+- `intrapaint/ui/panel/generators/variation_hook.py`: Gives generation setting fields a "Test variations..." context
+  menu entry.
+- `intrapaint/ui/panel/generators/webui_advanced_controls.py`: The WebUI generator's settings for the Advanced section:
+  seed variation and resizing, tiling and face restoration.
+
+## `intrapaint/ui/panel/layer_ui`
+
+The layer panel: the layer list, its rows and context menus, and the active layer's properties.
+
+- `intrapaint/ui/panel/layer_ui/blend_mode_combo_box.py`: A combo box listing the layer blend modes in families, with
+  the Porter-Duff compositing operators last.
+- `intrapaint/ui/panel/layer_ui/layer_flags.py`: The lock, alpha lock and isolate flags a layer can have, and the two
+  widgets that toggle them.
+- `intrapaint/ui/panel/layer_ui/layer_list.py`: The scrolling layer list: the image strip for the root group, then one
+  `LayerRow` per layer in stack order.
+- `intrapaint/ui/panel/layer_ui/layer_menu.py`: Context menus for layer list rows and the image strip.
+- `intrapaint/ui/panel/layer_ui/layer_panel.py`: The Layers panel: the selected-layer header (`LayerProperties`), the
+  layer list (`LayerList`) and the action bar.
+- `intrapaint/ui/panel/layer_ui/layer_properties.py`: The selected-layer header: one block above the layer list that
+  edits the active layer.
+- `intrapaint/ui/panel/layer_ui/layer_row.py`: One layer's row in the layer list, and the thumbnail and name editor it
+  shares with the selected-layer header.
+- `intrapaint/ui/panel/layer_ui/layer_toggle_button.py`: Icon button used to toggle a boolean layer attribute.
+- `intrapaint/ui/panel/layer_ui/layer_visibility_button.py`: Icon button used to show or hide an image layer.
+
+## `intrapaint/ui/panel/tool_control_panels`
+
+Each editing tool's control panel, shown in the Tools dock, and the brush and shape previews they use.
+
+- `intrapaint/ui/panel/tool_control_panels/brush_preview.py`: Base class for the stroke previews in the brush tool
+  panels.
+- `intrapaint/ui/panel/tool_control_panels/brush_selection_panel.py`: Selection panel for the SelectionBrushTool class.
+- `intrapaint/ui/panel/tool_control_panels/clone_stamp_preview.py`: Stroke preview for the Clone stamp tool panel.
+- `intrapaint/ui/panel/tool_control_panels/clone_stamp_tool_panel.py`: Control panel widget for the clone stamp tool.
+- `intrapaint/ui/panel/tool_control_panels/draw_tool_panel.py`: Control panel for the basic drawing tool.
+- `intrapaint/ui/panel/tool_control_panels/eraser_tool_panel.py`: Control panel for the basic eraser tool.
+- `intrapaint/ui/panel/tool_control_panels/fill_tool_panel.py`: Control panel for the fill/paint bucket tool: a Paint
+  section, then a Region section.
+- `intrapaint/ui/panel/tool_control_panels/filter_tool_panel.py`: Control panel widget for the filter tool.
+- `intrapaint/ui/panel/tool_control_panels/fit_tool_panel.py`: A base for tool control panels that plan their own layout
+  by fit, as `intrapaint.ui.layout.panel_fit.FitContent`.
+- `intrapaint/ui/panel/tool_control_panels/free_selection_panel.py`: Selection panel for the FreeSelectionTool class.
+- `intrapaint/ui/panel/tool_control_panels/generation_area_tool_panel.py`: Generation area tool control panel: the
+  shared `GeometryBlock`, size presets, and the generation resolution.
+- `intrapaint/ui/panel/tool_control_panels/layer_transform_tool_panel.py`: Layer transform tool control panel: the
+  shared `GeometryBlock`, Revert and Clear transform, and a preview.
+- `intrapaint/ui/panel/tool_control_panels/magic_wand_panel.py`: Selection panel for the MagicWandTool class.
+- `intrapaint/ui/panel/tool_control_panels/mypaint_brush_tool_panel.py`: Control panel widget for the MyPaint Brush
+  tool: Size and the color pair, the brush picker, and brush dynamics.
+- `intrapaint/ui/panel/tool_control_panels/preview_backdrop.py`: The sample image under the Smudge, Filter and Clone
+  stamp previews.
+- `intrapaint/ui/panel/tool_control_panels/selection_panel.py`: Base control panel for selection editing tools: a Mode
+  section, the tool's own sections, then a Selection section.
+- `intrapaint/ui/panel/tool_control_panels/shape_preview.py`: Shape preview for the shape tool panel: one sample shape
+  drawn with the tool's current settings.
+- `intrapaint/ui/panel/tool_control_panels/shape_selection_panel.py`: Selection panel for the ShapeSelectionTool class.
+- `intrapaint/ui/panel/tool_control_panels/shape_tool_panel.py`: Shape tool control panel: a Shape section, an Outline
+  section, a Fill section, and Antialiasing.
+- `intrapaint/ui/panel/tool_control_panels/smudge_tool_panel.py`: Control panel widget for the smudge tool.
+- `intrapaint/ui/panel/tool_control_panels/stroke_block.py`: The stroke controls shared by the brush-like tool panels,
+  and the panel that hosts them.
+- `intrapaint/ui/panel/tool_control_panels/stroke_preview.py`: Stroke previews for the Qt brush tool panels.
+- `intrapaint/ui/panel/tool_control_panels/text_preview.py`: Draws a text rect's text scaled into a small preview, with
+  its box outlined in red while the text overflows it.
+- `intrapaint/ui/panel/tool_control_panels/text_tool_panel.py`: Text tool control panel: the text box first, then Font,
+  Style, Position and size, Advanced and Preview sections.
+
+## `intrapaint/ui/widget`
+
+Widgets shared across panels and windows: panel parts, color controls, labels, rulers and image views.
+
+- `intrapaint/ui/widget/anchor_grid.py`: A 3x3 grid of cells for picking where existing content sits in a resized area:
+  a corner, an edge or the center.
+- `intrapaint/ui/widget/canvas_bar.py`: The bar under the canvas: the active tool's control hints on the left, view
+  controls on the right.
+- `intrapaint/ui/widget/canvas_change_preview_widget.py`: Shows a preview of how the image will look after the
+  ImageStack canvas is resized.
+- `intrapaint/ui/widget/color_button.py`: Opens a color picker to set a cached color, setting the brush color by
+  default.
+- `intrapaint/ui/widget/color_pair_widget.py`: Shows the foreground and background colors as overlapping swatches, with
+  swap and reset controls.
+- `intrapaint/ui/widget/disabled_banner.py`: A banner saying why a panel is inert, with a button that offers the fix.
+- `intrapaint/ui/widget/elided_label.py`: A one-line label that elides its text to fit, for names and paths that must
+  not widen a panel.
+- `intrapaint/ui/widget/gradient_editor.py`: Edits the shared gradient in `Cache.GRADIENT`: a stop bar, the selected
+  stop's color, type, angle and spread.
+- `intrapaint/ui/widget/guide_handle_bar.py`: Widgets along an ImageGraphicsView's edge that draw ruler guide handles
+  and take the gestures that move them.
+- `intrapaint/ui/widget/image_graphics_view.py`: A QGraphicsView meant for displaying image content without using
+  scrollbars.
+- `intrapaint/ui/widget/image_widget.py`: Displays a single image or pixmap, keeping aspect ratios.
+- `intrapaint/ui/widget/key_hint_label.py`: Shows a key binding to the user, drawn as raised keycaps, and follows its
+  config value.
+- `intrapaint/ui/widget/keycap_badge.py`: A small row of raised keycaps showing a fixed key binding, for panel section
+  headers and panel headers.
+- `intrapaint/ui/widget/loading_widget.py`: Animated widget used to indicate a loading state.
+- `intrapaint/ui/widget/option_filmstrip.py`: A row of thumbnails of a batch's generated options, each labeled with the
+  number key that opens it.
+- `intrapaint/ui/widget/panel_header.py`: A panel header: the panel or tool's icon, name and key, a description, and
+  reset-to-defaults and More buttons.
+- `intrapaint/ui/widget/panel_section.py`: A panel section: a short header over a body, collapsible to one line that
+  still summarizes its values.
+- `intrapaint/ui/widget/parameter_def_widget.py`: Creates input widgets for the library's ControlNet `ParameterDef`
+  values.
+- `intrapaint/ui/widget/quick_stroke_card.py`: A small card of a brush tool's stroke settings that opens at the cursor
+  on a right-click.
+- `intrapaint/ui/widget/ruler.py`: Rulers that label an ImageGraphicsView's image coordinates along one edge.
+- `intrapaint/ui/widget/ruler_guides.py`: Model for the guide lines dragged out of the rulers.
+- `intrapaint/ui/widget/section_popover.py`: A popover that shows a collapsed `PanelSection`'s body under its header,
+  for panels with no room to expand it.
+- `intrapaint/ui/widget/setting_row_markers.py`: The two marks a settings row shows while its value differs from the
+  shipped default.
+- `intrapaint/ui/widget/shortcut_tooltip.py`: Adds a configurable key binding to a widget's tooltip, and keeps it
+  current when the binding changes.
+- `intrapaint/ui/widget/summary_button.py`: A push button with a title and a one-line summary beneath it, for a primary
+  action that may grow tall.
+- `intrapaint/ui/widget/tool_button.py`: Displays a tool icon and label, indicates if the tool is selected, and can be
+  clicked to select its tool.
+
+## `intrapaint/ui/widget/color_picker`
+
+Color picker components that a panel or dialog arranges to fit its space.
+
+- `intrapaint/ui/widget/color_picker/color_comparison.py`: Shows a dialog's starting color beside its new color.
+  Clicking the starting color emits `revert_requested`.
+- `intrapaint/ui/widget/color_picker/color_drag.py`: Drags that carry a color as `QMimeData` color data, shared by the
+  color widgets that send and accept them.
+- `intrapaint/ui/widget/color_picker/color_picker_header.py`: The color picker's header: a caller's swatch widget, an
+  editable hex field, and the screen color pick button.
+- `intrapaint/ui/widget/color_picker/color_picker_parts.py`: The color picker's parts, kept on one color: header, OKHSV
+  ring and square, sliders, saved and recent colors.
+- `intrapaint/ui/widget/color_picker/color_slider_block.py`: Gradient sliders with spin boxes that edit a color in RGB,
+  HSV or OKLCH, and its alpha.
+- `intrapaint/ui/widget/color_picker/color_swatch_grid.py`: A wrapping grid of clickable color swatches.
+- `intrapaint/ui/widget/color_picker/gradient_slider.py`: A horizontal slider whose track shows a color gradient.
+- `intrapaint/ui/widget/color_picker/hex_field.py`: An editable hex color field.
+- `intrapaint/ui/widget/color_picker/okhsv_ring_square.py`: An OKHSV hue ring around an OKHSV saturation/value square.
+- `intrapaint/ui/widget/color_picker/portal_color_pick.py`: Picks a screen color through the XDG Desktop Portal, for
+  native Wayland sessions.
+- `intrapaint/ui/widget/color_picker/saved_colors_panel.py`: Saved and recent color swatches for the color picker.
+- `intrapaint/ui/widget/color_picker/screen_color.py`: Picks a color from anywhere on screen, ported from QColorDialog
+  along with its Windows workaround.
+- `intrapaint/ui/widget/color_picker/tab_icons.py`: Icons for the Color dock's Wheel, Sliders and Saved tabs, drawn in
+  color so they read on light and dark themes.
+
+## `intrapaint/ui/window`
+
+The main window and its dock system, and the secondary windows such as navigation and metadata.
+
+- `intrapaint/ui/window/default_layouts.py`: Bundled dock layouts `MainWindow.reset_dock_layout` picks between by window
+  size.
+- `intrapaint/ui/window/dock_groups.py`: Main window dock tab groups, which show one dock at a time with the edge rails
+  as their tabs.
+- `intrapaint/ui/window/dock_menu.py`: The dock context menu, which offers the moves in
+  `intrapaint.ui.window.dock_placement`.
+- `intrapaint/ui/window/dock_notch.py`: The accent-colored triangle in a docked `PanelDock`'s upper-left corner, which
+  drags the dock like a title bar.
+- `intrapaint/ui/window/dock_placement.py`: Moves that place a main window dock: tab it with a group, split it beside a
+  group, or move it to a window edge.
+- `intrapaint/ui/window/dock_rail.py`: Icon rails along the main window's edges, with one button per `PanelDock`, the
+  recent tools and Generate.
+- `intrapaint/ui/window/dock_registry.py`: Declares every main window dock panel in `DOCK_SPECS`, with the factory that
+  builds its content.
+- `intrapaint/ui/window/dock_state.py`: Reads and edits the byte layout of `QMainWindow.saveState`, for dock facts and
+  placements Qt has no API for.
+- `intrapaint/ui/window/extra_network_window.py`: Search and pick extra networks (currently LoRA models) to add to the
+  prompt, as a grid of cards.
+- `intrapaint/ui/window/floating_edge.py`: The outline of a floating `PanelDock`, drawn over the dock's content.
+- `intrapaint/ui/window/floating_title_bar.py`: The title bar of a floating `PanelDock`: its rail button, its title
+  note, then buttons to dock and close it.
+- `intrapaint/ui/window/generator_setup_window.py`: Preview, configure, and activate different image generators.
+- `intrapaint/ui/window/main_window.py`: The primary image editing window: the canvas in the center, with every other
+  panel in a `PanelDock` around it.
+- `intrapaint/ui/window/metadata_window.py`: View and edit the metadata an image carries: generation parameters, text
+  entries, EXIF tags and other embedded data.
+- `intrapaint/ui/window/navigation_window.py`: Shows the edited image in a small viewer, with controls for moving the
+  main image view and the generation area.
+- `intrapaint/ui/window/panel_dock.py`: A `QDockWidget` that hosts one main window panel and tells the panel where it is
+  docked.
+- `intrapaint/ui/window/prompt_style_window.py`: View, apply, and update saved Stable Diffusion WebUI prompt info.
+- `intrapaint/ui/window/qt_dock_drag.py`: Starts Qt's own dock drag for a docked `PanelDock` from code, for drags that
+  don't begin on Qt's title bar.
+- `intrapaint/ui/window/quickedit_window.py`: Minimal editing window meant for performing a single inpainting operation
+  using GLID-3-XL.
+- `intrapaint/ui/window/rail_drag.py`: Dragging a dock's rail button: within its rail to tab or split the dock, or out
+  of the rail into Qt's dock drag.
+- `intrapaint/ui/window/saved_layouts.py`: Named dock layouts, stored in the `Cache.SAVED_LAYOUTS` dict.
+- `intrapaint/ui/window/standalone_metadata_window.py`: The metadata window of the standalone metadata mode
+  (`IntraPaint.py --metadata`), which edits a file directly.
+- `intrapaint/ui/window/window_geometry.py`: Saves and restores top-level window geometry without letting saved values
+  outrank the current displays.
+
+## `intrapaint/util`
+
+Helpers not tied to one feature: threading, signals, argument parsing, platform and Qt layouts.
+
+- `intrapaint/util/active_text_field_tracker.py`: Tracks whether the active widget is a text field, and which of its
+  edit actions are available.
+- `intrapaint/util/application_state.py`: Coordinates the current application state.
+- `intrapaint/util/arg_parser.py`: Builds an argument parser for an image generation script.
+- `intrapaint/util/async_task.py`: Perform an async task in another thread.
+- `intrapaint/util/cached_data.py`: Utility class for tracking arbitrary cached data.
+- `intrapaint/util/file_replace.py`: Writes a file through a temporary file beside it, so a failed write leaves the
+  original unchanged.
+- `intrapaint/util/gc_paused.py`: Pauses Python's cyclic garbage collector around Qt calls that walk every live widget.
+- `intrapaint/util/generation_area_utils.py`: Pure helpers for generation area frames, resolution, follow-selection
+  placement and handle resizing.
+- `intrapaint/util/key_code_utils.py`: Utilities for managing Qt keycodes and strings, and displaying input hints.
+- `intrapaint/util/layout.py`: QLayout utility functions.
+- `intrapaint/util/main_thread.py`: Helpers for the threading rule: model, config, undo and UI changes happen on the GUI
+  thread.
+- `intrapaint/util/math_utils.py`: Miscellaneous math utility functions.
+- `intrapaint/util/menu_builder.py`: Defines the @menu_action decorator and the MenuBuilder class for more convenient
+  Qt6 menu initialization.
+- `intrapaint/util/optional_import.py`: Convenience function for importing optional dependencies.
+- `intrapaint/util/parameter.py`: Represents a value with a fixed type, descriptive metadata, and optional limitations
+  and defaults.
+- `intrapaint/util/parameter_def_labels.py`: Display text for the library's ControlNet `ParameterDef` values.
+- `intrapaint/util/platform_tag.py`: Names the platform a native library build is for, as `<os>-<arch>` (e.g.
+  `linux-x86_64`, `win-x86_64`).
+- `intrapaint/util/pyinstaller.py`: Utility functions related to pyinstaller bundles.
+- `intrapaint/util/qtexcepthook.py`: Logs every uncaught exception and shows it in an error dialog.
+- `intrapaint/util/recent_files.py`: Keeps the File > Open recent list in `Cache.RECENT_FILES`: newest first, without
+  duplicates, capped in length.
+- `intrapaint/util/rich_text.py`: Builds Qt rich text from translated templates and values that may contain markup
+  characters.
+- `intrapaint/util/shared_constants.py`: Assorted constants required in multiple areas.
+- `intrapaint/util/shared_text.py`: Translated display text shared by several modules.
+- `intrapaint/util/signals_blocked.py`: Implements Qt signal blocking as a contextmanager.
+- `intrapaint/util/system_clipboard.py`: Image exchange with the system clipboard, tracking images IntraPaint itself
+  wrote.
+- `intrapaint/util/translation.py`: Chooses the UI language and loads its translation at startup.
+- `intrapaint/util/validation.py`: Provides a convenience function for miscellaneous validation.
+
+## `intrapaint/util/visual`
+
+Rendering, image processing, color math and geometry helpers.
+
+- `intrapaint/util/visual/color_math.py`: Color space conversions between sRGB, linear sRGB, OKLab, OKLCH and OKHSV.
+- `intrapaint/util/visual/contrast_color.py`: Finds appropriate contrast colors based on either QWidget palettes or
+  calculated QColor luminance.
+- `intrapaint/util/visual/display_size.py`: Utility functions for display text management.
+- `intrapaint/util/visual/geometry_utils.py`: Provides a utility function for handling image or widget placement.
+- `intrapaint/util/visual/gradient.py`: The shared gradient value type: kind, color stops, angle and spread, stored in
+  `Cache.GRADIENT` as JSON.
+- `intrapaint/util/visual/graphics_scene_utils.py`: Various utility functions for working with QGraphicsScene and
+  QGraphicsView.
+- `intrapaint/util/visual/image_fill.py`: Handles flood fill and color fill algorithms using perceptual color spaces.
+- `intrapaint/util/visual/image_format_utils.py`: Utility functions for saving and loading images across as many file
+  formats as possible.
+- `intrapaint/util/visual/image_utils.py`: General-purpose utility functions for manipulating image data.
+- `intrapaint/util/visual/key_hint_text.py`: Formats key bindings for display, with one keycap label per alternative
+  binding.
+- `intrapaint/util/visual/keycap.py`: Draws keycaps: rounded `WindowText`-filled plates with `Shadow` text and outline,
+  and a hard depth edge below.
+- `intrapaint/util/visual/magic_wand_area.py`: Which area the magic wand tool selects around a click. The persisted
+  choice is `Cache.SELECTION_FILL_AREA`.
+- `intrapaint/util/visual/palette_icon.py`: Loads black-on-white line icons recolored to match a dark application
+  palette.
+- `intrapaint/util/visual/pil_image_utils.py`: Utility functions for manipulating PIL images.
+- `intrapaint/util/visual/selection_mode.py`: How a selection tool combines a new shape with the existing selection.
+- `intrapaint/util/visual/shape_mode.py`: Shape tool modes (ellipse, rectangle, polygon, star) and their display text.
+- `intrapaint/util/visual/text_drawing_utils.py`: Various utility functions for drawing and placing text.
+- `intrapaint/util/visual/tile_cache.py`: A cache of square image tiles on a fixed grid in image coordinates, rendered
+  on demand and invalidated by area.
+- `intrapaint/util/visual/tiled_mask.py`: An 8-bit mask stored as tiles on the `TileCache` grid, so memory follows the
+  masked area and copies share tiles.
 
 ## `scripts`
 
@@ -29,21 +764,21 @@ Developer tools: builds, CI checks, code generation and UI captures. None of the
 - `scripts/benchmark_brush.py`: Times long, fast strokes on a large layer with the smudge, filter, draw, eraser, clone
   stamp and MyPaint brushes.
 - `scripts/build.sh`: Builds the pre-packaged IntraPaint distribution file for the current platform.
-- `scripts/build_libmypaint.sh`: Builds the libmypaint that IntraPaint bundles in lib/<platform tag>/, for Linux and
-  macOS on the machine it runs on.
+- `scripts/build_libmypaint.sh`: Builds IntraPaint's bundled libmypaint (intrapaint/lib/<platform tag>/) for Linux and
+  macOS, on this machine.
 - `scripts/build_translations.py`: Builds IntraPaint's translation catalog and translation files, and checks them in CI.
 - `scripts/capture_ui.py`: Saves screenshots of the style gallery, the main window and every panel, for checking layouts
   by eye.
-- `scripts/check_libmypaint.py`: Checks that a lib/<platform tag>/ directory holds a loadable libmypaint with the pinned
-  version's brush settings.
+- `scripts/check_libmypaint.py`: Checks that an intrapaint/lib/<platform tag>/ folder holds a loadable libmypaint with
+  the pinned brush settings.
 - `scripts/clean.sh`: Remove all build files.
-- `scripts/crosshair_builder.py`: Interactive builder for `src/ui/brush_crosshair.py` crosshair patterns.
+- `scripts/crosshair_builder.py`: Interactive builder for `intrapaint/ui/brush_crosshair.py` crosshair patterns.
 - `scripts/dynamic_import_typing.py`: Instantiate an object, read its dynamic attributes, and add appropriate type hints
   in the class definition.
 - `scripts/file_map.py`: Generates `doc/file_map.md`, a one-line description of every source file, from module and
   package docstrings.
-- `scripts/generate_config_keys.py`: Generates `src/config/generated_keys.py`, the config key constants, from the
-  definition files in `resources/config/`.
+- `scripts/generate_config_keys.py`: Generates `intrapaint/config/generated_keys.py`, the config key constants, from
+  `intrapaint/resources/config/`.
 - `scripts/issues.py`: Compile this repository's GitHub issues into a local cache an agent can read with ordinary file
   tools.
 - `scripts/markdown_lint.py`: CI markdown gate: lint the repository's Markdown files with PyMarkdown, using the rules in
@@ -61,725 +796,3 @@ Developer tools: builds, CI checks, code generation and UI captures. None of the
   the editing state.
 - `scripts/timelapse.sh`: Record timelapse videos with ffmpeg, running IntraPaint with animations turned off to suppress
   excess frame updates.
-
-## `src`
-
-IntraPaint's application source: config, controllers, the image model, editing tools, UI and utilities.
-
-- `src/app_context.py`: Holds the application's global services in one replaceable `AppContext`.
-- `src/hotkey_filter.py`: Passes ImageViewer input events to an active editing tool.
-- `src/startup.py`: Starts IntraPaint: parses arguments, sets up logging, Qt and translation, then runs the editor or a
-  standalone mode.
-- `src/undo_stack.py`: The document's undo/redo history, as a thin wrapper over a QUndoStack.
-
-## `src/config`
-
-Typed, JSON-backed config services: app settings, cached values, keybindings and WebUI settings.
-
-- `src/config/a1111_config.py`: Provides access to configurable options for the Automatic1111 or Forge Stable Diffusion
-  WebUI.
-- `src/config/application_config.py`: Provides access to the user-editable application config.
-- `src/config/cache.py`: Use the Config module's data sharing capabilities to cache temporary values.
-- `src/config/config.py`: A shared resource to set inpainting configuration and to provide default values.
-- `src/config/config_entry.py`: Represents configurable typed values loaded from JSON definitions.
-- `src/config/config_from_key.py`: Get the config object that contains a particular key.
-- `src/config/definition_tr_contexts.py`: The translation context of each config definition file's labels, descriptions,
-  categories and options.
-- `src/config/generated_keys.py`: Config key constants, generated from `resources/config/*_definitions.json`.
-- `src/config/key_config.py`: Provides access to the user-editable application keybinding config.
-
-## `src/controller`
-
-Coordinators that connect the image model, tools, UI, config and generators around `AppController`.
-
-- `src/controller/app_controller.py`: AppController builds the main window and the controllers behind it, and wires them
-  together.
-- `src/controller/autosave_controller.py`: Keeps a crash recovery copy of the open document, and offers to restore one
-  left by a session that crashed.
-- `src/controller/color_controller.py`: Foreground/background color pair operations, and the recent and saved color
-  lists.
-- `src/controller/generation_area_controller.py`: Keeps the generation resolution, recent frame sizes and generation
-  area position in step with the image.
-- `src/controller/generator_manager.py`: Owns the image generators: picks one at startup, switches between them, and
-  owns the generator setup window.
-- `src/controller/image_io.py`: ImageIO owns opening and saving image files for the application.
-- `src/controller/menu_requirements.py`: Names the image-state requirements menu actions declare with
-  `@menu_action(requires=...)`, and computes them.
-- `src/controller/settings_controller.py`: Owns the settings window: fills it from the config classes and the attached
-  generator, and applies saved changes.
-- `src/controller/tool_controller.py`: Manages available tools and handles tool input events.
-
-## `src/controller/image_generation`
-
-Image generator backends behind `ImageGenerator`, and the session that applies their results.
-
-- `src/controller/image_generation/apply_option.py`: Writes a generated image option into the image stack. Shared by
-  every route that applies an option.
-- `src/controller/image_generation/generated_image_batch.py`: One batch of generated image options, with the generation
-  context needed to apply or re-open them later.
-- `src/controller/image_generation/generation_session.py`: Owns the open document's generated image batches, the edits
-  that apply an option, and the task that generates.
-- `src/controller/image_generation/glid3_webservice_generator.py`: Generate images using GLID-3-XL running on a web
-  server.
-- `src/controller/image_generation/glid3_xl_generator.py`: Generate images using GLID-3-XL running locally.
-- `src/controller/image_generation/image_generator.py`: Interface for providing image generation capabilities.
-- `src/controller/image_generation/mask_blur.py`: Geometry of the inpainting mask blur band, shared by everything that
-  needs to know how wide it is.
-- `src/controller/image_generation/null_generator.py`: Represents the option to run IntraPaint without an image
-  generator.
-- `src/controller/image_generation/result_patch.py`: Turns a generated inpainting result into a patch that holds only
-  what the result changed.
-- `src/controller/image_generation/sd_comfyui_generator.py`: Generates images through Stable Diffusion and ComfyUI,
-  using the `sd_backend_client` library's ComfyUI client.
-- `src/controller/image_generation/sd_generator.py`: Shared base for the Stable Diffusion generators, with optional
-  ControlNet and upscaling support.
-- `src/controller/image_generation/sd_webui_generator.py`: Generates images through the Stable Diffusion WebUI (A1111 or
-  Forge).
-- `src/controller/image_generation/test_generator.py`: Mock generator for testing and development.
-- `src/controller/image_generation/variation_sweep.py`: Describes a fixed-seed test variations run: one generation
-  setting swept across a list of values.
-
-## `src/controller/image_generation/backend_install`
-
-Installing the Stable Diffusion backends IntraPaint can generate with.
-
-- `src/controller/image_generation/backend_install/download.py`: Downloads one file resumably and installs it only once
-  its SHA-256 matches.
-
-## `src/controller/image_generation/sd_adapters`
-
-Converts between IntraPaint's Qt images and saved settings and the `sd_backend_client` library's models.
-
-- `src/controller/image_generation/sd_adapters/controlnet_adapter.py`: Converts between saved ControlNet settings and
-  the library's `ControlNetUnit`.
-- `src/controller/image_generation/sd_adapters/credentials_adapter.py`: Supplies the `credentials_provider` the
-  library's `A1111Webservice` calls when the server answers 401.
-- `src/controller/image_generation/sd_adapters/image_adapter.py`: Converts images between IntraPaint's QImages and the
-  PIL images `sd_backend_client` takes and returns.
-- `src/controller/image_generation/sd_adapters/params_adapter.py`: Builds `sd_backend_client` request parameters from
-  IntraPaint's cached generation settings.
-- `src/controller/image_generation/sd_adapters/progress_adapter.py`: Converts the library's `GenerationProgress`
-  snapshots into IntraPaint's generation status updates.
-- `src/controller/image_generation/sd_adapters/soft_inpainting_adapter.py`: Reads and writes the saved soft inpainting
-  settings, whose controls come from the connected backend.
-
-## `src/controller/menus`
-
-The main window's top-level menus, one `MenuBuilder` class per menu.
-
-- `src/controller/menus/edit_menu.py`: The Edit menu: undo, redo, clipboard actions, fills, stroking, settings, and the
-  text-field-aware enable checks.
-- `src/controller/menus/file_menu.py`: The File menu: new, open, recent files, save, reload and quit, delegating the
-  file work to `ImageIO`.
-- `src/controller/menus/filters_menu.py`: The Filters menu: a Repeat action followed by one entry per image filter, each
-  opening the filter's dialog.
-- `src/controller/menus/generation_menu.py`: The Generation menu: generate, reopen the last options and select a
-  generator, plus the generator action anchor.
-- `src/controller/menus/help_menu.py`: The Help menu: documentation, issue tracker and release links, and the About
-  dialogs.
-- `src/controller/menus/image_menu.py`: The Image menu: canvas resizing and scaling, cropping, whole-image transforms
-  and the metadata window.
-- `src/controller/menus/layer_menu.py`: The Layer menu: layer creation, grouping, merging, cropping, stack order and
-  per-layer transforms.
-- `src/controller/menus/select_menu.py`: The Select menu: whole-image, layer-content and inverted selections, selection
-  resizing and context pins.
-- `src/controller/menus/view_menu.py`: The View menu: zoom, rulers, control hints, selection overlay, canvas markers and
-  full screen.
-- `src/controller/menus/window_menu.py`: The Window menu: panel toggles, saved panel layouts, and moving every panel to
-  a window edge.
-
-## `src/image`
-
-The edited image model: layers, brushes, filters, MyPaint bindings, composite modes and file formats.
-
-- `src/image/animation.py`: Maps animation frames to layers: one top-level layer per frame, with the first frame at the
-  bottom of the stack.
-- `src/image/composite_mode.py`: Layer composition modes: conversion between Qt and OpenRaster modes, and the modes
-  QPainter lacks.
-- `src/image/context_pins.py`: Context pins: image-space points that stretch the inpainting crop without being
-  inpainted.
-- `src/image/image_metadata.py`: The metadata an image file carries, kept per source so a save writes back what a load
-  read.
-- `src/image/metadata_cache_fields.py`: The mapping between A1111 / Forge parameter fields and the `Cache` keys of the
-  editor's generation settings.
-- `src/image/metadata_file.py`: Reads an image file's metadata, and writes edited metadata back to the file without
-  changing its pixels.
-- `src/image/metadata_save_rules.py`: Which parts of an image's metadata a save to each file format keeps.
-- `src/image/open_raster.py`: Provides compatibility between the OpenRaster file format and ImageStack object data.
-- `src/image/ora_extensions.py`: Extension points for the IntraPaint data `open_raster` stores in .ora files beyond the
-  OpenRaster baseline.
-- `src/image/ora_foreign_data.py`: Data from another program's .ora file that IntraPaint carries through a load and save
-  without interpreting it.
-- `src/image/ora_metadata.py`: Stores an image's `ImageMetadata` in an .ora archive and reads it back, so a save keeps
-  every part a load read.
-- `src/image/recovery_files.py`: Reads and writes the crash recovery copies that `AutosaveController` keeps of the open
-  document.
-- `src/image/text_rect.py`: Represents exact instructions for rendering text data into an image.
-- `src/image/xmp_location.py`: Finds and removes the place properties of an XMP packet.
-
-## `src/image/brush`
-
-Brushes that paint strokes into an image layer: Qt, MyPaint, smudge, clone stamp and filter brushes.
-
-- `src/image/brush/clone_stamp_brush.py`: Brush implementing the clone stamp tool, copying image content from one spot
-  to another.
-- `src/image/brush/filter_brush.py`: Brush class that applies ImageFilter to brush stroke regions.
-- `src/image/brush/layer_brush.py`: Interface for performing drawing operations on an image layer.
-- `src/image/brush/mypaint_layer_brush.py`: Performs drawing operations on an image layer using the MyPaint brush
-  engine.
-- `src/image/brush/qt_paint_brush.py`: Performs drawing operations on an image layer using basic Qt drawing operations.
-- `src/image/brush/smudge_brush.py`: Brush implementing smudge tool operations.
-
-## `src/image/filter`
-
-Image filters behind the `ImageFilter` interface: blur, sharpen, and color and contrast adjustments.
-
-- `src/image/filter/blur.py`: Define image blurring functions.
-- `src/image/filter/brightness_contrast.py`: Adjust image brightness/contrast.
-- `src/image/filter/filter.py`: Generic interface for image filtering functions.
-- `src/image/filter/invert.py`: Define image inversion filter.
-- `src/image/filter/posterize.py`: Simplify images by reducing color count.
-- `src/image/filter/rgb_color_balance.py`: Adjust RGB color levels.
-- `src/image/filter/saturation.py`: Define image saturation changes.
-- `src/image/filter/sharpen.py`: Define image sharpening functions.
-
-## `src/image/layers`
-
-Layer types, the `LayerStack` that holds a layer tree, and the `ImageStack` built on it for the edited image.
-
-- `src/image/layers/canvas_follower.py`: The CanvasFollower protocol: objects outside the layer tree that move with
-  every canvas geometry change.
-- `src/image/layers/canvas_ops.py`: Operations that change canvas geometry: resize, crop, scale, flip, rotate and
-  transform.
-- `src/image/layers/image_layer.py`: Manages an edited image layer.
-- `src/image/layers/image_stack.py`: The edited image: a `LayerStack` with an image size, a selection layer, a
-  generation area and rendering.
-- `src/image/layers/image_stack_queries.py`: Read-only queries on an ImageStack: the color and layers at a point, the
-  outline of all layers, and the inpaint crop.
-- `src/image/layers/layer.py`: Interface for any entity that can exist within an image layer stack.
-- `src/image/layers/layer_clipboard.py`: The copy buffer for layer content: copy, copy merged, cut and paste within an
-  image.
-- `src/image/layers/layer_content_ops.py`: Pixel edits through the selection or the generation area: select, fill,
-  stroke, clear and crop layer content.
-- `src/image/layers/layer_group.py`: Represents a group of linked image layers that can be manipulated as one in limited
-  ways.
-- `src/image/layers/layer_resize_mode.py`: Options for resizing image layers when scaling the image canvas.
-- `src/image/layers/layer_selection_ops.py`: Commands that act on every selected layer: duplicate, delete, group, merge,
-  move, and selection changes.
-- `src/image/layers/layer_stack.py`: The layer tree: a root group, its active and selected layers, and the undoable
-  edits that change the tree.
-- `src/image/layers/merge_ops.py`: Operations that flatten and merge layers, and resize a layer to the image.
-- `src/image/layers/non_destructive_layer.py`: Base class for layers that render their image from source data and refuse
-  pixel edits until converted.
-- `src/image/layers/selection_layer.py`: A layer used to mark masked regions for inpainting.
-- `src/image/layers/text_layer.py`: Represents a layer in the image holding text data.
-- `src/image/layers/transform_group.py`: A temporary layer class used to coordinate transformations applied to multiple
-  layers.
-- `src/image/layers/transform_layer.py`: Interface for layers that have a persistent transformation.
-
-## `src/image/mypaint`
-
-Wraps the LibMyPaint C library, providing advanced brush simulation.
-
-- `src/image/mypaint/libmypaint.py`: Low-level wrapper for the libmypaint library, which `init_libmypaint` loads once at
-  startup.
-- `src/image/mypaint/mypaint_brush.py`: Python wrapper for libmypaint brush data.
-- `src/image/mypaint/mypaint_layer_surface.py`: Connects a libmypaint tiled surface to an ImageLayer.
-- `src/image/mypaint/mypaint_layer_tile.py`: Connects a libmypaint image tile to a region in an ImageLayer.
-- `src/image/mypaint/mypaint_scene_tile.py`: Connects a libmypaint image tile to a QGraphicsItem.
-- `src/image/mypaint/numpy_image_utils.py`: Utility functions for converting between libmypaint pixel data, QImage, and
-  numpy image arrays.
-
-## `src/tools`
-
-Editing tools driven by canvas input: brushes, selection, shapes, text, fill, transforms and the eyedropper.
-
-- `src/tools/base_tool.py`: Basic interface for tools that interact with image data.
-- `src/tools/brush_size_dragger.py`: Brush size drag gesture shared by the brush tools: the size drag modifier plus a
-  right-button drag sets the size.
-- `src/tools/brush_tool.py`: Base template for tools that use a MyPaint surface within an image layer.
-- `src/tools/clone_stamp_tool.py`: Use brush strokes to transfer image content over an offset.
-- `src/tools/context_pin_dragger.py`: Right-button context pin editing, shared by the selection tools and the navigation
-  panel.
-- `src/tools/draw_tool.py`: Implements drawing controls using a minimal QPainter-based brush.
-- `src/tools/eraser_tool.py`: Draw tool variant meant for erasing only.
-- `src/tools/eyedropper_tool.py`: Samples colors within the image, setting brush color.
-- `src/tools/fill_tool.py`: Fill areas within an image.
-- `src/tools/filter_tool.py`: Use brush strokes to apply image filters.
-- `src/tools/free_selection_tool.py`: Select or deselect polygonal areas.
-- `src/tools/generation_area_tool.py`: An image editing tool that moves the selected editing region.
-- `src/tools/layer_transform_state.py`: The layer transform tool's state: one immutable value that holds a layer's
-  transform as editable fields.
-- `src/tools/layer_transform_tool.py`: An image editing tool that moves, scales, rotates and skews the active layer,
-  through one TransformState.
-- `src/tools/magic_wand_tool.py`: Fill areas within an image.
-- `src/tools/mypaint_brush_tool.py`: Implements brush controls using a MyPaint surface.
-- `src/tools/qt_paint_brush_tool.py`: Base implementation for BrushTool classes that use a QtPaintBrush.
-- `src/tools/selection_brush_tool.py`: Selects image content for image generation or editing.
-- `src/tools/shape_drag_tool.py`: Base for tools that drag out a rectangle, ellipse or other shape, and act on it when
-  the drag ends.
-- `src/tools/shape_selection_tool.py`: Select or deselect rectangular or ellipsoid areas.
-- `src/tools/shape_tool.py`: Draws various geometric shapes.
-- `src/tools/smudge_tool.py`: Implements image smudge operations.
-- `src/tools/text_tool.py`: Add text to an image.
-
-## `src/ui`
-
-The Qt user interface: windows, panels, widgets, input fields, canvas items, and the Ink style and theme.
-
-- `src/ui/brush_crosshair.py`: Fixed-size crosshair cursors for the variable-size brush tools.
-- `src/ui/button_weight.py`: The four push button weights: primary, standard, flat and danger.
-- `src/ui/canvas_extras.py`: Groups the image viewer's on-canvas markers by category, so each category can be hidden
-  without touching its items.
-- `src/ui/generated_image_selector.py`: Provides an interface for choosing between AI-generated changes to selected
-  image content.
-- `src/ui/generated_option_view.py`: Draws a batch of generated image options: the scene item for each option, and the
-  view that shows them.
-- `src/ui/generated_selector_bars.py`: The generated image selector's top and bottom bars: what a batch is, how it is
-  viewed, and what to do with it.
-- `src/ui/image_viewer.py`: Interact with edited image layers through the Qt6 2D graphics engine.
-- `src/ui/ink_dock_edges.py`: Draws the panel edge lines `InkStyle` adds around docks: main window separators and dock
-  rail inner edges.
-- `src/ui/ink_style.py`: Draws the IntraPaint Ink theme's controls: ink outlines, flat fills, and sticker-style primary
-  actions.
-- `src/ui/metadata_mode.py`: Runs the standalone metadata mode, `IntraPaint.py --metadata [image]`, which opens only the
-  metadata window.
-- `src/ui/theme.py`: Applies the application's Qt style, theme and font size.
-
-## `src/ui/graphics_items`
-
-QGraphicsItem subclasses drawn on the canvas: outlines, handles, pins, markers and temporary previews.
-
-- `src/ui/graphics_items/animated_dash_item.py`: QGraphicsObject parent for classes that draw animated dash patterns.
-- `src/ui/graphics_items/area_resize_handle.py`: Square resize handle drawn on a rectangle's outline at a fixed screen
-  size.
-- `src/ui/graphics_items/border.py`: Fills in all bounds except an inner rectangular region with a solid color.
-- `src/ui/graphics_items/brush_outline.py`: Circle that shows a brush's footprint in the image scene.
-- `src/ui/graphics_items/click_and_drag_selection.py`: An object that creates a temporary graphics item used to
-  visualize clicking and dragging to select a region.
-- `src/ui/graphics_items/context_pin_item.py`: Push-pin marker drawn over a context pin.
-- `src/ui/graphics_items/crosshair_item.py`: Fixed-size crosshair that marks a point in the image scene.
-- `src/ui/graphics_items/guide_line_item.py`: Scene item for one ruler guide: a line across the image that is only ever
-  drawn.
-- `src/ui/graphics_items/hatched_region.py`: Covers a scene region with diagonal hatching drawn at a fixed screen size,
-  to mark it as excluded.
-- `src/ui/graphics_items/layer_graphics_item.py`: Renders an image layer into a QGraphicsScene.
-- `src/ui/graphics_items/layer_lock_alert_item.py`: A temporary graphics item that appears above a Layer to indicate
-  that it's locked.
-- `src/ui/graphics_items/manual_resolution_label.py`: A label on the generation area's top edge that shows the
-  resolution while the resolution rule is Manual.
-- `src/ui/graphics_items/outline.py`: Outlines a region in a variable QGraphicsView, adjusting line width based on view
-  scale.
-- `src/ui/graphics_items/path_creation_item.py`: Editable path item used to create a polygon.
-- `src/ui/graphics_items/pixmap_item.py`: Extends QGraphicsPixmapItem to add alternate composition modes.
-- `src/ui/graphics_items/placement_outline.py`: Adjusts a rectangle's size and scale after transformations are applied.
-- `src/ui/graphics_items/polygon_outline.py`: Displays polygon outlines as animated dashes with subtle color changes.
-- `src/ui/graphics_items/selection_outline.py`: A polygon outline used to represent selected image content.
-- `src/ui/graphics_items/temp_dashed_line_item.py`: Temporary animated line to show in the scene.
-- `src/ui/graphics_items/temp_image_item.py`: A graphics item that briefly displays a message, then removes itself from
-  the scene.
-- `src/ui/graphics_items/toast_message.py`: A graphics item that briefly displays a message, then removes itself from
-  the scene.
-- `src/ui/graphics_items/transform_handle.py`: Draggable GraphicsItem used to reposition scene elements.
-- `src/ui/graphics_items/transform_outline.py`: Draws the transform tool's outline with corner, edge and origin handles,
-  and turns drags on them into intents.
-- `src/ui/graphics_items/viewport_highlight.py`: Shows another view's visible region within a scene: everything outside
-  it dims, and it gets an accent outline.
-
-## `src/ui/input_fields`
-
-Widgets that edit one value: number fields, sliders, combo boxes, segmented controls and setting fields.
-
-- `src/ui/input_fields/big_int_spinbox.py`: QSpinbox implementation that supports a larger range of integer values.
-- `src/ui/input_fields/check_box.py`: A simple wrapper for QCheckBox to give it an interface consistent with other input
-  widgets.
-- `src/ui/input_fields/combo_box.py`: A simple wrapper for QComboBox to give it an interface consistent with other input
-  widgets.
-- `src/ui/input_fields/field_factory.py`: Builds input widgets for `Parameter` and `Config` values, keeping the model
-  layer free of UI imports.
-- `src/ui/input_fields/fill_style_combo_box.py`: QComboBox used to select between brush/fill patterns.
-- `src/ui/input_fields/geometry_block.py`: The X, Y, W and H fields, ratio lock and optional scale, angle and skew
-  fields that several tool panels share.
-- `src/ui/input_fields/line_edit.py`: A simple wrapper for QLineEdit to give it an interface consistent with other input
-  widgets.
-- `src/ui/input_fields/number_field.py`: A one-line numeric field that scrubs by dragging and types an exact value on
-  click, drawn in the Ink style.
-- `src/ui/input_fields/pen_join_style_combo_box.py`: QComboBox used to select between line join drawing styles.
-- `src/ui/input_fields/pen_style_combo_box.py`: QComboBox used to select between line drawing styles.
-- `src/ui/input_fields/plain_text_edit.py`: A simple wrapper for QPlainTextEdit to give it an interface consistent with
-  other input widgets.
-- `src/ui/input_fields/pressure_curve_input.py`: Widget used to adjust a tablet pressure curve.
-- `src/ui/input_fields/seed_value_spinbox.py`: A widget packaging a seed value input with 'randomize' and 'repeat'
-  buttons.
-- `src/ui/input_fields/segmented_control.py`: A row of 2-5 mutually exclusive segments, for short choices that change
-  often, drawn in the Ink style.
-- `src/ui/input_fields/selection_mode_bar.py`: A segmented control bound to `Cache.SELECTION_MODE`, in the fixed order
-  Replace, Add, Subtract, Intersect.
-- `src/ui/input_fields/setting_fields.py`: Input fields for the typed values in the settings window.
-- `src/ui/input_fields/shape_mode_combo_box.py`: QComboBox used to select between shape types.
-- `src/ui/input_fields/size_field.py`: Provides an input widget for setting a QSize value.
-- `src/ui/input_fields/slider_field.py`: `NumberField` with a fill that shows the value's place in a finite range.
-- `src/ui/input_fields/slider_spinbox.py`: A horizontal slider and spinbox that both control the same value.
-
-## `src/ui/layout`
-
-Layouts and panel placement: the dock panel fit planner, column and flow layouts, and dividers.
-
-- `src/ui/layout/bordered_widget.py`: A QFrame with a flat border, drawn in the palette's ink color unless a color is
-  set.
-- `src/ui/layout/column_packing.py`: Column packing: stacks sections top to bottom in columns while they fit a height
-  budget.
-- `src/ui/layout/divider.py`: Minimal horizontal or vertical divider widgets.
-- `src/ui/layout/dock_panel.py`: Base class for panels that show as much as fits in the space their host reports.
-- `src/ui/layout/draggable_divider.py`: Provides a widget that can be dragged to resize UI elements.
-- `src/ui/layout/flow_layout.py`: A layout that wraps its widgets onto more lines, and a widget that measures its height
-  at a given width.
-- `src/ui/layout/label_column_layout.py`: A form layout where every row shares one label column, for the non-numeric
-  rows of a panel.
-- `src/ui/layout/line_share_layout.py`: A vertical stack of text boxes that share spare height in whole text lines, by
-  weight.
-- `src/ui/layout/panel_fit.py`: Orientation and fit planning for panels: what a panel shows, and in which form, from the
-  space its host reports.
-
-## `src/ui/loading`
-
-The loading indicator's designs, each a `LoadingDesign`, and the registry that picks one for each load.
-
-- `src/ui/loading/diffusion_ring.py`: Diffusion Ring: a clean ring image that dissolves into noise and resolves back,
-  the way diffusion sampling does.
-- `src/ui/loading/halftone_press.py`: Halftone Press: three screened ink layers at print angles, with a rotating wave
-  that swells the dots.
-- `src/ui/loading/loading_design.py`: The interface every loading indicator design implements.
-- `src/ui/loading/loading_designs.py`: Finds every available loading design, and picks one at random for each load.
-- `src/ui/loading/sprite_sheet_design.py`: A loading design that plays the frames of one sprite sheet in a loop.
-
-## `src/ui/modal`
-
-Modal dialogs: settings, new image, resize and scale, filters, login, dock layouts and save warnings.
-
-- `src/ui/modal/animation_save_modal.py`: Popup modal asking how to save a multi-layer image as an animation.
-- `src/ui/modal/color_dialog.py`: A color dialog built on the color picker's parts, comparing the new color with the
-  starting one.
-- `src/ui/modal/controls_column.py`: The scrolling controls column that dialogs with a preview share.
-- `src/ui/modal/dialog_footer.py`: The footer button row every dialog shares: secondary actions at the left, then Cancel
-  and the confirm button.
-- `src/ui/modal/image_filter_modal.py`: Popup modal window that applies an arbitrary image filtering action.
-- `src/ui/modal/image_scale_modal.py`: Popup modal window used for scaling the edited image.
-- `src/ui/modal/layout_name_modal.py`: Popup modal for naming a saved panel layout.
-- `src/ui/modal/login_modal.py`: Popup modal window used for entering login information.
-- `src/ui/modal/manage_layouts_modal.py`: Popup modal for applying, renaming and deleting saved panel layouts.
-- `src/ui/modal/missing_font_modal.py`: Dialog asking how to open .ora text layers whose font isn't installed: as image
-  layers, or with a fallback font.
-- `src/ui/modal/modal_parent.py`: Chooses the parent for modal dialogs, so the window manager keeps them above the
-  windows they block.
-- `src/ui/modal/modal_utils.py`: Provides simple popup windows for error messages, requesting confirmation, and loading
-  images.
-- `src/ui/modal/new_image_modal.py`: Popup modal window used for creating a new image at an arbitrary size.
-- `src/ui/modal/resize_canvas_modal.py`: Popup modal window used for cropping or extending the edited image without
-  scaling its contents.
-- `src/ui/modal/save_loss_modal.py`: Pre-save dialog listing everything a save would lose, with a way to save as .ora
-  instead or cancel.
-- `src/ui/modal/settings_controls.py`: Chooses the control the settings window shows for each config value.
-- `src/ui/modal/settings_modal.py`: The settings window (Edit > Preferences): a category sidebar, a search field, and a
-  page of sections per category.
-- `src/ui/modal/stroke_selection_modal.py`: Popup modal window that sets the width, color and position of the line Edit
-  > Stroke selection draws.
-- `src/ui/modal/variation_sweep_modal.py`: Popup modals that set up a test variations run for one numeric or dropdown
-  generation setting.
-
-## `src/ui/panel`
-
-Dock panels: image, tools, layers, color, brushes, ControlNet and generator controls.
-
-- `src/ui/panel/color_panel.py`: The color picker as a panel that edits a config color: the header, then Wheel, Sliders,
-  Recent and Saved sections.
-- `src/ui/panel/controlnet_panel.py`: The ControlNet panel, for the Stable Diffusion WebUI and ComfyUI ControlNet units.
-- `src/ui/panel/controlnet_widgets.py`: Widgets the ControlNet panel shows in a strip: a unit list in place of its tabs,
-  and a preprocessor preview.
-- `src/ui/panel/image_panel.py`: Displays the image panel with rulers, zoom controls and input hints.
-- `src/ui/panel/mypaint_brush_dynamics.py`: Edits the base value of one libmypaint setting at a time on the active
-  MyPaint brush.
-- `src/ui/panel/mypaint_brush_grid.py`: The brush picker's tile grid and category list, with the favorite star drawn on
-  tiles and buttons.
-- `src/ui/panel/mypaint_brush_panel.py`: Selects between the MyPaint brushes found in resources/brushes and
-  AppConfig.ADDED_MYPAINT_BRUSH_DIR.
-- `src/ui/panel/panel_reset.py`: Restores a panel's or active tool's config values to the defaults in their definition
-  files.
-- `src/ui/panel/tool_panel.py`: The Tools dock's panel: a grid of tool buttons, a header naming the active tool, and the
-  tool's controls.
-
-## `src/ui/panel/generators`
-
-Control panels for each image generator, and the prompt and advanced-option controls they share.
-
-- `src/ui/panel/generators/comfyui_advanced_controls.py`: The ComfyUI generator's settings for the Advanced section:
-  model loading and tiled VAE encoding.
-- `src/ui/panel/generators/field_pair.py`: `FieldPair`, the two-form control the Stable Diffusion panel's action block
-  and sections use for related fields.
-- `src/ui/panel/generators/generator_panel.py`: Base classes for image generator panels.
-- `src/ui/panel/generators/glid_panel.py`: Control panel for GLID-3-XL inpainting.
-- `src/ui/panel/generators/prompt_boxes.py`: The prompt box and the negative prompt fold under it, sharing the height
-  they get in whole text lines.
-- `src/ui/panel/generators/soft_inpainting_controls.py`: Soft inpainting controls for the Mask section of the Stable
-  Diffusion panel.
-- `src/ui/panel/generators/stable_diffusion_panel.py`: The Stable Diffusion generation panel, for the WebUI and ComfyUI
-  backends.
-- `src/ui/panel/generators/testing_panel.py`: Control panel for the test generator (`--mode mock`), which exists for
-  developers and for mock-mode captures.
-- `src/ui/panel/generators/variation_hook.py`: Gives generation setting fields a "Test variations..." context menu
-  entry.
-- `src/ui/panel/generators/webui_advanced_controls.py`: The WebUI generator's settings for the Advanced section: seed
-  variation and resizing, tiling and face restoration.
-
-## `src/ui/panel/layer_ui`
-
-The layer panel: the layer list, its rows and context menus, and the active layer's properties.
-
-- `src/ui/panel/layer_ui/blend_mode_combo_box.py`: A combo box listing the layer blend modes in families, with the
-  Porter-Duff compositing operators last.
-- `src/ui/panel/layer_ui/layer_flags.py`: The lock, alpha lock and isolate flags a layer can have, and the two widgets
-  that toggle them.
-- `src/ui/panel/layer_ui/layer_list.py`: The scrolling layer list: the image strip for the root group, then one
-  `LayerRow` per layer in stack order.
-- `src/ui/panel/layer_ui/layer_menu.py`: Context menus for layer list rows and the image strip.
-- `src/ui/panel/layer_ui/layer_panel.py`: The Layers panel: the selected-layer header (`LayerProperties`), the layer
-  list (`LayerList`) and the action bar.
-- `src/ui/panel/layer_ui/layer_properties.py`: The selected-layer header: one block above the layer list that edits the
-  active layer.
-- `src/ui/panel/layer_ui/layer_row.py`: One layer's row in the layer list, and the thumbnail and name editor it shares
-  with the selected-layer header.
-- `src/ui/panel/layer_ui/layer_toggle_button.py`: Icon button used to toggle a boolean layer attribute.
-- `src/ui/panel/layer_ui/layer_visibility_button.py`: Icon button used to show or hide an image layer.
-
-## `src/ui/panel/tool_control_panels`
-
-Each editing tool's control panel, shown in the Tools dock, and the brush and shape previews they use.
-
-- `src/ui/panel/tool_control_panels/brush_preview.py`: Base class for the stroke previews in the brush tool panels.
-- `src/ui/panel/tool_control_panels/brush_selection_panel.py`: Selection panel for the SelectionBrushTool class.
-- `src/ui/panel/tool_control_panels/clone_stamp_preview.py`: Stroke preview for the Clone stamp tool panel.
-- `src/ui/panel/tool_control_panels/clone_stamp_tool_panel.py`: Control panel widget for the clone stamp tool.
-- `src/ui/panel/tool_control_panels/draw_tool_panel.py`: Control panel for the basic drawing tool.
-- `src/ui/panel/tool_control_panels/eraser_tool_panel.py`: Control panel for the basic eraser tool.
-- `src/ui/panel/tool_control_panels/fill_tool_panel.py`: Control panel for the fill/paint bucket tool: a Paint section,
-  then a Region section.
-- `src/ui/panel/tool_control_panels/filter_tool_panel.py`: Control panel widget for the filter tool.
-- `src/ui/panel/tool_control_panels/fit_tool_panel.py`: A base for tool control panels that plan their own layout by
-  fit, as `src.ui.layout.panel_fit.FitContent`.
-- `src/ui/panel/tool_control_panels/free_selection_panel.py`: Selection panel for the FreeSelectionTool class.
-- `src/ui/panel/tool_control_panels/generation_area_tool_panel.py`: Generation area tool control panel: the shared
-  `GeometryBlock`, size presets, and the generation resolution.
-- `src/ui/panel/tool_control_panels/layer_transform_tool_panel.py`: Layer transform tool control panel: the shared
-  `GeometryBlock`, Revert and Clear transform, and a preview.
-- `src/ui/panel/tool_control_panels/magic_wand_panel.py`: Selection panel for the MagicWandTool class.
-- `src/ui/panel/tool_control_panels/mypaint_brush_tool_panel.py`: Control panel widget for the MyPaint Brush tool: Size
-  and the color pair, the brush picker, and brush dynamics.
-- `src/ui/panel/tool_control_panels/preview_backdrop.py`: The sample image under the Smudge, Filter and Clone stamp
-  previews.
-- `src/ui/panel/tool_control_panels/selection_panel.py`: Base control panel for selection editing tools: a Mode section,
-  the tool's own sections, then a Selection section.
-- `src/ui/panel/tool_control_panels/shape_preview.py`: Shape preview for the shape tool panel: one sample shape drawn
-  with the tool's current settings.
-- `src/ui/panel/tool_control_panels/shape_selection_panel.py`: Selection panel for the ShapeSelectionTool class.
-- `src/ui/panel/tool_control_panels/shape_tool_panel.py`: Shape tool control panel: a Shape section, an Outline section,
-  a Fill section, and Antialiasing.
-- `src/ui/panel/tool_control_panels/smudge_tool_panel.py`: Control panel widget for the smudge tool.
-- `src/ui/panel/tool_control_panels/stroke_block.py`: The stroke controls shared by the brush-like tool panels, and the
-  panel that hosts them.
-- `src/ui/panel/tool_control_panels/stroke_preview.py`: Stroke previews for the Qt brush tool panels.
-- `src/ui/panel/tool_control_panels/text_preview.py`: Draws a text rect's text scaled into a small preview, with its box
-  outlined in red while the text overflows it.
-- `src/ui/panel/tool_control_panels/text_tool_panel.py`: Text tool control panel: the text box first, then Font, Style,
-  Position and size, Advanced and Preview sections.
-
-## `src/ui/widget`
-
-Widgets shared across panels and windows: panel parts, color controls, labels, rulers and image views.
-
-- `src/ui/widget/anchor_grid.py`: A 3x3 grid of cells for picking where existing content sits in a resized area: a
-  corner, an edge or the center.
-- `src/ui/widget/canvas_bar.py`: The bar under the canvas: the active tool's control hints on the left, view controls on
-  the right.
-- `src/ui/widget/canvas_change_preview_widget.py`: Shows a preview of how the image will look after the ImageStack
-  canvas is resized.
-- `src/ui/widget/color_button.py`: Opens a color picker to set a cached color, setting the brush color by default.
-- `src/ui/widget/color_pair_widget.py`: Shows the foreground and background colors as overlapping swatches, with swap
-  and reset controls.
-- `src/ui/widget/disabled_banner.py`: A banner saying why a panel is inert, with a button that offers the fix.
-- `src/ui/widget/elided_label.py`: A one-line label that elides its text to fit, for names and paths that must not widen
-  a panel.
-- `src/ui/widget/gradient_editor.py`: Edits the shared gradient in `Cache.GRADIENT`: a stop bar, the selected stop's
-  color, type, angle and spread.
-- `src/ui/widget/guide_handle_bar.py`: Widgets along an ImageGraphicsView's edge that draw ruler guide handles and take
-  the gestures that move them.
-- `src/ui/widget/image_graphics_view.py`: A QGraphicsView meant for displaying image content without using scrollbars.
-- `src/ui/widget/image_widget.py`: Displays a single image or pixmap, keeping aspect ratios.
-- `src/ui/widget/key_hint_label.py`: Shows a key binding to the user, drawn as raised keycaps, and follows its config
-  value.
-- `src/ui/widget/keycap_badge.py`: A small row of raised keycaps showing a fixed key binding, for panel section headers
-  and panel headers.
-- `src/ui/widget/loading_widget.py`: Animated widget used to indicate a loading state.
-- `src/ui/widget/option_filmstrip.py`: A row of thumbnails of a batch's generated options, each labeled with the number
-  key that opens it.
-- `src/ui/widget/panel_header.py`: A panel header: the panel or tool's icon, name and key, a description, and
-  reset-to-defaults and More buttons.
-- `src/ui/widget/panel_section.py`: A panel section: a short header over a body, collapsible to one line that still
-  summarizes its values.
-- `src/ui/widget/parameter_def_widget.py`: Creates input widgets for the library's ControlNet `ParameterDef` values.
-- `src/ui/widget/quick_stroke_card.py`: A small card of a brush tool's stroke settings that opens at the cursor on a
-  right-click.
-- `src/ui/widget/ruler.py`: Rulers that label an ImageGraphicsView's image coordinates along one edge.
-- `src/ui/widget/ruler_guides.py`: Model for the guide lines dragged out of the rulers.
-- `src/ui/widget/section_popover.py`: A popover that shows a collapsed `PanelSection`'s body under its header, for
-  panels with no room to expand it.
-- `src/ui/widget/setting_row_markers.py`: The two marks a settings row shows while its value differs from the shipped
-  default.
-- `src/ui/widget/shortcut_tooltip.py`: Adds a configurable key binding to a widget's tooltip, and keeps it current when
-  the binding changes.
-- `src/ui/widget/summary_button.py`: A push button with a title and a one-line summary beneath it, for a primary action
-  that may grow tall.
-- `src/ui/widget/tool_button.py`: Displays a tool icon and label, indicates if the tool is selected, and can be clicked
-  to select its tool.
-
-## `src/ui/widget/color_picker`
-
-Color picker components that a panel or dialog arranges to fit its space.
-
-- `src/ui/widget/color_picker/color_comparison.py`: Shows a dialog's starting color beside its new color. Clicking the
-  starting color emits `revert_requested`.
-- `src/ui/widget/color_picker/color_drag.py`: Drags that carry a color as `QMimeData` color data, shared by the color
-  widgets that send and accept them.
-- `src/ui/widget/color_picker/color_picker_header.py`: The color picker's header: a caller's swatch widget, an editable
-  hex field, and the screen color pick button.
-- `src/ui/widget/color_picker/color_picker_parts.py`: The color picker's parts, kept on one color: header, OKHSV ring
-  and square, sliders, saved and recent colors.
-- `src/ui/widget/color_picker/color_slider_block.py`: Gradient sliders with spin boxes that edit a color in RGB, HSV or
-  OKLCH, and its alpha.
-- `src/ui/widget/color_picker/color_swatch_grid.py`: A wrapping grid of clickable color swatches.
-- `src/ui/widget/color_picker/gradient_slider.py`: A horizontal slider whose track shows a color gradient.
-- `src/ui/widget/color_picker/hex_field.py`: An editable hex color field.
-- `src/ui/widget/color_picker/okhsv_ring_square.py`: An OKHSV hue ring around an OKHSV saturation/value square.
-- `src/ui/widget/color_picker/portal_color_pick.py`: Picks a screen color through the XDG Desktop Portal, for native
-  Wayland sessions.
-- `src/ui/widget/color_picker/saved_colors_panel.py`: Saved and recent color swatches for the color picker.
-- `src/ui/widget/color_picker/screen_color.py`: Picks a color from anywhere on screen, ported from QColorDialog along
-  with its Windows workaround.
-- `src/ui/widget/color_picker/tab_icons.py`: Icons for the Color dock's Wheel, Sliders and Saved tabs, drawn in color so
-  they read on light and dark themes.
-
-## `src/ui/window`
-
-The main window and its dock system, and the secondary windows such as navigation and metadata.
-
-- `src/ui/window/default_layouts.py`: Bundled dock layouts `MainWindow.reset_dock_layout` picks between by window size.
-- `src/ui/window/dock_groups.py`: Main window dock tab groups, which show one dock at a time with the edge rails as
-  their tabs.
-- `src/ui/window/dock_menu.py`: The dock context menu, which offers the moves in `src.ui.window.dock_placement`.
-- `src/ui/window/dock_notch.py`: The accent-colored triangle in a docked `PanelDock`'s upper-left corner, which drags
-  the dock like a title bar.
-- `src/ui/window/dock_placement.py`: Moves that place a main window dock: tab it with a group, split it beside a group,
-  or move it to a window edge.
-- `src/ui/window/dock_rail.py`: Icon rails along the main window's edges, with one button per `PanelDock`, the recent
-  tools and Generate.
-- `src/ui/window/dock_registry.py`: Declares every main window dock panel in `DOCK_SPECS`, with the factory that builds
-  its content.
-- `src/ui/window/dock_state.py`: Reads and edits the byte layout of `QMainWindow.saveState`, for dock facts and
-  placements Qt has no API for.
-- `src/ui/window/extra_network_window.py`: Search and pick extra networks (currently LoRA models) to add to the prompt,
-  as a grid of cards.
-- `src/ui/window/floating_edge.py`: The outline of a floating `PanelDock`, drawn over the dock's content.
-- `src/ui/window/floating_title_bar.py`: The title bar of a floating `PanelDock`: its rail button, its title note, then
-  buttons to dock and close it.
-- `src/ui/window/generator_setup_window.py`: Preview, configure, and activate different image generators.
-- `src/ui/window/main_window.py`: The primary image editing window: the canvas in the center, with every other panel in
-  a `PanelDock` around it.
-- `src/ui/window/metadata_window.py`: View and edit the metadata an image carries: generation parameters, text entries,
-  EXIF tags and other embedded data.
-- `src/ui/window/navigation_window.py`: Shows the edited image in a small viewer, with controls for moving the main
-  image view and the generation area.
-- `src/ui/window/panel_dock.py`: A `QDockWidget` that hosts one main window panel and tells the panel where it is
-  docked.
-- `src/ui/window/prompt_style_window.py`: View, apply, and update saved Stable Diffusion WebUI prompt info.
-- `src/ui/window/qt_dock_drag.py`: Starts Qt's own dock drag for a docked `PanelDock` from code, for drags that don't
-  begin on Qt's title bar.
-- `src/ui/window/quickedit_window.py`: Minimal editing window meant for performing a single inpainting operation using
-  GLID-3-XL.
-- `src/ui/window/rail_drag.py`: Dragging a dock's rail button: within its rail to tab or split the dock, or out of the
-  rail into Qt's dock drag.
-- `src/ui/window/saved_layouts.py`: Named dock layouts, stored in the `Cache.SAVED_LAYOUTS` dict.
-- `src/ui/window/standalone_metadata_window.py`: The metadata window of the standalone metadata mode (`IntraPaint.py
-  --metadata`), which edits a file directly.
-- `src/ui/window/window_geometry.py`: Saves and restores top-level window geometry without letting saved values outrank
-  the current displays.
-
-## `src/util`
-
-Helpers not tied to one feature: threading, signals, argument parsing, platform and Qt layouts.
-
-- `src/util/active_text_field_tracker.py`: Tracks whether the active widget is a text field, and which of its edit
-  actions are available.
-- `src/util/application_state.py`: Coordinates the current application state.
-- `src/util/arg_parser.py`: Builds an argument parser for an image generation script.
-- `src/util/async_task.py`: Perform an async task in another thread.
-- `src/util/cached_data.py`: Utility class for tracking arbitrary cached data.
-- `src/util/file_replace.py`: Writes a file through a temporary file beside it, so a failed write leaves the original
-  unchanged.
-- `src/util/gc_paused.py`: Pauses Python's cyclic garbage collector around Qt calls that walk every live widget.
-- `src/util/generation_area_utils.py`: Pure helpers for generation area frames, resolution, follow-selection placement
-  and handle resizing.
-- `src/util/key_code_utils.py`: Utilities for managing Qt keycodes and strings, and displaying input hints.
-- `src/util/layout.py`: QLayout utility functions.
-- `src/util/main_thread.py`: Helpers for the threading rule: model, config, undo and UI changes happen on the GUI
-  thread.
-- `src/util/math_utils.py`: Miscellaneous math utility functions.
-- `src/util/menu_builder.py`: Defines the @menu_action decorator and the MenuBuilder class for more convenient Qt6 menu
-  initialization.
-- `src/util/optional_import.py`: Convenience function for importing optional dependencies.
-- `src/util/parameter.py`: Represents a value with a fixed type, descriptive metadata, and optional limitations and
-  defaults.
-- `src/util/parameter_def_labels.py`: Display text for the library's ControlNet `ParameterDef` values.
-- `src/util/platform_tag.py`: Names the platform a native library build is for, as `<os>-<arch>` (e.g. `linux-x86_64`,
-  `win-x86_64`).
-- `src/util/pyinstaller.py`: Utility functions related to pyinstaller bundles.
-- `src/util/qtexcepthook.py`: Logs every uncaught exception and shows it in an error dialog.
-- `src/util/recent_files.py`: Keeps the File > Open recent list in `Cache.RECENT_FILES`: newest first, without
-  duplicates, capped in length.
-- `src/util/rich_text.py`: Builds Qt rich text from translated templates and values that may contain markup characters.
-- `src/util/shared_constants.py`: Assorted constants required in multiple areas.
-- `src/util/shared_text.py`: Translated display text shared by several modules.
-- `src/util/signals_blocked.py`: Implements Qt signal blocking as a contextmanager.
-- `src/util/system_clipboard.py`: Image exchange with the system clipboard, tracking images IntraPaint itself wrote.
-- `src/util/translation.py`: Chooses the UI language and loads its translation at startup.
-- `src/util/validation.py`: Provides a convenience function for miscellaneous validation.
-
-## `src/util/visual`
-
-Rendering, image processing, color math and geometry helpers.
-
-- `src/util/visual/color_math.py`: Color space conversions between sRGB, linear sRGB, OKLab, OKLCH and OKHSV.
-- `src/util/visual/contrast_color.py`: Finds appropriate contrast colors based on either QWidget palettes or calculated
-  QColor luminance.
-- `src/util/visual/display_size.py`: Utility functions for display text management.
-- `src/util/visual/geometry_utils.py`: Provides a utility function for handling image or widget placement.
-- `src/util/visual/gradient.py`: The shared gradient value type: kind, color stops, angle and spread, stored in
-  `Cache.GRADIENT` as JSON.
-- `src/util/visual/graphics_scene_utils.py`: Various utility functions for working with QGraphicsScene and
-  QGraphicsView.
-- `src/util/visual/image_fill.py`: Handles flood fill and color fill algorithms using perceptual color spaces.
-- `src/util/visual/image_format_utils.py`: Utility functions for saving and loading images across as many file formats
-  as possible.
-- `src/util/visual/image_utils.py`: General-purpose utility functions for manipulating image data.
-- `src/util/visual/key_hint_text.py`: Formats key bindings for display, with one keycap label per alternative binding.
-- `src/util/visual/keycap.py`: Draws keycaps: rounded `WindowText`-filled plates with `Shadow` text and outline, and a
-  hard depth edge below.
-- `src/util/visual/magic_wand_area.py`: Which area the magic wand tool selects around a click. The persisted choice is
-  `Cache.SELECTION_FILL_AREA`.
-- `src/util/visual/palette_icon.py`: Loads black-on-white line icons recolored to match a dark application palette.
-- `src/util/visual/pil_image_utils.py`: Utility functions for manipulating PIL images.
-- `src/util/visual/selection_mode.py`: How a selection tool combines a new shape with the existing selection.
-- `src/util/visual/shape_mode.py`: Shape tool modes (ellipse, rectangle, polygon, star) and their display text.
-- `src/util/visual/text_drawing_utils.py`: Various utility functions for drawing and placing text.
-- `src/util/visual/tile_cache.py`: A cache of square image tiles on a fixed grid in image coordinates, rendered on
-  demand and invalidated by area.
-- `src/util/visual/tiled_mask.py`: An 8-bit mask stored as tiles on the `TileCache` grid, so memory follows the masked
-  area and copies share tiles.

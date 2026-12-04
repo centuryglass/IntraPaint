@@ -1,13 +1,13 @@
 """Tests the saved panel layout dialogs' logic without opening them."""
 from unittest.mock import patch
 
-from src.ui.modal.layout_name_modal import LayoutNameModal, prompt_layout_name
-from src.ui.modal.manage_layouts_modal import ManageLayoutsModal
-from src.ui.window import saved_layouts
+from intrapaint.ui.modal.layout_name_modal import LayoutNameModal, prompt_layout_name
+from intrapaint.ui.modal.manage_layouts_modal import ManageLayoutsModal
+from intrapaint.ui.window import saved_layouts
 from test.base_test_case import IntraPaintTestCase
 
-NAME_MODAL = 'src.ui.modal.layout_name_modal'
-MANAGE_MODAL = 'src.ui.modal.manage_layouts_modal'
+NAME_MODAL = 'intrapaint.ui.modal.layout_name_modal'
+MANAGE_MODAL = 'intrapaint.ui.modal.manage_layouts_modal'
 
 
 class LayoutModalsTest(IntraPaintTestCase):

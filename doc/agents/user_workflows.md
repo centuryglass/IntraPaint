@@ -27,7 +27,7 @@ from a conventional image editor. The user guides in `doc/` hold the details.
   [Generation Area control](../inpainting_guide.md#generation-area-control).
 - **Generation reads the composite and writes one layer.** The generator sees every visible layer in the generation
   area. The accepted result goes into the active layer, or onto a new top layer when the active layer's blending or a
-  layer above it would change how the result looks (`src/controller/image_generation/apply_option.py`).
+  layer above it would change how the result looks (`intrapaint/controller/image_generation/apply_option.py`).
 
 ## Guides
 

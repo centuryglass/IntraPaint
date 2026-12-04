@@ -1,10 +1,10 @@
 """Tests the saved soft inpainting parameter definitions and values."""
 from sd_backend_client import ParameterDef
 
-from src.config.cache import Cache
-from src.controller.image_generation.sd_adapters.soft_inpainting_adapter import (load_parameter_defs, load_values,
-                                                                                 request_values, save_parameter_defs,
-                                                                                 save_value)
+from intrapaint.config.cache import Cache
+from intrapaint.controller.image_generation.sd_adapters.soft_inpainting_adapter import (load_parameter_defs,
+                                                                                        load_values, request_values,
+                                                                                        save_parameter_defs, save_value)
 from test.base_test_case import IntraPaintTestCase
 
 BIAS = ParameterDef(key='schedule_bias', display_name='Schedule bias', default_value=1.0, min_val=0.0, max_val=8.0,

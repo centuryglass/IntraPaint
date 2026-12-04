@@ -6,7 +6,7 @@ from PySide6.QtCore import QObject
 from PySide6.QtWidgets import QApplication, QLineEdit
 from shiboken6 import delete, isValid
 
-from src.util.active_text_field_tracker import ActiveTextFieldTracker
+from intrapaint.util.active_text_field_tracker import ActiveTextFieldTracker
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)

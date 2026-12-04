@@ -1,1 +1,1 @@
-"""Unit tests for src/ui/window"""
+"""Unit tests for intrapaint/ui/window"""

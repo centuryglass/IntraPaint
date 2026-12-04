@@ -7,8 +7,8 @@ from PySide6.QtCore import QEvent, QPoint, Qt
 from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import QApplication
 
-from src.tools.shape_selection_tool import ShapeSelectionTool
-from src.undo_stack import UndoStack
+from intrapaint.tools.shape_selection_tool import ShapeSelectionTool
+from intrapaint.undo_stack import UndoStack
 from test.base_test_case import press_key
 from test.tools.selection_tool_test_case import SelectionToolTestCase
 

@@ -4,7 +4,7 @@ Usage:
     python scripts/selection_benchmark.py [--repo PATH ...] [--only NAME ...] [--repeat N] [--json OUT]
 
 Each `--repo` is an IntraPaint checkout with `image_fill` built; the default is this checkout. Every scenario runs in
-a fresh subprocess, importing the checkout's own `src/` and `test/`, so one script can compare commits whose APIs
+a fresh subprocess, importing the checkout's own `intrapaint/` and `test/`, so one script can compare commits whose APIs
 differ: the scenarios reach changed APIs through the adapters below, which try the newer location first.
 
 Each timed operation reports:
@@ -119,10 +119,10 @@ def _setup_environment() -> None:
 
 def _image_stack(size: int) -> Any:
     from PySide6.QtCore import QSize  # pylint: disable=import-outside-toplevel
-    from src.image.layers.image_stack import ImageStack  # pylint: disable=import-outside-toplevel
-    from src.undo_stack import UndoStack  # pylint: disable=import-outside-toplevel
-    from src.config.application_config import AppConfig  # pylint: disable=import-outside-toplevel
-    from src.config.cache import Cache  # pylint: disable=import-outside-toplevel
+    from intrapaint.image.layers.image_stack import ImageStack  # pylint: disable=import-outside-toplevel
+    from intrapaint.undo_stack import UndoStack  # pylint: disable=import-outside-toplevel
+    from intrapaint.config.application_config import AppConfig  # pylint: disable=import-outside-toplevel
+    from intrapaint.config.cache import Cache  # pylint: disable=import-outside-toplevel
     canvas = QSize(size, size)
     return ImageStack(canvas, QSize(min(size, 1024), min(size, 1024)), QSize(8, 8), canvas, UndoStack(),
                       AppConfig(), Cache())
@@ -145,7 +145,7 @@ def _region_image(size: int) -> Any:
     """Returns a selection image of 2x2 dots every REGION_SPACING pixels."""
     import numpy as np  # pylint: disable=import-outside-toplevel
     from PySide6.QtGui import QImage  # pylint: disable=import-outside-toplevel
-    from src.util.visual.image_utils import image_data_as_numpy_8bit  # pylint: disable=import-outside-toplevel
+    from intrapaint.util.visual.image_utils import image_data_as_numpy_8bit  # pylint: disable=import-outside-toplevel
     image = QImage(size, size, QImage.Format.Format_ARGB32_Premultiplied)
     array = image_data_as_numpy_8bit(image)
     array[:] = 0
@@ -158,7 +158,7 @@ def _region_image(size: int) -> Any:
 
 
 def _set_selection(image_stack: Any, image: Any) -> None:
-    from src.undo_stack import UndoStack  # pylint: disable=import-outside-toplevel
+    from intrapaint.undo_stack import UndoStack  # pylint: disable=import-outside-toplevel
     image_stack.selection_layer.image = image
     UndoStack().clear()
 
@@ -179,7 +179,7 @@ def _dab(selection_layer: Any, x: int, y: int) -> None:
 def _content_ops(image_stack: Any) -> dict[str, Callable[..., Any]]:
     """Returns fill/stroke/copy/clear functions bound to an image stack, from whichever module has them."""
     try:
-        from src.image.layers import layer_content_ops as ops  # pylint: disable=import-outside-toplevel
+        from intrapaint.image.layers import layer_content_ops as ops  # pylint: disable=import-outside-toplevel
         stroke_position = ops.StrokePosition
         clipboard = image_stack.clipboard
         return {
@@ -191,7 +191,7 @@ def _content_ops(image_stack: Any) -> dict[str, Callable[..., Any]]:
             'mask': lambda layer: ops.get_layer_selection_mask(image_stack, layer),
         }
     except ImportError:
-        from src.image.layers.image_stack import StrokePosition  # pylint: disable=import-outside-toplevel
+        from intrapaint.image.layers.image_stack import StrokePosition  # pylint: disable=import-outside-toplevel
         return {
             'fill': image_stack.fill_selected,
             'stroke': lambda color, width: image_stack.stroke_selection(color, width, StrokePosition.CENTER),
@@ -222,7 +222,7 @@ def scenario_whole_selection(rec: Recorder) -> None:
 
 def scenario_undo_memory(rec: Recorder) -> None:
     """RSS that 20 select-all/clear undo steps hold on the large canvas, and undo time."""
-    from src.undo_stack import UndoStack  # pylint: disable=import-outside-toplevel
+    from intrapaint.undo_stack import UndoStack  # pylint: disable=import-outside-toplevel
     stack = _image_stack(LARGE)
     selection = stack.selection_layer
     _set_selection(stack, _selection_image(LARGE, [RECT_SELECTION]))
@@ -266,7 +266,7 @@ def scenario_set_image(rec: Recorder) -> None:
 def _reads(rec: Recorder, small_layer: bool) -> None:
     # pylint: disable=import-outside-toplevel
     from PySide6.QtGui import QColor, QImage, QTransform
-    from src.undo_stack import UndoStack
+    from intrapaint.undo_stack import UndoStack
     stack = _image_stack(LARGE)
     if small_layer:
         image = QImage(1000, 1000, QImage.Format.Format_ARGB32_Premultiplied)
@@ -326,9 +326,9 @@ def _tool_scenario(rec: Recorder, tool_name: str) -> None:
     # pylint: disable=import-outside-toplevel
     from PySide6.QtCore import QPoint
     from PySide6.QtGui import QColor
-    from src.config.cache import Cache
-    from src.undo_stack import UndoStack
-    from src.util.visual.selection_mode import SelectionMode
+    from intrapaint.config.cache import Cache
+    from intrapaint.undo_stack import UndoStack
+    from intrapaint.util.visual.selection_mode import SelectionMode
     harness = _ToolHarness(LARGE)
     case = harness.case
     stack = case.image_stack
@@ -339,21 +339,21 @@ def _tool_scenario(rec: Recorder, tool_name: str) -> None:
         _set_selection(stack, rect_image)
 
     if tool_name == 'shape':
-        from src.tools.shape_selection_tool import ShapeSelectionTool
+        from intrapaint.tools.shape_selection_tool import ShapeSelectionTool
         case.activate_tool(ShapeSelectionTool(stack, case.image_viewer))
         drag = [QPoint(3300, 3300), QPoint(3500, 3500), QPoint(3700, 3700)]
         for mode in (SelectionMode.ADD, SelectionMode.REPLACE, SelectionMode.INTERSECT):
             case.set_selection_mode(mode)
             rec.measure(f'rectangle selection drag, {mode.name}', lambda: case.mouse_drag(drag), reset=_reset)
     elif tool_name == 'brush':
-        from src.tools.selection_brush_tool import SelectionBrushTool
+        from intrapaint.tools.selection_brush_tool import SelectionBrushTool
         Cache().set(Cache.SELECTION_BRUSH_SIZE, 20)
         case.activate_tool(SelectionBrushTool(stack, case.image_viewer))
         stroke = [QPoint(3400 + i * 10, 3400) for i in range(10)]
         rec.measure('selection brush stroke, 10 points', lambda: case.mouse_drag(stroke), reset=_reset)
     elif tool_name == 'wand':
-        from src.tools.magic_wand_tool import MagicWandTool
-        from src.util.visual.magic_wand_area import FillArea
+        from intrapaint.tools.magic_wand_tool import MagicWandTool
+        from intrapaint.util.visual.magic_wand_area import FillArea
         from PySide6.QtGui import QPainter
         with layer.borrow_image() as image:
             image.fill(QColor(255, 255, 255))

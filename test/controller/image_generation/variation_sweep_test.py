@@ -1,9 +1,9 @@
 """Tests for the test variations sweep description: its values, seed and captions."""
-from src.config.cache import Cache
-from src.controller.image_generation.variation_sweep import RANDOM_SEED_LIMIT, VariationSweep, resolve_seed, \
+from intrapaint.config.cache import Cache
+from intrapaint.controller.image_generation.variation_sweep import RANDOM_SEED_LIMIT, VariationSweep, resolve_seed, \
     step_decimals, sweep_values
-from src.controller.image_generation.sd_adapters.params_adapter import backend_sweep_keys
-from src.util.shared_constants import EDIT_MODE_IMG2IMG, EDIT_MODE_INPAINT, EDIT_MODE_TXT2IMG
+from intrapaint.controller.image_generation.sd_adapters.params_adapter import backend_sweep_keys
+from intrapaint.util.shared_constants import EDIT_MODE_IMG2IMG, EDIT_MODE_INPAINT, EDIT_MODE_TXT2IMG
 from test.base_test_case import IntraPaintTestCase
 
 

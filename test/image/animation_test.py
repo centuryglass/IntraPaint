@@ -6,14 +6,14 @@ from PySide6.QtCore import QSize
 from PySide6.QtGui import QImage, QColor
 from PySide6.QtWidgets import QApplication
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.image.animation import frame_layer_name, load_frames_as_image, add_frame_layers, frame_duration_from_name, \
-    render_frames
-from src.image.layers.image_layer import ImageLayer
-from src.image.layers.image_stack import ImageStack
-from src.undo_stack import UndoStack
-from src.util.visual.image_format_utils import ImageFrame
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.image.animation import (frame_layer_name, load_frames_as_image, add_frame_layers,
+                                        frame_duration_from_name, render_frames)
+from intrapaint.image.layers.image_layer import ImageLayer
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.visual.image_format_utils import ImageFrame
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)

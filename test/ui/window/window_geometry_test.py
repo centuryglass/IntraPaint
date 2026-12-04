@@ -4,7 +4,8 @@ import sys
 from PySide6.QtCore import QRect
 from PySide6.QtWidgets import QApplication, QWidget
 
-from src.ui.window.window_geometry import capture_geometry, restore_window, SavedGeometry, ScreenInfo, WindowState, plan_restore, DEFAULT_WINDOW_SIZE
+from intrapaint.ui.window.window_geometry import (capture_geometry, restore_window, SavedGeometry, ScreenInfo,
+                                                  WindowState, plan_restore, DEFAULT_WINDOW_SIZE)
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)

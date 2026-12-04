@@ -9,9 +9,9 @@ from jeepney import HeaderFields, MessageType
 from PySide6.QtCore import QObject, Signal
 from PySide6.QtGui import QColor
 
-from src.ui.widget.color_picker import portal_color_pick, screen_color
-from src.ui.widget.color_picker.color_picker_header import ColorPickerHeader
-from src.ui.widget.color_picker.portal_color_pick import (PortalColorPicker, decode_response, request_color,
+from intrapaint.ui.widget.color_picker import portal_color_pick, screen_color
+from intrapaint.ui.widget.color_picker.color_picker_header import ColorPickerHeader
+from intrapaint.ui.widget.color_picker.portal_color_pick import (PortalColorPicker, decode_response, request_color,
                                                           request_path)
 from test.base_test_case import IntraPaintTestCase
 from test.ui.widget.color_picker_test_utils import SignalRecorder

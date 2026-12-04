@@ -15,11 +15,11 @@ if sys.version_info < (3, 11):
 
 import subprocess
 
-from src.util.pyinstaller import is_pyinstaller_bundle
+from intrapaint.util.pyinstaller import is_pyinstaller_bundle
 # In a bundle sys.executable is the IntraPaint binary, not Python, so the build subprocess below must stay gated.
 if not is_pyinstaller_bundle():
     try:
-        import src.util.visual.image_fill
+        import intrapaint.util.visual.image_fill
     except ImportError:
         print('Building missing compiled image_fill module with cython...')
         build_result = subprocess.run([sys.executable, 'setup.py', 'build_ext', '--inplace'],
@@ -31,7 +31,7 @@ if not is_pyinstaller_bundle():
                   'IntraPaint directory to enable them. All other tools will work normally.', file=sys.stderr)
 
 
-from src.startup import main  # Must come after the image_fill build above.
+from intrapaint.startup import main  # Must come after the image_fill build above.
 
 if __name__ == '__main__':
     sys.exit(main())

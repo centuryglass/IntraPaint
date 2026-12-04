@@ -2,47 +2,47 @@
   "(repository)": {
     "duplicate-code": 34
   },
-  "src/controller/image_generation/generation_session.py": {
+  "intrapaint/controller/image_generation/generation_session.py": {
     "broad-exception-caught": 1
   },
-  "src/controller/image_generation/glid3_webservice_generator.py": {
+  "intrapaint/controller/image_generation/glid3_webservice_generator.py": {
     "fixme": 1,
     "inconsistent-quotes": 1
   },
-  "src/controller/image_generation/sd_comfyui_generator.py": {
+  "intrapaint/controller/image_generation/sd_comfyui_generator.py": {
     "fixme": 1
   },
-  "src/controller/image_generation/sd_generator.py": {
+  "intrapaint/controller/image_generation/sd_generator.py": {
     "broad-exception-caught": 2,
     "consider-iterating-dictionary": 1,
     "too-many-nested-blocks": 1
   },
-  "src/controller/image_generation/sd_webui_generator.py": {
+  "intrapaint/controller/image_generation/sd_webui_generator.py": {
     "fixme": 1
   },
-  "src/controller/menus/image_menu.py": {
+  "intrapaint/controller/menus/image_menu.py": {
     "fixme": 1
   },
-  "src/image/mypaint/numpy_image_utils.py": {
+  "intrapaint/image/mypaint/numpy_image_utils.py": {
     "invalid-name": 1
   },
-  "src/tools/brush_tool.py": {
+  "intrapaint/tools/brush_tool.py": {
     "assignment-from-none": 1
   },
-  "src/tools/qt_paint_brush_tool.py": {
+  "intrapaint/tools/qt_paint_brush_tool.py": {
     "assignment-from-none": 2
   },
-  "src/util/menu_builder.py": {
+  "intrapaint/util/menu_builder.py": {
     "unnecessary-lambda": 1
   },
-  "src/util/optional_import.py": {
+  "intrapaint/util/optional_import.py": {
     "broad-exception-caught": 1
   },
-  "src/util/visual/image_fill.py": {
+  "intrapaint/util/visual/image_fill.py": {
     "raise-missing-from": 1,
     "unused-import": 1
   },
-  "src/util/visual/image_utils.py": {
+  "intrapaint/util/visual/image_utils.py": {
     "global-statement": 1,
     "invalid-name": 2
   }

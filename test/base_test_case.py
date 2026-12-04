@@ -34,12 +34,12 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLayoutItem, QWidget
 from shiboken6 import getAllValidWrappers
 
-from src.app_context import AppContext, AppService, install_context
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.config.key_config import KeyConfig
-from src.hotkey_filter import HotkeyFilter
-from src.ui.theme import apply_appearance_config
+from intrapaint.app_context import AppContext, AppService, install_context
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
+from intrapaint.hotkey_filter import HotkeyFilter
+from intrapaint.ui.theme import apply_appearance_config
 from test import qt_cycles
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -140,12 +140,9 @@ def remove_test_config_copies() -> None:
 
 
 def import_src_modules() -> None:
-    """Imports every module under `src/` except the legacy `src/glid_3_xl/`, skipping any that fail to import (missing
-    optional dependencies)."""
-    src_dir = os.path.join(PROJECT_ROOT, 'src')
-    for module_info in pkgutil.walk_packages([src_dir], prefix='src.'):
-        if module_info.name.startswith('src.glid_3_xl'):
-            continue
+    """Imports every module under `intrapaint/`, skipping any that fail to import (missing optional dependencies)."""
+    package_dir = os.path.join(PROJECT_ROOT, 'intrapaint')
+    for module_info in pkgutil.walk_packages([package_dir], prefix='intrapaint.'):
         try:
             importlib.import_module(module_info.name)
         except ImportError:
@@ -153,14 +150,15 @@ def import_src_modules() -> None:
 
 
 def stored_service_instances() -> list[str]:
-    """Returns the module-level and class-level attributes under `src/` that hold a global service instance, by name.
+    """Returns the module-level and class-level attributes under `intrapaint/` that hold a global service instance, by
+    name.
 
     Such an attribute keeps the instance of the context that was installed when it was set, after a new context
     replaces it."""
     import_src_modules()
     found: list[str] = []
     for module_name, module in list(sys.modules.items()):
-        if not module_name.startswith('src.') or module_name.startswith('src.glid_3_xl'):
+        if not module_name.startswith('intrapaint.'):
             continue
         for name, member in list(vars(module).items()):
             if isinstance(type(member), AppService):

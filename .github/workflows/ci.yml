@@ -101,7 +101,7 @@ jobs:
 
       - name: Install system libraries
         # PySide6's offscreen plugin still needs EGL/GL, xkbcommon, glib, dbus and fontconfig present.
-        # The bundled Linux libmypaint (lib/linux-x86_64/libmypaint.so) links against libjson-c.so.5.
+        # The bundled Linux libmypaint (intrapaint/lib/linux-x86_64/libmypaint.so) links against libjson-c.so.5.
         # gdb reads the core dump a crashing test leaves (see "Native backtraces").
         run: |
           sudo apt-get update
@@ -115,7 +115,7 @@ jobs:
           pip install -r requirements-dev.txt
 
       - name: Build Cython extension
-        # IntraPaint.py normally builds this on launch; tests import src.util.visual.image_fill
+        # IntraPaint.py normally builds this on launch; tests import intrapaint.util.visual.image_fill
         # directly, so build it ahead of time.
         run: python setup.py build_ext --inplace
 
@@ -247,7 +247,8 @@ jobs:
       - name: pylint (no new messages)
         run: python scripts/pylint_check.py
 
-      # Fails when a source change leaves resources/translations/ out of date, or a translation drops a placeholder.
+      # Fails when a source change leaves intrapaint/resources/translations/ out of date, or a translation drops a
+      # placeholder.
       - name: Translation catalog
         if: ${{ !cancelled() }}
         run: python scripts/build_translations.py --check
@@ -333,7 +334,7 @@ jobs:
         # PyInstaller collects whichever image_fill is present, and the uncompiled .py fails at startup.
         run: |
           python setup.py build_ext --inplace
-          python -c "import src.util.visual.image_fill as m; assert not m.__file__.endswith('.py'), m.__file__"
+          python -c "import intrapaint.util.visual.image_fill as m; assert not m.__file__.endswith('.py'), m.__file__"
 
       - name: Build bundle
         run: pyinstaller --noconfirm IntraPaint.spec

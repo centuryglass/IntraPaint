@@ -2,12 +2,12 @@
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QColor
 
-from src.config.cache import Cache
-from src.config.config_entry import RangeKey
-from src.tools.brush_tool import brush_size_step
-from src.tools.draw_tool import DrawTool
-from src.ui.input_fields.fill_style_combo_box import BRUSH_PATTERN_DENSE_4, BRUSH_PATTERN_SOLID
-from src.undo_stack import UndoStack
+from intrapaint.config.cache import Cache
+from intrapaint.config.config_entry import RangeKey
+from intrapaint.tools.brush_tool import brush_size_step
+from intrapaint.tools.draw_tool import DrawTool
+from intrapaint.ui.input_fields.fill_style_combo_box import BRUSH_PATTERN_DENSE_4, BRUSH_PATTERN_SOLID
+from intrapaint.undo_stack import UndoStack
 from test.base_test_case import press_key
 from test.image.brush.brush_test_case import brush_test_pattern
 from test.tools.tool_test_case import ToolTestCase

@@ -12,35 +12,36 @@ from PySide6.QtCore import QSize, QEvent, Qt, QPoint, QPointF
 from PySide6.QtGui import QEnterEvent, QHelpEvent, QImage, QTransform
 from PySide6.QtWidgets import QApplication, QComboBox, QMenu, QPushButton, QSplitter, QToolButton, QWidget
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.config.key_config import KeyConfig
-from src.image.composite_mode import CompositeMode
-from src.image.layers.canvas_ops import resize_canvas
-from src.image.layers.image_layer import ImageLayer
-from src.image.layers.image_stack import ImageStack
-from src.image.layers.layer import Layer
-from src.image.layers.layer_group import LayerGroup
-from src.image.layers.merge_ops import flatten_layer, merge_all_visible, merge_group
-from src.image.layers.text_layer import TextLayer
-from src.ui.layout.panel_fit import Orientation
-from src.ui.panel.layer_ui.blend_mode_combo_box import COMPOSITING_HEADING, COMPOSITING_MODES, MODE_FAMILIES
-from src.ui.panel.layer_ui.layer_flags import ALPHA_LOCK_FLAG, ISOLATE_FLAG, LOCK_FLAG, LayerFlag, LayerFlagButton
-from src.ui.panel.layer_ui.layer_list import DROP_ABOVE_LABEL, DROP_BELOW_LABEL, DROP_INTO_LABEL, LayerList
-from src.ui.panel.layer_ui.layer_menu import MENU_OPTION_MOVE_UP, MENU_OPTION_MOVE_DOWN, MENU_OPTION_DELETE, \
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
+from intrapaint.image.composite_mode import CompositeMode
+from intrapaint.image.layers.canvas_ops import resize_canvas
+from intrapaint.image.layers.image_layer import ImageLayer
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.image.layers.layer import Layer
+from intrapaint.image.layers.layer_group import LayerGroup
+from intrapaint.image.layers.merge_ops import flatten_layer, merge_all_visible, merge_group
+from intrapaint.image.layers.text_layer import TextLayer
+from intrapaint.ui.layout.panel_fit import Orientation
+from intrapaint.ui.panel.layer_ui.blend_mode_combo_box import COMPOSITING_HEADING, COMPOSITING_MODES, MODE_FAMILIES
+from intrapaint.ui.panel.layer_ui.layer_flags import (ALPHA_LOCK_FLAG, ISOLATE_FLAG, LOCK_FLAG, LayerFlag,
+                                                      LayerFlagButton)
+from intrapaint.ui.panel.layer_ui.layer_list import DROP_ABOVE_LABEL, DROP_BELOW_LABEL, DROP_INTO_LABEL, LayerList
+from intrapaint.ui.panel.layer_ui.layer_menu import MENU_OPTION_MOVE_UP, MENU_OPTION_MOVE_DOWN, MENU_OPTION_DELETE, \
     MENU_OPTION_MERGE_DOWN, MENU_OPTION_RENAME, MENU_OPTION_CROP_TO_SELECTION, MENU_OPTION_MIRROR_HORIZONTAL, \
     MENU_OPTION_MIRROR_VERTICAL, MENU_OPTION_DUPLICATE, MENU_OPTION_MOVE_TO_TOP, MENU_OPTION_MERGE_GROUP, \
     MENU_OPTION_MERGE_ALL_VISIBLE, MENU_OPTION_FLATTEN, MENU_OPTION_CLEAR_SELECTED, MENU_OPTION_COPY_SELECTED, \
     MENU_OPTION_SELECT_CONTENT, MENU_OPTION_LAYER_TO_IMAGE_SIZE, MENU_OPTION_CROP_TO_CONTENT, \
     MENU_OPTION_ROTATE_CW, MENU_OPTION_ROTATE_CCW, SUBMENU_CROP_AND_RESIZE, SUBMENU_MIRROR_AND_ROTATE
-from src.ui.panel.layer_ui.layer_panel import LayerPanel, ADD_BUTTON_TITLE, MERGE_DOWN_BUTTON_TITLE, \
+from intrapaint.ui.panel.layer_ui.layer_panel import LayerPanel, ADD_BUTTON_TITLE, MERGE_DOWN_BUTTON_TITLE, \
     DELETE_BUTTON_TITLE, DUPLICATE_BUTTON_TITLE, SELECT_NEXT_LABEL, SELECT_PREVIOUS_LABEL
-from src.ui.panel.layer_ui.layer_row import (EMPTY_GROUP_TOOLTIP, INDENT, LARGE_THUMBNAIL_SIZE,
+from intrapaint.ui.panel.layer_ui.layer_row import (EMPTY_GROUP_TOOLTIP, INDENT, LARGE_THUMBNAIL_SIZE,
                                              MEDIUM_THUMBNAIL_SIZE, SMALL_THUMBNAIL_SIZE, LayerRow, layer_meta_text,
                                              layer_size_text, refused_drop_color, selection_stripe_color)
-from src.ui.panel.layer_ui.layer_visibility_button import LayerVisibilityButton
-from src.undo_stack import UndoStack
-from src.util.visual.image_utils import image_is_fully_transparent
+from intrapaint.ui.panel.layer_ui.layer_visibility_button import LayerVisibilityButton
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.visual.image_utils import image_is_fully_transparent
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)
@@ -194,7 +195,7 @@ class LayerPanelTest(IntraPaintTestCase):
 
     def test_removing_groups_logs_no_warnings(self) -> None:
         """Removing a group also signals the removal of its children, which the panel expects."""
-        with self.assertNoLogs('src.ui.panel.layer_ui', level='WARNING'):
+        with self.assertNoLogs('intrapaint.ui.panel.layer_ui', level='WARNING'):
             self.image_stack.remove_layer(self.group)
             UndoStack().undo()
 
@@ -351,7 +352,7 @@ class LayerPanelTest(IntraPaintTestCase):
         thumbnail = self.row(self.bottom).thumbnail
         self.bottom.set_transform(QTransform.fromTranslate(3, 7))
         event = QHelpEvent(QEvent.Type.ToolTip, QPoint(2, 2), thumbnail.mapToGlobal(QPoint(2, 2)))
-        with patch('src.ui.panel.layer_ui.layer_row.QToolTip.showText') as show_text:
+        with patch('intrapaint.ui.panel.layer_ui.layer_row.QToolTip.showText') as show_text:
             self.assertTrue(QApplication.sendEvent(thumbnail, event))
         show_text.assert_called_once()
         self.assertEqual(show_text.call_args.args[1], layer_size_text(self.bottom))

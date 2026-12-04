@@ -6,20 +6,20 @@ from PySide6.QtCore import QEvent, QPoint, QPointF, Qt
 from PySide6.QtGui import QColor, QMouseEvent
 from PySide6.QtWidgets import QApplication
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.image.layers.image_stack import ImageStack
-from src.tools.brush_tool import QUICK_CARD_CLICK_SLOP, BrushTool
-from src.tools.clone_stamp_tool import CloneStampTool
-from src.tools.draw_tool import DrawTool
-from src.tools.eraser_tool import EraserTool
-from src.tools.mypaint_brush_tool import MyPaintBrushTool
-from src.tools.selection_brush_tool import SelectionBrushTool
-from src.tools.smudge_tool import SmudgeTool
-from src.ui.image_viewer import ImageViewer
-from src.ui.panel.mypaint_brush_panel import FAV_CONFIG_KEY
-from src.ui.widget.quick_stroke_card import EDGE_MARGIN
-from src.undo_stack import UndoStack
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.tools.brush_tool import QUICK_CARD_CLICK_SLOP, BrushTool
+from intrapaint.tools.clone_stamp_tool import CloneStampTool
+from intrapaint.tools.draw_tool import DrawTool
+from intrapaint.tools.eraser_tool import EraserTool
+from intrapaint.tools.mypaint_brush_tool import MyPaintBrushTool
+from intrapaint.tools.selection_brush_tool import SelectionBrushTool
+from intrapaint.tools.smudge_tool import SmudgeTool
+from intrapaint.ui.image_viewer import ImageViewer
+from intrapaint.ui.panel.mypaint_brush_panel import FAV_CONFIG_KEY
+from intrapaint.ui.widget.quick_stroke_card import EDGE_MARGIN
+from intrapaint.undo_stack import UndoStack
 from test.base_test_case import press_key
 from test.image.brush.brush_test_case import brush_test_pattern
 from test.tools.tool_test_case import ToolTestCase
@@ -226,7 +226,7 @@ class _QuickStrokeCardTestBase(ToolTestCase):
             self.assertIsNone(pair)
             return
         assert pair is not None
-        with mock.patch('src.ui.widget.color_pair_widget.ColorDialog.show_color_dialog', return_value=None):
+        with mock.patch('intrapaint.ui.widget.color_pair_widget.ColorDialog.show_color_dialog', return_value=None):
             pair.select_foreground()
         self.assertFalse(card.isVisible())
 

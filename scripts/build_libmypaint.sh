@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the libmypaint that IntraPaint bundles in lib/<platform tag>/, for Linux and macOS on the machine it runs on.
+# Builds IntraPaint's bundled libmypaint (intrapaint/lib/<platform tag>/) for Linux and macOS, on this machine.
 #
 # Downloads the pinned libmypaint and json-c release tarballs, checks their sha256, builds json-c as a static library
 # and links it into a shared libmypaint with i18n, introspection, GEGL and glib disabled. The result depends only on
@@ -8,9 +8,9 @@
 #
 # Usage: scripts/build_libmypaint.sh [output dir]
 #   Writes <output dir>/<platform tag>/ (default: build/native-libs/) holding the library and a BUILD_INFO.txt that
-#   records the versions, sources, sha256 sums and flags, for lib/MANIFEST.md. Changing the pinned libmypaint version
-#   means changing it in native-libs.yml's Windows job and EXPECTED_SETTING_COUNT in scripts/check_libmypaint.py,
-#   rebuilding every platform and updating lib/MANIFEST.md.
+#   records the versions, sources, sha256 sums and flags, for intrapaint/lib/MANIFEST.md. Changing the pinned libmypaint
+#   version means changing it in native-libs.yml's Windows job and EXPECTED_SETTING_COUNT in
+#   scripts/check_libmypaint.py, rebuilding every platform and updating intrapaint/lib/MANIFEST.md.
 #
 # Needs a C compiler, make, cmake, pkg-config, curl and python3. On macOS, MACOSX_DEPLOYMENT_TARGET defaults to 11.0,
 # the oldest release that supports arm64.
@@ -25,7 +25,7 @@ JSON_C_SHA256=876ab046479166b869afc6896d288183bbc0e5843f141200c677b3e8dfb11724
 
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUTPUT_ROOT="$(mkdir -p "${1:-$PROJECT_DIR/build/native-libs}" && cd "${1:-$PROJECT_DIR/build/native-libs}" && pwd)"
-PLATFORM_TAG="$(cd "$PROJECT_DIR" && python3 -c 'from src.util.platform_tag import PLATFORM_TAG; print(PLATFORM_TAG)')"
+PLATFORM_TAG="$(cd "$PROJECT_DIR" && python3 -c 'from intrapaint.util.platform_tag import PLATFORM_TAG; print(PLATFORM_TAG)')"
 OUTPUT_DIR="$OUTPUT_ROOT/$PLATFORM_TAG"
 WORK_DIR="$(mktemp -d)"
 trap 'rm -rf "$WORK_DIR"' EXIT

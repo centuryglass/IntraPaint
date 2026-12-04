@@ -1,11 +1,11 @@
 """Tests that hints and tooltips that name a key binding read correctly when the binding is empty."""
-from src.config.key_config import KeyConfig
-from src.tools.base_tool import BaseTool
-from src.tools.brush_tool import BrushTool
-from src.ui.generated_selector_bars import _control_hint, HINT_PAN_MIDDLE_ONLY
-from src.util.shared_text import keys_tooltip
-from src.util.visual.key_hint_text import rich_text_key_hints
-from src.util.visual.text_drawing_utils import middle_button_hint_text
+from intrapaint.config.key_config import KeyConfig
+from intrapaint.tools.base_tool import BaseTool
+from intrapaint.tools.brush_tool import BrushTool
+from intrapaint.ui.generated_selector_bars import _control_hint, HINT_PAN_MIDDLE_ONLY
+from intrapaint.util.shared_text import keys_tooltip
+from intrapaint.util.visual.key_hint_text import rich_text_key_hints
+from intrapaint.util.visual.text_drawing_utils import middle_button_hint_text
 from test.base_test_case import IntraPaintTestCase
 
 

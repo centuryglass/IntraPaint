@@ -5,14 +5,14 @@ from PySide6.QtCore import QMimeData, QPoint, QPointF, Qt
 from PySide6.QtGui import QColor, QDrag, QDragMoveEvent, QDropEvent, QPalette
 from PySide6 import QtTest
 
-from src.config.cache import Cache
-from src.config.key_config import KeyConfig
-from src.ui.widget.color_pair_widget import ColorPairWidget, ColorPairRegion
-from src.util.visual.key_hint_text import key_hint_text
+from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
+from intrapaint.ui.widget.color_pair_widget import ColorPairWidget, ColorPairRegion
+from intrapaint.util.visual.key_hint_text import key_hint_text
 from test.base_test_case import IntraPaintTestCase
 from test.ui.widget.color_picker_test_utils import press, move, release
 
-DIALOG_PATH = 'src.ui.widget.color_pair_widget.ColorDialog.show_color_dialog'
+DIALOG_PATH = 'intrapaint.ui.widget.color_pair_widget.ColorDialog.show_color_dialog'
 
 FOREGROUND = '#ff112233'
 BACKGROUND = '#80445566'

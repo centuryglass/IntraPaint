@@ -8,10 +8,11 @@ from PySide6.QtCore import QPoint, QPointF, QRectF
 from PySide6.QtGui import QTransform
 from PySide6.QtWidgets import QApplication
 
-from src.util.visual.geometry_utils import extract_transform_parameters, combine_transform_parameters, transform_str, \
-    transforms_approx_equal, panel_position, transform_at_panel_position, transform_needs_smooth_sampling, \
-    max_axis_scale, map_pixel
-from src.util.math_utils import convert_degrees
+from intrapaint.util.visual.geometry_utils import (extract_transform_parameters, combine_transform_parameters,
+                                                   transform_str, transforms_approx_equal, panel_position,
+                                                   transform_at_panel_position, transform_needs_smooth_sampling,
+                                                   max_axis_scale, map_pixel)
+from intrapaint.util.math_utils import convert_degrees
 
 app = QApplication.instance() or QApplication(sys.argv)
 

@@ -9,17 +9,17 @@ from unittest.mock import patch
 from PySide6.QtCore import Qt, QEvent
 from PySide6.QtGui import QKeyEvent
 
-from src.config.config import Config
-from src.config.key_config import CONFIG_DEFINITIONS, DIGIT_KEY_USE, KeyConfig, MODIFIED_ENTER_KEY_USE, \
+from intrapaint.config.config import Config
+from intrapaint.config.key_config import CONFIG_DEFINITIONS, DIGIT_KEY_USE, KeyConfig, MODIFIED_ENTER_KEY_USE, \
     NAVIGATION_KEY_USE, NUMBER_FIELD_KEY_USE, RESERVED_KEY_ERROR, SPIN_BOX_EDIT_KEY_USE, TEXT_EDIT_SHORTCUT_USE
-from src.tools.base_tool import FIXED_ASPECT_HINT, BaseTool
-from src.util.key_code_utils import get_key_with_modifiers, is_reserved_binding
+from intrapaint.tools.base_tool import FIXED_ASPECT_HINT, BaseTool
+from intrapaint.util.key_code_utils import get_key_with_modifiers, is_reserved_binding
 from test.base_test_case import IntraPaintTestCase
 
 
 def _validation_errors() -> list[str]:
     """Runs keybinding validation and returns the reported messages."""
-    with patch('src.config.key_config.show_warning_dialog') as warning:
+    with patch('intrapaint.config.key_config.show_warning_dialog') as warning:
         KeyConfig().validate_keybindings()
     if not warning.called:
         return []
@@ -308,7 +308,7 @@ class KeyConfigReservedKeyTest(IntraPaintTestCase):
 
     def test_set_drops_reserved_alternatives(self) -> None:
         """`set` drops each reserved alternative from a binding, logs it and keeps the rest."""
-        with self.assertLogs('src.config.key_config', level='WARNING') as logs:
+        with self.assertLogs('intrapaint.config.key_config', level='WARNING') as logs:
             KeyConfig().set(KeyConfig.DRAW_TOOL_KEY, ['Shift+Esc', 'K', 'Return', 'Shift+Enter'])
         self.assertEqual(['K', 'Shift+Enter'], KeyConfig().get(KeyConfig.DRAW_TOOL_KEY))
         self.assertEqual(2, len(logs.output))
@@ -320,7 +320,7 @@ class KeyConfigReservedKeyTest(IntraPaintTestCase):
         json_path = os.path.join(temp_dir, 'key_config.json')
         with open(json_path, 'w', encoding='utf-8') as file:
             json.dump({'config_version': 2, 'draw_tool_key': ['Esc', 'K'], 'save_shortcut': ['Tab']}, file)
-        with patch('src.config.key_config.show_warning_dialog') as warning:
+        with patch('intrapaint.config.key_config.show_warning_dialog') as warning:
             config = KeyConfig.create(json_path)
         self.addCleanup(config._save_timer.stop)  # pylint: disable=protected-access
         self.assertEqual(['K'], config.get('draw_tool_key'))

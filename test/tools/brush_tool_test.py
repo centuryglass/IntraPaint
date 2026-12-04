@@ -3,17 +3,17 @@ from unittest.mock import patch
 
 from PySide6.QtCore import QPoint, QRectF, Qt
 
-from src.config.application_config import AppConfig
-from src.config.key_config import KeyConfig
-from src.hotkey_filter import HotkeyFilter
-from src.tools.brush_tool import MIN_OUTLINE_DIAMETER
-from src.tools.mypaint_brush_tool import MyPaintBrushTool
-from src.ui.brush_crosshair import CrosshairVariant, crosshair_cursor
-from src.undo_stack import UndoStack
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.key_config import KeyConfig
+from intrapaint.hotkey_filter import HotkeyFilter
+from intrapaint.tools.brush_tool import MIN_OUTLINE_DIAMETER
+from intrapaint.tools.mypaint_brush_tool import MyPaintBrushTool
+from intrapaint.ui.brush_crosshair import CrosshairVariant, crosshair_cursor
+from intrapaint.undo_stack import UndoStack
 from test.tools.tool_test_case import ToolTestCase
 
 BRUSH_STROKE_IMAGE_PATH = 'test/resources/test_images/brush_test.png'
-BRUSH_PATH = 'resources/brushes/classic/bulk.myb'
+BRUSH_PATH = 'intrapaint/resources/brushes/classic/bulk.myb'
 
 
 class BrushToolTest(ToolTestCase):
@@ -244,7 +244,7 @@ class BrushToolTest(ToolTestCase):
         self.mouse_press(QPoint(50, 50))
         self.mouse_release(QPoint(50, 50))
         cursor = self.image_viewer.mapToGlobal(self.image_point_to_widget(QPoint(150, 150)))
-        with patch('src.tools.brush_tool.QCursor.pos', return_value=cursor):
+        with patch('intrapaint.tools.brush_tool.QCursor.pos', return_value=cursor):
             HotkeyFilter().modifiers_changed.emit(modifiers)
         return self.brush_tool._preview_line.isVisible()
 

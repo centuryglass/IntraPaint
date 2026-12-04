@@ -6,14 +6,14 @@ import sys
 from PySide6.QtCore import QSize
 from PySide6.QtWidgets import QApplication, QWidget
 
-from src.config.cache import Cache
-from src.hotkey_filter import HotkeyFilter
-from src.image.text_rect import (SCALE_MODE_BOUNDS_TO_TEXT, SCALE_MODE_NONE, SCALE_MODE_TEXT_TO_BOUNDS, TextRect,
+from intrapaint.config.cache import Cache
+from intrapaint.hotkey_filter import HotkeyFilter
+from intrapaint.image.text_rect import (SCALE_MODE_BOUNDS_TO_TEXT, SCALE_MODE_NONE, SCALE_MODE_TEXT_TO_BOUNDS, TextRect,
                                  TextRectKeys)
-from src.ui.input_fields.segmented_control import DisplayMode
-from src.ui.layout.panel_fit import Orientation
-from src.ui.panel.tool_control_panels.text_tool_panel import TextToolPanel
-from src.undo_stack import UndoStack
+from intrapaint.ui.input_fields.segmented_control import DisplayMode
+from intrapaint.ui.layout.panel_fit import Orientation
+from intrapaint.ui.panel.tool_control_panels.text_tool_panel import TextToolPanel
+from intrapaint.undo_stack import UndoStack
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)

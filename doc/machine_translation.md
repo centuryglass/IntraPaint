@@ -6,7 +6,7 @@ process to change until the pilot finishes.
 How IntraPaint gets AI-generated translations of its UI when the maintainer speaks only English and no native-speaking
 reviewer is available. The process aims for translations that are useful to people who don't read English well,
 without needing a professional localization budget. It builds on the catalog workflow in
-[`resources/translations/README.md`](../resources/translations/README.md).
+[`intrapaint/resources/translations/README.md`](../intrapaint/resources/translations/README.md).
 
 ## When a language is worth shipping
 
@@ -14,8 +14,8 @@ A machine translation ships only when all of these hold. Without them, the langu
 
 - **English is one click away.** The language picker labels the language as machine-translated, and a user can switch
   back to English at any time. The picker is the Interface > Language setting
-  ([`resources/translations/README.md`](../resources/translations/README.md#choosing-a-language)). A translation is
-  labeled when its `languages.json` entry has `"machine_translated": true`.
+  ([`intrapaint/resources/translations/README.md`](../intrapaint/resources/translations/README.md#choosing-a-language)).
+  A translation is labeled when its `languages.json` entry has `"machine_translated": true`.
 - **Stale translations fall back to English.** When an English string changes, its old translation is dropped until
   it is redone. A translation that no longer matches its source is worse than none. Untranslated strings show in
   English, so a partly translated UI is acceptable.

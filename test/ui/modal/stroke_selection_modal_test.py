@@ -3,10 +3,10 @@ from unittest.mock import patch
 
 from PySide6.QtGui import QColor
 
-from src.config.cache import Cache
-from src.controller import color_controller
-from src.image.layers.layer_content_ops import StrokePosition
-from src.ui.modal.stroke_selection_modal import StrokeSelectionModal
+from intrapaint.config.cache import Cache
+from intrapaint.controller import color_controller
+from intrapaint.image.layers.layer_content_ops import StrokePosition
+from intrapaint.ui.modal.stroke_selection_modal import StrokeSelectionModal
 from test.base_test_case import IntraPaintTestCase
 
 

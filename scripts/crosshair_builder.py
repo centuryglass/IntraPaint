@@ -1,4 +1,4 @@
-"""Interactive builder for `src/ui/brush_crosshair.py` crosshair patterns.
+"""Interactive builder for `intrapaint/ui/brush_crosshair.py` crosshair patterns.
 
 A single-window PySide6 app. The left side is a 15x15 checkbox grid: a checked box is a '#' core pixel, an unchecked
 one is '.'. The copy button writes the grid to the clipboard in the tuple format `_PATTERNS` uses, and paste reads that
@@ -25,10 +25,10 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QGridLayout, QHBoxLayout
                                QStyle, QVBoxLayout, QWidget)
 
 # The private `_PATTERNS` dict is the thing this tool edits, so it reads the PLAIN pattern it seeds the grid with:
-from src.ui.brush_crosshair import (CROSSHAIR_GRID_SIZE, CROSSHAIR_SIZE, CrosshairVariant, _PATTERNS,
+from intrapaint.ui.brush_crosshair import (CROSSHAIR_GRID_SIZE, CROSSHAIR_SIZE, CrosshairVariant, _PATTERNS,
                                     crosshair_pattern_image, crosshair_pixel_scale)
-from src.util.layout import add_layout
-from src.util.visual.image_utils import get_transparency_tile_pixmap
+from intrapaint.util.layout import add_layout
+from intrapaint.util.visual.image_utils import get_transparency_tile_pixmap
 
 GRID_SIZE = CROSSHAIR_GRID_SIZE
 # Each pattern cell is drawn this many pixels wide in the preview, keeping the pattern and its halo readable.

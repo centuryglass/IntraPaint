@@ -2,13 +2,13 @@
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QImage
 
-from src.config.cache import Cache
-from src.controller import color_controller
-from src.ui.input_fields.fill_style_combo_box import (BRUSH_PATTERN_DENSE_4, BRUSH_PATTERN_NONE, BRUSH_PATTERN_SOLID,
-                                                     KEY_ROLE, FillStyleComboBox)
-from src.ui.panel.tool_control_panels.fill_tool_panel import FillToolPanel
-from src.util.shared_constants import ICON_SIZE
-from src.util.visual.gradient import Gradient, GradientKind
+from intrapaint.config.cache import Cache
+from intrapaint.controller import color_controller
+from intrapaint.ui.input_fields.fill_style_combo_box import (BRUSH_PATTERN_DENSE_4, BRUSH_PATTERN_NONE,
+                                                             BRUSH_PATTERN_SOLID, KEY_ROLE, FillStyleComboBox)
+from intrapaint.ui.panel.tool_control_panels.fill_tool_panel import FillToolPanel
+from intrapaint.util.shared_constants import ICON_SIZE
+from intrapaint.util.visual.gradient import Gradient, GradientKind
 from test.base_test_case import IntraPaintTestCase
 
 FOREGROUND = QColor(255, 0, 0)

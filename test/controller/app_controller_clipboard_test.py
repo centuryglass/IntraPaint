@@ -11,10 +11,10 @@ from PySide6.QtCore import QCoreApplication, QEvent, QRect, QSize, SIGNAL
 from PySide6.QtGui import QColor, QImage
 from PySide6.QtWidgets import QApplication
 
-from src.controller.app_controller import AppController
-from src.image.layers.image_layer import ImageLayer
-from src.util.arg_parser import build_arg_parser
-from src.util.system_clipboard import clipboard_image_is_own_copy, get_clipboard_image
+from intrapaint.controller.app_controller import AppController
+from intrapaint.image.layers.image_layer import ImageLayer
+from intrapaint.util.arg_parser import build_arg_parser
+from intrapaint.util.system_clipboard import clipboard_image_is_own_copy, get_clipboard_image
 from test.base_test_case import IntraPaintTestCase, assert_images_equal
 from test.image.layers.image_stack_state import select_rect
 

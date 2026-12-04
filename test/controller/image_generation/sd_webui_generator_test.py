@@ -13,14 +13,14 @@ from sd_backend_client import A1111Webservice, ParameterDef
 from sd_backend_client.api.a1111_webservice import ULTIMATE_UPSCALE_SCRIPT
 from sd_backend_client.api.webui.controlnet_webui_utils import get_all_preprocessors
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.controller.image_generation.sd_adapters.soft_inpainting_adapter import save_parameter_defs, save_value
-from src.controller.image_generation.sd_webui_generator import SDWebUIGenerator
-from src.controller.image_generation.variation_sweep import VariationSweep
-from src.undo_stack import UndoStack
-from src.util.application_state import AppStateTracker
-from src.util.shared_constants import EDIT_MODE_TXT2IMG, EDIT_MODE_IMG2IMG, EDIT_MODE_INPAINT
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.controller.image_generation.sd_adapters.soft_inpainting_adapter import save_parameter_defs, save_value
+from intrapaint.controller.image_generation.sd_webui_generator import SDWebUIGenerator
+from intrapaint.controller.image_generation.variation_sweep import VariationSweep
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.application_state import AppStateTracker
+from intrapaint.util.shared_constants import EDIT_MODE_TXT2IMG, EDIT_MODE_IMG2IMG, EDIT_MODE_INPAINT
 from test.controller.image_generation.fake_sd_backend import image_to_base64_png
 from test.controller.image_generation.sd_generator_test_case import SdGeneratorTestCase, TEST_SEED, \
     UPSCALE_SIZE, solid_image, CONTEXT_PIN, GENERATION_SIZE, GENERATION_AREA, SELECTION_BOUNDS

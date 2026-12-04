@@ -1,11 +1,11 @@
 """Tests for the clone stamp tool's source marker."""
 from PySide6.QtCore import QPoint, QPointF, Qt
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.tools.brush_tool import MIN_OUTLINE_DIAMETER
-from src.tools.clone_stamp_tool import SOURCE_MODE_FIXED_OFFSET, SOURCE_MODE_STATIC, CloneStampTool
-from src.ui.brush_crosshair import CrosshairVariant
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.tools.brush_tool import MIN_OUTLINE_DIAMETER
+from intrapaint.tools.clone_stamp_tool import SOURCE_MODE_FIXED_OFFSET, SOURCE_MODE_STATIC, CloneStampTool
+from intrapaint.ui.brush_crosshair import CrosshairVariant
 from test.tools.tool_test_case import ToolTestCase
 
 

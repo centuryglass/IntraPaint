@@ -7,17 +7,17 @@ prepare the environment that the Qt-based tests rely on:
   which is what makes them work identically on a developer machine and in CI. `setdefault` is used
   so a developer can still override the platform (e.g. to watch a test render) with
   `QT_QPA_PLATFORM=xcb pytest ...`.
-- Point `INTRAPAINT_DATA_DIR` and `INTRAPAINT_LOG_DIR` at a temporary directory before any `src` import, so test
+- Point `INTRAPAINT_DATA_DIR` and `INTRAPAINT_LOG_DIR` at a temporary directory before any `intrapaint` import, so test
   runs never create or write files in the developer's real user data and log directories.
 - On Linux, point fontconfig at a configuration with no font directories, so Qt sees only the fonts the theme bundles.
   Text then lays out the same whatever fonts a machine has installed. A developer's own `FONTCONFIG_FILE` wins.
-- Ensure the project root is importable, so `from src... import ...` works regardless of the
+- Ensure the project root is importable, so `from intrapaint... import ...` works regardless of the
   directory pytest is invoked from.
 - Install an `AppContext` whose configs load temporary copies of the `test/resources/*_test.json` fixtures
   (`test.base_test_case.install_test_context`), so tests that change settings can't rewrite the committed files.
 - Load libmypaint (`init_libmypaint`) before collection, which imports the modules that read its setting table.
-- Install the English plural forms (`src.util.translation.install_translation`) before any `src` module with
-  `_tr` constants is imported, as `IntraPaint.py` does, so counted text reads "1 layer" and "6 layers".
+- Install the English plural forms (`intrapaint.util.translation.install_translation`) before any `intrapaint` module
+  with `_tr` constants is imported, as `IntraPaint.py` does, so counted text reads "1 layer" and "6 layers".
 - Apply the style, theme and font size from the app config fixture, so text metrics and colors match on every
   machine instead of following the platform's default font and palette.
 - Fail any test during which `HotkeyFilter` received an event source that isn't a QObject, the sign of a stale PySide
@@ -46,7 +46,7 @@ from typing import Callable, Optional
 # Must run before PySide6 is imported anywhere (including by test modules at collection time):
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
-# Must run before src.util.shared_constants is imported, which reads these to set DATA_DIR and LOG_DIR:
+# Must run before intrapaint.util.shared_constants is imported, which reads these to set DATA_DIR and LOG_DIR:
 _user_dir_root = tempfile.mkdtemp(prefix='intrapaint-test-user-dirs-')
 os.environ['INTRAPAINT_DATA_DIR'] = os.path.join(_user_dir_root, 'data')
 os.environ['INTRAPAINT_LOG_DIR'] = os.path.join(_user_dir_root, 'log')
@@ -93,18 +93,18 @@ def pytest_sessionstart(session: pytest.Session) -> None:
     app = QApplication.instance() or QApplication(sys.argv)
     # Imported here rather than at module level so PySide6 and the QApplication are ready first:
     # pylint: disable=import-outside-toplevel
-    from src.util.translation import ENGLISH, install_translation
+    from intrapaint.util.translation import ENGLISH, install_translation
     _translators.extend(install_translation(app, ENGLISH))
-    from src.app_context import installed_context
-    from src.util import shared_constants
+    from intrapaint.app_context import installed_context
+    from intrapaint.util import shared_constants
     assert shared_constants.DATA_DIR == os.environ['INTRAPAINT_DATA_DIR'], \
-        'src.util.shared_constants was imported before conftest.py set INTRAPAINT_DATA_DIR'
+        'intrapaint.util.shared_constants was imported before conftest.py set INTRAPAINT_DATA_DIR'
     assert installed_context() is None, 'A global service was created before pytest_sessionstart'
     from test.base_test_case import apply_fixture_appearance, install_test_context
     install_test_context()
     apply_fixture_appearance()
-    from src.config.application_config import AppConfig
-    from src.image.mypaint.libmypaint import init_libmypaint
+    from intrapaint.config.application_config import AppConfig
+    from intrapaint.image.mypaint.libmypaint import init_libmypaint
     init_libmypaint(AppConfig())
 
 
@@ -270,7 +270,7 @@ def _fail_on_stale_hotkey_source(request: pytest.FixtureRequest):
     The filter returns False for such a source, and PySide would discard an exception raised there, so the hook only
     records the source's type. A test whose body already failed is left alone, so the failure is reported once.
     """
-    from src.hotkey_filter import HotkeyFilter  # pylint: disable=import-outside-toplevel
+    from intrapaint.hotkey_filter import HotkeyFilter  # pylint: disable=import-outside-toplevel
     stale_types: list[str] = []
     HotkeyFilter.stale_source_hook = lambda source: stale_types.append(type(source).__qualname__)
     try:

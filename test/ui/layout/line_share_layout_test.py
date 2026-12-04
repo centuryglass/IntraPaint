@@ -4,7 +4,7 @@ import sys
 from PySide6.QtCore import QRect
 from PySide6.QtWidgets import QApplication, QWidget
 
-from src.ui.layout.line_share_layout import LineShareLayout, share_lines
+from intrapaint.ui.layout.line_share_layout import LineShareLayout, share_lines
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)

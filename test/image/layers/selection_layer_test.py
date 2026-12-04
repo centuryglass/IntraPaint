@@ -15,17 +15,17 @@ from PySide6.QtCore import QPoint, QRect, QSize, Qt, QRectF
 from PySide6.QtGui import QImage, QPainter, QColor, QPainterPath
 from PySide6.QtWidgets import QApplication
 
-from src.config.cache import Cache
-from src.config.application_config import AppConfig
-from src.image.layers.image_stack import ImageStack
-from src.image.layers.layer_content_ops import select_layer_content
-from src.image.layers import selection_layer as selection_layer_module
-from src.image.layers.selection_layer import SelectionLayer
-from src.undo_stack import UndoStack
-from src.util.visual.image_utils import image_data_as_numpy_8bit
-from src.util.visual.selection_mode import SelectionMode, compose_selection_path
-from src.util.visual.tile_cache import tile_keys
-from src.util.visual.tiled_mask import TiledMask
+from intrapaint.config.cache import Cache
+from intrapaint.config.application_config import AppConfig
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.image.layers.layer_content_ops import select_layer_content
+from intrapaint.image.layers import selection_layer as selection_layer_module
+from intrapaint.image.layers.selection_layer import SelectionLayer
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.visual.image_utils import image_data_as_numpy_8bit
+from intrapaint.util.visual.selection_mode import SelectionMode, compose_selection_path
+from intrapaint.util.visual.tile_cache import tile_keys
+from intrapaint.util.visual.tiled_mask import TiledMask
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)
@@ -595,7 +595,7 @@ class SelectionLayerStorageTest(SelectionLayerOperationTestCase):
 
     def test_no_pixmap_is_built_for_the_layer_item(self) -> None:
         """The selection layer's graphics item holds no pixmap."""
-        from src.ui.graphics_items.layer_graphics_item import LayerGraphicsItem
+        from intrapaint.ui.graphics_items.layer_graphics_item import LayerGraphicsItem
         item = LayerGraphicsItem(self.selection_layer)
         self._paint(QRect(4, 4, 8, 8))
         self.assertTrue(item.pixmap().isNull())
@@ -667,7 +667,7 @@ class SelectionLayerScalingTest(IntraPaintTestCase):
                                  UndoStack(), AppConfig(), Cache())
         selection_layer = image_stack.selection_layer
         with mock.patch.object(cv2, 'findContours', wraps=cv2.findContours) as find_contours, \
-                mock.patch('src.image.layers.selection_layer._binary_mask',
+                mock.patch('intrapaint.image.layers.selection_layer._binary_mask',
                            wraps=selection_layer_module._binary_mask) as binary_mask:
             for i in range(5):
                 bounds = QRect(100 + i * 40, 100, self.EDIT_SIZE, self.EDIT_SIZE)

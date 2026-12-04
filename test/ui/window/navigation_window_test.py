@@ -6,18 +6,18 @@ from unittest import mock
 from PySide6.QtCore import QPoint, QSize, Qt
 from PySide6.QtWidgets import QApplication
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.hotkey_filter import HotkeyFilter
-from src.image.layers.image_stack import ImageStack
-from src.tools.generation_area_tool import GenerationAreaTool
-from src.ui.image_viewer import ImageViewer
-from src.ui.input_fields.segmented_control import DisplayMode
-from src.ui.layout.panel_fit import Orientation
-from src.ui.window.navigation_window import (ZoomTool, NavigationWindow, ZOOM_LABEL, GENERATION_AREA_LABEL,
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.hotkey_filter import HotkeyFilter
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.tools.generation_area_tool import GenerationAreaTool
+from intrapaint.ui.image_viewer import ImageViewer
+from intrapaint.ui.input_fields.segmented_control import DisplayMode
+from intrapaint.ui.layout.panel_fit import Orientation
+from intrapaint.ui.window.navigation_window import (ZoomTool, NavigationWindow, ZOOM_LABEL, GENERATION_AREA_LABEL,
                                              GENERATION_AREA_LABEL_SHORT, VIEW_HINT_LINES, GEN_AREA_HINT_LINES,
                                              CONTEXT_PIN_HINT)
-from src.undo_stack import UndoStack
+from intrapaint.undo_stack import UndoStack
 from test.base_test_case import IntraPaintTestCase
 from test.tools.tool_test_case import ToolTestCase
 

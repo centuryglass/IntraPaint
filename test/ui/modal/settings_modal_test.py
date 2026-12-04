@@ -5,13 +5,13 @@ from PySide6.QtCore import QEvent, QSize, Qt
 from PySide6.QtGui import QFocusEvent, QKeyEvent, QKeySequence
 from PySide6.QtWidgets import QApplication, QKeySequenceEdit, QToolButton, QWidget
 
-from src.config.application_config import AppConfig
-from src.config.key_config import DIGIT_KEY_USE, KeyConfig
-from src.hotkey_filter import HotkeyFilter
-from src.ui.input_fields.setting_fields import ColorSettingField, DirectorySettingField, KeybindingField, \
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.key_config import DIGIT_KEY_USE, KeyConfig
+from intrapaint.hotkey_filter import HotkeyFilter
+from intrapaint.ui.input_fields.setting_fields import ColorSettingField, DirectorySettingField, KeybindingField, \
     ModifierSettingField, OptionSegmentsField, SizeSettingField, ADD_KEY_TOOLTIP, NO_KEY_TEXT, \
     RESERVED_KEY_NOTICE, UNRECORDABLE_KEY_NOTICE, is_recordable_key
-from src.ui.modal.settings_modal import SettingsModal, _Row
+from intrapaint.ui.modal.settings_modal import SettingsModal, _Row
 from test.base_test_case import IntraPaintTestCase, press_key, release_held_input
 
 

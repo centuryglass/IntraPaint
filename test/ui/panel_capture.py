@@ -27,17 +27,17 @@ from PySide6.QtWidgets import (QAbstractButton, QAbstractScrollArea, QAbstractSp
                                QDockWidget, QFrame, QGroupBox, QLabel, QLayout, QMainWindow, QSizePolicy, QTabBar,
                                QWidget)
 
-from src.image.composite_mode import CompositeMode
-from src.ui.input_fields.number_field import NumberField
-from src.ui.input_fields.segmented_control import SegmentedControl
-from src.ui.layout.dock_panel import DockPanel
-from src.ui.layout.panel_fit import (HYSTERESIS, FitContent, Orientation, cross_extent, field_width_cap,
+from intrapaint.image.composite_mode import CompositeMode
+from intrapaint.ui.input_fields.number_field import NumberField
+from intrapaint.ui.input_fields.segmented_control import SegmentedControl
+from intrapaint.ui.layout.dock_panel import DockPanel
+from intrapaint.ui.layout.panel_fit import (HYSTERESIS, FitContent, Orientation, cross_extent, field_width_cap,
                                      scroll_extent)
-from src.ui.window.dock_registry import DOCK_SPECS, DockID
-from src.util.application_state import AppStateTracker
+from intrapaint.ui.window.dock_registry import DOCK_SPECS, DockID
+from intrapaint.util.application_state import AppStateTracker
 
 if TYPE_CHECKING:
-    from src.controller.app_controller import AppController
+    from intrapaint.controller.app_controller import AppController
 
 SIZE_CASES = ('preferred', 'minimum', 'wide', 'tall', 'narrow', 'short')
 FALLBACK_SIZE = QSize(400, 300)
@@ -398,7 +398,7 @@ def find_arrangement_problems(root: QWidget) -> list[str]:
     """Lists ways a panel's content is arranged badly for its size, though nothing overlaps or is clipped. Every kind
     but `hidden with room` is one of HINT_KINDS.
 
-    - stretched: one of FIELD_TYPES wider than its `src.ui.layout.panel_fit.field_width_cap`.
+    - stretched: one of FIELD_TYPES wider than its `intrapaint.ui.layout.panel_fit.field_width_cap`.
     - empty band: a gap of more than EMPTY_BAND_LIMIT pixels that crosses the whole panel, with content on both sides.
       A tall band separates rows, and a wide band separates columns.
     - cramped: a `DockPanel` whose content scrolls, while it uses less than CRAMPED_SHARE of the other axis.
@@ -587,7 +587,7 @@ _LARGE_SCREEN = QSize(8192, 8192)
 
 
 def _large_screen() -> AbstractContextManager:
-    return patch('src.ui.window.main_window.get_screen_size', new=lambda *_: _LARGE_SCREEN)
+    return patch('intrapaint.ui.window.main_window.get_screen_size', new=lambda *_: _LARGE_SCREEN)
 
 
 @dataclass(frozen=True)
@@ -669,9 +669,9 @@ def tools_panel_scenes(controller: 'AppController') -> list[PanelScene]:
 def stable_diffusion_panel(webui: bool) -> DockPanel:
     """Returns a generation panel with a backend's Advanced section filled in, as its generator creates it."""
     # pylint: disable=import-outside-toplevel
-    from src.ui.panel.generators.comfyui_advanced_controls import ComfyUIAdvancedControls
-    from src.ui.panel.generators.stable_diffusion_panel import StableDiffusionPanel
-    from src.ui.panel.generators.webui_advanced_controls import WebUIAdvancedControls
+    from intrapaint.ui.panel.generators.comfyui_advanced_controls import ComfyUIAdvancedControls
+    from intrapaint.ui.panel.generators.stable_diffusion_panel import StableDiffusionPanel
+    from intrapaint.ui.panel.generators.webui_advanced_controls import WebUIAdvancedControls
     panel = StableDiffusionPanel(webui, AppStateTracker())
     panel.set_advanced_content(WebUIAdvancedControls() if webui else ComfyUIAdvancedControls())
     return panel
@@ -687,8 +687,8 @@ def controlnet_panel(webui: bool, set_up_units: bool = False) -> DockPanel:
     # pylint: disable=import-outside-toplevel,protected-access
     from sd_backend_client import CONTROLNET_MODEL_NONE, PREPROCESSOR_NONE, PREPROCESSOR_RES_PARAM_KEY, \
         ControlNetPreprocessor, ParameterDef
-    from src.config.cache import Cache
-    from src.ui.panel.controlnet_panel import ControlNetPanel
+    from intrapaint.config.cache import Cache
+    from intrapaint.ui.panel.controlnet_panel import ControlNetPanel
     canny = ControlNetPreprocessor(name='canny', parameters=[
         ParameterDef(key=PREPROCESSOR_RES_PARAM_KEY, default_value=512, display_name='Resolution', min_val=64,
                      max_val=2048, step_val=8),
@@ -772,8 +772,8 @@ def panel_scenes(controller: 'AppController') -> list[PanelScene]:
     Later scenes take their panels out of the main window while they're captured, so the main window comes first.
     """
     # pylint: disable=import-outside-toplevel,protected-access
-    from src.ui.panel.generators.glid_panel import GlidPanel
-    from src.ui.panel.generators.testing_panel import TestControlPanel
+    from intrapaint.ui.panel.generators.glid_panel import GlidPanel
+    from intrapaint.ui.panel.generators.testing_panel import TestControlPanel
     # Panels that show the controller's ImageStack are the controller's own: a discarded copy would leave the stack
     # connected to deleted graphics items.
     return [
@@ -792,8 +792,8 @@ def panel_scenes(controller: 'AppController') -> list[PanelScene]:
 def mock_app_controller() -> 'AppController':
     """Returns a new AppController in mock mode."""
     # pylint: disable=import-outside-toplevel
-    from src.controller.app_controller import AppController
-    from src.util.arg_parser import build_arg_parser
+    from intrapaint.controller.app_controller import AppController
+    from intrapaint.util.arg_parser import build_arg_parser
     args = build_arg_parser(include_edit_params=False).parse_args([])
     args.mode = 'mock'
     args.server_url = ''

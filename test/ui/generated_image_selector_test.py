@@ -9,26 +9,26 @@ from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QImage, QKeyEvent, QKeySequence, QMouseEvent, QPainter, QWheelEvent
 from PySide6.QtWidgets import QApplication, QGraphicsScene, QLabel, QMenu, QWidget
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.controller.image_generation.generated_image_batch import FullResolutionFrame
-from src.controller.image_generation.generation_session import GenerationSession
-from src.controller.image_generation.test_generator import TestGenerator
-from src.controller.image_generation.variation_sweep import VariationSweep
-from src.hotkey_filter import HotkeyFilter
-from src.image.layers.image_stack import ImageStack
-from src.ui.generated_image_selector import CURRENT_CONTENT_LABEL, GeneratedImageSelector, LABEL_TEXT_IMAGE_OPTION, \
-    ORIGINAL_CONTENT_LABEL, SCROLL_DEBOUNCE_MS
-from src.ui.generated_option_view import CAPTION_HEIGHT, ImageOption, OptionOverlay, overlay_sampling
-from src.ui.generated_selector_bars import CANCEL_BUTTON_TEXT, CLOSE_BUTTON_TEXT, USE_OPTION_BUTTON_TEXT, VIEW_GRID, \
-    VIEW_SINGLE, _control_hint
-from src.ui.window.dock_registry import DockID
-from src.ui.window.main_window import MainWindow
-from src.undo_stack import UndoStack
-from src.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_SELECTION
-from src.util.async_task import AsyncTask
-from src.util.shared_constants import EDIT_MODE_IMG2IMG, EDIT_MODE_INPAINT
-from src.util.visual.text_drawing_utils import rich_text_key_hint
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.controller.image_generation.generated_image_batch import FullResolutionFrame
+from intrapaint.controller.image_generation.generation_session import GenerationSession
+from intrapaint.controller.image_generation.test_generator import TestGenerator
+from intrapaint.controller.image_generation.variation_sweep import VariationSweep
+from intrapaint.hotkey_filter import HotkeyFilter
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.ui.generated_image_selector import (CURRENT_CONTENT_LABEL, GeneratedImageSelector,
+                                                    LABEL_TEXT_IMAGE_OPTION, ORIGINAL_CONTENT_LABEL, SCROLL_DEBOUNCE_MS)
+from intrapaint.ui.generated_option_view import CAPTION_HEIGHT, ImageOption, OptionOverlay, overlay_sampling
+from intrapaint.ui.generated_selector_bars import (CANCEL_BUTTON_TEXT, CLOSE_BUTTON_TEXT, USE_OPTION_BUTTON_TEXT,
+                                                   VIEW_GRID, VIEW_SINGLE, _control_hint)
+from intrapaint.ui.window.dock_registry import DockID
+from intrapaint.ui.window.main_window import MainWindow
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_SELECTION
+from intrapaint.util.async_task import AsyncTask
+from intrapaint.util.shared_constants import EDIT_MODE_IMG2IMG, EDIT_MODE_INPAINT
+from intrapaint.util.visual.text_drawing_utils import rich_text_key_hint
 from test.base_test_case import IntraPaintTestCase, press_key
 from test.image.layers.image_stack_state import select_rect
 
@@ -367,7 +367,7 @@ class GeneratedImageSelectorBatchTest(IntraPaintTestCase):
         self.assertIs(self.selector._session.current, batch)
 
         applied = Mock()
-        with patch('src.controller.image_generation.apply_option.set_generation_area_content', applied):
+        with patch('intrapaint.controller.image_generation.apply_option.set_generation_area_content', applied):
             self.selector._session.apply(1, self.image_stack.active_layer, 'Option 1')
         image = applied.call_args.args[1]
         self.assertEqual(image.pixelColor(4, 4).alpha(), 255)
@@ -381,7 +381,7 @@ class GeneratedImageSelectorBatchTest(IntraPaintTestCase):
         select_rect(self.image_stack, QRect(QPoint(48, 48), QSize(16, 16)))
 
         applied = Mock()
-        with patch('src.controller.image_generation.apply_option.set_generation_area_content', applied):
+        with patch('intrapaint.controller.image_generation.apply_option.set_generation_area_content', applied):
             self.selector._session.apply(1, self.image_stack.active_layer, 'Option 1')
         image = applied.call_args.args[1]
         self.assertEqual(image.pixelColor(4, 4).alpha(), 128)
@@ -609,7 +609,7 @@ class GeneratedImageSelectorGenerationTest(IntraPaintTestCase):
         """An error from the backend hides the selection screen, ends loading and opens the error dialog."""
         error = ValueError('bad input')
         self.generator.generate = MagicMock(side_effect=error)  # type: ignore
-        with patch('src.ui.window.main_window.show_error_dialog') as show_error_dialog:
+        with patch('intrapaint.ui.window.main_window.show_error_dialog') as show_error_dialog:
             select_rect(self.image_stack, QRect(QPoint(0, 0), QSize(16, 16)))
             self.generator.start_and_manage_image_generation()
         self.assertFalse(self.window.is_image_selector_visible())
@@ -741,7 +741,7 @@ class GeneratedImageSelectorRunTest(_RunScreenTestCase):
         """A failure before any image arrived closes the screen, and the error dialog reports it."""
         def _raises() -> None:
             raise ValueError('bad input')
-        with patch('src.ui.window.main_window.show_error_dialog') as show_error_dialog:
+        with patch('intrapaint.ui.window.main_window.show_error_dialog') as show_error_dialog:
             self._run(_raises)
         show_error_dialog.assert_called_once()
         # The recorded exception's traceback holds the task's frames:
@@ -753,7 +753,7 @@ class GeneratedImageSelectorRunTest(_RunScreenTestCase):
         def _partial() -> None:
             self._deliver(0)
             raise ValueError('bad input')
-        with patch('src.ui.window.main_window.show_error_dialog') as show_error_dialog:
+        with patch('intrapaint.ui.window.main_window.show_error_dialog') as show_error_dialog:
             self._run(_partial)
         # The recorded exception's traceback holds the task's frames:
         show_error_dialog.reset_mock()
@@ -861,7 +861,7 @@ class GeneratedImageSelectorInputTest(_RunScreenTestCase):
     def test_wheel_steps_through_options(self) -> None:
         """Horizontal wheel motion steps forward or back and is consumed; vertical-only motion is not."""
         self.selector._zoom_to_option(1, True)
-        with patch('src.ui.generated_image_selector.time.time') as clock:
+        with patch('intrapaint.ui.generated_image_selector.time.time') as clock:
             self.assertTrue(self._wheel_at(clock, 1000, 120))
             self.assertEqual(self.selector._zoom_index, 2)
             self.assertTrue(self._wheel_at(clock, 2000, -120))
@@ -872,7 +872,7 @@ class GeneratedImageSelectorInputTest(_RunScreenTestCase):
     def test_wheel_steps_are_debounced(self) -> None:
         """Wheel events closer together than SCROLL_DEBOUNCE_MS are consumed without stepping again."""
         self.selector._zoom_to_option(1, True)
-        with patch('src.ui.generated_image_selector.time.time') as clock:
+        with patch('intrapaint.ui.generated_image_selector.time.time') as clock:
             self._wheel_at(clock, 1000, 120)
             self.assertTrue(self._wheel_at(clock, 1000 + SCROLL_DEBOUNCE_MS - 1, 120))
             self.assertEqual(self.selector._zoom_index, 2)
@@ -882,7 +882,7 @@ class GeneratedImageSelectorInputTest(_RunScreenTestCase):
     def test_wheel_from_another_source_does_not_step_again(self) -> None:
         """A wheel event bubbling up from the view is ignored, so it doesn't step twice."""
         self.selector._zoom_to_option(1, True)
-        with patch('src.ui.generated_image_selector.time.time') as clock:
+        with patch('intrapaint.ui.generated_image_selector.time.time') as clock:
             clock.return_value = _CLOCK_BASE + 1.0
             self.assertFalse(self._wheel(120, source=self.window))
         self.assertEqual(self.selector._zoom_index, 1)
@@ -976,7 +976,7 @@ class GeneratedImageSelectorInputTest(_RunScreenTestCase):
                 captured['count'] = len(actions)
                 if trigger is not None:
                     actions[trigger].trigger()
-        with patch('src.ui.generated_image_selector.QMenu', _RecordingMenu):
+        with patch('intrapaint.ui.generated_image_selector.QMenu', _RecordingMenu):
             self.selector._show_context_menu(idx, QPoint(5, 5))
         self.assertEqual(captured['title'], ORIGINAL_CONTENT_LABEL if idx == 0
                          else LABEL_TEXT_IMAGE_OPTION.format(index=idx))
@@ -997,7 +997,8 @@ class GeneratedImageSelectorInputTest(_RunScreenTestCase):
 
     def test_context_menu_save_asks_for_a_path(self) -> None:
         """The menu's save action saves its option to the chosen path."""
-        with patch('src.ui.generated_image_selector.open_image_file', return_value='/tmp/out.png') as open_file, \
+        with patch('intrapaint.ui.generated_image_selector.open_image_file',
+                   return_value='/tmp/out.png') as open_file, \
                 patch.object(self.session, 'save_to_file') as save:
             self._open_menu(2, trigger=1)
         open_file.reset_mock()  # Its recorded call holds the selector, which test/qt_cycles.py would count.
@@ -1013,12 +1014,13 @@ class GeneratedImageSelectorInputTest(_RunScreenTestCase):
 
     def test_save_to_file_saves_the_option(self) -> None:
         """Saving writes the option to the chosen path, and cancelling the dialog writes nothing."""
-        with patch('src.ui.generated_image_selector.open_image_file', return_value='/tmp/out.png') as open_file, \
+        with patch('intrapaint.ui.generated_image_selector.open_image_file',
+                   return_value='/tmp/out.png') as open_file, \
                 patch.object(self.session, 'save_to_file') as save:
             self.selector._save_to_file(2)
         open_file.reset_mock()  # Its recorded call holds the selector, which test/qt_cycles.py would count.
         save.assert_called_once_with(2, '/tmp/out.png')
-        with patch('src.ui.generated_image_selector.open_image_file', return_value=None) as open_file, \
+        with patch('intrapaint.ui.generated_image_selector.open_image_file', return_value=None) as open_file, \
                 patch.object(self.session, 'save_to_file') as save:
             self.selector._save_to_file(2)
         open_file.reset_mock()
@@ -1029,7 +1031,7 @@ class GeneratedImageSelectorInputTest(_RunScreenTestCase):
         """An option that hasn't arrived can't be saved or sent to a layer."""
         self.session.current.option_images[2] = self.session.current.loading_image
         layer_count = len(self.image_stack.layers)
-        with patch('src.ui.generated_image_selector.open_image_file') as open_file:
+        with patch('intrapaint.ui.generated_image_selector.open_image_file') as open_file:
             self.selector._save_to_file(2)
         open_file.assert_not_called()
         self.selector._send_to_new_layer(2)

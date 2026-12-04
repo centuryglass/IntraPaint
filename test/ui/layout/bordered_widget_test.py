@@ -5,7 +5,7 @@ from PySide6.QtCore import QSize
 from PySide6.QtGui import QColor, QImage, QPalette
 from PySide6.QtWidgets import QApplication
 
-from src.ui.layout.bordered_widget import BorderedWidget, DEFAULT_LINE_WIDTH
+from intrapaint.ui.layout.bordered_widget import BorderedWidget, DEFAULT_LINE_WIDTH
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)

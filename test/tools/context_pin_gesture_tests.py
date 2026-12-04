@@ -1,9 +1,9 @@
 """Right-button context pin tests shared by every selection tool except the selection brush, which pins its own."""
 from PySide6.QtCore import QPoint, Qt
 
-from src.config.cache import Cache
-from src.tools.context_pin_dragger import CONTEXT_PIN_CONTROL_HINT
-from src.undo_stack import UndoStack
+from intrapaint.config.cache import Cache
+from intrapaint.tools.context_pin_dragger import CONTEXT_PIN_CONTROL_HINT
+from intrapaint.undo_stack import UndoStack
 
 RIGHT = Qt.MouseButton.RightButton
 

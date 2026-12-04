@@ -1,7 +1,7 @@
 """Tests contrast ratio calculation and contrast-preserving color adjustment."""
 from PySide6.QtGui import QColor
 
-from src.util.visual.contrast_color import contrast_ratio, with_min_contrast
+from intrapaint.util.visual.contrast_color import contrast_ratio, with_min_contrast
 from test.base_test_case import IntraPaintTestCase
 
 DARK_BACKGROUND = QColor('#1b1e20')

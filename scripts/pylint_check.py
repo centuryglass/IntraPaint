@@ -31,8 +31,8 @@ REPOSITORY_WIDE_PATH = '(repository)'
 
 
 def run_pylint() -> list[dict]:
-    """Runs pylint over src/ and returns its messages."""
-    result = subprocess.run([sys.executable, '-m', 'pylint', '--output-format=json2', 'src'],
+    """Runs pylint over intrapaint/ and returns its messages."""
+    result = subprocess.run([sys.executable, '-m', 'pylint', '--output-format=json2', 'intrapaint'],
                             cwd=PROJECT_DIR, capture_output=True, text=True, check=False)
     # pylint's exit status is a bit field of the message categories it found; only a usage error means no report.
     if result.returncode & PYLINT_USAGE_ERROR or not result.stdout:

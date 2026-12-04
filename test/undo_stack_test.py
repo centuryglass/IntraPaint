@@ -6,8 +6,8 @@ from unittest.mock import MagicMock
 
 from PySide6.QtWidgets import QApplication
 
-from src.config.application_config import AppConfig
-from src.undo_stack import UndoStack
+from intrapaint.config.application_config import AppConfig
+from intrapaint.undo_stack import UndoStack
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)

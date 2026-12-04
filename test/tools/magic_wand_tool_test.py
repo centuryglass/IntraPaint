@@ -7,12 +7,12 @@ from PySide6.QtCore import QPoint, QRect, Qt
 from PySide6.QtGui import QImage, QTransform
 from PySide6.QtWidgets import QApplication
 
-from src.config.cache import Cache
-from src.tools.magic_wand_tool import MagicWandTool
-from src.undo_stack import UndoStack
-from src.util.visual.magic_wand_area import FillArea
-from src.util.visual.selection_mode import SelectionMode
-from src.util.visual.image_utils import image_data_as_numpy_8bit
+from intrapaint.config.cache import Cache
+from intrapaint.tools.magic_wand_tool import MagicWandTool
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.visual.magic_wand_area import FillArea
+from intrapaint.util.visual.selection_mode import SelectionMode
+from intrapaint.util.visual.image_utils import image_data_as_numpy_8bit
 from test.tools.context_pin_gesture_tests import ContextPinGestureTests
 from test.tools.selection_tool_test_case import SelectionToolTestCase, rect_mask
 

@@ -11,24 +11,24 @@ from unittest.mock import patch
 from PySide6.QtCore import QPoint, QRect, QSize, Qt
 from PySide6.QtGui import QColor, QImage, QPainter, QPainterPath, QPen, QPolygonF, QTransform
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.image.layers.image_layer import ImageLayer
-from src.image.layers.image_stack import ImageStack
-from src.image.layers.layer import Layer
-from src.image.layers.layer_content_ops import StrokePosition, fill_selected, get_layer_selection_mask, \
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.image.layers.image_layer import ImageLayer
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.image.layers.layer import Layer
+from intrapaint.image.layers.layer_content_ops import StrokePosition, fill_selected, get_layer_selection_mask, \
     selection_space_to_layer, stroke_selection
-from src.image.layers.text_layer import TextLayer
-from src.image.text_rect import TextRect
-from src.undo_stack import UndoStack
-from src.util.visual.image_utils import create_transparent_image, image_data_as_numpy_8bit
-from src.util.visual.selection_mode import SelectionMode
+from intrapaint.image.layers.text_layer import TextLayer
+from intrapaint.image.text_rect import TextRect
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.visual.image_utils import create_transparent_image, image_data_as_numpy_8bit
+from intrapaint.util.visual.selection_mode import SelectionMode
 from test.image.layers.image_stack_state import ImageStackOpTestCase, StackState, MIN_GEN_AREA, MAX_GEN_AREA
 
 GOLDEN_DIR = 'test/resources/test_images/fill_stroke_selection'
 FILL_PNG = f'{GOLDEN_DIR}/fill_selected.png'
 STROKE_PNG = {position: f'{GOLDEN_DIR}/stroke_{position.value}.png' for position in StrokePosition}
-CONFIRM_RENDER_TEXT = 'src.image.layers.non_destructive_layer.request_confirmation'
+CONFIRM_RENDER_TEXT = 'intrapaint.image.layers.non_destructive_layer.request_confirmation'
 
 CANVAS = QSize(64, 48)
 OUTER = QRect(8, 8, 36, 28)

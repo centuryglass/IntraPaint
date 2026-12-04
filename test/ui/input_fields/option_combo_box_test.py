@@ -1,10 +1,10 @@
 """Tests that the shape and pattern combo boxes save untranslated option names in `Cache`."""
-from src.config.cache import Cache
-from src.ui.input_fields.fill_style_combo_box import BRUSH_PATTERN_DENSE_4, FillStyleComboBox
-from src.ui.input_fields.pen_join_style_combo_box import JOIN_STYLE_BEVEL, PenJoinStyleComboBox
-from src.ui.input_fields.pen_style_combo_box import LINE_STYLE_DASH, PenStyleComboBox
-from src.ui.input_fields.shape_mode_combo_box import ShapeModeComboBox
-from src.util.visual.shape_mode import ShapeMode
+from intrapaint.config.cache import Cache
+from intrapaint.ui.input_fields.fill_style_combo_box import BRUSH_PATTERN_DENSE_4, FillStyleComboBox
+from intrapaint.ui.input_fields.pen_join_style_combo_box import JOIN_STYLE_BEVEL, PenJoinStyleComboBox
+from intrapaint.ui.input_fields.pen_style_combo_box import LINE_STYLE_DASH, PenStyleComboBox
+from intrapaint.ui.input_fields.shape_mode_combo_box import ShapeModeComboBox
+from intrapaint.util.visual.shape_mode import ShapeMode
 from test.base_test_case import IntraPaintTestCase
 
 

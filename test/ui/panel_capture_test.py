@@ -7,8 +7,8 @@ from typing import Optional
 from PySide6.QtCore import QRect, QSize, Qt
 from PySide6.QtWidgets import QApplication, QPushButton, QWidget
 
-from src.ui.layout.dock_panel import DockPanel, PanelLayout
-from src.ui.layout.panel_fit import REQUIRED
+from intrapaint.ui.layout.dock_panel import DockPanel, PanelLayout
+from intrapaint.ui.layout.panel_fit import REQUIRED
 from test.base_test_case import IntraPaintTestCase
 from test.ui.panel_capture import (ALIGN_TOLERANCE, LEFTOVER_SLACK, find_arrangement_problems, misaligned_edges)
 

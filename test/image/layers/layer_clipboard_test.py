@@ -10,18 +10,18 @@ from unittest.mock import patch
 from PySide6.QtCore import QRect, QSize, Qt
 from PySide6.QtGui import QImage, QPainter, QTransform
 
-from src.image.composite_mode import CompositeMode
-from src.image.layers.image_layer import ImageLayer
-from src.image.layers.layer import Layer
-from src.image.layers.layer_content_ops import clear_selected
-from src.image.layers.text_layer import TextLayer
-from src.image.text_rect import TextRect
-from src.undo_stack import UndoStack
+from intrapaint.image.composite_mode import CompositeMode
+from intrapaint.image.layers.image_layer import ImageLayer
+from intrapaint.image.layers.layer import Layer
+from intrapaint.image.layers.layer_content_ops import clear_selected
+from intrapaint.image.layers.text_layer import TextLayer
+from intrapaint.image.text_rect import TextRect
+from intrapaint.undo_stack import UndoStack
 from test.image.layers.image_stack_state import ImageStackOpTestCase, masked_to_rect, noise_image, select_rect
 from test.render_assertions import full_render
 
 SELECTED = QRect(5, 4, 15, 12)
-CONFIRM_RENDER_TEXT = 'src.image.layers.non_destructive_layer.request_confirmation'
+CONFIRM_RENDER_TEXT = 'intrapaint.image.layers.non_destructive_layer.request_confirmation'
 
 
 class CopyPasteTest(ImageStackOpTestCase):

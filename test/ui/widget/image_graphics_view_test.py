@@ -7,10 +7,10 @@ from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QSize, Qt
 from PySide6.QtGui import QMouseEvent, QWheelEvent
 from PySide6.QtWidgets import QApplication
 
-from src.config.key_config import KeyConfig
-from src.hotkey_filter import HotkeyFilter
-from src.ui.widget.image_graphics_view import ImageGraphicsView, MAX_IMAGE_ZOOM, MIN_IMAGE_ZOOM, ZOOM_FACTOR
-from src.util.key_code_utils import get_key_with_modifiers
+from intrapaint.config.key_config import KeyConfig
+from intrapaint.hotkey_filter import HotkeyFilter
+from intrapaint.ui.widget.image_graphics_view import ImageGraphicsView, MAX_IMAGE_ZOOM, MIN_IMAGE_ZOOM, ZOOM_FACTOR
+from intrapaint.util.key_code_utils import get_key_with_modifiers
 from test.base_test_case import IntraPaintTestCase, press_key
 
 app = QApplication.instance() or QApplication(sys.argv)

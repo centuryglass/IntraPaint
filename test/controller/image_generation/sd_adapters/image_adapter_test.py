@@ -5,7 +5,8 @@ import os
 from PIL import Image
 from PySide6.QtGui import QImage, QColor
 
-from src.controller.image_generation.sd_adapters.image_adapter import qimage_to_pil, pil_mask_to_qimage, pil_to_qimage
+from intrapaint.controller.image_generation.sd_adapters.image_adapter import (qimage_to_pil, pil_mask_to_qimage,
+                                                                              pil_to_qimage)
 from test.base_test_case import IntraPaintTestCase, TEST_IMAGE_DIR
 
 # Image with partially transparent pixels, used as its own golden image: a lossless round trip must reproduce it.

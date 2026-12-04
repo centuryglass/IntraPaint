@@ -7,20 +7,22 @@ from typing import Optional
 from PySide6.QtCore import QPoint, QSize, QTimer
 from PySide6.QtGui import QImage, QPalette
 
-from src.config.cache import Cache
-from src.image.filter.blur import BlurFilter
-from src.image.filter.invert import InvertFilter
-from src.image.filter.posterize import PosterizeFilter
-from src.image.filter.sharpen import SharpenFilter
-from src.tools.filter_tool import FilterTool
-from src.ui.panel.tool_control_panels.clone_stamp_preview import (CloneStampStrokePreview, SOURCE_MODE_DYNAMIC_OFFSET,
-                                                                  SOURCE_MODE_FIXED_OFFSET, SOURCE_MODE_STATIC)
-from src.ui.input_fields.fill_style_combo_box import BRUSH_PATTERN_DENSE_3, BRUSH_PATTERN_SOLID
-from src.ui.panel.tool_control_panels.stroke_preview import (DrawStrokePreview, EraseStrokePreview, FilterStrokePreview,
-                                                                 SmudgeStrokePreview, StrokePreview)
-from src.ui.panel.tool_control_panels.preview_backdrop import backdrop_image
-from src.undo_stack import UndoStack
-from src.util.visual.keycap import keycap_colors
+from intrapaint.config.cache import Cache
+from intrapaint.image.filter.blur import BlurFilter
+from intrapaint.image.filter.invert import InvertFilter
+from intrapaint.image.filter.posterize import PosterizeFilter
+from intrapaint.image.filter.sharpen import SharpenFilter
+from intrapaint.tools.filter_tool import FilterTool
+from intrapaint.ui.panel.tool_control_panels.clone_stamp_preview import (CloneStampStrokePreview,
+                                                                         SOURCE_MODE_DYNAMIC_OFFSET,
+                                                                         SOURCE_MODE_FIXED_OFFSET, SOURCE_MODE_STATIC)
+from intrapaint.ui.input_fields.fill_style_combo_box import BRUSH_PATTERN_DENSE_3, BRUSH_PATTERN_SOLID
+from intrapaint.ui.panel.tool_control_panels.stroke_preview import (DrawStrokePreview, EraseStrokePreview,
+                                                                    FilterStrokePreview, SmudgeStrokePreview,
+                                                                    StrokePreview)
+from intrapaint.ui.panel.tool_control_panels.preview_backdrop import backdrop_image
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.visual.keycap import keycap_colors
 from test.base_test_case import IntraPaintTestCase, TEST_RESOURCE_DIR
 from test.tools.tool_test_case import ToolTestCase
 

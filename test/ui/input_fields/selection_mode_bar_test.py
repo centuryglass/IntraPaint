@@ -4,11 +4,11 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QWidget
 from shiboken6 import delete as sip_delete
 
-from src.config.cache import Cache
-from src.config.key_config import KeyConfig
-from src.hotkey_filter import HotkeyFilter
-from src.ui.input_fields.selection_mode_bar import SelectionModeBar, MODE_ORDER
-from src.util.visual.selection_mode import SelectionMode, SelectionModifiers
+from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
+from intrapaint.hotkey_filter import HotkeyFilter
+from intrapaint.ui.input_fields.selection_mode_bar import SelectionModeBar, MODE_ORDER
+from intrapaint.util.visual.selection_mode import SelectionMode, SelectionModifiers
 from test.base_test_case import IntraPaintTestCase
 
 SHIFT = Qt.KeyboardModifier.ShiftModifier

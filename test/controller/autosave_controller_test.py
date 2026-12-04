@@ -13,24 +13,24 @@ from PySide6.QtCore import QSize, QRect, Qt
 from PySide6.QtGui import QColor, QImage, QTransform
 from PySide6.QtWidgets import QApplication, QWidget
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.controller.autosave_controller import AutosaveController, BUSY_RETRY_MS
-from src.controller.image_io import ImageIO
-from src.image.image_metadata import ImageMetadata
-from src.image.layers.image_stack import ImageStack
-from src.image.layers.layer import Layer
-from src.image.layers.layer_group import LayerGroup
-from src.image.layers.text_layer import TextLayer
-from src.image.layers.transform_layer import TransformLayer
-from src.image.open_raster import save_ora_image, read_ora_image
-from src.image.recovery_files import (find_recoverable_sessions, read_manifest, LOCK_FILE_NAME, MANIFEST_FILE_NAME,
-                                      MANIFEST_TMP_FILE_NAME, FILES_DIR_NAME, KEY_GENERATION, KEY_ARCHIVE_FILES,
-                                      KEY_EXIF)
-from src.image.text_rect import TextRect
-from src.ui.modal.modal_utils import RECOVERY_RESTORE, RECOVERY_DISCARD, RECOVERY_LATER
-from src.undo_stack import UndoStack
-from src.util.application_state import AppStateTracker
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.controller.autosave_controller import AutosaveController, BUSY_RETRY_MS
+from intrapaint.controller.image_io import ImageIO
+from intrapaint.image.image_metadata import ImageMetadata
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.image.layers.layer import Layer
+from intrapaint.image.layers.layer_group import LayerGroup
+from intrapaint.image.layers.text_layer import TextLayer
+from intrapaint.image.layers.transform_layer import TransformLayer
+from intrapaint.image.open_raster import save_ora_image, read_ora_image
+from intrapaint.image.recovery_files import (find_recoverable_sessions, read_manifest, LOCK_FILE_NAME,
+                                             MANIFEST_FILE_NAME, MANIFEST_TMP_FILE_NAME, FILES_DIR_NAME, KEY_GENERATION,
+                                             KEY_ARCHIVE_FILES, KEY_EXIF)
+from intrapaint.image.text_rect import TextRect
+from intrapaint.ui.modal.modal_utils import RECOVERY_RESTORE, RECOVERY_DISCARD, RECOVERY_LATER
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.application_state import AppStateTracker
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)
@@ -260,7 +260,7 @@ class AutosaveControllerTest(IntraPaintTestCase):
         assert first_manifest is not None
 
         layer.image = _solid_image(QColor(Qt.GlobalColor.green))
-        with patch('src.image.recovery_files.os.replace', side_effect=OSError):
+        with patch('intrapaint.image.recovery_files.os.replace', side_effect=OSError):
             self.assertFalse(self.controller.autosave_now(synchronous=True))
         with open(os.path.join(session_dir, MANIFEST_TMP_FILE_NAME), 'w', encoding='utf-8') as tmp_file:
             tmp_file.write('{"version": 1, "gener')  # Cut off mid-write
@@ -277,7 +277,7 @@ class AutosaveControllerTest(IntraPaintTestCase):
     def test_failed_write_retries_after_next_change(self) -> None:
         """A failed autosave keeps the document marked as changed."""
         self.image_stack.create_layer('layer')
-        with patch('src.image.recovery_files.os.replace', side_effect=OSError):
+        with patch('intrapaint.image.recovery_files.os.replace', side_effect=OSError):
             self.assertFalse(self.controller.autosave_now(synchronous=True))
         self.assertTrue(self.controller.dirty)
         self.assertTrue(self.controller.autosave_now(synchronous=True))
@@ -382,7 +382,7 @@ class AutosaveControllerTest(IntraPaintTestCase):
     def test_busy_autosave_waits(self) -> None:
         """An autosave that comes due during a stroke or a generation waits and tries again."""
         self.image_stack.create_layer('layer')
-        with patch('src.controller.autosave_controller.LayerBrush.any_stroke_in_progress', return_value=True):
+        with patch('intrapaint.controller.autosave_controller.LayerBrush.any_stroke_in_progress', return_value=True):
             self.assertFalse(self.controller.autosave_now())
         self.assertTrue(self.controller.dirty)
         idle_timer = self.controller._idle_timer  # pylint: disable=protected-access

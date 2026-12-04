@@ -3,18 +3,21 @@ import os
 import sys
 
 sys.path.insert(0, SPECPATH)
-from src.util.platform_tag import PLATFORM_TAG
+from intrapaint.util.platform_tag import PLATFORM_TAG
 
+# Bundled files keep their place in the package, so RESOURCE_ROOT (intrapaint/util/shared_constants.py) resolves to
+# `intrapaint/` in the bundle too.
+RESOURCES_DIR = 'intrapaint/resources'
 # Only this platform's libmypaint. As binaries, PyInstaller also collects the libraries they link against.
-LIBMYPAINT_DIR = f'lib/{PLATFORM_TAG}'
+LIBMYPAINT_DIR = f'intrapaint/lib/{PLATFORM_TAG}'
 
 a = Analysis(
     ['IntraPaint.py'],
     pathex=[],
     binaries=[(f'{LIBMYPAINT_DIR}/*', LIBMYPAINT_DIR)],
-    datas=[('resources', 'resources')],
-    hiddenimports=['src.tools.mypaint_brush_tool', 'src.tools.fill_tool', 'src.tools.magic_wand_tool',
-                   'sd_backend_client'],
+    datas=[(RESOURCES_DIR, RESOURCES_DIR)],
+    hiddenimports=['intrapaint.tools.mypaint_brush_tool', 'intrapaint.tools.fill_tool',
+                   'intrapaint.tools.magic_wand_tool', 'sd_backend_client'],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
@@ -45,7 +48,7 @@ pyz = PYZ(a.pure)
 splash_items = []
 if sys.platform.startswith(('win', 'linux')):
     splash = Splash(
-        'resources/IntraPaint_banner.jpg',
+        f'{RESOURCES_DIR}/IntraPaint_banner.jpg',
         binaries=a.binaries,
         datas=a.datas,
         text_pos=None,
@@ -75,5 +78,5 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon=['resources/icons/app_icon.png'],
+    icon=[f'{RESOURCES_DIR}/icons/app_icon.png'],
 )

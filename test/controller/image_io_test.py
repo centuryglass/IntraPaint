@@ -11,21 +11,21 @@ from PySide6.QtCore import QSize
 from PySide6.QtGui import QColor, QFont, QImage
 from PySide6.QtWidgets import QApplication, QWidget
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.controller.image_io import ImageIO, UNTITLED_FILE_NAME, RELOAD_CONFIRMATION_BUTTON, \
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.controller.image_io import ImageIO, UNTITLED_FILE_NAME, RELOAD_CONFIRMATION_BUTTON, \
     OPEN_CONFIRMATION_BUTTON
-from src.image.image_metadata import ImageMetadata, encode_user_comment
-from src.ui.modal.save_loss_modal import SAVE_ANYWAY, SAVE_ORA, CANCEL
-from src.image.layers.image_layer import ImageLayer
-from src.image.layers.image_stack import ImageStack
-from src.image.open_raster import save_ora_image, MissingFontChoice
-from src.image.text_rect import TextRect
-from src.ui.modal.modal_utils import UNSAVED_SAVE, UNSAVED_DISCARD, UNSAVED_CANCEL
-from src.undo_stack import UndoStack
-from src.util.application_state import AppStateTracker
-from src.util.main_thread import is_main_thread
-from src.util.visual.image_format_utils import IMAGE_FORMATS_SUPPORTING_METADATA, IMAGE_READ_FORMATS, \
+from intrapaint.image.image_metadata import ImageMetadata, encode_user_comment
+from intrapaint.ui.modal.save_loss_modal import SAVE_ANYWAY, SAVE_ORA, CANCEL
+from intrapaint.image.layers.image_layer import ImageLayer
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.image.open_raster import save_ora_image, MissingFontChoice
+from intrapaint.image.text_rect import TextRect
+from intrapaint.ui.modal.modal_utils import UNSAVED_SAVE, UNSAVED_DISCARD, UNSAVED_CANCEL
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.application_state import AppStateTracker
+from intrapaint.util.main_thread import is_main_thread
+from intrapaint.util.visual.image_format_utils import IMAGE_FORMATS_SUPPORTING_METADATA, IMAGE_READ_FORMATS, \
     IMAGE_WRITE_FORMATS, AnimationSaveOptions, count_image_frames, load_image_frames
 from test.base_test_case import IntraPaintTestCase
 
@@ -70,7 +70,7 @@ class ImageIOTestCase(IntraPaintTestCase):
 class TestImageIO(ImageIOTestCase):
     """Tests saving and loading across formats, and the background write."""
 
-    @patch('src.controller.image_io.request_unsaved_changes_choice', return_value=UNSAVED_DISCARD)
+    @patch('intrapaint.controller.image_io.request_unsaved_changes_choice', return_value=UNSAVED_DISCARD)
     def test_image_save_and_load(self, _choice):
         AppConfig().set(AppConfig.WARN_BEFORE_RGB_SAVE, False)
         AppConfig().set(AppConfig.WARN_BEFORE_LAYERLESS_SAVE, False)
@@ -114,8 +114,8 @@ class TestImageIO(ImageIOTestCase):
         Cache().set(Cache.LAST_FILE_PATH, '')
         dialog_threads = []
         with tempfile.TemporaryDirectory() as save_dir, \
-                patch('src.controller.image_io.request_save_loss_choice', return_value=SAVE_ANYWAY), \
-                patch('src.controller.image_io.show_error_dialog',
+                patch('intrapaint.controller.image_io.request_save_loss_choice', return_value=SAVE_ANYWAY), \
+                patch('intrapaint.controller.image_io.show_error_dialog',
                       side_effect=lambda *_: dialog_threads.append(is_main_thread())) as error_dialog:
             for extension in ('png', 'ora'):
                 self.image_io.save_as(os.path.join(save_dir, 'missing', f'bad.{extension}'))
@@ -151,7 +151,7 @@ class TestImageIO(ImageIOTestCase):
         save_ora_image(source_stack, save_path, None)
         for choice, text_layer_count in ((MissingFontChoice.RASTERIZE, 0), (MissingFontChoice.USE_FALLBACK, 1)):
             with self.subTest(choice=choice), \
-                    patch('src.controller.image_io.request_missing_font_choice', return_value=choice) as dialog:
+                    patch('intrapaint.controller.image_io.request_missing_font_choice', return_value=choice) as dialog:
                 self.image_io.load(save_path, confirm_unsaved=False)
                 self.assertEqual(1, dialog.call_count)
                 parent, missing_font = dialog.call_args.args
@@ -320,7 +320,7 @@ class TestSaveLossWarning(ImageIOTestCase):
             return choice
 
         path = os.path.join(self.temp_dir.name, 'out.png')
-        with patch('src.controller.image_io.request_save_loss_choice', side_effect=_answer) as dialog:
+        with patch('intrapaint.controller.image_io.request_save_loss_choice', side_effect=_answer) as dialog:
             self.image_io.save_as(path)
             self.image_io.wait_for_pending_save()
         self._forget_calls(dialog)
@@ -371,7 +371,7 @@ class TestSaveLossWarning(ImageIOTestCase):
 
     def test_ora_save_has_no_dialog(self) -> None:
         """.ora saves lose nothing, so they never ask."""
-        with patch('src.controller.image_io.request_save_loss_choice') as dialog:
+        with patch('intrapaint.controller.image_io.request_save_loss_choice') as dialog:
             self.image_io.save_as(os.path.join(self.temp_dir.name, 'out.ora'))
             self.image_io.wait_for_pending_save()
         dialog.assert_not_called()
@@ -396,7 +396,7 @@ class TestMetadataLossWarning(ImageIOTestCase):
             calls.append(losses)
             return SAVE_ANYWAY
 
-        with patch('src.controller.image_io.request_save_loss_choice', side_effect=_answer) as dialog:
+        with patch('intrapaint.controller.image_io.request_save_loss_choice', side_effect=_answer) as dialog:
             self.image_io.save_as(os.path.join(self.temp_dir.name, f'out.{extension}'))
             self.image_io.wait_for_pending_save()
         self._forget_calls(dialog)
@@ -447,11 +447,11 @@ class TestMetadataLossWarning(ImageIOTestCase):
 class TestUnsavedChanges(ImageIOTestCase):
     """Tests which saves make the document clean, and the prompt before discarding unsaved changes."""
 
-    CHOICE = 'src.controller.image_io.request_unsaved_changes_choice'
+    CHOICE = 'intrapaint.controller.image_io.request_unsaved_changes_choice'
 
     def setUp(self) -> None:
         super().setUp()
-        patcher = patch('src.controller.image_io.request_save_loss_choice', return_value=SAVE_ANYWAY)
+        patcher = patch('intrapaint.controller.image_io.request_save_loss_choice', return_value=SAVE_ANYWAY)
         loss_choice = patcher.start()
         self.addCleanup(patcher.stop)
         self.addCleanup(loss_choice.reset_mock)  # Its recorded arguments include the window.
@@ -505,7 +505,7 @@ class TestUnsavedChanges(ImageIOTestCase):
         """A save whose write fails leaves the document modified."""
         self._load_single_layer()
         self.image_stack.create_layer('edit')
-        with patch('src.controller.image_io.show_error_dialog') as error_dialog:
+        with patch('intrapaint.controller.image_io.show_error_dialog') as error_dialog:
             self.image_io.save_as(os.path.join(self.temp_dir.name, 'missing', 'bad.png'))
             self.image_io.wait_for_pending_save()
         error_dialog.reset_mock()  # Its recorded errors hold tracebacks that reach the window.
@@ -537,7 +537,7 @@ class TestUnsavedChanges(ImageIOTestCase):
         self.image_stack.create_layer('edit')
         save_path = os.path.join(self.temp_dir.name, 'chosen.ora')
         with patch(self.CHOICE, return_value=UNSAVED_SAVE) as choice, \
-                patch('src.controller.image_io.open_image_file', return_value=save_path):
+                patch('intrapaint.controller.image_io.open_image_file', return_value=save_path):
             self.assertTrue(self.image_io.confirm_unsaved_changes('Quit without saving'))
         self.assertEqual(choice.call_args.args[1], UNTITLED_FILE_NAME)
         self._forget_calls(choice)
@@ -551,8 +551,8 @@ class TestUnsavedChanges(ImageIOTestCase):
         bad_path = os.path.join(self.temp_dir.name, 'missing', 'bad.ora')
         for selected_path in (None, bad_path):
             with patch(self.CHOICE, return_value=UNSAVED_SAVE) as choice, \
-                    patch('src.controller.image_io.open_image_file', return_value=selected_path) as open_file, \
-                    patch('src.controller.image_io.show_error_dialog') as error_dialog:
+                    patch('intrapaint.controller.image_io.open_image_file', return_value=selected_path) as open_file, \
+                    patch('intrapaint.controller.image_io.show_error_dialog') as error_dialog:
                 self.assertFalse(self.image_io.confirm_unsaved_changes('Quit without saving'))
             self._forget_calls(choice, open_file, error_dialog)  # Recorded errors also hold tracebacks.
         self.assertFalse(UndoStack().is_clean())
@@ -596,7 +596,7 @@ class TestUnsavedChanges(ImageIOTestCase):
         """Cancelling the file dialog leaves the modified image alone without asking."""
         self.image_io.load(LAYER_IMAGE)
         self.image_stack.create_layer('edit')
-        with patch(self.CHOICE) as choice, patch('src.controller.image_io.open_image_file', return_value=None):
+        with patch(self.CHOICE) as choice, patch('intrapaint.controller.image_io.open_image_file', return_value=None):
             self.image_io.load()
         choice.assert_not_called()
 
@@ -611,8 +611,8 @@ class TestOpenAnimation(ImageIOTestCase):
         self.assertEqual(self.image_stack.size, QSize(16, 16))
         self.assertEqual(self.image_io.metadata.format_info.get('loop'), 0)
 
-    @patch('src.controller.image_io.request_confirmation', return_value=False)
-    @patch('src.controller.image_io.LARGE_ANIMATION_BYTES', 16)
+    @patch('intrapaint.controller.image_io.request_confirmation', return_value=False)
+    @patch('intrapaint.controller.image_io.LARGE_ANIMATION_BYTES', 16)
     def test_open_large_animation_first_frame_only(self, mock_confirm) -> None:
         """Declining to open every frame of a large animation opens only its first frame."""
         self.image_io.load(self.gif_path)
@@ -622,7 +622,7 @@ class TestOpenAnimation(ImageIOTestCase):
         assert isinstance(first_frame, ImageLayer)
         self.assertEqual(first_frame.image.pixelColor(8, 8), QColor(255, 0, 0))
 
-    @patch('src.controller.image_io.open_image_layers')
+    @patch('intrapaint.controller.image_io.open_image_layers')
     def test_open_animation_as_layers(self, mock_open_layers) -> None:
         """Opening an animated GIF as layers adds one layer per frame, named after the file."""
         self.image_stack.load_image(QImage(QSize(16, 16), QImage.Format.Format_ARGB32_Premultiplied))
@@ -637,7 +637,7 @@ class TestOpenAnimation(ImageIOTestCase):
         for path in bad_paths:
             with open(path, 'w', encoding='utf-8') as bad_file:
                 bad_file.write('not an image')
-        with patch('src.controller.image_io.show_error_dialog') as error_dialog:
+        with patch('intrapaint.controller.image_io.show_error_dialog') as error_dialog:
             self.image_io.add_layers_from_files([*bad_paths, self.gif_path])
         error_dialog.assert_called_once()
         self.assertEqual(error_dialog.call_args.args[2],
@@ -647,13 +647,13 @@ class TestOpenAnimation(ImageIOTestCase):
 class TestSaveAnimation(ImageIOTestCase):
     """Tests saving one layer per frame as an animated image."""
 
-    SAVE_MODAL = 'src.controller.image_io.AnimationSaveModal.show_animation_save_modal'
+    SAVE_MODAL = 'intrapaint.controller.image_io.AnimationSaveModal.show_animation_save_modal'
 
     def setUp(self) -> None:
         super().setUp()
         # Decline the metadata prompt and hide the data loss warnings, which would block offscreen:
         for target, return_value in (('request_confirmation', False), ('show_warning_dialog', None)):
-            patcher = patch(f'src.controller.image_io.{target}', return_value=return_value)
+            patcher = patch(f'intrapaint.controller.image_io.{target}', return_value=return_value)
             self.addCleanup(self._forget_calls, patcher.start())
             self.addCleanup(patcher.stop)
 
@@ -667,7 +667,7 @@ class TestSaveAnimation(ImageIOTestCase):
             with self.subTest(extension=extension), patch(
                     self.SAVE_MODAL, return_value=(True, AnimationSaveOptions(75, 0))) as mock_modal:
                 path = os.path.join(self.temp_dir.name, f'saved.{extension}')
-                with patch('src.controller.image_io.open_image_file', return_value=path) as open_file:
+                with patch('intrapaint.controller.image_io.open_image_file', return_value=path) as open_file:
                     self.image_io.save_as()
                     self.image_io.wait_for_pending_save()
                 self._forget_calls(open_file)
@@ -682,7 +682,7 @@ class TestSaveAnimation(ImageIOTestCase):
         self.image_io.load(self.gif_path)
         path = os.path.join(self.temp_dir.name, 'plain.webp')
         with patch(self.SAVE_MODAL, return_value=(True, AnimationSaveOptions(75, 0))) as mock_modal, \
-                patch('src.controller.image_io.open_image_file', return_value=path) as open_file:
+                patch('intrapaint.controller.image_io.open_image_file', return_value=path) as open_file:
             self.image_io.save_as()
             self.image_io.wait_for_pending_save()
         self._forget_calls(mock_modal, open_file)
@@ -694,8 +694,8 @@ class TestSaveAnimation(ImageIOTestCase):
         self.image_io.load(self.gif_path)
         path = os.path.join(self.temp_dir.name, 'flat.webp')
         with patch(self.SAVE_MODAL, return_value=(True, None)) as mock_modal, \
-                patch('src.controller.image_io.request_save_loss_choice', return_value=SAVE_ANYWAY) as dialog, \
-                patch('src.controller.image_io.open_image_file', return_value=path) as open_file:
+                patch('intrapaint.controller.image_io.request_save_loss_choice', return_value=SAVE_ANYWAY) as dialog, \
+                patch('intrapaint.controller.image_io.open_image_file', return_value=path) as open_file:
             self.image_io.save_as()
             self.image_io.wait_for_pending_save()
         self._forget_calls(mock_modal, dialog, open_file)
@@ -706,7 +706,7 @@ class TestSaveAnimation(ImageIOTestCase):
         self.image_io.load(self.gif_path)
         path = os.path.join(self.temp_dir.name, 'canceled.gif')
         with patch(self.SAVE_MODAL, return_value=(False, None)) as mock_modal, \
-                patch('src.controller.image_io.open_image_file', return_value=path) as open_file:
+                patch('intrapaint.controller.image_io.open_image_file', return_value=path) as open_file:
             self.image_io.save_as()
         self._forget_calls(mock_modal, open_file)
         self.assertFalse(os.path.exists(path))

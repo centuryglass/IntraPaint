@@ -1,8 +1,8 @@
 """Tests the main-thread rule helpers and the `AsyncTask` construction check."""
 import threading
 
-from src.util.async_task import AsyncTask
-from src.util.main_thread import is_main_thread, assert_main_thread
+from intrapaint.util.async_task import AsyncTask
+from intrapaint.util.main_thread import is_main_thread, assert_main_thread
 from test.base_test_case import IntraPaintTestCase
 
 JOIN_TIMEOUT_SECONDS = 10

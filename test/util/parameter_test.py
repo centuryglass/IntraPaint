@@ -4,18 +4,18 @@ from copy import deepcopy
 
 from PySide6.QtCore import QSize
 
-from src.ui.input_fields.big_int_spinbox import BigIntSpinbox
-from src.ui.input_fields.check_box import CheckBox
-from src.ui.input_fields.combo_box import ComboBox
-from src.ui.input_fields.line_edit import LineEdit
-from src.ui.input_fields.plain_text_edit import PlainTextEdit
-from src.ui.input_fields.segmented_control import SegmentedControl
-from src.ui.input_fields.size_field import SizeField
-from src.ui.input_fields.slider_spinbox import IntSliderSpinbox, FloatSliderSpinbox
-from src.util.parameter import Parameter, get_parameter_type, TYPE_BOOL, TYPE_INT, TYPE_FLOAT, TYPE_STR, \
+from intrapaint.ui.input_fields.big_int_spinbox import BigIntSpinbox
+from intrapaint.ui.input_fields.check_box import CheckBox
+from intrapaint.ui.input_fields.combo_box import ComboBox
+from intrapaint.ui.input_fields.line_edit import LineEdit
+from intrapaint.ui.input_fields.plain_text_edit import PlainTextEdit
+from intrapaint.ui.input_fields.segmented_control import SegmentedControl
+from intrapaint.ui.input_fields.size_field import SizeField
+from intrapaint.ui.input_fields.slider_spinbox import IntSliderSpinbox, FloatSliderSpinbox
+from intrapaint.util.parameter import Parameter, get_parameter_type, TYPE_BOOL, TYPE_INT, TYPE_FLOAT, TYPE_STR, \
     TYPE_QSIZE, TYPE_LIST, TYPE_DICT
-from src.util.shared_constants import INT_MAX
-from src.ui.input_fields.field_factory import create_input_widget
+from intrapaint.util.shared_constants import INT_MAX
+from intrapaint.ui.input_fields.field_factory import create_input_widget
 from test.base_test_case import IntraPaintTestCase
 
 

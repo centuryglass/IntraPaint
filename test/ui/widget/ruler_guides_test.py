@@ -6,16 +6,16 @@ from PySide6.QtCore import QEvent, QPoint, QPointF, QSize, Qt
 from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import QApplication
 
-from src.config.cache import Cache
-from src.config.application_config import AppConfig
-from src.hotkey_filter import HotkeyFilter
-from src.image.layers.image_stack import ImageStack
-from src.ui.canvas_extras import CanvasExtraCategory
-from src.ui.panel.image_panel import ImagePanel, MENU_ACTION_CLEAR_GUIDES, MENU_ACTION_LOCK_GUIDES
-from src.ui.widget.guide_handle_bar import GuideHandleBar, GuideHandleStrip, MENU_ACTION_DELETE_GUIDE
-from src.ui.widget.ruler import Ruler
-from src.ui.widget.ruler_guides import RulerGuides
-from src.undo_stack import UndoStack
+from intrapaint.config.cache import Cache
+from intrapaint.config.application_config import AppConfig
+from intrapaint.hotkey_filter import HotkeyFilter
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.ui.canvas_extras import CanvasExtraCategory
+from intrapaint.ui.panel.image_panel import ImagePanel, MENU_ACTION_CLEAR_GUIDES, MENU_ACTION_LOCK_GUIDES
+from intrapaint.ui.widget.guide_handle_bar import GuideHandleBar, GuideHandleStrip, MENU_ACTION_DELETE_GUIDE
+from intrapaint.ui.widget.ruler import Ruler
+from intrapaint.ui.widget.ruler_guides import RulerGuides
+from intrapaint.undo_stack import UndoStack
 from test.base_test_case import IntraPaintTestCase
 from test.ui.canvas_extras_helpers import hide_category
 

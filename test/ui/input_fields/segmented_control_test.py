@@ -8,7 +8,7 @@ from PySide6 import QtTest
 from PySide6.QtGui import QFontMetrics, QIcon
 from PySide6.QtWidgets import QApplication
 
-from src.ui.input_fields.segmented_control import SEGMENT_PADDING, DisplayMode, Segment, SegmentedControl
+from intrapaint.ui.input_fields.segmented_control import SEGMENT_PADDING, DisplayMode, Segment, SegmentedControl
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)
