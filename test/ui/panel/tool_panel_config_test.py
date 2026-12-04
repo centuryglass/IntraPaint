@@ -1,5 +1,6 @@
 """Tests that each tool panel shows the stored config values it is built from."""
 import json
+import os
 from unittest.mock import MagicMock
 
 from PySide6.QtCore import QSize
@@ -8,8 +9,10 @@ from PySide6.QtWidgets import QCheckBox, QWidget
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.hotkey_filter import HotkeyFilter
+from intrapaint.image.mypaint.mypaint_brush import MyPaintBrush
 from intrapaint.tools.filter_tool import FilterTool
 from intrapaint.ui.input_fields.number_field import NumberField
+from intrapaint.ui.panel.mypaint_brush_panel import BRUSH_DIR
 from intrapaint.ui.panel.tool_control_panels.brush_selection_panel import BrushSelectionPanel
 from intrapaint.ui.panel.tool_control_panels.clone_stamp_tool_panel import CloneStampToolPanel
 from intrapaint.ui.panel.tool_control_panels.draw_tool_panel import DrawToolPanel
@@ -19,6 +22,7 @@ from intrapaint.ui.panel.tool_control_panels.filter_tool_panel import FilterTool
 from intrapaint.ui.panel.tool_control_panels.free_selection_panel import FreeSelectionPanel
 from intrapaint.ui.panel.tool_control_panels.generation_area_tool_panel import GenerationAreaToolPanel
 from intrapaint.ui.panel.tool_control_panels.magic_wand_panel import MagicWandPanel
+from intrapaint.ui.panel.tool_control_panels.mypaint_brush_tool_panel import MyPaintBrushToolPanel
 from intrapaint.ui.panel.tool_control_panels.shape_selection_panel import ShapeSelectionPanel
 from intrapaint.ui.panel.tool_control_panels.smudge_tool_panel import SmudgeToolPanel
 from intrapaint.ui.panel.tool_control_panels.stroke_block import ONLY_INSIDE_SELECTION_LABEL, StrokeToolPanel
@@ -28,6 +32,9 @@ from intrapaint.util.visual.key_hint_text import key_hint_text
 from intrapaint.util.visual.magic_wand_area import FillArea
 from intrapaint.util.visual.selection_mode import SelectionMode
 from test.tools.tool_test_case import ToolTestCase
+
+
+MYPAINT_CHARCOAL_PATH = os.path.join(BRUSH_DIR, 'classic', 'charcoal.myb')
 
 
 def _checkbox(panel: QWidget, text: str) -> QCheckBox:
@@ -127,6 +134,15 @@ class ToolPanelConfigTest(ToolTestCase):
         values = {field.label(): field.value() for field in panel.findChildren(NumberField)}
         for label, value in (('Red', 2.0), ('Green', 3.0), ('Blue', 0.5), ('Alpha', 1.5)):
             self.assertAlmostEqual(values[label], value, msg=label)
+
+    def test_mypaint_panel(self) -> None:
+        """The MyPaint panel shows the stored size and names the stored brush."""
+        cache = Cache()
+        cache.set(Cache.PAINT_TOOL_BRUSH_SIZE, 23)
+        cache.set(Cache.MYPAINT_BRUSH, MYPAINT_CHARCOAL_PATH)
+        panel = MyPaintBrushToolPanel(MyPaintBrush())
+        self.assertEqual(panel.stroke_block.field(Cache.PAINT_TOOL_BRUSH_SIZE).value(), 23)
+        self.assertIn('charcoal', panel.brush_section.summary().lower())
 
     def test_fill_panel(self) -> None:
         """The Fill panel shows the stored threshold, gradient choice and checkboxes."""
