@@ -5,7 +5,7 @@ from typing import Optional, Any
 
 import numpy as np
 from PIL import Image
-from PySide6.QtCore import QRect, QSize, QPoint, Signal, QObject
+from PySide6.QtCore import QRect, QSize, QPoint, Signal, QObject, Qt
 from PySide6.QtGui import QImage, QPainter, QPixmap, QTransform
 from PySide6.QtWidgets import QApplication
 
@@ -208,14 +208,11 @@ class ImageLayer(TransformLayer):
 
     def _apply_borrowed_content(self, content: QImage, bounds: QRect) -> None:
         """Replaces the layer content within bounds, as done when redoing or undoing a borrowed edit."""
-        init_image = QImage(self._image.size(), QImage.Format.Format_ARGB32_Premultiplied)
-        np_init_img = numpy_bounds_index(image_data_as_numpy_8bit(init_image), bounds)
+        initial_bounds_content = self._image.copy(bounds)
         np_layer_image = numpy_bounds_index(image_data_as_numpy_8bit(self._image), bounds)
-        np_content = image_data_as_numpy_8bit(content)
-        np.copyto(np_init_img, np_layer_image)
-        np.copyto(np_layer_image, np_content)
+        np.copyto(np_layer_image, image_data_as_numpy_8bit(content))
         self.invalidate_pixmap()
-        self._handle_content_change(self._image, init_image, bounds)
+        self._handle_content_change(self._image, initial_bounds_content, bounds)
         self.signal_content_changed(bounds)
 
     def adjust_local_bounds(self, relative_bounds: QRect, register_to_undo_history: bool = True) -> None:
@@ -287,6 +284,16 @@ class ImageLayer(TransformLayer):
         assert isinstance(image_data, QImage)
         assert isinstance(bounds_rect, QRect)
         layer_bounds = self.bounds
+        if self.alpha_locked and not layer_bounds.contains(bounds_rect):
+            # Alpha lock keeps everything outside the layer transparent, so only the overlap can change.
+            if image_data.size() != bounds_rect.size():
+                image_data = image_data.scaled(bounds_rect.size(), Qt.AspectRatioMode.IgnoreAspectRatio,
+                                               Qt.TransformationMode.SmoothTransformation)
+            overlap = layer_bounds.intersected(bounds_rect)
+            if overlap.isEmpty():
+                return
+            image_data = image_data.copy(overlap.translated(-bounds_rect.topLeft()))
+            bounds_rect = overlap
         if not layer_bounds.contains(bounds_rect):
             merged_bounds = layer_bounds.united(bounds_rect)
             updated_image = create_transparent_image(merged_bounds.size())
@@ -338,14 +345,18 @@ class ImageLayer(TransformLayer):
     def _handle_content_change(self, image: QImage, last_bounds_content: QImage,
                                change_bounds: Optional[QRect] = None) -> None:
         """Preserve alpha channel if alpha is locked. Child classes should override to handle changes that they need to
-         make before sending update signals."""
+         make before sending update signals.
+
+        last_bounds_content holds the content of change_bounds before the change. With change_bounds None, it holds
+        the whole previous image, aligned with the new one at the top left.
+        """
         if not hasattr(self, 'alpha_locked'):
             return
         # Don't apply the alpha lock on undo, if it was applied initially there should be no need.
         if self.alpha_locked and not self.undo_stack.undo_in_progress:
             np_source = image_data_as_numpy_8bit(last_bounds_content)
             np_dst = image_data_as_numpy_8bit(image)
-            if change_bounds != image.rect():
+            if change_bounds is not None and change_bounds != image.rect():
                 np_dst = numpy_bounds_index(np_dst, change_bounds)
             source_intersect, dst_intersect = numpy_intersect(np_source, np_dst)
             if source_intersect is None or dst_intersect is None:

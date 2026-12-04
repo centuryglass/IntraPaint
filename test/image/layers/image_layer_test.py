@@ -2,14 +2,15 @@
 import sys
 
 from PySide6.QtCore import QSize, QRect, QPoint, QRectF
-from PySide6.QtGui import QImage, QPainter, QTransform, Qt, QPainterPath, QPolygonF
+from PySide6.QtGui import QColor, QImage, QPainter, QTransform, Qt, QPainterPath, QPolygonF
 from PySide6.QtWidgets import QApplication
 
 from intrapaint.image.composite_mode import CompositeMode
 from intrapaint.image.layers.image_layer import ImageLayer
 from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.geometry_utils import map_rect_precise
-from intrapaint.util.visual.image_utils import image_is_fully_transparent, create_transparent_image
+from intrapaint.util.visual.image_utils import image_is_fully_transparent, create_transparent_image, \
+    image_data_as_numpy_8bit, ARGB32_ALPHA
 from test.base_test_case import IntraPaintTestCase
 
 IMG_SIZE = QSize(512, 512)
@@ -90,6 +91,97 @@ class ImageLayerTest(IntraPaintTestCase):
         with self.image_layer.borrow_image() as image:
             image.fill(Qt.GlobalColor.red)
         self.assertTrue(image_is_fully_transparent(self.image_layer.image))
+
+    def _alpha_locked_ellipse_layer(self) -> QImage:
+        """Gives the layer a red ellipse on transparency, locks its alpha and clears the undo history."""
+        self.image_layer.set_alpha_locked(False)
+        image = create_transparent_image(IMG_SIZE)
+        painter = QPainter(image)
+        painter.setBrush(Qt.GlobalColor.red)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.drawEllipse(QRect(100, 100, 300, 300))
+        painter.end()
+        self.image_layer.set_image(image)
+        self.image_layer.set_alpha_locked(True)
+        UndoStack().clear()
+        return self.image_layer.image
+
+    def _assert_alpha_matches(self, expected: QImage, offset: QPoint = QPoint()) -> None:
+        """Asserts the layer's alpha equals expected's alpha, with expected placed at offset within the layer."""
+        alpha = image_data_as_numpy_8bit(self.image_layer.image)[:, :, ARGB32_ALPHA]
+        expected_alpha = image_data_as_numpy_8bit(expected)[:, :, ARGB32_ALPHA]
+        region = alpha[offset.y():offset.y() + expected.height(), offset.x():offset.x() + expected.width()]
+        self.assertTrue((region == expected_alpha).all())
+        outside = alpha.copy()
+        outside[offset.y():offset.y() + expected.height(), offset.x():offset.x() + expected.width()] = 0
+        self.assertFalse(outside.any())
+
+    def _assert_alpha_lock_kept(self, insert_bounds: QRect) -> None:
+        """Inserting blue into insert_bounds keeps the layer's alpha and recolors it, through undo and redo."""
+        before = self._alpha_locked_ellipse_layer()
+        patch = QImage(insert_bounds.size(), QImage.Format.Format_ARGB32_Premultiplied)
+        patch.fill(QColor(0, 0, 255, 128))
+        self.image_layer.insert_image_content(patch, insert_bounds, QPainter.CompositionMode.CompositionMode_Source)
+        after = self.image_layer.image
+        self._assert_alpha_matches(before)
+        self.assertEqual(self.image_layer.size, IMG_SIZE)
+        changed_point = insert_bounds.intersected(QRect(200, 200, 100, 100)).center()
+        self.assertEqual(QColor(0, 0, 255), self.image_layer.image.pixelColor(changed_point))
+        UndoStack().undo()
+        self.assertEqual(before, self.image_layer.image)
+        UndoStack().redo()
+        self.assertEqual(after, self.image_layer.image)
+
+    def test_alpha_lock_insert_inside_bounds(self) -> None:
+        """Inserting content inside an alpha-locked layer recolors it without changing its alpha."""
+        self._assert_alpha_lock_kept(QRect(150, 150, 200, 200))
+
+    def test_alpha_lock_insert_past_bounds(self) -> None:
+        """Inserting content reaching past an alpha-locked layer neither grows the layer nor changes its alpha."""
+        self._assert_alpha_lock_kept(QRect(200, 200, 512, 512))
+        self._assert_alpha_lock_kept(QRect(-100, -100, 512, 512))
+
+    def test_alpha_lock_insert_scaled_past_bounds(self) -> None:
+        """Content scaled to fit an area past an alpha-locked layer keeps the layer's alpha and lands in place."""
+        before = self._alpha_locked_ellipse_layer()
+        patch = create_transparent_image(QSize(256, 256))
+        painter = QPainter(patch)
+        painter.fillRect(QRect(0, 0, 128, 256), Qt.GlobalColor.blue)
+        painter.fillRect(QRect(128, 0, 128, 256), Qt.GlobalColor.green)
+        painter.end()
+        self.image_layer.insert_image_content(patch, QRect(0, 0, 600, 600))
+        self._assert_alpha_matches(before)
+        self.assertEqual(QColor(0, 0, 255), self.image_layer.image.pixelColor(QPoint(250, 250)))
+        self.assertEqual(QColor(Qt.GlobalColor.green), self.image_layer.image.pixelColor(QPoint(350, 250)))
+
+    def test_alpha_lock_insert_outside_bounds(self) -> None:
+        """Inserting content entirely outside an alpha-locked layer changes nothing."""
+        before = self._alpha_locked_ellipse_layer()
+        patch = QImage(QSize(64, 64), QImage.Format.Format_ARGB32_Premultiplied)
+        patch.fill(Qt.GlobalColor.blue)
+        self.image_layer.insert_image_content(patch, QRect(QPoint(600, 600), patch.size()))
+        self.assertEqual(before, self.image_layer.image)
+        self.assertEqual(self.image_layer.size, IMG_SIZE)
+
+    def test_alpha_lock_insert_without_undo(self) -> None:
+        """Inserting content without undo history keeps an alpha-locked layer's alpha."""
+        before = self._alpha_locked_ellipse_layer()
+        patch = QImage(QSize(200, 200), QImage.Format.Format_ARGB32_Premultiplied)
+        patch.fill(Qt.GlobalColor.blue)
+        self.image_layer.insert_image_content(patch, QRect(QPoint(150, 150), patch.size()),
+                                              register_to_undo_history=False)
+        self._assert_alpha_matches(before)
+        self.assertEqual(0, UndoStack().undo_count())
+
+    def test_alpha_lock_set_image(self) -> None:
+        """Replacing an alpha-locked layer's image keeps the layer's alpha, and undo puts back the old image."""
+        before = self._alpha_locked_ellipse_layer()
+        replacement = QImage(IMG_SIZE, QImage.Format.Format_ARGB32_Premultiplied)
+        replacement.fill(Qt.GlobalColor.blue)
+        self.image_layer.image = replacement
+        self._assert_alpha_matches(before)
+        UndoStack().undo()
+        self.assertEqual(before, self.image_layer.image)
 
     def test_locked_layer_visibility_toggles(self) -> None:
         """Locking a layer never blocks showing or hiding it, and each visibility change undoes."""
