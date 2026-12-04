@@ -149,7 +149,7 @@ class ColorSwatchGrid(QWidget):
             return
         index = self._press_index
         self._press_index = -1
-        if index >= 0 and self.index_at(event.position().toPoint()) == index:
+        if 0 <= index == self.index_at(event.position().toPoint()):
             self.color_clicked.emit(QColor(self._colors[index]))
 
     def dragEnterEvent(self, event: Optional[QDragEnterEvent]) -> None:
