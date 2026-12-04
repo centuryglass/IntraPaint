@@ -30,7 +30,8 @@ class GenerationAreaControllerTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.image_stack = ImageStack(IMAGE_SIZE, INITIAL_AREA_SIZE, QSize(8, 8), QSize(10240, 10240), UndoStack())
+        self.image_stack = ImageStack(IMAGE_SIZE, INITIAL_AREA_SIZE, QSize(8, 8), QSize(10240, 10240), UndoStack(),
+                                      AppConfig(), Cache())
         Cache().set(Cache.GENERATION_RESOLUTION_RULE, RESOLUTION_RULE_MATCH_AREA_UPSCALED)
         AppConfig().set(AppConfig.GENERATION_RESOLUTION_MIN_SIDE, 512)
         Cache().set(Cache.GENERATION_SIZE, QSize(640, 640))
@@ -129,7 +130,8 @@ class FollowSelectionTest(IntraPaintTestCase):
         cache.set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
         cache.set(Cache.INPAINT_FULL_RES, True)
         cache.set(Cache.INPAINT_FULL_RES_PADDING, 0)
-        self.image_stack = ImageStack(IMAGE_SIZE, FOLLOW_AREA.size(), QSize(8, 8), QSize(10240, 10240), UndoStack())
+        self.image_stack = ImageStack(IMAGE_SIZE, FOLLOW_AREA.size(), QSize(8, 8), QSize(10240, 10240), UndoStack(),
+                                      AppConfig(), Cache())
         self.image_stack.generation_area = FOLLOW_AREA
         self.selection_layer = self.image_stack.selection_layer
         self.controller = GenerationAreaController(self.image_stack, AppStateTracker(), HotkeyFilter())

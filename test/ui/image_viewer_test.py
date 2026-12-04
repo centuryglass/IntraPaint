@@ -30,7 +30,8 @@ class ImageViewerContextPinTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.image_stack = ImageStack(QSize(64, 64), QSize(64, 64), QSize(8, 8), QSize(64, 64), UndoStack())
+        self.image_stack = ImageStack(QSize(64, 64), QSize(64, 64), QSize(8, 8), QSize(64, 64),
+                                      UndoStack(), AppConfig(), Cache())
         self.selection_layer = self.image_stack.selection_layer
 
     @staticmethod
@@ -71,7 +72,8 @@ class ImageViewerManualResolutionLabelTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         Cache().set(Cache.GENERATION_RESOLUTION_RULE, RESOLUTION_RULE_MATCH_AREA)
-        self.image_stack = ImageStack(QSize(512, 512), QSize(256, 256), QSize(8, 8), QSize(512, 512), UndoStack())
+        self.image_stack = ImageStack(QSize(512, 512), QSize(256, 256), QSize(8, 8), QSize(512, 512),
+                                      UndoStack(), AppConfig(), Cache())
         self.image_stack.create_layer('Background')
         self.image_stack.generation_area = QRect(128, 128, 256, 256)
         self.viewer = ImageViewer(None, self.image_stack, HotkeyFilter(), use_keybindings=False)
@@ -129,7 +131,8 @@ class ImageViewerSurroundTest(IntraPaintTestCase):
 
     def test_background_fills_with_canvas_surround(self) -> None:
         """Drawing the background fills the exposed area with the canvas surround color, before the image's tiles."""
-        image_stack = ImageStack(QSize(64, 64), QSize(64, 64), QSize(8, 8), QSize(64, 64), UndoStack())
+        image_stack = ImageStack(QSize(64, 64), QSize(64, 64), QSize(8, 8), QSize(64, 64),
+                                 UndoStack(), AppConfig(), Cache())
         viewer = ImageViewer(None, image_stack, HotkeyFilter(), use_keybindings=False)
         image = QImage(QSize(32, 32), QImage.Format.Format_ARGB32_Premultiplied)
         image.fill(0)
@@ -142,7 +145,8 @@ class ImageViewerSurroundTest(IntraPaintTestCase):
 
     def test_background_plain_surround_while_veil_hidden(self) -> None:
         """While canvas extras hide the image border veil, the background fills with the plain canvas surround."""
-        image_stack = ImageStack(QSize(64, 64), QSize(64, 64), QSize(8, 8), QSize(64, 64), UndoStack())
+        image_stack = ImageStack(QSize(64, 64), QSize(64, 64), QSize(8, 8), QSize(64, 64),
+                                 UndoStack(), AppConfig(), Cache())
         viewer = ImageViewer(None, image_stack, HotkeyFilter(), use_keybindings=False)
         hide_category(viewer.canvas_extras, viewer, CanvasExtraCategory.CANVAS)
         image = QImage(QSize(32, 32), QImage.Format.Format_ARGB32_Premultiplied)
@@ -155,7 +159,8 @@ class ImageViewerSurroundTest(IntraPaintTestCase):
     def test_tiles_stay_inside_image(self) -> None:
         """The transparency tiles cover the image and stop at its edge, so none show around it while the image
         outline is hidden."""
-        image_stack = ImageStack(QSize(64, 64), QSize(64, 64), QSize(8, 8), QSize(64, 64), UndoStack())
+        image_stack = ImageStack(QSize(64, 64), QSize(64, 64), QSize(8, 8), QSize(64, 64),
+                                 UndoStack(), AppConfig(), Cache())
         viewer = ImageViewer(None, image_stack, HotkeyFilter(), use_keybindings=False)
         viewer.resize(128, 128)
         viewer.show()
@@ -212,7 +217,8 @@ class ImageViewerLifetimeTest(IntraPaintTestCase):
 
     def test_delete_releases_scene_and_layer_items(self) -> None:
         """Deleting a viewer deletes its scene and disconnects its layer items, so layer changes don't reach them."""
-        image_stack = ImageStack(QSize(64, 64), QSize(64, 64), QSize(8, 8), QSize(64, 64), UndoStack())
+        image_stack = ImageStack(QSize(64, 64), QSize(64, 64), QSize(8, 8), QSize(64, 64),
+                                 UndoStack(), AppConfig(), Cache())
         layer = image_stack.create_layer()
         viewer = ImageViewer(None, image_stack, HotkeyFilter(), use_keybindings=False)
         scene = viewer.scene()
@@ -233,7 +239,8 @@ class ImageViewerOutsideHatchingTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.image_stack = ImageStack(QSize(64, 64), QSize(64, 64), QSize(8, 8), QSize(64, 64), UndoStack())
+        self.image_stack = ImageStack(QSize(64, 64), QSize(64, 64), QSize(8, 8), QSize(64, 64),
+                                      UndoStack(), AppConfig(), Cache())
         self.layer = self.image_stack.create_layer('Layer')
         self.viewer = ImageViewer(None, self.image_stack, HotkeyFilter(), use_keybindings=False)
         self.hatching = self.viewer.outside_hatching
@@ -369,7 +376,8 @@ class ImageViewerDropRoutingTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.image_stack = ImageStack(QSize(64, 64), QSize(64, 64), QSize(8, 8), QSize(64, 64), UndoStack())
+        self.image_stack = ImageStack(QSize(64, 64), QSize(64, 64), QSize(8, 8), QSize(64, 64),
+                                      UndoStack(), AppConfig(), Cache())
         self.viewer = ImageViewer(None, self.image_stack, HotkeyFilter(), use_keybindings=False)
         self.window = QMainWindow()
         self.window.setCentralWidget(self.viewer)

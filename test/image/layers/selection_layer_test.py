@@ -15,6 +15,7 @@ from PySide6.QtCore import QPoint, QRect, QSize, Qt, QRectF
 from PySide6.QtGui import QImage, QPainter, QColor, QPainterPath
 from PySide6.QtWidgets import QApplication
 
+from src.config.cache import Cache
 from src.config.application_config import AppConfig
 from src.image.layers.image_stack import ImageStack
 from src.image.layers.layer_content_ops import select_layer_content
@@ -39,7 +40,8 @@ class SelectionLayerContentBoundsTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.image_stack = ImageStack(IMAGE_SIZE, GENERATION_AREA.size(), QSize(8, 8), QSize(1024, 1024), UndoStack())
+        self.image_stack = ImageStack(IMAGE_SIZE, GENERATION_AREA.size(), QSize(8, 8), QSize(1024, 1024),
+                                      UndoStack(), AppConfig(), Cache())
         self.image_stack.generation_area = GENERATION_AREA
         self.selection_layer = self.image_stack.selection_layer
 
@@ -112,7 +114,8 @@ class SelectionLayerOperationTestCase(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.image_stack = ImageStack(SMALL_SIZE, SMALL_SIZE, QSize(8, 8), QSize(64, 64), UndoStack())
+        self.image_stack = ImageStack(SMALL_SIZE, SMALL_SIZE, QSize(8, 8), QSize(64, 64),
+                                      UndoStack(), AppConfig(), Cache())
         self.selection_layer = self.image_stack.selection_layer
         UndoStack().clear()
 
@@ -660,7 +663,8 @@ class SelectionLayerScalingTest(IntraPaintTestCase):
 
         The edits are ellipses because a fully selected traced area takes the rectangle shortcut without tracing.
         """
-        image_stack = ImageStack(self.CANVAS_SIZE, QSize(512, 512), QSize(8, 8), QSize(8000, 8000), UndoStack())
+        image_stack = ImageStack(self.CANVAS_SIZE, QSize(512, 512), QSize(8, 8), QSize(8000, 8000),
+                                 UndoStack(), AppConfig(), Cache())
         selection_layer = image_stack.selection_layer
         with mock.patch.object(cv2, 'findContours', wraps=cv2.findContours) as find_contours, \
                 mock.patch('src.image.layers.selection_layer._binary_mask',
@@ -697,7 +701,8 @@ class SelectionLayerScalingTest(IntraPaintTestCase):
     def test_invert_and_grow_on_large_canvas(self) -> None:
         """Inverting and growing small edits on a large canvas keep pixel tiles only near the edits, and growing
         re-traces only around them."""
-        image_stack = ImageStack(self.CANVAS_SIZE, QSize(512, 512), QSize(8, 8), QSize(8000, 8000), UndoStack())
+        image_stack = ImageStack(self.CANVAS_SIZE, QSize(512, 512), QSize(8, 8), QSize(8000, 8000),
+                                 UndoStack(), AppConfig(), Cache())
         selection_layer = image_stack.selection_layer
         edits = [QRect(100 + i * 600, 100, self.EDIT_SIZE, self.EDIT_SIZE) for i in range(5)]
         for bounds in edits:
@@ -728,7 +733,7 @@ class SelectionLayerMemoryTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.image_stack = ImageStack(QSize(8000, 8000), QSize(512, 512), QSize(8, 8), QSize(8000, 8000),
-                                      UndoStack())
+                                      UndoStack(), AppConfig(), Cache())
         self.selection_layer = self.image_stack.selection_layer
 
     def test_select_all_holds_no_pixel_tiles(self) -> None:

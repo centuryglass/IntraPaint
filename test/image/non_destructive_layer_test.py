@@ -9,6 +9,8 @@ from unittest.mock import patch, MagicMock
 from PySide6.QtCore import QRect, QSize, QPoint
 from PySide6.QtGui import QColor, QImage, QTransform
 
+from src.config.application_config import AppConfig
+from src.config.cache import Cache
 from src.image.filter.invert import InvertFilter
 from src.image.image_metadata import ImageMetadata
 from src.image.layers.canvas_ops import resize_canvas
@@ -80,7 +82,8 @@ class NonDestructiveGateTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.image_stack = ImageStack(STACK_SIZE, STACK_SIZE, QSize(8, 8), QSize(1024, 1024), UndoStack())
+        self.image_stack = ImageStack(STACK_SIZE, STACK_SIZE, QSize(8, 8), QSize(1024, 1024),
+                                      UndoStack(), AppConfig(), Cache())
         backdrop = QImage(STACK_SIZE, QImage.Format.Format_ARGB32_Premultiplied)
         backdrop.fill(QColor(200, 0, 0))
         self.backdrop = self.image_stack.create_layer('backdrop', backdrop, layer_index=0)
@@ -162,8 +165,10 @@ class OraExtensionTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.image_stack = ImageStack(STACK_SIZE, STACK_SIZE, QSize(8, 8), QSize(1024, 1024), UndoStack())
-        self.loaded_stack = ImageStack(STACK_SIZE, STACK_SIZE, QSize(8, 8), QSize(1024, 1024), UndoStack())
+        self.image_stack = ImageStack(STACK_SIZE, STACK_SIZE, QSize(8, 8), QSize(1024, 1024),
+                                      UndoStack(), AppConfig(), Cache())
+        self.loaded_stack = ImageStack(STACK_SIZE, STACK_SIZE, QSize(8, 8), QSize(1024, 1024),
+                                       UndoStack(), AppConfig(), Cache())
         self.image_stack.create_layer('backdrop', QImage(STACK_SIZE, QImage.Format.Format_ARGB32_Premultiplied),
                                       layer_index=0)
 

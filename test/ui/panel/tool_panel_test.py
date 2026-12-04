@@ -82,7 +82,7 @@ class ToolPanelTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         test_size = QSize(512, 512)
-        self._image_stack = ImageStack(test_size, test_size, test_size, test_size, UndoStack())
+        self._image_stack = ImageStack(test_size, test_size, test_size, test_size, UndoStack(), AppConfig(), Cache())
         self._image_panel = ImagePanel(self._image_stack, HotkeyFilter(), HotkeyFilter())
         self._tool_panel = ToolPanel()
         self._tool_panel.show()

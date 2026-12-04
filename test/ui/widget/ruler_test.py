@@ -65,7 +65,8 @@ class ImagePanelRulerTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         Cache().set(Cache.IMAGE_GENERATION_AVAILABLE, True)
-        self.image_stack = ImageStack(IMAGE_SIZE, QSize(256, 256), QSize(8, 8), QSize(2048, 2048), UndoStack())
+        self.image_stack = ImageStack(IMAGE_SIZE, QSize(256, 256), QSize(8, 8), QSize(2048, 2048),
+                                      UndoStack(), AppConfig(), Cache())
         self.panel = ImagePanel(self.image_stack, HotkeyFilter(), include_rulers=True)
         self.panel.resize(PANEL_SIZE)
         self.panel.show()

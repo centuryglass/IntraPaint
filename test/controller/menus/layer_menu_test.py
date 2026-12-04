@@ -4,6 +4,8 @@ from unittest.mock import patch
 from PySide6.QtCore import QSize
 from PySide6.QtGui import QColor, QImage
 
+from src.config.application_config import AppConfig
+from src.config.cache import Cache
 from src.controller.menu_requirements import met_requirements
 from src.controller.menus.layer_menu import LayerMenu, MENU_LAYER
 from src.hotkey_filter import HotkeyFilter
@@ -23,7 +25,7 @@ class LayerMenuTest(IntraPaintTestCase):
         super().setUp()
         self.app_state = AppStateTracker()
         size = QSize(8, 8)
-        self.image_stack = ImageStack(size, size, size, size, UndoStack())
+        self.image_stack = ImageStack(size, size, size, size, UndoStack(), AppConfig(), Cache())
         image = QImage(size, QImage.Format.Format_ARGB32_Premultiplied)
         image.fill(QColor('blue'))
         self.image_stack.load_image(image)

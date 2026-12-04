@@ -2,6 +2,7 @@
 from PySide6.QtCore import QPoint, QRect, QSize
 from PySide6.QtGui import QColor, QImage, QPainter
 
+from src.config.application_config import AppConfig
 from src.config.cache import Cache
 from src.controller.menus.select_menu import SelectMenu, MENU_SELECT
 from src.hotkey_filter import HotkeyFilter
@@ -19,7 +20,7 @@ class SelectMenuTest(IntraPaintTestCase):
         super().setUp()
         self.app_state = AppStateTracker()
         size = QSize(8, 8)
-        self.image_stack = ImageStack(size, size, size, size, UndoStack())
+        self.image_stack = ImageStack(size, size, size, size, UndoStack(), AppConfig(), Cache())
         image = QImage(size, QImage.Format.Format_ARGB32_Premultiplied)
         image.fill(QColor('blue'))
         self.image_stack.load_image(image)

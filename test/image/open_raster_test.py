@@ -14,6 +14,8 @@ from PySide6.QtCore import QPointF, QSize, Qt
 from PySide6.QtGui import QColor, QFont, QImage, QTransform
 from PySide6.QtWidgets import QApplication
 
+from src.config.application_config import AppConfig
+from src.config.cache import Cache
 from src.image import open_raster
 from src.image.image_metadata import ImageMetadata
 from src.image.layers.image_layer import ImageLayer
@@ -96,8 +98,10 @@ class OpenRasterTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.image_stack = ImageStack(IMG_SIZE, GEN_AREA_SIZE, MIN_GEN_AREA, MAX_GEN_AREA, UndoStack())
-        self.loaded_stack = ImageStack(IMG_SIZE, GEN_AREA_SIZE, MIN_GEN_AREA, MAX_GEN_AREA, UndoStack())
+        self.image_stack = ImageStack(IMG_SIZE, GEN_AREA_SIZE, MIN_GEN_AREA, MAX_GEN_AREA,
+                                      UndoStack(), AppConfig(), Cache())
+        self.loaded_stack = ImageStack(IMG_SIZE, GEN_AREA_SIZE, MIN_GEN_AREA, MAX_GEN_AREA,
+                                       UndoStack(), AppConfig(), Cache())
 
     def _add_image_layer(self, name: str, parent: Optional[LayerGroup] = None) -> ImageLayer:
         color = _layer_color(len(self.image_stack.image_layers))

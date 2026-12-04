@@ -124,7 +124,7 @@ class AppController(MenuBuilder):
         # Initialize edited image data structures:
         self._image_stack = ImageStack(config.get(AppConfig.DEFAULT_IMAGE_SIZE), cache.get(Cache.EDIT_SIZE),
                                        config.get(AppConfig.MIN_EDIT_SIZE), config.get(AppConfig.MAX_EDIT_SIZE),
-                                       UndoStack())
+                                       UndoStack(), config, cache)
         self._image_stack.has_layers_changed.connect(self._has_layers_changed_slot)
         self._hotkey_filter = HotkeyFilter()
         self._generation_area_controller = GenerationAreaController(self._image_stack, self._app_state,

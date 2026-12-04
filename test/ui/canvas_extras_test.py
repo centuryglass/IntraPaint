@@ -7,6 +7,7 @@ from PySide6.QtCore import QPoint, QPointF, QRect, QRectF, QSize, Qt
 from PySide6.QtGui import QImage, QColor
 from PySide6.QtWidgets import QApplication, QGraphicsItem, QGraphicsRectItem, QGraphicsScene, QWidget
 
+from src.config.application_config import AppConfig
 from src.config.cache import Cache
 
 from src.hotkey_filter import HotkeyFilter
@@ -159,7 +160,8 @@ class ImageViewerCanvasExtrasTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.image_stack = ImageStack(QSize(64, 64), QSize(64, 64), QSize(8, 8), QSize(64, 64), UndoStack())
+        self.image_stack = ImageStack(QSize(64, 64), QSize(64, 64), QSize(8, 8), QSize(64, 64),
+                                      UndoStack(), AppConfig(), Cache())
         image = QImage(64, 64, QImage.Format.Format_ARGB32_Premultiplied)
         image.fill(QColor(Qt.GlobalColor.red))
         self.image_stack.create_layer(image_data=image)

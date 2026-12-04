@@ -11,6 +11,8 @@ from unittest.mock import patch
 from PySide6.QtCore import QPoint, QRect, QSize, Qt
 from PySide6.QtGui import QColor, QImage, QPainter, QPainterPath, QPen, QPolygonF, QTransform
 
+from src.config.application_config import AppConfig
+from src.config.cache import Cache
 from src.image.layers.image_layer import ImageLayer
 from src.image.layers.image_stack import ImageStack
 from src.image.layers.layer import Layer
@@ -45,7 +47,7 @@ class FillStrokeSelectionTest(ImageStackOpTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.image_stack = ImageStack(CANVAS, CANVAS, MIN_GEN_AREA, MAX_GEN_AREA, UndoStack())
+        self.image_stack = ImageStack(CANVAS, CANVAS, MIN_GEN_AREA, MAX_GEN_AREA, UndoStack(), AppConfig(), Cache())
         image = create_transparent_image(LAYER_SIZE)
         painter = QPainter(image)
         painter.fillRect(QRect(0, 0, LAYER_SIZE.width() // 2, LAYER_SIZE.height()), QColor(0, 200, 0))
@@ -217,7 +219,7 @@ class CroppedSelectionReadTest(ImageStackOpTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.image_stack = ImageStack(CANVAS, CANVAS, MIN_GEN_AREA, MAX_GEN_AREA, UndoStack())
+        self.image_stack = ImageStack(CANVAS, CANVAS, MIN_GEN_AREA, MAX_GEN_AREA, UndoStack(), AppConfig(), Cache())
         self.painted = self.add_layer('painted', 2, LAYER_SIZE)
         self.group = self.add_group('group')
         self.add_layer('grouped', 3, QSize(20, 16), QPoint(36, 28), parent=self.group)

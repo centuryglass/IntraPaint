@@ -3,6 +3,8 @@ from unittest.mock import patch
 
 from PySide6.QtCore import QSize
 
+from src.config.application_config import AppConfig
+from src.config.cache import Cache
 from src.controller.menus.window_menu import WindowMenu, MENU_WINDOW, MENU_WINDOW_LAYOUTS, \
     MENU_WINDOW_MOVE_ALL_PANELS, LAYOUT_ACTION_PROPERTY
 from src.hotkey_filter import HotkeyFilter
@@ -22,7 +24,7 @@ class WindowMenuTest(IntraPaintTestCase):
         super().setUp()
         self.app_state = AppStateTracker()
         size = QSize(512, 512)
-        image_stack = ImageStack(size, size, size, size, UndoStack())
+        image_stack = ImageStack(size, size, size, size, UndoStack(), AppConfig(), Cache())
         self.window = MainWindow(image_stack, self.app_state, HotkeyFilter())
         self.menu = WindowMenu(self.app_state, self.window)
         self.menu.build_menus()

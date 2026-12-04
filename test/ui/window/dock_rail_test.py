@@ -7,6 +7,7 @@ from PySide6.QtCore import QPoint, QSize, Qt
 from PySide6.QtWidgets import QApplication, QLabel
 from shiboken6 import delete
 
+from src.config.cache import Cache
 from src.config.application_config import AppConfig
 from src.config.key_config import KeyConfig
 from src.controller.tool_controller import ToolController
@@ -39,7 +40,7 @@ class DockRailTest(IntraPaintTestCase):
         self.addCleanup(screen_patch.stop)
         use_procedural_layout(self)
         size = QSize(64, 64)
-        image_stack = ImageStack(size, size, size, size, UndoStack())
+        image_stack = ImageStack(size, size, size, size, UndoStack(), AppConfig(), Cache())
         self.window = MainWindow(image_stack, AppStateTracker(), HotkeyFilter())
         self.window.dock(DockID.TOOLS).set_content(QLabel('tools'))
         self.window.dock(DockID.GENERATION).set_content(QLabel('generation'))

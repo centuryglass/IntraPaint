@@ -6,6 +6,8 @@ from PySide6.QtCore import QSize
 from PySide6.QtGui import QImage, QColor
 from PySide6.QtWidgets import QApplication
 
+from src.config.application_config import AppConfig
+from src.config.cache import Cache
 from src.image.animation import frame_layer_name, load_frames_as_image, add_frame_layers, frame_duration_from_name, \
     render_frames
 from src.image.layers.image_layer import ImageLayer
@@ -36,7 +38,8 @@ class AnimationTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.image_stack = ImageStack(IMG_SIZE, GEN_AREA_SIZE, MIN_GEN_AREA, MAX_GEN_AREA, UndoStack())
+        self.image_stack = ImageStack(IMG_SIZE, GEN_AREA_SIZE, MIN_GEN_AREA, MAX_GEN_AREA,
+                                      UndoStack(), AppConfig(), Cache())
 
     def _frame_layers_bottom_up(self) -> list[ImageLayer]:
         layers = sorted(self.image_stack.top_level_layers, key=lambda layer: layer.z_value)

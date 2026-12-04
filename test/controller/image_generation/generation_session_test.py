@@ -9,6 +9,7 @@ from PySide6.QtCore import QPoint, QRect, QSize
 from PySide6.QtGui import QColor, QImage
 from PySide6.QtWidgets import QApplication
 
+from src.config.application_config import AppConfig
 from src.config.cache import Cache
 from src.controller.image_generation.generated_image_batch import GeneratedImageBatch
 from src.controller.image_generation.generation_session import GenerationSession
@@ -42,7 +43,8 @@ class GenerationSessionTest(IntraPaintTestCase):
         super().setUp()
         Cache().set(Cache.GENERATION_SIZE, IMAGE_SIZE)
         Cache().set(Cache.EDIT_SIZE, IMAGE_SIZE)
-        self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, QSize(8, 8), IMAGE_SIZE, UndoStack())
+        self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, QSize(8, 8), IMAGE_SIZE, UndoStack(),
+                                      AppConfig(), Cache())
         self.image_stack.load_image(_solid(QColor(200, 10, 10)))
         self.session = GenerationSession(self.image_stack, AppStateTracker())
         self.availability: list[bool] = []
@@ -247,7 +249,8 @@ class LimitedContextFullImageTest(IntraPaintTestCase):
         cache.set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
         cache.set(Cache.INPAINT_FULL_RES, True)
         cache.set(Cache.INPAINT_FULL_RES_PADDING, 2)
-        self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, QSize(8, 8), IMAGE_SIZE, UndoStack())
+        self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, QSize(8, 8), IMAGE_SIZE, UndoStack(),
+                                      AppConfig(), Cache())
         self.image_stack.load_image(_solid(QColor(200, 10, 10)))
         select_rect(self.image_stack, QRect(QPoint(8, 8), QSize(8, 8)))
         self.session = GenerationSession(self.image_stack, AppStateTracker())
@@ -325,7 +328,8 @@ class GenerationSessionGenerateTest(IntraPaintTestCase):
         cache = Cache()
         cache.set(Cache.BATCH_COUNT, 1)
         cache.set(Cache.BATCH_SIZE, 2)
-        self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, QSize(8, 8), IMAGE_SIZE, UndoStack())
+        self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, QSize(8, 8), IMAGE_SIZE, UndoStack(),
+                                      AppConfig(), Cache())
         self.image_stack.load_image(_solid(QColor(200, 10, 10)))
         self.session = GenerationSession(self.image_stack, AppStateTracker())
         self.events: list[str] = []

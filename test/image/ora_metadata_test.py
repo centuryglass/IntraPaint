@@ -13,6 +13,8 @@ from PySide6.QtCore import QSize
 from PySide6.QtGui import QColor, QImage
 from PySide6.QtWidgets import QApplication
 
+from src.config.application_config import AppConfig
+from src.config.cache import Cache
 from src.image.image_metadata import ImageMetadata, XMP_TEXT_KEY, COMMENT_KEY
 from src.image.layers.image_stack import ImageStack
 from src.image.open_raster import (save_ora_image, read_ora_image, MIMETYPE_FILE_NAME, XML_FILE_NAME,
@@ -62,11 +64,11 @@ class OraMetadataTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self._temp_dir = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
-        self.image_stack = ImageStack(IMG_SIZE, IMG_SIZE, IMG_SIZE, IMG_SIZE, UndoStack())
+        self.image_stack = ImageStack(IMG_SIZE, IMG_SIZE, IMG_SIZE, IMG_SIZE, UndoStack(), AppConfig(), Cache())
         image = QImage(IMG_SIZE, QImage.Format.Format_ARGB32_Premultiplied)
         image.fill(QColor(20, 120, 220))
         self.image_stack.load_image(image)
-        self.loaded_stack = ImageStack(IMG_SIZE, IMG_SIZE, IMG_SIZE, IMG_SIZE, UndoStack())
+        self.loaded_stack = ImageStack(IMG_SIZE, IMG_SIZE, IMG_SIZE, IMG_SIZE, UndoStack(), AppConfig(), Cache())
 
     def tearDown(self) -> None:
         self._temp_dir.cleanup()

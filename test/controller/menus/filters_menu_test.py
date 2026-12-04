@@ -2,6 +2,7 @@
 from PySide6.QtCore import QSize
 from PySide6.QtGui import QColor, QImage
 
+from src.config.application_config import AppConfig
 from src.config.cache import Cache
 from src.controller.menus.filters_menu import FiltersMenu, MENU_FILTERS
 from src.hotkey_filter import HotkeyFilter
@@ -19,7 +20,7 @@ class FiltersMenuTest(IntraPaintTestCase):
         super().setUp()
         self.app_state = AppStateTracker()
         size = QSize(8, 8)
-        self.image_stack = ImageStack(size, size, size, size, UndoStack())
+        self.image_stack = ImageStack(size, size, size, size, UndoStack(), AppConfig(), Cache())
         image = QImage(size, QImage.Format.Format_ARGB32_Premultiplied)
         image.fill(QColor('red'))
         self.image_stack.load_image(image)

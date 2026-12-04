@@ -6,6 +6,7 @@ from PySide6.QtCore import QPoint, QSize, Qt
 from PySide6.QtGui import QImage, QPainter, QColor
 from PySide6.QtWidgets import QApplication, QCheckBox, QLabel, QSpinBox
 
+from src.config.application_config import AppConfig
 from src.config.cache import Cache
 from src.config.key_config import KeyConfig
 from src.hotkey_filter import HotkeyFilter
@@ -35,7 +36,8 @@ class SelectionPanelTest(IntraPaintTestCase):
         cache = Cache()
         cache.set(Cache.IMAGE_GENERATION_AVAILABLE, True)
         cache.set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
-        self.image_stack = ImageStack(QSize(256, 256), QSize(128, 128), QSize(8, 8), QSize(1024, 1024), UndoStack())
+        self.image_stack = ImageStack(QSize(256, 256), QSize(128, 128), QSize(8, 8), QSize(1024, 1024),
+                                      UndoStack(), AppConfig(), Cache())
         self.selection_layer = self.image_stack.selection_layer
         self.panel = SelectionPanel(self.selection_layer, self.image_stack.context_pins, MagicMock(), HotkeyFilter())
         self.button = self.panel._clear_pins_button  # pylint: disable=protected-access
@@ -148,7 +150,8 @@ class SelectionPanelsTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.image_stack = ImageStack(QSize(256, 256), QSize(128, 128), QSize(8, 8), QSize(1024, 1024), UndoStack())
+        self.image_stack = ImageStack(QSize(256, 256), QSize(128, 128), QSize(8, 8), QSize(1024, 1024),
+                                      UndoStack(), AppConfig(), Cache())
         self.layer = self.image_stack.selection_layer
         self.tools = {name: MagicMock(is_active=False) for name in ('brush', 'fill', 'free', 'shape')}
         self.tools['shape'].get_activation_config_key.return_value = KeyConfig.SHAPE_SELECTION_TOOL_KEY

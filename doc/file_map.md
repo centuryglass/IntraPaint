@@ -287,7 +287,8 @@ Layer types, the `LayerStack` that holds a layer tree, and the `ImageStack` buil
 
 Wraps the LibMyPaint C library, providing advanced brush simulation.
 
-- `src/image/mypaint/libmypaint.py`: Low-level wrapper for the libmypaint library.
+- `src/image/mypaint/libmypaint.py`: Low-level wrapper for the libmypaint library, which `init_libmypaint` loads once at
+  startup.
 - `src/image/mypaint/mypaint_brush.py`: Python wrapper for libmypaint brush data.
 - `src/image/mypaint/mypaint_layer_surface.py`: Connects a libmypaint tiled surface to an ImageLayer.
 - `src/image/mypaint/mypaint_layer_tile.py`: Connects a libmypaint image tile to a region in an ImageLayer.

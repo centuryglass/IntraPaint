@@ -1,4 +1,4 @@
-"""Low-level wrapper for the libmypaint library."""
+"""Low-level wrapper for the libmypaint library, which `init_libmypaint` loads once at startup."""
 import os
 from ctypes import CFUNCTYPE, POINTER, Structure, c_int, c_void_p, c_float, c_double, c_char_p, c_uint16, CDLL, cdll
 from ctypes.util import find_library
@@ -160,15 +160,15 @@ def _load_from_dir(library_dir: str) -> CDLL:
     return cdll.LoadLibrary(mypaint_lib_path)
 
 
-def load_libmypaint() -> CDLL:
+def load_libmypaint(user_library_dir: str) -> CDLL:
     """Returns a libmypaint library instance with function types defined.
 
-    Tries, in order: the bundled build in BUNDLED_LIBRARY_DIR, the user's AppConfig.LIBMYPAINT_LIBRARY_DIR, then a
-    system libmypaint found by ctypes.util.find_library. Raises ImportError naming every attempt if none load.
+    Tries, in order: the bundled build in BUNDLED_LIBRARY_DIR, `user_library_dir` unless it is empty, then a system
+    libmypaint found by ctypes.util.find_library. Raises ImportError naming every attempt if none load.
     """
     errors: list[str] = []
     lib: CDLL | None = None
-    for library_dir in (BUNDLED_LIBRARY_DIR, AppConfig().get(AppConfig.LIBMYPAINT_LIBRARY_DIR)):
+    for library_dir in (BUNDLED_LIBRARY_DIR, user_library_dir):
         if library_dir == '':
             continue
         try:
@@ -240,4 +240,34 @@ def load_libmypaint() -> CDLL:
     return lib
 
 
-libmypaint = load_libmypaint()
+# The result of `init_libmypaint`: the loaded library, or the message of the ImportError loading it raised. Empty until
+# it runs. The message is kept without the exception, whose traceback would hold the caller's frames.
+_loaded: list[CDLL | str] = []
+
+
+def init_libmypaint(app_config: AppConfig) -> None:
+    """Loads libmypaint for `libmypaint`, looking in `app_config`'s LIBMYPAINT_LIBRARY_DIR after the bundled build.
+
+    Call it once, before importing any module that uses the library: `mypaint_brush` reads the library's setting table
+    when it is imported. A failed load is kept, not raised, so a later import fails and an optional import such as the
+    MyPaint brush tool is left out. Later calls do nothing.
+    """
+    if len(_loaded) > 0:
+        return
+    try:
+        _loaded.append(load_libmypaint(app_config.get(AppConfig.LIBMYPAINT_LIBRARY_DIR)))
+    except ImportError as err:
+        _loaded.append(str(err))
+
+
+def libmypaint() -> CDLL:
+    """Returns the library `init_libmypaint` loaded.
+
+    Raises the ImportError the load raised if it failed, and RuntimeError if `init_libmypaint` hasn't run.
+    """
+    if len(_loaded) == 0:
+        raise RuntimeError('libmypaint was used before init_libmypaint loaded it')
+    loaded = _loaded[0]
+    if isinstance(loaded, str):
+        raise ImportError(loaded)
+    return loaded

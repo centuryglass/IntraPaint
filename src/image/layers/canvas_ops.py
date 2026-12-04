@@ -64,10 +64,10 @@ def resize_canvas(image_stack: ImageStack, new_size: QSize, x_offset: int, y_off
     y_offset: int
         Y offset where existing image content will be placed in the adjusted layer
     resize_mode: LayerResizeMode, optional, default=None
-        Sets which layers will be expanded to the new image bounds. If None, the value stored in
-        Cache.CANVAS_RESIZE_LAYER_MODE is used.
+        Sets which layers will be expanded to the new image bounds. If None, the value stored in the image
+        stack's Cache.CANVAS_RESIZE_LAYER_MODE is used.
     crop_layers: bool, optional, default=None
-        Sets whether layers should be cropped to fit the new bounds. if None, the value stored in
+        Sets whether layers should be cropped to fit the new bounds. if None, the value stored in the image stack's
         Cache.CANVAS_RESIZE_CROP_LAYERS is used.
     """
     assert isinstance(new_size, QSize)
@@ -76,8 +76,9 @@ def resize_canvas(image_stack: ImageStack, new_size: QSize, x_offset: int, y_off
     transform = QTransform.fromTranslate(x_offset, y_offset)
     canvas_image_bounds = QRect(QPoint(), new_size)
     expand_mode = resize_mode if resize_mode is not None \
-        else LayerResizeMode.get_from_text(Cache().get(Cache.CANVAS_RESIZE_LAYER_MODE))
-    should_crop_layers = crop_layers if crop_layers is not None else Cache().get(Cache.CANVAS_RESIZE_CROP_LAYERS)
+        else LayerResizeMode.get_from_text(image_stack.cache.get(Cache.CANVAS_RESIZE_LAYER_MODE))
+    should_crop_layers = crop_layers if crop_layers is not None \
+        else image_stack.cache.get(Cache.CANVAS_RESIZE_CROP_LAYERS)
 
     intersect_bounds = canvas_image_bounds.translated(-x_offset, -y_offset)
     interfering_locked_layers = []

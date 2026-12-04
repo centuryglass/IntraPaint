@@ -243,9 +243,13 @@ def main(argv: Optional[list[str]] = None) -> int:
     splash_screen = _show_splash_screen(app)
     _add_glid_import_paths()
 
+    # libmypaint loads before the imports below, since importing the MyPaint brush tool reads its setting table:
+    from src.config.application_config import AppConfig
+    from src.image.mypaint.libmypaint import init_libmypaint
+    init_libmypaint(AppConfig())
+
     # These imports need to be delayed until after QApplication creation, logging setup, translation, and import path
-    # tweaks. Importing most of src/ constructs AppConfig as a side effect (libmypaint reads its library path at
-    # import), and config construction needs the QApplication.
+    # tweaks.
     from src.controller.app_controller import AppController
     from src.ui.modal.modal_utils import show_error_dialog
 

@@ -82,11 +82,18 @@ _APP = QApplication.instance() or QApplication(sys.argv)
 _LANGUAGE = _requested_language()
 _TRANSLATORS = install_translation(_APP, _LANGUAGE if _LANGUAGE in available_languages() else ENGLISH)
 
+from test.base_test_case import install_test_context, remove_test_config_copies
+from src.config.application_config import AppConfig
+from src.image.mypaint.libmypaint import init_libmypaint
+
+# libmypaint loads before the panel imports below, since importing the MyPaint brush tool reads its setting table:
+install_test_context()
+init_libmypaint(AppConfig())
+
 from src.ui.layout.dock_panel import DockPanel
 from src.ui.layout.panel_fit import Orientation
 from src.util.shared_constants import EDIT_MODE_IMG2IMG, EDIT_MODE_INPAINT, EDIT_MODE_TXT2IMG
 from src.config.cache import Cache
-from test.base_test_case import install_test_context, remove_test_config_copies
 from test.ui.panel_capture import (SWEEP_HEIGHTS, SWEEP_WIDTHS, PanelHost, PanelScene, find_arrangement_problems,
                                    find_layout_problems, is_hint, layout_report, layout_widget_rects, misaligned_edges,
                                    mock_app_controller, panel_scenes, tools_panel_scenes)

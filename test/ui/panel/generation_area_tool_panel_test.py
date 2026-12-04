@@ -4,6 +4,7 @@ import sys
 from PySide6.QtCore import QSize, QRect
 from PySide6.QtWidgets import QApplication
 
+from src.config.application_config import AppConfig
 from src.config.cache import Cache
 from src.config.key_config import KeyConfig
 from src.controller.generation_area_controller import apply_generation_area_frame, record_generation_area_size
@@ -30,7 +31,8 @@ class GenerationAreaToolPanelTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         Cache().set(Cache.RECENT_GENERATION_AREA_SIZES, [])
-        self.image_stack = ImageStack(IMAGE_SIZE, QSize(384, 384), QSize(8, 8), MAX_AREA_SIZE, UndoStack())
+        self.image_stack = ImageStack(IMAGE_SIZE, QSize(384, 384), QSize(8, 8), MAX_AREA_SIZE,
+                                      UndoStack(), AppConfig(), Cache())
         self.panel = GenerationAreaToolPanel(self.image_stack)
         self.geometry = self.panel.geometry_block
 

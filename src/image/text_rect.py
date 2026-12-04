@@ -6,7 +6,6 @@ from PySide6.QtCore import QRect, QSize, QPoint
 from PySide6.QtGui import QColor, Qt, QFont, QPainter, QImage
 from PySide6.QtWidgets import QApplication
 
-from src.config.cache import Cache
 from src.util.visual.image_utils import create_transparent_image
 from src.util.visual.text_drawing_utils import find_text_size, max_font_size
 
@@ -35,6 +34,8 @@ class TextRect:
     """Data class specifying a block of text, along with exactly where and how it should be rendered."""
 
     def __init__(self, source: Optional[Self | dict[str, Any]] = None) -> None:
+        """Copies `source`, a `TextRect` or a deserialized dict, or with no source sets black text on white, empty, in
+        the application font."""
         if isinstance(source, TextRect):
             self._text = source.text
             self._font = source.font
@@ -60,8 +61,8 @@ class TextRect:
         else:
             self._text = ''
             self._font = QApplication.font()
-            self._text_color = Cache().get_color(Cache.LAST_BRUSH_COLOR, Qt.GlobalColor.black)
-            self._background_color = Cache().get_color(Cache.TEXT_BACKGROUND_COLOR, Qt.GlobalColor.white)
+            self._text_color = QColor(Qt.GlobalColor.black)
+            self._background_color = QColor(Qt.GlobalColor.white)
             self._size = QSize(DEFAULT_SIZE)
             self._text_alignment = Qt.AlignmentFlag.AlignLeft
             self._fill_background = False

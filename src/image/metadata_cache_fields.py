@@ -102,13 +102,12 @@ class RejectedField(NamedTuple):
     reason: str
 
 
-def apply_to_cache(params: A1111Parameters, fields: tuple[str, ...]) -> list[RejectedField]:
-    """Writes saved field values into the editor's `Cache` settings, returning the fields that were rejected.
+def apply_to_cache(cache: Cache, params: A1111Parameters, fields: tuple[str, ...]) -> list[RejectedField]:
+    """Writes saved field values into `cache`'s editor settings, returning the fields that were rejected.
 
     Fields missing from `params` are skipped. A value that doesn't parse, or that `Cache` rejects as out of range or
     not among a setting's options, is left unapplied and returned.
     """
-    cache = Cache()
     mappings = _field_mappings()
     rejected: list[RejectedField] = []
     for field in fields:
@@ -124,20 +123,20 @@ def apply_to_cache(params: A1111Parameters, fields: tuple[str, ...]) -> list[Rej
     return rejected
 
 
-def _matches_editor(mapping: _FieldMapping, saved: str) -> bool:
-    """Returns whether saved text parses to the editor's value.
+def _matches_editor(cache: Cache, mapping: _FieldMapping, saved: str) -> bool:
+    """Returns whether saved text parses to the editor's value in `cache`.
 
     Both sides go through `mapping.parse`, since some settings hold another type than their definition says: the seed
     spinbox stores its value as a string.
     """
     try:
-        return bool(mapping.parse(saved) == mapping.parse(mapping.format(Cache().get(mapping.cache_key))))
+        return bool(mapping.parse(saved) == mapping.parse(mapping.format(cache.get(mapping.cache_key))))
     except (TypeError, ValueError):
         return False
 
 
-def update_from_cache(params: A1111Parameters, fields: tuple[str, ...]) -> None:
-    """Writes the editor's `Cache` values into `params`, adding missing fields.
+def update_from_cache(cache: Cache, params: A1111Parameters, fields: tuple[str, ...]) -> None:
+    """Writes the editor's values in `cache` into `params`, adding missing fields.
 
     A field whose saved value already parses to the editor's value keeps its text, so `7` isn't rewritten as `7.0`.
     """
@@ -145,17 +144,18 @@ def update_from_cache(params: A1111Parameters, fields: tuple[str, ...]) -> None:
     for field in fields:
         mapping = mappings[field]
         saved = read_field(params, field)
-        if saved is None or not _matches_editor(mapping, saved):
-            write_field(params, field, mapping.format(Cache().get(mapping.cache_key)))
+        if saved is None or not _matches_editor(cache, mapping, saved):
+            write_field(params, field, mapping.format(cache.get(mapping.cache_key)))
 
 
-def editor_field_text(field: str) -> str:
-    """Returns the editor's current value for a mapped field, formatted as parameter text."""
+def editor_field_text(cache: Cache, field: str) -> str:
+    """Returns the editor's current value in `cache` for a mapped field, formatted as parameter text."""
     mapping = _field_mappings()[field]
-    return mapping.format(Cache().get(mapping.cache_key))
+    return mapping.format(cache.get(mapping.cache_key))
 
 
-def differs_from_editor(params: A1111Parameters, field: str) -> bool:
-    """Returns whether a field's saved value is present and differs from the editor's, so Apply would change it."""
+def differs_from_editor(cache: Cache, params: A1111Parameters, field: str) -> bool:
+    """Returns whether a field's saved value is present and differs from the editor's in `cache`, so Apply would
+    change it."""
     saved = read_field(params, field)
-    return saved is not None and not _matches_editor(_field_mappings()[field], saved)
+    return saved is not None and not _matches_editor(cache, _field_mappings()[field], saved)

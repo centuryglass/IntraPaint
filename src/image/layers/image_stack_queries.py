@@ -113,7 +113,7 @@ def selection_gen_area(image_stack: ImageStack, ignore_config: bool = False,
        Rectangle containing all non-transparent selected content plus context, or None if the selection is empty
        or `Cache.limited_context_in_effect` is false and ignore_config is false.
     """
-    cache = Cache()
+    cache = image_stack.cache
     selection_box = image_stack.selection_layer.generation_area_selection_bounds
     if (not ignore_config and not cache.limited_context_in_effect()) or selection_box is None:
         return None
@@ -124,7 +124,7 @@ def selection_gen_area(image_stack: ImageStack, ignore_config: bool = False,
     selection_rect = _padded_gen_area(selection_box, pins, generation_area, pad_x, pad_y)
     # Grow the context until the mask blur band fits inside the crop. The band's width in image pixels depends on
     # the crop's size, so iterate; the generation area bounds the growth.
-    mask_blur = AppConfig().get(AppConfig.MASK_BLUR)
+    mask_blur = image_stack.app_config.get(AppConfig.MASK_BLUR)
     generation_resolution = cache.get(Cache.GENERATION_SIZE)
     for _ in range(MAX_BLUR_CONTEXT_PASSES):
         if selection_rect is None:

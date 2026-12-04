@@ -79,7 +79,8 @@ class AutosaveControllerTest(IntraPaintTestCase):
         super().setUp()
         self._root_dir = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
         self.root = self._root_dir.name
-        self.image_stack = ImageStack(IMG_SIZE, GEN_AREA_SIZE, MIN_GEN_AREA, MAX_GEN_AREA, UndoStack())
+        self.image_stack = ImageStack(IMG_SIZE, GEN_AREA_SIZE, MIN_GEN_AREA, MAX_GEN_AREA, UndoStack(),
+                                      AppConfig(), Cache())
         self.image_stack.load_image(_solid_image(QColor(Qt.GlobalColor.white)))
         self.window = QWidget()
         self.image_io = ImageIO(self.window, self.image_stack, AppStateTracker(), lambda: None)
@@ -151,7 +152,8 @@ class AutosaveControllerTest(IntraPaintTestCase):
         self.assertTrue(self.controller.dirty)
         self.assertTrue(self.controller.autosave_now(synchronous=True))
         crashed_dir = self._simulate_crash()
-        expected_copy = ImageStack(IMG_SIZE, GEN_AREA_SIZE, MIN_GEN_AREA, MAX_GEN_AREA, UndoStack())
+        expected_copy = ImageStack(IMG_SIZE, GEN_AREA_SIZE, MIN_GEN_AREA, MAX_GEN_AREA, UndoStack(),
+                                   AppConfig(), Cache())
         with tempfile.TemporaryDirectory() as temp_dir:
             ora_path = os.path.join(temp_dir, 'expected.ora')
             save_ora_image(self.image_stack, ora_path, None)

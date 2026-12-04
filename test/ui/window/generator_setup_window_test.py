@@ -5,6 +5,8 @@ from unittest.mock import MagicMock, patch
 from PySide6.QtCore import QSize
 from PySide6.QtWidgets import QApplication
 
+from src.config.application_config import AppConfig
+from src.config.cache import Cache
 from src.controller.image_generation.null_generator import NullGenerator
 from src.controller.image_generation.test_generator import TestGenerator
 from src.image.layers.image_stack import ImageStack
@@ -22,7 +24,7 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         size = QSize(64, 64)
-        image_stack = ImageStack(size, size, size, size, UndoStack())
+        image_stack = ImageStack(size, size, size, size, UndoStack(), AppConfig(), Cache())
         main_window = MagicMock()
         self.window = GeneratorSetupWindow()
         self.null_generator = NullGenerator(main_window, image_stack, AppStateTracker())

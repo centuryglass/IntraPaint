@@ -606,7 +606,7 @@ class ImageIO:
             logger.warning(f'image parameters do not match expected patterns, cannot be used. parameters:{params}')
             return
         logger.info('Detected saved image gen data, applying to UI')
-        apply_to_cache(params, LOAD_APPLIED_FIELDS)
+        apply_to_cache(Cache(), params, LOAD_APPLIED_FIELDS)
 
     @staticmethod
     def _remember_animation_options(frames: list[ImageFrame], file_info: dict[str, Any]) -> None:
@@ -659,7 +659,7 @@ class ImageIO:
         params = self.metadata.a1111_parameters()
         if params is None:
             params = A1111Parameters()
-        update_from_cache(params, METADATA_UPDATE_FIELDS)
+        update_from_cache(Cache(), params, METADATA_UPDATE_FIELDS)
         return params.serialize()
 
     def _metadata_is_latest(self) -> bool:

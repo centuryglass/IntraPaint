@@ -13,6 +13,8 @@ from PySide6.QtCore import QPoint, QRect
 from PySide6.QtGui import QImage
 from PySide6.QtWidgets import QApplication
 
+from src.config.application_config import AppConfig
+from src.config.cache import Cache
 from src.image.composite_mode import CompositeMode
 from src.image.layers.image_stack import ImageStack
 from src.image.layers.layer import Layer
@@ -33,7 +35,8 @@ class OpenRasterGroupTest(GroupRenderTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.loaded_stack = ImageStack(CANVAS_SIZE, CANVAS_SIZE, CANVAS_SIZE, CANVAS_SIZE, UndoStack())
+        self.loaded_stack = ImageStack(CANVAS_SIZE, CANVAS_SIZE, CANVAS_SIZE, CANVAS_SIZE,
+                                       UndoStack(), AppConfig(), Cache())
         self.background = self.add_background()
 
     def round_trip(self) -> None:
