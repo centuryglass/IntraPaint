@@ -5929,49 +5929,37 @@ Choose "No" to open only the first frame.</source>
     <name>excepthook</name>
     <message>
         <location filename="../../util/qtexcepthook.py"/>
-        <source>Bug Detected</source>
+        <source>Unexpected error</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../util/qtexcepthook.py"/>
-        <source>&lt;big&gt;&lt;b&gt;A programming error has been detected during the execution of this program.&lt;/b&gt;&lt;/big&gt;</source>
+        <source>&lt;big&gt;&lt;b&gt;IntraPaint hit an unexpected error.&lt;/b&gt;&lt;/big&gt;</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../util/qtexcepthook.py"/>
-        <source>It probably isn't fatal, but should be reported to the developers nonetheless.</source>
+        <source>You can keep working, but please report it on the &lt;a href="{issues_url}"&gt;GitHub issues page&lt;/a&gt;.&lt;br&gt;&lt;br&gt;"Open issue on GitHub" copies the error details and opens a new issue: paste the details into its description. If you can, also attach the log file:&lt;br&gt;{log_path}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../util/qtexcepthook.py"/>
-        <source>Report bug...</source>
+        <source>Open issue on GitHub</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../util/qtexcepthook.py"/>
-        <source>Copy traceback...</source>
+        <source>Copy details</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../util/qtexcepthook.py"/>
-        <source>
-
-Please remember to include the traceback from the Details expander.</source>
+        <source>Details copied</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../util/qtexcepthook.py"/>
         <source>Quit</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../util/qtexcepthook.py"/>
-        <source>Traceback Copied</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../util/qtexcepthook.py"/>
-        <source>The traceback has now been copied to the clipboard.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

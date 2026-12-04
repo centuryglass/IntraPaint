@@ -22,8 +22,8 @@ from intrapaint.app_context import AppContext, install_context, installed_contex
 from intrapaint.util.arg_parser import build_arg_parser
 from intrapaint.util.optional_import import check_import
 from intrapaint.util.pyinstaller import is_pyinstaller_bundle
-from intrapaint.util.shared_constants import (TIMELAPSE_MODE_FLAG, PROJECT_DIR, RESOURCES_DIR, LOG_DIR,
-                                              DEBUG_CURSOR_ENV_VAR)
+from intrapaint.util.shared_constants import (TIMELAPSE_MODE_FLAG, PROJECT_DIR, RESOURCES_DIR,
+                                              LOG_FILE_PATH, DEBUG_CURSOR_ENV_VAR)
 from intrapaint.util.translation import install_translation, resolve_language, saved_language_setting
 from intrapaint.util.visual.geometry_utils import get_scaled_placement
 
@@ -91,8 +91,7 @@ def build_parser():
 
 def _setup_logging(verbose: bool, print_only: bool) -> None:
     """Logs to the rotating log file, and to stdout as well if `verbose` is set."""
-    log_file_path = os.path.join(LOG_DIR, 'IntraPaint.log')
-    log_file_handler = RotatingFileHandler(log_file_path, maxBytes=20000000, backupCount=3)
+    log_file_handler = RotatingFileHandler(LOG_FILE_PATH, maxBytes=20000000, backupCount=3)
     log_file_handler.setLevel(logging.INFO)
     log_formatter = logging.Formatter('%(asctime)s: %(levelname)s: %(name)s: %(message)s')
     log_file_handler.setFormatter(log_formatter)
@@ -104,7 +103,7 @@ def _setup_logging(verbose: bool, print_only: bool) -> None:
         handlers.append(stdout_handler)
     logging.basicConfig(level=logging.INFO, handlers=handlers)
     if not print_only:  # --print output is the metadata alone, so it can be piped.
-        print(f'Logs will be saved at {log_file_path}')
+        print(f'Logs will be saved at {LOG_FILE_PATH}')
     atexit.unregister(_exit_log)
     atexit.register(_exit_log)
 
