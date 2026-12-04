@@ -182,7 +182,7 @@
         "subcategory": "Fill Tool",
         "description": "Fill tool Qt brush style to apply",
         "type": "string",
-        "default": "",
+        "default": "Solid",
         "saved": true
     },
     "fill_tool_use_gradient": {
@@ -380,7 +380,7 @@
         "subcategory": "Draw Tool",
         "description": "Draw tool Qt brush style to apply",
         "type": "string",
-        "default": "",
+        "default": "Solid",
         "saved": true
     },
     "draw_tool_antialias": {
@@ -845,7 +845,7 @@
         "subcategory": "Shape Tool",
         "description": "Shape fill pattern",
         "type": "string",
-        "default": "",
+        "default": "Solid",
         "saved": true
     },
     "shape_tool_fill_source": {

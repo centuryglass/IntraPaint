@@ -121,6 +121,8 @@ class MyPaintBrushTool(BrushTool):
         """Updates the active brush size."""
         brush = self.brush
         assert isinstance(brush, MyPaintLayerBrush)
+        if not new_path:
+            return  # No brush selected yet (the default), so there's nothing to load.
         try:
             if not os.path.isfile(new_path):
                 resource_path = f'{RESOURCE_ROOT}/{new_path}'

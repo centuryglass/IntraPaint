@@ -50,7 +50,10 @@ class Cache(CacheKeys, Config, metaclass=AppService):
 
     # Defaults from released versions, so installs that never changed them follow the current default:
     PREVIOUS_DEFAULTS = {
-        'scheduler': ['default']
+        'scheduler': ['default'],
+        'fill_tool_brush_pattern': [''],
+        'draw_tool_brush_pattern': [''],
+        'shape_tool_fill_pattern': ['']
     }
 
     def __init__(self, json_path: str = DEFAULT_FILE_PATH) -> None:
