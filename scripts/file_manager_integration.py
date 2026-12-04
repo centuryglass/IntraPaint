@@ -465,7 +465,8 @@ def remove() -> None:
     for manager in FILE_MANAGERS:
         removed = manager.remove(dirs)
         for path in removed:
-            print(f'{manager.name}: removed {path}')
+            print(f'{manager.name}: removed the action from {path}' if os.path.exists(path)
+                  else f'{manager.name}: removed {path}')
         if not removed:
             print(f'{manager.name}: nothing to remove.')
 
