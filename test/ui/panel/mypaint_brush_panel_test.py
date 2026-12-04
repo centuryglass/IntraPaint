@@ -10,6 +10,7 @@ from PySide6.QtTest import QTest
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.image.mypaint.mypaint_brush import MyPaintBrush
 from intrapaint.ui.layout.panel_fit import Orientation
 from intrapaint.ui.widget.panel_section import HEADER_HEIGHT, PanelSection
@@ -304,7 +305,7 @@ class MyPaintBrushToolPanelTest(IntraPaintTestCase):
         super().setUp()
         self.brush = MyPaintBrush()
         self.brush.load_file(PENCIL_PATH)
-        self.panel = MyPaintBrushToolPanel(self.brush)
+        self.panel = MyPaintBrushToolPanel(self.brush, Cache(), KeyConfig())
 
     def test_block_has_size_only(self) -> None:
         """Opacity and hardness are left to the brush file."""

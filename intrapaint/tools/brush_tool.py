@@ -10,6 +10,7 @@ from PySide6.QtWidgets import QApplication
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.config import ConfigRef
 from intrapaint.config.key_config import KeyConfig, BRUSH_OPACITY_PRESETS
 from intrapaint.image.brush.layer_brush import LayerBrush
 from intrapaint.image.layers.image_layer import ImageLayer
@@ -84,9 +85,12 @@ class BrushTool(BaseTool):
     """
 
     def __init__(self, activation_config_key: str,  label_text: str, tooltip_text: str, icon: QIcon,
-                 image_stack: ImageStack, image_viewer: ImageViewer, brush: LayerBrush,
-                 enable_selection_restrictions=True, follow_active_layer=True) -> None:
-        super().__init__(activation_config_key, label_text, tooltip_text, icon, enable_selection_restrictions)
+                 image_stack: ImageStack, image_viewer: ImageViewer, app_config: AppConfig, cache: Cache,
+                 key_config: KeyConfig, brush: LayerBrush, enable_selection_restrictions=True,
+                 follow_active_layer=True) -> None:
+        super().__init__(activation_config_key, label_text, tooltip_text, icon, cache, key_config,
+                         enable_selection_restrictions)
+        self._app_config = ConfigRef(app_config)
         self._layer: Optional[ImageLayer] = None
         self._drawing = False
         self._tablet_pressure: Optional[float] = None
@@ -95,11 +99,11 @@ class BrushTool(BaseTool):
         self._tablet_y_tilt: Optional[float] = None
         self._tablet_input: Optional[QPointingDevice.PointerType] = None
         self._tablet_event_timestamp = 0.0
-        self._pressure_curve: list[float] = AppConfig().get(AppConfig.TABLET_PRESSURE_CURVE)
+        self._pressure_curve: list[float] = app_config.get(AppConfig.TABLET_PRESSURE_CURVE)
 
         def _update_pressure_curve(new_curve: list[float]) -> None:
             self._pressure_curve = new_curve
-        AppConfig().connect(self, AppConfig.TABLET_PRESSURE_CURVE, _update_pressure_curve)
+        app_config.connect(self, AppConfig.TABLET_PRESSURE_CURVE, _update_pressure_curve)
 
         self._last_pos: Optional[QPoint] = None
         self._fixed_angle: Optional[int] = None
@@ -118,7 +122,7 @@ class BrushTool(BaseTool):
 
         def _update_crosshair_variants(_: bool) -> None:
             self._apply_crosshair()
-        AppConfig().connect(self, AppConfig.BRUSH_CROSSHAIR_VARIANTS, _update_crosshair_variants)
+        app_config.connect(self, AppConfig.BRUSH_CROSSHAIR_VARIANTS, _update_crosshair_variants)
 
         self._image_stack = image_stack
         self._image_viewer = image_viewer
@@ -154,7 +158,7 @@ class BrushTool(BaseTool):
                 else:
                     self._brush.set_input_mask(None)
 
-            Cache().connect(self, Cache.PAINT_SELECTION_ONLY, _set_restricted_to_selection)
+            cache.connect(self, Cache.PAINT_SELECTION_ONLY, _set_restricted_to_selection)
 
         if follow_active_layer:
             # Qt holds a closure connected here where the garbage collector can't see it, so one that captures `self`
@@ -171,15 +175,16 @@ class BrushTool(BaseTool):
         return QUICK_OPTIONS_HINT.format(right_mouse_icon=right_button_hint_text())
 
     @staticmethod
-    def brush_control_hints() -> str:
+    def brush_control_hints(key_config: KeyConfig) -> str:
         """Get control hints for line mode, fixed angle mode and size drags, if their modifiers are bound."""
         line_hint = LINE_HINT.format(left_mouse_icon=left_button_hint_text(),
                                      modifier_or_modifiers='{modifier_or_modifiers}')
         size_drag_hint = SIZE_DRAG_HINT.format(right_mouse_icon=right_button_hint_text(),
                                                modifier_or_modifiers='{modifier_or_modifiers}')
-        return BaseTool.join_hints(BaseTool.modifier_hint(KeyConfig.LINE_MODIFIER, line_hint),
-                                   BaseTool.modifier_hint(KeyConfig.FIXED_ANGLE_MODIFIER, FIXED_ANGLE_HINT),
-                                   BaseTool.modifier_hint(KeyConfig.BRUSH_SIZE_DRAG_MODIFIER, size_drag_hint))
+        return BaseTool.join_hints(BaseTool.modifier_hint(key_config, KeyConfig.LINE_MODIFIER, line_hint),
+                                   BaseTool.modifier_hint(key_config, KeyConfig.FIXED_ANGLE_MODIFIER, FIXED_ANGLE_HINT),
+                                   BaseTool.modifier_hint(key_config, KeyConfig.BRUSH_SIZE_DRAG_MODIFIER,
+                                                          size_drag_hint))
 
     def _size_drag_event(self, event: Optional[QMouseEvent]) -> bool:
         """Passes a mouse press, move or release to the size dragger, returning whether it belongs to a size drag.
@@ -277,12 +282,17 @@ class BrushTool(BaseTool):
             self._apply_crosshair()
 
     @property
+    def app_config(self) -> AppConfig:
+        """Returns the application settings this tool reads."""
+        return self._app_config()
+
+    @property
     def brush_outline(self) -> BrushOutline:
         """Returns the scene item that shows the brush's footprint under the cursor."""
         return self._outline
 
     def _apply_crosshair(self) -> None:
-        variant = self._crosshair_variant if AppConfig().get(AppConfig.BRUSH_CROSSHAIR_VARIANTS) \
+        variant = self._crosshair_variant if self.app_config.get(AppConfig.BRUSH_CROSSHAIR_VARIANTS) \
             else CrosshairVariant.PLAIN
         cursor = crosshair_cursor(variant, self._image_viewer.devicePixelRatioF())
         if cursor is not self.cursor:
@@ -311,7 +321,7 @@ class BrushTool(BaseTool):
             layer.lock_changed.connect(self._layer_lock_slot)
             layer.visibility_changed.connect(self._layer_visibility_slot)
             self._layer_lock_slot(layer, layer.locked or layer.parent_locked)
-            if layer != self._image_stack.selection_layer and Cache().get(Cache.PAINT_SELECTION_ONLY):
+            if layer != self._image_stack.selection_layer and self.cache.get(Cache.PAINT_SELECTION_ONLY):
                 mask = get_layer_selection_mask(self._image_stack, layer)
                 self._brush.set_input_mask(mask)
             else:
@@ -578,8 +588,8 @@ class BrushTool(BaseTool):
     def tablet_event(self, event: Optional[QTabletEvent], _image_coordinates: QPoint) -> bool:
         """Cache tablet data when received."""
         assert event is not None
-        if not Cache().get(Cache.EXPECT_TABLET_INPUT):
-            Cache().set(Cache.EXPECT_TABLET_INPUT, True)
+        if not self.cache.get(Cache.EXPECT_TABLET_INPUT):
+            self.cache.set(Cache.EXPECT_TABLET_INPUT, True)
         if event.pointerType() is not None:
             self._tablet_input = event.pointerType()
         if event.pressure() > 0.00001:
@@ -651,7 +661,7 @@ class BrushTool(BaseTool):
 
     def _selection_layer_update_slot(self, *_args) -> None:
         """Refreshes the brush's input mask when the selection changes while painting is restricted to it."""
-        if not Cache().get(Cache.PAINT_SELECTION_ONLY) or not self.is_active or self._layer is None \
+        if not self.cache.get(Cache.PAINT_SELECTION_ONLY) or not self.is_active or self._layer is None \
                 or self._layer == self._image_stack.selection_layer:
             return
         mask = get_layer_selection_mask(self._image_stack, self._layer)

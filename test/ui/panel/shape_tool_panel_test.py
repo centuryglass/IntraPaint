@@ -26,7 +26,7 @@ class ShapeToolPanelTest(IntraPaintTestCase):
         super().setUp()
         Cache().set(Cache.SHAPE_TOOL_MODE, ShapeMode.ELLIPSE.name)
         Cache().set(Cache.SHAPE_TOOL_LINE_STYLE, LINE_STYLE_SOLID)
-        self.panel = ShapeToolPanel()
+        self.panel = ShapeToolPanel(Cache())
 
     def _arrange(self, orientation: Orientation, size: QSize) -> None:
         self.panel.set_fit_space(orientation, size)

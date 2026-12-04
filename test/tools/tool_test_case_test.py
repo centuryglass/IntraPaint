@@ -6,6 +6,7 @@ from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QIcon, QMouseEvent
 from PySide6.QtWidgets import QFrame
 
+from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.tools.base_tool import BaseTool
 from test.tools.tool_test_case import ToolTestCase
@@ -15,7 +16,7 @@ class _RecordingTool(BaseTool):
     """Records the mouse events it receives, along with their image coordinates."""
 
     def __init__(self) -> None:
-        super().__init__(KeyConfig.BRUSH_TOOL_KEY, 'Recording tool', '', QIcon())
+        super().__init__(KeyConfig.BRUSH_TOOL_KEY, 'Recording tool', '', QIcon(), Cache(), KeyConfig())
         self.calls: list[tuple[str, tuple[int, int], Qt.MouseButton]] = []
 
     def _record(self, name: str, event: Optional[QMouseEvent], image_coordinates: QPoint) -> bool:

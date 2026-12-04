@@ -18,6 +18,7 @@ from PySide6.QtGui import QIcon, QPixmap, QPalette, QShowEvent
 from PySide6.QtWidgets import QWidget, QApplication, QVBoxLayout, QPushButton, QLabel, QBoxLayout
 
 from intrapaint.config.cache import Cache
+from intrapaint.config.config import ConfigRef
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.context_pins import ContextPins
@@ -71,8 +72,8 @@ def next_selection_mode(mode: SelectionMode) -> SelectionMode:
     return MODE_ORDER[(MODE_ORDER.index(mode) + 1) % len(MODE_ORDER)]
 
 
-def _with_shortcut(description: str, config_key: str) -> str:
-    keys = key_hint_text(KeyConfig().get(config_key))
+def _with_shortcut(key_config: KeyConfig, description: str, config_key: str) -> str:
+    keys = key_hint_text(key_config.get(config_key))
     if keys == '':
         return description
     return TOOLTIP_WITH_KEY.format(description=description, shortcut=keys)
@@ -93,9 +94,10 @@ class SelectionPanel(FitToolPanel):
     """
 
     def __init__(self, selection_layer: SelectionLayer, context_pins: ContextPins, selection_tool: BaseTool,
-                 hotkey_filter: HotkeyFilter,
+                 hotkey_filter: HotkeyFilter, cache: Cache, key_config: KeyConfig,
                  modifiers: SelectionModifiers = SelectionModifiers.ADD_AND_SUBTRACT) -> None:
         super().__init__()
+        self._key_config = ConfigRef(key_config)
         self._hotkey_filter = hotkey_filter
         self._selection_layer = selection_layer
         # Weak, since the tool owns the panel:
@@ -104,8 +106,6 @@ class SelectionPanel(FitToolPanel):
         self._layout.setAlignment(Qt.AlignmentFlag.AlignTop)
         # Mode, the tool's sections, then Selection:
         self._sections: list[PanelSection] = []
-        cache = Cache()
-
         # Mode section:
         self._mode_bar = SelectionModeBar(hotkey_filter, self, modifiers)
         self._hint_label = QLabel(self)
@@ -125,7 +125,7 @@ class SelectionPanel(FitToolPanel):
         cache.connect(self, Cache.SELECTION_MODE, _update_mode_title)
         _update_mode_title()
         for config_key in (KeyConfig.SELECTION_ADD_MODIFIER, KeyConfig.SELECTION_SUBTRACT_MODIFIER):
-            KeyConfig().connect(self, config_key, self._update_hint)
+            key_config.connect(self, config_key, self._update_hint)
         self._update_hint()
 
         def _cycle_mode() -> bool:
@@ -137,14 +137,15 @@ class SelectionPanel(FitToolPanel):
 
         # Selection section:
         select_all_button = self._action_button(SELECT_ALL_LABEL, ICON_PATH_FILL,
-                                                _with_shortcut(SELECT_ALL_TOOLTIP, KeyConfig.SELECT_ALL_SHORTCUT))
+                                                _with_shortcut(key_config, SELECT_ALL_TOOLTIP,
+                                                               KeyConfig.SELECT_ALL_SHORTCUT))
         select_all_button.clicked.connect(lambda: selection_layer.select_all())  # pylint: disable=unnecessary-lambda
         clear_button = self._action_button(CLEAR_LABEL, ICON_PATH_CLEAR,
-                                           _with_shortcut(CLEAR_TOOLTIP, KeyConfig.SELECT_NONE_SHORTCUT))
+                                           _with_shortcut(key_config, CLEAR_TOOLTIP, KeyConfig.SELECT_NONE_SHORTCUT))
         set_button_weight(clear_button, ButtonWeight.DANGER)
         clear_button.clicked.connect(lambda: selection_layer.clear())  # pylint: disable=unnecessary-lambda
         clear_pins_button = self._action_button(CLEAR_PINS_LABEL, ICON_PATH_CLEAR_PINS,
-                                                _with_shortcut(CLEAR_PINS_TOOLTIP,
+                                                _with_shortcut(key_config, CLEAR_PINS_TOOLTIP,
                                                                KeyConfig.CLEAR_CONTEXT_PINS_SHORTCUT))
         set_button_weight(clear_pins_button, ButtonWeight.DANGER)
         clear_pins_button.clicked.connect(lambda: context_pins.clear())  # pylint: disable=unnecessary-lambda
@@ -244,7 +245,7 @@ class SelectionPanel(FitToolPanel):
     def register_hotkey(self, name: str, action: Callable[[], bool], config_key: str) -> None:
         """Binds a config key to an action for as long as the panel exists. `name` must be unique in the panel; the
            action returns whether it consumed the key."""
-        if len(KeyConfig().get(config_key)) == 0:
+        if len(self._key_config().get(config_key)) == 0:
             return
         binding_id = f'{type(self).__name__}_{id(self)}_{name}'
         hotkey_filter = self._hotkey_filter

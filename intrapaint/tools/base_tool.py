@@ -15,6 +15,7 @@ from PySide6.QtGui import QCursor, QMouseEvent, QTabletEvent, QWheelEvent, QIcon
 from PySide6.QtWidgets import QWidget, QApplication
 
 from intrapaint.config.cache import Cache
+from intrapaint.config.config import ConfigRef
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.image.layers.image_layer import ImageLayer
 from intrapaint.image.layers.image_stack import ImageStack
@@ -109,9 +110,11 @@ class BaseTool(QObject):
     # from `canvas_extras`:
     CANVAS_EXTRAS: frozenset[CanvasExtraCategory] = frozenset()
 
-    def __init__(self, activation_config_key: str, label_text: str, tooltip_text: str, icon: QIcon,
-                 enable_selection_restrictions: bool = True) -> None:
+    def __init__(self, activation_config_key: str, label_text: str, tooltip_text: str, icon: QIcon, cache: Cache,
+                 key_config: KeyConfig, enable_selection_restrictions: bool = True) -> None:
         super().__init__()
+        self._cache = ConfigRef(cache)
+        self._key_config = ConfigRef(key_config)
         self._activation_config_key = activation_config_key
         self._cursor: Optional[QCursor] = None
         self._saved_cursor: Optional[QCursor] = None
@@ -122,14 +125,24 @@ class BaseTool(QObject):
         self._icon = icon
         self._enable_selection_restrictions = enable_selection_restrictions
 
+    @property
+    def cache(self) -> Cache:
+        """Returns the saved editor state this tool reads and writes."""
+        return self._cache()
+
+    @property
+    def key_config(self) -> KeyConfig:
+        """Returns the keybindings this tool reads."""
+        return self._key_config()
+
     @staticmethod
-    def modifier_hint(modifier_key: str, modifier_hint_str: str) -> str:
+    def modifier_hint(key_config: KeyConfig, modifier_key: str, modifier_hint_str: str) -> str:
         """Returns a hint string with a config-defined modifier inserted, or the empty string if the modifier is not
            defined."""
         assert '{modifier_or_modifiers}' in modifier_hint_str
-        if KeyConfig().get_modifier(modifier_key) == Qt.KeyboardModifier.NoModifier:
+        if key_config.get_modifier(modifier_key) == Qt.KeyboardModifier.NoModifier:
             return ''
-        modifier = KeyConfig().get(modifier_key)
+        modifier = key_config.get(modifier_key)
         modifier = rich_text_key_hints(modifier)
         return modifier_hint_str.format(modifier_or_modifiers=modifier)
 
@@ -140,9 +153,9 @@ class BaseTool(QObject):
         return separator.join(hint for hint in hints if hint != '')
 
     @staticmethod
-    def fixed_aspect_hint() -> str:
+    def fixed_aspect_hint(key_config: KeyConfig) -> str:
         """Returns the hint for the fixed aspect ratio key, if set"""
-        return f'{BaseTool.modifier_hint(KeyConfig.FIXED_ASPECT_MODIFIER, FIXED_ASPECT_HINT)}'
+        return BaseTool.modifier_hint(key_config, KeyConfig.FIXED_ASPECT_MODIFIER, FIXED_ASPECT_HINT)
 
     @staticmethod
     def load_cursor_icon(cursor_path: str) -> QIcon:
@@ -190,7 +203,7 @@ class BaseTool(QObject):
         """Returns the canvas extras categories this tool needs shown in hide mode: `CANVAS_EXTRAS`, `TOOL`, and
         `SELECTION` while `Cache.PAINT_SELECTION_ONLY` limits this tool to the selection."""
         categories = {*self.CANVAS_EXTRAS, CanvasExtraCategory.TOOL}
-        if self._enable_selection_restrictions and Cache().get(Cache.PAINT_SELECTION_ONLY):
+        if self._enable_selection_restrictions and self.cache.get(Cache.PAINT_SELECTION_ONLY):
             categories.add(CanvasExtraCategory.SELECTION)
         return frozenset(categories)
 
@@ -233,7 +246,7 @@ class BaseTool(QObject):
 
     def get_input_hint(self) -> str:
         """Return text describing different input functionality."""
-        pan_key = rich_text_key_hints(KeyConfig().get(KeyConfig.PAN_VIEW_KEY))
+        pan_key = rich_text_key_hints(self.key_config.get(KeyConfig.PAN_VIEW_KEY))
         if pan_key == '':
             pan_hint = MIDDLE_PAN_HINT.format(middle_mouse_icon=middle_button_hint_text())
         else:
@@ -270,7 +283,7 @@ class BaseTool(QObject):
             error_message = ERROR_MESSAGE_LAYER_HIDDEN
         elif (hidden_parent := layer.hidden_parent) is not None:
             error_message = rich_text_format(ERROR_MESSAGE_LAYER_GROUP_HIDDEN, group_name=hidden_parent.name)
-        elif (image_stack is not None and Cache().get(Cache.PAINT_SELECTION_ONLY)
+        elif (image_stack is not None and self.cache.get(Cache.PAINT_SELECTION_ONLY)
               and self._enable_selection_restrictions):
             if image_stack.selection_layer.is_empty():
                 error_message = ERROR_MESSAGE_EMPTY_MASK

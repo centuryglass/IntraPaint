@@ -6,6 +6,7 @@ from unittest.mock import MagicMock
 from PySide6.QtCore import QSize
 from PySide6.QtWidgets import QCheckBox, QWidget
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.hotkey_filter import HotkeyFilter
@@ -124,7 +125,8 @@ class ToolPanelConfigTest(ToolTestCase):
         cache.set(Cache.FILTER_TOOL_SELECTED_FILTER, 'RGBA color balance')
 
         def _build() -> FilterToolPanel:
-            panel = FilterTool(self.image_stack, self.image_viewer).get_control_panel()
+            panel = FilterTool(self.image_stack, self.image_viewer, AppConfig(), Cache(),
+                               KeyConfig()).get_control_panel()
             assert isinstance(panel, FilterToolPanel)
             return panel
         panel = self._assert_stroke_block_reads(_build, Cache.FILTER_TOOL_BRUSH_SIZE, Cache.FILTER_TOOL_OPACITY,
@@ -140,7 +142,7 @@ class ToolPanelConfigTest(ToolTestCase):
         cache = Cache()
         cache.set(Cache.PAINT_TOOL_BRUSH_SIZE, 23)
         cache.set(Cache.MYPAINT_BRUSH, MYPAINT_CHARCOAL_PATH)
-        panel = MyPaintBrushToolPanel(MyPaintBrush())
+        panel = MyPaintBrushToolPanel(MyPaintBrush(), Cache(), KeyConfig())
         self.assertEqual(panel.stroke_block.field(Cache.PAINT_TOOL_BRUSH_SIZE).value(), 23)
         self.assertIn('charcoal', panel.brush_section.summary().lower())
 
@@ -151,7 +153,7 @@ class ToolPanelConfigTest(ToolTestCase):
         cache.set(Cache.SAMPLE_MERGED, True)
         cache.set(Cache.FILL_TOOL_USE_GRADIENT, True)
         cache.set(Cache.PAINT_SELECTION_ONLY, True)
-        panel = FillToolPanel()
+        panel = FillToolPanel(Cache())
         self.assertAlmostEqual(panel.threshold_field.value(), 12.5)
         self.assertTrue(panel.gradient_checkbox.isChecked())
         self.assertFalse(panel.gradient_editor.isHidden())
@@ -219,7 +221,7 @@ class ToolPanelConfigTest(ToolTestCase):
         cache.set(Cache.RECENT_GENERATION_AREA_SIZES, ['300x200', '128x256'])
         cache.set(Cache.GENERATION_SIZE, QSize(640, 448))
         KeyConfig().set(KeyConfig.PREVIOUS_GENERATION_FRAME_KEY, ['Ctrl+F9'])
-        panel = GenerationAreaToolPanel(self.image_stack)
+        panel = GenerationAreaToolPanel(self.image_stack, Cache(), KeyConfig())
         self.assertEqual([button.text() for button in panel.recent_buttons[:2]], ['300x200', '128x256'])
         self.assertEqual(panel.resolution_label.text(), 'Generates at 640 x 448')
         self.assertIn(key_hint_text(['Ctrl+F9']), panel.previous_button.toolTip())

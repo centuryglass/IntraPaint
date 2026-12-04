@@ -45,8 +45,8 @@ class ShapeSelectionPanel(SelectionPanel):
     tool_mode_changed = Signal(str)
 
     def __init__(self, selection_layer: SelectionLayer, context_pins: ContextPins, selection_tool: BaseTool,
-                 hotkey_filter: HotkeyFilter) -> None:
-        super().__init__(selection_layer, context_pins, selection_tool, hotkey_filter)
+                 hotkey_filter: HotkeyFilter, cache: Cache, key_config: KeyConfig) -> None:
+        super().__init__(selection_layer, context_pins, selection_tool, hotkey_filter, cache, key_config)
         # Segment values are the `ShapeMode` names, so they never change with translation:
         self._shape_control = SegmentedControl(
             [Segment(mode.name, mode.display_text(), ICON_PATH_RECT if mode == ShapeMode.RECTANGLE
@@ -55,17 +55,17 @@ class ShapeSelectionPanel(SelectionPanel):
         self._shape_control.valueChanged.connect(
             lambda value: self.tool_mode_changed.emit(ShapeMode[value].name))
 
-        fixed_ratio = create_control_widget(Cache(), Cache.SHAPE_SELECTION_FIXED_ASPECT)
+        fixed_ratio = create_control_widget(cache, Cache.SHAPE_SELECTION_FIXED_ASPECT)
         if isinstance(fixed_ratio, QCheckBox):
             fixed_ratio.setText(FIXED_RATIO_LABEL)
         self._fixed_ratio = fixed_ratio
 
         def _update_ratio_tooltip(_=None) -> None:
-            description = Cache().get_tooltip(Cache.SHAPE_SELECTION_FIXED_ASPECT)
+            description = cache.get_tooltip(Cache.SHAPE_SELECTION_FIXED_ASPECT)
             keys = modifier_keys_text((KeyConfig.FIXED_ASPECT_MODIFIER,))
             fixed_ratio.setToolTip(FIXED_RATIO_TOOLTIP.format(description=description, keys=keys) if keys != ''
                                    else description)
-        KeyConfig().connect(fixed_ratio, KeyConfig.FIXED_ASPECT_MODIFIER, _update_ratio_tooltip)
+        key_config.connect(fixed_ratio, KeyConfig.FIXED_ASPECT_MODIFIER, _update_ratio_tooltip)
         _update_ratio_tooltip()
         self.insert_into_layout(tool_section(SHAPE_SECTION_TITLE, self._shape_control, fixed_ratio))
 

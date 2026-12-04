@@ -45,13 +45,14 @@ class ShapeSelectionTool(ShapeDragTool):
     # Selection tools also drag context pins, which are generation area markers:
     CANVAS_EXTRAS = frozenset({CanvasExtraCategory.SELECTION, CanvasExtraCategory.GENERATION_AREA})
 
-    def __init__(self, image_stack: ImageStack, image_viewer: ImageViewer) -> None:
+    def __init__(self, image_stack: ImageStack, image_viewer: ImageViewer, app_config: AppConfig, cache: Cache,
+                 key_config: KeyConfig) -> None:
         super().__init__(KeyConfig.SHAPE_SELECTION_TOOL_KEY, SHAPE_SELECTION_LABEL, SHAPE_SELECTION_TOOLTIP,
-                         QIcon(ICON_PATH_SHAPE_SELECT_TOOL), image_viewer)
+                         QIcon(ICON_PATH_SHAPE_SELECT_TOOL), image_viewer, cache, key_config)
         self._image_stack = image_stack
         self._control_panel = ShapeSelectionPanel(image_stack.selection_layer, image_stack.context_pins, self,
-                                                  image_viewer.hotkey_filter)
-        self._pin_dragger = ContextPinDragger(image_stack, image_viewer)
+                                                  image_viewer.hotkey_filter, cache, key_config)
+        self._pin_dragger = ContextPinDragger(image_stack, image_viewer, cache)
         # The fixed aspect and selection add modifiers share Shift by default, and the press reads it as add:
         self._selection_handler.aspect_modifier_needs_fresh_press = True
         self._gesture_mode = SelectionMode.ADD
@@ -72,19 +73,19 @@ class ShapeSelectionTool(ShapeDragTool):
             self._color = QColor(color_str)
             self._color.setAlpha(255)
             self._selection_brush.setColor(self._color)
-        _update_color(AppConfig().get(AppConfig.SELECTION_COLOR))
-        AppConfig().connect(self, AppConfig.SELECTION_COLOR, _update_color)
+        _update_color(app_config.get(AppConfig.SELECTION_COLOR))
+        app_config.connect(self, AppConfig.SELECTION_COLOR, _update_color)
 
         def _update_fixed_aspect(fixed_aspect: bool) -> None:
             self._selection_handler.set_aspect_ratio(1.0 if fixed_aspect else None)
-        _update_fixed_aspect(Cache().get(Cache.SHAPE_SELECTION_FIXED_ASPECT))
-        Cache().connect(self, Cache.SHAPE_SELECTION_FIXED_ASPECT, _update_fixed_aspect)
+        _update_fixed_aspect(cache.get(Cache.SHAPE_SELECTION_FIXED_ASPECT))
+        cache.connect(self, Cache.SHAPE_SELECTION_FIXED_ASPECT, _update_fixed_aspect)
 
     def get_input_hint(self) -> str:
         """Return text describing different input functionality."""
         shape_selection_hint = (SHAPE_SELECTION_CONTROL_HINT.format(left_mouse_icon=left_button_hint_text())
-                                + context_pin_control_hint(' - '))
-        fixed_aspect_hint = BaseTool.fixed_aspect_hint()
+                                + context_pin_control_hint(self.cache, ' - '))
+        fixed_aspect_hint = BaseTool.fixed_aspect_hint(self.key_config)
         if fixed_aspect_hint:
             shape_selection_hint = f'{shape_selection_hint}, {fixed_aspect_hint}'
         return f'{shape_selection_hint}<br/>{super().get_input_hint()}'

@@ -71,16 +71,17 @@ class GenerationAreaTool(BaseTool):
     TOOL_GROUP = ToolGroup.GENERATION
     CANVAS_EXTRAS = frozenset({CanvasExtraCategory.GENERATION_AREA})
 
-    def __init__(self, image_stack: ImageStack, image_viewer: ImageViewer, show_handles: bool = True) -> None:
+    def __init__(self, image_stack: ImageStack, image_viewer: ImageViewer, cache: Cache, key_config: KeyConfig,
+                 show_handles: bool = True) -> None:
         super().__init__(KeyConfig.GENERATION_AREA_TOOL_KEY, GENERATION_AREA_LABEL, GENERATION_AREA_TOOLTIP,
-                         QIcon(ICON_PATH_GEN_AREA_TOOL))
+                         QIcon(ICON_PATH_GEN_AREA_TOOL), cache, key_config)
         self._image_stack = image_stack
         self._image_viewer = image_viewer
         self._resizing = False
         self._default_cursor = QCursor(Qt.CursorShape.CrossCursor)
         self._cursor_shape = self._default_cursor.shape()
         self.cursor = self._default_cursor
-        self._control_panel = GenerationAreaToolPanel(image_stack)
+        self._control_panel = GenerationAreaToolPanel(image_stack, cache, key_config)
 
         # Left-drag state: the area's top left corner minus the pointer while moving, or the handle and the handle's
         # offset from the pointer while resizing.
@@ -106,12 +107,13 @@ class GenerationAreaTool(BaseTool):
         if len(self._handles) > 0:
             gen_area_hint = GEN_AREA_HANDLE_CONTROL_HINT.format(left_mouse_icon=left_button_hint_text(),
                                                                 right_mouse_icon=right_button_hint_text())
-            aspect_hint = BaseTool.modifier_hint(KeyConfig.FIXED_ASPECT_MODIFIER, GEN_AREA_HANDLE_ASPECT_HINT
-                                                 .replace('{right_mouse_icon}', right_button_hint_text()))
+            aspect_hint = BaseTool.modifier_hint(self.key_config, KeyConfig.FIXED_ASPECT_MODIFIER,
+                                                 GEN_AREA_HANDLE_ASPECT_HINT.replace('{right_mouse_icon}',
+                                                                                     right_button_hint_text()))
         else:
             gen_area_hint = GEN_AREA_CONTROL_HINT.format(left_mouse_icon=left_button_hint_text(),
                                                          right_mouse_icon=right_button_hint_text())
-            aspect_hint = BaseTool.fixed_aspect_hint()
+            aspect_hint = BaseTool.fixed_aspect_hint(self.key_config)
         return BaseTool.join_hints(gen_area_hint, aspect_hint, super().get_input_hint(), separator='<br/>')
 
     def get_control_panel(self) -> Optional[QWidget]:
@@ -200,7 +202,7 @@ class GenerationAreaTool(BaseTool):
         height = min(self._image_stack.height - generation_area.y(), bottom_right.y() - generation_area.y())
         if width > 0 and height > 0:
             if KeyConfig.modifier_held(KeyConfig.FIXED_ASPECT_MODIFIER):
-                gen_resolution = cast(QSize, Cache().get(Cache.GENERATION_SIZE))
+                gen_resolution = cast(QSize, self.cache.get(Cache.GENERATION_SIZE))
                 aspect_ratio = gen_resolution.width() / gen_resolution.height()
                 bottom_right = closest_point_keeping_aspect_ratio(QPointF(bottom_right),
                                                                   QPointF(generation_area.topLeft()),

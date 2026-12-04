@@ -2,8 +2,10 @@
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QColor
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.config_entry import RangeKey
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.tools.brush_tool import brush_size_step
 from intrapaint.tools.draw_tool import DrawTool
 from intrapaint.ui.input_fields.fill_style_combo_box import BRUSH_PATTERN_DENSE_4, BRUSH_PATTERN_SOLID
@@ -20,7 +22,7 @@ class DrawToolTest(ToolTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.draw_tool = DrawTool(self.image_stack, self.image_viewer)
+        self.draw_tool = DrawTool(self.image_stack, self.image_viewer, AppConfig(), Cache(), KeyConfig())
         self.tool_controller.add_tool(self.draw_tool)
         self.layer = self.image_stack.create_layer(image_data=brush_test_pattern(self.IMAGE_SIZE))
         self.image_stack.active_layer = self.layer

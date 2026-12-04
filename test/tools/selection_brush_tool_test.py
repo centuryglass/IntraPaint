@@ -8,7 +8,9 @@ from PySide6.QtCore import QPoint, QRect, QRectF, QSize, Qt
 from PySide6.QtGui import QImage, QPainter, QPen
 from PySide6.QtWidgets import QApplication
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.image.brush.qt_paint_brush import QtPaintBrush
 from intrapaint.image.layers.selection_layer import SelectionLayer
 from intrapaint.tools.context_pin_dragger import CONTEXT_PIN_CONTROL_HINT
@@ -30,7 +32,8 @@ class SelectionBrushToolTest(ToolTestCase):
         super().setUp()
         Cache().set(Cache.IMAGE_GENERATION_AVAILABLE, True)
         self.image_stack.create_layer()
-        self.tool = self.activate_tool(SelectionBrushTool(self.image_stack, self.image_viewer))
+        self.tool = self.activate_tool(SelectionBrushTool(self.image_stack, self.image_viewer,
+                                                          AppConfig(), Cache(), KeyConfig()))
         self.selection_layer = self.image_stack.selection_layer
         UndoStack().clear()
 
@@ -281,7 +284,8 @@ class SelectionBrushStrokeTest(ToolTestCase):
         super().setUp()
         Cache().set(Cache.SELECTION_BRUSH_SIZE, STROKE_BRUSH_SIZE)
         self.image_stack.create_layer()
-        self.tool = self.activate_tool(SelectionBrushTool(self.image_stack, self.image_viewer))
+        self.tool = self.activate_tool(SelectionBrushTool(self.image_stack, self.image_viewer,
+                                                          AppConfig(), Cache(), KeyConfig()))
         self.selection_layer = self.image_stack.selection_layer
         brush = self.tool.brush
         assert isinstance(brush, QtPaintBrush)

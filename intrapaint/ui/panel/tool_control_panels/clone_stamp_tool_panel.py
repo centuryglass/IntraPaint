@@ -5,6 +5,7 @@ from PySide6.QtCore import QPoint, Signal
 from PySide6.QtWidgets import QApplication, QGridLayout, QWidget
 
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.ui.input_fields.number_field import NumberField
 from intrapaint.ui.input_fields.segmented_control import DisplayMode, Segment, SegmentedControl
 from intrapaint.ui.layout.panel_fit import Orientation
@@ -37,18 +38,17 @@ class CloneStampToolPanel(StrokeToolPanel):
 
     source_xy_change = Signal(QPoint)
 
-    def __init__(self) -> None:
-        cache = Cache()
-        preview = CloneStampStrokePreview(Cache.CLONE_STAMP_TOOL_BRUSH_SIZE, Cache.CLONE_STAMP_TOOL_OPACITY,
+    def __init__(self, cache: Cache, key_config: KeyConfig) -> None:
+        preview = CloneStampStrokePreview(cache, Cache.CLONE_STAMP_TOOL_BRUSH_SIZE, Cache.CLONE_STAMP_TOOL_OPACITY,
                                           Cache.CLONE_STAMP_TOOL_HARDNESS, Cache.CLONE_STAMP_TOOL_ANTIALIAS)
-        super().__init__(StrokeBlock(size_key=Cache.CLONE_STAMP_TOOL_BRUSH_SIZE,
+        super().__init__(StrokeBlock(cache, key_config, size_key=Cache.CLONE_STAMP_TOOL_BRUSH_SIZE,
                                      pressure_size_key=Cache.CLONE_STAMP_TOOL_PRESSURE_SIZE,
                                      opacity_key=Cache.CLONE_STAMP_TOOL_OPACITY,
                                      pressure_opacity_key=Cache.CLONE_STAMP_TOOL_PRESSURE_OPACITY,
                                      hardness_key=Cache.CLONE_STAMP_TOOL_HARDNESS,
                                      pressure_hardness_key=Cache.CLONE_STAMP_TOOL_PRESSURE_HARDNESS,
                                      antialias_key=Cache.CLONE_STAMP_TOOL_ANTIALIAS,
-                                     preview=preview))
+                                     preview=preview), cache)
         self._preview = preview
         self._source_xy = QPoint()
         self._source_mode_control = SegmentedControl(

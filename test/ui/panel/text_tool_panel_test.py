@@ -6,7 +6,9 @@ import sys
 from PySide6.QtCore import QSize
 from PySide6.QtWidgets import QApplication, QWidget
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.text_rect import (SCALE_MODE_BOUNDS_TO_TEXT, SCALE_MODE_NONE, SCALE_MODE_TEXT_TO_BOUNDS, TextRect,
                                  TextRectKeys)
@@ -25,7 +27,7 @@ class TextToolPanelTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         Cache().set(Cache.TEXT_TOOL_PARAMS, '')
-        self.panel = TextToolPanel(UndoStack(), HotkeyFilter())
+        self.panel = TextToolPanel(UndoStack(), HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
 
     def _stored_scale_mode(self) -> str:
         return json.loads(Cache().get(Cache.TEXT_TOOL_PARAMS))[TextRectKeys.AUTO_SCALE_MODE]
@@ -55,7 +57,8 @@ class TextToolPanelTest(IntraPaintTestCase):
     def test_stored_box_fit_loads(self) -> None:
         """A new panel shows the box-fit choice stored by the last one."""
         self.panel.box_fit_control.set_value(SCALE_MODE_BOUNDS_TO_TEXT)
-        self.assertEqual(TextToolPanel(UndoStack(), HotkeyFilter()).box_fit_control.value(), SCALE_MODE_BOUNDS_TO_TEXT)
+        self.assertEqual(TextToolPanel(UndoStack(), HotkeyFilter(), AppConfig(), Cache(),
+                                       KeyConfig()).box_fit_control.value(), SCALE_MODE_BOUNDS_TO_TEXT)
 
     def test_fit_box_resizes_the_box(self) -> None:
         """With Fit box, typing resizes the W and H fields to the text."""

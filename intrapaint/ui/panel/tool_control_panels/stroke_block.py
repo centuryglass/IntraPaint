@@ -143,24 +143,23 @@ class StrokeKeys:
                 'opacity_tooltip': self.opacity_tooltip}
 
 
-def build_stroke_field(owner: QWidget, key: str, pressure_key: Optional[str], decrease_key: str, increase_key: str,
-                       suffix: str, display_scale: float, label: Optional[str] = None,
-                       tooltip: Optional[str] = None) -> SliderField:
+def build_stroke_field(owner: QWidget, cache: Cache, key_config: KeyConfig, key: str, pressure_key: Optional[str],
+                       decrease_key: str, increase_key: str, suffix: str, display_scale: float,
+                       label: Optional[str] = None, tooltip: Optional[str] = None) -> SliderField:
     """Returns a `SliderField` bound to a numeric `Cache` key, as the Tools panel and the quick stroke card show it.
 
     The field follows changes to the key from anywhere, and writes the user's changes back. `owner` is the widget the
     `Cache` connections end with, so it should be the field's parent or an ancestor. `label` and `tooltip` replace the
     key's own. With a `pressure_key`, the field gets its pen pressure link.
     """
-    cache = Cache()
     minimum, maximum, step = cache.get_range(key)
     label = label or normalize_row_label(cache.get_label(key))
     if minimum is None or maximum is None or step is None:
         raise ValueError(f'Cache key {key} needs a numeric range')
     field = SliderField(label, cache.get(key), minimum, maximum, step=step, suffix=suffix,
                         display_scale=display_scale, parent=owner)
-    keys = KeyConfig()
-    field.setToolTip(keys_tooltip(tooltip or cache.get_tooltip(key), keys.get(decrease_key), keys.get(increase_key)))
+    field.setToolTip(keys_tooltip(tooltip or cache.get_tooltip(key), key_config.get(decrease_key),
+                                  key_config.get(increase_key)))
 
     def _field_changed(value: int | float) -> None:
         if cache.get(key) != value:
@@ -187,7 +186,8 @@ def build_stroke_field(owner: QWidget, key: str, pressure_key: Optional[str], de
     return field
 
 
-def build_stroke_fields(owner: QWidget, keys: StrokeKeys) -> list[tuple[SliderField, bool]]:
+def build_stroke_fields(owner: QWidget, cache: Cache, key_config: KeyConfig,
+                        keys: StrokeKeys) -> list[tuple[SliderField, bool]]:
     """Returns the Size, Opacity and Hardness fields `keys` has, in display order, each with whether it has a pressure
     link."""
     fields = []
@@ -199,12 +199,12 @@ def build_stroke_fields(owner: QWidget, keys: StrokeKeys) -> list[tuple[SliderFi
             (keys.hardness_key, keys.pressure_hardness_key, KeyConfig.BRUSH_HARDNESS_DECREASE,
              KeyConfig.BRUSH_HARDNESS_INCREASE, PERCENT_SUFFIX, 100.0, None, None)):
         if key is not None:
-            fields.append((build_stroke_field(owner, key, pressure_key, decrease, increase, suffix, scale, label,
-                                              tooltip), pressure_key is not None))
+            fields.append((build_stroke_field(owner, cache, key_config, key, pressure_key, decrease, increase, suffix,
+                                              scale, label, tooltip), pressure_key is not None))
     return fields
 
 
-def build_paint_row(color_key: Optional[str], pattern_key: Optional[str], parent: QWidget,
+def build_paint_row(cache: Cache, color_key: Optional[str], pattern_key: Optional[str], parent: QWidget,
                     use_gradient_key: Optional[str] = None) -> Optional[QWidget]:
     """Returns the color pair and Pattern dropdown as one row, or None if the tool has neither.
 
@@ -213,7 +213,6 @@ def build_paint_row(color_key: Optional[str], pattern_key: Optional[str], parent
     """
     if color_key is None and pattern_key is None:
         return None
-    cache = Cache()
     row = QWidget(parent)
     row_layout = QBoxLayout(QBoxLayout.Direction.LeftToRight, row)
     row_layout.setContentsMargins(0, 0, 0, 0)
@@ -261,9 +260,9 @@ def tool_section(title: str, *items: QWidget | QLayout) -> PanelSection:
     return PanelSection(title, body)
 
 
-def build_selection_only_checkbox() -> QWidget:
+def build_selection_only_checkbox(cache: Cache) -> QWidget:
     """Returns the "Only inside selection" checkbox shared by every tool that paints."""
-    checkbox = create_control_widget(Cache(), Cache.PAINT_SELECTION_ONLY)
+    checkbox = create_control_widget(cache, Cache.PAINT_SELECTION_ONLY)
     set_signal(checkbox)
     if isinstance(checkbox, QCheckBox):
         checkbox.setText(ONLY_INSIDE_SELECTION_LABEL)
@@ -283,15 +282,14 @@ class StrokeBlock(QWidget):
 
     section_toggled = Signal()
 
-    def __init__(self, size_key: str, opacity_key: Optional[str] = None, hardness_key: Optional[str] = None,
-                 pressure_size_key: Optional[str] = None, pressure_opacity_key: Optional[str] = None,
-                 pressure_hardness_key: Optional[str] = None, color_key: Optional[str] = None,
-                 pattern_key: Optional[str] = None, antialias_key: Optional[str] = None,
-                 preview: Optional[StrokePreview] = None, opacity_label: Optional[str] = None,
-                 opacity_tooltip: Optional[str] = None, size_label: Optional[str] = None,
-                 parent: Optional[QWidget] = None) -> None:
+    def __init__(self, cache: Cache, key_config: KeyConfig, size_key: str, opacity_key: Optional[str] = None,
+                 hardness_key: Optional[str] = None, pressure_size_key: Optional[str] = None,
+                 pressure_opacity_key: Optional[str] = None, pressure_hardness_key: Optional[str] = None,
+                 color_key: Optional[str] = None, pattern_key: Optional[str] = None,
+                 antialias_key: Optional[str] = None, preview: Optional[StrokePreview] = None,
+                 opacity_label: Optional[str] = None, opacity_tooltip: Optional[str] = None,
+                 size_label: Optional[str] = None, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
-        cache = Cache()
         self._fields: dict[str, NumberField] = {}
         self._arrangement: Optional[StrokeArrangement] = None
 
@@ -301,13 +299,13 @@ class StrokeBlock(QWidget):
         fields_layout.setSpacing(4)
         field_keys = StrokeKeys(size_key, opacity_key, hardness_key, pressure_size_key, pressure_opacity_key,
                                 pressure_hardness_key, None, size_label, opacity_label, opacity_tooltip)
-        for (field, _), key in zip(build_stroke_fields(self, field_keys),
+        for (field, _), key in zip(build_stroke_fields(self, cache, key_config, field_keys),
                                                    (k for k in (size_key, opacity_key, hardness_key) if k)):
             self._fields[key] = field
             fields_layout.addWidget(field)
         self._field_keys = list(self._fields)
 
-        self._paint_widget = build_paint_row(color_key, pattern_key, self)
+        self._paint_widget = build_paint_row(cache, color_key, pattern_key, self)
         paint_layout = self._paint_widget.layout() if self._paint_widget is not None else None
         self._paint_layout = paint_layout if isinstance(paint_layout, QBoxLayout) else None
 
@@ -320,7 +318,7 @@ class StrokeBlock(QWidget):
             if isinstance(antialias_checkbox, QCheckBox):
                 antialias_checkbox.setText(normalize_row_label(cache.get_label(antialias_key)))
             self._checks_layout.addWidget(antialias_checkbox)
-        self._checks_layout.addWidget(build_selection_only_checkbox())
+        self._checks_layout.addWidget(build_selection_only_checkbox(cache))
 
         self._preview = preview
         if preview is not None:
@@ -594,7 +592,7 @@ class StrokeToolPanel(FitToolPanel):
     - Subclasses arrange their own sections' contents for an orientation in `_arrange_tool_sections`.
     """
 
-    def __init__(self, block: StrokeBlock) -> None:
+    def __init__(self, block: StrokeBlock, cache: Cache) -> None:
         super().__init__(packer=block.packer)
         self._block = block
         self._layout = QVBoxLayout(self)
@@ -603,7 +601,7 @@ class StrokeToolPanel(FitToolPanel):
         self._tool_items: list[tuple[FitItem, Callable[[Orientation, Optional[int]], None]]] = []
         self._planner = self._build_planner()
         block.section_toggled.connect(self._refit)
-        Cache().connect(self, Cache.EXPECT_TABLET_INPUT, self._tablet_expected_changed)
+        cache.connect(self, Cache.EXPECT_TABLET_INPUT, self._tablet_expected_changed)
 
     @property
     def stroke_block(self) -> StrokeBlock:

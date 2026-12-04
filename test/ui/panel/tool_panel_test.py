@@ -90,9 +90,13 @@ class ToolPanelTest(IntraPaintTestCase):
         self._tool_panel.show()
 
     def _tool(self, tool_class):
-        if tool_class is EyedropperTool:
-            return tool_class(self._image_stack)
-        return tool_class(self._image_stack, self._image_panel.image_viewer)
+        """Returns a new tool of `tool_class`, given the configs its constructor takes."""
+        if tool_class in (EyedropperTool, FillTool):
+            return tool_class(self._image_stack, Cache(), KeyConfig())
+        viewer = self._image_panel.image_viewer
+        if tool_class in (GenerationAreaTool, FreeSelectionTool):
+            return tool_class(self._image_stack, viewer, Cache(), KeyConfig())
+        return tool_class(self._image_stack, viewer, AppConfig(), Cache(), KeyConfig())
 
     def _host(self, orientation: Orientation, size: QSize) -> None:
         """Reports an orientation and size as the dock would, sizes the panel to match, then settles its layouts."""
@@ -179,7 +183,7 @@ class ToolPanelTest(IntraPaintTestCase):
     def test_add_remove_tool_button(self) -> None:
         """It should be possible to add and remove a tool button"""
         self.assertEqual(len(self._tool_panel.tool_buttons), 0)
-        test_tool = DrawTool(self._image_stack, self._image_panel.image_viewer)
+        test_tool = DrawTool(self._image_stack, self._image_panel.image_viewer, AppConfig(), Cache(), KeyConfig())
         self._tool_panel.add_tool_button(test_tool)
         self.assertEqual(len(self._tool_panel.tool_buttons), 1)
         self._tool_panel.remove_tool_button(test_tool)
@@ -187,17 +191,17 @@ class ToolPanelTest(IntraPaintTestCase):
 
     def test_avoid_duplicate_tools(self) -> None:
         """Adding the same tool or type of tool more than once should be blocked."""
-        test_tool_1 = DrawTool(self._image_stack, self._image_panel.image_viewer)
+        test_tool_1 = DrawTool(self._image_stack, self._image_panel.image_viewer, AppConfig(), Cache(), KeyConfig())
         self._tool_panel.add_tool_button(test_tool_1)
         self._tool_panel.add_tool_button(test_tool_1)
         self.assertEqual(len(self._tool_panel.tool_buttons), 1)
-        test_tool_2 = DrawTool(self._image_stack, self._image_panel.image_viewer)
+        test_tool_2 = DrawTool(self._image_stack, self._image_panel.image_viewer, AppConfig(), Cache(), KeyConfig())
         self._tool_panel.add_tool_button(test_tool_2)
         self.assertEqual(len(self._tool_panel.tool_buttons), 1)
 
     def test_activate_tool(self) -> None:
         """Activating a tool shows its control panel, marks its button and names it in the header with its key."""
-        test_tool = DrawTool(self._image_stack, self._image_panel.image_viewer)
+        test_tool = DrawTool(self._image_stack, self._image_panel.image_viewer, AppConfig(), Cache(), KeyConfig())
         self._tool_panel.add_tool_button(test_tool)
         tool_button = self._tool_panel.tool_buttons[0]
         self.assertEqual(self._tool_panel.header.name(), '')
@@ -287,7 +291,7 @@ class ToolPanelTest(IntraPaintTestCase):
     def test_switching_tools_drops_the_minimum_height_the_last_tool_needed(self) -> None:
         """A strip that grew for a tall tool control panel reports the minimum size a fresh panel would once a shorter
         tool is active."""
-        fill_tool = FillTool(self._image_stack)
+        fill_tool = FillTool(self._image_stack, Cache(), KeyConfig())
         draw_tool = self._tool(DrawTool)
         for tool in (fill_tool, draw_tool):
             self._tool_panel.add_tool_button(tool)

@@ -3,6 +3,7 @@ from PySide6.QtCore import QPoint, QPointF, Qt
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.tools.brush_tool import MIN_OUTLINE_DIAMETER
 from intrapaint.tools.clone_stamp_tool import SOURCE_MODE_FIXED_OFFSET, SOURCE_MODE_STATIC, CloneStampTool
 from intrapaint.ui.brush_crosshair import CrosshairVariant
@@ -15,7 +16,7 @@ class CloneStampToolTest(ToolTestCase):
     def setUp(self) -> None:
         super().setUp()
         Cache().set(Cache.CLONE_STAMP_TOOL_SOURCE_MODE, SOURCE_MODE_FIXED_OFFSET)
-        self.tool = CloneStampTool(self.image_stack, self.image_viewer)
+        self.tool = CloneStampTool(self.image_stack, self.image_viewer, AppConfig(), Cache(), KeyConfig())
         self.tool_controller.add_tool(self.tool)
         self.image_stack.active_layer = self.image_stack.create_layer()
 

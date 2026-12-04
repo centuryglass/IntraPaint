@@ -6,6 +6,8 @@ from PySide6.QtCore import QSize
 from PySide6.QtWidgets import QApplication, QGridLayout, QLabel, QWidget
 
 from intrapaint.config.cache import Cache
+from intrapaint.config.config import ConfigRef
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.image.filter.filter import ImageFilter
 from intrapaint.ui.input_fields.check_box import CheckBox
 from intrapaint.ui.input_fields.segmented_control import DisplayMode, MAX_SEGMENTS, Segment, SegmentedControl
@@ -37,9 +39,9 @@ class FilterToolPanel(StrokeToolPanel):
     """Control panel widget for the filter tool: the stroke block with Opacity read as Strength and a preview of
     the filter, then the filter section, capped at the width of the stroke block's columns."""
 
-    def __init__(self, filter_list: list[ImageFilter]) -> None:
+    def __init__(self, filter_list: list[ImageFilter], cache: Cache, key_config: KeyConfig) -> None:
         self._filters = filter_list
-        super().__init__(StrokeBlock(size_key=Cache.FILTER_TOOL_BRUSH_SIZE,
+        super().__init__(StrokeBlock(cache, key_config, size_key=Cache.FILTER_TOOL_BRUSH_SIZE,
                                      pressure_size_key=Cache.FILTER_TOOL_PRESSURE_SIZE,
                                      opacity_key=Cache.FILTER_TOOL_OPACITY,
                                      opacity_label=STRENGTH_LABEL,
@@ -48,11 +50,12 @@ class FilterToolPanel(StrokeToolPanel):
                                      hardness_key=Cache.FILTER_TOOL_HARDNESS,
                                      pressure_hardness_key=Cache.FILTER_TOOL_PRESSURE_HARDNESS,
                                      antialias_key=Cache.FILTER_TOOL_ANTIALIAS,
-                                     preview=FilterStrokePreview(filter_list, Cache.FILTER_TOOL_BRUSH_SIZE,
+                                     preview=FilterStrokePreview(cache, filter_list, Cache.FILTER_TOOL_BRUSH_SIZE,
                                                                  Cache.FILTER_TOOL_OPACITY,
                                                                  Cache.FILTER_TOOL_HARDNESS,
-                                                                 Cache.FILTER_TOOL_ANTIALIAS)))
-        self._filter_dropdown = create_control_widget(Cache(), Cache.FILTER_TOOL_SELECTED_FILTER)
+                                                                 Cache.FILTER_TOOL_ANTIALIAS)), cache)
+        self._cache = ConfigRef(cache)
+        self._filter_dropdown = create_control_widget(cache, Cache.FILTER_TOOL_SELECTED_FILTER)
         self._filter_dropdown.setIconSize(QSize(ICON_SIZE, ICON_SIZE))
         for i in range(self._filter_dropdown.count()):
             name = self._filter_dropdown.itemText(i)
@@ -69,11 +72,11 @@ class FilterToolPanel(StrokeToolPanel):
         self._parameter_layout.setSpacing(4)
         self._parameter_layout.setColumnStretch(0, 1)
         self._current_filter: Optional[ImageFilter] = None
-        self._filter_params = json.loads(Cache().get(Cache.FILTER_TOOL_CACHED_PARAMETERS))
+        self._filter_params = json.loads(cache.get(Cache.FILTER_TOOL_CACHED_PARAMETERS))
         # One setter per parameter widget of the current filter, to apply cached values:
         self._parameter_setters: list[Callable[[Any], None]] = []
         self._update_filter_option_slot(self._filter_dropdown.currentText())
-        Cache().connect(self, Cache.FILTER_TOOL_CACHED_PARAMETERS, self._update_filter_param_slot)
+        cache.connect(self, Cache.FILTER_TOOL_CACHED_PARAMETERS, self._update_filter_param_slot)
         # The section goes in after the first parameters, so no layout caches a size hint without them:
         self._section = tool_section(SECTION_TITLE, self._filter_row(), self._parameter_container)
         self._column_width = max(FIELD_COLUMN_MAX_WIDTH, self._section.minimumSizeHint().width())
@@ -157,7 +160,7 @@ class FilterToolPanel(StrokeToolPanel):
             def _update_param_in_json(new_value: ParamType, param_idx=idx, param_key=filter_name) -> None:
                 if self._filter_params[param_key][param_idx] != new_value:
                     self._filter_params[param_key][param_idx] = new_value
-                    Cache().set(Cache.FILTER_TOOL_CACHED_PARAMETERS, json.dumps(self._filter_params))
+                    self._cache().set(Cache.FILTER_TOOL_CACHED_PARAMETERS, json.dumps(self._filter_params))
 
             widget, value_signal, set_value = self._build_parameter_widget(parameter)
             try:
@@ -165,7 +168,7 @@ class FilterToolPanel(StrokeToolPanel):
             except (TypeError, ValueError):
                 set_value(parameter.default_value)
                 self._filter_params[filter_name][idx] = parameter.default_value
-                Cache().set(Cache.FILTER_TOOL_CACHED_PARAMETERS, json.dumps(self._filter_params))
+                self._cache().set(Cache.FILTER_TOOL_CACHED_PARAMETERS, json.dumps(self._filter_params))
             value_signal.connect(_update_param_in_json)
             self._parameter_widgets.append(widget)
             self._parameter_setters.append(set_value)

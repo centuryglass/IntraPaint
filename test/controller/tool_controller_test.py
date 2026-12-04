@@ -11,6 +11,7 @@ from PySide6.QtWidgets import QApplication
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.config_entry import RangeKey
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller import tool_controller
 from intrapaint.controller.tool_controller import ToolController, WHEEL_NOTCH_DELTA
 from intrapaint.hotkey_filter import HotkeyFilter
@@ -72,9 +73,9 @@ class ModifierDelegationTest(ToolTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.draw_tool = DrawTool(self.image_stack, self.image_viewer)
-        self.eyedropper_tool = EyedropperTool(self.image_stack)
-        self.eraser_tool = EraserTool(self.image_stack, self.image_viewer)
+        self.draw_tool = DrawTool(self.image_stack, self.image_viewer, AppConfig(), Cache(), KeyConfig())
+        self.eyedropper_tool = EyedropperTool(self.image_stack, Cache(), KeyConfig())
+        self.eraser_tool = EraserTool(self.image_stack, self.image_viewer, AppConfig(), Cache(), KeyConfig())
         self.tool_controller.add_tool(self.eyedropper_tool)
         self.tool_controller.add_tool(self.eraser_tool)
         self.activate_tool(self.draw_tool)
@@ -128,7 +129,7 @@ class ContextScrollTest(ToolTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.activate_tool(DrawTool(self.image_stack, self.image_viewer))
+        self.activate_tool(DrawTool(self.image_stack, self.image_viewer, AppConfig(), Cache(), KeyConfig()))
         self.context_step = (Cache().get(Cache.INPAINT_FULL_RES_PADDING, RangeKey.STEP)
                              * QApplication.wheelScrollLines())
 

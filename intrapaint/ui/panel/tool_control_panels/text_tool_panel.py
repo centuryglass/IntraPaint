@@ -32,6 +32,7 @@ from PySide6.QtWidgets import (QApplication, QComboBox, QCompleter, QGridLayout,
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.config import ConfigRef
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller import color_controller
 from intrapaint.hotkey_filter import HotkeyFilter
@@ -201,9 +202,12 @@ class TextToolPanel(FitToolPanel):
     # Emitted after the controls show new values, for the section summaries:
     _values_shown = Signal()
 
-    def __init__(self, undo_stack: UndoStack, hotkey_filter: HotkeyFilter, parent: Optional[QWidget] = None) -> None:
+    def __init__(self, undo_stack: UndoStack, hotkey_filter: HotkeyFilter, app_config: AppConfig, cache: Cache,
+                 key_config: KeyConfig, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
         self._undo_stack = UndoStackRef(undo_stack)
+        self._app_config = ConfigRef(app_config)
+        self._cache = ConfigRef(cache)
         self._text_rect = TextRect()
         self._text_rect.font = QApplication.font()
         self._offset = QPoint()
@@ -229,7 +233,6 @@ class TextToolPanel(FitToolPanel):
         for section in (self._font_section, self._style_section, self._position_section, self._advanced_section):
             self._packer.watch(section)
 
-        cache = Cache()
         cache.connect(self, Cache.LAST_BRUSH_COLOR, self._text_color_changed)
         cache.connect(self, Cache.TEXT_BACKGROUND_COLOR, self._background_color_changed)
         self._text_rect.text_color = self._text_color_button.color
@@ -254,9 +257,8 @@ class TextToolPanel(FitToolPanel):
                 self._size_field.set_value(self._size_field.value() + direction)
                 return True
             key_filter.register_config_keybinding(f'_TextToolPanel_{id(self)}_size_{key}', _step_size, key)
-        keys = KeyConfig()
-        self._size_field.setToolTip(keys_tooltip(SIZE_TOOLTIP, keys.get(KeyConfig.ROTATE_CCW_KEY),
-                                                     keys.get(KeyConfig.ROTATE_CW_KEY)))
+        self._size_field.setToolTip(keys_tooltip(SIZE_TOOLTIP, key_config.get(KeyConfig.ROTATE_CCW_KEY),
+                                                 key_config.get(KeyConfig.ROTATE_CW_KEY)))
 
         self._show_values()
         self._planner = FitPlanner([COLUMNS_ITEM, FONT_ITEM, STYLE_ITEM, PREVIEW_ITEM, ADVANCED_ITEM, HEADERS_ITEM],
@@ -318,11 +320,10 @@ class TextToolPanel(FitToolPanel):
         self._font_section = PanelSection(FONT_SECTION_TITLE, self._font_body, parent=self)
         self._font_section.bind_summary(self._font_summary, self._values_shown)
 
-    @staticmethod
-    def _font_families() -> list[str]:
+    def _font_families(self) -> list[str]:
         """Adds the fonts under `AppConfig.ADDED_FONT_DIR` to the font database, then returns every scalable public
         family."""
-        custom_font_dir = AppConfig().get(AppConfig.ADDED_FONT_DIR)
+        custom_font_dir = self._app_config().get(AppConfig.ADDED_FONT_DIR)
         if os.path.isdir(custom_font_dir):
             scan_dirs = [custom_font_dir]
             while len(scan_dirs) > 0:
@@ -390,9 +391,10 @@ class TextToolPanel(FitToolPanel):
         self._use_background_button.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         self._use_background_button.setIconSize(QSize(SMALL_ICON_SIZE, SMALL_ICON_SIZE))
         self._update_use_background_icon()
-        Cache().connect(self, Cache.BACKGROUND_COLOR, lambda *_: self._update_use_background_icon())
+        self._cache().connect(self, Cache.BACKGROUND_COLOR, lambda *_: self._update_use_background_icon())
+        cache_ref = self._cache
         self._use_background_button.clicked.connect(
-            lambda: Cache().set_color(Cache.TEXT_BACKGROUND_COLOR, color_controller.background()))
+            lambda: cache_ref().set_color(Cache.TEXT_BACKGROUND_COLOR, color_controller.background()))
         self._fill_checkbox = CheckBox(self)
         self._fill_checkbox.setText(FILL_BACKGROUND_LABEL)
         self._fill_checkbox.setToolTip(FILL_BACKGROUND_TOOLTIP)
@@ -563,7 +565,7 @@ class TextToolPanel(FitToolPanel):
     def _changed(self) -> None:
         """Shows the text rect, which auto scaling may have changed, then stores and sends it."""
         self._show_values()
-        Cache().set(Cache.TEXT_TOOL_PARAMS, self._text_rect.serialize(True))
+        self._cache().set(Cache.TEXT_TOOL_PARAMS, self._text_rect.serialize(True))
         self.text_rect_changed.emit(TextRect(self._text_rect))
 
     def _show_values(self) -> None:

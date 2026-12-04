@@ -6,6 +6,7 @@ from typing import Optional
 from PySide6.QtGui import QColor, QIcon, Qt
 from PySide6.QtWidgets import QWidget, QApplication
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.config_entry import RangeKey
 from intrapaint.config.key_config import KeyConfig
@@ -43,9 +44,10 @@ BRUSH_CONTROL_HINT = _tr('{left_mouse_icon}: draw')
 class MyPaintBrushTool(BrushTool):
     """Implements brush controls using a MyPaint surface."""
 
-    def __init__(self, image_stack: ImageStack, image_viewer: ImageViewer, size_key: Optional[str] = None) -> None:
+    def __init__(self, image_stack: ImageStack, image_viewer: ImageViewer, app_config: AppConfig, cache: Cache,
+                 key_config: KeyConfig, size_key: Optional[str] = None) -> None:
         super().__init__(KeyConfig.BRUSH_TOOL_KEY, BRUSH_LABEL, BRUSH_TOOLTIP, QIcon(ICON_PATH_MYPAINT_BRUSH_TOOL),
-                         image_stack, image_viewer, MyPaintLayerBrush())
+                         image_stack, image_viewer, app_config, cache, key_config, MyPaintLayerBrush())
         self._size_key = Cache.PAINT_TOOL_BRUSH_SIZE if size_key is None else size_key
         self._control_panel: Optional[MyPaintBrushToolPanel] = None
         self._active = False
@@ -53,7 +55,6 @@ class MyPaintBrushTool(BrushTool):
         self.crosshair_variant = CrosshairVariant.BRUSH
 
         # Load brush and size from cache
-        cache = Cache()
         self.brush_path = cache.get(Cache.MYPAINT_BRUSH)
         self.brush_size = cache.get(self._size_key)
         self.brush_color = cache.get_color(Cache.LAST_BRUSH_COLOR, Qt.GlobalColor.black)
@@ -81,9 +82,11 @@ class MyPaintBrushTool(BrushTool):
     def get_input_hint(self) -> str:
         """Return text describing different input functionality."""
         brush_hint = BRUSH_CONTROL_HINT.format(left_mouse_icon=left_button_hint_text())
-        eyedropper_hint = BaseTool.modifier_hint(KeyConfig.EYEDROPPER_OVERRIDE_MODIFIER, COLOR_PICK_HINT)
+        eyedropper_hint = BaseTool.modifier_hint(self.key_config, KeyConfig.EYEDROPPER_OVERRIDE_MODIFIER,
+                                                 COLOR_PICK_HINT)
         return BaseTool.join_hints(BaseTool.join_hints(brush_hint, eyedropper_hint), BrushTool.quick_options_hint(),
-                                   BrushTool.brush_control_hints(), super().get_input_hint(), separator='<br/>')
+                                   BrushTool.brush_control_hints(self.key_config), super().get_input_hint(),
+                                   separator='<br/>')
 
     def quick_stroke_keys(self) -> Optional[StrokeKeys]:
         """Returns the fields the right-click card shows."""
@@ -99,7 +102,7 @@ class MyPaintBrushTool(BrushTool):
     def get_control_panel(self) -> Optional[QWidget]:
         """Returns the brush control panel."""
         if self._control_panel is None:
-            self._control_panel = MyPaintBrushToolPanel(self.mypaint_brush)
+            self._control_panel = MyPaintBrushToolPanel(self.mypaint_brush, self.cache, self.key_config)
         return self._control_panel
 
     @property
@@ -137,6 +140,6 @@ class MyPaintBrushTool(BrushTool):
 
     def set_brush_size(self, new_size: int) -> None:
         """Update the brush size."""
-        new_size = min(new_size, Cache().get(Cache.PAINT_TOOL_BRUSH_SIZE, RangeKey.MAX))
+        new_size = min(new_size, self.cache.get(Cache.PAINT_TOOL_BRUSH_SIZE, RangeKey.MAX))
         super().set_brush_size(new_size)
-        Cache().set(Cache.PAINT_TOOL_BRUSH_SIZE, max(1, new_size))
+        self.cache.set(Cache.PAINT_TOOL_BRUSH_SIZE, max(1, new_size))

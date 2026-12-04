@@ -52,7 +52,7 @@ class StrokePreview(BrushPreview):
     list the `Cache` keys they add in `extra_keys` and their values in `_inputs`.
     """
 
-    def __init__(self, size_key: str, opacity_key: Optional[str], hardness_key: Optional[str],
+    def __init__(self, cache: Cache, size_key: str, opacity_key: Optional[str], hardness_key: Optional[str],
                  antialias_key: Optional[str] = None, extra_keys: tuple[Optional[str], ...] = (),
                  parent: Optional[QWidget] = None, render_timer: Optional[QTimer] = None) -> None:
         self._size_key = size_key
@@ -61,7 +61,8 @@ class StrokePreview(BrushPreview):
         self._antialias_key = antialias_key
         # Scratch layers record into this private history, so a preview can't touch the document's:
         self._scratch_undo_stack = UndoStack.create()
-        super().__init__((size_key, opacity_key, hardness_key, antialias_key, *extra_keys), parent, render_timer)
+        super().__init__(cache, (size_key, opacity_key, hardness_key, antialias_key, *extra_keys), parent,
+                         render_timer)
         self.setMinimumSize(PREVIEW_MIN_SIZE)
         self.setMaximumSize(PREVIEW_MAX_SIZE)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
@@ -71,7 +72,7 @@ class StrokePreview(BrushPreview):
         return PREVIEW_MIN_SIZE
 
     def _value(self, key: Optional[str], default: Any) -> Any:
-        return default if key is None else Cache().get(key)
+        return default if key is None else self.cache.get(key)
 
     def _inputs(self) -> Hashable:
         return (self._value(self._size_key, 1), self._value(self._opacity_key, 1.0),
@@ -127,18 +128,18 @@ class StrokePreview(BrushPreview):
 class DrawStrokePreview(StrokePreview):
     """Previews painting: the stroke in the tool's color and pattern, over the preview background."""
 
-    def __init__(self, size_key: str, opacity_key: Optional[str], hardness_key: Optional[str],
+    def __init__(self, cache: Cache, size_key: str, opacity_key: Optional[str], hardness_key: Optional[str],
                  color_key: Optional[str], pattern_key: Optional[str] = None, antialias_key: Optional[str] = None,
                  parent: Optional[QWidget] = None, render_timer: Optional[QTimer] = None) -> None:
         self._color_key = color_key
         self._pattern_key = pattern_key
-        super().__init__(size_key, opacity_key, hardness_key, antialias_key, (color_key, pattern_key), parent,
+        super().__init__(cache, size_key, opacity_key, hardness_key, antialias_key, (color_key, pattern_key), parent,
                          render_timer)
 
     def _color(self) -> QColor:
         color = QColor(self.palette().color(QPalette.ColorRole.Text))
         if self._color_key is not None:
-            color = Cache().get_color(self._color_key, color)
+            color = self.cache.get_color(self._color_key, color)
         return color
 
     def _background(self) -> QColor:
@@ -209,21 +210,21 @@ class FilterStrokePreview(StrokePreview):
     """Previews filtering: a `FilterBrush` applies the selected filter and its cached parameters along the stroke
     over the shared sample backdrop."""
 
-    def __init__(self, filters: list[ImageFilter], size_key: str, opacity_key: Optional[str],
+    def __init__(self, cache: Cache, filters: list[ImageFilter], size_key: str, opacity_key: Optional[str],
                  hardness_key: Optional[str], antialias_key: Optional[str] = None, parent: Optional[QWidget] = None,
                  render_timer: Optional[QTimer] = None) -> None:
         self._filters = filters
-        super().__init__(size_key, opacity_key, hardness_key, antialias_key,
+        super().__init__(cache, size_key, opacity_key, hardness_key, antialias_key,
                          (Cache.FILTER_TOOL_SELECTED_FILTER, Cache.FILTER_TOOL_CACHED_PARAMETERS), parent,
                          render_timer)
 
     def _selected_filter(self) -> Optional[ImageFilter]:
-        name = Cache().get(Cache.FILTER_TOOL_SELECTED_FILTER)
+        name = self.cache.get(Cache.FILTER_TOOL_SELECTED_FILTER)
         return next((img_filter for img_filter in self._filters if img_filter.get_name() == name), None)
 
     def _inputs(self) -> Hashable:
-        return (super()._inputs(), Cache().get(Cache.FILTER_TOOL_SELECTED_FILTER),
-                Cache().get(Cache.FILTER_TOOL_CACHED_PARAMETERS))
+        return (super()._inputs(), self.cache.get(Cache.FILTER_TOOL_SELECTED_FILTER),
+                self.cache.get(Cache.FILTER_TOOL_CACHED_PARAMETERS))
 
     def _new_layer(self, size: QSize) -> ImageLayer:
         return ImageLayer(backdrop_image(size), 'brush preview', self._scratch_undo_stack)
@@ -238,6 +239,7 @@ class FilterStrokePreview(StrokePreview):
             return
         img_filter = brush.image_filter
         try:
-            brush.parameter_values = json.loads(Cache().get(Cache.FILTER_TOOL_CACHED_PARAMETERS))[img_filter.get_name()]
+            parameters = json.loads(self.cache.get(Cache.FILTER_TOOL_CACHED_PARAMETERS))
+            brush.parameter_values = parameters[img_filter.get_name()]
         except (KeyError, TypeError, ValueError):
             brush.parameter_values = [param.default_value for param in img_filter.get_parameters()]

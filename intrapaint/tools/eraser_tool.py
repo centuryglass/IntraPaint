@@ -4,6 +4,7 @@ from typing import Optional
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication, QWidget
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.image.layers.image_stack import ImageStack
@@ -34,10 +35,12 @@ CONTROL_HINT_DRAW_TOOL = _tr('{left_mouse_icon}: erase')
 class EraserTool(QtPaintBrushTool):
     """Draw tool variant meant for erasing only."""
 
-    def __init__(self, image_stack: ImageStack, image_viewer: ImageViewer) -> None:
+    def __init__(self, image_stack: ImageStack, image_viewer: ImageViewer, app_config: AppConfig, cache: Cache,
+                 key_config: KeyConfig) -> None:
         self._control_panel: Optional[EraserToolPanel] = None
         super().__init__(KeyConfig.ERASER_TOOL_KEY, LABEL_TEXT_ERASER_TOOL, TOOLTIP_ERASER_TOOL,
-                         QIcon(ICON_PATH_ERASER_TOOL), image_stack, image_viewer, size_key=Cache.ERASER_TOOL_SIZE,
+                         QIcon(ICON_PATH_ERASER_TOOL), image_stack, image_viewer, app_config, cache, key_config,
+                         size_key=Cache.ERASER_TOOL_SIZE,
                          pressure_size_key=Cache.ERASER_TOOL_PRESSURE_SIZE, opacity_key=Cache.ERASER_TOOL_OPACITY,
                          pressure_opacity_key=Cache.ERASER_TOOL_PRESSURE_OPACITY,
                          hardness_key=Cache.ERASER_TOOL_HARDNESS, antialias_key=Cache.ERASER_TOOL_ANTIALIAS,
@@ -45,7 +48,6 @@ class EraserTool(QtPaintBrushTool):
         self.brush.eraser = True
         self.crosshair_variant = CrosshairVariant.ERASER
 
-        cache = Cache()
         cache.disconnect(self, Cache.LAST_BRUSH_COLOR)
 
     def quick_stroke_keys(self) -> Optional[StrokeKeys]:
@@ -55,7 +57,7 @@ class EraserTool(QtPaintBrushTool):
     def get_control_panel(self) -> Optional[QWidget]:
         """Returns the brush control panel."""
         if self._control_panel is None:
-            self._control_panel = EraserToolPanel()
+            self._control_panel = EraserToolPanel(self.cache, self.key_config)
         return self._control_panel
 
     def get_input_hint(self) -> str:
@@ -63,5 +65,5 @@ class EraserTool(QtPaintBrushTool):
         control_hint_draw_tool = CONTROL_HINT_DRAW_TOOL.format(left_mouse_icon=left_button_hint_text(),
                                                                modifier_or_modifiers='{modifier_or_modifiers}')
         return BrushTool.join_hints(control_hint_draw_tool, BrushTool.quick_options_hint(),
-                                    BrushTool.brush_control_hints(),
+                                    BrushTool.brush_control_hints(self.key_config),
                                    BrushTool.get_input_hint(self), separator='<br/>')

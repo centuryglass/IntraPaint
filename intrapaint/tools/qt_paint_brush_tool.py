@@ -4,6 +4,7 @@ from typing import Optional
 
 from PySide6.QtGui import QColor, Qt, QIcon, QBrush
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.config_entry import RangeKey
 from intrapaint.config.key_config import KeyConfig
@@ -21,8 +22,8 @@ class QtPaintBrushTool(BrushTool):
     """Base implementation for BrushTool classes that use a QtPaintBrush."""
 
     def __init__(self, activation_config_key: str, label_text: str, tooltip_text: str, icon: QIcon,
-                 image_stack: ImageStack, image_viewer: ImageViewer,
-                 size_key: Optional[str] = None, pressure_size_key: Optional[str] = None,
+                 image_stack: ImageStack, image_viewer: ImageViewer, app_config: AppConfig, cache: Cache,
+                 key_config: KeyConfig, size_key: Optional[str] = None, pressure_size_key: Optional[str] = None,
                  opacity_key: Optional[str] = None, pressure_opacity_key: Optional[str] = None,
                  hardness_key: Optional[str] = None, pressure_hardness_key: Optional[str] = None,
                  color_key: Optional[str] = None, pattern_key: Optional[str] = None,
@@ -31,7 +32,8 @@ class QtPaintBrushTool(BrushTool):
             brush = QtPaintBrush()
         else:
             assert isinstance(brush, QtPaintBrush)
-        super().__init__(activation_config_key, label_text, tooltip_text, icon, image_stack, image_viewer, brush)
+        super().__init__(activation_config_key, label_text, tooltip_text, icon, image_stack, image_viewer, app_config,
+                         cache, key_config, brush)
         self._drawing = False
         self._size_key = size_key
         self._opacity_key = opacity_key
@@ -42,8 +44,6 @@ class QtPaintBrushTool(BrushTool):
                             if key is not None]
 
         # Connect and load all provided cache keys:
-        cache = Cache()
-
         if size_key is not None:
             def _update_size(size: int) -> None:
                 self.brush_size = size
@@ -164,7 +164,7 @@ class QtPaintBrushTool(BrushTool):
     def opacity(self, opacity: float) -> None:
         opacity = float(clamp(opacity, 0.0, 1.0))
         if self._opacity_key is not None:
-            Cache().set(self._opacity_key, opacity)
+            self.cache.set(self._opacity_key, opacity)
         else:
             brush = self.brush
             assert isinstance(brush, QtPaintBrush)
@@ -181,7 +181,7 @@ class QtPaintBrushTool(BrushTool):
     def hardness(self, hardness: float) -> None:
         hardness = float(clamp(hardness, 0.0, 1.0))
         if self._hardness_key is not None:
-            Cache().set(self._hardness_key, hardness)
+            self.cache.set(self._hardness_key, hardness)
         else:
             brush = self.brush
             assert isinstance(brush, QtPaintBrush)
@@ -190,7 +190,7 @@ class QtPaintBrushTool(BrushTool):
     def set_brush_size(self, new_size: int) -> None:
         """Ensure brush size also propagates to the appropriate config key, clamped to that key's range."""
         if self._size_key is not None:
-            cache = Cache()
+            cache = self.cache
             new_size = int(clamp(new_size, cache.get(self._size_key, RangeKey.MIN),
                                  cache.get(self._size_key, RangeKey.MAX)))
             cache.set(self._size_key, new_size)

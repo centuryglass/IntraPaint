@@ -40,10 +40,9 @@ SAMPLE_MERGED_TOOLTIP = _tr('Fill based on the whole image instead of just the a
                             'magic wand.')
 
 
-def build_threshold_field(parent: Optional[QWidget] = None) -> SliderField:
+def build_threshold_field(cache: Cache, parent: Optional[QWidget] = None) -> SliderField:
     """Returns the Color threshold field that the Fill and Magic wand panels share, bound to
     `Cache.FILL_THRESHOLD`."""
-    cache = Cache()
     minimum, maximum, step = cache.get_range(Cache.FILL_THRESHOLD)
     assert minimum is not None and maximum is not None and step is not None
     field = SliderField(normalize_row_label(cache.get_label(Cache.FILL_THRESHOLD)),
@@ -59,9 +58,9 @@ def build_threshold_field(parent: Optional[QWidget] = None) -> SliderField:
     return field
 
 
-def build_sample_merged_checkbox() -> QCheckBox:
+def build_sample_merged_checkbox(cache: Cache) -> QCheckBox:
     """Returns the Sample merged checkbox that the Fill and Magic wand panels share."""
-    checkbox = create_control_widget(Cache(), Cache.SAMPLE_MERGED)
+    checkbox = create_control_widget(cache, Cache.SAMPLE_MERGED)
     assert isinstance(checkbox, QCheckBox)
     checkbox.setToolTip(SAMPLE_MERGED_TOOLTIP)
     return checkbox
@@ -73,25 +72,25 @@ class FillToolPanel(FitToolPanel):
     Without a host that calls `set_fit_space`, the panel plans for its own size when resized.
     """
 
-    def __init__(self, parent: Optional[QWidget] = None) -> None:
+    def __init__(self, cache: Cache, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
         self._layout = QBoxLayout(QBoxLayout.Direction.TopToBottom, self)
-        paint_row = build_paint_row(Cache.LAST_BRUSH_COLOR, Cache.FILL_TOOL_BRUSH_PATTERN, self,
+        paint_row = build_paint_row(cache, Cache.LAST_BRUSH_COLOR, Cache.FILL_TOOL_BRUSH_PATTERN, self,
                                     Cache.FILL_TOOL_USE_GRADIENT)
         assert paint_row is not None
         # Keeps the Pattern dropdown's right edge level with the Color threshold slider's:
         paint_row.setMaximumWidth(NUMBER_FIELD_MAX_WIDTH)
-        self._threshold_field = build_threshold_field(self)
-        sample_merged_checkbox = build_sample_merged_checkbox()
-        gradient_checkbox = create_control_widget(Cache(), Cache.FILL_TOOL_USE_GRADIENT)
+        self._threshold_field = build_threshold_field(cache, self)
+        sample_merged_checkbox = build_sample_merged_checkbox(cache)
+        gradient_checkbox = create_control_widget(cache, Cache.FILL_TOOL_USE_GRADIENT)
         assert isinstance(gradient_checkbox, QCheckBox)
         gradient_checkbox.setToolTip(GRADIENT_TOOLTIP)
         self._gradient_checkbox = gradient_checkbox
         self._gradient_editor = GradientEditor(self)
         self._gradient_editor.setMaximumWidth(NUMBER_FIELD_MAX_WIDTH)
-        self._gradient_editor.setVisible(Cache().get(Cache.FILL_TOOL_USE_GRADIENT))
-        Cache().connect(self, Cache.FILL_TOOL_USE_GRADIENT, self._use_gradient_changed)
-        self._sections = (tool_section(PAINT_SECTION_TITLE, paint_row, build_selection_only_checkbox(),
+        self._gradient_editor.setVisible(cache.get(Cache.FILL_TOOL_USE_GRADIENT))
+        cache.connect(self, Cache.FILL_TOOL_USE_GRADIENT, self._use_gradient_changed)
+        self._sections = (tool_section(PAINT_SECTION_TITLE, paint_row, build_selection_only_checkbox(cache),
                                        gradient_checkbox, self._gradient_editor),
                           tool_section(REGION_SECTION_TITLE, self._threshold_field, sample_merged_checkbox))
         for section in self._sections:

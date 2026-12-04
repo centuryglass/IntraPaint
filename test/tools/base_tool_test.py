@@ -10,6 +10,8 @@ class ModifierHintTest(IntraPaintTestCase):
     def test_one_keycap_per_binding(self) -> None:
         """A binding gets one keycap image, however many modifiers it holds."""
         KeyConfig().set(KeyConfig.FIXED_ASPECT_MODIFIER, 'Ctrl+Shift')
-        self.assertEqual(BaseTool.modifier_hint(KeyConfig.FIXED_ASPECT_MODIFIER, FIXED_ASPECT_HINT).count('<img'), 1)
+        self.assertEqual(BaseTool.modifier_hint(KeyConfig(), KeyConfig.FIXED_ASPECT_MODIFIER,
+                                                FIXED_ASPECT_HINT).count('<img'), 1)
         KeyConfig().set(KeyConfig.FIXED_ASPECT_MODIFIER, 'Alt')
-        self.assertEqual(BaseTool.modifier_hint(KeyConfig.FIXED_ASPECT_MODIFIER, FIXED_ASPECT_HINT).count('<img'), 1)
+        self.assertEqual(BaseTool.modifier_hint(KeyConfig(), KeyConfig.FIXED_ASPECT_MODIFIER,
+                                                FIXED_ASPECT_HINT).count('<img'), 1)

@@ -46,10 +46,10 @@ class ShapeTool(ShapeDragTool):
 
     TOOL_GROUP = ToolGroup.EDIT
 
-    def __init__(self, image_stack: ImageStack, image_viewer: ImageViewer) -> None:
+    def __init__(self, image_stack: ImageStack, image_viewer: ImageViewer, cache: Cache,
+                 key_config: KeyConfig) -> None:
         super().__init__(KeyConfig.SHAPE_TOOL_KEY, SHAPE_TOOL_LABEL, SHAPE_TOOL_TOOLTIP, QIcon(ICON_PATH_SHAPE_TOOL),
-                         image_viewer)
-        cache = Cache()
+                         image_viewer, cache, key_config)
         self._image_stack = image_stack
         self._control_panel: Optional[ShapeToolPanel] = None
         self._selection_handler.opacity = PREVIEW_OPACITY
@@ -113,12 +113,13 @@ class ShapeTool(ShapeDragTool):
         """Return text describing different input functionality."""
         shape_selection_hint = SHAPE_TOOL_CONTROL_HINT.format(left_mouse_icon=left_button_hint_text(),
                                                               right_mouse_icon=right_button_hint_text())
-        return f'{shape_selection_hint}<br/>{BaseTool.fixed_aspect_hint()}<br/>{super().get_input_hint()}'
+        fixed_aspect_hint = BaseTool.fixed_aspect_hint(self.key_config)
+        return f'{shape_selection_hint}<br/>{fixed_aspect_hint}<br/>{super().get_input_hint()}'
 
     def get_control_panel(self) -> Optional[QWidget]:
         """Returns a panel providing controls for customizing tool behavior, or None if no such panel is needed."""
         if self._control_panel is None:
-            self._control_panel = ShapeToolPanel()
+            self._control_panel = ShapeToolPanel(self.cache)
             self._control_panel.setEnabled(self._layer is not None and not self._layer.locked
                                            and not self._layer.parent_locked)
         return self._control_panel
@@ -148,7 +149,7 @@ class ShapeTool(ShapeDragTool):
         if not intersect_bounds.isEmpty():
             with self._layer.borrow_image(intersect_bounds) as layer_image:
                 painter = QPainter(layer_image)
-                painter.setRenderHint(QPainter.RenderHint.Antialiasing, Cache().get(Cache.SHAPE_TOOL_ANTIALIAS))
+                painter.setRenderHint(QPainter.RenderHint.Antialiasing, self.cache.get(Cache.SHAPE_TOOL_ANTIALIAS))
                 painter.setTransform(self._layer.transform.inverted()[0])
                 painter.fillPath(path, self._brush)
                 if self._pen.width() > 0:
@@ -183,11 +184,11 @@ class ShapeTool(ShapeDragTool):
 
     def _foreground_update_slot(self, _=None) -> None:
         self._line_color_update_slot()
-        if Cache().get(Cache.SHAPE_TOOL_FILL_SOURCE) == color_controller.SOURCE_FOREGROUND:
+        if self.cache.get(Cache.SHAPE_TOOL_FILL_SOURCE) == color_controller.SOURCE_FOREGROUND:
             self._fill_color_update_slot()
 
     def _background_update_slot(self, _=None) -> None:
-        if Cache().get(Cache.SHAPE_TOOL_FILL_SOURCE) == color_controller.SOURCE_BACKGROUND:
+        if self.cache.get(Cache.SHAPE_TOOL_FILL_SOURCE) == color_controller.SOURCE_BACKGROUND:
             self._fill_color_update_slot()
 
     def _line_style_update_slot(self, style_str: str) -> None:
@@ -199,7 +200,7 @@ class ShapeTool(ShapeDragTool):
             return
         self._pen.setStyle(pen_style)
         if self._pen.style() == Qt.PenStyle.CustomDashLine:
-            dash_pattern = parse_dash_pattern(Cache().get(Cache.SHAPE_TOOL_DASH_PATTERN))
+            dash_pattern = parse_dash_pattern(self.cache.get(Cache.SHAPE_TOOL_DASH_PATTERN))
             if len(dash_pattern) > 0 and (len(dash_pattern) % 2) == 0:
                 self._pen.setDashPattern(dash_pattern)
         self._selection_handler.set_pen(self._pen)

@@ -4,6 +4,7 @@ from unittest.mock import patch
 from PySide6.QtCore import QPoint, QRectF, Qt
 
 from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.tools.brush_tool import MIN_OUTLINE_DIAMETER
@@ -21,7 +22,7 @@ class BrushToolTest(ToolTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.brush_tool = MyPaintBrushTool(self.image_stack, self.image_viewer)
+        self.brush_tool = MyPaintBrushTool(self.image_stack, self.image_viewer, AppConfig(), Cache(), KeyConfig())
         self.tool_controller.add_tool(self.brush_tool)
         self.brush = self.brush_tool._brush
         self.surface = self.brush._mp_surface

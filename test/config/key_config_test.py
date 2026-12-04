@@ -232,7 +232,7 @@ class KeyConfigModifierTest(IntraPaintTestCase):
     def test_modifier_hint_omitted_for_empty_binding(self) -> None:
         """modifier_hint returns an empty string for an unbound modifier instead of raising."""
         KeyConfig().set(KeyConfig.FIXED_ASPECT_MODIFIER, '')
-        self.assertEqual('', BaseTool.modifier_hint(KeyConfig.FIXED_ASPECT_MODIFIER, FIXED_ASPECT_HINT))
+        self.assertEqual('', BaseTool.modifier_hint(KeyConfig(), KeyConfig.FIXED_ASPECT_MODIFIER, FIXED_ASPECT_HINT))
 
 
 class KeyConfigBindingListTest(IntraPaintTestCase):

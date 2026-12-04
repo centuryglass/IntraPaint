@@ -6,6 +6,7 @@ from unittest import mock
 from PySide6.QtCore import QEvent, QPoint, QPointF, Qt
 from PySide6.QtWidgets import QApplication
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.config_entry import RangeKey
 from intrapaint.config.key_config import KeyConfig
@@ -33,7 +34,7 @@ CENTER = QPoint(256, 256)
 class _BrushSizeDragTestBase(ToolTestCase):
     """Drives one brush tool's size drag. Subclasses set TOOL_CLASS and SIZE_KEY."""
 
-    TOOL_CLASS: Optional[Callable[[ImageStack, ImageViewer], BrushTool]] = None
+    TOOL_CLASS: Optional[Callable[[ImageStack, ImageViewer, AppConfig, Cache, KeyConfig], BrushTool]] = None
     SIZE_KEY = ''
 
     def setUp(self) -> None:
@@ -42,7 +43,8 @@ class _BrushSizeDragTestBase(ToolTestCase):
         assert tool_class is not None
         self.layer = self.image_stack.create_layer(image_data=brush_test_pattern(self.IMAGE_SIZE))
         self.image_stack.active_layer = self.layer
-        self.tool = self.activate_tool(tool_class(self.image_stack, self.image_viewer))
+        self.tool = self.activate_tool(tool_class(self.image_stack, self.image_viewer, AppConfig(), Cache(),
+                                                  KeyConfig()))
         self.tool.set_brush_size(20)
         UndoStack().clear()
 

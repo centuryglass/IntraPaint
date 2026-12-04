@@ -39,7 +39,8 @@ class SelectionPanelTest(IntraPaintTestCase):
         self.image_stack = ImageStack(QSize(256, 256), QSize(128, 128), QSize(8, 8), QSize(1024, 1024),
                                       UndoStack(), AppConfig(), Cache())
         self.selection_layer = self.image_stack.selection_layer
-        self.panel = SelectionPanel(self.selection_layer, self.image_stack.context_pins, MagicMock(), HotkeyFilter())
+        self.panel = SelectionPanel(self.selection_layer, self.image_stack.context_pins, MagicMock(), HotkeyFilter(),
+                                    Cache(), KeyConfig())
         self.button = self.panel._clear_pins_button  # pylint: disable=protected-access
 
     def test_shown_only_while_inpainting(self) -> None:
@@ -157,12 +158,13 @@ class SelectionPanelsTest(IntraPaintTestCase):
         self.tools['shape'].get_activation_config_key.return_value = KeyConfig.SHAPE_SELECTION_TOOL_KEY
         self.panels = {
             'brush': BrushSelectionPanel(self.layer, self.image_stack.context_pins, self.tools['brush'],
-                                         HotkeyFilter()),
-            'fill': MagicWandPanel(self.layer, self.image_stack.context_pins, self.tools['fill'], HotkeyFilter()),
+                                         HotkeyFilter(), Cache(), KeyConfig()),
+            'fill': MagicWandPanel(self.layer, self.image_stack.context_pins, self.tools['fill'], HotkeyFilter(),
+                                   Cache(), KeyConfig()),
             'free': FreeSelectionPanel(self.layer, self.image_stack.context_pins, self.tools['free'],
-                                       HotkeyFilter()),
+                                       HotkeyFilter(), Cache(), KeyConfig()),
             'shape': ShapeSelectionPanel(self.layer, self.image_stack.context_pins, self.tools['shape'],
-                                         HotkeyFilter())
+                                         HotkeyFilter(), Cache(), KeyConfig())
         }
 
     def _press(self, key: Qt.Key, modifiers: Qt.KeyboardModifier = Qt.KeyboardModifier.NoModifier) -> None:

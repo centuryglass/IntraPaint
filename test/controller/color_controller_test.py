@@ -4,6 +4,7 @@ from PySide6.QtGui import QColor
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller import color_controller
 from intrapaint.controller.color_controller import MAX_RECENT_COLORS, MAX_SAVED_COLORS
 from intrapaint.tools.draw_tool import DrawTool
@@ -168,7 +169,7 @@ class SwapColorsDrawTest(ToolTestCase):
         Cache().set(Cache.DRAW_TOOL_BRUSH_SIZE, 9)
         layer = self.image_stack.create_layer()
         self.image_stack.active_layer = layer
-        draw_tool = DrawTool(self.image_stack, self.image_viewer)
+        draw_tool = DrawTool(self.image_stack, self.image_viewer, AppConfig(), Cache(), KeyConfig())
         self.tool_controller.add_tool(draw_tool)
         self.activate_tool(draw_tool)
 

@@ -4,6 +4,7 @@ from typing import Optional
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QWidget, QApplication
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.image.layers.image_stack import ImageStack
@@ -36,10 +37,12 @@ CONTROL_HINT_DRAW_TOOL = _tr('{left_mouse_icon}: draw')
 class DrawTool(QtPaintBrushTool):
     """Implements brush controls using a minimal QPainter-based brush engine."""
 
-    def __init__(self, image_stack: ImageStack, image_viewer: ImageViewer) -> None:
+    def __init__(self, image_stack: ImageStack, image_viewer: ImageViewer, app_config: AppConfig, cache: Cache,
+                 key_config: KeyConfig) -> None:
         self._control_panel: Optional[DrawToolPanel] = None
         super().__init__(KeyConfig.DRAW_TOOL_KEY, LABEL_TEXT_DRAW_TOOL, TOOLTIP_DRAW_TOOL, QIcon(ICON_PATH_DRAW_TOOL),
-                         image_stack, image_viewer, size_key=Cache.DRAW_TOOL_BRUSH_SIZE,
+                         image_stack, image_viewer, app_config, cache, key_config,
+                         size_key=Cache.DRAW_TOOL_BRUSH_SIZE,
                          pressure_size_key=Cache.DRAW_TOOL_PRESSURE_SIZE, opacity_key=Cache.DRAW_TOOL_OPACITY,
                          pressure_opacity_key=Cache.DRAW_TOOL_PRESSURE_OPACITY,
                          hardness_key=Cache.DRAW_TOOL_HARDNESS, pressure_hardness_key=Cache.DRAW_TOOL_PRESSURE_HARDNESS,
@@ -55,14 +58,15 @@ class DrawTool(QtPaintBrushTool):
         """Return text describing different input functionality."""
         control_hint_draw_tool = CONTROL_HINT_DRAW_TOOL.format(left_mouse_icon=left_button_hint_text(),
                                                                modifier_or_modifiers='{modifier_or_modifiers}')
-        eyedropper_hint = BaseTool.modifier_hint(KeyConfig.EYEDROPPER_OVERRIDE_MODIFIER, COLOR_PICK_HINT)
+        eyedropper_hint = BaseTool.modifier_hint(self.key_config, KeyConfig.EYEDROPPER_OVERRIDE_MODIFIER,
+                                                 COLOR_PICK_HINT)
         return BaseTool.join_hints(BaseTool.join_hints(control_hint_draw_tool, eyedropper_hint),
-                                   BrushTool.quick_options_hint(), BrushTool.brush_control_hints(),
+                                   BrushTool.quick_options_hint(), BrushTool.brush_control_hints(self.key_config),
                                    super().get_input_hint(), separator='<br/>')
 
     def get_control_panel(self) -> Optional[QWidget]:
         """Returns the brush control panel."""
         if self._control_panel is None:
-            self._control_panel = DrawToolPanel()
+            self._control_panel = DrawToolPanel(self.cache, self.key_config)
             self._control_panel.hide()
         return self._control_panel

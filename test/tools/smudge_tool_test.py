@@ -1,7 +1,9 @@
 """Tests the smudge tool through synthetic mouse input."""
 from PySide6.QtCore import QPoint
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.tools.smudge_tool import SmudgeTool
 from intrapaint.undo_stack import UndoStack
 from test.image.brush.brush_test_case import brush_test_pattern
@@ -15,7 +17,7 @@ class SmudgeToolTest(ToolTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.smudge_tool = SmudgeTool(self.image_stack, self.image_viewer)
+        self.smudge_tool = SmudgeTool(self.image_stack, self.image_viewer, AppConfig(), Cache(), KeyConfig())
         self.tool_controller.add_tool(self.smudge_tool)
         self.layer = self.image_stack.create_layer(image_data=brush_test_pattern(self.IMAGE_SIZE))
         self.image_stack.active_layer = self.layer

@@ -46,8 +46,8 @@ SOURCE_MODE_STATIC = 'Fixed position'
 class CloneStampTool(QtPaintBrushTool):
     """Use brush strokes to transfer image content over an offset."""
 
-    def __init__(self, image_stack: ImageStack, image_viewer: ImageViewer) -> None:
-        cache = Cache()
+    def __init__(self, image_stack: ImageStack, image_viewer: ImageViewer, app_config: AppConfig, cache: Cache,
+                 key_config: KeyConfig) -> None:
         self._source_pos = QPoint()
         self._source_offset = QPoint()
         self._source_mode = cache.get(Cache.CLONE_STAMP_TOOL_SOURCE_MODE)
@@ -63,7 +63,8 @@ class CloneStampTool(QtPaintBrushTool):
         self._control_panel: Optional[CloneStampToolPanel] = None
         super().__init__(KeyConfig.CLONE_STAMP_TOOL_KEY, CLONE_STAMP_LABEL, CLONE_STAMP_TOOLTIP,
                          QIcon(ICON_PATH_CLONE_STAMP_TOOL),
-                         image_stack, image_viewer, size_key=Cache.CLONE_STAMP_TOOL_BRUSH_SIZE,
+                         image_stack, image_viewer, app_config, cache, key_config,
+                         size_key=Cache.CLONE_STAMP_TOOL_BRUSH_SIZE,
                          pressure_size_key=Cache.CLONE_STAMP_TOOL_PRESSURE_SIZE,
                          opacity_key=Cache.CLONE_STAMP_TOOL_OPACITY,
                          pressure_opacity_key=Cache.CLONE_STAMP_TOOL_PRESSURE_OPACITY,
@@ -77,14 +78,14 @@ class CloneStampTool(QtPaintBrushTool):
         """Return text describing different input functionality."""
         brush_hint = CLONE_STAMP_CONTROL_HINT.format(left_mouse_icon=left_button_hint_text(),
                                                      right_mouse_icon=right_button_hint_text())
-        return BrushTool.join_hints(brush_hint, BrushTool.brush_control_hints(), BrushTool.get_input_hint(self),
-                                   separator='<br/>')
+        return BrushTool.join_hints(brush_hint, BrushTool.brush_control_hints(self.key_config),
+                                    BrushTool.get_input_hint(self), separator='<br/>')
 
     # noinspection PyMethodMayBeStatic
     def get_control_panel(self) -> Optional[QWidget]:
         """Returns the clone stamp tool control panel."""
         if self._control_panel is None:
-            self._control_panel = CloneStampToolPanel()
+            self._control_panel = CloneStampToolPanel(self.cache, self.key_config)
             self._control_panel.source_xy_change.connect(self.update_source_xy)
         return self._control_panel
 
@@ -133,7 +134,7 @@ class CloneStampTool(QtPaintBrushTool):
     def _apply_crosshair(self) -> None:
         """Updates the cursor and the source marker's crosshair, which use the plain design when variants are off."""
         super()._apply_crosshair()
-        self._source_crosshair.variant = CrosshairVariant.CLONE_SOURCE if AppConfig().get(
+        self._source_crosshair.variant = CrosshairVariant.CLONE_SOURCE if self.app_config.get(
             AppConfig.BRUSH_CROSSHAIR_VARIANTS) else CrosshairVariant.PLAIN
 
     def update_brush_cursor(self) -> None:

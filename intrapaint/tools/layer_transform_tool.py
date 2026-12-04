@@ -6,6 +6,7 @@ from PySide6.QtCore import Qt, QRect, QRectF, QSize, QPoint, QPointF
 from PySide6.QtGui import QCursor, QIcon, QTransform, QMouseEvent, QPixmap
 from PySide6.QtWidgets import QWidget, QApplication, QMenu, QGraphicsPixmapItem, QGraphicsItem
 
+from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.image.layers.image_stack_queries import top_layer_at_point, layers_at_point
@@ -65,9 +66,10 @@ class LayerTransformTool(BaseTool):
 
     TOOL_GROUP = ToolGroup.EDIT
 
-    def __init__(self, image_stack: ImageStack, image_viewer: ImageViewer) -> None:
+    def __init__(self, image_stack: ImageStack, image_viewer: ImageViewer, cache: Cache,
+                 key_config: KeyConfig) -> None:
         super().__init__(KeyConfig.TRANSFORM_TOOL_KEY, TRANSFORM_LABEL, TRANSFORM_TOOLTIP,
-                         QIcon(ICON_PATH_TRANSFORM_TOOL))
+                         QIcon(ICON_PATH_TRANSFORM_TOOL), cache, key_config)
         self._layer: Optional[TransformLayer] = None
         self._image_stack = image_stack
         self._image_viewer = image_viewer

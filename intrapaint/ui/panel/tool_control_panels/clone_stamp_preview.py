@@ -85,12 +85,12 @@ class CloneStampStrokePreview(StrokePreview):
     """Previews clone stamping in the source mode in `Cache`, with the panel's source X/Y passed to
     `set_source_xy`."""
 
-    def __init__(self, size_key: str, opacity_key: Optional[str], hardness_key: Optional[str],
+    def __init__(self, cache: Cache, size_key: str, opacity_key: Optional[str], hardness_key: Optional[str],
                  antialias_key: Optional[str] = None, parent: Optional[QWidget] = None,
                  render_timer: Optional[QTimer] = None) -> None:
         self._source_xy = QPoint()
-        super().__init__(size_key, opacity_key, hardness_key, antialias_key, (Cache.CLONE_STAMP_TOOL_SOURCE_MODE,),
-                         parent, render_timer)
+        super().__init__(cache, size_key, opacity_key, hardness_key, antialias_key,
+                         (Cache.CLONE_STAMP_TOOL_SOURCE_MODE,), parent, render_timer)
 
     def set_source_xy(self, source_xy: QPoint) -> None:
         """Sets the source offset or position shown, scheduling a render if it changed."""
@@ -100,7 +100,7 @@ class CloneStampStrokePreview(StrokePreview):
         self._inputs_changed()
 
     def _mode(self) -> str:
-        return Cache().get(Cache.CLONE_STAMP_TOOL_SOURCE_MODE)
+        return self.cache.get(Cache.CLONE_STAMP_TOOL_SOURCE_MODE)
 
     def _inputs(self) -> Hashable:
         mode = self._mode()

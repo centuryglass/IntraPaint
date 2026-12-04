@@ -4,6 +4,8 @@ from typing import Optional
 from PySide6.QtCore import Qt, QPoint
 from PySide6.QtGui import QIcon, QMouseEvent, QCursor, QPolygonF
 
+from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.tools.base_tool import BaseTool
 from intrapaint.ui.graphics_items.click_and_drag_selection import ClickAndDragSelection
 from intrapaint.ui.image_viewer import ImageViewer
@@ -17,8 +19,8 @@ class ShapeDragTool(BaseTool):
     """
 
     def __init__(self, activation_config_key: str, label_text: str, tooltip_text: str, icon: QIcon,
-                 image_viewer: ImageViewer) -> None:
-        super().__init__(activation_config_key, label_text, tooltip_text, icon)
+                 image_viewer: ImageViewer, cache: Cache, key_config: KeyConfig) -> None:
+        super().__init__(activation_config_key, label_text, tooltip_text, icon, cache, key_config)
         self.cursor = QCursor(Qt.CursorShape.CrossCursor)
         scene = image_viewer.scene()
         assert scene is not None

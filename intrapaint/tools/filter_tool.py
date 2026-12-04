@@ -5,6 +5,7 @@ from typing import Optional
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication, QWidget
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.image.brush.filter_brush import FilterBrush
@@ -43,8 +44,8 @@ FILTER_CONTROL_HINT = _tr('{left_mouse_icon}: filter')
 class FilterTool(QtPaintBrushTool):
     """Use brush strokes to apply image filters."""
 
-    def __init__(self, image_stack: ImageStack, image_viewer: ImageViewer) -> None:
-        cache = Cache()
+    def __init__(self, image_stack: ImageStack, image_viewer: ImageViewer, app_config: AppConfig, cache: Cache,
+                 key_config: KeyConfig) -> None:
         self._control_panel: Optional[FilterToolPanel] = None
         self._filters: list[ImageFilter] = [
             BlurFilter(image_stack),
@@ -67,7 +68,7 @@ class FilterTool(QtPaintBrushTool):
             self._filter_params[filter_key] = [param.default_value for param in img_filter.get_parameters()]
             added_defaults = True
         if added_defaults:
-            Cache().set(Cache.FILTER_TOOL_CACHED_PARAMETERS, json.dumps(self._filter_params))
+            cache.set(Cache.FILTER_TOOL_CACHED_PARAMETERS, json.dumps(self._filter_params))
         try:
             initial_filter = self._filter_from_name(cache.get(Cache.FILTER_TOOL_SELECTED_FILTER))
         except ValueError:
@@ -77,7 +78,8 @@ class FilterTool(QtPaintBrushTool):
         brush = FilterBrush(initial_filter)
         brush.parameter_values = self._filter_params[self._active_filter.get_name()]
         super().__init__(KeyConfig.FILTER_TOOL_KEY, FILTER_LABEL, FILTER_TOOLTIP, QIcon(ICON_PATH_FILTER_TOOL),
-                         image_stack, image_viewer, size_key=Cache.FILTER_TOOL_BRUSH_SIZE,
+                         image_stack, image_viewer, app_config, cache, key_config,
+                         size_key=Cache.FILTER_TOOL_BRUSH_SIZE,
                          pressure_size_key=Cache.FILTER_TOOL_PRESSURE_SIZE, opacity_key=Cache.FILTER_TOOL_OPACITY,
                          pressure_opacity_key=Cache.FILTER_TOOL_PRESSURE_OPACITY,
                          hardness_key=Cache.FILTER_TOOL_HARDNESS,
@@ -90,14 +92,14 @@ class FilterTool(QtPaintBrushTool):
     def get_input_hint(self) -> str:
         """Return text describing different input functionality."""
         brush_hint = FILTER_CONTROL_HINT.format(left_mouse_icon=left_button_hint_text())
-        return BrushTool.join_hints(brush_hint, BrushTool.brush_control_hints(), BrushTool.get_input_hint(self),
-                                   separator='<br/>')
+        return BrushTool.join_hints(brush_hint, BrushTool.brush_control_hints(self.key_config),
+                                    BrushTool.get_input_hint(self), separator='<br/>')
 
     # noinspection PyMethodMayBeStatic
     def get_control_panel(self) -> Optional[QWidget]:
         """Returns the filter tool control panel."""
         if self._control_panel is None:
-            self._control_panel = FilterToolPanel(self._filters)
+            self._control_panel = FilterToolPanel(self._filters, self.cache, self.key_config)
         return self._control_panel
 
     def get_reset_config_keys(self) -> list[str]:

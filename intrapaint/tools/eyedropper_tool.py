@@ -6,6 +6,7 @@ from PySide6.QtGui import QIcon, QCursor, QMouseEvent
 from PySide6.QtWidgets import QWidget, QApplication
 
 from intrapaint.controller import color_controller
+from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.image.layers.image_stack_queries import image_stack_color_at_point
@@ -35,9 +36,9 @@ EYEDROPPER_CONTROL_HINT = _tr('{left_mouse_icon}: pick color - {right_mouse_icon
 class EyedropperTool(BaseTool):
     """Lets the user select colors from the scene or pick a color."""
 
-    def __init__(self, image_stack: ImageStack) -> None:
+    def __init__(self, image_stack: ImageStack, cache: Cache, key_config: KeyConfig) -> None:
         super().__init__(KeyConfig.EYEDROPPER_TOOL_KEY, EYEDROPPER_LABEL, EYEDROPPER_TOOLTIP,
-                         QIcon(ICON_PATH_EYEDROPPER_TOOL))
+                         QIcon(ICON_PATH_EYEDROPPER_TOOL), cache, key_config)
         self._image_stack = image_stack
         self._control_panel: Optional[ColorControlPanel] = None
         cursor_icon = self.load_cursor_icon(CURSOR_PATH_EYEDROPPER_TOOL)

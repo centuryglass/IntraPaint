@@ -31,11 +31,11 @@ class EmptyKeyHintTest(IntraPaintTestCase):
         key_config = KeyConfig()
         for config_key in (KeyConfig.LINE_MODIFIER, KeyConfig.FIXED_ANGLE_MODIFIER):
             key_config.set(config_key, '')
-        hint = BrushTool.brush_control_hints()
+        hint = BrushTool.brush_control_hints(KeyConfig())
         self.assertNotIn(' - ', hint)
         self.assertNotEqual(hint, '')
         key_config.set(KeyConfig.BRUSH_SIZE_DRAG_MODIFIER, '')
-        self.assertEqual(BrushTool.brush_control_hints(), '')
+        self.assertEqual(BrushTool.brush_control_hints(KeyConfig()), '')
 
     def test_selector_hint_drops_unbound_clauses(self) -> None:
         """The generated image selector's hint line leaves out clauses with no bound key and has no empty gaps."""
