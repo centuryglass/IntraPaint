@@ -6,10 +6,12 @@ arguments before the first option or field code, with relative paths resolved ag
 run either a bundle or `python IntraPaint.py`.
 
 Every file the script writes carries `GENERATED_KEY`. `--remove` deletes only files that have it, from every supported
-file manager whether or not it is still installed, and an install never overwrites a file without it. The generated
-files hold the absolute command, so rerun the script after moving IntraPaint.
+file manager whether or not it is still installed, and an install never overwrites a file without it. Thunar keeps
+every custom action in one shared file, so there the script adds and removes only the action with `THUNAR_UNIQUE_ID`.
+The generated actions hold the absolute command, so rerun the script after moving IntraPaint.
 
-Changes are per user, under `$XDG_DATA_HOME`. Standard library only, so it runs with any system Python 3.
+Changes are per user, under `$XDG_DATA_HOME` and `$XDG_CONFIG_HOME`. Standard library only, so it runs with any system
+Python 3.
 
 Usage:
     python3 scripts/file_manager_integration.py [--desktop-entry PATH]   # add the action to each file manager found
@@ -23,6 +25,7 @@ import shutil
 import sys
 from dataclasses import dataclass
 from typing import Callable, Optional
+from xml.sax.saxutils import escape as xml_escape
 
 DESKTOP_ENTRY_NAME = 'IntraPaint.desktop'
 GENERATED_KEY = 'X-IntraPaint-Generated'
@@ -66,12 +69,30 @@ class MenuAction:
     command: list[str]  # Program and arguments, followed by the selected file when the action runs.
     icon: Optional[str]
     mime_types: list[str]
+    extensions: list[str]  # Lowercase, without the dot, for file managers that match by file name.
+
+
+@dataclass
+class UserDirs:
+    """The per-user XDG base directories that file managers read their actions from."""
+    data: str
+    config: str
+
+
+def _xdg_home(variable: str, *default: str) -> str:
+    """Returns an XDG base directory variable, or its default under the home directory when unset or relative."""
+    path = os.environ.get(variable, '')
+    return path if os.path.isabs(path) else os.path.join(os.path.expanduser('~'), *default)
 
 
 def data_home() -> str:
-    """Returns `$XDG_DATA_HOME`, or its default when it is unset or relative."""
-    path = os.environ.get('XDG_DATA_HOME', '')
-    return path if os.path.isabs(path) else os.path.join(os.path.expanduser('~'), '.local', 'share')
+    """Returns `$XDG_DATA_HOME`, or its default."""
+    return _xdg_home('XDG_DATA_HOME', '.local', 'share')
+
+
+def user_dirs() -> UserDirs:
+    """Returns the current user's XDG data and config homes."""
+    return UserDirs(data_home(), _xdg_home('XDG_CONFIG_HOME', '.config'))
 
 
 def find_desktop_entry() -> Optional[str]:
@@ -189,7 +210,8 @@ def metadata_action(entry_path: str) -> MenuAction:
     return MenuAction(name=ACTION_NAME,
                       command=launch_command(entry, entry_path) + [METADATA_FLAG],
                       icon=entry.get('Icon') or None,
-                      mime_types=sorted(set(METADATA_MIME_TYPES.values())))
+                      mime_types=sorted(set(METADATA_MIME_TYPES.values())),
+                      extensions=sorted(image_format.lower() for image_format in METADATA_MIME_TYPES))
 
 
 def _is_generated(path: str) -> bool:
@@ -224,8 +246,8 @@ class FileManager:
     """A file manager's right-click integration: where it lives, and how to write and remove it."""
     name: str
     executables: tuple[str, ...]  # Any one of these on PATH means the file manager is installed.
-    install: Callable[[MenuAction, str], list[str]]  # (action, data home) -> paths written
-    remove: Callable[[str], list[str]]  # data home -> paths removed
+    install: Callable[[MenuAction, UserDirs], list[str]]  # Returns the paths written.
+    remove: Callable[[UserDirs], list[str]]  # Returns the paths changed or deleted.
 
     def is_installed(self) -> bool:
         """Returns whether the file manager's program is on PATH."""
@@ -236,13 +258,13 @@ def _single_file_manager(name: str, executables: tuple[str, ...], relative_path:
                          build: Callable[[MenuAction], list[str]], file_executable: bool = False) -> FileManager:
     """Returns a file manager whose integration is one file under the data home, holding the lines `build` returns."""
 
-    def install_file(action: MenuAction, home: str) -> list[str]:
-        path = os.path.join(home, relative_path)
+    def install_file(action: MenuAction, dirs: UserDirs) -> list[str]:
+        path = os.path.join(dirs.data, relative_path)
         _write_generated(path, '\n'.join(build(action)) + '\n', file_executable)
         return [path]
 
-    def remove_file(home: str) -> list[str]:
-        path = os.path.join(home, relative_path)
+    def remove_file(dirs: UserDirs) -> list[str]:
+        path = os.path.join(dirs.data, relative_path)
         return [path] if _remove_generated(path) else []
 
     return FileManager(name, executables, install_file, remove_file)
@@ -308,6 +330,100 @@ def _file_manager_action(action: MenuAction) -> list[str]:
     return lines
 
 
+THUNAR_UNIQUE_ID = 'intrapaint-metadata'
+# One <action> holding THUNAR_UNIQUE_ID, with the whitespace around it, never reaching into a neighboring action.
+_THUNAR_ACTION = re.compile(r'[ \t]*<action>(?:(?!</action>).)*?<unique-id>' + re.escape(THUNAR_UNIQUE_ID)
+                            + r'</unique-id>.*?</action>[ \t]*\n?', re.DOTALL)
+_THUNAR_EMPTY_ACTIONS = '<?xml version="1.0" encoding="UTF-8"?>\n<actions>\n</actions>\n'
+
+
+def _thunar_actions_path(dirs: UserDirs) -> str:
+    return os.path.join(dirs.config, 'Thunar', 'uca.xml')
+
+
+def _thunar_default_actions() -> str:
+    """Returns the system `uca.xml` Thunar shows when the user has none, so creating the user's file hides nothing."""
+    for config_dir in (os.environ.get('XDG_CONFIG_DIRS') or '/etc/xdg').split(':'):
+        path = os.path.join(config_dir, 'Thunar', 'uca.xml')
+        if config_dir and os.path.isfile(path):
+            with open(path, encoding='utf-8') as file:
+                return file.read()
+    return _THUNAR_EMPTY_ACTIONS
+
+
+def _thunar_action(action: MenuAction) -> str:
+    """Returns Thunar's `<action>` element.
+
+    Thunar shell-quotes the path it substitutes for `%f`, then splits the command with shell quoting.
+    """
+    command = ' '.join(shlex.quote(arg).replace('%', '%%') for arg in action.command) + ' %f'
+    patterns = ';'.join(f'*.{extension};*.{extension.upper()}' for extension in action.extensions)
+    lines = ['<action>',
+             '\t<icon>' + xml_escape(action.icon or '') + '</icon>',
+             f'\t<name>{xml_escape(action.name)}</name>',
+             f'\t<unique-id>{THUNAR_UNIQUE_ID}</unique-id>',
+             f'\t<command>{xml_escape(command)}</command>',
+             '\t<description></description>',
+             '\t<range>1-1</range>',
+             f'\t<patterns>{xml_escape(patterns)}</patterns>',
+             '\t<image-files/>',
+             '</action>']
+    return '\n'.join(lines) + '\n'
+
+
+def _install_thunar(action: MenuAction, dirs: UserDirs) -> list[str]:
+    """Adds the action to Thunar's `uca.xml`, replacing an earlier copy and leaving the user's own actions alone.
+
+    The file is edited as text: Thunar writes an XML declaration that strict parsers reject.
+    """
+    path = _thunar_actions_path(dirs)
+    if os.path.exists(path):
+        with open(path, encoding='utf-8') as file:
+            text = file.read()
+    else:
+        text = _thunar_default_actions()
+    text = _THUNAR_ACTION.sub('', text)
+    end = text.rfind('</actions>')
+    if end < 0:
+        raise SetupError(f'{path} has no closing </actions> tag. Fix or move the file, then run this script again.')
+    text = text[:end] + _thunar_action(action) + text[end:]
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'w', encoding='utf-8') as file:
+        file.write(text)
+    if _is_running('thunar', 'Thunar'):
+        print('Thunar: it is running, and reads uca.xml only when it starts. Run "thunar -q" to load the action.')
+    return [path]
+
+
+def _remove_thunar(dirs: UserDirs) -> list[str]:
+    """Removes the action from Thunar's `uca.xml`, keeping the file and the user's own actions."""
+    path = _thunar_actions_path(dirs)
+    if not os.path.exists(path):
+        return []
+    with open(path, encoding='utf-8') as file:
+        text = file.read()
+    remaining = _THUNAR_ACTION.sub('', text)
+    if remaining == text:
+        return []
+    with open(path, 'w', encoding='utf-8') as file:
+        file.write(remaining)
+    return [path]
+
+
+def _is_running(*names: str) -> bool:
+    """Returns whether a process of the current user has one of `names` as its command name."""
+    for pid in filter(str.isdigit, os.listdir('/proc')):
+        try:
+            if os.stat(f'/proc/{pid}').st_uid != os.getuid():
+                continue
+            with open(f'/proc/{pid}/comm', encoding='utf-8') as file:
+                if file.read().strip() in names:
+                    return True
+        except OSError:
+            continue
+    return False
+
+
 FILE_MANAGERS = [
     # KF6 ignores a user's service menu unless it is executable.
     _single_file_manager('Dolphin', ('dolphin',), os.path.join('kio', 'servicemenus', 'intrapaint-metadata.desktop'),
@@ -316,6 +432,7 @@ FILE_MANAGERS = [
                          _nemo_action),
     _single_file_manager('PCManFM', ('pcmanfm', 'pcmanfm-qt'),
                          os.path.join('file-manager', 'actions', 'intrapaint-metadata.desktop'), _file_manager_action),
+    FileManager('Thunar', ('thunar',), _install_thunar, _remove_thunar),
 ]
 
 
@@ -329,13 +446,13 @@ def install(entry_path: Optional[str]) -> None:
         raise SetupError(f'{entry_path} does not exist.')
     action = metadata_action(entry_path)
     print(f'Launch command from {entry_path}: ' + ' '.join(action.command))
-    home = data_home()
+    dirs = user_dirs()
     found = [manager for manager in FILE_MANAGERS if manager.is_installed()]
     for manager in FILE_MANAGERS:
         if manager not in found:
             print(f'{manager.name}: not installed, skipped.')
             continue
-        for path in manager.install(action, home):
+        for path in manager.install(action, dirs):
             print(f'{manager.name}: wrote {path}')
     if not found:
         names = ', '.join(manager.name for manager in FILE_MANAGERS)
@@ -344,9 +461,9 @@ def install(entry_path: Optional[str]) -> None:
 
 def remove() -> None:
     """Removes the metadata action from every supported file manager."""
-    home = data_home()
+    dirs = user_dirs()
     for manager in FILE_MANAGERS:
-        removed = manager.remove(home)
+        removed = manager.remove(dirs)
         for path in removed:
             print(f'{manager.name}: removed {path}')
         if not removed:
