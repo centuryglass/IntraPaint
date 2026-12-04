@@ -3,6 +3,7 @@ from typing import cast
 
 from PySide6.QtCore import QLocale, QPoint, QSize
 
+from src.config.cache import Cache
 from src.config.application_config import AppConfig
 from src.image.layers.image_stack import ImageStack
 from src.ui.input_fields import geometry_block
@@ -12,7 +13,7 @@ from test.base_test_case import IntraPaintTestCase
 
 
 def _modal(size: QSize = QSize(100, 80)) -> ResizeCanvasModal:
-    return ResizeCanvasModal(ImageStack(size, size, size, size, UndoStack()))
+    return ResizeCanvasModal(ImageStack(size, size, size, size, UndoStack(), AppConfig(), Cache()))
 
 
 class ResizeCanvasModalTest(IntraPaintTestCase):

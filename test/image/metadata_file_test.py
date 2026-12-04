@@ -11,6 +11,8 @@ from PySide6.QtCore import QSize
 from PySide6.QtGui import QColor, QImage
 from PySide6.QtWidgets import QApplication
 
+from src.config.application_config import AppConfig
+from src.config.cache import Cache
 from src.image.image_metadata import ImageMetadata, PARAMETERS_KEY, COMMENT_KEY, XMP_INFO_KEY
 from src.image.layers.image_stack import ImageStack
 from src.image.metadata_file import read_file_metadata, write_file_metadata, metadata_write_method, \
@@ -245,7 +247,8 @@ class MetadataFileTest(IntraPaintTestCase):
     def test_ora_keeps_layers(self) -> None:
         """An .ora file's metadata is replaced without loading it, and every other archive member is unchanged."""
         path = self._path('layers.ora')
-        image_stack = ImageStack(QSize(*SIZE), QSize(8, 8), QSize(8, 8), QSize(64, 64), UndoStack())
+        image_stack = ImageStack(QSize(*SIZE), QSize(8, 8), QSize(8, 8), QSize(64, 64),
+                                 UndoStack(), AppConfig(), Cache())
         layer_image = QImage(QSize(*SIZE), QImage.Format.Format_ARGB32_Premultiplied)
         layer_image.fill(QColor(10, 20, 30))
         image_stack.create_layer('one', layer_image)
@@ -270,7 +273,8 @@ class MetadataFileTest(IntraPaintTestCase):
         changed = {name for name in before.keys() | after.keys() if before.get(name) != after.get(name)}
         self.assertTrue(all(name in ('extended_data.xml', 'META-INF/metadata.xml') or name.startswith(
             'data/extensions/metadata/') for name in changed), changed)
-        reloaded_stack = ImageStack(QSize(1, 1), QSize(8, 8), QSize(8, 8), QSize(64, 64), UndoStack())
+        reloaded_stack = ImageStack(QSize(1, 1), QSize(8, 8), QSize(8, 8), QSize(64, 64),
+                                    UndoStack(), AppConfig(), Cache())
         reloaded = read_ora_image(reloaded_stack, path)
         self.assertEqual(EDITED, reloaded.parameters)
         self.assertEqual((300, 300), reloaded.format_info['dpi'])

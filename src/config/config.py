@@ -14,7 +14,7 @@ import os
 import tempfile
 import weakref
 from threading import Lock
-from typing import Optional, Any, Callable
+from typing import Optional, Any, Callable, Generic, TypeVar
 
 from PySide6.QtCore import QObject, QSize, QTimer, Qt, Signal, Slot
 from PySide6.QtGui import QColor
@@ -777,3 +777,22 @@ class Config:
                 entry.load_from_json_dict(json_data)
         if file_version < len(migrations):
             self._write_to_json()
+
+
+ConfigT = TypeVar('ConfigT', bound=Config)
+
+
+class ConfigRef(Generic[ConfigT]):
+    """A weak reference to a config, which calling returns. The `AppContext` that owns the config keeps it alive.
+
+    An object that connects to a config's changes holds that config this way. The config's connection registry holds
+    the object, so a strong reference back forms a reference cycle.
+    """
+
+    def __init__(self, config: ConfigT) -> None:
+        self._ref = weakref.ref(config)
+
+    def __call__(self) -> ConfigT:
+        config = self._ref()
+        assert config is not None, 'An object outlived the config it reads'
+        return config

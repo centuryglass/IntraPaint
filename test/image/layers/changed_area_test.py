@@ -16,6 +16,8 @@ from PySide6.QtCore import QPoint, QRect, QSize
 from PySide6.QtGui import QColor, QImage, QTransform
 from PySide6.QtWidgets import QApplication
 
+from src.config.application_config import AppConfig
+from src.config.cache import Cache
 from src.image.composite_mode import CompositeMode
 from src.image.layers.canvas_ops import resize_canvas
 from src.image.layers.image_layer import ImageLayer
@@ -64,7 +66,8 @@ class ChangedAreaTestCase(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.image_stack = ImageStack(CANVAS_SIZE, CANVAS_SIZE, QSize(8, 8), CANVAS_SIZE, UndoStack())
+        self.image_stack = ImageStack(CANVAS_SIZE, CANVAS_SIZE, QSize(8, 8), CANVAS_SIZE,
+                                      UndoStack(), AppConfig(), Cache())
         self.background = self.image_stack.create_layer('background', _noise_image(CANVAS_SIZE, 0))
         self.translated = self.image_stack.create_layer('translated', _noise_image(LAYER_SIZE, 1),
                                                         transform=QTransform.fromTranslate(10, 8))

@@ -6,6 +6,8 @@ from unittest.mock import MagicMock
 from PySide6.QtCore import QSize
 from PySide6.QtGui import QColor, QImage
 
+from src.config.application_config import AppConfig
+from src.config.cache import Cache
 from src.controller.image_generation.image_generator import ImageGenerator
 from src.controller.image_generation.null_generator import NullGenerator
 from src.controller.image_generation.test_generator import TestGenerator
@@ -25,7 +27,7 @@ class GenerationMenuTest(IntraPaintTestCase):
         super().setUp()
         self.app_state = AppStateTracker()
         size = QSize(8, 8)
-        image_stack = ImageStack(size, size, size, size, UndoStack())
+        image_stack = ImageStack(size, size, size, size, UndoStack(), AppConfig(), Cache())
         image = QImage(size, QImage.Format.Format_ARGB32_Premultiplied)
         image.fill(QColor('blue'))
         image_stack.load_image(image)

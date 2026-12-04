@@ -15,6 +15,7 @@ prepare the environment that the Qt-based tests rely on:
   directory pytest is invoked from.
 - Install an `AppContext` whose configs load temporary copies of the `test/resources/*_test.json` fixtures
   (`test.base_test_case.install_test_context`), so tests that change settings can't rewrite the committed files.
+- Load libmypaint (`init_libmypaint`) before collection, which imports the modules that read its setting table.
 - Install the English plural forms (`src.util.translation.install_translation`) before any `src` module with
   `_tr` constants is imported, as `IntraPaint.py` does, so counted text reads "1 layer" and "6 layers".
 - Apply the style, theme and font size from the app config fixture, so text metrics and colors match on every
@@ -102,6 +103,9 @@ def pytest_sessionstart(session: pytest.Session) -> None:
     from test.base_test_case import apply_fixture_appearance, install_test_context
     install_test_context()
     apply_fixture_appearance()
+    from src.config.application_config import AppConfig
+    from src.image.mypaint.libmypaint import init_libmypaint
+    init_libmypaint(AppConfig())
 
 
 def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:

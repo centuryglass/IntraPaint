@@ -63,7 +63,7 @@ class MetadataCacheFieldsTest(IntraPaintTestCase):
         params = A1111Parameters.parse(TEXT)
         for field, expected in EXPECTED_VALUES.items():
             with self.subTest(field=field):
-                self.assertEqual([], apply_to_cache(params, (field,)))
+                self.assertEqual([], apply_to_cache(Cache(), params, (field,)))
                 self.assertEqual(expected, cache.get(keys[field]))
 
     def test_update_each_field(self) -> None:
@@ -73,9 +73,9 @@ class MetadataCacheFieldsTest(IntraPaintTestCase):
         for field, (value, expected_text) in EDITOR_VALUES.items():
             with self.subTest(field=field):
                 params = A1111Parameters.parse(TEXT)
-                apply_to_cache(params, tuple(EXPECTED_VALUES))
+                apply_to_cache(Cache(), params, tuple(EXPECTED_VALUES))
                 cache.set(keys[field], value)
-                update_from_cache(params, tuple(EXPECTED_VALUES))
+                update_from_cache(Cache(), params, tuple(EXPECTED_VALUES))
                 expected = A1111Parameters.parse(TEXT)
                 if field == PROMPT_FIELD:
                     expected.prompt = expected_text
@@ -89,7 +89,7 @@ class MetadataCacheFieldsTest(IntraPaintTestCase):
         """A saved value that parses to the editor's value keeps its text."""
         params = A1111Parameters.parse('p\nSteps: 20, Sampler: Euler a, CFG scale: 7')
         Cache().set(Cache.GUIDANCE_SCALE, 7.0)
-        update_from_cache(params, ('CFG scale',))
+        update_from_cache(Cache(), params, ('CFG scale',))
         self.assertEqual('p\nSteps: 20, Sampler: Euler a, CFG scale: 7', params.serialize())
 
     def test_large_seed_applies_and_updates(self) -> None:
@@ -97,40 +97,40 @@ class MetadataCacheFieldsTest(IntraPaintTestCase):
         cache = Cache()
         seed = 2 ** 64 - 1
         params = A1111Parameters.parse(f'p\nSteps: 20, Sampler: Euler a, Seed: {seed}')
-        self.assertEqual([], apply_to_cache(params, (SEED_FIELD,)))
+        self.assertEqual([], apply_to_cache(Cache(), params, (SEED_FIELD,)))
         self.assertEqual(seed, cache.get(Cache.SEED))
         self.assertIs(type(cache.get(Cache.SEED)), int)
-        self.assertFalse(differs_from_editor(params, SEED_FIELD))
+        self.assertFalse(differs_from_editor(Cache(), params, SEED_FIELD))
         cache.set(Cache.SEED, str(seed - 1))
-        self.assertTrue(differs_from_editor(params, SEED_FIELD))
-        update_from_cache(params, (SEED_FIELD,))
+        self.assertTrue(differs_from_editor(Cache(), params, SEED_FIELD))
+        update_from_cache(Cache(), params, (SEED_FIELD,))
         self.assertEqual(str(seed - 1), read_field(params, SEED_FIELD))
 
     def test_out_of_range_seed_is_rejected(self) -> None:
         """A saved seed past the largest the seed field accepts is rejected, leaving the editor's seed unchanged."""
         params = A1111Parameters.parse(f'p\nSteps: 20, Sampler: Euler a, Seed: {2 ** 64}')
-        self.assertEqual([SEED_FIELD], [rejected.field for rejected in apply_to_cache(params, (SEED_FIELD,))])
+        self.assertEqual([SEED_FIELD], [rejected.field for rejected in apply_to_cache(Cache(), params, (SEED_FIELD,))])
         self.assertEqual(-1, Cache().get(Cache.SEED))
 
     def test_webui_scheduler_label_applies_as_shared_name(self) -> None:
         """A saved WebUI scheduler label, such as 'Karras', selects the scheduler's shared name."""
         params = A1111Parameters.parse('p\nSteps: 20, Sampler: Euler a, Schedule type: Karras')
-        self.assertEqual([], apply_to_cache(params, (SCHEDULE_TYPE_FIELD,)))
+        self.assertEqual([], apply_to_cache(Cache(), params, (SCHEDULE_TYPE_FIELD,)))
         self.assertEqual('karras', Cache().get(Cache.SCHEDULER))
-        self.assertFalse(differs_from_editor(params, SCHEDULE_TYPE_FIELD))
+        self.assertFalse(differs_from_editor(Cache(), params, SCHEDULE_TYPE_FIELD))
 
     def test_string_seed_matches_saved_seed(self) -> None:
         """A seed the spinbox sets as text compares equal to the same saved seed."""
         Cache().set(Cache.SEED, '-1')
         params = A1111Parameters.parse('p\nSteps: 20, Sampler: Euler a, Seed: -1')
-        self.assertFalse(differs_from_editor(params, SEED_FIELD))
+        self.assertFalse(differs_from_editor(Cache(), params, SEED_FIELD))
         Cache().set(Cache.SEED, '5')
-        self.assertTrue(differs_from_editor(params, SEED_FIELD))
+        self.assertTrue(differs_from_editor(Cache(), params, SEED_FIELD))
 
     def test_update_empty_negative_prompt_adds_no_line(self) -> None:
         params = A1111Parameters.parse('p\nSteps: 20, Sampler: Euler a, CFG scale: 7')
         Cache().set(Cache.NEGATIVE_PROMPT, '')
-        update_from_cache(params, (NEGATIVE_PROMPT_FIELD,))
+        update_from_cache(Cache(), params, (NEGATIVE_PROMPT_FIELD,))
         self.assertIsNone(params.negative_prompt)
 
     def test_unsupported_sampler_is_rejected(self) -> None:
@@ -138,12 +138,12 @@ class MetadataCacheFieldsTest(IntraPaintTestCase):
         cache = Cache()
         cache.set(Cache.SAMPLING_METHOD, 'Euler a')
         params = A1111Parameters.parse(TEXT.replace('DPM++ 2M', 'Unknown sampler'))
-        rejected = apply_to_cache(params, (SAMPLER_FIELD, STEPS_FIELD))
+        rejected = apply_to_cache(Cache(), params, (SAMPLER_FIELD, STEPS_FIELD))
         self.assertEqual([(SAMPLER_FIELD, 'Unknown sampler')], [(entry.field, entry.value) for entry in rejected])
         self.assertEqual('Euler a', cache.get(Cache.SAMPLING_METHOD))
         self.assertEqual(12, cache.get(Cache.SAMPLING_STEPS))
 
     def test_unparsable_value_is_rejected(self) -> None:
         params = A1111Parameters.parse('p\nSteps: many, Sampler: Euler a, CFG scale: 7, Size: big')
-        rejected = apply_to_cache(params, (STEPS_FIELD, 'Size'))
+        rejected = apply_to_cache(Cache(), params, (STEPS_FIELD, 'Size'))
         self.assertEqual([STEPS_FIELD, 'Size'], [entry.field for entry in rejected])

@@ -13,6 +13,8 @@ from PySide6.QtCore import QPoint, QRect, QSize
 from PySide6.QtGui import QColor, QImage, QPainter, QTransform
 from PySide6.QtWidgets import QApplication
 
+from src.config.application_config import AppConfig
+from src.config.cache import Cache
 from src.image.composite_mode import CompositeMode
 from src.image.layers.image_layer import ImageLayer
 from src.image.layers.image_stack import ImageStack
@@ -58,7 +60,8 @@ class TileCacheFixture(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.image_stack = ImageStack(CANVAS_SIZE, CANVAS_SIZE, QSize(8, 8), CANVAS_SIZE, UndoStack())
+        self.image_stack = ImageStack(CANVAS_SIZE, CANVAS_SIZE, QSize(8, 8), CANVAS_SIZE,
+                                      UndoStack(), AppConfig(), Cache())
         self.background = self.image_stack.create_layer('background', _noise_image(CANVAS_SIZE, 0))
         self.pass_through = self.image_stack.create_layer_group('pass-through')
         self.passed = self.add_layer('passed', QPoint(30, 20), self.pass_through, CompositeMode.MULTIPLY, 0.8)

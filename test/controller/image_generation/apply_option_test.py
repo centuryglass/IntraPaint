@@ -5,6 +5,7 @@ from PIL import Image
 from PySide6.QtCore import QPoint, QRect, QSize
 from PySide6.QtGui import QColor, QImage
 
+from src.config.cache import Cache
 from src.config.application_config import AppConfig
 from src.controller.image_generation.apply_option import apply_generated_image, ApplyResult
 from src.controller.image_generation.result_patch import make_result_patch
@@ -42,7 +43,8 @@ class ApplyOptionTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.image_stack = ImageStack(IMAGE_SIZE, GENERATION_AREA.size(), QSize(8, 8), QSize(10240, 10240), UndoStack())
+        self.image_stack = ImageStack(IMAGE_SIZE, GENERATION_AREA.size(), QSize(8, 8), QSize(10240, 10240), UndoStack(),
+                                      AppConfig(), Cache())
         self.layer = self.image_stack.create_layer('source', _solid(IMAGE_SIZE, SOURCE_COLOR))
         self.image_stack.generation_area = GENERATION_AREA
         self.option = _solid(GENERATION_AREA.size(), GENERATED_COLOR)
@@ -131,7 +133,8 @@ class ApplyPatchTest(IntraPaintTestCase):
 
     def test_patch_on_empty_layer_leaves_unchanged_pixels_transparent(self) -> None:
         """The composite shows the result, and the new layer holds nothing where the result equals the source."""
-        stack = ImageStack(IMAGE_SIZE, GENERATION_AREA.size(), QSize(8, 8), QSize(10240, 10240), UndoStack())
+        stack = ImageStack(IMAGE_SIZE, GENERATION_AREA.size(), QSize(8, 8), QSize(10240, 10240), UndoStack(),
+                           AppConfig(), Cache())
         stack.create_layer('source', _solid(IMAGE_SIZE, SOURCE_COLOR))
         stack.generation_area = GENERATION_AREA
         stack.flush_render()
@@ -158,7 +161,8 @@ class TopLayerFallbackTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.stack = ImageStack(IMAGE_SIZE, GENERATION_AREA.size(), QSize(8, 8), QSize(10240, 10240), UndoStack())
+        self.stack = ImageStack(IMAGE_SIZE, GENERATION_AREA.size(), QSize(8, 8), QSize(10240, 10240), UndoStack(),
+                                AppConfig(), Cache())
         self.base = self.stack.create_layer('base', _solid(IMAGE_SIZE, SOURCE_COLOR))
         self.stack.generation_area = GENERATION_AREA
         self.option = _solid(GENERATION_AREA.size(), GENERATED_COLOR)

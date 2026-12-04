@@ -20,8 +20,8 @@ class MyPaintBrush:
     def __init__(self) -> None:
         """Initialize a brush with default settings."""
         self._color = QColor(0, 0, 0)
-        self._brush = libmypaint.mypaint_brush_new()
-        libmypaint.mypaint_brush_from_defaults(self._brush)
+        self._brush = libmypaint().mypaint_brush_new()
+        libmypaint().mypaint_brush_from_defaults(self._brush)
         self._path: Optional[str] = None
         self._saved_opacity: Optional[_SavedOpacity] = None
         self.set_value(MyPaintBrush.COLOR_H, 0.0)
@@ -35,7 +35,7 @@ class MyPaintBrush:
 
     def __del__(self) -> None:
         """Free C library memory on delete."""
-        libmypaint.mypaint_brush_unref(self._brush)
+        libmypaint().mypaint_brush_unref(self._brush)
 
     @property
     def path(self) -> Optional[str]:
@@ -64,9 +64,9 @@ class MyPaintBrush:
         size = -1.0 if not preserve_size else self.get_value(MyPaintBrush.RADIUS_LOGARITHMIC)
 
         self._saved_opacity = None
-        libmypaint.mypaint_brush_from_defaults(self._brush)
+        libmypaint().mypaint_brush_from_defaults(self._brush)
         c_string = c_char_p(content.data())
-        if not bool(libmypaint.mypaint_brush_from_string(self._brush, c_string)):
+        if not bool(libmypaint().mypaint_brush_from_string(self._brush, c_string)):
             logger.error('Failed to read selected MyPaint brush')
         self.color = self._color
         if size >= 0:
@@ -102,8 +102,8 @@ class MyPaintBrush:
         x, y = c_float(0.0), c_float(0.0)
         for input_id in range(_INPUT_COUNT):
             points = []
-            for index in range(libmypaint.mypaint_brush_get_mapping_n(self._brush, setting, input_id)):
-                libmypaint.mypaint_brush_get_mapping_point(self._brush, setting, input_id, index, byref(x), byref(y))
+            for index in range(libmypaint().mypaint_brush_get_mapping_n(self._brush, setting, input_id)):
+                libmypaint().mypaint_brush_get_mapping_point(self._brush, setting, input_id, index, byref(x), byref(y))
                 points.append((x.value, y.value))
             if len(points) > 0:
                 curves[input_id] = points
@@ -122,16 +122,16 @@ class MyPaintBrush:
     def _set_opacity_multiply(self, base_value: float, curves: dict[int, list[tuple[float, float]]]) -> None:
         """Writes opaque_multiply's base value and the given curve points, keeping each curve's point count."""
         setting = MyPaintBrush.OPAQUE_MULTIPLY
-        libmypaint.mypaint_brush_set_base_value(self._brush, c_int(setting), c_float(base_value))
+        libmypaint().mypaint_brush_set_base_value(self._brush, c_int(setting), c_float(base_value))
         for input_id, points in curves.items():
             for index, (x, y) in enumerate(points):
-                libmypaint.mypaint_brush_set_mapping_point(self._brush, setting, input_id, index, x, y)
+                libmypaint().mypaint_brush_set_mapping_point(self._brush, setting, input_id, index, x, y)
 
     def get_value(self, setting: int) -> float:
         """Returns a brush setting value."""
         assert 0 <= setting <= len(self._setting_info), f'get_value: setting {setting} not in range' \
                                                         f'0-{len(self._setting_info)}'
-        return float(libmypaint.mypaint_brush_get_base_value(self._brush, c_int(setting)))
+        return float(libmypaint().mypaint_brush_get_base_value(self._brush, c_int(setting)))
 
     def set_value(self, setting: int, value: float) -> None:
         """Updates a brush setting value."""
@@ -141,7 +141,7 @@ class MyPaintBrush:
         if not setting_info.min_value <= value <= setting_info.max_value:
             logger.warning(f'Warning: value {value} not in expected range {setting_info.min_value}'
                            f'-{setting_info.max_value} for MyPaint brush setting "{setting_info.name}"')
-        libmypaint.mypaint_brush_set_base_value(self._brush, c_int(setting), c_float(value))
+        libmypaint().mypaint_brush_set_base_value(self._brush, c_int(setting), c_float(value))
 
     # DYNAMIC PROPERTIES:
     # Generate with `python scripts/dynamic_import_typing.py src/image/mypaint/mypaint_layer_brush.py`
@@ -219,10 +219,10 @@ class BrushSetting:
 
     def __init__(self, setting_id):
         self.id = setting_id
-        setting = libmypaint.mypaint_brush_setting_info(setting_id)
+        setting = libmypaint().mypaint_brush_setting_info(setting_id)
         self.cname = setting[0].cname.decode('utf-8')
-        self.name = libmypaint.mypaint_brush_setting_info_get_name(setting).decode('utf-8')
-        self.tooltip = libmypaint.mypaint_brush_setting_info_get_tooltip(setting).decode('utf-8')
+        self.name = libmypaint().mypaint_brush_setting_info_get_name(setting).decode('utf-8')
+        self.tooltip = libmypaint().mypaint_brush_setting_info_get_tooltip(setting).decode('utf-8')
         self.min_value = setting[0].min
         self.max_value = setting[0].max
         self.default_value = getattr(setting[0], 'def')
@@ -236,7 +236,7 @@ def _get_setting_count() -> int:
     left out.
     """
     setting_names = [name.lower() for name in MyPaintBrush.__annotations__ if name.isupper()]
-    return 1 + max(libmypaint.mypaint_brush_setting_from_cname(name.encode('utf-8')) for name in setting_names)
+    return 1 + max(libmypaint().mypaint_brush_setting_from_cname(name.encode('utf-8')) for name in setting_names)
 
 
 def _get_input_count() -> int:
@@ -247,7 +247,7 @@ def _get_input_count() -> int:
     input_names = ('pressure', 'speed1', 'speed2', 'random', 'stroke', 'direction', 'tilt_declination',
                    'tilt_ascension', 'custom', 'direction_angle', 'attack_angle', 'tilt_declinationx',
                    'tilt_declinationy', 'gridmap_x', 'gridmap_y', 'viewzoom', 'barrel_rotation', 'brush_radius')
-    return 1 + max(libmypaint.mypaint_brush_input_from_cname(name.encode('utf-8')) for name in input_names)
+    return 1 + max(libmypaint().mypaint_brush_input_from_cname(name.encode('utf-8')) for name in input_names)
 
 
 _INPUT_COUNT = _get_input_count()

@@ -14,6 +14,8 @@ from PySide6.QtCore import QPoint, QRect, QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QImage, QPainter, QTransform
 from PySide6.QtWidgets import QApplication
 
+from src.config.application_config import AppConfig
+from src.config.cache import Cache
 from src.image.filter.blur import BlurFilter, MODE_BOX
 from src.image.filter.brightness_contrast import BrightnessContrastFilter
 from src.image.filter.filter import ImageFilter
@@ -92,7 +94,8 @@ class FilterSelectionOnlyTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, QSize(8, 8), QSize(1024, 1024), UndoStack())
+        self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, QSize(8, 8), QSize(1024, 1024),
+                                      UndoStack(), AppConfig(), Cache())
         image = QImage(IMAGE_SIZE, QImage.Format.Format_ARGB32_Premultiplied)
         image.fill(Qt.GlobalColor.white)
         self.layer = self.image_stack.create_layer(None, image)
@@ -132,12 +135,14 @@ class MenuFilterTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.image_stack = ImageStack(STACK_SIZE, STACK_SIZE, QSize(8, 8), QSize(1024, 1024), UndoStack())
+        self.image_stack = ImageStack(STACK_SIZE, STACK_SIZE, QSize(8, 8), QSize(1024, 1024),
+                                      UndoStack(), AppConfig(), Cache())
 
     def _reset_stack(self) -> None:
         """Replaces the image stack and clears the undo history, for the next filter's subTest."""
         UndoStack().clear()
-        self.image_stack = ImageStack(STACK_SIZE, STACK_SIZE, QSize(8, 8), QSize(1024, 1024), UndoStack())
+        self.image_stack = ImageStack(STACK_SIZE, STACK_SIZE, QSize(8, 8), QSize(1024, 1024),
+                                      UndoStack(), AppConfig(), Cache())
 
     def _select(self, bounds: QRect) -> None:
         with self.image_stack.selection_layer.borrow_image() as mask_image:

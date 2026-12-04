@@ -7,6 +7,8 @@ from PySide6.QtCore import QEvent, QPoint, QPointF, QSize, Qt
 from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import QApplication, QLabel, QWidget
 
+from src.config.application_config import AppConfig
+from src.config.cache import Cache
 from src.hotkey_filter import HotkeyFilter
 from src.image.layers.image_stack import ImageStack
 from src.ui.layout.dock_panel import DockPanel
@@ -41,7 +43,8 @@ class FloatingTitleBarTest(IntraPaintTestCase):
         self.addCleanup(screen_patch.stop)
         use_procedural_layout(self)
         size = QSize(64, 64)
-        self.window = MainWindow(ImageStack(size, size, size, size, UndoStack()), AppStateTracker(), HotkeyFilter())
+        self.window = MainWindow(ImageStack(size, size, size, size,
+                                            UndoStack(), AppConfig(), Cache()), AppStateTracker(), HotkeyFilter())
         for dock in self.window.docks:
             if dock is not self.window.dock(DockID.CONTROLNET):
                 dock.set_content(QLabel(dock.windowTitle()))

@@ -6,6 +6,8 @@ from PySide6.QtCore import QPoint, QRect, QSize, Qt
 from PySide6.QtGui import QImage, QTransform
 from PySide6.QtWidgets import QApplication
 
+from src.config.application_config import AppConfig
+from src.config.cache import Cache
 from src.hotkey_filter import HotkeyFilter
 from src.image.layers.canvas_ops import resize_canvas
 from src.image.layers.image_layer import ImageLayer
@@ -54,7 +56,8 @@ class LayerGraphicsItemTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.image_stack = ImageStack(CANVAS_SIZE, CANVAS_SIZE, QSize(8, 8), CANVAS_SIZE, UndoStack())
+        self.image_stack = ImageStack(CANVAS_SIZE, CANVAS_SIZE, QSize(8, 8), CANVAS_SIZE,
+                                      UndoStack(), AppConfig(), Cache())
         self.background = self.image_stack.create_layer('background', _noise_image(CANVAS_SIZE, 0))
         self.top = self.image_stack.create_layer('top', _noise_image(LAYER_SIZE, 1))
         self.top.transform = QTransform.fromTranslate(TILE_SIZE - 60, TILE_SIZE - 40)
@@ -155,7 +158,8 @@ class OpaqueContentTest(IntraPaintTestCase):
 
     def test_hiding_opaque_content_shows_transparency(self) -> None:
         """The item's pixmap keeps an alpha channel for opaque content, so hiding the layer shows what is behind."""
-        image_stack = ImageStack(QSize(64, 64), QSize(64, 64), QSize(8, 8), QSize(64, 64), UndoStack())
+        image_stack = ImageStack(QSize(64, 64), QSize(64, 64), QSize(8, 8), QSize(64, 64),
+                                 UndoStack(), AppConfig(), Cache())
         opaque = QImage(QSize(64, 64), QImage.Format.Format_ARGB32_Premultiplied)
         opaque.fill(Qt.GlobalColor.red)
         image_stack.load_image(opaque)

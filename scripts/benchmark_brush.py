@@ -33,15 +33,16 @@ from PySide6.QtWidgets import QApplication
 
 from src.app_context import AppContext, install_context
 from src.config.application_config import AppConfig
+from src.config.cache import Cache
 from src.image.brush.clone_stamp_brush import CloneStampBrush
 from src.image.brush.layer_brush import LayerBrush
 from src.image.brush.filter_brush import FilterBrush
-from src.image.brush.mypaint_layer_brush import MyPaintLayerBrush
 from src.image.brush.qt_paint_brush import QtPaintBrush
 from src.image.brush.smudge_brush import SmudgeBrush
 from src.image.filter.blur import BlurFilter
 from src.image.layers.image_layer import ImageLayer
 from src.image.layers.image_stack import ImageStack
+from src.image.mypaint.libmypaint import init_libmypaint
 from src.undo_stack import UndoStack
 from test.image.brush.brush_test_case import brush_test_pattern, line_points
 
@@ -80,7 +81,8 @@ def _smudge_steps(case: Case, _event_count: int) -> int:
 
 def _create_filter_brush(layer: ImageLayer) -> LayerBrush:
     # Filters only use the image stack when applied from the menu:
-    image_stack = ImageStack(layer.size, layer.size, QSize(8, 8), QSize(1024, 1024), layer.undo_stack)
+    image_stack = ImageStack(layer.size, layer.size, QSize(8, 8), QSize(1024, 1024), layer.undo_stack,
+                             AppConfig(), Cache())
     return FilterBrush(BlurFilter(image_stack), layer)
 
 
@@ -108,7 +110,10 @@ def _create_fixed_clone_brush(layer: ImageLayer) -> LayerBrush:
     return brush
 
 
+# The MyPaint brush module needs `init_libmypaint` to have run before it is imported, which `main` does:
+# pylint: disable=import-outside-toplevel
 def _create_mypaint_brush(layer: ImageLayer) -> LayerBrush:
+    from src.image.brush.mypaint_layer_brush import MyPaintLayerBrush
     brush = MyPaintLayerBrush(layer)
     brush.brush_color = QColor(30, 90, 200)
     return brush
@@ -123,8 +128,10 @@ def _configure_qt_brush(opacity: float) -> Callable[[LayerBrush, Case], None]:
 
 
 def _configure_mypaint_brush(brush: LayerBrush, case: Case) -> None:
+    from src.image.brush.mypaint_layer_brush import MyPaintLayerBrush
     assert isinstance(brush, MyPaintLayerBrush)
     brush.brush_path = os.path.join(PROJECT_ROOT, 'resources', 'brushes', case.brush_file)
+# pylint: enable=import-outside-toplevel
 
 
 # pylint: disable=protected-access
@@ -133,6 +140,7 @@ def _qt_buffer_timer(brush: LayerBrush) -> tuple[QTimer, Callable[[], None]]:
 
 
 def _mypaint_buffer_timer(brush: LayerBrush) -> tuple[QTimer, Callable[[], None]]:
+    from src.image.brush.mypaint_layer_brush import MyPaintLayerBrush  # pylint: disable=import-outside-toplevel
     assert isinstance(brush, MyPaintLayerBrush)
     surface = brush._mp_surface
     return surface._pending_tile_timer, surface.apply_pending_tile_updates
@@ -238,6 +246,7 @@ def main() -> None:
         config_path = os.path.join(config_dir, 'app_config.json')
         shutil.copyfile(os.path.join(PROJECT_ROOT, 'test', 'resources', 'app_config_test.json'), config_path)
         install_context(AppContext({AppConfig: (config_path,)}))
+        init_libmypaint(AppConfig())
         brush_names = list(BENCHMARKS) if args.brush == 'all' else [args.brush]
         print(f"{'case':<44}{'draw ms':>10}{'per unit us':>13}{'worst call ms':>15}")
         for brush_name in brush_names:

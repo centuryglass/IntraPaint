@@ -43,7 +43,7 @@ class ImageIOTestCase(IntraPaintTestCase):
         super().setUp()
         size = QSize(64, 64)
         self.window = QWidget()
-        self.image_stack = ImageStack(size, size, size, size, UndoStack())
+        self.image_stack = ImageStack(size, size, size, size, UndoStack(), AppConfig(), Cache())
         self.image_io = ImageIO(self.window, self.image_stack, AppStateTracker(), lambda: None)
         self.temp_dir = tempfile.TemporaryDirectory()
         self.gif_path = os.path.join(self.temp_dir.name, 'anim.gif')
@@ -143,7 +143,8 @@ class TestImageIO(ImageIOTestCase):
         font = QFont()
         font.fromString(QFont('IntraPaint Missing Font').toString())
         text_rect.font = font
-        source_stack = ImageStack(QSize(64, 64), QSize(64, 64), QSize(64, 64), QSize(64, 64), UndoStack())
+        source_stack = ImageStack(QSize(64, 64), QSize(64, 64), QSize(64, 64), QSize(64, 64),
+                                  UndoStack(), AppConfig(), Cache())
         source_stack.load_image(QImage(QSize(64, 64), QImage.Format.Format_ARGB32_Premultiplied))
         source_stack.create_text_layer(text_rect)
         save_path = os.path.join(self.temp_dir.name, 'missing_font.ora')

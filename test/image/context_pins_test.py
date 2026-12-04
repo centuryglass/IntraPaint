@@ -31,7 +31,8 @@ class ContextPinsTest(IntraPaintTestCase):
         cache.set(Cache.INPAINT_FULL_RES, True)
         cache.set(Cache.INPAINT_FULL_RES_PADDING, 0)
         AppConfig().set(AppConfig.MASK_BLUR, 0)
-        self.image_stack = ImageStack(IMAGE_SIZE, GENERATION_AREA.size(), QSize(8, 8), QSize(1024, 1024), UndoStack())
+        self.image_stack = ImageStack(IMAGE_SIZE, GENERATION_AREA.size(), QSize(8, 8), QSize(1024, 1024),
+                                      UndoStack(), AppConfig(), Cache())
         self.image_stack.generation_area = GENERATION_AREA
         self.selection_layer = self.image_stack.selection_layer
         self.pins_changed = self.connect_mock(self.image_stack.context_pins.changed)

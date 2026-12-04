@@ -9,6 +9,7 @@ from PySide6.QtGui import QImage, QPolygonF, QPainter, QPainterPath, QColor, QTr
 from PySide6.QtWidgets import QApplication
 
 from src.config.application_config import AppConfig
+from src.config.config import ConfigRef
 from src.image.layers.image_layer import ImageLayer
 from src.undo_stack import UndoStack
 from src.util.visual.image_utils import NpAnyArray
@@ -201,10 +202,10 @@ class SelectionLayer(ImageLayer):
     - Contents are not saved.
     """
 
-    def __init__(self, size: QSize, generation_window_signal: SignalInstance, undo_stack: UndoStack) -> None:
-        """
-        Initializes a new selection layer.
-        """
+    def __init__(self, size: QSize, generation_window_signal: SignalInstance, undo_stack: UndoStack,
+                 app_config: AppConfig) -> None:
+        """Initializes a new selection layer, drawn in `app_config`'s selection color."""
+        app_config_ref = ConfigRef(app_config)
         self._outline = _OutlineIndex()
         self._generation_area = QRect()
         self._bounding_box: Optional[QRect] = None
@@ -222,11 +223,11 @@ class SelectionLayer(ImageLayer):
                 logger.error(f'Invalid full-transparent selection color {self._selection_color.name()}'
                              f', restoring default {DEFAULT_BRUSH_COLOR_STR}')
                 self._selection_color = QColor(DEFAULT_BRUSH_COLOR_STR)
-                AppConfig().set(AppConfig.SELECTION_COLOR, DEFAULT_BRUSH_COLOR_STR)
+                app_config_ref().set(AppConfig.SELECTION_COLOR, DEFAULT_BRUSH_COLOR_STR)
             self.opacity = self._selection_color.alphaF()
             self.signal_content_changed(self.bounds)  # Images built from the mask use the new color
-        _update_color(AppConfig().get(AppConfig.SELECTION_COLOR))
-        AppConfig().connect(self, AppConfig.SELECTION_COLOR, _update_color)
+        _update_color(app_config.get(AppConfig.SELECTION_COLOR))
+        app_config.connect(self, AppConfig.SELECTION_COLOR, _update_color)
 
         self.transform_changed.connect(lambda layer, matrix: self._update_bounds())
         generation_window_signal.connect(self.update_generation_area)

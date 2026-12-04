@@ -668,14 +668,15 @@ class MetadataWindow(QDialog):
             return
         params = self._metadata.a1111_parameters()
         shown = A1111Parameters() if params is None else params
+        cache = Cache()
         bold = QFont(self._field_table.font())
         bold.setBold(True)
         table = self._field_table
         table.blockSignals(True)
         try:
             for row, key in enumerate(self._field_rows):
-                differs = key in self._row_buttons and differs_from_editor(shown, key)
-                editor_text = (editor_field_text(key) or EMPTY_EDITOR_VALUE) if differs else ''
+                differs = key in self._row_buttons and differs_from_editor(cache, shown, key)
+                editor_text = (editor_field_text(cache, key) or EMPTY_EDITOR_VALUE) if differs else ''
                 item = _set_item_text(table, row, _EDITOR_COLUMN, editor_text, False)
                 item.setFont(bold if differs else table.font())
                 item.setToolTip(item.text())
@@ -686,9 +687,9 @@ class MetadataWindow(QDialog):
             table.blockSignals(False)
         for field, (apply_button, update_button) in self._prompt_buttons.items():
             saved = read_field(shown, field)
-            differs = params is not None and differs_from_editor(shown, field)
+            differs = params is not None and differs_from_editor(cache, shown, field)
             apply_button.setEnabled(differs)
-            update_button.setEnabled(differs or (saved is None and editor_field_text(field) != ''))
+            update_button.setEnabled(differs or (saved is None and editor_field_text(cache, field) != ''))
 
     def _selected_field(self) -> Optional[str]:
         row = self._field_table.currentRow()
@@ -768,14 +769,14 @@ class MetadataWindow(QDialog):
         params = self._metadata.a1111_parameters()
         if params is None:
             return
-        rejected = apply_to_cache(params, fields)
+        rejected = apply_to_cache(Cache(), params, fields)
         self._set_status('\n'.join(REJECTED_MESSAGE.format(field=item.field, value=item.value,
                                                                      reason=item.reason) for item in rejected))
         self._refresh_editor_state()
 
     def _update_fields(self, fields: tuple[str, ...]) -> None:
         params = self._parameters()
-        update_from_cache(params, fields)
+        update_from_cache(Cache(), params, fields)
         if params.serialize() != (self._metadata.parameters or ''):
             self._store_parameters(params)
 

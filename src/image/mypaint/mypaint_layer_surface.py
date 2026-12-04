@@ -104,7 +104,7 @@ class MyPaintLayerSurface(QObject):
         self._on_start = MyPaintTileRequestStartFunction(on_tile_request_start)
         self._on_end = MyPaintTileRequestEndFunction(on_tile_request_end)
 
-        libmypaint.mypaint_tiled_surface_init(byref(self._surface_data), self._on_start, self._on_end)
+        libmypaint().mypaint_tiled_surface_init(byref(self._surface_data), self._on_start, self._on_end)
         if layer is not None:
             self.layer = layer
 
@@ -251,8 +251,8 @@ class MyPaintLayerSurface(QObject):
         alpha = self.brush.color.alphaF()
         if alpha < 1.0:
             self.brush.scale_opacity(alpha)
-        libmypaint.mypaint_brush_reset(self.brush.brush_ptr)
-        libmypaint.mypaint_brush_new_stroke(self.brush.brush_ptr)
+        libmypaint().mypaint_brush_reset(self.brush.brush_ptr)
+        libmypaint().mypaint_brush_new_stroke(self.brush.brush_ptr)
         self._stroke_starting = True
 
     def stroke_to(self, x: float, y: float, pressure: float, x_tilt: float, y_tilt: float):
@@ -261,11 +261,11 @@ class MyPaintLayerSurface(QObject):
             return
         dtime = STROKE_START_DTIME_SECONDS if self._stroke_starting else STROKE_DTIME_SECONDS
         self._stroke_starting = False
-        libmypaint.mypaint_surface_begin_atomic(byref(self._surface_data))
-        libmypaint.mypaint_brush_stroke_to(self.brush.brush_ptr, byref(self._surface_data),
+        libmypaint().mypaint_surface_begin_atomic(byref(self._surface_data))
+        libmypaint().mypaint_brush_stroke_to(self.brush.brush_ptr, byref(self._surface_data),
                                            c_float(x), c_float(y), c_float(pressure), c_float(x_tilt), c_float(y_tilt),
                                            c_double(dtime))
-        libmypaint.mypaint_surface_end_atomic(byref(self._surface_data), self._roi)
+        libmypaint().mypaint_surface_end_atomic(byref(self._surface_data), self._roi)
 
     def end_stroke(self) -> None:
         """Copy over changes immediately when a brush stroke ends, then reload the stroke's tiles from the layer.

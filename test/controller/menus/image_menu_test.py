@@ -4,6 +4,8 @@ from unittest.mock import MagicMock, patch
 from PySide6.QtCore import QSize
 from PySide6.QtGui import QColor, QImage
 
+from src.config.application_config import AppConfig
+from src.config.cache import Cache
 from src.controller.image_io import ImageIO
 from src.controller.menus.image_menu import ImageMenu, MENU_IMAGE, MENU_IMAGE_TRANSFORM
 from src.hotkey_filter import HotkeyFilter
@@ -21,7 +23,7 @@ class ImageMenuTest(IntraPaintTestCase):
         super().setUp()
         self.app_state = AppStateTracker()
         size = QSize(8, 4)
-        self.image_stack = ImageStack(size, size, size, size, UndoStack())
+        self.image_stack = ImageStack(size, size, size, size, UndoStack(), AppConfig(), Cache())
         image = QImage(size, QImage.Format.Format_ARGB32_Premultiplied)
         image.fill(QColor('blue'))
         image.setPixelColor(0, 0, QColor('red'))

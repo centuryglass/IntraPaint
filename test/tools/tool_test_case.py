@@ -7,6 +7,7 @@ from PySide6.QtCore import QEvent, QPoint, QPointF, QSize, Qt
 from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import QApplication
 
+from src.config.application_config import AppConfig
 from src.config.cache import Cache
 from src.controller.tool_controller import ToolController
 from src.hotkey_filter import HotkeyFilter
@@ -39,7 +40,8 @@ class ToolTestCase(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.image_stack = ImageStack(self.IMAGE_SIZE, self.IMAGE_SIZE, self.IMAGE_SIZE, self.IMAGE_SIZE, UndoStack())
+        self.image_stack = ImageStack(self.IMAGE_SIZE, self.IMAGE_SIZE, self.IMAGE_SIZE, self.IMAGE_SIZE,
+                                      UndoStack(), AppConfig(), Cache())
         self.image_panel = ImagePanel(self.image_stack, HotkeyFilter(), include_zoom_controls=False,
                                       use_keybindings=False, include_rulers=self.INCLUDE_RULERS)
         self.image_viewer = self.image_panel.image_viewer

@@ -8,7 +8,9 @@ from PySide6.QtCore import QSize, QPoint, QRect, Signal, QTimer
 from PySide6.QtGui import QPixmap, QImage, QTransform
 from PySide6.QtWidgets import QApplication
 
+from src.config.application_config import AppConfig
 from src.config.cache import Cache
+from src.config.config import ConfigRef
 from src.image.composite_mode import CompositeMode
 from src.image.context_pins import ContextPins
 from src.image.layers.canvas_follower import CanvasFollower
@@ -58,9 +60,13 @@ class ImageStack(LayerStack):
                  generation_area_size: QSize,
                  min_generation_area_size: QSize,
                  max_generation_area_size: QSize,
-                 undo_stack: UndoStack) -> None:
+                 undo_stack: UndoStack,
+                 app_config: AppConfig,
+                 cache: Cache) -> None:
         """Initializes the image stack with an empty initial layer, recording its edits in `undo_stack`."""
         super().__init__(NEW_IMAGE_LAYER_GROUP_NAME, undo_stack)
+        self._app_config = ConfigRef(app_config)
+        self._cache = ConfigRef(cache)
         self._size = image_size
         # Another program's data from the loaded .ora file. Only `open_raster` uses it, and every load clears it.
         self.ora_foreign_data: Optional[OraForeignDocumentData] = None
@@ -74,10 +80,11 @@ class ImageStack(LayerStack):
             if size != self._generation_area.size():
                 self.generation_area = QRect(self._generation_area.topLeft(), size)
 
-        Cache().connect(self, Cache.EDIT_SIZE, _update_gen_area_size)
+        cache.connect(self, Cache.EDIT_SIZE, _update_gen_area_size)
 
         # Create selection layer:
-        self._selection_layer = SelectionLayer(image_size, self.generation_area_bounds_changed, undo_stack)
+        self._selection_layer = SelectionLayer(image_size, self.generation_area_bounds_changed, undo_stack,
+                                               app_config)
         self._selection_layer.update_generation_area(self._generation_area)
         self._context_pins = ContextPins(undo_stack)
         self._canvas_followers: list[CanvasFollower] = [self._selection_layer, self._context_pins]
@@ -92,7 +99,7 @@ class ImageStack(LayerStack):
         def _set_name(name: str) -> None:
             self._layer_stack.set_name(os.path.basename(name))
 
-        Cache().connect(self._layer_stack, Cache.LAST_FILE_PATH, _set_name)
+        cache.connect(self._layer_stack, Cache.LAST_FILE_PATH, _set_name)
         self._layer_stack.content_changed.connect(self._schedule_selection_refresh)
         self._layer_stack.visibility_changed.connect(self._schedule_selection_refresh)
         self._layer_stack.opacity_changed.connect(self._schedule_selection_refresh)
@@ -103,6 +110,17 @@ class ImageStack(LayerStack):
         self._selection_layer.content_changed.connect(self._selection_layer_updated)
 
     # PROPERTY DEFINITIONS:
+
+    @property
+    def app_config(self) -> AppConfig:
+        """Returns the application settings this stack reads, which `canvas_ops` and `image_stack_queries` read too."""
+        return self._app_config()
+
+    @property
+    def cache(self) -> Cache:
+        """Returns the saved editor state this stack reads and writes, which `canvas_ops` and `image_stack_queries`
+        read too."""
+        return self._cache()
 
     @property
     def text_layers(self) -> list[TextLayer]:
@@ -227,8 +245,8 @@ class ImageStack(LayerStack):
                 if self._generation_area != next_bounds:
                     self._generation_area = next_bounds
                     self.generation_area_bounds_changed.emit(next_bounds)
-                    if next_bounds.size() != Cache().get(Cache.EDIT_SIZE):
-                        Cache().set(Cache.EDIT_SIZE, QSize(self._generation_area.size()))
+                    if next_bounds.size() != self.cache.get(Cache.EDIT_SIZE):
+                        self.cache.set(Cache.EDIT_SIZE, QSize(self._generation_area.size()))
 
             action_type = 'ImageStack.generation_area'
             self.undo_stack.commit_action(lambda: update_fn(bounds_rect),
@@ -511,7 +529,7 @@ class ImageStack(LayerStack):
             last_bounds = self._generation_area
             self._generation_area = bounds_rect
             if bounds_rect.size() != last_bounds.size():
-                Cache().set(Cache.EDIT_SIZE, QSize(bounds_rect.size()))
+                self.cache.set(Cache.EDIT_SIZE, QSize(bounds_rect.size()))
             self.generation_area_bounds_changed.emit(bounds_rect)
 
     def update_z_values(self) -> None:

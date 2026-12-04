@@ -6,6 +6,7 @@ from PySide6.QtCore import QEvent, QPoint, QPointF, QSize, Qt
 from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import QApplication
 
+from src.config.cache import Cache
 from src.config.application_config import AppConfig
 from src.hotkey_filter import HotkeyFilter
 from src.image.layers.image_stack import ImageStack
@@ -93,7 +94,8 @@ class GuidePanelTestCase(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.image_stack = ImageStack(IMAGE_SIZE, QSize(256, 256), QSize(8, 8), QSize(2048, 2048), UndoStack())
+        self.image_stack = ImageStack(IMAGE_SIZE, QSize(256, 256), QSize(8, 8), QSize(2048, 2048),
+                                      UndoStack(), AppConfig(), Cache())
         self.panel = ImagePanel(self.image_stack, HotkeyFilter(), include_rulers=True)
         self.panel.resize(PANEL_SIZE)
         self.panel.show()
