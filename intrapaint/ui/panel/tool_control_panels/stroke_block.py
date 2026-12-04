@@ -32,7 +32,6 @@ Layout is planned by fit (`intrapaint.ui.layout.panel_fit`) in the space the Too
 - Headers are required in a side panel and optional in a strip, where they cost height.
 """
 from dataclasses import dataclass
-from functools import partial
 from typing import Callable, Optional
 
 from PySide6.QtCore import QSize, Qt, Signal
@@ -54,7 +53,6 @@ from intrapaint.ui.layout.panel_fit import REQUIRED, FitItem, FitPlanner, Orient
 from intrapaint.ui.layout.label_column_layout import normalize_row_label
 from intrapaint.ui.widget.color_pair_widget import ColorPairWidget
 from intrapaint.ui.widget.panel_section import PanelSection
-from intrapaint.ui.widget.section_popover import SectionPopover
 from intrapaint.util.layout import add_layout
 from intrapaint.util.shared_text import join_display_list, keys_tooltip
 from intrapaint.util.visual.gradient import Gradient
@@ -592,15 +590,13 @@ class StrokeToolPanel(FitToolPanel):
       gives the block the panel's column budget.
     - Sections added with `add_tool_section` join the block's arrangement, and those given a `FitItem` are planned
       with the block's items. Controls a plan leaves out go in `overflow_content`.
-    - A section a plan forced collapsed shows its body in a popover under its header when clicked. The body returns to
-      the section when the popover closes or a plan expands the section.
+    - Tool sections open in a popover while a plan forces them collapsed (`FitToolPanel._add_popover_section`).
     - Subclasses arrange their own sections' contents for an orientation in `_arrange_tool_sections`.
     """
 
     def __init__(self, block: StrokeBlock) -> None:
         super().__init__(packer=block.packer)
         self._block = block
-        self._section_popover: Optional[SectionPopover] = None
         self._layout = QVBoxLayout(self)
         self._layout.setAlignment(Qt.AlignmentFlag.AlignTop)
         self._layout.addWidget(block)
@@ -630,7 +626,7 @@ class StrokeToolPanel(FitToolPanel):
         method is held weakly, since the panel usually owns it.
         """
         self._block.add_tool_section(section, stretch)
-        section.forced_header_clicked.connect(partial(self._open_section_popover, section))
+        self._add_popover_section(section)
         if item is not None:
             assert apply is not None
             self._tool_items.append((item, held_weakly(apply)))
@@ -645,20 +641,6 @@ class StrokeToolPanel(FitToolPanel):
     def _build_planner(self) -> FitPlanner:
         items = [*self._block.fit_items, *(item for item, _ in self._tool_items)]
         return FitPlanner(items, self._apply_fit, self._measure_fit, finish=self._plan_finished)
-
-    def _plan_finished(self, _orientation: Orientation) -> None:
-        """Closes the section popover once the final plan no longer collapses its section. Trial placements expand
-        sections the final plan collapses, so only the final plan decides."""
-        popover = self._section_popover
-        section = None if popover is None else popover.section
-        if section is not None and (section.isHidden() or not section.is_collapsed()):
-            popover.close_section()
-
-    def _open_section_popover(self, section: PanelSection) -> None:
-        """Shows a forced-collapsed section's body in a popover under its header."""
-        if self._section_popover is None:
-            self._section_popover = SectionPopover(self)
-        self._section_popover.open_section(section)
 
     def _apply_fit(self, orientation: Orientation, placement: Placement) -> None:
         self._orientation = orientation
