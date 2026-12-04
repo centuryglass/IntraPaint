@@ -6,6 +6,7 @@ from PySide6.QtCore import QPoint, QRect, QSize, Qt
 from PySide6.QtGui import QColor, QImage, QPainter, QTransform
 
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller import color_controller
 from intrapaint.image.layers.image_layer import ImageLayer
 from intrapaint.tools.fill_tool import FillTool
@@ -71,7 +72,7 @@ class FillToolTest(ToolTestCase):
         color_controller.set_background(GRADIENT_BACKGROUND, commit=False)
         self.layer = self.image_stack.create_layer(image_data=region_pattern(self.IMAGE_SIZE))
         self.image_stack.active_layer = self.layer
-        self.fill_tool = FillTool(self.image_stack)
+        self.fill_tool = FillTool(self.image_stack, Cache(), KeyConfig())
         self.tool_controller.add_tool(self.fill_tool)
         self.activate_tool(self.fill_tool)
         UndoStack().clear()

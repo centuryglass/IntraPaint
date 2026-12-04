@@ -7,6 +7,9 @@ from PySide6.QtCore import QEvent, QPoint, Qt
 from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import QApplication
 
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.tools.shape_selection_tool import ShapeSelectionTool
 from intrapaint.undo_stack import UndoStack
 from test.base_test_case import press_key
@@ -21,7 +24,8 @@ class PanKeyTest(SelectionToolTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.tool = self.activate_tool(ShapeSelectionTool(self.image_stack, self.image_viewer))
+        self.tool = self.activate_tool(ShapeSelectionTool(self.image_stack, self.image_viewer,
+                                                          AppConfig(), Cache(), KeyConfig()))
         self.empty = np.zeros((self.IMAGE_SIZE.height(), self.IMAGE_SIZE.width()), dtype=bool)
 
     def test_drag_without_the_pan_key_reaches_the_tool(self) -> None:

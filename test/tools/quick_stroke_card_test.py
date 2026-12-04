@@ -8,6 +8,7 @@ from PySide6.QtWidgets import QApplication
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.tools.brush_tool import QUICK_CARD_CLICK_SLOP, BrushTool
 from intrapaint.tools.clone_stamp_tool import CloneStampTool
@@ -33,7 +34,7 @@ class _QuickStrokeCardTestBase(ToolTestCase):
     """Drives one tool's card. Subclasses set TOOL_CLASS, SIZE_KEY and OPACITY_KEY, and COLOR_ROW for tools that show
     one."""
 
-    TOOL_CLASS: Optional[Callable[[ImageStack, ImageViewer], BrushTool]] = None
+    TOOL_CLASS: Optional[Callable[[ImageStack, ImageViewer, AppConfig, Cache, KeyConfig], BrushTool]] = None
     SIZE_KEY = ''
     OPACITY_KEY: Optional[str] = None
     COLOR_ROW = False
@@ -44,7 +45,8 @@ class _QuickStrokeCardTestBase(ToolTestCase):
         assert tool_class is not None
         self.layer = self.image_stack.create_layer(image_data=brush_test_pattern(self.IMAGE_SIZE))
         self.image_stack.active_layer = self.layer
-        self.tool = self.activate_tool(tool_class(self.image_stack, self.image_viewer))
+        self.tool = self.activate_tool(tool_class(self.image_stack, self.image_viewer, AppConfig(), Cache(),
+                                                  KeyConfig()))
         UndoStack().clear()
 
     def open_card(self, point: QPoint = CENTER):
@@ -291,7 +293,8 @@ class OtherToolsKeepRightButtonTest(ToolTestCase):
         self.image_stack.active_layer = layer
         for tool_class in (CloneStampTool, SelectionBrushTool):
             with self.subTest(tool=tool_class.__name__):
-                tool = self.activate_tool(tool_class(self.image_stack, self.image_viewer))
+                tool = self.activate_tool(tool_class(self.image_stack, self.image_viewer, AppConfig(), Cache(),
+                                                     KeyConfig()))
                 self.assertIsNone(tool.quick_stroke_keys())
                 self.mouse_drag([CENTER], RIGHT)
                 self.assertIsNone(tool.quick_card)

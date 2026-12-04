@@ -10,6 +10,7 @@ from PySide6.QtWidgets import QApplication, QGraphicsItem, QGraphicsRectItem, QG
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.tools.draw_tool import DrawTool
@@ -242,10 +243,10 @@ class ToolCanvasExtrasTest(ToolTestCase):
     def test_tool_markers_registered(self) -> None:
         """Tool-created handles and outlines are registered in the tool category."""
         tool_container = self.image_viewer.canvas_extras.container(CanvasExtraCategory.TOOL)
-        generation_area_tool = GenerationAreaTool(self.image_stack, self.image_viewer)
-        transform_tool = LayerTransformTool(self.image_stack, self.image_viewer)
-        text_tool = TextTool(self.image_stack, self.image_viewer)
-        free_selection_tool = FreeSelectionTool(self.image_stack, self.image_viewer)
+        generation_area_tool = GenerationAreaTool(self.image_stack, self.image_viewer, Cache(), KeyConfig())
+        transform_tool = LayerTransformTool(self.image_stack, self.image_viewer, Cache(), KeyConfig())
+        text_tool = TextTool(self.image_stack, self.image_viewer, AppConfig(), Cache(), KeyConfig())
+        free_selection_tool = FreeSelectionTool(self.image_stack, self.image_viewer, Cache(), KeyConfig())
         items = [*generation_area_tool._handles.values(), transform_tool._transform_outline,
                  text_tool._placement_outline, free_selection_tool._path_item, free_selection_tool._preview_line]
         for item in items:
@@ -272,12 +273,14 @@ class ToolCanvasExtrasTest(ToolTestCase):
         """Each tool needs its own markers, selection tools the selection and context pins, and the generation area
         tool the generation area."""
         tool = CanvasExtraCategory.TOOL
+        stack, viewer, app_config, cache, key_config = (self.image_stack, self.image_viewer, AppConfig(), Cache(),
+                                                         KeyConfig())
         expected = {
-            GenerationAreaTool(self.image_stack, self.image_viewer): {tool, CanvasExtraCategory.GENERATION_AREA},
-            FreeSelectionTool(self.image_stack, self.image_viewer): {tool, CanvasExtraCategory.SELECTION,
-                                                                     CanvasExtraCategory.GENERATION_AREA},
-            TextTool(self.image_stack, self.image_viewer): {tool},
-            LayerTransformTool(self.image_stack, self.image_viewer): {tool},
+            GenerationAreaTool(stack, viewer, cache, key_config): {tool, CanvasExtraCategory.GENERATION_AREA},
+            FreeSelectionTool(stack, viewer, cache, key_config): {tool, CanvasExtraCategory.SELECTION,
+                                                                  CanvasExtraCategory.GENERATION_AREA},
+            TextTool(stack, viewer, app_config, cache, key_config): {tool},
+            LayerTransformTool(stack, viewer, cache, key_config): {tool},
         }
         for item_tool, categories in expected.items():
             with self.subTest(tool=type(item_tool).__name__):
@@ -285,7 +288,7 @@ class ToolCanvasExtrasTest(ToolTestCase):
 
     def test_paint_selection_only_adds_selection(self) -> None:
         """A tool limited to the selection by `Cache.PAINT_SELECTION_ONLY` needs the selection while it is on."""
-        tool = DrawTool(self.image_stack, self.image_viewer)
+        tool = DrawTool(self.image_stack, self.image_viewer, AppConfig(), Cache(), KeyConfig())
         Cache().set(Cache.PAINT_SELECTION_ONLY, True)
         self.assertIn(CanvasExtraCategory.SELECTION, tool.canvas_extras())
         Cache().set(Cache.PAINT_SELECTION_ONLY, False)
@@ -295,10 +298,10 @@ class ToolCanvasExtrasTest(ToolTestCase):
         """The tool controller passes the active tool's categories to the viewer, and updates them when
         `Cache.PAINT_SELECTION_ONLY` changes."""
         extras = self.image_viewer.canvas_extras
-        generation_area_tool = GenerationAreaTool(self.image_stack, self.image_viewer)
+        generation_area_tool = GenerationAreaTool(self.image_stack, self.image_viewer, Cache(), KeyConfig())
         self.tool_controller.active_tool = generation_area_tool
         self.assertEqual(extras.tool_categories, generation_area_tool.canvas_extras())
-        draw_tool = DrawTool(self.image_stack, self.image_viewer)
+        draw_tool = DrawTool(self.image_stack, self.image_viewer, AppConfig(), Cache(), KeyConfig())
         self.tool_controller.active_tool = draw_tool
         self.assertEqual(extras.tool_categories, {CanvasExtraCategory.TOOL})
         Cache().set(Cache.PAINT_SELECTION_ONLY, True)

@@ -19,6 +19,7 @@ from PySide6.QtGui import QIcon, Qt, QCursor, QMouseEvent, QPalette, QResizeEven
 from PySide6.QtWidgets import QWidget, QApplication, QBoxLayout, QGridLayout, QLabel, QPushButton, QSizePolicy
 
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.tool_controller import ToolController
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.tools.base_tool import BaseTool
@@ -86,17 +87,17 @@ class ZoomTool(BaseTool):
     """Tool used to control the zoom level of the primary image view from within the navigation window."""
 
     def __init__(self, image_stack: ImageStack, main_view: ImageViewer, controller_view: ImageViewer) -> None:
-        super().__init__('', ZOOM_LABEL, ZOOM_TOOLTIP, QIcon(ICON_PATH_ZOOM_TOOL))
+        super().__init__('', ZOOM_LABEL, ZOOM_TOOLTIP, QIcon(ICON_PATH_ZOOM_TOOL), Cache(), KeyConfig())
         self._main_view = main_view
         scene = controller_view.scene()
         self._selection_handler = ClickAndDragSelection(scene)
         self._dragging = False
-        self._pin_dragger = ContextPinDragger(image_stack, controller_view)
+        self._pin_dragger = ContextPinDragger(image_stack, controller_view, self.cache)
         self.cursor = QCursor(Qt.CursorShape.OpenHandCursor)
 
     def get_input_hint(self) -> str:
         """Return text describing different input functionality."""
-        return f'{GEN_AREA_CONTROL_HINT}{BaseTool.fixed_aspect_hint()}{super().get_input_hint()}'
+        return f'{GEN_AREA_CONTROL_HINT}{BaseTool.fixed_aspect_hint(self.key_config)}{super().get_input_hint()}'
 
     def _move_view(self, image_coordinates: QPoint) -> None:
         initial_scene_pos = self._main_view.mapToScene(QPoint())
@@ -192,7 +193,8 @@ class NavigationWindow(ImagePanel):
         self._image_stack = image_stack
         self._tool_controller = ToolController(image_stack, self.image_viewer, False, False)
         self._tool_controller.active_tool_changed.connect(self._update_tool_slot)
-        self._generation_area_tool = GenerationAreaTool(image_stack, self.image_viewer, show_handles=False)
+        self._generation_area_tool = GenerationAreaTool(image_stack, self.image_viewer, Cache(), KeyConfig(),
+                                                        show_handles=False)
         self._zoom_tool = ZoomTool(image_stack, main_image_view, self.image_viewer)
         self._tool_controller.active_tool = self._generation_area_tool
         self._tool_controller.active_tool = self._zoom_tool
@@ -309,7 +311,7 @@ class NavigationWindow(ImagePanel):
         moving_area = active_tool == self._generation_area_tool
         self._hint_lines = GEN_AREA_HINT_LINES if moving_area else VIEW_HINT_LINES
         tooltip_lines = self._hint_lines
-        if not moving_area and context_pins_available():
+        if not moving_area and context_pins_available(Cache()):
             tooltip_lines = (*tooltip_lines, CONTEXT_PIN_HINT)
         self.image_viewer.setToolTip('\n'.join(tooltip_lines))
         self._refit()

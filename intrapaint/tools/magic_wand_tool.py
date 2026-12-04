@@ -40,13 +40,13 @@ MAGIC_WAND_TOOLTIP = _tr('Select areas of similar color')
 MAGIC_WAND_CONTROL_HINT = _tr('{left_mouse_icon}: select')
 
 
-def _only_selection_modifiers(held_modifiers: Qt.KeyboardModifier) -> bool:
+def _only_selection_modifiers(key_config: KeyConfig, held_modifiers: Qt.KeyboardModifier) -> bool:
     """Returns whether every held modifier belongs to a selection add, subtract or replace modifier."""
     remaining = held_modifiers
     for modifier_key in (KeyConfig.SELECTION_ADD_MODIFIER, KeyConfig.SELECTION_SUBTRACT_MODIFIER,
                          KeyConfig.SELECTION_REPLACE_MODIFIER):
         if KeyConfig.modifier_held(modifier_key, held_modifiers=held_modifiers):
-            remaining &= ~KeyConfig().get_modifier(modifier_key)
+            remaining &= ~key_config.get_modifier(modifier_key)
     return remaining == Qt.KeyboardModifier.NoModifier
 
 
@@ -57,13 +57,14 @@ class MagicWandTool(BaseTool):
     # Selection tools also drag context pins, which are generation area markers:
     CANVAS_EXTRAS = frozenset({CanvasExtraCategory.SELECTION, CanvasExtraCategory.GENERATION_AREA})
 
-    def __init__(self, image_stack: ImageStack, image_viewer: ImageViewer) -> None:
+    def __init__(self, image_stack: ImageStack, image_viewer: ImageViewer, app_config: AppConfig, cache: Cache,
+                 key_config: KeyConfig) -> None:
         super().__init__(KeyConfig.SELECTION_FILL_TOOL_KEY, MAGIC_WAND_LABEL, MAGIC_WAND_TOOLTIP,
-                         QIcon(ICON_PATH_MAGIC_WAND_TOOL))
+                         QIcon(ICON_PATH_MAGIC_WAND_TOOL), cache, key_config)
         self._image_stack = image_stack
         self._control_panel = MagicWandPanel(image_stack.selection_layer, image_stack.context_pins, self,
-                                             image_viewer.hotkey_filter)
-        self._pin_dragger = ContextPinDragger(image_stack, image_viewer)
+                                             image_viewer.hotkey_filter, cache, key_config)
+        self._pin_dragger = ContextPinDragger(image_stack, image_viewer, cache)
         self._color = QColor()
 
         def _update_color(color_str: str) -> None:
@@ -71,15 +72,15 @@ class MagicWandTool(BaseTool):
                 return
             self._color = QColor(color_str)
             self._color.setAlphaF(1.0)
-        _update_color(AppConfig().get(AppConfig.SELECTION_COLOR))
-        AppConfig().connect(self, AppConfig.SELECTION_COLOR, _update_color)
+        _update_color(app_config.get(AppConfig.SELECTION_COLOR))
+        app_config.connect(self, AppConfig.SELECTION_COLOR, _update_color)
         cursor_icon = self.load_cursor_icon(CURSOR_PATH_MAGIC_WAND_TOOL)
         self.cursor = QCursor(cursor_icon.pixmap(CURSOR_SIZE, CURSOR_SIZE))
 
     def get_input_hint(self) -> str:
         """Return text describing different input functionality."""
         magic_wand_hint = (MAGIC_WAND_CONTROL_HINT.format(left_mouse_icon=left_button_hint_text())
-                           + context_pin_control_hint(' - '))
+                           + context_pin_control_hint(self.cache, ' - '))
         return f'{magic_wand_hint}<br/>{super().get_input_hint()}'
 
     def get_control_panel(self) -> Optional[QWidget]:
@@ -93,7 +94,8 @@ class MagicWandTool(BaseTool):
         if event.buttons() == Qt.MouseButton.RightButton:
             return self._pin_dragger.press(event, image_coordinates)
         held_modifiers = QApplication.keyboardModifiers()
-        if held_modifiers != Qt.KeyboardModifier.NoModifier and not _only_selection_modifiers(held_modifiers):
+        if (held_modifiers != Qt.KeyboardModifier.NoModifier
+                and not _only_selection_modifiers(self.key_config, held_modifiers)):
             return True
         if event.buttons() == Qt.MouseButton.LeftButton:
             mode = selection_mode_for_gesture(held_modifiers=held_modifiers)
@@ -101,8 +103,8 @@ class MagicWandTool(BaseTool):
             layer_bounds = layer.bounds
             mask_pos = self._image_stack.selection_layer.position
             merged_pos = self._image_stack.merged_layer_bounds.topLeft()
-            threshold = Cache().get(Cache.FILL_THRESHOLD)
-            sample_merged = Cache().get(Cache.SAMPLE_MERGED)
+            threshold = self.cache.get(Cache.FILL_THRESHOLD)
+            sample_merged = self.cache.get(Cache.SAMPLE_MERGED)
             fill_area = self._control_panel.fill_area
             if isinstance(layer, TransformLayer):
                 layer_pos = layer.map_to_image(layer_bounds.topLeft())

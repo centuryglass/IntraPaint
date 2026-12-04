@@ -36,16 +36,15 @@ class MagicWandPanel(SelectionPanel):
     """
 
     def __init__(self, selection_layer: SelectionLayer, context_pins: ContextPins, selection_tool: BaseTool,
-                 hotkey_filter: HotkeyFilter) -> None:
-        super().__init__(selection_layer, context_pins, selection_tool, hotkey_filter)
-        cache = Cache()
+                 hotkey_filter: HotkeyFilter, cache: Cache, key_config: KeyConfig) -> None:
+        super().__init__(selection_layer, context_pins, selection_tool, hotkey_filter, cache, key_config)
         self._area_control = SegmentedControl(
             [Segment(area.value, area.label, tooltip=area.tooltip) for area in FillArea], DisplayMode.LABEL,
             parent=self)
         self._area_control.set_value(stored_fill_area().value)
         self._area_control.valueChanged.connect(lambda value: cache.set(Cache.SELECTION_FILL_AREA, value))
-        self._threshold_field = build_threshold_field(self)
-        self._sample_merged_checkbox = build_sample_merged_checkbox()
+        self._threshold_field = build_threshold_field(cache, self)
+        self._sample_merged_checkbox = build_sample_merged_checkbox(cache)
 
         def _area_changed(_=None) -> None:
             area = stored_fill_area()

@@ -326,7 +326,9 @@ def _tool_scenario(rec: Recorder, tool_name: str) -> None:
     # pylint: disable=import-outside-toplevel
     from PySide6.QtCore import QPoint
     from PySide6.QtGui import QColor
+    from intrapaint.config.application_config import AppConfig
     from intrapaint.config.cache import Cache
+    from intrapaint.config.key_config import KeyConfig
     from intrapaint.undo_stack import UndoStack
     from intrapaint.util.visual.selection_mode import SelectionMode
     harness = _ToolHarness(LARGE)
@@ -340,7 +342,7 @@ def _tool_scenario(rec: Recorder, tool_name: str) -> None:
 
     if tool_name == 'shape':
         from intrapaint.tools.shape_selection_tool import ShapeSelectionTool
-        case.activate_tool(ShapeSelectionTool(stack, case.image_viewer))
+        case.activate_tool(ShapeSelectionTool(stack, case.image_viewer, AppConfig(), Cache(), KeyConfig()))
         drag = [QPoint(3300, 3300), QPoint(3500, 3500), QPoint(3700, 3700)]
         for mode in (SelectionMode.ADD, SelectionMode.REPLACE, SelectionMode.INTERSECT):
             case.set_selection_mode(mode)
@@ -348,7 +350,7 @@ def _tool_scenario(rec: Recorder, tool_name: str) -> None:
     elif tool_name == 'brush':
         from intrapaint.tools.selection_brush_tool import SelectionBrushTool
         Cache().set(Cache.SELECTION_BRUSH_SIZE, 20)
-        case.activate_tool(SelectionBrushTool(stack, case.image_viewer))
+        case.activate_tool(SelectionBrushTool(stack, case.image_viewer, AppConfig(), Cache(), KeyConfig()))
         stroke = [QPoint(3400 + i * 10, 3400) for i in range(10)]
         rec.measure('selection brush stroke, 10 points', lambda: case.mouse_drag(stroke), reset=_reset)
     elif tool_name == 'wand':
@@ -363,7 +365,7 @@ def _tool_scenario(rec: Recorder, tool_name: str) -> None:
         Cache().set(Cache.FILL_THRESHOLD, 0.0)
         Cache().set(Cache.SAMPLE_MERGED, False)
         Cache().set(Cache.SELECTION_FILL_AREA, FillArea.CONNECTED.value)
-        case.activate_tool(MagicWandTool(stack, case.image_viewer))
+        case.activate_tool(MagicWandTool(stack, case.image_viewer, AppConfig(), Cache(), KeyConfig()))
         case.set_selection_mode(SelectionMode.ADD)
         rec.measure('magic wand click (300x300 area), ADD', lambda: case.mouse_drag([QPoint(4100, 4100)]),
                     reset=_reset)

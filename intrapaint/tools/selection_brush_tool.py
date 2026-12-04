@@ -47,16 +47,18 @@ class SelectionBrushTool(BrushTool):
     # Selection tools also drag context pins, which are generation area markers:
     CANVAS_EXTRAS = frozenset({CanvasExtraCategory.SELECTION, CanvasExtraCategory.GENERATION_AREA})
 
-    def __init__(self, image_stack: ImageStack, image_viewer: ImageViewer) -> None:
+    def __init__(self, image_stack: ImageStack, image_viewer: ImageViewer, app_config: AppConfig, cache: Cache,
+                 key_config: KeyConfig) -> None:
         brush = QtPaintBrush(None)
         super().__init__(KeyConfig.SELECTION_BRUSH_TOOL_KEY, LABEL_TEXT_SELECTION_TOOL, TOOLTIP_SELECTION_TOOL,
-                         QIcon(ICON_PATH_SELECTION_TOOL), image_stack, image_viewer, brush, False, False)
+                         QIcon(ICON_PATH_SELECTION_TOOL), image_stack, image_viewer, app_config, cache, key_config,
+                         brush, False, False)
         self._control_panel = BrushSelectionPanel(image_stack.selection_layer, image_stack.context_pins, self,
-                                                  image_viewer.hotkey_filter)
+                                                  image_viewer.hotkey_filter, cache, key_config)
         self._active = False
         self._drawing = False
         self.crosshair_variant = CrosshairVariant.SELECTION_BRUSH
-        self._pin_dragger = ContextPinDragger(image_stack, image_viewer)
+        self._pin_dragger = ContextPinDragger(image_stack, image_viewer, cache)
         self._stroke_mode = SelectionMode.ADD
         self._selection_before_stroke: Optional[TiledMask] = None  # Set only while an INTERSECT stroke is in progress.
 
@@ -69,25 +71,25 @@ class SelectionBrushTool(BrushTool):
             color = QColor(color_str)
             color.setAlphaF(1.0)
             self.brush_color = color
-        _update_color(AppConfig().get(AppConfig.SELECTION_COLOR))
-        AppConfig().connect(self, AppConfig.SELECTION_COLOR, _update_color)
+        _update_color(app_config.get(AppConfig.SELECTION_COLOR))
+        app_config.connect(self, AppConfig.SELECTION_COLOR, _update_color)
 
-        self.brush_size = Cache().get(Cache.SELECTION_BRUSH_SIZE)
-        Cache().connect(self, Cache.SELECTION_BRUSH_SIZE, self.set_brush_size)
+        self.brush_size = cache.get(Cache.SELECTION_BRUSH_SIZE)
+        cache.connect(self, Cache.SELECTION_BRUSH_SIZE, self.set_brush_size)
         self.layer = image_stack.selection_layer
         self.update_brush_cursor()
 
         def _update_eraser(mode_str: str) -> None:
             self._brush.eraser = mode_str == SelectionMode.SUBTRACT.value
-        _update_eraser(Cache().get(Cache.SELECTION_MODE))
-        Cache().connect(self, Cache.SELECTION_MODE, _update_eraser)
+        _update_eraser(cache.get(Cache.SELECTION_MODE))
+        cache.connect(self, Cache.SELECTION_MODE, _update_eraser)
 
     def get_input_hint(self) -> str:
         """Return text describing different input functionality."""
         select_hint = (CONTROL_HINT_SELECTION_TOOL.format(left_mouse_icon=left_button_hint_text())
-                       + context_pin_control_hint(' - '))
-        return BrushTool.join_hints(select_hint, BrushTool.brush_control_hints(), super().get_input_hint(),
-                                   separator='<br/>')
+                       + context_pin_control_hint(self.cache, ' - '))
+        return BrushTool.join_hints(select_hint, BrushTool.brush_control_hints(self.key_config),
+                                    super().get_input_hint(), separator='<br/>')
 
     def get_control_panel(self) -> Optional[QWidget]:
         """Returns the selection control panel."""
@@ -98,8 +100,8 @@ class SelectionBrushTool(BrushTool):
            modifier."""
         if brush_selection_mode_for_gesture(SelectionMode.ADD) != SelectionMode.SUBTRACT:
             return False
-        subtract_modifiers = KeyConfig().get_modifier(KeyConfig.SELECTION_SUBTRACT_MODIFIER)
-        fixed_angle_modifiers = KeyConfig().get_modifier(KeyConfig.FIXED_ANGLE_MODIFIER)
+        subtract_modifiers = self.key_config.get_modifier(KeyConfig.SELECTION_SUBTRACT_MODIFIER)
+        fixed_angle_modifiers = self.key_config.get_modifier(KeyConfig.FIXED_ANGLE_MODIFIER)
         subtract_list = subtract_modifiers if isinstance(subtract_modifiers, list) else [subtract_modifiers]
         angle_list = fixed_angle_modifiers if isinstance(fixed_angle_modifiers, list) else [fixed_angle_modifiers]
         return any(subtract & angle != Qt.KeyboardModifier.NoModifier
@@ -135,9 +137,9 @@ class SelectionBrushTool(BrushTool):
 
     def set_brush_size(self, new_size: int) -> None:
         """Update the brush size."""
-        new_size = min(new_size, Cache().get(Cache.SELECTION_BRUSH_SIZE, RangeKey.MAX))
+        new_size = min(new_size, self.cache.get(Cache.SELECTION_BRUSH_SIZE, RangeKey.MAX))
         super().set_brush_size(new_size)
-        Cache().set(Cache.SELECTION_BRUSH_SIZE, max(1, new_size))
+        self.cache.set(Cache.SELECTION_BRUSH_SIZE, max(1, new_size))
 
     def mouse_click(self, event: Optional[QMouseEvent], image_coordinates: QPoint) -> bool:
         """Starts a selection stroke on left-click, or a context pin drag on right-click.

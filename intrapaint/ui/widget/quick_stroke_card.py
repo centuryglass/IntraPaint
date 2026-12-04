@@ -17,6 +17,7 @@ from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QToolBu
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller import color_controller
 from intrapaint.ui.image_viewer import ImageViewer
 from intrapaint.ui.input_fields.slider_field import SliderField
@@ -90,7 +91,7 @@ class QuickStrokeCard(QFrame):
         header.addWidget(icon_label)
         header.addWidget(title_label, stretch=1)
 
-        self._fields = build_stroke_fields(self, keys)
+        self._fields = build_stroke_fields(self, Cache(), KeyConfig(), keys)
         for field, _ in self._fields:
             layout.addWidget(field)
         self._size_field: SliderField = self._fields[0][0]

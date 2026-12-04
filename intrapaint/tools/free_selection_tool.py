@@ -5,6 +5,7 @@ from PySide6.QtCore import Qt, QPoint, QPointF, QLineF, QEvent
 from PySide6.QtGui import QKeySequence, QIcon, QMouseEvent, QPainterPath
 from PySide6.QtWidgets import QWidget, QApplication
 
+from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.tools.base_tool import BaseTool, ToolGroup
@@ -44,17 +45,18 @@ class FreeSelectionTool(BaseTool):
     # Selection tools also drag context pins, which are generation area markers:
     CANVAS_EXTRAS = frozenset({CanvasExtraCategory.SELECTION, CanvasExtraCategory.GENERATION_AREA})
 
-    def __init__(self, image_stack: ImageStack, image_viewer: ImageViewer) -> None:
+    def __init__(self, image_stack: ImageStack, image_viewer: ImageViewer, cache: Cache,
+                 key_config: KeyConfig) -> None:
         super().__init__(KeyConfig.FREE_SELECTION_TOOL_KEY, FREE_SELECTION_LABEL, FREE_SELECTION_TOOLTIP,
-                         QIcon(ICON_PATH_FREE_SELECT_TOOL))
+                         QIcon(ICON_PATH_FREE_SELECT_TOOL), cache, key_config)
         scene = image_viewer.scene()
         assert scene is not None
         self._scene = scene
         self._image_stack = image_stack
         hotkey_filter = image_viewer.hotkey_filter
         self._control_panel = FreeSelectionPanel(image_stack.selection_layer, image_stack.context_pins, self,
-                                                 hotkey_filter)
-        self._pin_dragger = ContextPinDragger(image_stack, image_viewer)
+                                                 hotkey_filter, cache, key_config)
+        self._pin_dragger = ContextPinDragger(image_stack, image_viewer, cache)
         self._path_item = PathCreationItem(self._scene, image_stack.undo_stack)
         self._preview_line = TempDashedLineItem(scene)
         image_viewer.canvas_extras.register(self._path_item, CanvasExtraCategory.TOOL)
@@ -85,7 +87,7 @@ class FreeSelectionTool(BaseTool):
         selection_hint = (FREE_SELECTION_CONTROL_HINT.format(left_mouse_icon=left_button_hint_text(),
                                                              escape_key=rich_text_key_hints('Esc'),
                                                              enter_key=rich_text_key_hints('Enter'))
-                          + context_pin_control_hint('<br/>'))
+                          + context_pin_control_hint(self.cache, '<br/>'))
         return f'{selection_hint}<br/>{super().get_input_hint()}'
 
     def get_control_panel(self) -> Optional[QWidget]:

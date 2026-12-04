@@ -4,6 +4,7 @@ from typing import Optional
 from PySide6.QtWidgets import QApplication
 
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.ui.panel.tool_control_panels.stroke_block import StrokeBlock, StrokeKeys, StrokeToolPanel
 from intrapaint.ui.panel.tool_control_panels.stroke_preview import SmudgeStrokePreview
 
@@ -35,10 +36,10 @@ class SmudgeToolPanel(StrokeToolPanel):
     """Control panel widget for the smudge tool: the stroke block without a color row, with Opacity read as
     Strength, and a preview of smudging."""
 
-    def __init__(self):
-        super().__init__(StrokeBlock(**SMUDGE_STROKE_KEYS.block_kwargs(),
+    def __init__(self, cache: Cache, key_config: KeyConfig) -> None:
+        super().__init__(StrokeBlock(cache, key_config, **SMUDGE_STROKE_KEYS.block_kwargs(),
                                      antialias_key=Cache.SMUDGE_TOOL_ANTIALIAS,
-                                     preview=SmudgeStrokePreview(Cache.SMUDGE_TOOL_BRUSH_SIZE,
+                                     preview=SmudgeStrokePreview(cache, Cache.SMUDGE_TOOL_BRUSH_SIZE,
                                                                  Cache.SMUDGE_TOOL_OPACITY,
                                                                  Cache.SMUDGE_TOOL_HARDNESS,
-                                                                 Cache.SMUDGE_TOOL_ANTIALIAS)))
+                                                                 Cache.SMUDGE_TOOL_ANTIALIAS)), cache)

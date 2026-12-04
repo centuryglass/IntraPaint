@@ -33,7 +33,7 @@ class GenerationAreaToolPanelTest(IntraPaintTestCase):
         Cache().set(Cache.RECENT_GENERATION_AREA_SIZES, [])
         self.image_stack = ImageStack(IMAGE_SIZE, QSize(384, 384), QSize(8, 8), MAX_AREA_SIZE,
                                       UndoStack(), AppConfig(), Cache())
-        self.panel = GenerationAreaToolPanel(self.image_stack)
+        self.panel = GenerationAreaToolPanel(self.image_stack, Cache(), KeyConfig())
         self.geometry = self.panel.geometry_block
 
     def _assert_fields_match_area(self) -> None:

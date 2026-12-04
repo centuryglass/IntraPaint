@@ -2,7 +2,9 @@
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QColor
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.tools.eraser_tool import EraserTool
 from intrapaint.undo_stack import UndoStack
 from test.image.brush.brush_test_case import brush_test_pattern
@@ -16,7 +18,7 @@ class EraserToolTest(ToolTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.eraser_tool = EraserTool(self.image_stack, self.image_viewer)
+        self.eraser_tool = EraserTool(self.image_stack, self.image_viewer, AppConfig(), Cache(), KeyConfig())
         self.tool_controller.add_tool(self.eraser_tool)
         self.layer = self.image_stack.create_layer(image_data=brush_test_pattern(self.IMAGE_SIZE))
         self.image_stack.active_layer = self.layer

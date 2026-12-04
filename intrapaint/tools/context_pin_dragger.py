@@ -14,6 +14,7 @@ from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import QApplication
 
 from intrapaint.config.cache import Cache
+from intrapaint.config.config import ConfigRef
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.graphics_items.context_pin_item import marker_screen_bounds
 from intrapaint.ui.image_viewer import ImageViewer
@@ -36,18 +37,18 @@ PIN_DRAG_THRESHOLD_PX = 4
 PIN_HIT_MARGIN_PX = 2
 
 
-def context_pins_available() -> bool:
+def context_pins_available(cache: Cache) -> bool:
     """Returns whether context pins can be shown and edited, which is whenever an image generator is loaded.
 
     `AppController._generator_changed` sets `Cache.IMAGE_GENERATION_AVAILABLE` where it shows or hides the
     generation area.
     """
-    return bool(Cache().get(Cache.IMAGE_GENERATION_AVAILABLE))
+    return bool(cache.get(Cache.IMAGE_GENERATION_AVAILABLE))
 
 
-def context_pin_control_hint(separator: str) -> str:
+def context_pin_control_hint(cache: Cache, separator: str) -> str:
     """Returns the right-click pin hint after `separator`, or an empty string while context pins are unavailable."""
-    if not context_pins_available():
+    if not context_pins_available(cache):
         return ''
     return separator + CONTEXT_PIN_CONTROL_HINT.format(right_mouse_icon=right_button_hint_text())
 
@@ -83,7 +84,8 @@ class ContextPinDragger:
     calls `finish` when it deactivates.
     """
 
-    def __init__(self, image_stack: ImageStack, image_viewer: ImageViewer) -> None:
+    def __init__(self, image_stack: ImageStack, image_viewer: ImageViewer, cache: Cache) -> None:
+        self._cache = ConfigRef(cache)
         self._image_stack = image_stack
         self._image_viewer = image_viewer
         self._pin_drag: Optional[_PinDrag] = None
@@ -99,7 +101,7 @@ class ContextPinDragger:
 
         Pressing a pin's marker grabs that pin. Pressing anywhere else in the image adds a pin there and grabs it.
         """
-        if event is None or event.buttons() != Qt.MouseButton.RightButton or not context_pins_available():
+        if event is None or event.buttons() != Qt.MouseButton.RightButton or not context_pins_available(self._cache()):
             return False
         if self._pin_drag is not None:
             self._finish_drag(False)

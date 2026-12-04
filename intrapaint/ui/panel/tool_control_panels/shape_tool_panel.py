@@ -35,6 +35,7 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QGridLayout, 
                                QSizePolicy, QWidget)
 
 from intrapaint.config.cache import Cache
+from intrapaint.config.config import ConfigRef
 from intrapaint.controller import color_controller
 from intrapaint.ui.ink_style import signal_color
 from intrapaint.ui.input_fields.fill_style_combo_box import FillStyleComboBox
@@ -140,9 +141,8 @@ class _ColorSourceControl(QWidget):
     """A dropdown choosing where a shape color comes from, with the custom color's swatch beside it while the source
     is custom."""
 
-    def __init__(self, source_key: str, swatch: ColorButton, parent: QWidget) -> None:
+    def __init__(self, cache: Cache, source_key: str, swatch: ColorButton, parent: QWidget) -> None:
         super().__init__(parent)
-        cache = Cache()
         self.swatch = swatch
         self.swatch.setParent(self)
         self.combo = QComboBox(self)
@@ -175,9 +175,9 @@ class ShapeToolPanel(FitToolPanel):
     Without a host that calls `set_fit_space`, the panel plans for its own size when resized.
     """
 
-    def __init__(self, parent: Optional[QWidget] = None) -> None:
+    def __init__(self, cache: Cache, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
-        cache = Cache()
+        self._cache = ConfigRef(cache)
         # Whether the Outline rows are paired, which drops the dash pattern's label and hint:
         self._paired = False
         if _shape_mode(cache.get(Cache.SHAPE_TOOL_MODE)) is None:
@@ -251,7 +251,7 @@ class ShapeToolPanel(FitToolPanel):
         self._fill_section.bind_summary(self._fill_style_dropdown.currentText,
                                         self._fill_style_dropdown.currentTextChanged)
 
-        self._preview = ShapePreview(self)
+        self._preview = ShapePreview(cache, self)
         self._grid = QGridLayout(self)
         self._grid.setContentsMargins(0, 0, 0, 0)
         self._grid.setHorizontalSpacing(SECTION_SPACING)
@@ -324,7 +324,7 @@ class ShapeToolPanel(FitToolPanel):
 
     def _bound_field(self, key: str, label: str, **kwargs) -> SliderField:
         """Returns a slider field bound to a numeric Cache key."""
-        cache = Cache()
+        cache = self._cache()
         minimum, maximum, step = cache.get_range(key)
         if minimum is None or maximum is None or step is None:
             raise ValueError(f'Cache key {key} needs a numeric range')
@@ -342,7 +342,7 @@ class ShapeToolPanel(FitToolPanel):
 
     def _source_control(self, source_key: str, color_key: str) -> '_ColorSourceControl':
         """Returns a color source dropdown with the custom color's swatch, shown while the source is custom."""
-        return _ColorSourceControl(source_key, self._swatch(color_key), self)
+        return _ColorSourceControl(self._cache(), source_key, self._swatch(color_key), self)
 
     def _swatch(self, key: str) -> ColorButton:
         button = ColorButton(key, self)
@@ -357,7 +357,7 @@ class ShapeToolPanel(FitToolPanel):
         combo_box.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
 
     def _shape_icon(self, mode: ShapeMode) -> QIcon:
-        cache = Cache()
+        cache = self._cache()
         line_color = self.palette().color(QPalette.ColorRole.WindowText)
         pen = QPen(line_color, SEGMENT_ICON_LINE_WIDTH)
         pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)

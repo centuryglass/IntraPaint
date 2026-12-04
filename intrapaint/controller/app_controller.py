@@ -226,7 +226,7 @@ class AppController(MenuBuilder):
 
         # Set up editing tools and the dock panels:
         self._tool_controller = ToolController(self._image_stack, self._image_viewer)
-        self._generation_area_tool = GenerationAreaTool(self._image_stack, self._image_viewer)
+        self._generation_area_tool = GenerationAreaTool(self._image_stack, self._image_viewer, Cache(), KeyConfig())
         self._generation_area_tool.control_panel.edit_resolution_requested.connect(
             self._generators.edit_generation_resolution)
         self._last_active_tool: Optional[BaseTool] = None

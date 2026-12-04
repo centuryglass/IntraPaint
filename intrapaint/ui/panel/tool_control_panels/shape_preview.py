@@ -48,9 +48,8 @@ def parse_dash_pattern(pattern_str: str) -> list[float]:
     return [float(num) for num in pattern_str.split(' ') if num.isnumeric()]
 
 
-def shape_pen() -> QPen:
+def shape_pen(cache: Cache) -> QPen:
     """Returns the pen the shape tool draws outlines with, from the shape tool's `Cache` values."""
-    cache = Cache()
     pen = QPen()
     try:
         pen.setStyle(PenStyleComboBox.get_pen_style(cache.get(Cache.SHAPE_TOOL_LINE_STYLE)))
@@ -69,11 +68,11 @@ def shape_pen() -> QPen:
     return pen
 
 
-def shape_brush() -> QBrush:
+def shape_brush(cache: Cache) -> QBrush:
     """Returns the brush the shape tool fills with, from the shape tool's `Cache` values."""
     brush = QBrush()
     try:
-        brush.setStyle(FillStyleComboBox.get_style(Cache().get(Cache.SHAPE_TOOL_FILL_PATTERN)))
+        brush.setStyle(FillStyleComboBox.get_style(cache.get(Cache.SHAPE_TOOL_FILL_PATTERN)))
     except KeyError:
         brush.setStyle(Qt.BrushStyle.SolidPattern)
     brush.setColor(color_controller.shape_fill_color())
@@ -87,8 +86,8 @@ class ShapePreview(BrushPreview):
     a circle inside it, as a drag would size them.
     """
 
-    def __init__(self, parent: Optional[QWidget] = None, render_timer: Optional[QTimer] = None) -> None:
-        super().__init__(_cache_keys(), parent, render_timer)
+    def __init__(self, cache: Cache, parent: Optional[QWidget] = None, render_timer: Optional[QTimer] = None) -> None:
+        super().__init__(cache, _cache_keys(), parent, render_timer)
         self.setMinimumSize(PREVIEW_MIN_SIZE)
         self.setMaximumSize(PREVIEW_MAX_SIZE)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
@@ -102,9 +101,9 @@ class ShapePreview(BrushPreview):
         return PREVIEW_MIN_SIZE
 
     def _inputs(self) -> Hashable:
-        cache = Cache()
-        pen = shape_pen()
-        brush = shape_brush()
+        cache = self.cache
+        pen = shape_pen(cache)
+        brush = shape_brush(cache)
         return (cache.get(Cache.SHAPE_TOOL_MODE), cache.get(Cache.SHAPE_TOOL_VERTEX_COUNT),
                 cache.get(Cache.SHAPE_TOOL_STAR_INNER_POINT_FRACTION), pen.width(), int(pen.style().value),
                 tuple(pen.dashPattern()), int(pen.joinStyle().value), pen.color().name(pen.color().NameFormat.HexArgb),
@@ -113,7 +112,7 @@ class ShapePreview(BrushPreview):
 
     def _render(self, size: QSize) -> QImage:
         """Draws the sample shape with the shape tool's pen and brush over the transparency tiles."""
-        cache = Cache()
+        cache = self.cache
         image = QImage(size, QImage.Format.Format_ARGB32_Premultiplied)
         painter = QPainter(image)
         tile_pattern_fill(painter, image.rect(), PREVIEW_CHECKER_TILE_SIZE, Qt.GlobalColor.lightGray,
@@ -123,8 +122,8 @@ class ShapePreview(BrushPreview):
             mode = ShapeMode.from_text(cache.get(Cache.SHAPE_TOOL_MODE))
         except ValueError:
             mode = ShapeMode.ELLIPSE
-        pen = shape_pen()
-        brush = shape_brush()
+        pen = shape_pen(cache)
+        brush = shape_brush(cache)
         bounds = self._shape_bounds(size, pen.width())
         if bounds.width() > 0 and bounds.height() > 0:
             path = self._shape_path(mode, bounds)
@@ -142,9 +141,8 @@ class ShapePreview(BrushPreview):
         inset = min(PREVIEW_MARGIN + line_width / 2, shorter * MAX_OUTLINE_INSET_FRACTION)
         return QRectF(0, 0, size.width(), size.height()).adjusted(inset, inset, -inset, -inset).toAlignedRect()
 
-    @staticmethod
-    def _shape_path(mode: ShapeMode, bounds: QRect) -> QPainterPath:
-        cache = Cache()
+    def _shape_path(self, mode: ShapeMode, bounds: QRect) -> QPainterPath:
+        cache = self.cache
         if mode == ShapeMode.ELLIPSE:
             # A drag draws an ellipse over the whole rectangle, where `ShapeMode.painter_path` draws a circle:
             path = QPainterPath()

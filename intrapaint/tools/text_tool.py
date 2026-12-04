@@ -5,6 +5,7 @@ from PySide6.QtCore import QPoint, QPointF, QSizeF, QSize, QRect
 from PySide6.QtGui import QIcon, QMouseEvent, Qt, QTransform, QCursor, QColor
 from PySide6.QtWidgets import QWidget, QApplication
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.image.layers.image_stack import ImageStack
@@ -47,13 +48,16 @@ class TextTool(BaseTool):
 
     TOOL_GROUP = ToolGroup.EDIT
 
-    def __init__(self, image_stack: ImageStack, image_viewer: ImageViewer) -> None:
-        super().__init__(KeyConfig.TEXT_TOOL_KEY, TEXT_LABEL, TEXT_TOOLTIP, QIcon(ICON_PATH_TEXT_TOOL))
+    def __init__(self, image_stack: ImageStack, image_viewer: ImageViewer, app_config: AppConfig, cache: Cache,
+                 key_config: KeyConfig) -> None:
+        super().__init__(KeyConfig.TEXT_TOOL_KEY, TEXT_LABEL, TEXT_TOOLTIP, QIcon(ICON_PATH_TEXT_TOOL), cache,
+                         key_config)
         self.cursor = QCursor(Qt.CursorShape.CrossCursor)
         scene = image_viewer.scene()
         assert scene is not None
         self._scene = scene
-        self._control_panel = TextToolPanel(image_stack.undo_stack, image_viewer.hotkey_filter)
+        self._control_panel = TextToolPanel(image_stack.undo_stack, image_viewer.hotkey_filter, app_config, cache,
+                                            key_config)
         self._image_stack = image_stack
         self._image_viewer = image_viewer
         self._placement_outline = PlacementOutline(QPointF(), QSizeF(), image_stack.undo_stack)
@@ -65,7 +69,7 @@ class TextTool(BaseTool):
         self._image_stack.active_layer_changed.connect(self._active_layer_change_slot)
         self._control_panel.set_image_size(image_stack.size)
         self._image_stack.size_changed.connect(self._control_panel.set_image_size)
-        self._last_brush_color = Cache().get_color(Cache.LAST_BRUSH_COLOR, QColor(Qt.GlobalColor.black))
+        self._last_brush_color = cache.get_color(Cache.LAST_BRUSH_COLOR, QColor(Qt.GlobalColor.black))
 
         def _use_fixed_aspect_ratio(modifiers: Qt.KeyboardModifier) -> None:
             self._placement_outline.preserve_aspect_ratio = KeyConfig.modifier_held(KeyConfig.FIXED_ASPECT_MODIFIER,
@@ -75,7 +79,7 @@ class TextTool(BaseTool):
     def get_input_hint(self) -> str:
         """Return text describing different input functionality."""
         text_hint = TEXT_CONTROL_HINT.format(left_mouse_icon=left_button_hint_text())
-        return (f'{text_hint}<br/>{BaseTool.fixed_aspect_hint()}'
+        return (f'{text_hint}<br/>{BaseTool.fixed_aspect_hint(self.key_config)}'
                 f'<br/>{super().get_input_hint()}')
 
     def get_control_panel(self) -> Optional[QWidget]:
@@ -140,14 +144,14 @@ class TextTool(BaseTool):
     def _on_activate(self, restoring_after_delegation=False) -> None:
         """Called when the tool becomes active, implement to handle any setup that needs to be done."""
         active_layer = self._image_stack.active_layer
-        brush_color = Cache().get_color(Cache.LAST_BRUSH_COLOR, Qt.GlobalColor.black)
+        brush_color = self.cache.get_color(Cache.LAST_BRUSH_COLOR, Qt.GlobalColor.black)
         if isinstance(active_layer, TextLayer):
             self._connect_text_layer(active_layer)
             if restoring_after_delegation:
                 text_rect = active_layer.text_rect
                 if brush_color != self._last_brush_color:
                     text_rect.text_color = brush_color
-                text_rect.background_color = Cache().get_color(Cache.TEXT_BACKGROUND_COLOR, Qt.GlobalColor.white)
+                text_rect.background_color = self.cache.get_color(Cache.TEXT_BACKGROUND_COLOR, Qt.GlobalColor.white)
                 self._control_panel.text_rect = text_rect
                 active_layer.text_rect = text_rect
         self._last_brush_color = brush_color

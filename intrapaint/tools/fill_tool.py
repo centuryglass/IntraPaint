@@ -45,9 +45,9 @@ FILL_CONTROL_HINT = _tr('{left_mouse_icon}: fill')
 class FillTool(BaseTool):
     """Lets the user fill image areas with solid colors, or with the shared gradient fitted to the filled area."""
 
-    def __init__(self, image_stack: ImageStack) -> None:
-        super().__init__(KeyConfig.FILL_TOOL_KEY, FILL_LABEL, FILL_TOOLTIP, QIcon(ICON_PATH_FILL_TOOL))
-        cache = Cache()
+    def __init__(self, image_stack: ImageStack, cache: Cache, key_config: KeyConfig) -> None:
+        super().__init__(KeyConfig.FILL_TOOL_KEY, FILL_LABEL, FILL_TOOLTIP, QIcon(ICON_PATH_FILL_TOOL), cache,
+                         key_config)
         self._control_panel: Optional[FillToolPanel] = None
         self._image_stack = image_stack
         self._color = cache.get_color(Cache.LAST_BRUSH_COLOR, Qt.GlobalColor.black)
@@ -68,14 +68,15 @@ class FillTool(BaseTool):
     def get_input_hint(self) -> str:
         """Return text describing different input functionality."""
         fill_hint = FILL_CONTROL_HINT.format(left_mouse_icon=left_button_hint_text())
-        eyedropper_hint = BaseTool.modifier_hint(KeyConfig.EYEDROPPER_OVERRIDE_MODIFIER, COLOR_PICK_HINT)
+        eyedropper_hint = BaseTool.modifier_hint(self.key_config, KeyConfig.EYEDROPPER_OVERRIDE_MODIFIER,
+                                                 COLOR_PICK_HINT)
         return BaseTool.join_hints(BaseTool.join_hints(fill_hint, eyedropper_hint), super().get_input_hint(),
                                    separator='<br/>')
 
     def get_control_panel(self) -> Optional[QWidget]:
         """Returns a panel providing controls for customizing tool behavior, or None if no such panel is needed."""
         if self._control_panel is None:
-            self._control_panel = FillToolPanel()
+            self._control_panel = FillToolPanel(self.cache)
         return self._control_panel
 
     def mouse_click(self, event: Optional[QMouseEvent], image_coordinates: QPoint) -> bool:
@@ -106,12 +107,12 @@ class FillTool(BaseTool):
                 layer_image = fill_image
             mask = flood_fill(fill_image, layer_point, self._color, self._threshold, False)
             assert mask is not None
-            fill_pattern: str = Cache().get(Cache.FILL_TOOL_BRUSH_PATTERN)
+            fill_pattern: str = self.cache.get(Cache.FILL_TOOL_BRUSH_PATTERN)
             try:
                 fill_pattern_style = FillStyleComboBox.get_style(fill_pattern)
             except KeyError:
                 fill_pattern_style = Qt.BrushStyle.SolidPattern
-            selection_only = Cache().get(Cache.PAINT_SELECTION_ONLY)
+            selection_only = self.cache.get(Cache.PAINT_SELECTION_ONLY)
             if selection_only or fill_pattern_style != Qt.BrushStyle.SolidPattern:
                 fill_brush = QBrush()
                 fill_brush.setStyle(fill_pattern_style)
@@ -129,7 +130,7 @@ class FillTool(BaseTool):
             np_mask = image_data_as_numpy_8bit(mask)
             covered = np_mask[:, :, ARGB32_ALPHA] > 0
             fill_layer = create_transparent_image(layer_image.size())
-            if Cache().get(Cache.FILL_TOOL_USE_GRADIENT):
+            if self.cache.get(Cache.FILL_TOOL_USE_GRADIENT):
                 self._paint_gradient(fill_layer, covered)
             else:
                 color_pixel = QImage(1, 1, QImage.Format.Format_ARGB32_Premultiplied)
@@ -151,7 +152,7 @@ class FillTool(BaseTool):
             return
         bounds = QRectF(float(columns.min()), float(rows.min()), float(columns.max() - columns.min() + 1),
                         float(rows.max() - rows.min() + 1))
-        gradient = Gradient.deserialize(Cache().get(Cache.GRADIENT))
+        gradient = Gradient.deserialize(self.cache.get(Cache.GRADIENT))
         painter = QPainter(fill_layer)
         painter.fillRect(bounds, gradient.brush(bounds, self._color, color_controller.background()))
         painter.end()

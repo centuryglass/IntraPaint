@@ -6,7 +6,9 @@ import numpy as np
 from PySide6.QtCore import QPoint, QRect, Qt
 from PySide6.QtWidgets import QApplication
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.tools.shape_selection_tool import ShapeSelectionTool
 from intrapaint.ui.panel.tool_control_panels.shape_selection_panel import ShapeSelectionPanel
 from intrapaint.undo_stack import UndoStack
@@ -42,7 +44,8 @@ class ShapeSelectionToolTest(ContextPinGestureTests, SelectionToolTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.tool = self.activate_tool(ShapeSelectionTool(self.image_stack, self.image_viewer))
+        self.tool = self.activate_tool(ShapeSelectionTool(self.image_stack, self.image_viewer,
+                                                          AppConfig(), Cache(), KeyConfig()))
         self.empty = np.zeros((self.IMAGE_SIZE.height(), self.IMAGE_SIZE.width()), dtype=bool)
 
     def _set_ellipse_mode(self) -> None:
@@ -201,7 +204,8 @@ class ShapeSelectionModeTest(SelectionToolTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.tool = self.activate_tool(ShapeSelectionTool(self.image_stack, self.image_viewer))
+        self.tool = self.activate_tool(ShapeSelectionTool(self.image_stack, self.image_viewer,
+                                                          AppConfig(), Cache(), KeyConfig()))
         self.empty = np.zeros((self.IMAGE_SIZE.height(), self.IMAGE_SIZE.width()), dtype=bool)
         self.existing = rect_mask(self.IMAGE_SIZE, self.EXISTING)
         self.dragged = rect_mask(self.IMAGE_SIZE, QRect(20, 15, 40, 25))

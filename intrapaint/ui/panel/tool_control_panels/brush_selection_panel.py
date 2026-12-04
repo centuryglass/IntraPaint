@@ -38,11 +38,9 @@ class BrushSelectionPanel(SelectionPanel):
     Selection."""
 
     def __init__(self, selection_layer: SelectionLayer, context_pins: ContextPins, selection_tool: BaseTool,
-                 hotkey_filter: HotkeyFilter) -> None:
-        super().__init__(selection_layer, context_pins, selection_tool, hotkey_filter,
+                 hotkey_filter: HotkeyFilter, cache: Cache, key_config: KeyConfig) -> None:
+        super().__init__(selection_layer, context_pins, selection_tool, hotkey_filter, cache, key_config,
                          modifiers=SelectionModifiers.BRUSH)
-        cache = Cache()
-        key_config = KeyConfig()
         minimum, maximum, step = cache.get_range(Cache.SELECTION_BRUSH_SIZE)
         assert minimum is not None and maximum is not None and step is not None
         size_field = SliderField(normalize_row_label(cache.get_label(Cache.SELECTION_BRUSH_SIZE)),

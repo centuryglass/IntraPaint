@@ -13,6 +13,7 @@ from PySide6.QtGui import QColor, QImage, QPainter, QPaintEvent, QPalette
 from PySide6.QtWidgets import QWidget
 
 from intrapaint.config.cache import Cache
+from intrapaint.config.config import ConfigRef
 
 RENDER_INTERVAL_MS = 100
 MAX_CACHED_IMAGES = 16
@@ -25,19 +26,24 @@ class BrushPreview(QWidget):
     its `timeout` signal in place of waiting out the interval.
     """
 
-    def __init__(self, cache_keys: Sequence[Optional[str]], parent: Optional[QWidget] = None,
+    def __init__(self, cache: Cache, cache_keys: Sequence[Optional[str]], parent: Optional[QWidget] = None,
                  render_timer: Optional[QTimer] = None) -> None:
         super().__init__(parent)
+        self._cache = ConfigRef(cache)
         self._images: OrderedDict[Hashable, QImage] = OrderedDict()
         self._shown: Optional[QImage] = None
         self._timer = render_timer if render_timer is not None else QTimer()
         self._timer.setSingleShot(True)
         self._timer.setInterval(RENDER_INTERVAL_MS)
         self._timer.timeout.connect(self.render_now)
-        cache = Cache()
         for key in cache_keys:
             if key is not None:
                 cache.connect(self, key, lambda *_: self._inputs_changed())
+
+    @property
+    def cache(self) -> Cache:
+        """Returns the saved editor state the preview reads."""
+        return self._cache()
 
     def _inputs(self) -> Hashable:
         """Returns a hashable value for every setting the rendered image depends on, except the preview's size."""

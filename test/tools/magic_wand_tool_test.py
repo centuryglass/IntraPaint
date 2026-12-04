@@ -7,7 +7,9 @@ from PySide6.QtCore import QPoint, QRect, Qt
 from PySide6.QtGui import QImage, QTransform
 from PySide6.QtWidgets import QApplication
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.tools.magic_wand_tool import MagicWandTool
 from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.magic_wand_area import FillArea
@@ -54,7 +56,8 @@ class MagicWandToolTest(ContextPinGestureTests, SelectionToolTestCase):
         Cache().set(Cache.FILL_THRESHOLD, 0.0)
         Cache().set(Cache.SAMPLE_MERGED, False)
         Cache().set(Cache.SELECTION_FILL_AREA, FillArea.CONNECTED.value)
-        self.tool = self.activate_tool(MagicWandTool(self.image_stack, self.image_viewer))
+        self.tool = self.activate_tool(MagicWandTool(self.image_stack, self.image_viewer,
+                                                     AppConfig(), Cache(), KeyConfig()))
         self.empty = np.zeros((self.IMAGE_SIZE.height(), self.IMAGE_SIZE.width()), dtype=bool)
         UndoStack().clear()
 

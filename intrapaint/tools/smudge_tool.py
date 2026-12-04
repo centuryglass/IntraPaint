@@ -4,6 +4,7 @@ from typing import Optional
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication, QWidget
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.config_entry import RangeKey
 from intrapaint.config.key_config import KeyConfig
@@ -37,12 +38,12 @@ SMUDGE_CONTROL_HINT = _tr('{left_mouse_icon}: smudge')
 class SmudgeTool(BrushTool):  # type: ignore
     """Implements image smudge operations."""
 
-    def __init__(self, image_stack: ImageStack, image_viewer: ImageViewer) -> None:
+    def __init__(self, image_stack: ImageStack, image_viewer: ImageViewer, app_config: AppConfig, cache: Cache,
+                 key_config: KeyConfig) -> None:
         brush = SmudgeBrush()
         super().__init__(KeyConfig.SMUDGE_TOOL_KEY, SMUDGE_LABEL, SMUDGE_TOOLTIP, QIcon(ICON_PATH_SMUDGE_TOOL),
-                         image_stack, image_viewer, brush)
-        self._control_panel = SmudgeToolPanel()
-        cache = Cache()
+                         image_stack, image_viewer, app_config, cache, key_config, brush)
+        self._control_panel = SmudgeToolPanel(cache, key_config)
         key_filter = image_viewer.hotkey_filter
 
         def _size_update(size: int) -> None:
@@ -120,8 +121,9 @@ class SmudgeTool(BrushTool):  # type: ignore
     def get_input_hint(self) -> str:
         """Return text describing different input functionality."""
         brush_hint = SMUDGE_CONTROL_HINT.format(left_mouse_icon=left_button_hint_text())
-        return BrushTool.join_hints(brush_hint, BrushTool.quick_options_hint(), BrushTool.brush_control_hints(),
-                                    BrushTool.get_input_hint(self), separator='<br/>')
+        return BrushTool.join_hints(brush_hint, BrushTool.quick_options_hint(),
+                                    BrushTool.brush_control_hints(self.key_config), BrushTool.get_input_hint(self),
+                                    separator='<br/>')
 
     def get_control_panel(self) -> Optional[QWidget]:
         """Returns the blur tool control panel."""
@@ -137,7 +139,7 @@ class SmudgeTool(BrushTool):  # type: ignore
     @opacity.setter
     def opacity(self, opacity: float) -> None:
         opacity = float(clamp(opacity, 0.0, 1.0))
-        Cache().set(Cache.SMUDGE_TOOL_OPACITY, opacity)
+        self.cache.set(Cache.SMUDGE_TOOL_OPACITY, opacity)
 
     @property
     def hardness(self) -> float:
@@ -149,11 +151,11 @@ class SmudgeTool(BrushTool):  # type: ignore
     @hardness.setter
     def hardness(self, hardness: float) -> None:
         hardness = float(clamp(hardness, 0.0, 1.0))
-        Cache().set(Cache.SMUDGE_TOOL_HARDNESS, hardness)
+        self.cache.set(Cache.SMUDGE_TOOL_HARDNESS, hardness)
 
     def set_brush_size(self, new_size: int) -> None:
         """Ensure brush size also propagates to the appropriate config key, clamped to that key's range."""
-        cache = Cache()
+        cache = self.cache
         new_size = int(clamp(new_size, cache.get(Cache.SMUDGE_TOOL_BRUSH_SIZE, RangeKey.MIN),
                              cache.get(Cache.SMUDGE_TOOL_BRUSH_SIZE, RangeKey.MAX)))
         cache.set(Cache.SMUDGE_TOOL_BRUSH_SIZE, new_size)

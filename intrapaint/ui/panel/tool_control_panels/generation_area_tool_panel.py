@@ -34,6 +34,7 @@ from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import QApplication, QGridLayout, QLabel, QLineEdit, QPushButton, QSizePolicy, QWidget
 
 from intrapaint.config.cache import Cache
+from intrapaint.config.config import ConfigRef
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.generation_area_controller import apply_generation_area_frame, record_generation_area_size
 from intrapaint.image.layers.image_stack import ImageStack
@@ -112,8 +113,10 @@ class GenerationAreaToolPanel(FitToolPanel):
     edit_resolution_requested = Signal()
     _area_shown = Signal()
 
-    def __init__(self, image_stack: ImageStack, parent: Optional[QWidget] = None) -> None:
+    def __init__(self, image_stack: ImageStack, cache: Cache, key_config: KeyConfig,
+                 parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
+        self._cache = ConfigRef(cache)
         self._image_stack = image_stack
         # The area the panel last set, while its change signal is being handled:
         self._applying_area: Optional[QRect] = None
@@ -143,7 +146,7 @@ class GenerationAreaToolPanel(FitToolPanel):
         self._square_button.clicked.connect(lambda: self._apply_frame(
             square_frame(image_stack.size, image_stack.max_generation_area_size)))
         self._previous_button = self._frame_button(FRAME_LABEL_PREVIOUS, FRAME_TOOLTIP_PREVIOUS.format(
-            key=key_hint_text(KeyConfig().get(KeyConfig.PREVIOUS_GENERATION_FRAME_KEY))))
+            key=key_hint_text(key_config.get(KeyConfig.PREVIOUS_GENERATION_FRAME_KEY))))
         self._previous_button.clicked.connect(self._apply_previous_frame)
         self._fit_row = QWidget(self)
         self._fit_layout = self._row_grid(self._fit_row)
@@ -205,7 +208,6 @@ class GenerationAreaToolPanel(FitToolPanel):
         self._update_resolution_line()
         image_stack.generation_area_bounds_changed.connect(self._area_changed)
         image_stack.size_changed.connect(self._image_size_changed)
-        cache = Cache()
         cache.connect(self, Cache.RECENT_GENERATION_AREA_SIZES, self._update_frames)
         cache.connect(self, Cache.GENERATION_SIZE, self._update_resolution_line)
         cache.connect(self, Cache.GENERATION_RESOLUTION_RULE, self._update_resolution_line)
@@ -360,7 +362,7 @@ class GenerationAreaToolPanel(FitToolPanel):
         apply_generation_area_frame(self._image_stack, size)
 
     def _apply_previous_frame(self) -> None:
-        size = previous_frame(Cache().get(Cache.RECENT_GENERATION_AREA_SIZES),
+        size = previous_frame(self._cache().get(Cache.RECENT_GENERATION_AREA_SIZES),
                               self._image_stack.generation_area.size())
         if size is not None:
             self._apply_frame(size)
@@ -413,7 +415,7 @@ class GenerationAreaToolPanel(FitToolPanel):
 
         A size that is still recent keeps its slot. New sizes fill the empty slots in order, newest first.
         """
-        recent = Cache().get(Cache.RECENT_GENERATION_AREA_SIZES)
+        recent = self._cache().get(Cache.RECENT_GENERATION_AREA_SIZES)
         sizes = recent_frames(recent, self._image_stack.size, self._image_stack.max_generation_area_size,
                               RECENT_FRAME_COUNT)
         slots = [size if size is not None and size in sizes else None for size in self._recent_sizes]
@@ -432,14 +434,12 @@ class GenerationAreaToolPanel(FitToolPanel):
     # Resolution
     # -----------------------------------------------------------------------------------------------------------------
 
-    @staticmethod
-    def _resolution_text() -> str:
-        size = Cache().get(Cache.GENERATION_SIZE)
+    def _resolution_text(self) -> str:
+        size = self._cache().get(Cache.GENERATION_SIZE)
         return RESOLUTION_LINE.format(width=size.width(), height=size.height())
 
-    @staticmethod
-    def _rule_text() -> str:
-        cache = Cache()
+    def _rule_text(self) -> str:
+        cache = self._cache()
         return cache.get_option_display(cache.get(Cache.GENERATION_RESOLUTION_RULE))
 
     def resolution_summary(self) -> str:
@@ -458,7 +458,7 @@ class GenerationAreaToolPanel(FitToolPanel):
 
     def _update_rule_caution(self) -> None:
         """Draws the rule line and the section summary in the caution color while the resolution rule is Manual."""
-        manual = Cache().get(Cache.GENERATION_RESOLUTION_RULE) == RESOLUTION_RULE_MANUAL
+        manual = self._cache().get(Cache.GENERATION_RESOLUTION_RULE) == RESOLUTION_RULE_MANUAL
         color = caution_color() if manual else None
         if color is None:
             self._rule_label.setForegroundRole(QPalette.ColorRole.PlaceholderText)
