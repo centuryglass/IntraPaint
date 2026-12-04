@@ -9,11 +9,11 @@ from typing import Any
 import flask  # type: ignore
 from flask import Flask, request, jsonify, make_response, abort, current_app
 from flask_cors import CORS, cross_origin
-from src.util.visual.image_utils import image_to_base64
-from src.util.visual.pil_image_utils import pil_image_from_base64
-from src.glid_3_xl.ml_utils import foreach_image_in_sample  # type: ignore
-from src.glid_3_xl.create_sample_function import create_sample_function  # type: ignore
-from src.glid_3_xl.generate_samples import generate_samples  # type: ignore
+from intrapaint.util.visual.image_utils import image_to_base64
+from intrapaint.util.visual.pil_image_utils import pil_image_from_base64
+from glid_3_xl.ml_utils import foreach_image_in_sample  # type: ignore
+from glid_3_xl.create_sample_function import create_sample_function  # type: ignore
+from glid_3_xl.generate_samples import generate_samples  # type: ignore
 
 
 def start_server(device, model_params, model, diffusion, ldm_model, bert_model, clip_model, clip_preprocess, normalize):

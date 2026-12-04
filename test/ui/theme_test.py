@@ -5,11 +5,12 @@ import sys
 from PySide6.QtGui import QColor, QFont, QFontInfo, QImage, QPainter, QPalette
 from PySide6.QtWidgets import QApplication, QPushButton, QStyle, QStyleOption
 
-from src.config.application_config import AppConfig
-from src.ui.ink_style import InkColors, InkStyle, STICKER_OFFSET, set_primary_button
-from src.ui.theme import (INK_THEME_PATH, THEME_INK, THEME_SYSTEM, apply_appearance_config, apply_font_point_size,
-                          apply_overlay_scroll_bars, apply_rounded_popups, apply_style, apply_theme, load_theme_palette)
-from src.util.gc_paused import gc_paused
+from intrapaint.config.application_config import AppConfig
+from intrapaint.ui.ink_style import InkColors, InkStyle, STICKER_OFFSET, set_primary_button
+from intrapaint.ui.theme import (INK_THEME_PATH, THEME_INK, THEME_SYSTEM, apply_appearance_config,
+                                 apply_font_point_size, apply_overlay_scroll_bars, apply_rounded_popups, apply_style,
+                                 apply_theme, load_theme_palette)
+from intrapaint.util.gc_paused import gc_paused
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)
@@ -105,7 +106,7 @@ class ThemeTest(IntraPaintTestCase):
         self.assertEqual(window_color, app.palette().color(QPalette.ColorRole.Window).name())
 
     def test_unknown_style_falls_back_to_fusion(self):
-        with self.assertLogs('src.ui.theme', level='ERROR'):
+        with self.assertLogs('intrapaint.ui.theme', level='ERROR'):
             apply_style('NotAStyle')
         self.assertEqual('fusion', app.style().baseStyle().name().lower())
 

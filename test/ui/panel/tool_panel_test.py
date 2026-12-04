@@ -6,24 +6,25 @@ from unittest.mock import patch
 from PySide6.QtCore import QSize
 from PySide6.QtWidgets import QApplication, QLabel, QScrollArea, QWidget
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.config.key_config import KeyConfig
-from src.hotkey_filter import HotkeyFilter
-from src.image.layers.image_stack import ImageStack
-from src.tools.draw_tool import DrawTool
-from src.tools.eyedropper_tool import EyedropperTool
-from src.tools.fill_tool import FillTool
-from src.tools.free_selection_tool import FreeSelectionTool
-from src.tools.generation_area_tool import GenerationAreaTool
-from src.tools.text_tool import TextTool
-from src.ui.layout.panel_fit import HYSTERESIS, Orientation
-from src.ui.panel.image_panel import ImagePanel
-from src.ui.panel.tool_panel import ToolPanel, ButtonLayout, BUTTON_SPACING, MAX_STRIP_EDGE_LENGTH, SIDE_BUTTON_FORMS, \
-    STRIP_BUTTON_FORMS, STRIP_MAX_COLUMNS, STRIP_NARROW_COLUMNS, strip_button_layout
-from src.ui.widget.panel_section import PanelSection
-from src.undo_stack import UndoStack
-from src.util.visual.key_hint_text import key_hint_text
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
+from intrapaint.hotkey_filter import HotkeyFilter
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.tools.draw_tool import DrawTool
+from intrapaint.tools.eyedropper_tool import EyedropperTool
+from intrapaint.tools.fill_tool import FillTool
+from intrapaint.tools.free_selection_tool import FreeSelectionTool
+from intrapaint.tools.generation_area_tool import GenerationAreaTool
+from intrapaint.tools.text_tool import TextTool
+from intrapaint.ui.layout.panel_fit import HYSTERESIS, Orientation
+from intrapaint.ui.panel.image_panel import ImagePanel
+from intrapaint.ui.panel.tool_panel import (ToolPanel, ButtonLayout, BUTTON_SPACING, MAX_STRIP_EDGE_LENGTH,
+                                            SIDE_BUTTON_FORMS, STRIP_BUTTON_FORMS, STRIP_MAX_COLUMNS,
+                                            STRIP_NARROW_COLUMNS, strip_button_layout)
+from intrapaint.ui.widget.panel_section import PanelSection
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.visual.key_hint_text import key_hint_text
 from test.base_test_case import IntraPaintTestCase
 from test.ui.panel_capture import tell_orientation
 

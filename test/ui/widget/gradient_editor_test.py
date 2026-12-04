@@ -5,13 +5,13 @@ from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QColor
 from PySide6.QtTest import QTest
 
-from src.config.cache import Cache
-from src.controller import color_controller
-from src.ui.widget.gradient_editor import GradientEditor
-from src.util.visual.gradient import MIN_STOPS, Gradient, GradientKind, GradientSpread
+from intrapaint.config.cache import Cache
+from intrapaint.controller import color_controller
+from intrapaint.ui.widget.gradient_editor import GradientEditor
+from intrapaint.util.visual.gradient import MIN_STOPS, Gradient, GradientKind, GradientSpread
 from test.base_test_case import IntraPaintTestCase
 
-DIALOG_PATH = 'src.ui.widget.gradient_editor.ColorDialog.show_color_dialog'
+DIALOG_PATH = 'intrapaint.ui.widget.gradient_editor.ColorDialog.show_color_dialog'
 FOREGROUND = QColor(255, 0, 0)
 BACKGROUND = QColor(0, 0, 255)
 EDITOR_WIDTH = 210

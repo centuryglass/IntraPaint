@@ -7,8 +7,8 @@ from PySide6.QtCore import QSize
 from PySide6.QtGui import QColor, QImage
 from PySide6.QtWidgets import QApplication
 
-from src.controller.app_controller import AppController
-from src.util.arg_parser import build_arg_parser
+from intrapaint.controller.app_controller import AppController
+from intrapaint.util.arg_parser import build_arg_parser
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)

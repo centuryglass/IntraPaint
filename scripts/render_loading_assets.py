@@ -1,7 +1,8 @@
 """Renders the starting assets for the asset-backed loading designs, to use as they are or as restyle templates.
 
 Writes `diffusion_ring/color_wheel.png` and `pixel_orbit/ember.png` under the output directory, in the formats
-`resources/loading/README.md` describes. The committed copies came from this script; rerunning it overwrites them.
+`intrapaint/resources/loading/README.md` describes. The committed copies came from this script; rerunning it overwrites
+them.
 
 Usage: python scripts/render_loading_assets.py [--output DIR]
 """
@@ -144,7 +145,7 @@ def render_ember_sheet() -> QImage:
 def main() -> None:
     """Renders both assets into the output directory."""
     parser = argparse.ArgumentParser(description=__doc__.split('\n', maxsplit=1)[0])
-    parser.add_argument('--output', default=os.path.join(PROJECT_ROOT, 'resources', 'loading'),
+    parser.add_argument('--output', default=os.path.join(PROJECT_ROOT, 'intrapaint', 'resources', 'loading'),
                         help='Directory to write the design folders into.')
     args = parser.parse_args()
     for folder, file_name, image in (('diffusion_ring', 'color_wheel.png', render_color_wheel()),

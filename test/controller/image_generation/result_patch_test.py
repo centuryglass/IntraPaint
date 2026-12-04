@@ -7,8 +7,8 @@ from PySide6.QtCore import QSize
 from PySide6.QtGui import QColor, QImage, QPainter
 from PySide6.QtWidgets import QApplication
 
-from src.controller.image_generation.result_patch import make_exact_result_patch, make_result_patch, ResultLayers
-from src.util.visual.image_utils import image_data_as_numpy_8bit
+from intrapaint.controller.image_generation.result_patch import make_exact_result_patch, make_result_patch, ResultLayers
+from intrapaint.util.visual.image_utils import image_data_as_numpy_8bit
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)

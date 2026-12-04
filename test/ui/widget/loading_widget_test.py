@@ -5,10 +5,10 @@ from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QImage, QColor, QPalette
 from PySide6.QtWidgets import QApplication
 
-from src.config.application_config import AppConfig
-from src.ui.loading.diffusion_ring import DiffusionRing
-from src.ui.loading.loading_designs import load_loading_designs
-from src.ui.widget.loading_widget import LoadingWidget
+from intrapaint.config.application_config import AppConfig
+from intrapaint.ui.loading.diffusion_ring import DiffusionRing
+from intrapaint.ui.loading.loading_designs import load_loading_designs
+from intrapaint.ui.widget.loading_widget import LoadingWidget
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)

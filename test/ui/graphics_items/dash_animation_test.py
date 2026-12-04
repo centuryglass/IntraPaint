@@ -5,12 +5,12 @@ from PySide6.QtCore import QLineF, QPointF, QRectF
 from PySide6.QtGui import QPolygonF
 from PySide6.QtWidgets import QApplication, QGraphicsRectItem, QGraphicsScene, QGraphicsView
 
-from src.config.application_config import AppConfig
-from src.ui.graphics_items.outline import Outline
-from src.ui.graphics_items.path_creation_item import PathCreationItem
-from src.ui.graphics_items.polygon_outline import PolygonOutline
-from src.ui.graphics_items.temp_dashed_line_item import TempDashedLineItem
-from src.undo_stack import UndoStack
+from intrapaint.config.application_config import AppConfig
+from intrapaint.ui.graphics_items.outline import Outline
+from intrapaint.ui.graphics_items.path_creation_item import PathCreationItem
+from intrapaint.ui.graphics_items.polygon_outline import PolygonOutline
+from intrapaint.ui.graphics_items.temp_dashed_line_item import TempDashedLineItem
+from intrapaint.undo_stack import UndoStack
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)

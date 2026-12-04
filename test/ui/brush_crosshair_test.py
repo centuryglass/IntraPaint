@@ -1,8 +1,8 @@
 """Tests for the generated brush crosshair cursors."""
 from PySide6.QtCore import QPoint
 
-from src.ui.brush_crosshair import (CENTER_CUTOUT, CROSSHAIR_SIZE, CrosshairVariant, crosshair_cursor, crosshair_image,
-                                    crosshair_pixel_scale)
+from intrapaint.ui.brush_crosshair import (CENTER_CUTOUT, CROSSHAIR_SIZE, CrosshairVariant, crosshair_cursor,
+                                           crosshair_image, crosshair_pixel_scale)
 from test.base_test_case import IntraPaintTestCase
 
 GOLDEN_DIR = 'test/resources/brush_crosshairs'

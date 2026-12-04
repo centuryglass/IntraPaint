@@ -2,15 +2,15 @@
 from PySide6.QtCore import QPoint, QPointF, QRect, QSize, QSizeF, Qt
 from PySide6.QtGui import QTransform
 
-from src.image.layers.text_layer import TextLayer
-from src.image.text_rect import TextRect
-from src.tools.layer_transform_tool import LayerTransformTool
-from src.tools.text_tool import TextTool, MIN_DRAG_SIZE
-from src.ui.input_fields.geometry_block import HEIGHT, WIDTH, X, Y
-from src.ui.graphics_items.placement_outline import PlacementOutline
-from src.ui.panel.tool_control_panels.text_tool_panel import TextToolPanel
-from src.undo_stack import UndoStack
-from src.util.visual.geometry_utils import panel_position
+from intrapaint.image.layers.text_layer import TextLayer
+from intrapaint.image.text_rect import TextRect
+from intrapaint.tools.layer_transform_tool import LayerTransformTool
+from intrapaint.tools.text_tool import TextTool, MIN_DRAG_SIZE
+from intrapaint.ui.input_fields.geometry_block import HEIGHT, WIDTH, X, Y
+from intrapaint.ui.graphics_items.placement_outline import PlacementOutline
+from intrapaint.ui.panel.tool_control_panels.text_tool_panel import TextToolPanel
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.visual.geometry_utils import panel_position
 from test.tools.tool_test_case import ToolTestCase
 
 DRAG_START = QPoint(50, 60)

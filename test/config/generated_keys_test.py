@@ -1,13 +1,14 @@
-"""Tests that `src/config/generated_keys.py` matches the definition files, and that each config class exposes it."""
+"""Tests that `intrapaint/config/generated_keys.py` matches the definition files, and that each config class exposes
+it."""
 import importlib.util
 import os
 
-from src.config import generated_keys
-from src.config.a1111_config import A1111Config
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.config.config import Config
-from src.config.key_config import KeyConfig
+from intrapaint.config import generated_keys
+from intrapaint.config.a1111_config import A1111Config
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.config.config import Config
+from intrapaint.config.key_config import KeyConfig
 from test.base_test_case import IntraPaintTestCase, PROJECT_ROOT
 
 _SPEC = importlib.util.spec_from_file_location('generate_config_keys',
@@ -37,7 +38,8 @@ class GeneratedKeysTest(IntraPaintTestCase):
         with open(generate_config_keys.OUTPUT_PATH, encoding='utf-8') as file:
             committed = file.read()
         self.assertEqual(committed, generate_config_keys.render(),
-                         'src/config/generated_keys.py is out of date: run python scripts/generate_config_keys.py')
+                         'intrapaint/config/generated_keys.py is out of date: run python '
+                         'scripts/generate_config_keys.py')
 
     def test_every_config_class_inherits_its_keys(self) -> None:
         """Each config class inherits its generated key class, which defines exactly the config's keys."""

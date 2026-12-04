@@ -7,9 +7,9 @@ from PySide6.QtGui import QImage
 from shiboken6 import delete, isValid
 from PySide6.QtWidgets import QBoxLayout
 
-from src.ui.modal.image_filter_modal import ImageFilterModal
-from src.util.async_task import AsyncTask
-from src.util.parameter import Parameter, TYPE_INT
+from intrapaint.ui.modal.image_filter_modal import ImageFilterModal
+from intrapaint.util.async_task import AsyncTask
+from intrapaint.util.parameter import Parameter, TYPE_INT
 from test.base_test_case import IntraPaintTestCase
 
 

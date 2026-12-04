@@ -1,7 +1,7 @@
 """Test key string parsing and formatting in key_code_utils."""
 from PySide6.QtCore import Qt
 
-from src.util.key_code_utils import get_key_code, get_key_string, get_key_with_modifiers, get_modifiers, \
+from intrapaint.util.key_code_utils import get_key_code, get_key_string, get_key_with_modifiers, get_modifiers, \
     get_modifier_string, is_reserved_binding, RESERVED_KEY_TEXTS
 from test.base_test_case import IntraPaintTestCase
 

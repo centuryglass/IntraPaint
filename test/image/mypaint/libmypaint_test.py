@@ -4,10 +4,10 @@ import os
 import re
 from unittest.mock import patch, MagicMock
 
-from src.config.application_config import AppConfig
-from src.image.mypaint import libmypaint as libmypaint_module
-from src.image.mypaint.libmypaint import load_libmypaint, libmypaint, BUNDLED_LIBRARY_DIR, init_libmypaint
-from src.image.mypaint.mypaint_brush import MyPaintBrush
+from intrapaint.config.application_config import AppConfig
+from intrapaint.image.mypaint import libmypaint as libmypaint_module
+from intrapaint.image.mypaint.libmypaint import load_libmypaint, libmypaint, BUNDLED_LIBRARY_DIR, init_libmypaint
+from intrapaint.image.mypaint.mypaint_brush import MyPaintBrush
 from test.base_test_case import IntraPaintTestCase, PROJECT_ROOT
 
 # Matches `libmypaint().mypaint_x` and `lib.mypaint_x` uses.
@@ -15,9 +15,9 @@ LIBMYPAINT_CALL = re.compile(r'\b(?:libmypaint\(\)|lib)\.(mypaint_\w+)')
 
 
 def called_libmypaint_functions() -> set[str]:
-    """Returns the name of every libmypaint function that code under src/ uses."""
+    """Returns the name of every libmypaint function that code under intrapaint/ uses."""
     names: set[str] = set()
-    for dir_path, _, file_names in os.walk(os.path.join(PROJECT_ROOT, 'src')):
+    for dir_path, _, file_names in os.walk(os.path.join(PROJECT_ROOT, 'intrapaint')):
         for file_name in file_names:
             if file_name.endswith('.py'):
                 with open(os.path.join(dir_path, file_name), encoding='utf-8') as file:

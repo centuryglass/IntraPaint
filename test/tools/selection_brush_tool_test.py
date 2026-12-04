@@ -8,14 +8,14 @@ from PySide6.QtCore import QPoint, QRect, QRectF, QSize, Qt
 from PySide6.QtGui import QImage, QPainter, QPen
 from PySide6.QtWidgets import QApplication
 
-from src.config.cache import Cache
-from src.image.brush.qt_paint_brush import QtPaintBrush
-from src.image.layers.selection_layer import SelectionLayer
-from src.tools.context_pin_dragger import CONTEXT_PIN_CONTROL_HINT
-from src.tools.selection_brush_tool import SelectionBrushTool
-from src.util.visual.selection_mode import SelectionMode
-from src.undo_stack import UndoStack
-from src.util.visual.image_utils import image_data_as_numpy_8bit
+from intrapaint.config.cache import Cache
+from intrapaint.image.brush.qt_paint_brush import QtPaintBrush
+from intrapaint.image.layers.selection_layer import SelectionLayer
+from intrapaint.tools.context_pin_dragger import CONTEXT_PIN_CONTROL_HINT
+from intrapaint.tools.selection_brush_tool import SelectionBrushTool
+from intrapaint.util.visual.selection_mode import SelectionMode
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.visual.image_utils import image_data_as_numpy_8bit
 from test.tools.tool_test_case import ToolTestCase
 
 RIGHT = Qt.MouseButton.RightButton

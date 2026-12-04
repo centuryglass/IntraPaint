@@ -6,20 +6,20 @@ from PySide6.QtCore import QSize
 from PySide6.QtGui import QColor, QImage
 from PySide6.QtWidgets import QWidget
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.controller.generator_manager import GeneratorManager, GeneratorSet, choose_initial_generator, \
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.controller.generator_manager import GeneratorManager, GeneratorSet, choose_initial_generator, \
     GENERATION_MODE_AUTO, GENERATION_MODE_COMFYUI, GENERATION_MODE_LOCAL_GLID, GENERATION_MODE_NONE, \
     GENERATION_MODE_SD_WEBUI, GENERATION_MODE_TEST, GENERATION_MODE_WEB_GLID
-from src.controller.image_generation.image_generator import ImageGenerator
-from src.controller.settings_controller import SettingsController
-from src.hotkey_filter import HotkeyFilter
-from src.image.layers.image_stack import ImageStack
-from src.ui.window.dock_registry import DockID
-from src.ui.window.main_window import MainWindow
-from src.undo_stack import UndoStack
-from src.util.application_state import AppStateTracker, APP_STATE_EDITING
-from src.util.arg_parser import build_arg_parser
+from intrapaint.controller.image_generation.image_generator import ImageGenerator
+from intrapaint.controller.settings_controller import SettingsController
+from intrapaint.hotkey_filter import HotkeyFilter
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.ui.window.dock_registry import DockID
+from intrapaint.ui.window.main_window import MainWindow
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING
+from intrapaint.util.arg_parser import build_arg_parser
 from test.base_test_case import IntraPaintTestCase
 
 class _FakeGenerator:
@@ -98,7 +98,7 @@ class ChooseInitialGeneratorTest(IntraPaintTestCase):
 
     def test_unknown_mode_auto_detects(self) -> None:
         """An unrecognized mode logs an error and auto-detects."""
-        with self.assertLogs('src.controller.generator_manager', 'ERROR'):
+        with self.assertLogs('intrapaint.controller.generator_manager', 'ERROR'):
             self.assertEqual(self._choose('unknown', available=('glid_web',)), 'glid_web')
 
 
@@ -143,7 +143,7 @@ class GeneratorManagerTest(IntraPaintTestCase):
         self.assertEqual(self.loaded, [generators.test, generators.null, generators.test])
         self.assertIs(self.manager.current_generator(), generators.test)
 
-    @patch('src.controller.generator_manager.show_error_dialog')
+    @patch('intrapaint.controller.generator_manager.show_error_dialog')
     def test_failed_load_restores_previous_generator(self, error_dialog) -> None:
         """A generator that fails to connect shows an error, and the previous generator loads again."""
         generators = self.manager.generators
@@ -154,7 +154,7 @@ class GeneratorManagerTest(IntraPaintTestCase):
         self.assertIs(self.manager.generator, generators.test)
         self.assertEqual(self.loaded, [generators.test, generators.test])
 
-    @patch('src.controller.generator_manager.show_error_dialog')
+    @patch('intrapaint.controller.generator_manager.show_error_dialog')
     def test_failed_reload_falls_back_to_null(self, error_dialog) -> None:
         """When the generator that fails to connect is the active one, the null generator loads."""
         generators = self.manager.generators
@@ -169,7 +169,7 @@ class GeneratorManagerTest(IntraPaintTestCase):
         """Generating with the null generator opens the setup window instead, which lists the active generator."""
         generators = self.manager.generators
         self.manager.load_image_generator(generators.null)
-        with patch('src.controller.generator_manager.GeneratorSetupWindow.show') as show:
+        with patch('intrapaint.controller.generator_manager.GeneratorSetupWindow.show') as show:
             self.manager.start_and_manage_inpainting()
         show.assert_called_once_with()
         self.assertEqual(len(self.placed), 1)

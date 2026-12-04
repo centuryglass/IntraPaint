@@ -5,9 +5,9 @@ from PySide6.QtCore import QEvent, Qt
 from PySide6.QtGui import QGuiApplication, QKeyEvent, QKeySequence
 from PySide6.QtWidgets import QApplication, QLineEdit, QVBoxLayout, QWidget
 
-from src.config.key_config import KeyConfig
-from src.hotkey_filter import HotkeyFilter
-from src.ui.input_fields.number_field import NumberField
+from intrapaint.config.key_config import KeyConfig
+from intrapaint.hotkey_filter import HotkeyFilter
+from intrapaint.ui.input_fields.number_field import NumberField
 from test.base_test_case import IntraPaintTestCase, press_key
 
 BINDING_ID = 'hotkey_filter_test_binding'

@@ -6,10 +6,10 @@ from typing import Callable
 from PySide6.QtCore import QObject, QSize, Qt, Signal
 from PySide6.QtWidgets import QApplication
 
-from src.config.key_config import KeyConfig
-from src.ui.input_fields.geometry_block import (ANGLE, GeometryBlock, HEIGHT, SCALE_X, SCALE_Y, SKEW, WIDTH, X, Y,
-                                                bind_step_keys, MORE_KEY_STEPS, LOCK_TOOLTIP)
-from src.util.visual.key_hint_text import key_hint_text
+from intrapaint.config.key_config import KeyConfig
+from intrapaint.ui.input_fields.geometry_block import (ANGLE, GeometryBlock, HEIGHT, SCALE_X, SCALE_Y, SKEW, WIDTH, X,
+                                                       Y, bind_step_keys, MORE_KEY_STEPS, LOCK_TOOLTIP)
+from intrapaint.util.visual.key_hint_text import key_hint_text
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)

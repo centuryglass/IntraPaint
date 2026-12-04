@@ -10,18 +10,19 @@ import numpy as np
 from PySide6.QtCore import QPoint, QRect, QSize
 from PySide6.QtGui import QImage, QTransform
 
-from src.image.composite_mode import CompositeMode
-from src.image.layers.image_layer import ImageLayer
-from src.image.layers.merge_ops import flatten_layer, layer_is_flat, merge_all_visible, merge_group, \
+from intrapaint.image.composite_mode import CompositeMode
+from intrapaint.image.layers.image_layer import ImageLayer
+from intrapaint.image.layers.merge_ops import flatten_layer, layer_is_flat, merge_all_visible, merge_group, \
     merge_layer_down
-from src.image.text_rect import TextRect
-from src.undo_stack import UndoStack
-from src.util.visual.image_utils import image_content_bounds, image_data_as_numpy_8bit, image_data_as_numpy_8bit_readonly
+from intrapaint.image.text_rect import TextRect
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.visual.image_utils import (image_content_bounds, image_data_as_numpy_8bit,
+                                                image_data_as_numpy_8bit_readonly)
 from test.image.layers.image_stack_state import CANVAS_SIZE, ImageStackOpTestCase, noise_image
 
-ERROR_DIALOG = 'src.image.layers.merge_ops.show_error_dialog'
-CONFIRM = 'src.image.layers.merge_ops.request_confirmation'
-CONFIRM_RENDER_TEXT = 'src.image.layers.non_destructive_layer.request_confirmation'
+ERROR_DIALOG = 'intrapaint.image.layers.merge_ops.show_error_dialog'
+CONFIRM = 'intrapaint.image.layers.merge_ops.request_confirmation'
+CONFIRM_RENDER_TEXT = 'intrapaint.image.layers.non_destructive_layer.request_confirmation'
 
 TOP_SIZE = QSize(14, 10)
 TOP_OFFSET = QPoint(20, 16)

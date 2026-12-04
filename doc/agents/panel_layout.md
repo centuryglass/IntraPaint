@@ -1,7 +1,7 @@
 # Panel layout
 
-What a panel layout has to do, and where its look comes from. `src/ui/layout/panel_fit.py` and
-`src/ui/layout/dock_panel.py` describe the planner that places content.
+What a panel layout has to do, and where its look comes from. `intrapaint/ui/layout/panel_fit.py` and
+`intrapaint/ui/layout/dock_panel.py` describe the planner that places content.
 
 ## Where the look comes from
 
@@ -10,7 +10,7 @@ What a panel layout has to do, and where its look comes from. `src/ui/layout/pan
 - **The maintainer approves a new arrangement** by reading its sweep sheets. Where an arrangement isn't obvious from
   the code, a comment says what it does.
 - **Shared arrangement steps are defaults a panel can override.** A step that most panels repeat, such as capping a
-  column's width or packing a strip's sections into columns, lives in shared code under `src/ui/layout/` or in
+  column's width or packing a strip's sections into columns, lives in shared code under `intrapaint/ui/layout/` or in
   `FitToolPanel`. A panel whose content suits a different approach overrides the default in its own code, and a
   comment there says why.
   - Share a step when panels would otherwise repeat it with only incidental differences.
@@ -78,7 +78,7 @@ and `find_arrangement_problems` in `test/ui/panel_capture.py` report each proble
   `squeezed`, `overlap` and `hidden with room`. A listed kind that no longer appears also fails, so a fix removes the
   entry it fixes.
 - **A field meant to be wider than `FIELD_MAX_WIDTH`** declares it with `set_field_width_cap`
-  (`src/ui/layout/panel_fit.py`).
+  (`intrapaint/ui/layout/panel_fit.py`).
 - **Hints never fail a test:** every kind in `HINT_KINDS`. Sweep sheets caption them in amber. Change a layout for a
   hint only when the maintainer asks.
 - The other invariants have no sweep check.

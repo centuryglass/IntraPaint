@@ -10,23 +10,23 @@ from PySide6.QtGui import QAction, QColor, QImage, QTransform
 from PySide6.QtWidgets import QApplication, QStyleFactory, QWidget
 from shiboken6 import delete, isValid
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.controller.app_controller import AppController
-from src.controller.image_io import UNTITLED_FILE_NAME
-from src.ui.modal.modal_utils import UNSAVED_DISCARD, UNSAVED_CANCEL
-from src.undo_stack import UndoStack
-from src.controller.image_generation.test_generator import TestGenerator
-from src.ui.modal.settings_modal import SettingsModal
-from src.ui.window.main_window import MainWindow
-from src.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_LOADING, APP_STATE_NO_IMAGE
-from src.util.arg_parser import build_arg_parser
-from src.util.visual.display_size import get_screen_size
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.controller.app_controller import AppController
+from intrapaint.controller.image_io import UNTITLED_FILE_NAME
+from intrapaint.ui.modal.modal_utils import UNSAVED_DISCARD, UNSAVED_CANCEL
+from intrapaint.undo_stack import UndoStack
+from intrapaint.controller.image_generation.test_generator import TestGenerator
+from intrapaint.ui.modal.settings_modal import SettingsModal
+from intrapaint.ui.window.main_window import MainWindow
+from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_LOADING, APP_STATE_NO_IMAGE
+from intrapaint.util.arg_parser import build_arg_parser
+from intrapaint.util.visual.display_size import get_screen_size
 from test.base_test_case import IntraPaintTestCase, delete_widgets_created_since, install_test_context
 
 app = QApplication.instance() or QApplication(sys.argv)
 
-UNSAVED_CHOICE = 'src.controller.image_io.request_unsaved_changes_choice'
+UNSAVED_CHOICE = 'intrapaint.controller.image_io.request_unsaved_changes_choice'
 
 
 class _GcStateRecorder(QWidget):
@@ -140,8 +140,8 @@ class TestAppController(IntraPaintTestCase):
         self.assertTrue(Cache().get(Cache.IMAGE_GENERATION_AVAILABLE))
         self.assertTrue(clear_pins_action.isVisible())
 
-    @patch('src.ui.theme.qdarktheme')
-    @patch('src.ui.theme.qt_material')
+    @patch('intrapaint.ui.theme.qdarktheme')
+    @patch('intrapaint.ui.theme.qt_material')
     def test_fix_styles_qdarktheme(self, MockQtMaterial, MockQDarkTheme):
         install_test_context()  # Drops setUp's controller's connections, so the config changes below don't reach it.
         initial_theme = AppConfig().get('theme')
@@ -160,8 +160,8 @@ class TestAppController(IntraPaintTestCase):
             AppConfig().set('theme', initial_theme)
             AppConfig().set('font_point_size', initial_font_size)
 
-    @patch('src.ui.theme.qdarktheme')
-    @patch('src.ui.theme.qt_material')
+    @patch('intrapaint.ui.theme.qdarktheme')
+    @patch('intrapaint.ui.theme.qt_material')
     def test_fix_styles_qt_material(self, MockQtMaterial, MockQDarkTheme):
         install_test_context()  # Drops setUp's controller's connections, so the config changes below don't reach it.
         initial_theme = AppConfig().get('theme')
@@ -196,7 +196,7 @@ class TestAppController(IntraPaintTestCase):
         self.assertNotIn(True, recorder.gc_enabled_states)
         self.assertTrue(gc.isenabled())
 
-    @patch('src.ui.theme.qdarktheme')
+    @patch('intrapaint.ui.theme.qdarktheme')
     def test_theme_change_pauses_garbage_collection(self, mock_qdarktheme):
         """Theme stylesheets are applied after a collection, with collection paused (see gc_paused)."""
         mock_qdarktheme.setup_theme.side_effect = lambda *_args: app.setStyleSheet('QWidget { margin: 1px; }')
@@ -235,7 +235,7 @@ class TestAppController(IntraPaintTestCase):
     def _make_modified(self) -> None:
         UndoStack().commit_action(lambda: None, lambda: None, 'test.edit')
 
-    @patch('src.ui.window.main_window.QApplication.exit')
+    @patch('intrapaint.ui.window.main_window.QApplication.exit')
     @patch(UNSAVED_CHOICE, return_value=UNSAVED_DISCARD)
     def test_quit_modified_asks_once(self, mock_choice, mock_exit):
         self._make_modified()
@@ -244,7 +244,7 @@ class TestAppController(IntraPaintTestCase):
         mock_exit.assert_called_once()
         mock_choice.reset_mock()  # Its recorded calls hold the window (test/qt_cycles.py).
 
-    @patch('src.ui.window.main_window.QApplication.exit')
+    @patch('intrapaint.ui.window.main_window.QApplication.exit')
     @patch(UNSAVED_CHOICE, return_value=UNSAVED_DISCARD)
     def test_quit_clean_does_not_ask(self, mock_choice, mock_exit):
         UndoStack().clear()
@@ -252,7 +252,7 @@ class TestAppController(IntraPaintTestCase):
         mock_choice.assert_not_called()
         mock_exit.assert_called_once()
 
-    @patch('src.ui.window.main_window.QApplication.exit')
+    @patch('intrapaint.ui.window.main_window.QApplication.exit')
     @patch(UNSAVED_CHOICE, return_value=UNSAVED_CANCEL)
     def test_quit_cancelled_keeps_window_open(self, mock_choice, mock_exit):
         self._make_modified()
@@ -263,7 +263,7 @@ class TestAppController(IntraPaintTestCase):
         self.assertTrue(self.controller._window.isVisible())
         mock_choice.reset_mock()  # Its recorded calls hold the window (test/qt_cycles.py).
 
-    @patch('src.ui.window.main_window.QApplication.exit')
+    @patch('intrapaint.ui.window.main_window.QApplication.exit')
     @patch(UNSAVED_CHOICE, return_value=UNSAVED_DISCARD)
     def test_quit_skip_confirmation_does_not_ask(self, mock_choice, mock_exit):
         self._make_modified()
@@ -271,7 +271,7 @@ class TestAppController(IntraPaintTestCase):
         mock_choice.assert_not_called()
         mock_exit.assert_called_once()
 
-    @patch('src.ui.window.main_window.QApplication.exit')
+    @patch('intrapaint.ui.window.main_window.QApplication.exit')
     @patch(UNSAVED_CHOICE, return_value=UNSAVED_DISCARD)
     def test_window_close_modified_asks_once(self, mock_choice, mock_exit):
         self._make_modified()
@@ -280,7 +280,7 @@ class TestAppController(IntraPaintTestCase):
         mock_exit.assert_called_once()
         mock_choice.reset_mock()  # Its recorded calls hold the window (test/qt_cycles.py).
 
-    @patch('src.ui.window.main_window.QApplication.exit')
+    @patch('intrapaint.ui.window.main_window.QApplication.exit')
     @patch(UNSAVED_CHOICE, return_value=UNSAVED_CANCEL)
     def test_window_close_cancelled_keeps_window_open(self, mock_choice, mock_exit):
         self._make_modified()
@@ -306,7 +306,7 @@ class TestAppController(IntraPaintTestCase):
         self.assertFalse(window.isWindowModified())
 
     @patch(UNSAVED_CHOICE, return_value=UNSAVED_CANCEL)
-    @patch('src.controller.menus.file_menu.NewImageModal')
+    @patch('intrapaint.controller.menus.file_menu.NewImageModal')
     def test_new_image_asks_only_when_modified(self, mock_modal, mock_choice):
         """New Image replaces a clean document without asking, and a cancelled prompt keeps a modified one."""
         mock_modal.return_value.show_image_modal.return_value = QSize(32, 24)

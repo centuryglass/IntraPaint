@@ -7,9 +7,9 @@ from PySide6.QtCore import QRect, QSize
 from PySide6.QtGui import QImage
 from PySide6.QtWidgets import QApplication
 
-from src.util.visual.image_utils import NpAnyArray
-from src.util.visual.tile_cache import TILE_SIZE
-from src.util.visual.tiled_mask import TiledMask
+from intrapaint.util.visual.image_utils import NpAnyArray
+from intrapaint.util.visual.tile_cache import TILE_SIZE
+from intrapaint.util.visual.tiled_mask import TiledMask
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)

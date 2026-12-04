@@ -6,13 +6,13 @@ from PySide6.QtCore import QPoint, QRect, QSize, Qt
 from PySide6.QtGui import QImage, QPainter
 from PySide6.QtWidgets import QApplication
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.image.layers.canvas_ops import resize_canvas, scale_all_layers
-from src.image.layers.image_stack import ImageStack
-from src.image.layers.image_stack_queries import selection_gen_area
-from src.image.layers.layer_resize_mode import LayerResizeMode
-from src.undo_stack import UndoStack
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.image.layers.canvas_ops import resize_canvas, scale_all_layers
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.image.layers.image_stack_queries import selection_gen_area
+from intrapaint.image.layers.layer_resize_mode import LayerResizeMode
+from intrapaint.undo_stack import UndoStack
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)

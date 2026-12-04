@@ -3,8 +3,8 @@ import json
 import os
 import tempfile
 
-from src.config.cache import Cache
-from src.config.generated_keys import KeyConfigKeys
+from intrapaint.config.cache import Cache
+from intrapaint.config.generated_keys import KeyConfigKeys
 from test.base_test_case import IntraPaintTestCase
 
 

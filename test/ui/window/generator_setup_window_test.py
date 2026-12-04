@@ -5,14 +5,14 @@ from unittest.mock import MagicMock, patch
 from PySide6.QtCore import QSize
 from PySide6.QtWidgets import QApplication
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.controller.image_generation.null_generator import NullGenerator
-from src.controller.image_generation.test_generator import TestGenerator
-from src.image.layers.image_stack import ImageStack
-from src.ui.window.generator_setup_window import GeneratorSetupWindow
-from src.undo_stack import UndoStack
-from src.util.application_state import AppStateTracker
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.controller.image_generation.null_generator import NullGenerator
+from intrapaint.controller.image_generation.test_generator import TestGenerator
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.ui.window.generator_setup_window import GeneratorSetupWindow
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.application_state import AppStateTracker
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)

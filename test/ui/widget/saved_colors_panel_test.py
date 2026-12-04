@@ -4,12 +4,12 @@ from unittest.mock import patch
 from PySide6.QtCore import QMimeData, QPoint, QPointF, Qt
 from PySide6.QtGui import QColor, QDrag, QDropEvent
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.ui.panel.color_panel import ColorControlPanel
-from src.controller.color_controller import MAX_SAVED_COLORS
-from src.ui.widget.color_picker.color_swatch_grid import ColorSwatchGrid, SWATCH_SIZE, SWATCH_SPACING
-from src.ui.widget.color_picker.saved_colors_panel import MAX_VISIBLE_ROWS, SAVE_BUTTON_FULL_TOOLTIP
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.ui.panel.color_panel import ColorControlPanel
+from intrapaint.controller.color_controller import MAX_SAVED_COLORS
+from intrapaint.ui.widget.color_picker.color_swatch_grid import ColorSwatchGrid, SWATCH_SIZE, SWATCH_SPACING
+from intrapaint.ui.widget.color_picker.saved_colors_panel import MAX_VISIBLE_ROWS, SAVE_BUTTON_FULL_TOOLTIP
 from test.base_test_case import IntraPaintTestCase
 from test.ui.widget.color_picker_test_utils import press, move, release, SignalRecorder
 

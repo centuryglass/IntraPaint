@@ -6,12 +6,12 @@ from PySide6.QtCore import QSize, QRect
 from PySide6.QtGui import QTransform
 from PySide6.QtWidgets import QApplication
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.image.layers.image_stack import ImageStack
-from src.image.layers.transform_group import TransformGroup
-from src.undo_stack import UndoStack
-from src.util.visual.geometry_utils import transforms_approx_equal, transform_str
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.image.layers.transform_group import TransformGroup
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.visual.geometry_utils import transforms_approx_equal, transform_str
 from test.base_test_case import IntraPaintTestCase
 
 IMG_SIZE = QSize(512, 512)

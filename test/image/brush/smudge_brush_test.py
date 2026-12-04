@@ -6,10 +6,10 @@ import pytest
 from PySide6.QtCore import QPoint, QRect
 from PySide6.QtGui import QColor, QImage
 
-from src.image.brush.smudge_brush import SmudgeBrush
-from src.image.layers.image_layer import ImageLayer
-from src.undo_stack import UndoStack
-from src.util.visual.image_utils import image_data_as_numpy_8bit
+from intrapaint.image.brush.smudge_brush import SmudgeBrush
+from intrapaint.image.layers.image_layer import ImageLayer
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.visual.image_utils import image_data_as_numpy_8bit
 from test.image.brush.brush_test_case import BrushTestCase, LAYER_SIZE, StrokePoint, brush_test_pattern, \
     opacity_gradient_image, line_points, rect_mask
 
@@ -113,7 +113,7 @@ class SmudgeBrushTest(BrushTestCase):
         points = line_points(QPoint(10, 64), QPoint(180, 64), 85)
         expected_image = self.stroke(points)
         UndoStack().undo()
-        with patch('src.image.brush.layer_brush.MAX_DRAW_SECONDS', 0.0):
+        with patch('intrapaint.image.brush.layer_brush.MAX_DRAW_SECONDS', 0.0):
             self.brush.start_stroke()
             for x, y, *_ in points:
                 self.brush.stroke_to(x, y, None, None, None)

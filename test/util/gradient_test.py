@@ -2,7 +2,7 @@
 from PySide6.QtCore import QPointF, QRectF
 from PySide6.QtGui import QColor, QGradient, QLinearGradient
 
-from src.util.visual.gradient import Gradient, GradientKind, GradientSpread
+from intrapaint.util.visual.gradient import Gradient, GradientKind, GradientSpread
 from test.base_test_case import IntraPaintTestCase
 
 FOREGROUND = QColor(200, 10, 10)
@@ -22,7 +22,7 @@ class GradientTest(IntraPaintTestCase):
 
     def test_empty_string_is_default(self) -> None:
         """The cache's empty default deserializes to the default gradient without a warning."""
-        with self.assertNoLogs('src.util.visual.gradient'):
+        with self.assertNoLogs('intrapaint.util.visual.gradient'):
             self.assertEqual(Gradient.deserialize(''), Gradient())
 
     def test_malformed_input_returns_default(self) -> None:
@@ -38,7 +38,7 @@ class GradientTest(IntraPaintTestCase):
                      '"follows_color_pair": true, "angle": 0, "spread": "pad"}']
         for serialized in malformed:
             with self.subTest(serialized=serialized):
-                with self.assertLogs('src.util.visual.gradient', level='WARNING'):
+                with self.assertLogs('intrapaint.util.visual.gradient', level='WARNING'):
                     self.assertEqual(Gradient.deserialize(serialized), Gradient())
 
     def test_linear_endpoints_at_zero_degrees(self) -> None:

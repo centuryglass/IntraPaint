@@ -14,12 +14,12 @@ from sd_backend_client import ParameterDef, ControlNetPreprocessor, Preprocessor
     GenerationResult, GenerationStatus
 from sd_backend_client.api.comfyui_webservice import ComfyEndpoints, ComfyModelType
 
-from src.config.cache import Cache
-from src.controller.image_generation.sd_adapters.soft_inpainting_adapter import save_parameter_defs, save_value
-from src.controller.image_generation.sd_comfyui_generator import SDComfyUIGenerator
-from src.controller.image_generation.variation_sweep import VariationSweep
-from src.util.application_state import AppStateTracker, APP_STATE_LOADING, APP_STATE_EDITING
-from src.util.shared_constants import EDIT_MODE_TXT2IMG, EDIT_MODE_IMG2IMG, EDIT_MODE_INPAINT
+from intrapaint.config.cache import Cache
+from intrapaint.controller.image_generation.sd_adapters.soft_inpainting_adapter import save_parameter_defs, save_value
+from intrapaint.controller.image_generation.sd_comfyui_generator import SDComfyUIGenerator
+from intrapaint.controller.image_generation.variation_sweep import VariationSweep
+from intrapaint.util.application_state import AppStateTracker, APP_STATE_LOADING, APP_STATE_EDITING
+from intrapaint.util.shared_constants import EDIT_MODE_TXT2IMG, EDIT_MODE_IMG2IMG, EDIT_MODE_INPAINT
 from test.controller.image_generation.fake_sd_backend import FakeResponse, image_to_png_bytes
 from test.controller.image_generation.sd_generator_test_case import SdGeneratorTestCase, TEST_SEED, UPSCALE_SIZE, \
     LORA_FILE, solid_image, CONTEXT_PIN, GENERATION_AREA, GENERATION_SIZE, SELECTION_BOUNDS
@@ -31,7 +31,7 @@ TILE_MODEL = 'control_v11f1e_sd15_tile_fp16.safetensors'
 UPSCALE_MODEL = '4x-UltraSharp.pth'
 MODEL_CONFIG = 'v1-inference.yaml'
 SAVE_IMAGE_NODE_ID = '9'
-SD_GENERATOR_MODULE = 'src.controller.image_generation.sd_generator'
+SD_GENERATOR_MODULE = 'intrapaint.controller.image_generation.sd_generator'
 ULTIMATE_UPSCALE_NODE = 'UltimateSDUpscale'
 
 

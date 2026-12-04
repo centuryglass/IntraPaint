@@ -5,8 +5,8 @@ from PySide6.QtCore import QPointF, QPoint
 from PySide6.QtGui import QImage, QPainter, QPainterPath, QLinearGradient, QGradient
 from PySide6.QtWidgets import QApplication
 
-from src.image.composite_mode import CompositeMode
-from src.util.visual.image_utils import create_transparent_image
+from intrapaint.image.composite_mode import CompositeMode
+from intrapaint.util.visual.image_utils import create_transparent_image
 from test.base_test_case import IntraPaintTestCase
 
 INIT_IMAGE = 'test/resources/test_images/source.png'

@@ -4,9 +4,9 @@ import shutil
 import tempfile
 from unittest.mock import patch
 
-from src import app_context
-from src.app_context import AppContext, AppService, current_context, install_context, installed_context
-from src.config.application_config import AppConfig
+from intrapaint import app_context
+from intrapaint.app_context import AppContext, AppService, current_context, install_context, installed_context
+from intrapaint.config.application_config import AppConfig
 from test.base_test_case import IntraPaintTestCase, TEST_RESOURCE_DIR
 
 # Each `_RecordingService` close, by the instance's `name`, in the order they happened:

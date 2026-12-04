@@ -31,19 +31,19 @@ from PySide6.QtCore import QPoint, QSize, QTimer
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QApplication
 
-from src.app_context import AppContext, install_context
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.image.brush.clone_stamp_brush import CloneStampBrush
-from src.image.brush.layer_brush import LayerBrush
-from src.image.brush.filter_brush import FilterBrush
-from src.image.brush.qt_paint_brush import QtPaintBrush
-from src.image.brush.smudge_brush import SmudgeBrush
-from src.image.filter.blur import BlurFilter
-from src.image.layers.image_layer import ImageLayer
-from src.image.layers.image_stack import ImageStack
-from src.image.mypaint.libmypaint import init_libmypaint
-from src.undo_stack import UndoStack
+from intrapaint.app_context import AppContext, install_context
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.image.brush.clone_stamp_brush import CloneStampBrush
+from intrapaint.image.brush.layer_brush import LayerBrush
+from intrapaint.image.brush.filter_brush import FilterBrush
+from intrapaint.image.brush.qt_paint_brush import QtPaintBrush
+from intrapaint.image.brush.smudge_brush import SmudgeBrush
+from intrapaint.image.filter.blur import BlurFilter
+from intrapaint.image.layers.image_layer import ImageLayer
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.image.mypaint.libmypaint import init_libmypaint
+from intrapaint.undo_stack import UndoStack
 from test.image.brush.brush_test_case import brush_test_pattern, line_points
 
 # Time between input events. Each case's point spacing over this interval sets the drag speed.
@@ -113,7 +113,7 @@ def _create_fixed_clone_brush(layer: ImageLayer) -> LayerBrush:
 # The MyPaint brush module needs `init_libmypaint` to have run before it is imported, which `main` does:
 # pylint: disable=import-outside-toplevel
 def _create_mypaint_brush(layer: ImageLayer) -> LayerBrush:
-    from src.image.brush.mypaint_layer_brush import MyPaintLayerBrush
+    from intrapaint.image.brush.mypaint_layer_brush import MyPaintLayerBrush
     brush = MyPaintLayerBrush(layer)
     brush.brush_color = QColor(30, 90, 200)
     return brush
@@ -128,9 +128,9 @@ def _configure_qt_brush(opacity: float) -> Callable[[LayerBrush, Case], None]:
 
 
 def _configure_mypaint_brush(brush: LayerBrush, case: Case) -> None:
-    from src.image.brush.mypaint_layer_brush import MyPaintLayerBrush
+    from intrapaint.image.brush.mypaint_layer_brush import MyPaintLayerBrush
     assert isinstance(brush, MyPaintLayerBrush)
-    brush.brush_path = os.path.join(PROJECT_ROOT, 'resources', 'brushes', case.brush_file)
+    brush.brush_path = os.path.join(PROJECT_ROOT, 'intrapaint', 'resources', 'brushes', case.brush_file)
 # pylint: enable=import-outside-toplevel
 
 
@@ -140,7 +140,7 @@ def _qt_buffer_timer(brush: LayerBrush) -> tuple[QTimer, Callable[[], None]]:
 
 
 def _mypaint_buffer_timer(brush: LayerBrush) -> tuple[QTimer, Callable[[], None]]:
-    from src.image.brush.mypaint_layer_brush import MyPaintLayerBrush  # pylint: disable=import-outside-toplevel
+    from intrapaint.image.brush.mypaint_layer_brush import MyPaintLayerBrush  # pylint: disable=import-outside-toplevel
     assert isinstance(brush, MyPaintLayerBrush)
     surface = brush._mp_surface
     return surface._pending_tile_timer, surface.apply_pending_tile_updates

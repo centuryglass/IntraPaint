@@ -5,9 +5,9 @@ from PySide6.QtCore import QPoint, QRect
 from PySide6.QtGui import QColor, QImage, QPainter, QRegion
 from PySide6.QtWidgets import QApplication
 
-from src.image.mypaint.libmypaint import TILE_DIM
-from src.util.visual.image_utils import create_transparent_image
-from src.util.visual.tile_cache import TILE_SIZE, TileCache
+from intrapaint.image.mypaint.libmypaint import TILE_DIM
+from intrapaint.util.visual.image_utils import create_transparent_image
+from intrapaint.util.visual.tile_cache import TILE_SIZE, TileCache
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)

@@ -8,17 +8,17 @@ from PySide6.QtGui import QColor, QDragEnterEvent, QImage, QPainter, QTransform
 from PySide6.QtWidgets import QApplication, QMainWindow
 import shiboken6
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.hotkey_filter import HotkeyFilter
-from src.image.layers.image_stack import ImageStack
-from src.ui.canvas_extras import CanvasExtraCategory
-from src.ui.graphics_items.context_pin_item import marker_size_for_view, DEFAULT_MARKER_SIZE, MIN_MARKER_SIZE, \
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.hotkey_filter import HotkeyFilter
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.ui.canvas_extras import CanvasExtraCategory
+from intrapaint.ui.graphics_items.context_pin_item import marker_size_for_view, DEFAULT_MARKER_SIZE, MIN_MARKER_SIZE, \
     MAX_MARKER_SIZE, MARKER_REFERENCE_VIEW_SIDE
-from src.ui.image_viewer import ImageViewer, color_under_overlay, IMAGE_BORDER_COLOR, IMAGE_BORDER_OPACITY
-from src.ui.ink_style import ink_colors
-from src.undo_stack import UndoStack
-from src.util.generation_area_utils import RESOLUTION_RULE_MANUAL, RESOLUTION_RULE_MATCH_AREA
+from intrapaint.ui.image_viewer import ImageViewer, color_under_overlay, IMAGE_BORDER_COLOR, IMAGE_BORDER_OPACITY
+from intrapaint.ui.ink_style import ink_colors
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.generation_area_utils import RESOLUTION_RULE_MANUAL, RESOLUTION_RULE_MATCH_AREA
 from test.base_test_case import IntraPaintTestCase
 from test.ui.canvas_extras_helpers import hide_category
 

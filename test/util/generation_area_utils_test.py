@@ -1,7 +1,7 @@
 """Tests for the generation area frame, resolution rule, follow-selection and handle resizing helpers."""
 from PySide6.QtCore import QSize, QRect, QPoint, QPointF
 
-from src.util.generation_area_utils import resolution_for_area, RESOLUTION_RULE_MATCH_AREA, \
+from intrapaint.util.generation_area_utils import resolution_for_area, RESOLUTION_RULE_MATCH_AREA, \
     RESOLUTION_RULE_MATCH_AREA_UPSCALED, RESOLUTION_RULE_MANUAL, full_image_frame, square_frame, parse_size, \
     updated_recent_sizes, recent_frames, previous_frame, MAX_RECENT_SIZES, MAX_PARSED_SIDE, follow_selection_target, \
     follow_selection_position, FOLLOW_SELECTION_MINIMAL, FOLLOW_SELECTION_CENTER, FOLLOW_SELECTION_OFF, \

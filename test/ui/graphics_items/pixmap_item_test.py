@@ -5,7 +5,7 @@ from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QImage, QPainter, QPixmap, QTransform
 from PySide6.QtWidgets import QApplication, QStyleOptionGraphicsItem
 
-from src.ui.graphics_items.pixmap_item import PixmapItem
+from intrapaint.ui.graphics_items.pixmap_item import PixmapItem
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)

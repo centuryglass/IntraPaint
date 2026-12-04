@@ -2,8 +2,8 @@
 from PySide6.QtCore import QRect, QRectF, QSize, QSizeF, QMargins, QMarginsF, Qt
 from PySide6.QtGui import QRegion
 
-from src.util.validation import assert_types, assert_valid_index, alignment_str, rect_str, region_str, size_str, \
-    margins_str, orientation_str
+from intrapaint.util.validation import (assert_types, assert_valid_index, alignment_str, rect_str, region_str, size_str,
+                                        margins_str, orientation_str)
 from test.base_test_case import IntraPaintTestCase
 
 

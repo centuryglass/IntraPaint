@@ -16,17 +16,17 @@ from PySide6.QtCore import QPoint, QRect, QSize
 from PySide6.QtGui import QColor, QImage, QTransform
 from PySide6.QtWidgets import QApplication
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.image.composite_mode import CompositeMode
-from src.image.layers.canvas_ops import resize_canvas
-from src.image.layers.image_layer import ImageLayer
-from src.image.layers.image_stack import ImageStack
-from src.image.layers.layer import Layer
-from src.image.layers.layer_content_ops import clear_selected, set_generation_area_content
-from src.image.text_rect import TextRect
-from src.undo_stack import UndoStack
-from src.util.visual.image_utils import image_data_as_numpy_8bit, image_data_as_numpy_8bit_readonly
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.image.composite_mode import CompositeMode
+from intrapaint.image.layers.canvas_ops import resize_canvas
+from intrapaint.image.layers.image_layer import ImageLayer
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.image.layers.layer import Layer
+from intrapaint.image.layers.layer_content_ops import clear_selected, set_generation_area_content
+from intrapaint.image.text_rect import TextRect
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.visual.image_utils import image_data_as_numpy_8bit, image_data_as_numpy_8bit_readonly
 from test.base_test_case import IntraPaintTestCase
 from test.image.layers.image_stack_state import select_rect
 from test.render_assertions import clear_area, full_render
@@ -335,7 +335,7 @@ class OtherChangeTest(ChangedAreaTestCase):
     def test_mypaint_stroke(self) -> None:
         """A MyPaint stroke on a rotated layer writes its tiles back through borrow_image."""
         # pylint: disable-next=import-outside-toplevel
-        from src.image.mypaint.mypaint_layer_surface import MyPaintLayerSurface
+        from intrapaint.image.mypaint.mypaint_layer_surface import MyPaintLayerSurface
         surface = MyPaintLayerSurface(self.rotated)
         surface.brush.color = QColor(0, 0, 0)
 

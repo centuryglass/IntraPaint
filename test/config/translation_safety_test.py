@@ -10,22 +10,22 @@ from unittest.mock import patch
 
 from PySide6.QtWidgets import QApplication
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.ui.input_fields.segmented_control import DisplayMode, Segment, SegmentedControl
-from src.ui.input_fields.field_factory import create_control_widget
-from src.util.shared_text import PIL_SCALING_MODES, scaling_mode_display
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.ui.input_fields.segmented_control import DisplayMode, Segment, SegmentedControl
+from intrapaint.ui.input_fields.field_factory import create_control_widget
+from intrapaint.util.shared_text import PIL_SCALING_MODES, scaling_mode_display
 from test.base_test_case import IntraPaintTestCase, PROJECT_ROOT
 
 DEFINITION_FILES = ('a1111_setting', 'application_config', 'cache_value', 'key_config')
 
 # Files that map an option to a display string on purpose; the stored value stays untranslated.
 DISPLAY_MAP_FILES = frozenset({
-    'src/ui/input_fields/selection_mode_bar.py',
-    'src/ui/modal/settings_controls.py',
-    'src/ui/panel/generators/testing_panel.py',
-    'src/util/visual/magic_wand_area.py',
-    'src/ui/widget/color_picker/color_slider_block.py',
+    'intrapaint/ui/input_fields/selection_mode_bar.py',
+    'intrapaint/ui/modal/settings_controls.py',
+    'intrapaint/ui/panel/generators/testing_panel.py',
+    'intrapaint/util/visual/magic_wand_area.py',
+    'intrapaint/ui/widget/color_picker/color_slider_block.py',
 })
 
 _TRANSLATE_CALL = re.compile(
@@ -35,7 +35,7 @@ _TRANSLATE_CALL = re.compile(
 def _load_definitions() -> dict[str, dict]:
     entries = {}
     for name in DEFINITION_FILES:
-        path = os.path.join(PROJECT_ROOT, 'resources', 'config', f'{name}_definitions.json')
+        path = os.path.join(PROJECT_ROOT, 'intrapaint', 'resources', 'config', f'{name}_definitions.json')
         with open(path, encoding='utf-8') as definition_file:
             for key, entry in json.load(definition_file).items():
                 entries[f'{name}.{key}'] = entry
@@ -52,12 +52,12 @@ class TranslationSafetyTest(IntraPaintTestCase):
         self.assertEqual([], missing, 'Entries with options need "translate": false')
 
     def test_option_strings_are_not_translation_sources(self) -> None:
-        """No `_tr` call under src/ uses a stored option string as its source text."""
+        """No `_tr` call under intrapaint/ uses a stored option string as its source text."""
         options = {option for entry in _load_definitions().values() if entry.get('translate') is False
                    for option in entry.get('options', [])}
         # Plain words that are also ordinary UI text rather than stored values:
         options -= {'None', 'default', 'auto'}
-        src_root = os.path.join(PROJECT_ROOT, 'src')
+        src_root = os.path.join(PROJECT_ROOT, 'intrapaint')
         offenders = []
         for directory, _, files in os.walk(src_root):
             for file_name in files:
@@ -124,7 +124,7 @@ class ScalingModeOptionTest(IntraPaintTestCase):
         """The settings dropdown shows `scaling_mode_display` text and saves the untranslated name."""
         config = AppConfig()
         config.set(AppConfig.PIL_UPSCALE_MODE, 'Bicubic')
-        with patch('src.config.application_config.scaling_mode_display', side_effect=str.upper):
+        with patch('intrapaint.config.application_config.scaling_mode_display', side_effect=str.upper):
             combo_box = create_control_widget(config, AppConfig.PIL_UPSCALE_MODE)
         self.assertEqual('BICUBIC', combo_box.currentText())
         self.assertEqual('Bicubic', combo_box.value())

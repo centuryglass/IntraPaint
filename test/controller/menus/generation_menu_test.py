@@ -6,17 +6,17 @@ from unittest.mock import MagicMock
 from PySide6.QtCore import QSize
 from PySide6.QtGui import QColor, QImage
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.controller.image_generation.image_generator import ImageGenerator
-from src.controller.image_generation.null_generator import NullGenerator
-from src.controller.image_generation.test_generator import TestGenerator
-from src.controller.menus.generation_menu import GenerationMenu, MENU_GENERATION
-from src.hotkey_filter import HotkeyFilter
-from src.image.layers.image_stack import ImageStack
-from src.ui.window.main_window import MainWindow
-from src.undo_stack import UndoStack
-from src.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_NO_IMAGE
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.controller.image_generation.image_generator import ImageGenerator
+from intrapaint.controller.image_generation.null_generator import NullGenerator
+from intrapaint.controller.image_generation.test_generator import TestGenerator
+from intrapaint.controller.menus.generation_menu import GenerationMenu, MENU_GENERATION
+from intrapaint.hotkey_filter import HotkeyFilter
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.ui.window.main_window import MainWindow
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_NO_IMAGE
 from test.base_test_case import IntraPaintTestCase
 
 

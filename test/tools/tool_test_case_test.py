@@ -6,8 +6,8 @@ from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QIcon, QMouseEvent
 from PySide6.QtWidgets import QFrame
 
-from src.config.key_config import KeyConfig
-from src.tools.base_tool import BaseTool
+from intrapaint.config.key_config import KeyConfig
+from intrapaint.tools.base_tool import BaseTool
 from test.tools.tool_test_case import ToolTestCase
 
 

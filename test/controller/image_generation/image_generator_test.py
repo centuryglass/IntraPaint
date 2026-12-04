@@ -9,18 +9,18 @@ from PySide6.QtCore import QPoint, QRect, QSize, Qt, SignalInstance
 from PySide6.QtGui import QImage, QColor, QPainter
 from PySide6.QtWidgets import QWidget
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.controller.image_generation.generation_session import GenerationSession
-from src.controller.image_generation.image_generator import ImageGenerator, GENERATION_BACKDROP_COLOR
-from src.controller.image_generation.test_generator import TestGenerator
-from src.image.layers.image_stack import ImageStack
-from src.ui.modal.settings_modal import SettingsModal
-from src.undo_stack import UndoStack
-from src.util.application_state import AppStateTracker, APP_STATE_EDITING
-from src.util.async_task import AsyncTask
-from src.util.shared_constants import EDIT_MODE_INPAINT, EDIT_MODE_TXT2IMG
-from src.util.visual.image_utils import image_is_fully_opaque
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.controller.image_generation.generation_session import GenerationSession
+from intrapaint.controller.image_generation.image_generator import ImageGenerator, GENERATION_BACKDROP_COLOR
+from intrapaint.controller.image_generation.test_generator import TestGenerator
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.ui.modal.settings_modal import SettingsModal
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING
+from intrapaint.util.async_task import AsyncTask
+from intrapaint.util.shared_constants import EDIT_MODE_INPAINT, EDIT_MODE_TXT2IMG
+from intrapaint.util.visual.image_utils import image_is_fully_opaque
 from test.base_test_case import IntraPaintTestCase
 
 IMAGE_SIZE = QSize(128, 128)
@@ -225,7 +225,7 @@ class ImageGeneratorTest(IntraPaintTestCase):
         generator = TestGenerator(self.window, self.image_stack, AppStateTracker())
         first, second, replacement = (_solid(QSize(4, 4), QColor(color))
                                       for color in (Qt.GlobalColor.red, Qt.GlobalColor.green, Qt.GlobalColor.blue))
-        with mock.patch('src.controller.image_generation.image_generator.QTimer.singleShot') as single_shot:
+        with mock.patch('intrapaint.controller.image_generation.image_generator.QTimer.singleShot') as single_shot:
             generator._cache_generated_image(first, 0)  # pylint: disable=protected-access
             generator._cache_generated_image(second, 2)  # pylint: disable=protected-access
             stored = self.session._results  # pylint: disable=protected-access

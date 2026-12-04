@@ -1,9 +1,9 @@
 """Tests the pre-save loss dialog's details box."""
 from PySide6.QtWidgets import QPlainTextEdit
 
-from src.config.application_config import AppConfig
-from src.ui.modal.save_loss_modal import SaveLoss, SaveLossModal
-from src.ui.widget.panel_section import PanelSection
+from intrapaint.config.application_config import AppConfig
+from intrapaint.ui.modal.save_loss_modal import SaveLoss, SaveLossModal
+from intrapaint.ui.widget.panel_section import PanelSection
 from test.base_test_case import IntraPaintTestCase
 
 

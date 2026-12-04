@@ -5,8 +5,8 @@ from unittest import mock
 
 from sd_backend_client import A1111Webservice
 
-from src.controller.image_generation.sd_adapters import credentials_adapter
-from src.controller.image_generation.sd_adapters.credentials_adapter import create_webservice, \
+from intrapaint.controller.image_generation.sd_adapters import credentials_adapter
+from intrapaint.controller.image_generation.sd_adapters.credentials_adapter import create_webservice, \
     login_without_prompt, request_credentials
 from test.base_test_case import IntraPaintTestCase
 from test.controller.image_generation.fake_sd_backend import FakeResponse, FakeSdBackend

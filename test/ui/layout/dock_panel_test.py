@@ -10,9 +10,10 @@ from typing import Optional
 from PySide6.QtCore import QPoint, QSize, Qt
 from PySide6.QtWidgets import QApplication, QCheckBox, QLineEdit, QPushButton, QScrollArea, QSlider, QWidget
 
-from src.ui.layout.dock_panel import DockPanel, PanelLayout
-from src.ui.layout.panel_fit import HYSTERESIS, REQUIRED, strip_section_max_width, strip_section_min_width, Orientation
-from src.ui.widget.panel_section import HEADER_HEIGHT
+from intrapaint.ui.layout.dock_panel import DockPanel, PanelLayout
+from intrapaint.ui.layout.panel_fit import (HYSTERESIS, REQUIRED, strip_section_max_width, strip_section_min_width,
+                                            Orientation)
+from intrapaint.ui.widget.panel_section import HEADER_HEIGHT
 from test.base_test_case import IntraPaintTestCase, TEST_RESOURCE_DIR
 from test.ui.panel_capture import PanelHost, find_layout_problems, tell_orientation
 

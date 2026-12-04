@@ -1,5 +1,5 @@
-"""Tests the bundled default dock layouts in `src.ui.window.default_layouts` and how `MainWindow.reset_dock_layout`
-picks between them."""
+"""Tests the bundled default dock layouts in `intrapaint.ui.window.default_layouts` and how
+`MainWindow.reset_dock_layout` picks between them."""
 import sys
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -7,16 +7,16 @@ from unittest.mock import patch
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtWidgets import QApplication, QLabel
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.hotkey_filter import HotkeyFilter
-from src.image.layers.image_stack import ImageStack
-from src.ui.window import default_layouts
-from src.ui.window.default_layouts import LAYOUT_1080P, LAYOUT_4K_TALL, LAYOUT_SMALL, select_default_layout_state
-from src.ui.window.dock_registry import DockID
-from src.ui.window.main_window import MainWindow
-from src.undo_stack import UndoStack
-from src.util.application_state import AppStateTracker
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.hotkey_filter import HotkeyFilter
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.ui.window import default_layouts
+from intrapaint.ui.window.default_layouts import LAYOUT_1080P, LAYOUT_4K_TALL, LAYOUT_SMALL, select_default_layout_state
+from intrapaint.ui.window.dock_registry import DockID
+from intrapaint.ui.window.main_window import MainWindow
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.application_state import AppStateTracker
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)
@@ -59,7 +59,7 @@ class DefaultLayoutWindowTest(IntraPaintTestCase):
         super().setUp()
         screen = SimpleNamespace(size=QSize(1920, 1080))
         self._screen = screen
-        screen_patch = patch('src.ui.window.main_window.get_screen_size', new=lambda *_: screen.size)
+        screen_patch = patch('intrapaint.ui.window.main_window.get_screen_size', new=lambda *_: screen.size)
         screen_patch.start()
         self.addCleanup(screen_patch.stop)
         test_size = QSize(64, 64)
@@ -98,7 +98,7 @@ class DefaultLayoutWindowTest(IntraPaintTestCase):
 
     def test_first_layout_follows_the_screen_and_reset_follows_the_window(self) -> None:
         """A new window picks its layout by the screen size, and resetting a shown window picks by the window size."""
-        with patch('src.ui.window.main_window.select_default_layout_state',
+        with patch('intrapaint.ui.window.main_window.select_default_layout_state',
                    wraps=select_default_layout_state) as select:
             self._screen.size = QSize(1920, 1080)
             window = self._new_window()
@@ -126,8 +126,8 @@ class DefaultLayoutWindowTest(IntraPaintTestCase):
     def test_unrestorable_layout_falls_back_to_the_procedural_layout(self) -> None:
         """When the selected layout can't be restored, reset logs a warning and builds the procedural layout: every
         dock in the right area on a landscape screen, with Tools and Layers open."""
-        with patch('src.ui.window.main_window.select_default_layout_state', return_value='not a layout'), \
-                self.assertLogs('src.ui.window.main_window', 'WARNING'):
+        with patch('intrapaint.ui.window.main_window.select_default_layout_state', return_value='not a layout'), \
+                self.assertLogs('intrapaint.ui.window.main_window', 'WARNING'):
             window = self._new_window()
         window.resize(1280, 720)
         window.show()

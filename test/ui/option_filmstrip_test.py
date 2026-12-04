@@ -5,7 +5,7 @@ from PySide6.QtCore import QPoint, QPointF, QSize, Qt
 from PySide6.QtGui import QColor, QImage, QWheelEvent
 from PySide6.QtWidgets import QApplication
 
-from src.ui.widget.option_filmstrip import OptionFilmstrip, THUMB_SIZE
+from intrapaint.ui.widget.option_filmstrip import OptionFilmstrip, THUMB_SIZE
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)

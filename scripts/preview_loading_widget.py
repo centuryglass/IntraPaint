@@ -1,10 +1,10 @@
 """Opens a window that previews the loading indicator with any of its designs.
 
-Drop-downs choose the design and its variant from everything `load_loading_designs` finds, including new sprite
-sheets added under `resources/loading/`. The Diffusion Ring's variants are its images: "(procedural)" cycles through
-all of them as the app does, and a name pins that one image. The other controls set the message, the theme backdrop, play and pause, and
-scrub to any phase. "Export GIF" writes one loop of the current design and options as an infinitely looping GIF at
-the preview's current resolution.
+Drop-downs choose the design and its variant from everything `load_loading_designs` finds, including new sprite sheets
+added under `intrapaint/resources/loading/`. The Diffusion Ring's variants are its images: "(procedural)" cycles through
+all of them as the app does, and a name pins that one image. The other controls set the message, the theme backdrop,
+play and pause, and scrub to any phase. "Export GIF" writes one loop of the current design and options as an infinitely
+looping GIF at the preview's current resolution.
 
 Usage: python scripts/preview_loading_widget.py
 """
@@ -22,11 +22,11 @@ from PySide6.QtGui import QColor, QImage, QPalette, QShowEvent
 from PySide6.QtWidgets import QApplication, QComboBox, QFileDialog, QHBoxLayout, QLabel, QLineEdit, QPushButton, \
     QSlider, QVBoxLayout, QWidget
 
-from src.ui.loading.diffusion_ring import DiffusionRing
-from src.ui.loading.loading_design import LoadingDesign
-from src.ui.loading.loading_designs import load_loading_designs
-from src.ui.widget.loading_widget import LoadingWidget
-from src.util.layout import add_layout
+from intrapaint.ui.loading.diffusion_ring import DiffusionRing
+from intrapaint.ui.loading.loading_design import LoadingDesign
+from intrapaint.ui.loading.loading_designs import load_loading_designs
+from intrapaint.ui.widget.loading_widget import LoadingWidget
+from intrapaint.util.layout import add_layout
 
 BACKDROPS = {'Dark': QColor('#1e2128'), 'Light': QColor('#eef0f3')}
 SLIDER_STEPS = 1000

@@ -2,9 +2,9 @@
 from PySide6.QtCore import QEvent, QPoint, QRect, QSize, Qt
 from PySide6.QtGui import QKeyEvent
 
-from src.config.cache import Cache
-from src.tools.generation_area_tool import GenerationAreaTool
-from src.undo_stack import UndoStack
+from intrapaint.config.cache import Cache
+from intrapaint.tools.generation_area_tool import GenerationAreaTool
+from intrapaint.undo_stack import UndoStack
 from test.tools.tool_test_case import ToolTestCase
 
 START_AREA = QRect(100, 100, 200, 100)

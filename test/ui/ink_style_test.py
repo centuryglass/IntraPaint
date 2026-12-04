@@ -1,7 +1,7 @@
 """Tests InkStyle overrides that Qt calls with unusual arguments."""
 from PySide6.QtWidgets import QApplication, QPushButton, QStyle, QWidgetItem
 
-from src.ui.ink_style import InkStyle
+from intrapaint.ui.ink_style import InkStyle
 from test.base_test_case import IntraPaintTestCase
 
 
@@ -23,5 +23,5 @@ class InkStyleTest(IntraPaintTestCase):
         item = _StaleItem(button)
         hint = QStyle.StyleHint.SH_ToolTip_WakeUpDelay
         expected = style.styleHint(hint, None, None, None)
-        with self.assertLogs('src.ui.ink_style', level='WARNING'):
+        with self.assertLogs('intrapaint.ui.ink_style', level='WARNING'):
             self.assertEqual(style.styleHint(hint, None, item, None), expected)

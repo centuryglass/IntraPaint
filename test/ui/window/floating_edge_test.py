@@ -2,9 +2,9 @@
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QLabel, QMainWindow
 
-from src.ui.window.floating_edge import FloatingEdge
-from src.ui.window.panel_dock import PanelDock
-from src.util.application_state import AppStateTracker
+from intrapaint.ui.window.floating_edge import FloatingEdge
+from intrapaint.ui.window.panel_dock import PanelDock
+from intrapaint.util.application_state import AppStateTracker
 from test.base_test_case import IntraPaintTestCase
 
 

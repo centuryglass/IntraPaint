@@ -4,19 +4,19 @@ import sys
 from PySide6.QtCore import QSize, QRect
 from PySide6.QtWidgets import QApplication
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.config.key_config import KeyConfig
-from src.controller.generation_area_controller import apply_generation_area_frame, record_generation_area_size
-from src.image.layers.image_stack import ImageStack
-from src.ui.ink_style import caution_color
-from src.ui.input_fields.geometry_block import HEIGHT, WIDTH, X, Y
-from src.ui.layout.panel_fit import Orientation
-from src.ui.panel.tool_control_panels.generation_area_tool_panel import GenerationAreaToolPanel, EMPTY_SLOT_TEXT, \
-    RECENT_FRAME_COUNT
-from src.undo_stack import UndoStack
-from src.util.generation_area_utils import RESOLUTION_RULE_MANUAL, RESOLUTION_RULE_MATCH_AREA
-from src.util.visual.key_hint_text import key_hint_text
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
+from intrapaint.controller.generation_area_controller import apply_generation_area_frame, record_generation_area_size
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.ui.ink_style import caution_color
+from intrapaint.ui.input_fields.geometry_block import HEIGHT, WIDTH, X, Y
+from intrapaint.ui.layout.panel_fit import Orientation
+from intrapaint.ui.panel.tool_control_panels.generation_area_tool_panel import (GenerationAreaToolPanel,
+                                                                                EMPTY_SLOT_TEXT, RECENT_FRAME_COUNT)
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.generation_area_utils import RESOLUTION_RULE_MANUAL, RESOLUTION_RULE_MATCH_AREA
+from intrapaint.util.visual.key_hint_text import key_hint_text
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)

@@ -14,15 +14,15 @@ from PySide6.QtCore import QPoint, QRect, QSize, Qt
 from PySide6.QtGui import QImage, QPainter, QTransform
 from PySide6.QtWidgets import QApplication
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.image.layers.image_layer import ImageLayer
-from src.image.layers.image_stack import ImageStack
-from src.image.layers.layer import Layer
-from src.image.layers.layer_group import LayerGroup
-from src.image.layers.transform_layer import TransformLayer
-from src.undo_stack import UndoStack
-from src.util.visual.image_utils import image_data_as_numpy_8bit
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.image.layers.image_layer import ImageLayer
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.image.layers.layer import Layer
+from intrapaint.image.layers.layer_group import LayerGroup
+from intrapaint.image.layers.transform_layer import TransformLayer
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.visual.image_utils import image_data_as_numpy_8bit
 from test.base_test_case import IntraPaintTestCase, assert_images_equal
 from test.render_assertions import full_render
 

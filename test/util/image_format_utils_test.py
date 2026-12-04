@@ -10,8 +10,8 @@ from PIL import Image, ImageCms, UnidentifiedImageError
 from PySide6.QtGui import QColor, QImage
 from PySide6.QtWidgets import QApplication
 
-from src.image.image_metadata import ImageMetadata, PARAMETERS_KEY
-from src.util.visual.image_format_utils import IMAGE_READ_FORMATS, IMAGE_WRITE_FORMATS, \
+from intrapaint.image.image_metadata import ImageMetadata, PARAMETERS_KEY
+from intrapaint.util.visual.image_format_utils import IMAGE_READ_FORMATS, IMAGE_WRITE_FORMATS, \
     IMAGE_FORMATS_SUPPORTING_METADATA, load_image, save_image, count_image_frames, load_image_frames, ImageFrame, \
     AnimationSaveOptions, save_animation
 

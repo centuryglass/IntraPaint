@@ -1,4 +1,4 @@
-"""Tests `src.startup.main`, the application's entry point, in the modes that open no window."""
+"""Tests `intrapaint.startup.main`, the application's entry point, in the modes that open no window."""
 import contextlib
 import io
 import os
@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from PySide6.QtWidgets import QApplication
 
-from src import startup
+from intrapaint import startup
 from test.base_test_case import IntraPaintTestCase, TEST_RESOURCE_DIR
 
 app = QApplication.instance()
@@ -34,7 +34,7 @@ class StartupTest(IntraPaintTestCase):
     def test_metadata_print_writes_metadata_without_a_window(self) -> None:
         """`--metadata IMAGE --print` prints the image's metadata and returns 0, with no window."""
         image_path = os.path.join(TEST_RESOURCE_DIR, 'test_images', 'circle-10px.png')
-        with patch('src.ui.metadata_mode.print_metadata') as print_metadata:
+        with patch('intrapaint.ui.metadata_mode.print_metadata') as print_metadata:
             result = startup.main(['--metadata', image_path, '--print'])
         self.assertEqual(0, result)
         print_metadata.assert_called_once_with(image_path)

@@ -1,7 +1,7 @@
 """Tests the signals_blocked context manager."""
 from PySide6.QtCore import QObject
 
-from src.util.signals_blocked import signals_blocked
+from intrapaint.util.signals_blocked import signals_blocked
 from test.base_test_case import IntraPaintTestCase
 
 

@@ -6,16 +6,16 @@ from PySide6.QtCore import QObject, QPoint, QRect, Signal
 from PySide6.QtGui import QColor, QImage
 from PySide6.QtWidgets import QApplication, QLabel, QLineEdit, QPushButton, QWidget
 
-from src.config.application_config import AppConfig
-from src.ui.button_weight import ButtonWeight, button_weight, set_button_weight
-from src.ui.ink_style import InkStyle
-from src.ui.layout.label_column_layout import LabelColumnLayout, normalize_row_label
-from src.ui.panel.panel_reset import reset_config_keys
-from src.ui.widget.disabled_banner import DisabledBanner
-from src.ui.widget.keycap_badge import KeycapBadge
-from src.ui.widget.panel_header import HEADER_SPACING, MORE_TOOLTIP, PanelHeader, PanelPopover, RESET_TOOLTIP
-from src.ui.widget.panel_section import PanelSection
-from src.undo_stack import UndoStack
+from intrapaint.config.application_config import AppConfig
+from intrapaint.ui.button_weight import ButtonWeight, button_weight, set_button_weight
+from intrapaint.ui.ink_style import InkStyle
+from intrapaint.ui.layout.label_column_layout import LabelColumnLayout, normalize_row_label
+from intrapaint.ui.panel.panel_reset import reset_config_keys
+from intrapaint.ui.widget.disabled_banner import DisabledBanner
+from intrapaint.ui.widget.keycap_badge import KeycapBadge
+from intrapaint.ui.widget.panel_header import HEADER_SPACING, MORE_TOOLTIP, PanelHeader, PanelPopover, RESET_TOOLTIP
+from intrapaint.ui.widget.panel_section import PanelSection
+from intrapaint.undo_stack import UndoStack
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)

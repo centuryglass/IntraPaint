@@ -17,15 +17,15 @@ from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QImage, QTransform
 from PySide6.QtWidgets import QApplication
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.image.composite_mode import CompositeMode
-from src.image.image_metadata import ImageMetadata
-from src.image.layers.image_layer import ImageLayer
-from src.image.layers.image_stack import ImageStack
-from src.image.layers.layer import Layer
-from src.image.open_raster import read_ora_image, save_ora_image, XML_FILE_NAME
-from src.undo_stack import UndoStack
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.image.composite_mode import CompositeMode
+from intrapaint.image.image_metadata import ImageMetadata
+from intrapaint.image.layers.image_layer import ImageLayer
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.image.layers.layer import Layer
+from intrapaint.image.open_raster import read_ora_image, save_ora_image, XML_FILE_NAME
+from intrapaint.undo_stack import UndoStack
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)

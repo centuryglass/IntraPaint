@@ -12,11 +12,11 @@ from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QImage, QColor
 from PySide6.QtWidgets import QApplication
 
-from src.util.visual.image_utils import qimage_from_base64, BASE_64_PREFIX, image_to_base64, \
+from intrapaint.util.visual.image_utils import qimage_from_base64, BASE_64_PREFIX, image_to_base64, \
     image_data_as_numpy_8bit, image_data_as_numpy_8bit_readonly, div_255, np_composite_with_mask, \
     ARGB32_RED, ARGB32_GREEN, ARGB32_BLUE, ARGB32_ALPHA, ARGB32_COLOR, image_memory_bytes, \
     argb32_channel_indexes, ARGB32_RGBA_ORDER, ARGB32_COLOR_TO_HLS, ARGB32_HLS_TO_COLOR
-from src.util.visual.pil_image_utils import pil_image_to_qimage, qimage_to_pil_image, pil_image_from_base64
+from intrapaint.util.visual.pil_image_utils import pil_image_to_qimage, qimage_to_pil_image, pil_image_from_base64
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)

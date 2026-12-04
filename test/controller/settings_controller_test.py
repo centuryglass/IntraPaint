@@ -4,10 +4,10 @@ from unittest.mock import patch
 
 from PySide6.QtWidgets import QWidget
 
-from src.config.application_config import AppConfig
-from src.config.key_config import KeyConfig
-from src.controller.settings_controller import SettingsController, DEV_APPCONFIG_CATEGORY
-from src.ui.modal.settings_modal import SettingsModal
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.key_config import KeyConfig
+from intrapaint.controller.settings_controller import SettingsController, DEV_APPCONFIG_CATEGORY
+from intrapaint.ui.modal.settings_modal import SettingsModal
 from test.base_test_case import IntraPaintTestCase
 
 
@@ -56,7 +56,7 @@ class SettingsControllerTest(IntraPaintTestCase):
         self.assertEqual(update_settings.call_args.args[0][AppConfig.MAX_UNDO], 17)
         self.assertEqual(self.placed, [self.settings.modal])
 
-    @patch('src.controller.settings_controller.show_warning_dialog')
+    @patch('intrapaint.controller.settings_controller.show_warning_dialog')
     def test_update_settings(self, mock_warning_dialog) -> None:
         """Saved changes reach AppConfig and KeyConfig, unknown keys are ignored, and an undo limit change warns."""
         AppConfig().set(AppConfig.MAX_UNDO, 10)
@@ -67,7 +67,7 @@ class SettingsControllerTest(IntraPaintTestCase):
         self.assertEqual(KeyConfig().get(KeyConfig.ZOOM_IN), ['Home'])
         mock_warning_dialog.reset_mock()  # Its recorded calls hold the window (test/qt_cycles.py).
 
-    @patch('src.controller.settings_controller.show_warning_dialog')
+    @patch('intrapaint.controller.settings_controller.show_warning_dialog')
     def test_unchanged_undo_limit_does_not_warn(self, mock_warning_dialog) -> None:
         """Saving the current undo limit shows no restart warning."""
         self.settings.update_settings({AppConfig.MAX_UNDO: AppConfig().get(AppConfig.MAX_UNDO)})

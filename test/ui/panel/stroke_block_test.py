@@ -7,22 +7,22 @@ from typing import Optional
 from PySide6.QtCore import QPoint, QSize
 from PySide6.QtWidgets import QCheckBox, QLabel
 
-from src.config.cache import Cache
-from src.tools.filter_tool import FilterTool
-from src.ui.panel.tool_control_panels.clone_stamp_preview import CloneStampStrokePreview
-from src.ui.panel.tool_control_panels.clone_stamp_tool_panel import CloneStampToolPanel
-from src.ui.panel.tool_control_panels.draw_tool_panel import DrawToolPanel
-from src.ui.panel.tool_control_panels.eraser_tool_panel import EraserToolPanel
-from src.ui.panel.tool_control_panels.fill_tool_panel import FillToolPanel
-from src.ui.panel.tool_control_panels.filter_tool_panel import FilterToolPanel
-from src.ui.panel.tool_control_panels.smudge_tool_panel import SmudgeToolPanel
-from src.tools.draw_tool import DrawTool
-from src.ui.layout.panel_fit import FitItem, Orientation, fresh_minimum_size
-from src.ui.panel.tool_control_panels.stroke_block import (BELOW, BESIDE, BESIDE_FIELD_MIN_WIDTH,
+from intrapaint.config.cache import Cache
+from intrapaint.tools.filter_tool import FilterTool
+from intrapaint.ui.panel.tool_control_panels.clone_stamp_preview import CloneStampStrokePreview
+from intrapaint.ui.panel.tool_control_panels.clone_stamp_tool_panel import CloneStampToolPanel
+from intrapaint.ui.panel.tool_control_panels.draw_tool_panel import DrawToolPanel
+from intrapaint.ui.panel.tool_control_panels.eraser_tool_panel import EraserToolPanel
+from intrapaint.ui.panel.tool_control_panels.fill_tool_panel import FillToolPanel
+from intrapaint.ui.panel.tool_control_panels.filter_tool_panel import FilterToolPanel
+from intrapaint.ui.panel.tool_control_panels.smudge_tool_panel import SmudgeToolPanel
+from intrapaint.tools.draw_tool import DrawTool
+from intrapaint.ui.layout.panel_fit import FitItem, Orientation, fresh_minimum_size
+from intrapaint.ui.panel.tool_control_panels.stroke_block import (BELOW, BESIDE, BESIDE_FIELD_MIN_WIDTH,
                                                            FIELD_COLUMN_MAX_WIDTH, ONLY_INSIDE_SELECTION_LABEL,
                                                            StrokeBlock, StrokeToolPanel)
-from src.ui.panel.tool_panel import ToolPanel
-from src.ui.widget.panel_section import PanelSection
+from intrapaint.ui.panel.tool_panel import ToolPanel
+from intrapaint.ui.widget.panel_section import PanelSection
 from test.base_test_case import IntraPaintTestCase
 from test.tools.tool_test_case import ToolTestCase
 from test.ui.panel.tool_panel_test import settle_layouts

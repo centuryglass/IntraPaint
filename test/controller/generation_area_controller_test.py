@@ -6,17 +6,17 @@ from PySide6.QtCore import QSize, QRect, QPoint, Qt
 from PySide6.QtGui import QPainter
 from PySide6.QtWidgets import QApplication
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.controller.generation_area_controller import GenerationAreaController, apply_generation_area_frame, \
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.controller.generation_area_controller import GenerationAreaController, apply_generation_area_frame, \
     record_generation_area_size
-from src.hotkey_filter import HotkeyFilter
-from src.image.layers.image_stack import ImageStack
-from src.undo_stack import UndoStack
-from src.util.generation_area_utils import RESOLUTION_RULE_MATCH_AREA, RESOLUTION_RULE_MATCH_AREA_UPSCALED, \
+from intrapaint.hotkey_filter import HotkeyFilter
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.generation_area_utils import RESOLUTION_RULE_MATCH_AREA, RESOLUTION_RULE_MATCH_AREA_UPSCALED, \
     RESOLUTION_RULE_MANUAL, FOLLOW_SELECTION_MINIMAL, FOLLOW_SELECTION_CENTER, FOLLOW_SELECTION_OFF
-from src.util.application_state import AppStateTracker
-from src.util.shared_constants import EDIT_MODE_INPAINT, EDIT_MODE_TXT2IMG
+from intrapaint.util.application_state import AppStateTracker
+from intrapaint.util.shared_constants import EDIT_MODE_INPAINT, EDIT_MODE_TXT2IMG
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)
@@ -289,7 +289,7 @@ class FollowSelectionTest(IntraPaintTestCase):
     def test_waits_while_mouse_button_held(self) -> None:
         """A follow that comes due mid-stroke waits for the mouse button's release."""
         self._select(QRect(400, 150, 20, 20))
-        with patch('src.controller.generation_area_controller.QApplication.mouseButtons',
+        with patch('intrapaint.controller.generation_area_controller.QApplication.mouseButtons',
                    return_value=Qt.MouseButton.LeftButton):
             self.controller.follow_selection()
         self.assertEqual(self.image_stack.generation_area, FOLLOW_AREA)

@@ -5,16 +5,16 @@ from PySide6.QtCore import QPoint, QPointF, QRect, QSize
 from PySide6.QtGui import QColor, QPainter, QPalette
 from PySide6.QtWidgets import QApplication
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.hotkey_filter import HotkeyFilter
-from src.image.layers.image_stack import ImageStack
-from src.ui.panel.image_panel import ImagePanel
-from src.ui.panel.image_panel import GENERATION_AREA_RULER_LANE, SELECTION_RULER_LANE, RULER_HIGHLIGHT_LANES
-from src.ui.widget.ruler import major_tick_step, minor_tick_step, tick_values, Ruler, MAJOR_TICK_LENGTH, \
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.hotkey_filter import HotkeyFilter
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.ui.panel.image_panel import ImagePanel
+from intrapaint.ui.panel.image_panel import GENERATION_AREA_RULER_LANE, SELECTION_RULER_LANE, RULER_HIGHLIGHT_LANES
+from intrapaint.ui.widget.ruler import major_tick_step, minor_tick_step, tick_values, Ruler, MAJOR_TICK_LENGTH, \
     MIN_HIGHLIGHT_CONTRAST
-from src.undo_stack import UndoStack
-from src.util.visual.contrast_color import contrast_ratio
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.visual.contrast_color import contrast_ratio
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)

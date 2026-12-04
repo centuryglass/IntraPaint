@@ -6,12 +6,12 @@ click. Right click sets the background color. #58 plans to change the sampling o
 from PySide6.QtCore import QPoint, QSize, Qt
 from PySide6.QtGui import QColor, QImage, QPainter, QTransform
 
-from src.config.cache import Cache
-from src.controller import color_controller
-from src.hotkey_filter import HotkeyFilter
-from src.image.layers.image_layer import ImageLayer
-from src.tools.eyedropper_tool import EyedropperTool
-from src.tools.fill_tool import FillTool
+from intrapaint.config.cache import Cache
+from intrapaint.controller import color_controller
+from intrapaint.hotkey_filter import HotkeyFilter
+from intrapaint.image.layers.image_layer import ImageLayer
+from intrapaint.tools.eyedropper_tool import EyedropperTool
+from intrapaint.tools.fill_tool import FillTool
 from test.tools.tool_test_case import ToolTestCase
 
 INITIAL_FOREGROUND = QColor(10, 20, 30)

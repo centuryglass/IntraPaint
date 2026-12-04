@@ -7,14 +7,14 @@ from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QImage, QTransform
 from PySide6.QtWidgets import QApplication
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.image.layers.canvas_ops import resize_canvas
-from src.image.layers.image_layer import ImageLayer
-from src.image.layers.image_stack import ImageStack
-from src.image.layers.layer_group import LayerGroup
-from src.undo_stack import UndoStack
-from src.util.visual.image_utils import image_data_as_numpy_8bit_readonly, image_is_fully_transparent
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.image.layers.canvas_ops import resize_canvas
+from intrapaint.image.layers.image_layer import ImageLayer
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.image.layers.layer_group import LayerGroup
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.visual.image_utils import image_data_as_numpy_8bit_readonly, image_is_fully_transparent
 from test.base_test_case import IntraPaintTestCase
 
 IMG_SIZE = QSize(512, 512)

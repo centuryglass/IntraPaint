@@ -66,12 +66,12 @@ class BuildTranslationsTest(IntraPaintTestCase):
         self._temp_dir = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
         self.addCleanup(self._temp_dir.cleanup)
         self.project = self._temp_dir.name
-        os.makedirs(os.path.join(self.project, 'resources', 'translations'))
-        os.makedirs(os.path.join(self.project, 'resources', 'config'))
+        os.makedirs(os.path.join(self.project, 'intrapaint', 'resources', 'translations'))
+        os.makedirs(os.path.join(self.project, 'intrapaint', 'resources', 'config'))
         for file_name in build_translations.DEFINITION_TR_CONTEXTS:
-            self._write(f'resources/config/{file_name}', DEFINITIONS.get(file_name, '{}'))
-        self._write('src/ui/example.py', TRANSLATED_MODULE)
-        self._write('resources/translations/languages.json', '{}')
+            self._write(f'intrapaint/resources/config/{file_name}', DEFINITIONS.get(file_name, '{}'))
+        self._write('intrapaint/ui/example.py', TRANSLATED_MODULE)
+        self._write('intrapaint/resources/translations/languages.json', '{}')
         self._write('doc/translation/glossary.md', MINIMAL_ENGLISH_GLOSSARY)
         for language in ('de_DE', 'fr_FR', 'zh_CN'):
             self._write(f'doc/translation/{language}.md', MINIMAL_LANGUAGE_GLOSSARY)
@@ -124,10 +124,10 @@ class BuildTranslationsTest(IntraPaintTestCase):
 
     def test_reports_calls_it_cannot_extract(self) -> None:
         """Untranslatable calls are reported with their file and line."""
-        self._write('src/ui/no_tr_id.py', """
+        self._write('intrapaint/ui/no_tr_id.py', """
             LABEL = _tr('Label')
         """)
-        self._write('src/ui/bad_calls.py', """
+        self._write('intrapaint/ui/bad_calls.py', """
             from PySide6.QtWidgets import QApplication
             TR_ID = 'ui.bad_calls'
             PATH = '/tmp'
@@ -138,12 +138,13 @@ class BuildTranslationsTest(IntraPaintTestCase):
             STRAY = QApplication.translate('application_config', 'Developer')
         """)
         _, problems = build_translations.build_catalog(self.project)
-        self.assertEqual(['src/ui/bad_calls.py:5:', 'src/ui/bad_calls.py:6:', 'src/ui/bad_calls.py:7:',
-                          'src/ui/bad_calls.py:9:', 'src/ui/no_tr_id.py:2:'],
+        self.assertEqual(['intrapaint/ui/bad_calls.py:5:', 'intrapaint/ui/bad_calls.py:6:',
+                          'intrapaint/ui/bad_calls.py:7:', 'intrapaint/ui/bad_calls.py:9:',
+                          'intrapaint/ui/no_tr_id.py:2:'],
                          sorted(problem.split(' ')[0] for problem in problems))
 
     def _write_plural_module(self) -> None:
-        self._write('src/ui/plural.py', """
+        self._write('intrapaint/ui/plural.py', """
             from PySide6.QtWidgets import QApplication
             TR_ID = 'ui.plural'
             def _tr(key, disambiguation=None, n=-1):
@@ -153,21 +154,21 @@ class BuildTranslationsTest(IntraPaintTestCase):
 
     def _write_english_forms(self, *forms: str) -> None:
         body = ''.join(f'<numerusform>{form}</numerusform>' for form in forms)
-        self._write('resources/translations/en.ts',
+        self._write('intrapaint/resources/translations/en.ts',
                     '<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE TS>\n<TS version="2.1" language="en">'
                     '<context><name>ui.plural</name><message numerus="yes"><source>%n file(s) in {folder}</source>'
                     f'<translation type="unfinished">{body}</translation></message></context></TS>\n')
 
     def test_english_plural_forms_are_required_and_compiled(self) -> None:
         """A plural message adds an empty entry to `en.ts`, which fails until both English forms are written."""
-        self.assertEqual(([], ['resources/translations/main.ts']), build_translations.build(self.project))
-        self.assertFalse(os.path.exists(self._path('resources/translations/en.ts')))
+        self.assertEqual(([], ['intrapaint/resources/translations/main.ts']), build_translations.build(self.project))
+        self.assertFalse(os.path.exists(self._path('intrapaint/resources/translations/en.ts')))
 
         self._write_plural_module()
         problems, stale = build_translations.build(self.project)
-        self.assertIn('<message numerus="yes">', self._read('resources/translations/main.ts'))
-        self.assertEqual(['resources/translations/main.ts', 'resources/translations/en.ts',
-                          'resources/translations/en.qm'], stale)
+        self.assertIn('<message numerus="yes">', self._read('intrapaint/resources/translations/main.ts'))
+        self.assertEqual(['intrapaint/resources/translations/main.ts', 'intrapaint/resources/translations/en.ts',
+                          'intrapaint/resources/translations/en.qm'], stale)
         self.assertEqual(1, len(problems), problems)
         self.assertIn('needs its English singular and plural forms', problems[0])
 
@@ -176,9 +177,9 @@ class BuildTranslationsTest(IntraPaintTestCase):
         self._write_english_forms('%n file in {folder}', '%n files in {folder}')
         self.assertEqual([], build_translations.build(self.project)[0])
         self.assertEqual(([], []), build_translations.build(self.project, check=True))
-        self.assertNotIn('unfinished', self._read('resources/translations/en.ts'))
+        self.assertNotIn('unfinished', self._read('intrapaint/resources/translations/en.ts'))
         translator = QTranslator()
-        self.assertTrue(translator.load(self._path('resources/translations/en.qm')))
+        self.assertTrue(translator.load(self._path('intrapaint/resources/translations/en.qm')))
         source = '%n file(s) in {folder}'
         self.assertEqual('%n file in {folder}', translator.translate('ui.plural', source, None, 1))
         self.assertEqual('%n files in {folder}', translator.translate('ui.plural', source, None, 3))
@@ -188,9 +189,9 @@ class BuildTranslationsTest(IntraPaintTestCase):
         self.assertEqual(1, len(problems), problems)
         self.assertIn('{folder}', problems[0])
 
-        os.remove(self._path('src/ui/plural.py'))
+        os.remove(self._path('intrapaint/ui/plural.py'))
         self.assertEqual([], build_translations.build(self.project)[0])
-        self.assertNotIn('<message', self._read('resources/translations/en.ts'))
+        self.assertNotIn('<message', self._read('intrapaint/resources/translations/en.ts'))
 
     def test_plural_messages_are_numerus_entries_with_checked_forms(self) -> None:
         """A `_tr` call with a count extracts a `numerus` message, and every form is checked on its own."""
@@ -199,13 +200,13 @@ class BuildTranslationsTest(IntraPaintTestCase):
         source = '%n file(s) in {folder}'
 
         def _forms(*forms: str) -> list[str]:
-            directory = self._path('resources/translations')
+            directory = self._path('intrapaint/resources/translations')
             for name in os.listdir(directory):
                 if name.startswith('fr_FR.'):
                     os.remove(os.path.join(directory, name))
-            self._write('resources/translations/languages.json', '{"fr_FR": {"machine_translated": true}}')
+            self._write('intrapaint/resources/translations/languages.json', '{"fr_FR": {"machine_translated": true}}')
             body = ''.join(f'<numerusform>{form}</numerusform>' for form in forms)
-            self._write('resources/translations/fr_FR.ts',
+            self._write('intrapaint/resources/translations/fr_FR.ts',
                         '<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE TS>\n<TS version="2.1" language="fr_FR">'
                         '<context><name>ui.plural</name><message numerus="yes">'
                         f'<source>{source}</source><translation>{body}</translation></message></context></TS>\n')
@@ -219,22 +220,23 @@ class BuildTranslationsTest(IntraPaintTestCase):
 
     def test_check_reports_a_stale_catalog_without_writing_it(self) -> None:
         """A rebuild settles the catalog, and a new string makes `--check` fail until the next rebuild."""
-        self.assertEqual(([], ['resources/translations/main.ts']), build_translations.build(self.project))
+        self.assertEqual(([], ['intrapaint/resources/translations/main.ts']), build_translations.build(self.project))
         self.assertEqual(([], []), build_translations.build(self.project, check=True))
-        catalog_text = self._read('resources/translations/main.ts')
+        catalog_text = self._read('intrapaint/resources/translations/main.ts')
         self.assertNotIn('line=', catalog_text)
 
-        self._write('src/ui/added.py', """
+        self._write('intrapaint/ui/added.py', """
             TR_ID = 'ui.added'
             SAVE = _tr('Save')
         """)
-        self.assertEqual(([], ['resources/translations/main.ts']), build_translations.build(self.project, check=True))
-        self.assertEqual(catalog_text, self._read('resources/translations/main.ts'))
+        self.assertEqual(([], ['intrapaint/resources/translations/main.ts']),
+                         build_translations.build(self.project, check=True))
+        self.assertEqual(catalog_text, self._read('intrapaint/resources/translations/main.ts'))
 
     def test_translation_file_is_merged_and_compiled(self) -> None:
         """Translations are kept, new strings are added unfinished, removed ones vanish, and the .qm file works."""
-        self._write('resources/translations/languages.json', '{"de_DE": {"machine_translated": false}}')
-        self._write('resources/translations/de_DE.ts', """\
+        self._write('intrapaint/resources/translations/languages.json', '{"de_DE": {"machine_translated": false}}')
+        self._write('intrapaint/resources/translations/de_DE.ts', """\
             <?xml version="1.0" encoding="utf-8"?>
             <!DOCTYPE TS>
             <TS version="2.1" language="de_DE">
@@ -253,11 +255,11 @@ class BuildTranslationsTest(IntraPaintTestCase):
         """)
         problems, stale = build_translations.build(self.project)
         self.assertEqual([], problems)
-        self.assertEqual(['resources/translations/main.ts', 'resources/translations/de_DE.ts',
-                          'resources/translations/de_DE.qm'], stale)
+        self.assertEqual(['intrapaint/resources/translations/main.ts', 'intrapaint/resources/translations/de_DE.ts',
+                          'intrapaint/resources/translations/de_DE.qm'], stale)
         self.assertEqual(([], []), build_translations.build(self.project, check=True))
 
-        _, messages = build_translations.read_ts(self._path('resources/translations/de_DE.ts'))
+        _, messages = build_translations.read_ts(self._path('intrapaint/resources/translations/de_DE.ts'))
         by_key = {message.key: message for message in messages}
         self.assertEqual(('Öffnen', None), (by_key[('ui.example', 'Open', None)].translation,
                                             by_key[('ui.example', 'Open', None)].translation_type))
@@ -265,14 +267,14 @@ class BuildTranslationsTest(IntraPaintTestCase):
         self.assertEqual('vanished', by_key[('ui.example', 'Removed', None)].translation_type)
 
         translator = QTranslator()
-        self.assertTrue(translator.load(self._path('resources/translations/de_DE.qm')))
+        self.assertTrue(translator.load(self._path('intrapaint/resources/translations/de_DE.qm')))
         self.assertEqual('Öffnen', translator.translate('ui.example', 'Open'))
         self.assertEqual('', translator.translate('ui.example', 'Hello, {name}'))
 
     def test_reports_changed_placeholders_and_orphan_qm_files(self) -> None:
         """A translation must keep its source's placeholders, and every .qm file needs its .ts file."""
-        self._write('resources/translations/languages.json', '{"fr_FR": {"machine_translated": true}}')
-        self._write('resources/translations/fr_FR.ts', """\
+        self._write('intrapaint/resources/translations/languages.json', '{"fr_FR": {"machine_translated": true}}')
+        self._write('intrapaint/resources/translations/fr_FR.ts', """\
             <?xml version="1.0" encoding="utf-8"?>
             <!DOCTYPE TS>
             <TS version="2.1" language="fr_FR">
@@ -285,7 +287,7 @@ class BuildTranslationsTest(IntraPaintTestCase):
             </context>
             </TS>
         """)
-        self._write('resources/translations/en_US.qm', '')
+        self._write('intrapaint/resources/translations/en_US.qm', '')
         problems, _ = build_translations.build(self.project, check=True)
         self.assertEqual(2, len(problems), problems)
         self.assertIn('en_US.qm has no en_US.ts', problems[0])
@@ -293,40 +295,41 @@ class BuildTranslationsTest(IntraPaintTestCase):
 
     def test_every_translation_needs_a_manifest_entry(self) -> None:
         """languages.json flags each translation as machine-translated or not, and lists nothing else."""
-        self._write('resources/translations/fr_FR.ts', """\
+        self._write('intrapaint/resources/translations/fr_FR.ts', """\
             <?xml version="1.0" encoding="utf-8"?>
             <!DOCTYPE TS>
             <TS version="2.1" language="fr_FR">
             </TS>
         """)
-        self._write('resources/translations/languages.json', '{"ja_JP": {"machine_translated": true}}')
+        self._write('intrapaint/resources/translations/languages.json', '{"ja_JP": {"machine_translated": true}}')
         problems, _ = build_translations.build(self.project, check=True)
         self.assertEqual(2, len(problems), problems)
         self.assertIn('needs an entry for fr_FR.ts', problems[0])
         self.assertIn('entry for ja_JP, which has no ja_JP.ts', problems[1])
 
-        self._write('resources/translations/languages.json', '{"fr_FR": {"machine_translated": "yes"}}')
+        self._write('intrapaint/resources/translations/languages.json', '{"fr_FR": {"machine_translated": "yes"}}')
         problems, _ = build_translations.build(self.project, check=True)
         self.assertEqual(1, len(problems), problems)
         self.assertIn('needs an entry for fr_FR.ts', problems[0])
 
-        self._write('resources/translations/languages.json', '{"fr_FR": {"machine_translated": true}}')
+        self._write('intrapaint/resources/translations/languages.json', '{"fr_FR": {"machine_translated": true}}')
         problems, _ = build_translations.build(self.project)
         self.assertEqual([], problems)
 
     def _write_translation(self, language: str, messages: list[tuple[str, str, str]], translation_type: str = '') -> None:
         """Writes a translation file with (context, source, translation) messages."""
-        self._write('resources/translations/languages.json', f'{{"{language}": {{"machine_translated": true}}}}')
+        self._write('intrapaint/resources/translations/languages.json',
+                    f'{{"{language}": {{"machine_translated": true}}}}')
         entries = ''.join(
             f'<context><name>{context}</name><message><source>{escape(source)}</source>'
             f'<translation{translation_type}>{escape(translation)}</translation></message></context>'
             for context, source, translation in messages)
-        self._write(f'resources/translations/{language}.ts',
+        self._write(f'intrapaint/resources/translations/{language}.ts',
                     f'<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE TS>\n'
                     f'<TS version="2.1" language="{language}">{entries}</TS>\n')
 
     def _check_problems(self, language: str, messages: list[tuple[str, str, str]]) -> list[str]:
-        directory = self._path('resources/translations')
+        directory = self._path('intrapaint/resources/translations')
         for name in os.listdir(directory):
             if name.endswith(('.ts', '.qm')) and name != build_translations.CATALOG_NAME:
                 os.remove(os.path.join(directory, name))
@@ -338,7 +341,7 @@ class BuildTranslationsTest(IntraPaintTestCase):
     def test_reports_changed_markup(self) -> None:
         """Tags, entities and line breaks must match the source, in any order."""
         source = 'a<br>b<b>c</b>&nbsp;'
-        self._write('src/ui/markup.py', f"""
+        self._write('intrapaint/ui/markup.py', f"""
             from PySide6.QtWidgets import QApplication
             TR_ID = 'ui.markup'
             def _tr(key):
@@ -356,7 +359,7 @@ class BuildTranslationsTest(IntraPaintTestCase):
 
     def test_reports_accelerator_problems(self) -> None:
         """A translation keeps its accelerator, in its language's form, and no two share one in a context."""
-        self._write('src/ui/menu.py', """
+        self._write('intrapaint/ui/menu.py', """
             from PySide6.QtWidgets import QApplication
             TR_ID = 'ui.menu'
             def _tr(key):
@@ -387,7 +390,7 @@ class BuildTranslationsTest(IntraPaintTestCase):
 
         The colon is full-width after Chinese text, and half-width on a label written only in Latin script.
         """
-        self._write('src/ui/labels.py', """
+        self._write('intrapaint/ui/labels.py', """
             from PySide6.QtWidgets import QApplication
             TR_ID = 'ui.labels'
             def _tr(key):
@@ -423,7 +426,7 @@ class BuildTranslationsTest(IntraPaintTestCase):
         problems, _ = build_translations.build(self.project)
         self.assertEqual([], problems)
         translator = QTranslator()
-        self.assertTrue(translator.load(self._path('resources/translations/de_DE.qm')))
+        self.assertTrue(translator.load(self._path('intrapaint/resources/translations/de_DE.qm')))
         self.assertEqual('', translator.translate('ui.example', 'Open'))
 
 

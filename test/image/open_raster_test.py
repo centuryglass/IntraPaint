@@ -14,21 +14,22 @@ from PySide6.QtCore import QPointF, QSize, Qt
 from PySide6.QtGui import QColor, QFont, QImage, QTransform
 from PySide6.QtWidgets import QApplication
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.image import open_raster
-from src.image.image_metadata import ImageMetadata
-from src.image.layers.image_layer import ImageLayer
-from src.image.layers.image_stack import ImageStack
-from src.image.layers.layer import Layer
-from src.image.layers.layer_group import LayerGroup
-from src.image.layers.text_layer import TextLayer
-from src.image.layers.transform_layer import TransformLayer
-from src.image.open_raster import (save_ora_image, capture_ora_image, write_ora_snapshot, read_ora_image, DATA_DIRECTORY_NAME, THUMBNAIL_DIRECTORY_NAME,
-                                   XML_FILE_NAME, EXTENDED_DATA_XML_FILE_NAME, LAYER_TAG_SRC, TRANSFORM_SRC_TAG,
-                                   TEXT_DATA_TAG, MissingFont, MissingFontChoice, MissingFontHandler)
-from src.image.text_rect import TextRect
-from src.undo_stack import UndoStack
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.image import open_raster
+from intrapaint.image.image_metadata import ImageMetadata
+from intrapaint.image.layers.image_layer import ImageLayer
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.image.layers.layer import Layer
+from intrapaint.image.layers.layer_group import LayerGroup
+from intrapaint.image.layers.text_layer import TextLayer
+from intrapaint.image.layers.transform_layer import TransformLayer
+from intrapaint.image.open_raster import (save_ora_image, capture_ora_image, write_ora_snapshot, read_ora_image,
+                                          DATA_DIRECTORY_NAME, THUMBNAIL_DIRECTORY_NAME, XML_FILE_NAME,
+                                          EXTENDED_DATA_XML_FILE_NAME, LAYER_TAG_SRC, TRANSFORM_SRC_TAG, TEXT_DATA_TAG,
+                                          MissingFont, MissingFontChoice, MissingFontHandler)
+from intrapaint.image.text_rect import TextRect
+from intrapaint.undo_stack import UndoStack
 from test.base_test_case import IntraPaintTestCase
 
 IMG_SIZE = QSize(16, 16)
@@ -156,7 +157,7 @@ class OpenRasterTest(IntraPaintTestCase):
             with patch.object(tempfile, 'tempdir', temp_root):
                 read_ora_image(self.loaded_stack, ora_path)
                 self.assertEqual([], os.listdir(temp_root), 'a successful read left temp files')
-                with patch('src.image.open_raster.iterparse', side_effect=RuntimeError('bad xml')):
+                with patch('intrapaint.image.open_raster.iterparse', side_effect=RuntimeError('bad xml')):
                     with self.assertRaises(RuntimeError):
                         read_ora_image(self.loaded_stack, ora_path)
                 self.assertEqual([], os.listdir(temp_root), 'a failed read left temp files')

@@ -5,8 +5,8 @@ import numpy as np
 from PySide6.QtGui import QImage
 from PySide6.QtWidgets import QApplication
 
-from src.image.mypaint.numpy_image_utils import numpy_8bit_to_16bit, numpy_16bit_to_8bit
-from src.util.visual.image_utils import image_data_as_numpy_8bit, numpy_8bit_to_qimage
+from intrapaint.image.mypaint.numpy_image_utils import numpy_8bit_to_16bit, numpy_16bit_to_8bit
+from intrapaint.util.visual.image_utils import image_data_as_numpy_8bit, numpy_8bit_to_qimage
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)

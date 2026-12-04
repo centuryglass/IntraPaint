@@ -27,7 +27,7 @@ from PySide6.QtWidgets import QMessageBox, QScrollArea, QWidget
 from test.ui.panel_capture import WINDOW_SIZES, _settle_layouts
 
 if TYPE_CHECKING:
-    from src.controller.app_controller import AppController
+    from intrapaint.controller.app_controller import AppController
 
 # The app opens some windows at a fraction of the main window's size (`AppController._set_alt_window_fractional_bounds`):
 ALT_WINDOW_SCALE = 0.8
@@ -124,17 +124,17 @@ def _message_box(show: Callable[[], object]) -> QMessageBox:
 
 def _error_box(_controller: 'AppController') -> QWidget:
     # pylint: disable=import-outside-toplevel
-    from src.image.layers.layer_stack import ERROR_TITLE_MERGE_FAILED
-    from src.image.layers.merge_ops import ERROR_MESSAGE_GROUP_MERGE_BLOCKED
-    from src.ui.modal.modal_utils import show_error_dialog
+    from intrapaint.image.layers.layer_stack import ERROR_TITLE_MERGE_FAILED
+    from intrapaint.image.layers.merge_ops import ERROR_MESSAGE_GROUP_MERGE_BLOCKED
+    from intrapaint.ui.modal.modal_utils import show_error_dialog
     return _message_box(lambda: show_error_dialog(None, ERROR_TITLE_MERGE_FAILED, ERROR_MESSAGE_GROUP_MERGE_BLOCKED))
 
 
 def _warning_box(_controller: 'AppController') -> QWidget:
     # pylint: disable=import-outside-toplevel
-    from src.config.application_config import AppConfig
-    from src.controller.image_io import ALPHA_NOT_SAVED_MESSAGE, ALPHA_NOT_SAVED_TITLE
-    from src.ui.modal.modal_utils import show_warning_dialog
+    from intrapaint.config.application_config import AppConfig
+    from intrapaint.controller.image_io import ALPHA_NOT_SAVED_MESSAGE, ALPHA_NOT_SAVED_TITLE
+    from intrapaint.ui.modal.modal_utils import show_warning_dialog
     message = ALPHA_NOT_SAVED_MESSAGE.format(alpha_formats='PNG, WEBP, ORA, TIFF')
     return _message_box(lambda: show_warning_dialog(None, ALPHA_NOT_SAVED_TITLE, message,
                                                     AppConfig.WARN_BEFORE_RGB_SAVE))
@@ -142,8 +142,8 @@ def _warning_box(_controller: 'AppController') -> QWidget:
 
 def _confirm_box(_controller: 'AppController') -> QWidget:
     # pylint: disable=import-outside-toplevel
-    from src.controller.image_io import LARGE_ANIMATION_BUTTON, LARGE_ANIMATION_TITLE, large_animation_message
-    from src.ui.modal.modal_utils import request_confirmation
+    from intrapaint.controller.image_io import LARGE_ANIMATION_BUTTON, LARGE_ANIMATION_TITLE, large_animation_message
+    from intrapaint.ui.modal.modal_utils import request_confirmation
     message = large_animation_message(480).format(file_name='walk_cycle.gif', size_gb=1.4)
     return _message_box(lambda: request_confirmation(None, LARGE_ANIMATION_TITLE, message, None,
                                                      QMessageBox.StandardButton.Yes, QMessageBox.StandardButton.No,
@@ -152,9 +152,9 @@ def _confirm_box(_controller: 'AppController') -> QWidget:
 
 def _confirm_remember_box(_controller: 'AppController') -> QWidget:
     # pylint: disable=import-outside-toplevel
-    from src.config.application_config import AppConfig
-    from src.controller.image_io import MESSAGE_CONFIRM_METADATA_INIT, TITLE_CONFIRM_METADATA_INIT
-    from src.ui.modal.modal_utils import request_confirmation
+    from intrapaint.config.application_config import AppConfig
+    from intrapaint.controller.image_io import MESSAGE_CONFIRM_METADATA_INIT, TITLE_CONFIRM_METADATA_INIT
+    from intrapaint.ui.modal.modal_utils import request_confirmation
     return _message_box(lambda: request_confirmation(None, TITLE_CONFIRM_METADATA_INIT, MESSAGE_CONFIRM_METADATA_INIT,
                                                      AppConfig.ALWAYS_INIT_METADATA_ON_SAVE,
                                                      QMessageBox.StandardButton.Yes, QMessageBox.StandardButton.No))
@@ -162,14 +162,14 @@ def _confirm_remember_box(_controller: 'AppController') -> QWidget:
 
 def _discard_box(_controller: 'AppController') -> QWidget:
     # pylint: disable=import-outside-toplevel
-    from src.controller.app_controller import CONFIRM_QUIT_BUTTON
-    from src.ui.modal.modal_utils import request_unsaved_changes_choice
+    from intrapaint.controller.app_controller import CONFIRM_QUIT_BUTTON
+    from intrapaint.ui.modal.modal_utils import request_unsaved_changes_choice
     return _message_box(lambda: request_unsaved_changes_choice(None, 'portrait.ora', CONFIRM_QUIT_BUTTON))
 
 
 def _bug_report_box(_controller: 'AppController') -> QWidget:
     # pylint: disable=import-outside-toplevel,protected-access
-    from src.util.qtexcepthook import QtExceptHook
+    from intrapaint.util.qtexcepthook import QtExceptHook
     hook = QtExceptHook()
     box = hook._dialog
     box.setDetailedText('Traceback (most recent call last):\n  File "example.py", line 1, in <module>\n'
@@ -211,8 +211,8 @@ def _with_sample_image(controller: 'AppController') -> None:
 def _settings_modal(controller: 'AppController', category: str) -> QWidget:
     """Returns the controller's settings modal on one category, with the Stable Diffusion settings a generator adds."""
     # pylint: disable=import-outside-toplevel,protected-access
-    from src.config.application_config import AppConfig
-    from src.controller.image_generation.sd_generator import STABLE_DIFFUSION_CONFIG_CATEGORY
+    from intrapaint.config.application_config import AppConfig
+    from intrapaint.controller.image_generation.sd_generator import STABLE_DIFFUSION_CONFIG_CATEGORY
     modal = controller._settings.modal
     if not getattr(modal, '_capture_has_sd', False):
         modal.load_from_config(AppConfig(), [STABLE_DIFFUSION_CONFIG_CATEGORY])
@@ -227,8 +227,8 @@ def _untranslated_categories() -> dict[str, str]:
     """Maps each settings category title, as the modal shows it, to the category the config definition names."""
     # pylint: disable=import-outside-toplevel
     import json
-    from src.config.application_config import AppConfig, CONFIG_DEFINITIONS as APP_DEFINITIONS
-    from src.config.key_config import KeyConfig, CONFIG_DEFINITIONS as KEY_DEFINITIONS
+    from intrapaint.config.application_config import AppConfig, CONFIG_DEFINITIONS as APP_DEFINITIONS
+    from intrapaint.config.key_config import KeyConfig, CONFIG_DEFINITIONS as KEY_DEFINITIONS
     categories: dict[str, str] = {}
     for config, path in ((AppConfig(), APP_DEFINITIONS), (KeyConfig(), KEY_DEFINITIONS)):
         with open(path, encoding='utf-8') as file:
@@ -257,7 +257,7 @@ def _generator_setup(controller: 'AppController') -> QWidget:
     """Returns the generator window built as `GeneratorManager.show_generator_window` builds it, with the WebUI
     generator selected and unavailable, since its description and setup text are the longest."""
     # pylint: disable=import-outside-toplevel,protected-access
-    from src.ui.window.generator_setup_window import GeneratorSetupWindow
+    from intrapaint.ui.window.generator_setup_window import GeneratorSetupWindow
     window = GeneratorSetupWindow()
     generators = controller._generators.generators
     for generator in (generators.sd_webui, generators.sd_comfyui, generators.glid_web, generators.test,
@@ -271,9 +271,9 @@ def _generator_setup(controller: 'AppController') -> QWidget:
 
 def _filter_modal(controller: 'AppController', filter_name: str) -> QWidget:
     # pylint: disable=import-outside-toplevel,protected-access
-    from src.image.filter.blur import BlurFilter
-    from src.image.filter.rgb_color_balance import RGBColorBalanceFilter
-    from src.image.filter.invert import InvertFilter
+    from intrapaint.image.filter.blur import BlurFilter
+    from intrapaint.image.filter.rgb_color_balance import RGBColorBalanceFilter
+    from intrapaint.image.filter.invert import InvertFilter
     _with_sample_image(controller)
     filter_class = {'blur': BlurFilter, 'rgb_color_balance': RGBColorBalanceFilter, 'invert': InvertFilter}[filter_name]
     return filter_class(controller._image_stack).get_filter_modal(controller._app_state)
@@ -281,7 +281,7 @@ def _filter_modal(controller: 'AppController', filter_name: str) -> QWidget:
 
 def _resize_canvas(controller: 'AppController') -> QWidget:
     # pylint: disable=import-outside-toplevel,protected-access
-    from src.ui.modal.resize_canvas_modal import ResizeCanvasModal
+    from intrapaint.ui.modal.resize_canvas_modal import ResizeCanvasModal
     _with_sample_image(controller)
     return ResizeCanvasModal(controller._image_stack)
 
@@ -292,8 +292,8 @@ def _sd_upscaling_cache() -> Iterator[None]:
     # pylint: disable=import-outside-toplevel
     from sd_backend_client import CONTROLNET_MODEL_NONE, ControlNetModel, ControlNetPreprocessor, ControlNetUnit, \
         PreprocessorParams
-    from src.config.cache import Cache
-    from src.controller.image_generation.sd_adapters.controlnet_adapter import SavedControlNetUnit
+    from intrapaint.config.cache import Cache
+    from intrapaint.controller.image_generation.sd_adapters.controlnet_adapter import SavedControlNetUnit
     tile_model = 'control_v11f1e_sd15_tile'
     preprocessor = ControlNetPreprocessor(name='tile_resample')
     tile_unit = ControlNetUnit(model=ControlNetModel(tile_model),
@@ -316,14 +316,14 @@ def _sd_upscaling_cache() -> Iterator[None]:
 
 def _image_scale(controller: 'AppController', multi_layer: bool) -> QWidget:
     # pylint: disable=import-outside-toplevel,protected-access
-    from src.ui.modal.image_scale_modal import ImageScaleModal
+    from intrapaint.ui.modal.image_scale_modal import ImageScaleModal
     size = controller._image_stack.size
     return ImageScaleModal(size.width(), size.height(), multi_layer)
 
 
 def _lora_window(_controller: 'AppController') -> QWidget:
     # pylint: disable=import-outside-toplevel
-    from src.ui.window.extra_network_window import ExtraNetworkWindow
+    from intrapaint.ui.window.extra_network_window import ExtraNetworkWindow
     names = ('add_detail', 'lcm_lora_sdxl', 'watercolor_style_v2', 'film_grain', 'detail_tweaker_xl')
     loras = [{'name': name, 'alias': name, 'path': f'/models/Lora/{name}.safetensors', 'metadata': '{}'}
              for name in names]
@@ -335,7 +335,7 @@ def _lora_window(_controller: 'AppController') -> QWidget:
 @contextmanager
 def _prompt_styles_cache() -> Iterator[None]:
     # pylint: disable=import-outside-toplevel
-    from src.config.cache import Cache
+    from intrapaint.config.cache import Cache
     styles = [{'name': 'Cinematic', 'prompt': '{prompt}, cinematic lighting, shallow depth of field, film grain',
                'negative_prompt': 'cartoon, flat colors'},
               {'name': 'Watercolor', 'prompt': 'watercolor painting, soft edges, paper texture',
@@ -352,7 +352,7 @@ def _prompt_styles_cache() -> Iterator[None]:
 
 def _prompt_styles(_controller: 'AppController') -> QWidget:
     # pylint: disable=import-outside-toplevel,protected-access
-    from src.ui.window.prompt_style_window import PromptStyleWindow
+    from intrapaint.ui.window.prompt_style_window import PromptStyleWindow
     window = PromptStyleWindow(save_enabled=True)
     window._style_list.setCurrentRow(0)
     return window
@@ -360,8 +360,8 @@ def _prompt_styles(_controller: 'AppController') -> QWidget:
 
 def _metadata_window(_controller: 'AppController') -> QWidget:
     # pylint: disable=import-outside-toplevel
-    from src.image.image_metadata import ImageMetadata
-    from src.ui.window.metadata_window import MetadataWindow
+    from intrapaint.image.image_metadata import ImageMetadata
+    from intrapaint.ui.window.metadata_window import MetadataWindow
     parameters = ('a lighthouse at dusk\nNegative prompt: blurry\n'
                   'Steps: 25, Sampler: Euler a, CFG scale: 7, Seed: 1234, Size: 512x512, Model: sample_model, '
                   'Lora hashes: "add_detail: 7c6bad76eb54"')
@@ -371,25 +371,25 @@ def _metadata_window(_controller: 'AppController') -> QWidget:
 
 def _login(_controller: 'AppController') -> QWidget:
     # pylint: disable=import-outside-toplevel
-    from src.ui.modal.login_modal import LoginModal
+    from intrapaint.ui.modal.login_modal import LoginModal
     return LoginModal(lambda _user, _password: None)
 
 
 def _new_image(_controller: 'AppController') -> QWidget:
     # pylint: disable=import-outside-toplevel
-    from src.ui.modal.new_image_modal import NewImageModal
+    from intrapaint.ui.modal.new_image_modal import NewImageModal
     return NewImageModal(512, 512)
 
 
 def _animation_save(_controller: 'AppController') -> QWidget:
     # pylint: disable=import-outside-toplevel
-    from src.ui.modal.animation_save_modal import AnimationSaveModal
+    from intrapaint.ui.modal.animation_save_modal import AnimationSaveModal
     return AnimationSaveModal()
 
 
 def _color_dialog(_controller: 'AppController') -> QWidget:
     # pylint: disable=import-outside-toplevel
-    from src.ui.modal.color_dialog import ColorDialog
+    from intrapaint.ui.modal.color_dialog import ColorDialog
     dialog = ColorDialog()
     start = QColor('#3a7bd5')
     dialog.selected_color = QColor('#e07a3a')
@@ -400,14 +400,14 @@ def _color_dialog(_controller: 'AppController') -> QWidget:
 
 def _layout_name(_controller: 'AppController') -> QWidget:
     # pylint: disable=import-outside-toplevel
-    from src.ui.modal.layout_name_modal import LayoutNameModal
+    from intrapaint.ui.modal.layout_name_modal import LayoutNameModal
     return LayoutNameModal('Save layout', 'Layout 1')
 
 
 @contextmanager
 def _saved_layouts() -> Iterator[None]:
     # pylint: disable=import-outside-toplevel
-    from src.ui.window import saved_layouts
+    from intrapaint.ui.window import saved_layouts
     names = ('Inpainting', 'Painting', 'Wide monitor')
     existing = set(saved_layouts.layout_names())
     for name in names:
@@ -423,7 +423,7 @@ def _saved_layouts() -> Iterator[None]:
 
 def _manage_layouts(_controller: 'AppController') -> QWidget:
     # pylint: disable=import-outside-toplevel
-    from src.ui.modal.manage_layouts_modal import ManageLayoutsModal
+    from intrapaint.ui.modal.manage_layouts_modal import ManageLayoutsModal
     return ManageLayoutsModal(lambda _name: None)
 
 

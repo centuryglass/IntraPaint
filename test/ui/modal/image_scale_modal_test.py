@@ -7,13 +7,13 @@ from PySide6.QtWidgets import QComboBox
 from sd_backend_client import CONTROLNET_MODEL_NONE, ControlNetModel, ControlNetPreprocessor, ControlNetUnit, \
     PreprocessorParams
 
-from src.controller.image_generation.sd_adapters.controlnet_adapter import SavedControlNetUnit
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.ui.input_fields import geometry_block
-from src.ui.input_fields.number_field import NumberField
-from src.ui.modal.image_scale_modal import ImageScaleModal
-from src.ui.modal.image_scale_modal import MODE_AI, MODE_BASIC, MODE_GENERATOR, UNIT_PCT
+from intrapaint.controller.image_generation.sd_adapters.controlnet_adapter import SavedControlNetUnit
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.ui.input_fields import geometry_block
+from intrapaint.ui.input_fields.number_field import NumberField
+from intrapaint.ui.modal.image_scale_modal import ImageScaleModal
+from intrapaint.ui.modal.image_scale_modal import MODE_AI, MODE_BASIC, MODE_GENERATOR, UNIT_PCT
 from test.base_test_case import IntraPaintTestCase
 
 TILE_MODEL = 'control_v11f1e_sd15_tile'
@@ -184,7 +184,7 @@ class ImageScaleModalTest(IntraPaintTestCase):
         cache = Cache()
         cache.set(Cache.USE_STABLE_DIFFUSION_UPSCALING, False)
         cache.set(Cache.SCALING_MODE, 'Bicubic')
-        with patch('src.ui.modal.image_scale_modal.scaling_mode_display', side_effect=str.upper):
+        with patch('intrapaint.ui.modal.image_scale_modal.scaling_mode_display', side_effect=str.upper):
             modal = ImageScaleModal(512, 512)
         dropdown = modal._upscale_method_dropdown
         self.assertEqual('BICUBIC', dropdown.currentText())

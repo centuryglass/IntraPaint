@@ -3,9 +3,9 @@ import unittest
 
 from PySide6.QtGui import QTransform
 
-from src.image.composite_mode import CompositeMode
-from src.image.layers.image_layer import ImageLayer
-from src.image.layers.layer_group import LayerGroup
+from intrapaint.image.composite_mode import CompositeMode
+from intrapaint.image.layers.image_layer import ImageLayer
+from intrapaint.image.layers.layer_group import LayerGroup
 from test.image.layers.image_stack_state import ImageStackOpTestCase
 from test.render_assertions import full_render
 

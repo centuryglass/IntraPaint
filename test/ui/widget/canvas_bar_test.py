@@ -4,13 +4,13 @@ import sys
 from PySide6.QtCore import QPointF, QSize
 from PySide6.QtWidgets import QApplication, QCheckBox, QLabel, QPushButton
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.hotkey_filter import HotkeyFilter
-from src.image.layers.image_stack import ImageStack
-from src.ui.panel.image_panel import ImagePanel
-from src.ui.widget.canvas_bar import CanvasBar, split_hint_pairs
-from src.undo_stack import UndoStack
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.hotkey_filter import HotkeyFilter
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.ui.panel.image_panel import ImagePanel
+from intrapaint.ui.widget.canvas_bar import CanvasBar, split_hint_pairs
+from intrapaint.undo_stack import UndoStack
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)

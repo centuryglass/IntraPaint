@@ -1,9 +1,9 @@
-"""Checks that a lib/<platform tag>/ directory holds a loadable libmypaint with the pinned version's brush settings.
+"""Checks that an intrapaint/lib/<platform tag>/ folder holds a loadable libmypaint with the pinned brush settings.
 
 Usage: python scripts/check_libmypaint.py <library dir>
 
-Loads the directory the way `_load_from_dir` in `src/image/mypaint/libmypaint.py` does: every other file first, as
-the library's dependencies, then the one file whose name contains "mypaint". Exits non-zero unless that library knows
+Loads the directory the way `_load_from_dir` in `intrapaint/image/mypaint/libmypaint.py` does: every other file first,
+as the library's dependencies, then the one file whose name contains "mypaint". Exits non-zero unless that library knows
 EXPECTED_SETTING_COUNT brush settings. Standard library only, so it runs before IntraPaint's requirements install.
 """
 import ctypes

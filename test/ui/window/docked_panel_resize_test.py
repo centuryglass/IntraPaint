@@ -11,9 +11,9 @@ from PySide6.QtCore import QEvent, QEventLoop, QPoint, QPointF, QRect, QSize, Qt
 from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import QApplication, QLabel, QMainWindow, QSizePolicy, QWidget
 
-from src.ui.layout.panel_fit import Orientation
-from src.ui.window.panel_dock import PanelDock
-from src.util.application_state import AppStateTracker
+from intrapaint.ui.layout.panel_fit import Orientation
+from intrapaint.ui.window.panel_dock import PanelDock
+from intrapaint.util.application_state import AppStateTracker
 from test.base_test_case import IntraPaintTestCase
 from test.ui.panel_capture import stable_diffusion_panel
 

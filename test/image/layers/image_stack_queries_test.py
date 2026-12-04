@@ -6,11 +6,11 @@ from PySide6.QtCore import QPoint, QRect, QSize, Qt
 from PySide6.QtGui import QColor, QImage, QTransform
 from PySide6.QtWidgets import QApplication
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.image.layers.image_stack import ImageStack
-from src.image.layers.image_stack_queries import image_stack_color_at_point, layers_at_point
-from src.undo_stack import UndoStack
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.image.layers.image_stack_queries import image_stack_color_at_point, layers_at_point
+from intrapaint.undo_stack import UndoStack
 from test.base_test_case import IntraPaintTestCase
 
 IMG_SIZE = QSize(512, 512)

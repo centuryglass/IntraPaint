@@ -12,10 +12,13 @@ from PySide6.QtGui import QImage, QColor
 from sd_backend_client import ControlNetModel, ControlNetPreprocessor, ControlNetUnit, ParameterDef, \
     PreprocessorParams
 
-from src.config.cache import Cache
-from src.controller.image_generation.sd_adapters import controlnet_adapter
-from src.controller.image_generation.sd_adapters.controlnet_adapter import SavedControlNetUnit, to_request_unit, \
-    load_request_units, count_enabled_units, needs_inpainting_mask, CONTROLNET_REUSE_IMAGE_CODE
+from intrapaint.config.cache import Cache
+from intrapaint.controller.image_generation.sd_adapters import controlnet_adapter
+from intrapaint.controller.image_generation.sd_adapters.controlnet_adapter import (SavedControlNetUnit, to_request_unit,
+                                                                                   load_request_units,
+                                                                                   count_enabled_units,
+                                                                                   needs_inpainting_mask,
+                                                                                   CONTROLNET_REUSE_IMAGE_CODE)
 from test.base_test_case import IntraPaintTestCase, TEST_RESOURCE_DIR
 
 UNIT_DIR = os.path.join(TEST_RESOURCE_DIR, 'controlnet_units')

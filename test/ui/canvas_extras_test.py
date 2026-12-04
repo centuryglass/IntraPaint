@@ -7,20 +7,20 @@ from PySide6.QtCore import QPoint, QPointF, QRect, QRectF, QSize, Qt
 from PySide6.QtGui import QImage, QColor
 from PySide6.QtWidgets import QApplication, QGraphicsItem, QGraphicsRectItem, QGraphicsScene, QWidget
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
 
-from src.hotkey_filter import HotkeyFilter
-from src.image.layers.image_stack import ImageStack
-from src.tools.draw_tool import DrawTool
-from src.tools.free_selection_tool import FreeSelectionTool
-from src.tools.generation_area_tool import GenerationAreaTool
-from src.tools.layer_transform_tool import LayerTransformTool
-from src.tools.text_tool import TextTool
-from src.ui.canvas_extras import CanvasExtras, CanvasExtraCategory
-from src.ui.graphics_items.context_pin_item import ContextPinItem
-from src.ui.image_viewer import ImageViewer
-from src.undo_stack import UndoStack
+from intrapaint.hotkey_filter import HotkeyFilter
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.tools.draw_tool import DrawTool
+from intrapaint.tools.free_selection_tool import FreeSelectionTool
+from intrapaint.tools.generation_area_tool import GenerationAreaTool
+from intrapaint.tools.layer_transform_tool import LayerTransformTool
+from intrapaint.tools.text_tool import TextTool
+from intrapaint.ui.canvas_extras import CanvasExtras, CanvasExtraCategory
+from intrapaint.ui.graphics_items.context_pin_item import ContextPinItem
+from intrapaint.ui.image_viewer import ImageViewer
+from intrapaint.undo_stack import UndoStack
 from test.base_test_case import IntraPaintTestCase
 from test.ui.canvas_extras_helpers import hide_category, move_cursor_over
 from test.tools.tool_test_case import ToolTestCase

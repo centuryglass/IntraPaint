@@ -1,9 +1,9 @@
-"""Tests src.util.layout.add_layout, and the PySide behavior it works around."""
+"""Tests intrapaint.util.layout.add_layout, and the PySide behavior it works around."""
 import sys
 
 from PySide6.QtWidgets import QApplication, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
-from src.util.layout import add_layout
+from intrapaint.util.layout import add_layout
 from test.base_test_case import IntraPaintTestCase, layout_item_wrapper_count
 
 app = QApplication.instance() or QApplication(sys.argv)

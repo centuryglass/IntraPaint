@@ -6,12 +6,12 @@ import numpy as np
 from PySide6.QtCore import QPoint, QRect, QSize
 from PySide6.QtGui import QImage, QTransform
 
-from src.image.layers.canvas_ops import flip_image, rotate_image
-from src.image.layers.image_stack import ImageStack
-from src.image.layers.transform_layer import TransformLayer
-from src.undo_stack import UndoStack
-from src.util.visual.geometry_utils import map_rect_precise
-from src.util.visual.image_utils import image_data_as_numpy_8bit
+from intrapaint.image.layers.canvas_ops import flip_image, rotate_image
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.image.layers.transform_layer import TransformLayer
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.visual.geometry_utils import map_rect_precise
+from intrapaint.util.visual.image_utils import image_data_as_numpy_8bit
 from test.image.layers.image_stack_state import CANVAS_SIZE, ImageStackOpTestCase, select_rect
 from test.render_assertions import full_render
 

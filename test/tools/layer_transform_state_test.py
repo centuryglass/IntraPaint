@@ -4,8 +4,8 @@ import unittest
 from PySide6.QtCore import QPointF, QRectF
 from PySide6.QtGui import QTransform
 
-from src.tools.layer_transform_state import MAX_SKEW, TransformState
-from src.util.visual.geometry_utils import combine_transform_parameters
+from intrapaint.tools.layer_transform_state import MAX_SKEW, TransformState
+from intrapaint.util.visual.geometry_utils import combine_transform_parameters
 from test.base_test_case import IntraPaintTestCase
 
 RECT = QRectF(10.0, 20.0, 200.0, 100.0)

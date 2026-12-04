@@ -8,20 +8,21 @@ import tempfile
 from PIL import Image, PngImagePlugin
 from PySide6.QtWidgets import QApplication
 
-from src.ui.metadata_mode import print_metadata, run_metadata_mode
-from src.util.shared_constants import PROJECT_DIR
+from intrapaint.ui.metadata_mode import print_metadata, run_metadata_mode
+from intrapaint.util.shared_constants import PROJECT_DIR
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)
 
 # Modules the metadata mode must not load: the editor, the image model, the generators and libmypaint.
-_HEAVY_MODULES = ('src.controller', 'src.image.layers', 'src.image.mypaint', 'src.tools', 'src.ui.window.main_window')
+_HEAVY_MODULES = ('intrapaint.controller', 'intrapaint.image.layers', 'intrapaint.image.mypaint', 'intrapaint.tools',
+                  'intrapaint.ui.window.main_window')
 
 _IMPORT_SCRIPT = f'''
 import sys
 from PySide6.QtWidgets import QApplication
 app = QApplication([])
-import src.ui.metadata_mode
+import intrapaint.ui.metadata_mode
 loaded = [name for name in sys.modules if name.startswith({_HEAVY_MODULES!r})]
 print('LOADED:' + ','.join(sorted(loaded)))
 '''

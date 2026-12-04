@@ -11,13 +11,13 @@ from PySide6.QtGui import QColor, QImage, QKeyEvent, QKeySequence
 from PySide6.QtWidgets import QApplication, QPushButton, QWidget
 import shiboken6
 
-from src.config.application_config import AppConfig
-from src.hotkey_filter import HotkeyFilter
-from src.undo_stack import UndoStack
-from src.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_INIT, APP_STATE_LOADING
-from src.app_context import current_context
-from src.config.cache import Cache
-from src.config.key_config import KeyConfig
+from intrapaint.config.application_config import AppConfig
+from intrapaint.hotkey_filter import HotkeyFilter
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_INIT, APP_STATE_LOADING
+from intrapaint.app_context import current_context
+from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from test.base_test_case import (IntraPaintTestCase, PROJECT_ROOT, assert_image_matches_golden, assert_images_equal,
                                  assert_json_matches_snapshot, install_test_context, press_key,
                                  stored_service_instances, tested_image_path)
@@ -284,7 +284,7 @@ class IntraPaintTestCaseTest(unittest.TestCase):
         self.assertEqual(AppConfig().get(AppConfig.MAX_UNDO), default_max_undo)
 
     def test_no_stored_service_instances(self) -> None:
-        """No module-level or class-level attribute under `src/` holds a global service instance.
+        """No module-level or class-level attribute under `intrapaint/` holds a global service instance.
 
         Such an attribute keeps the instance from the context installed when it was set, after `IntraPaintTestCase`
         installs the next test's context."""

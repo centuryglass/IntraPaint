@@ -7,17 +7,17 @@ from unittest.mock import patch
 from PySide6.QtCore import QPoint, QRect, QSize, Qt
 from PySide6.QtWidgets import QApplication, QLabel, QTabBar
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.hotkey_filter import HotkeyFilter
-from src.image.layers.image_stack import ImageStack
-from src.ui.layout.dock_panel import DockPanel, PanelLayout
-from src.ui.layout.panel_fit import REQUIRED, Orientation
-from src.ui.window.dock_registry import DockID
-from src.ui.window.main_window import MainWindow, DEFAULT_SIDE_DOCK_WIDTH, DOCK_STATE_VERSION
-from src.ui.window.panel_dock import PanelDock
-from src.undo_stack import UndoStack
-from src.util.application_state import AppStateTracker
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.hotkey_filter import HotkeyFilter
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.ui.layout.dock_panel import DockPanel, PanelLayout
+from intrapaint.ui.layout.panel_fit import REQUIRED, Orientation
+from intrapaint.ui.window.dock_registry import DockID
+from intrapaint.ui.window.main_window import MainWindow, DEFAULT_SIDE_DOCK_WIDTH, DOCK_STATE_VERSION
+from intrapaint.ui.window.panel_dock import PanelDock
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.application_state import AppStateTracker
 from test.base_test_case import IntraPaintTestCase
 from test.ui.window.procedural_layout import use_procedural_layout
 
@@ -56,7 +56,7 @@ class MainWindowDockTest(IntraPaintTestCase):
         # mock would keep the window it is called with.
         screen = SimpleNamespace(size=LANDSCAPE_SCREEN)
         self._screen = screen
-        screen_patch = patch('src.ui.window.main_window.get_screen_size', new=lambda *_: screen.size)
+        screen_patch = patch('intrapaint.ui.window.main_window.get_screen_size', new=lambda *_: screen.size)
         screen_patch.start()
         self.addCleanup(screen_patch.stop)
         use_procedural_layout(self)
@@ -174,7 +174,7 @@ class MainWindowDockTest(IntraPaintTestCase):
         window.dock(DockID.TOOLS).toggle_from_key()
         self.assertFalse(window.dock(DockID.TOOLS).isHidden())
         deferred = []
-        with patch('src.ui.window.panel_dock.QTimer.singleShot',
+        with patch('intrapaint.ui.window.panel_dock.QTimer.singleShot',
                    new=lambda _msec, _context, call: deferred.append(call)):
             window.dock(DockID.GENERATION).setFloating(False)
         self.assertTrue(window.dock(DockID.TOOLS).isHidden())
@@ -457,7 +457,7 @@ class MainWindowDockTest(IntraPaintTestCase):
 
     def test_close_saves_dock_layout(self) -> None:
         """Closing the window stores the dock layout next to the window geometry."""
-        with patch('src.ui.window.main_window.QApplication.exit'):
+        with patch('intrapaint.ui.window.main_window.QApplication.exit'):
             self.window.close_without_confirmation()
         saved = Cache().get(Cache.SAVED_MAIN_WINDOW_STATE)
         self.assertNotEqual(saved, '')

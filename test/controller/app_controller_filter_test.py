@@ -5,12 +5,12 @@ from unittest.mock import patch
 from PySide6.QtGui import QAction, QColor, QImage
 from PySide6.QtWidgets import QApplication
 
-from src.controller.app_controller import AppController
-from src.controller.menus.filters_menu import MENU_FILTERS
-from src.ui.modal.image_filter_modal import ImageFilterModal
-from src.undo_stack import UndoStack
-from src.util.arg_parser import build_arg_parser
-from src.util.async_task import AsyncTask
+from intrapaint.controller.app_controller import AppController
+from intrapaint.controller.menus.filters_menu import MENU_FILTERS
+from intrapaint.ui.modal.image_filter_modal import ImageFilterModal
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.arg_parser import build_arg_parser
+from intrapaint.util.async_task import AsyncTask
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)

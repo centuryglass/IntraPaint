@@ -6,11 +6,11 @@ from PIL import Image
 from PySide6.QtCore import QPoint, QRect, QRectF, QSize
 from PySide6.QtGui import QImage, QTransform
 
-from src.image.layers import canvas_ops
-from src.image.layers.layer_group import LayerGroup
-from src.image.layers.layer_resize_mode import LayerResizeMode
-from src.undo_stack import UndoStack
-from src.util.visual.geometry_utils import map_rect_precise
+from intrapaint.image.layers import canvas_ops
+from intrapaint.image.layers.layer_group import LayerGroup
+from intrapaint.image.layers.layer_resize_mode import LayerResizeMode
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.visual.geometry_utils import map_rect_precise
 from test.image.layers.image_stack_state import CANVAS_SIZE, ImageStackOpTestCase
 
 TRACKED_RECT = QRectF(3, 2, 10, 6)

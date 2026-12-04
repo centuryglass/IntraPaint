@@ -18,16 +18,16 @@ from PySide6.QtWidgets import (QAbstractSpinBox, QApplication, QCheckBox, QPushB
                                QStyleOptionSpinBox, QStyleOptionTab, QStyleOptionToolButton, QStyleOptionViewItem,
                                QSlider, QTabBar, QWidget, QLineEdit)
 
-from src.ui.button_weight import ButtonWeight, set_button_weight
-from src.ui.ink_style import InkStyle, set_primary_button, set_signal
-from src.ui.widget.disabled_banner import DisabledBanner
-from src.ui.widget.keycap_badge import KeycapBadge
-from src.ui.widget.panel_header import PanelHeader
-from src.ui.widget.panel_section import PanelSection
-from src.ui.input_fields.geometry_block import GeometryBlock, _GeometryField
-from src.ui.input_fields.number_field import NumberField
-from src.ui.input_fields.segmented_control import DisplayMode, Segment, SegmentedControl
-from src.ui.input_fields.slider_field import SliderField
+from intrapaint.ui.button_weight import ButtonWeight, set_button_weight
+from intrapaint.ui.ink_style import InkStyle, set_primary_button, set_signal
+from intrapaint.ui.widget.disabled_banner import DisabledBanner
+from intrapaint.ui.widget.keycap_badge import KeycapBadge
+from intrapaint.ui.widget.panel_header import PanelHeader
+from intrapaint.ui.widget.panel_section import PanelSection
+from intrapaint.ui.input_fields.geometry_block import GeometryBlock, _GeometryField
+from intrapaint.ui.input_fields.number_field import NumberField
+from intrapaint.ui.input_fields.segmented_control import DisplayMode, Segment, SegmentedControl
+from intrapaint.ui.input_fields.slider_field import SliderField
 
 State = QStyle.StateFlag
 Control = QStyle.ControlElement

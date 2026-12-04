@@ -6,13 +6,13 @@ from PySide6.QtCore import QSize
 from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import QApplication
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.hotkey_filter import HotkeyFilter
-from src.image.layers.image_stack import ImageStack
-from src.ui.window.main_window import MainWindow
-from src.undo_stack import UndoStack
-from src.util.application_state import AppStateTracker
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.hotkey_filter import HotkeyFilter
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.ui.window.main_window import MainWindow
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.application_state import AppStateTracker
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)
@@ -29,7 +29,7 @@ class MainWindowTest(IntraPaintTestCase):
         self.window = MainWindow(self._image_stack, AppStateTracker(), HotkeyFilter())
         self.window.show()
 
-    @patch('src.util.visual.display_size.get_screen_size', new_callable=lambda: QSize(800, 600))
+    @patch('intrapaint.util.visual.display_size.get_screen_size', new_callable=lambda: QSize(800, 600))
     def test_panel_layout(self, _) -> None:
         """Test orientation/layout changes as window size changes."""
         large_vertical = QSize(2000, 4000)
@@ -46,7 +46,7 @@ class MainWindowTest(IntraPaintTestCase):
         window = self.window
         window.resize(900, 700)
         frame_margins = window.frameGeometry().size() - window.size()
-        with patch('src.ui.window.main_window.get_screen_size', return_value=screen):
+        with patch('intrapaint.ui.window.main_window.get_screen_size', return_value=screen):
             window._clamp_to_screen()  # pylint: disable=protected-access
             self.assertLessEqual(window.frameGeometry().width(), screen.width())
             self.assertLessEqual(window.frameGeometry().height(), screen.height())
@@ -57,13 +57,13 @@ class MainWindowTest(IntraPaintTestCase):
                 window._clamp_to_screen()  # pylint: disable=protected-access
             self.assertEqual(resizes, [])
 
-    @patch('src.ui.window.main_window.QApplication.exit')
+    @patch('intrapaint.ui.window.main_window.QApplication.exit')
     def test_close_without_confirmation_handler_exits(self, mock_exit) -> None:
         """A window with no `confirm_close` handler closes and exits the application."""
         self.assertTrue(self.window.close())
         mock_exit.assert_called_once()
 
-    @patch('src.ui.window.main_window.QApplication.exit')
+    @patch('intrapaint.ui.window.main_window.QApplication.exit')
     def test_close_confirmed_exits(self, mock_exit) -> None:
         """Closing asks `confirm_close` once and exits when it agrees."""
         confirm = Mock(return_value=True)
@@ -72,7 +72,7 @@ class MainWindowTest(IntraPaintTestCase):
         confirm.assert_called_once()
         mock_exit.assert_called_once()
 
-    @patch('src.ui.window.main_window.QApplication.exit')
+    @patch('intrapaint.ui.window.main_window.QApplication.exit')
     def test_close_cancelled_keeps_window_open(self, mock_exit) -> None:
         """The close event is ignored and the application keeps running when `confirm_close` declines."""
         confirm = Mock(return_value=False)
@@ -85,7 +85,7 @@ class MainWindowTest(IntraPaintTestCase):
         self.assertTrue(self.window.isVisible())
         mock_exit.assert_not_called()
 
-    @patch('src.ui.window.main_window.QApplication.exit')
+    @patch('intrapaint.ui.window.main_window.QApplication.exit')
     def test_close_without_confirmation_skips_handler(self, mock_exit) -> None:
         """`close_without_confirmation` exits without asking, and restores the handler afterwards."""
         confirm = Mock(return_value=False)

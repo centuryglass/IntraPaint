@@ -5,15 +5,15 @@ from unittest.mock import patch
 from PySide6.QtGui import QColor, QImage
 from PySide6.QtWidgets import QApplication, QCheckBox, QMessageBox, QPushButton
 
-from src.ui.ink_style import SIGNAL_PROPERTY, InkStyle, ink_colors, set_signal, signal_color
-from src.ui.modal.modal_utils import request_confirmation, show_error_dialog, show_warning_dialog
-from src.ui.theme import THEME_SYSTEM, apply_theme, THEME_INK
-from src.util.visual.palette_icon import palette_icon
+from intrapaint.ui.ink_style import SIGNAL_PROPERTY, InkStyle, ink_colors, set_signal, signal_color
+from intrapaint.ui.modal.modal_utils import request_confirmation, show_error_dialog, show_warning_dialog
+from intrapaint.ui.theme import THEME_SYSTEM, apply_theme, THEME_INK
+from intrapaint.util.visual.palette_icon import palette_icon
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)
 
-ICON_PATH = 'resources/icons/layer/delete_icon.svg'
+ICON_PATH = 'intrapaint/resources/icons/layer/delete_icon.svg'
 ICON_SIZE = 16
 
 

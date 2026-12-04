@@ -6,9 +6,10 @@ from PySide6.QtCore import QPoint, QSize
 from PySide6.QtGui import QColor, QIcon, QImage, QPalette, QPixmap
 from PySide6.QtWidgets import QApplication
 
-from src.config.key_config import KeyConfig
-from src.tools.base_tool import BaseTool
-from src.ui.widget.tool_button import ToolButton, TOOL_ICON_SIZE, PLATE_MARGIN, PLATE_SHADOW_OFFSET, MAX_KEY_HINT_SHARE
+from intrapaint.config.key_config import KeyConfig
+from intrapaint.tools.base_tool import BaseTool
+from intrapaint.ui.widget.tool_button import (ToolButton, TOOL_ICON_SIZE, PLATE_MARGIN, PLATE_SHADOW_OFFSET,
+                                              MAX_KEY_HINT_SHARE)
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)

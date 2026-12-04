@@ -2,11 +2,11 @@
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QColor
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.controller import color_controller
-from src.controller.color_controller import MAX_RECENT_COLORS, MAX_SAVED_COLORS
-from src.tools.draw_tool import DrawTool
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.controller import color_controller
+from intrapaint.controller.color_controller import MAX_RECENT_COLORS, MAX_SAVED_COLORS
+from intrapaint.tools.draw_tool import DrawTool
 from test.base_test_case import IntraPaintTestCase
 from test.tools.tool_test_case import ToolTestCase
 

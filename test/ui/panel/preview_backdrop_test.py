@@ -4,7 +4,7 @@ import os
 from PySide6.QtCore import QSize
 from PySide6.QtGui import QColor, QImage
 
-from src.ui.panel.tool_control_panels.preview_backdrop import backdrop_image, backdrop_motif_rect, tile_size
+from intrapaint.ui.panel.tool_control_panels.preview_backdrop import backdrop_image, backdrop_motif_rect, tile_size
 from test.base_test_case import IntraPaintTestCase, TEST_RESOURCE_DIR
 
 GOLDEN_DIR = os.path.join(TEST_RESOURCE_DIR, 'brush_previews')

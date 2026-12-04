@@ -3,17 +3,17 @@ from unittest.mock import patch
 
 from PySide6.QtCore import QSize
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.controller.menus.window_menu import WindowMenu, MENU_WINDOW, MENU_WINDOW_LAYOUTS, \
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.controller.menus.window_menu import WindowMenu, MENU_WINDOW, MENU_WINDOW_LAYOUTS, \
     MENU_WINDOW_MOVE_ALL_PANELS, LAYOUT_ACTION_PROPERTY
-from src.hotkey_filter import HotkeyFilter
-from src.image.layers.image_stack import ImageStack
-from src.ui.window import saved_layouts
-from src.ui.window.dock_placement import DockEdge
-from src.ui.window.main_window import MainWindow
-from src.undo_stack import UndoStack
-from src.util.application_state import AppStateTracker
+from intrapaint.hotkey_filter import HotkeyFilter
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.ui.window import saved_layouts
+from intrapaint.ui.window.dock_placement import DockEdge
+from intrapaint.ui.window.main_window import MainWindow
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.application_state import AppStateTracker
 from test.base_test_case import IntraPaintTestCase
 
 
@@ -63,7 +63,7 @@ class WindowMenuTest(IntraPaintTestCase):
         saved_layouts.delete_layout('zed')
         self.assertEqual(self._layout_entries(), ['Wide && tall'])
 
-    @patch('src.controller.menus.window_menu.show_error_dialog')
+    @patch('intrapaint.controller.menus.window_menu.show_error_dialog')
     def test_apply_saved_layout(self, mock_error_dialog) -> None:
         """A good layout applies silently, and a corrupt one shows an error."""
         saved_layouts.save_layout('good', self.window.save_dock_state())

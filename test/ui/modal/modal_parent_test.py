@@ -1,10 +1,10 @@
 """Tests that modal dialogs sit above the windows they block."""
 from PySide6.QtWidgets import QDialog, QMainWindow, QMessageBox, QWidget
 
-from src.ui.modal.color_dialog import ColorDialog
-from src.ui.modal.modal_parent import modal_parent
-from src.ui.modal.modal_utils import _new_message_box
-from src.ui.modal.new_image_modal import NewImageModal
+from intrapaint.ui.modal.color_dialog import ColorDialog
+from intrapaint.ui.modal.modal_parent import modal_parent
+from intrapaint.ui.modal.modal_utils import _new_message_box
+from intrapaint.ui.modal.new_image_modal import NewImageModal
 from test.base_test_case import IntraPaintTestCase
 
 

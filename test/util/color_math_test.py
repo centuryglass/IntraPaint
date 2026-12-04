@@ -1,7 +1,7 @@
 """Test color space conversions in color_math."""
 import numpy as np
 
-from src.util.visual.color_math import srgb_to_linear, linear_to_srgb, srgb_to_oklab, oklab_to_srgb, \
+from intrapaint.util.visual.color_math import srgb_to_linear, linear_to_srgb, srgb_to_oklab, oklab_to_srgb, \
     srgb_to_oklch, oklch_to_srgb, srgb_to_okhsv, okhsv_to_srgb, okhsv_plane_to_srgb, is_in_srgb_gamut, \
     oklch_to_srgb_in_gamut
 from test.base_test_case import IntraPaintTestCase

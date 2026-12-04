@@ -2,9 +2,9 @@
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QColor
 
-from src.config.cache import Cache
-from src.tools.eraser_tool import EraserTool
-from src.undo_stack import UndoStack
+from intrapaint.config.cache import Cache
+from intrapaint.tools.eraser_tool import EraserTool
+from intrapaint.undo_stack import UndoStack
 from test.image.brush.brush_test_case import brush_test_pattern
 from test.tools.tool_test_case import ToolTestCase
 

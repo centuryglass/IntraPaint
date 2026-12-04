@@ -1,4 +1,5 @@
-"""Tests the dock declarations in `src.ui.window.dock_registry` and how `MainWindow` builds and places their docks."""
+"""Tests the dock declarations in `intrapaint.ui.window.dock_registry` and how `MainWindow` builds and places their
+docks."""
 import sys
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -6,17 +7,17 @@ from unittest.mock import patch
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtWidgets import QApplication, QLabel
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.config.key_config import KeyConfig
-from src.hotkey_filter import HotkeyFilter
-from src.image.layers.image_stack import ImageStack
-from src.ui.window.default_layouts import LAYOUT_1080P
-from src.ui.window.dock_registry import DOCK_SPECS, DockGroup, DockID, DockSpec
-from src.ui.window.dock_state import read_dock_groups
-from src.ui.window.main_window import MainWindow, DOCK_STATE_VERSION
-from src.undo_stack import UndoStack
-from src.util.application_state import AppStateTracker
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
+from intrapaint.hotkey_filter import HotkeyFilter
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.ui.window.default_layouts import LAYOUT_1080P
+from intrapaint.ui.window.dock_registry import DOCK_SPECS, DockGroup, DockID, DockSpec
+from intrapaint.ui.window.dock_state import read_dock_groups
+from intrapaint.ui.window.main_window import MainWindow, DOCK_STATE_VERSION
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.application_state import AppStateTracker
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)
@@ -48,7 +49,7 @@ class RegistryWindowTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         screen = SimpleNamespace(size=QSize(1920, 1080))
-        screen_patch = patch('src.ui.window.main_window.get_screen_size', new=lambda *_: screen.size)
+        screen_patch = patch('intrapaint.ui.window.main_window.get_screen_size', new=lambda *_: screen.size)
         screen_patch.start()
         self.addCleanup(screen_patch.stop)
         test_size = QSize(64, 64)
@@ -79,7 +80,7 @@ class RegistryWindowTest(IntraPaintTestCase):
         """A registered dock that a bundled layout doesn't name is docked and closed in its group's tab group."""
         extra = DockSpec(EXTRA_DOCK_NAME, 'Extra', DOCK_SPECS[0].icon_path, None,  # type: ignore[arg-type]
                          DockGroup.LOWER, None)
-        with patch('src.ui.window.main_window.DOCK_SPECS', (*DOCK_SPECS, extra)):
+        with patch('intrapaint.ui.window.main_window.DOCK_SPECS', (*DOCK_SPECS, extra)):
             window = self._new_window()
             self.assertTrue(window.apply_dock_state(LAYOUT_1080P))
         dock = window.dock(EXTRA_DOCK_NAME)  # type: ignore[arg-type]

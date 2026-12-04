@@ -16,13 +16,13 @@ from PySide6.QtCore import QPoint, QRect
 from PySide6.QtGui import QImage
 from PySide6.QtWidgets import QApplication
 
-from src.image.composite_mode import CompositeMode
-from src.image.layers.image_layer import ImageLayer
-from src.image.layers.layer import Layer
-from src.image.layers.layer_group import LayerGroup
-from src.ui.panel.layer_ui.layer_panel import LayerPanel
-from src.ui.panel.layer_ui.layer_row import LayerThumbnail
-from src.util.visual.image_utils import create_transparent_image, crop_to_content
+from intrapaint.image.composite_mode import CompositeMode
+from intrapaint.image.layers.image_layer import ImageLayer
+from intrapaint.image.layers.layer import Layer
+from intrapaint.image.layers.layer_group import LayerGroup
+from intrapaint.ui.panel.layer_ui.layer_panel import LayerPanel
+from intrapaint.ui.panel.layer_ui.layer_row import LayerThumbnail
+from intrapaint.util.visual.image_utils import create_transparent_image, crop_to_content
 from test.image.layers.layer_group_render_test import CANVAS_SIZE, HSL_MODES, QT_MODES, \
     GroupRenderTestCase, _composite
 from test.render_assertions import clear_area, full_render

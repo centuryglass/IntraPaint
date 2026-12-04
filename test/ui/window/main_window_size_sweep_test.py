@@ -6,7 +6,7 @@ from unittest.mock import patch
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtWidgets import QApplication
 
-from src.ui.window.main_window import MainWindow, MIN_CANVAS_SIZE
+from intrapaint.ui.window.main_window import MainWindow, MIN_CANVAS_SIZE
 from test.base_test_case import IntraPaintTestCase
 from test.ui.panel_capture import mock_app_controller
 
@@ -30,7 +30,7 @@ class MainWindowSizeSweepTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        screen_patch = patch('src.ui.window.main_window.get_screen_size', new=lambda *_: LARGE_SCREEN)
+        screen_patch = patch('intrapaint.ui.window.main_window.get_screen_size', new=lambda *_: LARGE_SCREEN)
         screen_patch.start()
         self.addCleanup(screen_patch.stop)
         self.controller = mock_app_controller()

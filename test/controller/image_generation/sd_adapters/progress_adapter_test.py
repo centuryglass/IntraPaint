@@ -3,7 +3,7 @@ from PIL import Image
 from PySide6.QtGui import QImage, QColor
 from sd_backend_client import GenerationProgress, GenerationStatus
 
-from src.controller.image_generation.sd_adapters.progress_adapter import progress_status_text, \
+from intrapaint.controller.image_generation.sd_adapters.progress_adapter import progress_status_text, \
     progress_status_update, progress_percentage, progress_preview, STATUS_QUEUED, STATUS_GENERATING, \
     STATUS_BATCH_NUMBER, STATUS_WAITING, PROGRESS_KEY
 from test.base_test_case import IntraPaintTestCase

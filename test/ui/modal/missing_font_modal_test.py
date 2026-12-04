@@ -3,9 +3,9 @@ from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QImage
 from PySide6.QtWidgets import QLabel, QPushButton
 
-from src.image.open_raster import MissingFont, MissingFontChoice, MissingFontLayer
-from src.ui.modal.missing_font_modal import MissingFontModal, PREVIEW_SIZE, BUTTON_RASTERIZE, BUTTON_USE_FALLBACK
-from src.ui.widget.image_widget import ImageWidget
+from intrapaint.image.open_raster import MissingFont, MissingFontChoice, MissingFontLayer
+from intrapaint.ui.modal.missing_font_modal import MissingFontModal, PREVIEW_SIZE, BUTTON_RASTERIZE, BUTTON_USE_FALLBACK
+from intrapaint.ui.widget.image_widget import ImageWidget
 from test.base_test_case import IntraPaintTestCase
 
 

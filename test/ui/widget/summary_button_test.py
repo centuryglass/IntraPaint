@@ -1,7 +1,7 @@
 """Tests for `SummaryButton`."""
 from PySide6.QtWidgets import QPushButton
 
-from src.ui.widget.summary_button import DEFAULT_MAX_LINES, SummaryButton
+from intrapaint.ui.widget.summary_button import DEFAULT_MAX_LINES, SummaryButton
 from test.base_test_case import IntraPaintTestCase
 
 

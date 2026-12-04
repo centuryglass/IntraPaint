@@ -11,15 +11,15 @@ from PySide6.QtCore import QSize
 from PySide6.QtGui import QColor, QImage
 from PySide6.QtWidgets import QApplication
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.image.image_metadata import ImageMetadata, PARAMETERS_KEY, COMMENT_KEY, XMP_INFO_KEY
-from src.image.layers.image_stack import ImageStack
-from src.image.metadata_file import read_file_metadata, write_file_metadata, metadata_write_method, \
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.image.image_metadata import ImageMetadata, PARAMETERS_KEY, COMMENT_KEY, XMP_INFO_KEY
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.image.metadata_file import read_file_metadata, write_file_metadata, metadata_write_method, \
     MetadataWriteMethod, save_metadata_copy, png_with_metadata, jpeg_with_metadata
-from src.image.open_raster import save_ora_image, read_ora_image
-from src.undo_stack import UndoStack
-from src.util.visual.image_format_utils import save_image_with_metadata
+from intrapaint.image.open_raster import save_ora_image, read_ora_image
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.visual.image_format_utils import save_image_with_metadata
 from test.base_test_case import IntraPaintTestCase
 from test.image.image_metadata_test import photo_metadata
 

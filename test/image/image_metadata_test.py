@@ -10,10 +10,10 @@ from PIL.ExifTags import IFD
 from PySide6.QtGui import QImage, QColor
 from PySide6.QtWidgets import QApplication
 
-from src.image.image_metadata import A1111Parameters, ImageMetadata, PARAMETERS_KEY, COMMENT_KEY, \
+from intrapaint.image.image_metadata import A1111Parameters, ImageMetadata, PARAMETERS_KEY, COMMENT_KEY, \
     XMP_TEXT_KEY, XMP_INFO_KEY, PHOTOSHOP_INFO_KEY, IPTC_RESOURCE_ID, decode_user_comment, encode_user_comment, SOURCE_COMFYUI, SOURCE_NOVELAI, SOURCE_INVOKEAI, ComfyUINode
-from src.util.visual.image_format_utils import load_image, save_image_with_metadata
-from src.util.visual.image_utils import logger as image_utils_logger
+from intrapaint.util.visual.image_format_utils import load_image, save_image_with_metadata
+from intrapaint.util.visual.image_utils import logger as image_utils_logger
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)

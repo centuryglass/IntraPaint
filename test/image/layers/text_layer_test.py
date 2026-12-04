@@ -6,16 +6,16 @@ lands within the layer, never individual glyph pixels.
 from PySide6.QtCore import QSize, QRect, QPoint, QPointF, Qt
 from PySide6.QtGui import QTransform, QColor, QFont, QImage
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.image.layers.image_layer import ImageLayer
-from src.image.layers.image_stack import ImageStack
-from src.image.layers.layer_group import LayerGroup
-from src.image.layers.text_layer import TextLayer, MAX_NAME_LENGTH_BEFORE_TRUNC
-from src.image.text_rect import TextRect, DEFAULT_SIZE
-from src.undo_stack import UndoStack
-from src.util.visual.image_utils import image_content_bounds, image_is_fully_transparent
-from src.util.visual.text_drawing_utils import find_text_size
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.image.layers.image_layer import ImageLayer
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.image.layers.layer_group import LayerGroup
+from intrapaint.image.layers.text_layer import TextLayer, MAX_NAME_LENGTH_BEFORE_TRUNC
+from intrapaint.image.text_rect import TextRect, DEFAULT_SIZE
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.visual.image_utils import image_content_bounds, image_is_fully_transparent
+from intrapaint.util.visual.text_drawing_utils import find_text_size
 from test.base_test_case import IntraPaintTestCase
 
 LAYER_SIZE = QSize(200, 60)

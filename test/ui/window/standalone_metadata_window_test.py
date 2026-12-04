@@ -9,17 +9,17 @@ import numpy as np
 from PIL import Image, ImageSequence, PngImagePlugin
 from PySide6.QtWidgets import QApplication
 
-from src.image.metadata_file import read_file_metadata
-from src.util.visual.image_format_utils import IMAGE_WRITE_FORMATS
-from src.ui.modal.modal_utils import UNSAVED_CANCEL, UNSAVED_DISCARD, UNSAVED_SAVE
-from src.ui.window.metadata_window import MetadataWindow, EditorFileHooks
-from src.ui.window.standalone_metadata_window import StandaloneMetadataWindow
+from intrapaint.image.metadata_file import read_file_metadata
+from intrapaint.util.visual.image_format_utils import IMAGE_WRITE_FORMATS
+from intrapaint.ui.modal.modal_utils import UNSAVED_CANCEL, UNSAVED_DISCARD, UNSAVED_SAVE
+from intrapaint.ui.window.metadata_window import MetadataWindow, EditorFileHooks
+from intrapaint.ui.window.standalone_metadata_window import StandaloneMetadataWindow
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)
 
-_WINDOW_MODULE = 'src.ui.window.standalone_metadata_window'
-_BASE_MODULE = 'src.ui.window.metadata_window'
+_WINDOW_MODULE = 'intrapaint.ui.window.standalone_metadata_window'
+_BASE_MODULE = 'intrapaint.ui.window.metadata_window'
 PARAMETERS = 'a cat\nSteps: 20, Sampler: Euler a, CFG scale: 7'
 
 

@@ -5,14 +5,14 @@ from PIL import Image
 from PySide6.QtCore import QPoint, QRect, QSize
 from PySide6.QtGui import QColor, QImage
 
-from src.config.cache import Cache
-from src.config.application_config import AppConfig
-from src.controller.image_generation.apply_option import apply_generated_image, ApplyResult
-from src.controller.image_generation.result_patch import make_result_patch
-from src.image.composite_mode import CompositeMode
-from src.image.layers.image_stack import ImageStack
-from src.undo_stack import UndoStack
-from src.util.shared_constants import EDIT_MODE_INPAINT, EDIT_MODE_TXT2IMG
+from intrapaint.config.cache import Cache
+from intrapaint.config.application_config import AppConfig
+from intrapaint.controller.image_generation.apply_option import apply_generated_image, ApplyResult
+from intrapaint.controller.image_generation.result_patch import make_result_patch
+from intrapaint.image.composite_mode import CompositeMode
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.shared_constants import EDIT_MODE_INPAINT, EDIT_MODE_TXT2IMG
 from test.base_test_case import IntraPaintTestCase
 
 IMAGE_SIZE = QSize(128, 128)

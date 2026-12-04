@@ -4,7 +4,7 @@ import sys
 
 from PySide6.QtWidgets import QApplication
 
-from src.ui.modal.controls_column import ControlsColumn
+from intrapaint.ui.modal.controls_column import ControlsColumn
 
 from test.base_test_case import IntraPaintTestCase
 from test.ui.panel_capture import find_layout_problems, mock_app_controller

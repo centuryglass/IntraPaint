@@ -1,5 +1,5 @@
 """Test the rich-text escaping helpers in rich_text."""
-from src.util.rich_text import escape_rich_text, rich_text_format, rich_text_list
+from intrapaint.util.rich_text import escape_rich_text, rich_text_format, rich_text_list
 from test.base_test_case import IntraPaintTestCase
 
 

@@ -18,12 +18,12 @@ import numpy as np
 from PySide6.QtCore import QPoint, QPointF, QRect, QRectF, QSizeF
 from PySide6.QtGui import QImage, QPainter, QTransform
 
-from src.image.layers.image_layer import ImageLayer
-from src.image.layers.image_stack import ImageStack
-from src.image.layers.layer_group import LayerGroup
-from src.ui.graphics_items.layer_graphics_item import LayerGraphicsItem
-from src.ui.image_viewer import ImageViewer
-from src.util.visual.image_utils import create_transparent_image, image_data_as_numpy_8bit_readonly
+from intrapaint.image.layers.image_layer import ImageLayer
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.image.layers.layer_group import LayerGroup
+from intrapaint.ui.graphics_items.layer_graphics_item import LayerGraphicsItem
+from intrapaint.ui.image_viewer import ImageViewer
+from intrapaint.util.visual.image_utils import create_transparent_image, image_data_as_numpy_8bit_readonly
 from test.base_test_case import assert_images_equal
 
 # Mismatched regions listed in a failure message, before the rest are counted:

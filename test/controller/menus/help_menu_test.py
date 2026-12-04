@@ -3,9 +3,9 @@ from unittest.mock import patch
 
 from PySide6.QtWidgets import QMainWindow, QMessageBox
 
-from src.controller.menus.help_menu import HelpMenu, MENU_HELP, HELP_INDEX_LINK, ISSUES_LINK, RELEASES_LINK, \
+from intrapaint.controller.menus.help_menu import HelpMenu, MENU_HELP, HELP_INDEX_LINK, ISSUES_LINK, RELEASES_LINK, \
     LICENSE_LINK
-from src.util.application_state import AppStateTracker
+from intrapaint.util.application_state import AppStateTracker
 from test.base_test_case import IntraPaintTestCase
 
 VERSION = 'v0.0.0-test'
@@ -32,7 +32,7 @@ class HelpMenuTest(IntraPaintTestCase):
 
     def test_links_open_project_pages(self) -> None:
         """Help index, Report a bug and Release notes open the help index, issue tracker and releases page."""
-        with patch('src.controller.menus.help_menu.webbrowser.open') as open_url:
+        with patch('intrapaint.controller.menus.help_menu.webbrowser.open') as open_url:
             for method in (self.menu.open_help_index, self.menu.open_issue_tracker, self.menu.open_release_notes):
                 self.menu.get_action_for_method(method).trigger()
         self.assertEqual([call.args[0] for call in open_url.call_args_list],

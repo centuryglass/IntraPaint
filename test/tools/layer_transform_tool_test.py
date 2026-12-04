@@ -6,15 +6,15 @@ from PySide6.QtCore import QPoint, QPointF, QRectF
 from PySide6.QtGui import QImage, QTransform, Qt
 from PySide6.QtWidgets import QMenu
 
-from src.tools.layer_transform_state import MAX_SKEW
-from src.tools.layer_transform_tool import LayerTransformTool
-from src.ui.graphics_items.transform_outline import (TransformOutline, ORIGIN_HANDLE_ID, BR_HANDLE_ID,
+from intrapaint.tools.layer_transform_state import MAX_SKEW
+from intrapaint.tools.layer_transform_tool import LayerTransformTool
+from intrapaint.ui.graphics_items.transform_outline import (TransformOutline, ORIGIN_HANDLE_ID, BR_HANDLE_ID,
                                                      TRANSFORM_MODE_ROTATE, TL_HANDLE_ID, TOP_HANDLE_ID,
                                                      RIGHT_HANDLE_ID, BOTTOM_HANDLE_ID)
-from src.ui.input_fields.geometry_block import ANGLE, HEIGHT, SCALE_X, SKEW, WIDTH, X, Y
-from src.ui.panel.tool_control_panels.layer_transform_tool_panel import LayerTransformToolPanel
-from src.undo_stack import UndoStack
-from src.util.visual.geometry_utils import extract_transform_parameters
+from intrapaint.ui.input_fields.geometry_block import ANGLE, HEIGHT, SCALE_X, SKEW, WIDTH, X, Y
+from intrapaint.ui.panel.tool_control_panels.layer_transform_tool_panel import LayerTransformToolPanel
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.visual.geometry_utils import extract_transform_parameters
 from test.render_assertions import full_render
 from test.tools.tool_test_case import ToolTestCase
 

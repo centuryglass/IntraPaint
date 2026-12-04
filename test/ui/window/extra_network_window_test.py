@@ -7,8 +7,8 @@ from PySide6.QtGui import QImage
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
-from src.config.cache import Cache
-from src.ui.window.extra_network_window import ExtraNetworkWindow
+from intrapaint.config.cache import Cache
+from intrapaint.ui.window.extra_network_window import ExtraNetworkWindow
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)

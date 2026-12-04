@@ -4,10 +4,10 @@ import numpy as np
 from PySide6.QtCore import QPoint, QRect
 from PySide6.QtGui import QImage
 
-from src.image.brush.clone_stamp_brush import CloneStampBrush
-from src.image.layers.image_layer import ImageLayer
-from src.undo_stack import UndoStack
-from src.util.visual.image_utils import image_data_as_numpy_8bit, NpUInt8Array
+from intrapaint.image.brush.clone_stamp_brush import CloneStampBrush
+from intrapaint.image.layers.image_layer import ImageLayer
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.visual.image_utils import image_data_as_numpy_8bit, NpUInt8Array
 from test.image.brush.brush_test_case import BrushTestCase, StrokePoint, brush_test_pattern, \
     opacity_gradient_image, line_points, rect_mask
 from test.image.brush.qt_paint_brush_test import zigzag_points

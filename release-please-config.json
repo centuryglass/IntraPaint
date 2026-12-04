@@ -7,7 +7,7 @@
       "changelog-path": "doc/CHANGELOG.md",
       "draft": true,
       "force-tag-creation": true,
-      "extra-files": ["src/controller/app_controller.py"]
+      "extra-files": ["intrapaint/controller/app_controller.py"]
     }
   }
 }

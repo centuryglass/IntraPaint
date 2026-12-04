@@ -9,19 +9,19 @@ from PySide6.QtCore import QPoint, QRect, QSize
 from PySide6.QtGui import QColor, QImage
 from PySide6.QtWidgets import QApplication
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.controller.image_generation.generated_image_batch import GeneratedImageBatch
-from src.controller.image_generation.generation_session import GenerationSession
-from src.controller.image_generation.result_patch import ResultLayers
-from src.image.layers.image_stack_queries import selection_gen_area
-from src.image.layers.image_stack import ImageStack
-from src.controller.image_generation.apply_option import ApplyResult
-from src.image.composite_mode import CompositeMode
-from src.undo_stack import UndoStack
-from src.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_LOADING, APP_STATE_SELECTION
-from src.util.async_task import AsyncTask
-from src.util.shared_constants import EDIT_MODE_INPAINT, EDIT_MODE_TXT2IMG
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.controller.image_generation.generated_image_batch import GeneratedImageBatch
+from intrapaint.controller.image_generation.generation_session import GenerationSession
+from intrapaint.controller.image_generation.result_patch import ResultLayers
+from intrapaint.image.layers.image_stack_queries import selection_gen_area
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.controller.image_generation.apply_option import ApplyResult
+from intrapaint.image.composite_mode import CompositeMode
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_LOADING, APP_STATE_SELECTION
+from intrapaint.util.async_task import AsyncTask
+from intrapaint.util.shared_constants import EDIT_MODE_INPAINT, EDIT_MODE_TXT2IMG
 from test.base_test_case import IntraPaintTestCase
 from test.image.layers.image_stack_state import select_rect
 
@@ -231,7 +231,7 @@ class GenerationSessionTest(IntraPaintTestCase):
         """Saving passes the chosen option's image and the path on to the image writer."""
         Cache().set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)
         self._begin_with_results()
-        with patch('src.controller.image_generation.generation_session.save_image') as save:
+        with patch('intrapaint.controller.image_generation.generation_session.save_image') as save:
             self.session.save_to_file(1, str(Path(tempfile.gettempdir()) / 'option.png'))
         self.assertEqual(save.call_args.args[0].pixelColor(5, 5), QColor(0, 255, 0))
 
@@ -315,7 +315,7 @@ class LimitedContextFullImageTest(IntraPaintTestCase):
         full_crop = QImage(self.GENERATION_SIZE, QImage.Format.Format_ARGB32_Premultiplied)
         full_crop.fill(QColor(1, 2, 3))
         self._begin_with_crop(full_crop)
-        with patch('src.controller.image_generation.generation_session.save_image') as save:
+        with patch('intrapaint.controller.image_generation.generation_session.save_image') as save:
             self.session.save_to_file(1, str(Path(tempfile.gettempdir()) / 'option.png'))
         self.assertEqual(save.call_args.args[0], full_crop)
 

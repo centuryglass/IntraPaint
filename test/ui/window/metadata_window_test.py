@@ -7,9 +7,9 @@ from PIL.ExifTags import IFD
 from PySide6.QtCore import QCoreApplication, QEvent
 from PySide6.QtWidgets import QApplication
 
-from src.config.cache import Cache
-from src.image.image_metadata import ImageMetadata
-from src.ui.window.metadata_window import MetadataWindow, save_format_note, SOURCE_IPTC, SOURCE_XMP
+from intrapaint.config.cache import Cache
+from intrapaint.image.image_metadata import ImageMetadata
+from intrapaint.ui.window.metadata_window import MetadataWindow, save_format_note, SOURCE_IPTC, SOURCE_XMP
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)

@@ -9,9 +9,10 @@ from PIL import Image
 from PySide6.QtCore import QBuffer, QIODevice, QSize
 from PySide6.QtGui import QImage, QColor
 
-from src.config.application_config import AppConfig
-from src.util.shared_text import PIL_SCALING_MODES
-from src.util.visual.pil_image_utils import pil_image_to_qimage, qimage_to_pil_image, pil_qsize, pil_image_scaling
+from intrapaint.config.application_config import AppConfig
+from intrapaint.util.shared_text import PIL_SCALING_MODES
+from intrapaint.util.visual.pil_image_utils import (pil_image_to_qimage, qimage_to_pil_image, pil_qsize,
+                                                    pil_image_scaling)
 from test.base_test_case import IntraPaintTestCase
 
 

@@ -3,14 +3,14 @@ from unittest.mock import MagicMock
 
 from PySide6.QtCore import Qt, QSize
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.controller.menus.view_menu import ViewMenu, MENU_VIEW
-from src.hotkey_filter import HotkeyFilter
-from src.image.layers.image_stack import ImageStack
-from src.ui.window.main_window import MainWindow
-from src.undo_stack import UndoStack
-from src.util.application_state import AppStateTracker
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.controller.menus.view_menu import ViewMenu, MENU_VIEW
+from intrapaint.hotkey_filter import HotkeyFilter
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.ui.window.main_window import MainWindow
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.application_state import AppStateTracker
 from test.base_test_case import IntraPaintTestCase
 
 

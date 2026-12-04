@@ -4,30 +4,30 @@ from PySide6.QtCore import QEvent, QPoint, QPointF, QSize, Qt, QTranslator
 from PySide6.QtGui import QKeyEvent, QPalette, QWheelEvent
 from PySide6.QtWidgets import QApplication, QBoxLayout, QPushButton, QScrollArea, QWidget
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
 from sd_backend_client import ParameterDef
 
-from src.controller.image_generation.sd_adapters.soft_inpainting_adapter import save_parameter_defs
-from src.ui.ink_style import PRIMARY_BUTTON_PROPERTY, caution_color
-from src.ui.input_fields.slider_field import SliderField
-from src.ui.layout.panel_fit import Orientation
-from src.ui.panel.generators.comfyui_advanced_controls import ComfyUIAdvancedControls
-from src.ui.panel.generators.prompt_boxes import (NEGATIVE_PROMPT_MAX_LINES, NEGATIVE_PROMPT_MIN_LINES,
+from intrapaint.controller.image_generation.sd_adapters.soft_inpainting_adapter import save_parameter_defs
+from intrapaint.ui.ink_style import PRIMARY_BUTTON_PROPERTY, caution_color
+from intrapaint.ui.input_fields.slider_field import SliderField
+from intrapaint.ui.layout.panel_fit import Orientation
+from intrapaint.ui.panel.generators.comfyui_advanced_controls import ComfyUIAdvancedControls
+from intrapaint.ui.panel.generators.prompt_boxes import (NEGATIVE_PROMPT_MAX_LINES, NEGATIVE_PROMPT_MIN_LINES,
                                                   PROMPT_MAX_LINES, PROMPT_MIN_LINES)
-from src.ui.panel.generators.stable_diffusion_panel import (NOTE_IMG2IMG, NOTE_TXT2IMG, CONTEXT_OFF,
+from intrapaint.ui.panel.generators.stable_diffusion_panel import (NOTE_IMG2IMG, NOTE_TXT2IMG, CONTEXT_OFF,
                                                             SECTION_TITLE_ADVANCED, SECTION_TITLE_MASK,
                                                             SECTION_TITLE_PROMPT, SECTION_TITLE_SAMPLING,
                                                             SECTION_TITLE_SIZE, StableDiffusionPanel)
-from src.ui.panel.generators.field_pair import FieldPair
-from src.ui.panel.generators.variation_hook import MENU_TEXT_TEST_VARIATIONS
-from src.ui.panel.generators.webui_advanced_controls import (SUMMARY_RESTORE_FACES, SUMMARY_TILING, VARIATION_OFF,
-                                                           WebUIAdvancedControls)
-from src.ui.widget.panel_section import PanelSection
-from src.util.application_state import APP_STATE_EDITING, AppStateTracker
-from src.util.generation_area_utils import RESOLUTION_RULE_MANUAL, RESOLUTION_RULE_MATCH_AREA
-from src.util.shared_constants import EDIT_MODE_IMG2IMG, EDIT_MODE_INPAINT, EDIT_MODE_TXT2IMG
-from src.util.translation import TRANSLATION_DIR
+from intrapaint.ui.panel.generators.field_pair import FieldPair
+from intrapaint.ui.panel.generators.variation_hook import MENU_TEXT_TEST_VARIATIONS
+from intrapaint.ui.panel.generators.webui_advanced_controls import (SUMMARY_RESTORE_FACES, SUMMARY_TILING,
+                                                                    VARIATION_OFF, WebUIAdvancedControls)
+from intrapaint.ui.widget.panel_section import PanelSection
+from intrapaint.util.application_state import APP_STATE_EDITING, AppStateTracker
+from intrapaint.util.generation_area_utils import RESOLUTION_RULE_MANUAL, RESOLUTION_RULE_MATCH_AREA
+from intrapaint.util.shared_constants import EDIT_MODE_IMG2IMG, EDIT_MODE_INPAINT, EDIT_MODE_TXT2IMG
+from intrapaint.util.translation import TRANSLATION_DIR
 from test.base_test_case import IntraPaintTestCase
 from test.ui.panel.tool_panel_test import settle_layouts
 from test.ui.panel_capture import PanelHost, tell_orientation

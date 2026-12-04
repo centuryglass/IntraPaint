@@ -1,5 +1,5 @@
 """Tests `NonDestructiveLayer` through a stub subclass: the flatten gates on destructive operations, and the .ora layer
-and document extension hooks in `src/image/ora_extensions.py`."""
+and document extension hooks in `intrapaint/image/ora_extensions.py`."""
 import os
 import tempfile
 import zipfile
@@ -9,28 +9,28 @@ from unittest.mock import patch, MagicMock
 from PySide6.QtCore import QRect, QSize, QPoint
 from PySide6.QtGui import QColor, QImage, QTransform
 
-from src.config.application_config import AppConfig
-from src.config.cache import Cache
-from src.image.filter.invert import InvertFilter
-from src.image.image_metadata import ImageMetadata
-from src.image.layers.canvas_ops import resize_canvas
-from src.image.layers.image_layer import ImageLayer
-from src.image.layers.image_stack import ImageStack
-from src.image.layers.layer import Layer
-from src.image.layers.layer_content_ops import clear_selected, crop_layer_to_selection
-from src.image.layers.merge_ops import layer_to_image_size, merge_all_visible, merge_layer_down
-from src.image.layers.non_destructive_layer import NonDestructiveLayer
-from src.image.open_raster import save_ora_image, read_ora_image, RESERVED_EXTENDED_TAGS
-from src.image.ora_extensions import (OraWriteContext, OraReadContext, DocumentExtension, register_layer_loader,
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.image.filter.invert import InvertFilter
+from intrapaint.image.image_metadata import ImageMetadata
+from intrapaint.image.layers.canvas_ops import resize_canvas
+from intrapaint.image.layers.image_layer import ImageLayer
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.image.layers.layer import Layer
+from intrapaint.image.layers.layer_content_ops import clear_selected, crop_layer_to_selection
+from intrapaint.image.layers.merge_ops import layer_to_image_size, merge_all_visible, merge_layer_down
+from intrapaint.image.layers.non_destructive_layer import NonDestructiveLayer
+from intrapaint.image.open_raster import save_ora_image, read_ora_image, RESERVED_EXTENDED_TAGS
+from intrapaint.image.ora_extensions import (OraWriteContext, OraReadContext, DocumentExtension, register_layer_loader,
                                       unregister_layer_loader, register_document_extension,
                                       unregister_document_extension)
-from src.undo_stack import UndoStack
-from src.util.application_state import AppStateTracker
-from src.util.async_task import AsyncTask
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.application_state import AppStateTracker
+from intrapaint.util.async_task import AsyncTask
 from test.base_test_case import IntraPaintTestCase
 from test.image.layers.image_stack_state import select_rect
 
-CONFIRM = 'src.image.layers.non_destructive_layer.request_confirmation'
+CONFIRM = 'intrapaint.image.layers.non_destructive_layer.request_confirmation'
 STACK_SIZE = QSize(32, 24)
 STUB_COLOR = QColor(10, 200, 30)
 STUB_TAG = 'stub-data'
@@ -227,7 +227,7 @@ class OraExtensionTest(IntraPaintTestCase):
         def _fail(_attributes: dict[str, str], _context: OraReadContext) -> Optional[Layer]:
             raise ValueError('bad data')
 
-        with self.assertLogs('src.image.open_raster', 'ERROR'):
+        with self.assertLogs('intrapaint.image.open_raster', 'ERROR'):
             self._assert_loader_falls_back(_fail)
 
     def test_reserved_attribute_rejected(self) -> None:

@@ -4,9 +4,9 @@ from unittest.mock import patch
 from PySide6.QtCore import QSize
 from PySide6.QtWidgets import QFileDialog, QWidget
 
-from src.ui.modal.modal_utils import open_image_file, save_filters, load_filters, _filter_extensions, \
+from intrapaint.ui.modal.modal_utils import open_image_file, save_filters, load_filters, _filter_extensions, \
     SAVE_IMAGE_MODE, IMAGE_FORMATS_DESCRIPTION
-from src.util.visual.image_format_utils import IMAGE_WRITE_FORMATS, IMAGE_READ_FORMATS, image_format_groups
+from intrapaint.util.visual.image_format_utils import IMAGE_WRITE_FORMATS, IMAGE_READ_FORMATS, image_format_groups
 from test.base_test_case import IntraPaintTestCase
 
 
@@ -18,7 +18,7 @@ class OpenImageFileTest(IntraPaintTestCase):
         window = QWidget()
         child = QWidget(window)
         cap = QSize(640, 480)
-        with patch('src.ui.modal.modal_utils.get_screen_size', return_value=cap) as get_size, \
+        with patch('intrapaint.ui.modal.modal_utils.get_screen_size', return_value=cap) as get_size, \
                 patch.object(QFileDialog, 'exec', return_value=0), \
                 patch.object(QFileDialog, 'setMaximumSize') as set_maximum:
             self.assertIsNone(open_image_file(child))

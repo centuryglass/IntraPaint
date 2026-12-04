@@ -4,12 +4,12 @@ Starts the GLID-3-XL image inpainting server.
 import os.path
 import sys
 
-from src.glid_3_xl.load_models import load_models  # type: ignore
-from src.glid_3_xl.ml_utils import get_device  # type: ignore
-from src.util.arg_parser import build_arg_parser
+from glid_3_xl.load_models import load_models  # type: ignore
+from glid_3_xl.ml_utils import get_device  # type: ignore
+from intrapaint.util.arg_parser import build_arg_parser
 from colabFiles.server import start_server  # type: ignore
-from src.util.optional_import import check_import
-from src.util.shared_constants import PROJECT_DIR
+from intrapaint.util.optional_import import check_import
+from intrapaint.util.shared_constants import PROJECT_DIR
 
 if not check_import('ldm'):
     expected_ldm_path = f'{PROJECT_DIR}/latent-diffusion'

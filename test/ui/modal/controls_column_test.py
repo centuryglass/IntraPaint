@@ -2,7 +2,7 @@
 from PySide6.QtCore import QEvent, Qt
 from PySide6.QtWidgets import QApplication, QVBoxLayout, QWidget
 
-from src.ui.modal.controls_column import ControlsColumn
+from intrapaint.ui.modal.controls_column import ControlsColumn
 from test.base_test_case import IntraPaintTestCase
 
 COLUMN_WIDTH = 200

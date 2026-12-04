@@ -4,9 +4,9 @@ import sys
 from PySide6 import QtTest
 from PySide6.QtWidgets import QApplication
 
-from src.config.cache import Cache
-from src.ui.input_fields.big_int_spinbox import BigIntSpinbox
-from src.ui.input_fields.seed_value_spinbox import SeedValueSpinbox
+from intrapaint.config.cache import Cache
+from intrapaint.ui.input_fields.big_int_spinbox import BigIntSpinbox
+from intrapaint.ui.input_fields.seed_value_spinbox import SeedValueSpinbox
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)

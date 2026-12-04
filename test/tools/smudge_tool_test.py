@@ -1,9 +1,9 @@
 """Tests the smudge tool through synthetic mouse input."""
 from PySide6.QtCore import QPoint
 
-from src.config.cache import Cache
-from src.tools.smudge_tool import SmudgeTool
-from src.undo_stack import UndoStack
+from intrapaint.config.cache import Cache
+from intrapaint.tools.smudge_tool import SmudgeTool
+from intrapaint.undo_stack import UndoStack
 from test.image.brush.brush_test_case import brush_test_pattern
 from test.tools.tool_test_case import ToolTestCase
 

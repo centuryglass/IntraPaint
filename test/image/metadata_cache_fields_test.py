@@ -1,9 +1,9 @@
 """Tests applying A1111 parameter fields to the editor's Cache settings, and updating them from it."""
 from PySide6.QtCore import QSize
 
-from src.config.cache import Cache
-from src.image.image_metadata import A1111Parameters
-from src.image.metadata_cache_fields import cache_field_keys, apply_to_cache, update_from_cache, PROMPT_FIELD, \
+from intrapaint.config.cache import Cache
+from intrapaint.image.image_metadata import A1111Parameters
+from intrapaint.image.metadata_cache_fields import cache_field_keys, apply_to_cache, update_from_cache, PROMPT_FIELD, \
     differs_from_editor, read_field, SEED_FIELD, \
     NEGATIVE_PROMPT_FIELD, SAMPLER_FIELD, SCHEDULE_TYPE_FIELD, MODEL_FIELD, STEPS_FIELD
 from test.base_test_case import IntraPaintTestCase

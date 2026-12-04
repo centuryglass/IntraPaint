@@ -6,20 +6,20 @@ from unittest import mock
 from PySide6.QtCore import QEvent, QPoint, QPointF, Qt
 from PySide6.QtWidgets import QApplication
 
-from src.config.cache import Cache
-from src.config.config_entry import RangeKey
-from src.config.key_config import KeyConfig
-from src.image.layers.image_stack import ImageStack
-from src.tools.brush_tool import BrushTool
-from src.tools.clone_stamp_tool import CloneStampTool
-from src.tools.draw_tool import DrawTool
-from src.tools.eraser_tool import EraserTool
-from src.tools.filter_tool import FilterTool
-from src.tools.mypaint_brush_tool import MyPaintBrushTool
-from src.tools.selection_brush_tool import SelectionBrushTool
-from src.tools.smudge_tool import SmudgeTool
-from src.ui.image_viewer import ImageViewer
-from src.undo_stack import UndoStack
+from intrapaint.config.cache import Cache
+from intrapaint.config.config_entry import RangeKey
+from intrapaint.config.key_config import KeyConfig
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.tools.brush_tool import BrushTool
+from intrapaint.tools.clone_stamp_tool import CloneStampTool
+from intrapaint.tools.draw_tool import DrawTool
+from intrapaint.tools.eraser_tool import EraserTool
+from intrapaint.tools.filter_tool import FilterTool
+from intrapaint.tools.mypaint_brush_tool import MyPaintBrushTool
+from intrapaint.tools.selection_brush_tool import SelectionBrushTool
+from intrapaint.tools.smudge_tool import SmudgeTool
+from intrapaint.ui.image_viewer import ImageViewer
+from intrapaint.undo_stack import UndoStack
 from test.base_test_case import press_key
 from test.image.brush.brush_test_case import brush_test_pattern
 from test.tools.tool_test_case import ToolTestCase

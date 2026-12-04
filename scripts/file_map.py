@@ -7,7 +7,8 @@ summary comes from its `__init__.py` and heads its section of the map. Files wit
 config definition files, take their description from `FILE_SUMMARIES`, so the whole map is generated and a merge
 conflict in it resolves by rerunning the script.
 
-The map lists `src/` (except the legacy `src/glid_3_xl/`), `scripts/`, `resources/config/` and the entry points.
+The map lists `intrapaint/` (except the legacy `glid_3_xl/`), `scripts/`, `intrapaint/resources/config/` and the entry
+points.
 
 The script also writes `doc/file_map.html` (gitignored), the same map with collapsible packages and, for each module,
 its full docstring, line count, top-level classes and the files that import it.
@@ -41,23 +42,25 @@ MAX_SUMMARY_LENGTH = 117
 MARKDOWN_LINE_LENGTH = 120
 
 ROOT_FILES = ('IntraPaint.py', 'IntraPaint_server.py', 'setup.py', 'IntraPaint.spec')
-EXCLUDED_DIRS = ('src/glid_3_xl/',)
+EXCLUDED_DIRS = ('glid_3_xl/',)
 
 # Directories that are not Python packages, so they have no `__init__.py` to describe them.
 DIRECTORY_SUMMARIES = {
     '': 'Entry points and build configuration.',
     'scripts': 'Developer tools: builds, CI checks, code generation and UI captures. None of them ship with the app.',
-    'resources/config': 'Config option definitions, the source of truth for every option (AGENTS.md, "Config system").',
+    'intrapaint/resources/config': 'Config option definitions, the source of truth for every option (AGENTS.md, '
+                                   '"Config system").',
 }
 
 # Listed files that have no docstring or header comment to read a summary from.
 FILE_SUMMARIES = {
     'IntraPaint.spec': 'PyInstaller spec for the Linux and Windows bundles, run by `scripts/build.sh`.',
-    'resources/config/a1111_setting_definitions.json': 'Definitions for `A1111Config`, the Stable Diffusion WebUI '
-                                                       'settings.',
-    'resources/config/application_config_definitions.json': 'Definitions for `AppConfig`, the application settings.',
-    'resources/config/cache_value_definitions.json': 'Definitions for `Cache`, persisted state and values.',
-    'resources/config/key_config_definitions.json': 'Definitions for `KeyConfig`, the keybindings.',
+    'intrapaint/resources/config/a1111_setting_definitions.json': 'Definitions for `A1111Config`, the Stable '
+                                                                  'Diffusion WebUI settings.',
+    'intrapaint/resources/config/application_config_definitions.json': 'Definitions for `AppConfig`, the application '
+                                                                        'settings.',
+    'intrapaint/resources/config/cache_value_definitions.json': 'Definitions for `Cache`, persisted state and values.',
+    'intrapaint/resources/config/key_config_definitions.json': 'Definitions for `KeyConfig`, the keybindings.',
 }
 
 MAP_HEADER = '''# File map
@@ -143,11 +146,11 @@ def is_listed(path: str) -> bool:
     """Returns whether the map lists a tracked file."""
     if path.startswith(EXCLUDED_DIRS):
         return False
-    if path.startswith('src/'):
+    if path.startswith('intrapaint/'):
         return path.endswith('.py')
     if path.startswith('scripts/'):
         return path.endswith(('.py', '.sh')) and path.count('/') == 1
-    if path.startswith('resources/config/'):
+    if path.startswith('intrapaint/resources/config/'):
         return path.endswith('.json')
     return path in ROOT_FILES
 
@@ -237,7 +240,7 @@ def collect(paths: list[str], staged: bool = False) -> list[SourceFile]:
             if source_file.summary is None:
                 source_file.problem = 'no description: add one to FILE_SUMMARIES in scripts/file_map.py'
 
-    by_module = {module_name(f.path): f for f in files if f.path.startswith('src/') and f.path.endswith('.py')}
+    by_module = {module_name(f.path): f for f in files if f.path.startswith('intrapaint/') and f.path.endswith('.py')}
     known_modules = set(by_module)
     for path in importer_paths:
         tree = trees.get(path)
@@ -359,7 +362,7 @@ def render_file_html(source_file: SourceFile) -> str:
     if source_file.classes:
         parts.append('<div>Classes: ' + ', '.join(f'<code>{html.escape(c)}</code>' for c in source_file.classes)
                      + '</div>')
-    if source_file.path.startswith('src/'):
+    if source_file.path.startswith('intrapaint/'):
         if source_file.importers:
             items = ''.join(f'<li><code>{html.escape(p)}</code></li>' for p in source_file.importers)
             parts.append(f'<div>Imported by {len(source_file.importers)}:</div><ul>{items}</ul>')

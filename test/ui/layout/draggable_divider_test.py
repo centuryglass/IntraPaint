@@ -6,7 +6,7 @@ from PySide6.QtCore import QEvent, QPoint, QPointF, Qt
 from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import QApplication, QWidget, QHBoxLayout, QVBoxLayout, QBoxLayout
 
-from src.ui.layout.draggable_divider import DraggableDivider
+from intrapaint.ui.layout.draggable_divider import DraggableDivider
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)
