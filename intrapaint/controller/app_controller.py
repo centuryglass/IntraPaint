@@ -143,6 +143,7 @@ class AppController(MenuBuilder):
         self._autosave = autosave
         if self._except_hook is not None:
             self._except_hook.set_recovery(autosave.keep_for_recovery, lambda: autosave.enabled)
+            self._except_hook.set_parent(self._window)
         self._image_viewer = self._window.image_panel.image_viewer
         self._window.confirm_close = held_weakly(self._confirm_quit)
         if args.window_size is not None:
