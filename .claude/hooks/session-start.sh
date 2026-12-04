@@ -145,6 +145,12 @@ if [ ! -x .venv/bin/python ]; then
 fi
 .venv/bin/python -m pip install -q --upgrade pip
 .venv/bin/python -m pip install -q -r requirements-dev.txt
+# Temporary: deletes the image_fill build output left at its pre-rename path, src/util/visual/. Web sessions can start
+# from a cached checkout older than the rename of src/ to intrapaint/, and the fast-forward leaves that build output
+# behind as untracked files, which the stop hook then asks agents to commit. Remove this step once new web sessions
+# start without a src/ folder.
+rm -f src/util/visual/image_fill.c src/util/visual/image_fill.*.so src/util/visual/image_fill.*.pyd
+rmdir -p src/util/visual 2>/dev/null || true
 .venv/bin/python setup.py -q build_ext --inplace
 
 if [ -n "${CLAUDE_ENV_FILE:-}" ]; then
