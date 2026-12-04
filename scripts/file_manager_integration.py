@@ -223,17 +223,17 @@ def _remove_generated(path: str) -> bool:
 class FileManager:
     """A file manager's right-click integration: where it lives, and how to write and remove it."""
     name: str
-    executable: str
+    executables: tuple[str, ...]  # Any one of these on PATH means the file manager is installed.
     install: Callable[[MenuAction, str], list[str]]  # (action, data home) -> paths written
     remove: Callable[[str], list[str]]  # data home -> paths removed
 
     def is_installed(self) -> bool:
         """Returns whether the file manager's program is on PATH."""
-        return shutil.which(self.executable) is not None
+        return any(shutil.which(executable) is not None for executable in self.executables)
 
 
-def _single_file_manager(name: str, executable: str, relative_path: str, build: Callable[[MenuAction], list[str]],
-                         file_executable: bool = False) -> FileManager:
+def _single_file_manager(name: str, executables: tuple[str, ...], relative_path: str,
+                         build: Callable[[MenuAction], list[str]], file_executable: bool = False) -> FileManager:
     """Returns a file manager whose integration is one file under the data home, holding the lines `build` returns."""
 
     def install_file(action: MenuAction, home: str) -> list[str]:
@@ -245,7 +245,7 @@ def _single_file_manager(name: str, executable: str, relative_path: str, build: 
         path = os.path.join(home, relative_path)
         return [path] if _remove_generated(path) else []
 
-    return FileManager(name, executable, install_file, remove_file)
+    return FileManager(name, executables, install_file, remove_file)
 
 
 def _keyfile_list(values: list[str]) -> str:
@@ -288,12 +288,34 @@ def _nemo_action(action: MenuAction) -> list[str]:
     return lines
 
 
+def _file_manager_action(action: MenuAction) -> list[str]:
+    """Returns a DES-EMA action, the Desktop Entry Specification extension that libfm and libfm-qt read.
+
+    Its Exec follows the Desktop Entry Specification, and its `%f` is the first selected file's path.
+    """
+    lines = ['[Desktop Entry]',
+             'Type=Action',
+             f'Name={action.name}',
+             'Profiles=intrapaint_metadata;',
+             f'{GENERATED_KEY}=true']
+    if action.icon:
+        lines.append(f'Icon={action.icon}')
+    lines += ['',
+              '[X-Action-Profile intrapaint_metadata]',
+              f'MimeTypes={_keyfile_list(action.mime_types)}',
+              'SelectionCount==1',
+              'Exec=' + exec_value(action.command, '%f')]
+    return lines
+
+
 FILE_MANAGERS = [
     # KF6 ignores a user's service menu unless it is executable.
-    _single_file_manager('Dolphin', 'dolphin', os.path.join('kio', 'servicemenus', 'intrapaint-metadata.desktop'),
+    _single_file_manager('Dolphin', ('dolphin',), os.path.join('kio', 'servicemenus', 'intrapaint-metadata.desktop'),
                          _dolphin_menu, file_executable=True),
-    _single_file_manager('Nemo', 'nemo', os.path.join('nemo', 'actions', 'intrapaint-metadata.nemo_action'),
+    _single_file_manager('Nemo', ('nemo',), os.path.join('nemo', 'actions', 'intrapaint-metadata.nemo_action'),
                          _nemo_action),
+    _single_file_manager('PCManFM', ('pcmanfm', 'pcmanfm-qt'),
+                         os.path.join('file-manager', 'actions', 'intrapaint-metadata.desktop'), _file_manager_action),
 ]
 
 

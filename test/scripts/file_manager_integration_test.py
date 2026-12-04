@@ -125,3 +125,10 @@ class FileManagerIntegrationTest(IntraPaintTestCase):
         self.assertEqual(args, [arg.replace('%', '%%') for arg in action.command] + ['%F'])
         self.assertIn('Mimetypes=image/png;\n', content)
         self.assertIn('Selection=s\n', content)
+
+    def test_pcmanfm_action(self) -> None:
+        """PCManFM's DES-EMA action limits itself to one selected image and passes its path."""
+        content = self._install_one('PCManFM', ACTION)
+        self.assertIn('Type=Action\nName=Name\nProfiles=intrapaint_metadata;\n', content)
+        self.assertIn('[X-Action-Profile intrapaint_metadata]\nMimeTypes=image/png;image/jpeg;\nSelectionCount==1\n'
+                      'Exec="/opt/Intra Paint/IntraPaint" "it\'s 100%%" --metadata %f\n', content)
