@@ -141,10 +141,9 @@ Config is JSON-backed and typed, with `get()` / `set()` / `connect()` (signal on
   GLID-3-XL stack) are imported lazily or behind `try`/`except ImportError`, and IntraPaint must start without any of
   them installed.
 - Match the surrounding code's style, naming, and structure.
-- **Nest layouts with `intrapaint.util.layout.add_layout`, and read them with `layout_contents`.** Qt's `addLayout`,
-  `insertLayout`, `addChildLayout`, `itemAt` and `itemAtPosition` leave PySide wrappers that can corrupt the heap
-  later in a long run. `test/layout_item_calls_test.py` fails on any call to them; `add_layout` explains its
-  empty-child rule.
+- **Read a layout's contents with `intrapaint.util.layout.layout_contents`, not `itemAt`.** `QLayout.itemAt` and
+  `QGridLayout.itemAtPosition` leave PySide wrappers that can corrupt the heap later in a long run.
+  `test/layout_item_calls_test.py` fails on any call to them.
 - **A bug found during unrelated work gets fixed or filed, never just noticed.**
   - Trivial to fix (a wrong assertion, an off-by-one, a stale comment or pointer): fix it in the same pass. A bug in a
     release gets its own PR (see "A released bug's fix gets its own `fix` PR" under "Working with GitHub").
