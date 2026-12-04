@@ -330,6 +330,35 @@ def _file_manager_action(action: MenuAction) -> list[str]:
     return lines
 
 
+NAUTILUS_SCRIPT_NAME = 'View or edit metadata (IntraPaint)'  # The menu label. A file name cannot hold '/'.
+
+
+def _nautilus_script(action: MenuAction) -> list[str]:
+    """Returns a Nautilus script, which Nautilus lists under "Scripts" for every selection.
+
+    Nautilus can't filter scripts by type, so the script checks the selection itself, with the same MIME detection
+    Nautilus uses, and explains a rejection with `notify-send` where it is installed. Nautilus runs it in the
+    selection's folder with the selected names as arguments.
+    """
+    command = ' '.join(shlex.quote(arg) for arg in action.command)
+    icon = f'-i {shlex.quote(action.icon)} ' if action.icon else ''
+    mime_types = '|'.join(action.mime_types)
+    return ['#!/bin/sh',
+            f'# {GENERATED_KEY}: added by IntraPaint\'s scripts/file_manager_integration.py, which --remove deletes.',
+            'fail() {',
+            f'    command -v notify-send >/dev/null && notify-send {icon}{shlex.quote(action.name)} "$1"',
+            '    exit 1',
+            '}',
+            '[ "$#" -eq 1 ] || fail "Select a single image."',
+            '[ -f "$1" ] || fail "Only local image files can be opened."',
+            'mime_type=$(gio info -a standard::content-type -- "$1" | sed -n \'s/^ *standard::content-type: //p\')',
+            'case "$mime_type" in',
+            f'    {mime_types}) ;;',
+            '    *) fail "IntraPaint cannot edit metadata in $1 ($mime_type)." ;;',
+            'esac',
+            f'exec {command} "$(realpath -- "$1")"']
+
+
 THUNAR_UNIQUE_ID = 'intrapaint-metadata'
 # One <action> holding THUNAR_UNIQUE_ID, with the whitespace around it, never reaching into a neighboring action.
 _THUNAR_ACTION = re.compile(r'[ \t]*<action>(?:(?!</action>).)*?<unique-id>' + re.escape(THUNAR_UNIQUE_ID)
@@ -433,6 +462,8 @@ FILE_MANAGERS = [
     _single_file_manager('PCManFM', ('pcmanfm', 'pcmanfm-qt'),
                          os.path.join('file-manager', 'actions', 'intrapaint-metadata.desktop'), _file_manager_action),
     FileManager('Thunar', ('thunar',), _install_thunar, _remove_thunar),
+    _single_file_manager('Nautilus', ('nautilus',), os.path.join('nautilus', 'scripts', NAUTILUS_SCRIPT_NAME),
+                         _nautilus_script, file_executable=True),
 ]
 
 

@@ -4,6 +4,7 @@ import os
 import shlex
 import shutil
 import stat
+import subprocess
 import sys
 import tempfile
 from unittest import mock
@@ -191,3 +192,40 @@ class FileManagerIntegrationTest(IntraPaintTestCase):
         self.assertIn('<name>Mine</name>', self._read_uca())
         self._manager('Thunar').remove(self.dirs)
         self.assertEqual(self._read_uca(), USER_ACTIONS)
+
+    def test_nautilus_script(self) -> None:
+        """Nautilus's script runs the command on one supported image, and explains every other selection."""
+        bin_dir = os.path.join(self.dir, 'bin')
+        os.makedirs(bin_dir)
+        stubs = {'gio': 'case "$5" in *.png) echo "  standard::content-type: image/png" ;; '
+                        '*) echo "  standard::content-type: text/plain" ;; esac',
+                 'notify-send': 'printf "%s\\n" "$*" >> notifications.txt',
+                 'intrapaint-stub': 'printf "%s\\n" "$@" > launched.txt'}
+        for name, body in stubs.items():
+            with open(os.path.join(bin_dir, name), 'w', encoding='utf-8') as file:
+                file.write(f'#!/bin/sh\n{body}\n')
+            os.chmod(os.path.join(bin_dir, name), 0o755)
+        action = integration.MenuAction('Name', ['intrapaint-stub', '--metadata'], None, ['image/png'], ['png'])
+        [script] = self._manager('Nautilus').install(action, self.dirs)
+        self.assertTrue(os.stat(script).st_mode & stat.S_IXUSR)
+        work_dir = os.path.join(self.dir, 'images')
+        os.makedirs(work_dir)
+        for name in ('it\'s an image.png', 'notes.txt'):
+            with open(os.path.join(work_dir, name), 'w', encoding='utf-8') as file:
+                file.write('')
+        env = {**os.environ, 'PATH': bin_dir + os.pathsep + os.environ['PATH']}
+
+        def run(*args: str) -> int:
+            return subprocess.run([script, *args], cwd=work_dir, env=env, check=False).returncode
+
+        self.assertEqual(run('it\'s an image.png'), 0)
+        with open(os.path.join(work_dir, 'launched.txt'), encoding='utf-8') as file:
+            self.assertEqual(file.read().splitlines(), ['--metadata', os.path.join(work_dir, 'it\'s an image.png')])
+        self.assertEqual(run('notes.txt'), 1)
+        self.assertEqual(run('it\'s an image.png', 'notes.txt'), 1)
+        self.assertEqual(run('missing.png'), 1)
+        with open(os.path.join(work_dir, 'notifications.txt'), encoding='utf-8') as file:
+            notifications = file.read().splitlines()
+        self.assertEqual(notifications, ['Name IntraPaint cannot edit metadata in notes.txt (text/plain).',
+                                         'Name Select a single image.',
+                                         'Name Only local image files can be opened.'])
