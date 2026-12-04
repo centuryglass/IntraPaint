@@ -4,12 +4,17 @@ The Tools panel measures such a panel at `fit_base_size`, then passes it the spa
 Outside a `DockPanel`, the panel plans for its own size when resized. Subclasses create `_planner`, a `FitPlanner` over
 their items, and arrange their widgets in its `apply` callback.
 
+A section a plan can force collapsed opens its body in a popover under its header when clicked. A subclass registers
+each such section with `_add_popover_section`, and passes `finish=self._plan_finished` to its `FitPlanner`, so a plan
+that expands the section or hides it closes the popover and returns the body.
+
 A subclass whose strip stacks sections in columns (`intrapaint.ui.layout.column_packing`) uses `_packer`: it passes its
 sections to `_packer.watch` once, calls `_packer.pack` when it arranges a strip and `_packer.release` when it arranges a
 side panel. The column budget is the planned height, and `fit_base_size` measures with every section in its own column.
 A subclass whose sections are packed by a child widget passes that child's packer to `__init__`, and gives it the
 budget.
 """
+from functools import partial
 from typing import Collection, Optional, Sequence
 
 from PySide6.QtCore import QEvent, QMargins, QSize, Qt
@@ -20,6 +25,8 @@ from intrapaint.ui.layout.column_packing import PackedColumns, SectionPacker
 from intrapaint.ui.layout.dock_panel import QWIDGETSIZE_MAX, host_dock_panel
 from intrapaint.ui.layout.panel_fit import (strip_section_max_width, FitPlanner, Orientation, fresh_minimum_size,
                                      orientation_for_size)
+from intrapaint.ui.widget.panel_section import PanelSection
+from intrapaint.ui.widget.section_popover import SectionPopover
 
 
 class FitToolPanel(QWidget):
@@ -36,6 +43,7 @@ class FitToolPanel(QWidget):
         self._overflow_layout = QVBoxLayout(self._overflow)
         self._overflow_layout.setContentsMargins(0, 0, 0, 0)
         self._packer = packer if packer is not None else SectionPacker(self._column_budget, self._refit)
+        self._section_popover: Optional[SectionPopover] = None
 
     def fit_base_size(self, orientation: Orientation) -> QSize:
         """Returns the minimum size with required items in their smallest forms, optional items left out, and every
@@ -63,6 +71,24 @@ class FitToolPanel(QWidget):
     def overflow_content(self) -> QWidget:
         """Returns the widget holding the controls the latest plan left out."""
         return self._overflow
+
+    def _add_popover_section(self, section: PanelSection) -> None:
+        """Opens the section's body in a popover when its header is clicked while a plan forces it collapsed."""
+        section.forced_header_clicked.connect(partial(self._open_section_popover, section))
+
+    def _open_section_popover(self, section: PanelSection) -> None:
+        """Shows a forced-collapsed section's body in a popover under its header."""
+        if self._section_popover is None:
+            self._section_popover = SectionPopover(self)
+        self._section_popover.open_section(section)
+
+    def _plan_finished(self, _orientation: Orientation) -> None:
+        """Closes the section popover once the final plan no longer collapses its section. Trial placements expand
+        sections the final plan collapses, so only the final plan decides."""
+        popover = self._section_popover
+        section = None if popover is None else popover.section
+        if section is not None and (section.isHidden() or not section.is_collapsed()):
+            popover.close_section()
 
     def _measure_fit(self) -> QSize:
         return fresh_minimum_size(self)
