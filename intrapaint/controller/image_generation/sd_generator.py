@@ -633,7 +633,8 @@ class SDGenerator(ImageGenerator, ABC):
                         controlnet_panel = ControlNetPanel(controlnet_preprocessor_list,
                                                            control_types,
                                                            control_keys,
-                                                           self._show_extended_controlnet_options)
+                                                           self._show_extended_controlnet_options,
+                                                           Cache())
                         controlnet_panel.request_preview.connect(self.controlnet_preprocessor_preview)
                         self._controlnet_panel = controlnet_panel
                 except (KeyError, RuntimeError) as err:

@@ -20,6 +20,7 @@ from PySide6.QtWidgets import QApplication, QMenu, QGraphicsItem, QWidget, QGrap
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.config import ConfigRef
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.image_generation.apply_option import ApplyOutcome, ApplyResult
 from intrapaint.controller.image_generation.generated_image_batch import GeneratedImageBatch, generation_area_size_image
@@ -134,6 +135,9 @@ class GeneratedImageSelector(QWidget):
                  session: GenerationSession,
                  hotkey_filter: HotkeyFilter,
                  close_selector: Callable,
+                 cache: Cache,
+                 app_config: AppConfig,
+                 key_config: KeyConfig,
                  loading_designs: Optional[tuple[LoadingDesign, ...]] = None) -> None:
         """Builds the selector around a session.
 
@@ -141,6 +145,9 @@ class GeneratedImageSelector(QWidget):
         default.
         """
         super().__init__(None)
+        self._cache = ConfigRef(cache)
+        self._app_config = ConfigRef(app_config)
+        self._key_config = ConfigRef(key_config)
         self._image_stack = image_stack
         self._session = session
         # Scene items for the session's previous batch, by option index. Re-opening reuses them, because building an
@@ -154,7 +161,7 @@ class GeneratedImageSelector(QWidget):
         self._outlines: list[Outline] = []
         self._selections: list[SelectionOutline] = []
         self._zoomed_in = False
-        self._zoom_to_changes = AppConfig().get(AppConfig.SELECTION_SCREEN_ZOOMS_TO_CHANGED)
+        self._zoom_to_changes = app_config.get(AppConfig.SELECTION_SCREEN_ZOOMS_TO_CHANGED)
         self._zoom_index = 0
         self._hover_index: Optional[int] = None
         self._comparing = False
@@ -190,13 +197,12 @@ class GeneratedImageSelector(QWidget):
 
         self._layout = QVBoxLayout(self)
 
-        self._top_bar = SelectorTopBar(self)
+        self._top_bar = SelectorTopBar(app_config, key_config, self)
         self._top_bar.view_mode_changed.connect(self._view_mode_changed)
         self._selection_outline_checkbox = self._top_bar.selection_outline_checkbox
-        config = AppConfig()
-        config.connect(self, AppConfig.SHOW_SELECTIONS_IN_GENERATION_OPTIONS, self.set_selection_outline_visibility)
-        config.connect(self, AppConfig.SELECTION_SCREEN_ZOOMS_TO_CHANGED, self.zoom_to_changes)
-        config.connect(self, AppConfig.SHOW_OPTIONS_FULL_RESOLUTION, self._set_full_resolution)
+        app_config.connect(self, AppConfig.SHOW_SELECTIONS_IN_GENERATION_OPTIONS, self.set_selection_outline_visibility)
+        app_config.connect(self, AppConfig.SELECTION_SCREEN_ZOOMS_TO_CHANGED, self.zoom_to_changes)
+        app_config.connect(self, AppConfig.SHOW_OPTIONS_FULL_RESOLUTION, self._set_full_resolution)
         self._layout.addWidget(self._top_bar)
 
         # Setup main option view widget:
@@ -232,7 +238,7 @@ class GeneratedImageSelector(QWidget):
         self._filmstrip.hide()
         self._layout.addWidget(self._filmstrip)
 
-        self._button_bar = SelectorButtonBar(self)
+        self._button_bar = SelectorButtonBar(key_config, self)
         self._button_bar.close_requested.connect(self._close)
         self._button_bar.stop_requested.connect(self.stop_generation)
         self._button_bar.previous_requested.connect(self._zoom_prev)
@@ -242,7 +248,6 @@ class GeneratedImageSelector(QWidget):
         self._button_bar.use_requested.connect(lambda: self._select_option_and_close(self._zoom_index))
         self._layout.addWidget(self._button_bar)
 
-        key_config = KeyConfig()
         key_config.connect(self, KeyConfig.ZOOM_TOGGLE, lambda _: self._update_controls())
         key_config.connect(self, KeyConfig.COMPARE_ORIGINAL_MODIFIER, lambda _: self._update_controls())
         self.start_new_options()
@@ -305,7 +310,7 @@ class GeneratedImageSelector(QWidget):
 
     def _new_option_item(self, image: QImage, idx: int) -> ImageOption:
         """Returns a new item for option `idx` of the current batch, showing `image`."""
-        return ImageOption(image, self._option_label(idx), *self._option_layers(image, idx))
+        return ImageOption(image, self._option_label(idx), self._app_config(), *self._option_layers(image, idx))
 
     def _option_layers(self, image: QImage, idx: int) -> tuple[Optional[QPixmap], Optional[OptionOverlay]]:
         """Returns the base pixmap and overlay `ImageOption` shows for option `idx` of the current batch.
@@ -432,7 +437,7 @@ class GeneratedImageSelector(QWidget):
         batch = self._session.restore_previous()
         reused_items = list(self._prev_option_items)
         if batch.current_image is not None:
-            reused_items.insert(0, ImageOption(batch.current_image, CURRENT_CONTENT_LABEL))
+            reused_items.insert(0, ImageOption(batch.current_image, CURRENT_CONTENT_LABEL, self._app_config()))
         self._rebuild_scene(include_loading_images=False, reused_items=reused_items)
 
     def _on_document_changed(self) -> None:
@@ -480,7 +485,7 @@ class GeneratedImageSelector(QWidget):
                 text = READY_COUNT.format(ready=ready, total=total)
         else:
             text = _tr('{mode}, {width} x {height}, %n option(s)', None, len(self._option_items) - batch.reference_count
-                       ).format(mode=Cache().get_option_display(batch.edit_mode),
+                       ).format(mode=self._cache().get_option_display(batch.edit_mode),
                                 width=batch.generation_area.width(), height=batch.generation_area.height())
         if batch.variation is not None:
             text = VARIATION_STATUS.format(parameter=batch.variation.label, seed=batch.variation.seed, status=text)
@@ -506,7 +511,7 @@ class GeneratedImageSelector(QWidget):
         self._filmstrip.set_options([item.image for item in self._option_items],
                                     [self._is_ready(i) for i in range(len(self._option_items))], self._zoom_index)
         if any(not self._is_ready(i) for i in range(len(self._option_items))):
-            if not AppConfig().get(AppConfig.STATIC_LOADING_INDICATOR):
+            if not self._app_config().get(AppConfig.STATIC_LOADING_INDICATOR):
                 self._loading_animation.setDuration(self._loading_design.duration_ms)
                 if self._loading_animation.state() != QVariantAnimation.State.Running:
                     self._loading_animation.start()
@@ -540,7 +545,7 @@ class GeneratedImageSelector(QWidget):
         outline = SelectionOutline(self._view, polys)
         outline.show_overlay = False
         outline.setScale(self._image_stack.width / self._session.current.generation_area.width())
-        outline.setVisible(AppConfig().get(AppConfig.SHOW_SELECTIONS_IN_GENERATION_OPTIONS))
+        outline.setVisible(self._app_config().get(AppConfig.SHOW_SELECTIONS_IN_GENERATION_OPTIONS))
         self._selections.append(outline)
 
     def _add_option_item(self, new_option: ImageOption) -> None:
@@ -638,14 +643,14 @@ class GeneratedImageSelector(QWidget):
         ready = [self._is_ready(i) for i in range(count)]
         # A placeholder generates while its backend batch is the first one with unfilled options:
         variation = self._session.current.variation
-        batch_size = max(Cache().get(Cache.BATCH_SIZE) if variation is None else variation.images_per_value, 1)
+        batch_size = max(self._cache().get(Cache.BATCH_SIZE) if variation is None else variation.images_per_value, 1)
         first = self._session.current.first_generated_index
         waiting = [i for i in range(first, count) if not ready[i]]
         running = bool(waiting) and self._generating() and not self._session.stopped
         running_batch = (waiting[0] - first) // batch_size if running else None
         generating = [not ready[i] and i >= first and (i - first) // batch_size == running_batch
                       for i in range(count)]
-        compare_key = key_hint_text(KeyConfig().get(KeyConfig.COMPARE_ORIGINAL_MODIFIER))
+        compare_key = key_hint_text(self._key_config().get(KeyConfig.COMPARE_ORIGINAL_MODIFIER))
         self._view.set_overlay_state(OverlayState(focus_index=self._zoom_index, single_view=self._zoomed_in,
                                                   hover_index=self._hover_index, comparing=self._comparing,
                                                   ready=ready, generating=generating, compare_key=compare_key,
@@ -712,7 +717,7 @@ class GeneratedImageSelector(QWidget):
 
     def _compare_key_event(self, event: QKeyEvent) -> None:
         """Starts or stops comparing as the compare modifier is pressed or released."""
-        modifier = KeyConfig().get_modifier(KeyConfig.COMPARE_ORIGINAL_MODIFIER)
+        modifier = self._key_config().get_modifier(KeyConfig.COMPARE_ORIGINAL_MODIFIER)
         modifiers = modifier if isinstance(modifier, list) else [modifier]
         keys = [_MODIFIER_KEYS[mod] for mod in modifiers if mod in _MODIFIER_KEYS]
         if event.key() in keys:

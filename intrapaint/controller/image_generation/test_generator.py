@@ -5,6 +5,7 @@ from PySide6.QtCore import SignalInstance
 from PySide6.QtGui import QImage
 from PySide6.QtWidgets import QApplication, QWidget
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.controller.image_generation.image_generator import ImageGenerator
 from intrapaint.image.filter.blur import BlurFilter, MODE_GAUSSIAN
@@ -72,7 +73,7 @@ class TestGenerator(ImageGenerator):
     def get_control_panel(self) -> Optional[QWidget]:
         """Returns a widget with inputs for controlling this generator."""
         if self._control_panel is None:
-            self._control_panel = TestControlPanel()
+            self._control_panel = TestControlPanel(Cache(), AppConfig())
             self._control_panel.generate_signal.connect(self.start_and_manage_image_generation)
         return self._control_panel
 

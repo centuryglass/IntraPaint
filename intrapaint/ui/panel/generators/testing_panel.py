@@ -9,6 +9,7 @@ from PySide6.QtWidgets import QApplication, QSizePolicy
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.config import ConfigRef
 from intrapaint.ui.input_fields.segmented_control import Segment, SegmentedControl
 from intrapaint.ui.input_fields.size_field import SizeField
 from intrapaint.ui.layout.dock_panel import PanelLayout
@@ -43,7 +44,10 @@ class TestControlPanel(GenerateFooterPanel):
 
     __test__ = False  # Not a pytest class, despite the name.
 
-    def __init__(self) -> None:
+    def __init__(self, cache: Cache, app_config: AppConfig) -> None:
+        # `build` runs in the superclass constructor and needs these:
+        self._cache = ConfigRef(cache)
+        self._app_config = ConfigRef(app_config)
         super().__init__(PANEL_TITLE)
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Expanding)
         self.header.set_description(BACKEND_DESCRIPTION)
@@ -51,7 +55,7 @@ class TestControlPanel(GenerateFooterPanel):
 
     def build(self, ui: PanelLayout) -> None:
         """Declares the edit mode and resolution controls."""
-        cache = Cache()
+        cache = self._cache()
         section = ui.section(PANEL_TITLE)
         section.widget.set_header_visible(False)
         self._edit_mode_control = SegmentedControl([Segment(EDIT_MODE_INPAINT, SEGMENT_INPAINT),
@@ -67,7 +71,7 @@ class TestControlPanel(GenerateFooterPanel):
 
         self._gen_resolution_input = create_control_widget(cache, Cache.GENERATION_SIZE)
         if isinstance(self._gen_resolution_input, SizeField):
-            self._gen_resolution_input.maximum = AppConfig().get(AppConfig.MAX_IMAGE_SIZE).expandedTo(
+            self._gen_resolution_input.maximum = self._app_config().get(AppConfig.MAX_IMAGE_SIZE).expandedTo(
                 self._gen_resolution_input.value())
         holder = HonestSizeHints(self._gen_resolution_input)
         limit_field_width(holder)

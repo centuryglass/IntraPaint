@@ -4,6 +4,7 @@ from typing import Optional
 from PySide6.QtWidgets import QApplication, QVBoxLayout
 
 from intrapaint.config.cache import Cache
+from intrapaint.config.config import ConfigRef
 from intrapaint.ui.layout.label_column_layout import normalize_row_label
 from intrapaint.ui.panel.generators.stable_diffusion_panel import (AdvancedControls, LabeledRows, config_slider_field,
                                                             group_label, option_combo_box)
@@ -30,9 +31,9 @@ SUMMARY_TILED_VAE = _tr('tiled VAE {size}')
 class ComfyUIAdvancedControls(AdvancedControls):
     """Model config, inpainting checkpoint loading, and tiled VAE encoding with its tile size."""
 
-    def __init__(self) -> None:
+    def __init__(self, cache: Cache) -> None:
         super().__init__()
-        cache = Cache()
+        self._cache = ConfigRef(cache)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
 
@@ -58,7 +59,7 @@ class ComfyUIAdvancedControls(AdvancedControls):
 
     def summary(self) -> str:
         """Names the model config, and the inpainting checkpoint and tiled VAE settings that are on."""
-        cache = Cache()
+        cache = self._cache()
         parts = [SUMMARY_MODEL_CONFIG.format(config=cache.get(Cache.COMFYUI_MODEL_CONFIG))]
         if cache.get(Cache.COMFYUI_INPAINTING_MODEL):
             parts.append(SUMMARY_INPAINTING_MODEL)

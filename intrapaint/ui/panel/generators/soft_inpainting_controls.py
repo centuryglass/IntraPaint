@@ -14,6 +14,7 @@ from PySide6.QtWidgets import QApplication, QHBoxLayout, QLabel, QVBoxLayout, QW
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.config import ConfigRef
 from intrapaint.controller.image_generation.sd_adapters.soft_inpainting_adapter import (
     SOFT_INPAINTING_MIN_USEFUL_MASK_BLUR, load_parameter_defs, load_values, save_value)
 from intrapaint.ui.ink_style import caution_color
@@ -55,9 +56,10 @@ class SoftInpaintingControls(QWidget):
 
     layout_changed = Signal()
 
-    def __init__(self) -> None:
+    def __init__(self, cache: Cache, app_config: AppConfig) -> None:
         super().__init__()
-        cache = Cache()
+        self._cache = ConfigRef(cache)
+        self._app_config = ConfigRef(app_config)
         self.checkbox = create_control_widget(cache, Cache.SOFT_INPAINTING)
         self.checkbox.setText(cache.get_label(Cache.SOFT_INPAINTING))
         self.hint = QLabel(HINT_NARROW_BLUR.format(blur=SOFT_INPAINTING_MIN_USEFUL_MASK_BLUR))
@@ -80,16 +82,16 @@ class SoftInpaintingControls(QWidget):
 
         for key in (Cache.SOFT_INPAINTING_AVAILABLE, Cache.SOFT_INPAINTING):
             cache.connect(self, key, self._visibility_changed)
-        AppConfig().connect(self, AppConfig.MASK_BLUR, self._visibility_changed)
+        app_config.connect(self, AppConfig.MASK_BLUR, self._visibility_changed)
         cache.connect(self, Cache.SOFT_INPAINTING_PARAMETERS, self._parameters_changed)
         self._rebuild_parameters()
         self._apply_visibility()
 
     def _apply_visibility(self) -> None:
-        cache = Cache()
+        cache = self._cache()
         available = cache.get(Cache.SOFT_INPAINTING_AVAILABLE)
         enabled = available and cache.get(Cache.SOFT_INPAINTING)
-        narrow = AppConfig().get(AppConfig.MASK_BLUR) < SOFT_INPAINTING_MIN_USEFUL_MASK_BLUR
+        narrow = self._app_config().get(AppConfig.MASK_BLUR) < SOFT_INPAINTING_MIN_USEFUL_MASK_BLUR
         self.checkbox.setVisible(available)
         self.hint.setVisible(enabled and narrow)
         self.fold.setVisible(enabled and self._parameter_layout.count() > 0)

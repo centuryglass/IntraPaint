@@ -5,6 +5,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QLabel, QVBoxLayout
 
 from intrapaint.config.cache import Cache
+from intrapaint.config.config import ConfigRef
 from intrapaint.ui.input_fields.seed_value_spinbox import SeedValueSpinbox
 from intrapaint.ui.layout.label_column_layout import normalize_row_label
 from intrapaint.ui.panel.generators.stable_diffusion_panel import (SUMMARY_ADVANCED_DEFAULT, AdvancedControls,
@@ -35,9 +36,9 @@ SUMMARY_SEED_RESIZE = _tr('seed resize')
 class WebUIAdvancedControls(AdvancedControls):
     """Variation seed and strength, seed resizing, tiling and face restoration."""
 
-    def __init__(self) -> None:
+    def __init__(self, cache: Cache) -> None:
         super().__init__()
-        cache = Cache()
+        self._cache = ConfigRef(cache)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
 
@@ -80,7 +81,7 @@ class WebUIAdvancedControls(AdvancedControls):
 
     def summary(self) -> str:
         """Names the variation, seed resizing, tiling and face restoration settings that are on."""
-        cache = Cache()
+        cache = self._cache()
         parts: list[str] = []
         strength = cache.get(Cache.WEBUI_SUBSEED_STRENGTH)
         if strength > 0:
