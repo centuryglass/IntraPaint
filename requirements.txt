@@ -1,7 +1,7 @@
 # Runtime dependencies, pinned to exact versions so an upstream release can't break fresh installs or CI without
 # warning. Dependabot (.github/dependabot.yml) proposes bumps as PRs, and CI checks each one before it lands.
 # Test and packaging tools are in requirements-dev.txt; optional extras are in optional-requirements.txt.
-PySide6==6.11.2
+PySide6==6.12.1
 numpy==2.4.6
 opencv-python-headless==5.1.0.95
 pillow==13.0.0
@@ -15,4 +15,4 @@ jeepney==0.9.0
 
 # IntraPaint.py compiles intrapaint/util/visual/image_fill.py with Cython on launch when the compiled module is missing.
 cython==3.3.2
-setuptools==84.0.0
+setuptools==84.1.0

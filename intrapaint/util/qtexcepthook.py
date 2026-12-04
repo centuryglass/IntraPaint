@@ -2,7 +2,7 @@
 # Source: http://blog.ssokolow.com/archives/2019/06/01/gui-error-handler-for-pyqt-5-x/
 # Adapted from Stephan Sokolow's PyQt 5 exception handler. Local changes: ported to PySide6, blocked dialog
 # activation outside the main thread, logs every uncaught exception, shows worker-thread exceptions on the main
-# thread, and reports plain tracebacks plus environment details.
+# thread, reports plain tracebacks plus environment details, and links to GitHub issues.
 """Logs every uncaught exception and shows it in an error dialog.
 
 Usage::
@@ -35,14 +35,16 @@ import threading
 import traceback
 from types import TracebackType
 from typing import Callable, Optional
+from urllib.parse import quote, urlencode
 
 # pylint: disable=no-name-in-module
-from PySide6.QtCore import (QEvent,
-                            Slot)
-from PySide6.QtGui import QTextOption
-from PySide6.QtWidgets import QApplication, QMessageBox, QSizePolicy, QTextEdit
+from PySide6.QtCore import QEvent, Qt, QUrl, Slot
+from PySide6.QtGui import QDesktopServices, QTextOption
+from PySide6.QtWidgets import QApplication, QMessageBox, QSizePolicy, QTextEdit, QWidget
 
 from intrapaint.util.main_thread import run_on_main_thread
+from intrapaint.util.rich_text import rich_text_format
+from intrapaint.util.shared_constants import LOG_FILE_PATH
 
 logger = logging.getLogger(__name__)
 
@@ -53,6 +55,39 @@ TR_ID = 'excepthook'
 def _tr(*args):
     """Helper to make :meth:`QCoreApplication.translate` more concise."""
     return QApplication.translate(TR_ID, *args)
+
+
+ISSUES_URL = 'https://github.com/centuryglass/IntraPaint/issues'
+NEW_ISSUE_URL = f'{ISSUES_URL}/new'
+ISSUE_TITLE_MAX_LENGTH = 100
+ISSUE_ERROR_MAX_LENGTH = 300
+
+ERROR_DIALOG_TITLE = _tr('Unexpected error')
+ERROR_DIALOG_TEXT = _tr('<big><b>IntraPaint hit an unexpected error.</b></big>')
+ERROR_DIALOG_INFO = _tr('You can keep working, but please report it on the <a href="{issues_url}">GitHub issues '
+                        'page</a>.<br><br>"Open issue on GitHub" copies the error details and opens a new issue: '
+                        'paste the details into its description. If you can, also attach the log file:<br>'
+                        '{log_path}')
+OPEN_ISSUE_BUTTON_TEXT = _tr('Open issue on GitHub')
+COPY_BUTTON_TEXT = _tr('Copy details')
+COPIED_BUTTON_TEXT = _tr('Details copied')
+
+# The issue body is posted in English, so it isn't translated.
+ISSUE_BODY_TEMPLATE = """IntraPaint version: {version}
+Error: {error}
+
+What were you doing when the error appeared?
+
+
+Error details (paste them from the clipboard):
+
+"""
+
+
+def _shorten(text: str, max_length: int) -> str:
+    """Returns the first line of `text`, cut to `max_length` characters with an ellipsis if it was longer."""
+    line = text.split('\n', 1)[0]
+    return line if len(line) <= max_length else line[:max_length - 3] + '...'
 
 
 class ResizableMessageBox(QMessageBox):  # pylint: disable=R0903
@@ -99,18 +134,15 @@ class ResizableMessageBox(QMessageBox):  # pylint: disable=R0903
 
 
 class QtExceptHook():
-    """GUI exception hook for PyQt 5.x applications
+    """Logs uncaught exceptions and shows them in an error dialog that helps the user report them on GitHub.
 
-    :param reporting_cb: If provided, a :guilabel:`Report bug...` button will
-        be added which will call ``reporting_cb`` when clicked.
     :param recovery_cb: If provided, called before the :guilabel:`Quit` button quits. It should preserve the
         user's work for the next launch and return whether it did. The quit button's label says which.
     :param recovery_enabled_cb: Returns whether ``recovery_cb`` can preserve work, for the quit button's label.
     :param extra_info_cb: If provided, returns environment details to append to every report.
     """
 
-    def __init__(self, reporting_cb: Optional[Callable[[str], None]]=None, # type: ignore
-                 recovery_cb: Optional[Callable[[], bool]] = None,
+    def __init__(self, recovery_cb: Optional[Callable[[], bool]] = None,
                  recovery_enabled_cb: Optional[Callable[[], bool]] = None,
                  extra_info_cb: Optional[Callable[[], str]] = None):
         """Initialize as much as possible on application startup.
@@ -120,32 +152,24 @@ class QtExceptHook():
         """
         self._extra_info_cb = extra_info_cb
         self._showing = False
-        self._reporting_cb = reporting_cb
         self._recovery_cb = recovery_cb
         self._recovery_enabled_cb = recovery_enabled_cb
+        self._error_summary = ''
 
-        self._dialog = ResizableMessageBox(QMessageBox.Icon.Warning,
-            _tr('Bug Detected'),
-            _tr('<big><b>A programming error has been detected '
-                'during the execution of this program.</b></big>'))
+        self._dialog = ResizableMessageBox(QMessageBox.Icon.Warning, ERROR_DIALOG_TITLE, ERROR_DIALOG_TEXT)
+        # Qt draws the box itself, so the app's style and theme apply (see `modal_utils._new_message_box`).
+        self._dialog.setOption(QMessageBox.Option.DontUseNativeDialog, True)
+        self._dialog.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)
+        self._dialog.setInformativeText(rich_text_format(ERROR_DIALOG_INFO, issues_url=ISSUES_URL,
+                                                         log_path=LOG_FILE_PATH))
 
-        secondary = _tr('It probably isn\'t fatal, but should be '
-                        'reported to the developers nonetheless.')
-
-        if self._reporting_cb is not None:
-            btn_report = self._dialog.addButton(_tr('Report bug...'), QMessageBox.ButtonRole.ActionRole)
-            btn_report.clicked.disconnect()
-            btn_report.clicked.connect(self._cb_report_bug)
-        else:
-            btn_copy = self._dialog.addButton(_tr('Copy traceback...'),
-                                              QMessageBox.ButtonRole.ActionRole)
-            btn_copy.clicked.disconnect()
-            btn_copy.clicked.connect(self._cb_copy_to_clipboard)
-
-            secondary += _tr('\n\nPlease remember to include the '
-                             'traceback from the Details expander.')
-
-        self._dialog.setInformativeText(secondary)
+        # Action buttons close the box unless their default connection is removed.
+        self.b_open_issue = self._dialog.addButton(OPEN_ISSUE_BUTTON_TEXT, QMessageBox.ButtonRole.ActionRole)
+        self.b_open_issue.clicked.disconnect()
+        self.b_open_issue.clicked.connect(self._cb_open_issue)
+        self.b_copy = self._dialog.addButton(COPY_BUTTON_TEXT, QMessageBox.ButtonRole.ActionRole)
+        self.b_copy.clicked.disconnect()
+        self.b_copy.clicked.connect(self._cb_copy_to_clipboard)
 
         # Workaround for the X button not working when details are available
         # Source: https://stackoverflow.com/a/32764190/435253
@@ -154,21 +178,33 @@ class QtExceptHook():
 
         self.b_quit = self._dialog.addButton(_tr('Quit'), QMessageBox.ButtonRole.RejectRole)
 
+    def set_parent(self, parent: Optional[QWidget]) -> None:
+        """Centers the dialog over `parent` and lets it inherit the parent's palette and font."""
+        self._dialog.setParent(parent, self._dialog.windowFlags())
 
-    def _cb_copy_to_clipboard(self):
-        """Qt slot for the :guilabel:`Copy traceback...` button."""
-        QApplication.instance().clipboard().setText(
-            self._dialog.detailedText())
+    def new_issue_url(self) -> QUrl:
+        """Returns the GitHub new-issue URL, prefilled with the current error's summary and the app version.
 
-        QMessageBox(QMessageBox.Icon.Information,
-            _tr('Traceback Copied'),
-            _tr('The traceback has now been copied to the clipboard.')
-                    ).exec_()
+        The traceback stays out of the URL, since GitHub limits URL length and users should see what they post. The
+        issue body asks them to paste the details that `_cb_open_issue` copies.
+        """
+        title = _shorten(self._error_summary, ISSUE_TITLE_MAX_LENGTH)
+        body = ISSUE_BODY_TEMPLATE.format(version=QApplication.applicationVersion(),
+                                          error=_shorten(self._error_summary, ISSUE_ERROR_MAX_LENGTH))
+        query = urlencode({'title': title, 'body': body}, quote_via=quote)
+        return QUrl.fromEncoded(f'{NEW_ISSUE_URL}?{query}'.encode('ascii'))
 
     @Slot()
-    def _cb_report_bug(self):
-        """Qt slot for the :guilabel:`Report bug...` button. """
-        self._reporting_cb(self._dialog.detailedText())
+    def _cb_copy_to_clipboard(self) -> None:
+        """Qt slot for the :guilabel:`Copy details` button."""
+        QApplication.clipboard().setText(self._dialog.detailedText())
+        self.b_copy.setText(COPIED_BUTTON_TEXT)
+
+    @Slot()
+    def _cb_open_issue(self) -> None:
+        """Qt slot for the :guilabel:`Open issue on GitHub` button: copies the details, then opens a new issue."""
+        self._cb_copy_to_clipboard()
+        QDesktopServices.openUrl(self.new_issue_url())
 
     def set_recovery(self, recovery_cb: Optional[Callable[[], bool]],
                      recovery_enabled_cb: Optional[Callable[[], bool]] = None) -> None:
@@ -215,6 +251,8 @@ class QtExceptHook():
 
         # Store it in the dialog where everything retrieves it from
         self._dialog.setDetailedText(traceback_text)
+        self._error_summary = ''.join(traceback.format_exception_only(exc_type, exc_value)).strip()
+        self.b_copy.setText(COPY_BUTTON_TEXT)
 
         if self._recovery_cb is not None:
             recoverable = self._recovery_enabled_cb is None or self._recovery_enabled_cb()

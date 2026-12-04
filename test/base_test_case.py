@@ -329,9 +329,9 @@ def assert_json_matches_snapshot(actual: Any, snapshot_path: str, msg: Optional[
 def layout_item_wrapper_count() -> int:
     """Returns the number of live Python wrappers of layout items (`QWidgetItem`, `QSpacerItem` and the like).
 
-    Layouts are layout items too, and are not counted. Wrappers come from Python code that constructs an item, from
-    `QLayout.itemAt`, `itemAtPosition` and `takeAt`, and from `addLayout` given a filled child. A test that leaves
-    some behind ran code that wraps items it should not keep. See `test/layout_item_calls_test.py`.
+    Layouts are layout items too, and are not counted. Wrappers come from Python code that constructs an item, and from
+    `QLayout.itemAt`, `itemAtPosition` and `takeAt`. A test that leaves some behind ran code that wraps items it
+    should not keep. See `test/layout_item_calls_test.py`.
     """
     return sum(1 for wrapper in getAllValidWrappers() if isinstance(wrapper, QLayoutItem)
                and not isinstance(wrapper, QObject))

@@ -1,9 +1,14 @@
-"""Tests that the exception hook shows one dialog at a time and still logs every exception."""
+"""Tests that the exception hook logs every exception, shows one dialog at a time and helps report the error."""
 import threading
 import traceback
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
 
-from intrapaint.util.qtexcepthook import QtExceptHook
+from PySide6.QtCore import QUrl
+from PySide6.QtWidgets import QApplication, QMessageBox, QWidget
+
+from intrapaint.util.qtexcepthook import NEW_ISSUE_URL, QtExceptHook
+from intrapaint.util.shared_constants import LOG_FILE_PATH
 from test.base_test_case import IntraPaintTestCase
 
 
@@ -117,3 +122,58 @@ class QtExceptHookTest(IntraPaintTestCase):
         self.assertIn('ValueError: boom', report)
         self.assertNotIn('\n\n', report.split('\n\nIntraPaint version')[0])
         self.assertTrue(report.endswith('IntraPaint version: test'))
+
+    def test_open_issue_copies_details_and_opens_prefilled_issue(self) -> None:
+        """Open issue on GitHub copies the report and opens a new issue titled with the error, without the traceback."""
+        hook = QtExceptHook(extra_info_cb=lambda: 'environment details')
+        opened: list[QUrl] = []
+        message = 'bad value & more+text\nsecond line'
+
+        def _click_open_issue() -> int:
+            hook.b_open_issue.click()
+            return 0
+
+        with patch.object(hook._dialog, 'exec', _click_open_issue), patch('sys.__excepthook__'), \
+                patch('intrapaint.util.qtexcepthook.QDesktopServices.openUrl', opened.append), \
+                patch.object(QApplication, 'applicationVersion', return_value='v9.9.9'):
+            hook._excepthook(ValueError, ValueError(message), None)  # pylint: disable=protected-access
+        self.assertEqual(QApplication.clipboard().text(), hook._dialog.detailedText())
+        self.assertIn('environment details', QApplication.clipboard().text())
+        self.assertEqual(1, len(opened))
+        url = opened[0].toString(QUrl.ComponentFormattingOption.FullyEncoded)
+        self.assertTrue(url.startswith(NEW_ISSUE_URL + '?'))
+        query = parse_qs(urlsplit(url).query)
+        self.assertEqual(['ValueError: bad value & more+text'], query['title'])
+        body = query['body'][0]
+        self.assertIn('IntraPaint version: v9.9.9', body)
+        self.assertIn('Error: ValueError: bad value & more+text', body)
+        self.assertNotIn('second line', body)
+        self.assertNotIn('environment details', body)
+        self.assertEqual('Details copied', hook.b_copy.text())
+
+    def test_long_error_message_is_shortened_in_url(self) -> None:
+        """A long exception message is cut short in the issue title, so the URL stays within GitHub's limits."""
+        hook = QtExceptHook()
+        with patch.object(hook._dialog, 'exec', return_value=0), patch('sys.__excepthook__'):
+            hook._excepthook(ValueError, ValueError('x' * 5000), None)  # pylint: disable=protected-access
+        url = hook.new_issue_url().toString(QUrl.ComponentFormattingOption.FullyEncoded)
+        title = parse_qs(urlsplit(url).query)['title'][0]
+        self.assertLessEqual(len(title), 100)
+        self.assertTrue(title.endswith('...'))
+        self.assertLess(len(url), 2000)
+
+    def test_dialog_matches_app_dialogs(self) -> None:
+        """The dialog uses the app's style, names the log file and links to the issues page."""
+        hook = QtExceptHook()
+        self.assertTrue(hook._dialog.testOption(QMessageBox.Option.DontUseNativeDialog))
+        info = hook._dialog.informativeText()
+        self.assertIn('href="https://github.com/centuryglass/IntraPaint/issues"', info)
+        self.assertIn(LOG_FILE_PATH.replace('&', '&amp;'), info)
+
+    def test_set_parent_keeps_dialog_a_window(self) -> None:
+        """set_parent parents the dialog to the main window without embedding it there."""
+        hook = QtExceptHook()
+        window = QWidget()
+        hook.set_parent(window)
+        self.assertIs(window, hook._dialog.parentWidget())
+        self.assertTrue(hook._dialog.isWindow())

@@ -13,7 +13,7 @@ regex~=2024.5.15
 blobfile==3.0.0
 einops==0.8.0
 openai-clip
-setuptools~=69.0.3
+setuptools~=84.1.0
 
 # Needed for hosting a GLID-3-XL server:
 Flask~=2.3.3
