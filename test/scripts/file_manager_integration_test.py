@@ -1,6 +1,7 @@
 """Tests scripts/file_manager_integration.py against desktop entries and a data home in a temporary directory."""
 import importlib.util
 import os
+import shlex
 import shutil
 import stat
 import sys
@@ -15,6 +16,9 @@ assert _SPEC is not None and _SPEC.loader is not None
 integration = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(integration)
 
+ACTION = integration.MenuAction('Name', ['/opt/Intra Paint/IntraPaint', "it's 100%", '--metadata'], 'icon',
+                                ['image/png', 'image/jpeg'])
+
 
 class FileManagerIntegrationTest(IntraPaintTestCase):
     """Launch command parsing, Exec quoting, and writing and removing each file manager's files."""
@@ -23,7 +27,6 @@ class FileManagerIntegrationTest(IntraPaintTestCase):
         super().setUp()
         self.dir = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.dir)
-        [self.dolphin] = [manager for manager in integration.FILE_MANAGERS if manager.name == 'Dolphin']
 
     def _write_entry(self, *lines: str) -> str:
         path = os.path.join(self.dir, 'IntraPaint.desktop')
@@ -71,28 +74,54 @@ class FileManagerIntegrationTest(IntraPaintTestCase):
         self.assertEqual(integration.split_exec(integration.read_desktop_entry(line)['Exec']),
                          [arg.replace('%', '%%') for arg in args] + ['%f'])
 
-    def test_dolphin_install_and_remove(self) -> None:
-        """Dolphin's service menu is executable, runs the command on the file, and is removed again."""
-        action = integration.MenuAction('Name', ['/opt/Intra Paint/IntraPaint', '--metadata'], 'icon',
-                                        ['image/png'])
-        [path] = self.dolphin.install(action, self.dir)
-        self.assertTrue(os.stat(path).st_mode & stat.S_IXUSR)
+    def _manager(self, name: str):
+        [manager] = [manager for manager in integration.FILE_MANAGERS if manager.name == name]
+        return manager
+
+    def _install_one(self, name: str, action) -> str:
+        """Installs one file manager's integration and returns its content."""
+        [path] = self._manager(name).install(action, self.dir)
         with open(path, encoding='utf-8') as file:
-            content = file.read()
-        self.assertIn('Exec="/opt/Intra Paint/IntraPaint" --metadata %f\n', content)
-        self.assertIn('MimeType=image/png;\n', content)
-        self.assertEqual(self.dolphin.install(action, self.dir), [path])
-        self.assertEqual(self.dolphin.remove(self.dir), [path])
-        self.assertFalse(os.path.exists(path))
-        self.assertEqual(self.dolphin.remove(self.dir), [])
+            return file.read()
+
+    def test_install_and_remove(self) -> None:
+        """Each file manager's install is repeatable, and removal deletes what it wrote."""
+        for manager in integration.FILE_MANAGERS:
+            with self.subTest(manager.name):
+                paths = manager.install(ACTION, self.dir)
+                self.assertTrue(all(os.path.isfile(path) for path in paths))
+                self.assertEqual(manager.install(ACTION, self.dir), paths)
+                self.assertEqual(manager.remove(self.dir), paths)
+                self.assertFalse(any(os.path.exists(path) for path in paths))
+                self.assertEqual(manager.remove(self.dir), [])
 
     def test_foreign_file_is_never_replaced_or_removed(self) -> None:
         """A file at a generated path that the script didn't write survives both install and removal."""
-        action = integration.MenuAction('Name', ['/bin/true'], None, ['image/png'])
-        [path] = self.dolphin.install(action, self.dir)
-        with open(path, 'w', encoding='utf-8') as file:
-            file.write('[Desktop Entry]\n')
-        with self.assertRaises(integration.SetupError):
-            self.dolphin.install(action, self.dir)
-        self.assertEqual(self.dolphin.remove(self.dir), [])
-        self.assertTrue(os.path.exists(path))
+        for manager in integration.FILE_MANAGERS:
+            with self.subTest(manager.name):
+                [path] = manager.install(ACTION, self.dir)
+                with open(path, 'w', encoding='utf-8') as file:
+                    file.write('[Desktop Entry]\n')
+                with self.assertRaises(integration.SetupError):
+                    manager.install(ACTION, self.dir)
+                self.assertEqual(manager.remove(self.dir), [])
+                self.assertTrue(os.path.exists(path))
+
+    def test_dolphin_menu(self) -> None:
+        """Dolphin's service menu is executable and passes the file with a Desktop Entry Specification Exec."""
+        content = self._install_one('Dolphin', ACTION)
+        [path] = self._manager('Dolphin').install(ACTION, self.dir)
+        self.assertTrue(os.stat(path).st_mode & stat.S_IXUSR)
+        self.assertIn('Exec="/opt/Intra Paint/IntraPaint" "it\'s 100%%" --metadata %f\n', content)
+        self.assertIn('MimeType=image/png;image/jpeg;\n', content)
+
+    def test_nemo_action(self) -> None:
+        """Nemo's Exec reads back, through GKeyFile unescaping and shell splitting, as the command and %F."""
+        action = integration.MenuAction('Name', ['/opt/Intra Paint/IntraPaint', 'a\\b', "it's 100%", '--metadata'],
+                                        'icon', ['image/png'])
+        content = self._install_one('Nemo', action)
+        [exec_line] = [line for line in content.splitlines() if line.startswith('Exec=')]
+        args = shlex.split(exec_line.removeprefix('Exec=').replace('\\\\', '\\'))
+        self.assertEqual(args, [arg.replace('%', '%%') for arg in action.command] + ['%F'])
+        self.assertIn('Mimetypes=image/png;\n', content)
+        self.assertIn('Selection=s\n', content)

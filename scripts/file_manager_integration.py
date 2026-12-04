@@ -18,6 +18,7 @@ Usage:
 import argparse
 import os
 import re
+import shlex
 import shutil
 import sys
 from dataclasses import dataclass
@@ -231,17 +232,32 @@ class FileManager:
         return shutil.which(self.executable) is not None
 
 
-def _dolphin_menu_path(home: str) -> str:
-    return os.path.join(home, 'kio', 'servicemenus', 'intrapaint-metadata.desktop')
+def _single_file_manager(name: str, executable: str, relative_path: str, build: Callable[[MenuAction], list[str]],
+                         file_executable: bool = False) -> FileManager:
+    """Returns a file manager whose integration is one file under the data home, holding the lines `build` returns."""
+
+    def install_file(action: MenuAction, home: str) -> list[str]:
+        path = os.path.join(home, relative_path)
+        _write_generated(path, '\n'.join(build(action)) + '\n', file_executable)
+        return [path]
+
+    def remove_file(home: str) -> list[str]:
+        path = os.path.join(home, relative_path)
+        return [path] if _remove_generated(path) else []
+
+    return FileManager(name, executable, install_file, remove_file)
 
 
-def _install_dolphin(action: MenuAction, home: str) -> list[str]:
-    """Writes a KDE service menu. KF6 ignores a user's service menu unless it is executable."""
-    mime_types = ''.join(f'{mime_type};' for mime_type in action.mime_types)
+def _keyfile_list(values: list[str]) -> str:
+    return ''.join(f'{value};' for value in values)
+
+
+def _dolphin_menu(action: MenuAction) -> list[str]:
+    """Returns a KDE service menu, whose Exec follows the Desktop Entry Specification."""
     lines = ['[Desktop Entry]',
              'Type=Service',
              'X-KDE-ServiceTypes=KonqPopupMenu/Plugin',
-             f'MimeType={mime_types}',
+             f'MimeType={_keyfile_list(action.mime_types)}',
              'Actions=intrapaintMetadata;',
              'X-KDE-Priority=TopLevel',
              f'{GENERATED_KEY}=true',
@@ -251,18 +267,33 @@ def _install_dolphin(action: MenuAction, home: str) -> list[str]:
              'Exec=' + exec_value(action.command, '%f')]
     if action.icon:
         lines.append(f'Icon={action.icon}')
-    path = _dolphin_menu_path(home)
-    _write_generated(path, '\n'.join(lines) + '\n', executable=True)
-    return [path]
+    return lines
 
 
-def _remove_dolphin(home: str) -> list[str]:
-    path = _dolphin_menu_path(home)
-    return [path] if _remove_generated(path) else []
+def _nemo_action(action: MenuAction) -> list[str]:
+    """Returns a Nemo action.
+
+    Nemo splits Exec with shell quoting rather than the Desktop Entry Specification's, and its `%F` is the selected
+    path (`%f` is the display name). The value is a GKeyFile string, so backslashes are doubled.
+    """
+    command = ' '.join(shlex.quote(arg).replace('%', '%%') for arg in action.command) + ' %F'
+    lines = ['[Nemo Action]',
+             f'Name={action.name}',
+             'Exec=' + command.replace('\\', '\\\\'),
+             'Selection=s',
+             f'Mimetypes={_keyfile_list(action.mime_types)}',
+             f'{GENERATED_KEY}=true']
+    if action.icon:
+        lines.append(f'Icon-Name={action.icon}')
+    return lines
 
 
 FILE_MANAGERS = [
-    FileManager('Dolphin', 'dolphin', _install_dolphin, _remove_dolphin),
+    # KF6 ignores a user's service menu unless it is executable.
+    _single_file_manager('Dolphin', 'dolphin', os.path.join('kio', 'servicemenus', 'intrapaint-metadata.desktop'),
+                         _dolphin_menu, file_executable=True),
+    _single_file_manager('Nemo', 'nemo', os.path.join('nemo', 'actions', 'intrapaint-metadata.nemo_action'),
+                         _nemo_action),
 ]
 
 
