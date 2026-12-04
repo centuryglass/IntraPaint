@@ -779,6 +779,8 @@ Developer tools: builds, CI checks, code generation and UI captures. None of the
 - `scripts/crosshair_builder.py`: Interactive builder for `intrapaint/ui/brush_crosshair.py` crosshair patterns.
 - `scripts/dynamic_import_typing.py`: Instantiate an object, read its dynamic attributes, and add appropriate type hints
   in the class definition.
+- `scripts/file_manager_integration.py`: Adds a "View/edit metadata" action to the right-click menu of each installed
+  Linux file manager.
 - `scripts/file_map.py`: Generates `doc/file_map.md`, a one-line description of every source file, from module and
   package docstrings.
 - `scripts/generate_config_keys.py`: Generates `intrapaint/config/generated_keys.py`, the config key constants, from
