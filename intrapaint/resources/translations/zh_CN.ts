@@ -4111,6 +4111,14 @@
     </message>
 </context>
 <context>
+    <name>config.saved_backends</name>
+    <message>
+        <location filename="../../config/saved_backends.py"/>
+        <source>{kind} on {host}</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>controller.app_controller</name>
     <message>
         <location filename="../../controller/app_controller.py"/>

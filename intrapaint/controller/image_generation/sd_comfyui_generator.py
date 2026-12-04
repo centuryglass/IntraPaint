@@ -20,6 +20,7 @@ from intrapaint.controller.image_generation.sd_adapters.image_adapter import pil
 from intrapaint.controller.image_generation.sd_adapters.params_adapter import apply_sweep_value, backend_sweep_keys, \
     build_comfy_params, build_upscale_params
 from intrapaint.controller.image_generation.image_generator import GENERATION_BACKDROP_COLOR
+from intrapaint.config.saved_backends import KIND_COMFYUI
 from intrapaint.controller.image_generation.sd_generator import SDGenerator, SD_BASE_DESCRIPTION, \
     STABLE_DIFFUSION_CONFIG_CATEGORY, GETTING_SD_MODELS, INSTALLATION_STABILITY_MATRIX, \
     STABILITY_MATRIX_ICONS
@@ -174,7 +175,7 @@ class SDComfyUIGenerator(SDGenerator):
 
     def __init__(self, window: MainWindow, image_stack: ImageStack, app_state: AppStateTracker,
                  args: Namespace) -> None:
-        super().__init__(window, image_stack, app_state, args, Cache.SD_COMFYUI_SERVER_URL,
+        super().__init__(window, image_stack, app_state, args, KIND_COMFYUI,
                          Cache.COMFYUI_CACHED_SCALING_MODE)
         self._image_stack = image_stack
         self._webservice: Optional[ComfyUiWebservice] = ComfyUiWebservice(self.server_url)

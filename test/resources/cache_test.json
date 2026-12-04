@@ -84,8 +84,6 @@
     "inpaint_full_res_padding": 32,
     "cutn": 16,
     "skip_steps": 0,
-    "sd_webui_server_url": "http://localhost:7860",
-    "sd_comfyui_server_url": "http://localhost:8188",
     "glid_server_url": "http://localhost:5555",
     "sd_model": "",
     "clip_skip": 1,

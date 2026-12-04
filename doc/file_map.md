@@ -41,6 +41,8 @@ Typed, JSON-backed config services: app settings, cached values, keybindings and
 - `intrapaint/config/generated_keys.py`: Config key constants, generated from
   `intrapaint/resources/config/*_definitions.json`.
 - `intrapaint/config/key_config.py`: Provides access to the user-editable application keybinding config.
+- `intrapaint/config/saved_backends.py`: Stable Diffusion servers IntraPaint remembers in `Cache.BACKENDS`, and the
+  server a generator connects to.
 
 ## `intrapaint/controller`
 

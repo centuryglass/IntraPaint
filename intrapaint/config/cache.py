@@ -8,6 +8,7 @@ from PySide6.QtWidgets import QWidget, QApplication
 from intrapaint.app_context import AppService
 from intrapaint.config.config import Config
 from intrapaint.config.generated_keys import CacheKeys, KeyConfigKeys
+from intrapaint.config.saved_backends import KIND_COMFYUI, KIND_WEBUI, migrate_server_urls
 from intrapaint.util.shared_constants import RESOURCES_DIR, DATA_DIR
 
 CONFIG_DEFINITIONS = f'{RESOURCES_DIR}/config/cache_value_definitions.json'
@@ -66,7 +67,7 @@ class Cache(CacheKeys, Config, metaclass=AppService):
         self._last_bounds: dict[QWidget, QRect] = {}
 
     def _migrations(self) -> list[Callable[[dict[str, Any]], None]]:
-        return super()._migrations() + [self._migrate_tool_labels]
+        return super()._migrations() + [self._migrate_tool_labels, self._migrate_server_urls]
 
     @staticmethod
     def _migrate_tool_labels(json_data: dict[str, Any]) -> None:
@@ -85,6 +86,14 @@ class Cache(CacheKeys, Config, metaclass=AppService):
         if isinstance(recent_tools, list):
             json_data[CacheKeys.RECENT_TOOLS] = [_LEGACY_TOOL_LABELS[label] for label in recent_tools
                                                  if label in _LEGACY_TOOL_LABELS]
+
+    @staticmethod
+    def _migrate_server_urls(json_data: dict[str, Any]) -> None:
+        """Migration from version 2 to 3: moves the per-generator server URLs into `Cache.BACKENDS`.
+
+        `migrate_server_urls` describes which URLs become entries. It makes no network calls.
+        """
+        migrate_server_urls(json_data, {'sd_comfyui_server_url': KIND_COMFYUI, 'sd_webui_server_url': KIND_WEBUI})
 
     def close(self) -> None:
         """Discards pending saves and connections, as `Config.close` does, and stops restoring window bounds."""
