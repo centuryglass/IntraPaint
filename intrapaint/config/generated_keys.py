@@ -18,6 +18,7 @@ class AppConfigKeys:
     AUTOSAVE_ENABLED: Final = 'autosave_enabled'
     AUTOSAVE_IDLE_SECONDS: Final = 'autosave_idle_seconds'
     AUTOSAVE_MAX_INTERVAL_SECONDS: Final = 'autosave_max_interval_seconds'
+    BACKEND_INSTALL_DIR: Final = 'backend_install_dir'
     BERT_MODEL_PATH: Final = 'bert_model_path'
     BRUSH_CROSSHAIR_VARIANTS: Final = 'brush_crosshair_variants'
     BRUSH_FAVORITES: Final = 'brush_favorites'

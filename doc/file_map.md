@@ -99,6 +99,8 @@ Installing the Stable Diffusion backends IntraPaint can generate with.
 
 - `intrapaint/controller/image_generation/backend_install/download.py`: Downloads one file resumably and installs it
   only once its SHA-256 matches.
+- `intrapaint/controller/image_generation/backend_install/managed_comfyui.py`: Runs a ComfyUI install that IntraPaint
+  launches itself, reporting its output and state as Qt signals.
 
 ## `intrapaint/controller/image_generation/sd_adapters`
 
