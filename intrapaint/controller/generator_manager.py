@@ -18,6 +18,8 @@ from intrapaint.controller.image_generation.glid3_webservice_generator import Gl
 from intrapaint.controller.image_generation.glid3_xl_generator import Glid3XLGenerator
 from intrapaint.controller.image_generation.image_generator import ImageGenerator
 from intrapaint.controller.image_generation.null_generator import NullGenerator
+from intrapaint.config.saved_backends import BackendTarget, KIND_COMFYUI, KIND_WEBUI, \
+    SavedBackend, load_backends, target_for_active_id
 from intrapaint.controller.image_generation.sd_adapters.controlnet_adapter import count_enabled_units
 from intrapaint.controller.image_generation.sd_comfyui_generator import SDComfyUIGenerator
 from intrapaint.controller.image_generation.sd_generator import STABLE_DIFFUSION_CONFIG_CATEGORY, SDGenerator
@@ -67,29 +69,69 @@ class GeneratorSet:
     """The generators IntraPaint can switch between. `glid_local` is None inside a PyInstaller bundle, which can't
     run it."""
     null: ImageGenerator
-    sd_webui: ImageGenerator
-    sd_comfyui: ImageGenerator
+    sd_webui: SDGenerator
+    sd_comfyui: SDGenerator
     glid_web: ImageGenerator
     glid_local: Optional[ImageGenerator]
     test: ImageGenerator
 
 
-def choose_initial_generator(mode: str, dev: bool, generators: GeneratorSet, bundled: bool) -> ImageGenerator:
-    """Returns the generator to load at startup for the `--mode` and `--dev` arguments.
+def target_for_kind(kind: str, server_url: str, backends: list[SavedBackend], active_id: str) -> BackendTarget:
+    """Returns the server an explicit choice of a Stable Diffusion kind connects to.
 
-    An explicit mode picks its generator, except that both GLID-3-XL modes are unsupported when `bundled` is set. Any
-    other mode auto-detects, in this order:
+    That is the `--server_url` URL if set, else the active backend if it has that kind, else the first saved entry of
+    that kind, else the kind's local default server.
+    """
+    if server_url:
+        return BackendTarget.for_url(kind, server_url, backends, session_only=True)
+    active = target_for_active_id(active_id, backends)
+    if active is not None and active.kind == kind:
+        return active
+    entry = next((backend for backend in backends if backend.kind == kind), None)
+    return BackendTarget.local_default(kind) if entry is None else BackendTarget.for_entry(entry)
 
-    1. the first available of the WebUI, ComfyUI and GLID-3-XL web generators
-    2. the test generator, if `dev` is set
-    3. local GLID-3-XL, if it is available
-    4. the null generator
+
+def _auto_detect_targets(server_url: str, backends: list[SavedBackend], active_id: str) -> list[BackendTarget]:
+    """Returns the Stable Diffusion servers auto-detection tries, in order, without repeats."""
+    if server_url:
+        return [BackendTarget.for_url(kind, server_url, backends, session_only=True)
+                for kind in (KIND_WEBUI, KIND_COMFYUI)]
+    active = target_for_active_id(active_id, backends)
+    candidates = ([] if active is None else [active]) + [BackendTarget.for_entry(entry) for entry in backends] \
+        + [BackendTarget.local_default(KIND_WEBUI), BackendTarget.local_default(KIND_COMFYUI)]
+    targets: list[BackendTarget] = []
+    for candidate in candidates:
+        if all(target.active_id != candidate.active_id for target in targets):
+            targets.append(candidate)
+    return targets
+
+
+def choose_initial_generator(mode: str, dev: bool, generators: GeneratorSet, bundled: bool, server_url: str = '',
+                             backends: Optional[list[SavedBackend]] = None, active_id: str = '') -> ImageGenerator:
+    """Returns the generator to load at startup for the `--mode`, `--dev` and `--server_url` arguments, and sets the
+    server a chosen Stable Diffusion generator connects to.
+
+    An explicit mode picks its generator, except that both GLID-3-XL modes are unsupported when `bundled` is set. The
+    Stable Diffusion modes connect to the server `target_for_kind` picks. Any other mode auto-detects, in this order:
+
+    1. with `server_url`, that URL as WebUI, then as ComfyUI. Without it, the backend `active_id` names
+       (`Cache.ACTIVE_BACKEND`), then each of `backends` in order, then the WebUI and ComfyUI local default servers.
+    2. the GLID-3-XL web generator
+    3. the test generator, if `dev` is set
+    4. local GLID-3-XL, if it is available
+    5. the null generator
 
     Availability checks may contact a server, but nothing is loaded.
     """
+    backends = [] if backends is None else backends
+    sd_generators = {KIND_WEBUI: generators.sd_webui, KIND_COMFYUI: generators.sd_comfyui}
+    sd_modes = {GENERATION_MODE_SD_WEBUI: KIND_WEBUI, GENERATION_MODE_COMFYUI: KIND_COMFYUI}
+    if mode in sd_modes:
+        kind = sd_modes[mode]
+        generator = sd_generators[kind]
+        generator.set_backend_target(target_for_kind(kind, server_url, backends, active_id))
+        return generator
     explicit = {GENERATION_MODE_NONE: generators.null,
-                GENERATION_MODE_SD_WEBUI: generators.sd_webui,
-                GENERATION_MODE_COMFYUI: generators.sd_comfyui,
                 GENERATION_MODE_TEST: generators.test}
     if not bundled:
         explicit[GENERATION_MODE_WEB_GLID] = generators.glid_web
@@ -99,9 +141,13 @@ def choose_initial_generator(mode: str, dev: bool, generators: GeneratorSet, bun
         return explicit[mode]
     if mode != GENERATION_MODE_AUTO:
         logger.error(f'Unexpected mode {mode}, defaulting to mode=auto')
-    for generator in (generators.sd_webui, generators.sd_comfyui, generators.glid_web):
+    for target in _auto_detect_targets(server_url, backends, active_id):
+        generator = sd_generators[target.kind]
+        generator.set_backend_target(target)
         if generator.is_available():
             return generator
+    if generators.glid_web.is_available():
+        return generators.glid_web
     if dev:
         return generators.test
     if not bundled and generators.glid_local is not None and generators.glid_local.is_available():
@@ -188,12 +234,34 @@ class GeneratorManager(QObject):
 
     def load_initial_generator(self) -> None:
         """Loads the generator `choose_initial_generator` picks from the command line arguments."""
+        cache = Cache()
         self.load_image_generator(choose_initial_generator(self._args.mode, self._args.dev, self._generators,
-                                                           is_pyinstaller_bundle()))
+                                                           is_pyinstaller_bundle(), self._args.server_url,
+                                                           load_backends(cache), cache.get(Cache.ACTIVE_BACKEND)))
+
+    def load_backend(self, backend: SavedBackend) -> None:
+        """Loads the Stable Diffusion generator of a saved entry's kind, connected to that entry."""
+        generator = self._sd_generator(backend.kind)
+        generator.set_backend_target(BackendTarget.for_entry(backend))
+        self.load_image_generator(generator)
+
+    def _sd_generator(self, kind: str) -> SDGenerator:
+        """Returns the Stable Diffusion generator for a `saved_backends` kind."""
+        return self._generators.sd_comfyui if kind == KIND_COMFYUI else self._generators.sd_webui
+
+    def _activate_from_window(self, generator: ImageGenerator) -> None:
+        """Loads a generator chosen in the setup window, connecting a Stable Diffusion one to the server
+        `target_for_kind` picks."""
+        if isinstance(generator, SDGenerator):
+            cache = Cache()
+            generator.set_backend_target(target_for_kind(generator.backend_kind, self._args.server_url,
+                                                         load_backends(cache), cache.get(Cache.ACTIVE_BACKEND)))
+        self.load_image_generator(generator)
 
     def load_image_generator(self, generator: ImageGenerator) -> None:
         """Unloads the active generator and loads `generator` in its place.
 
+        Loading a Stable Diffusion generator sets `Cache.ACTIVE_BACKEND` to its target's `active_id`, if it has one.
         If `generator` fails to connect, an error dialog explains, and the previous generator loads again. When there
         was none, or it was `generator` itself, the null generator loads.
         """
@@ -213,6 +281,8 @@ class GeneratorManager(QObject):
             self.load_image_generator(null_generator if last_generator == generator else last_generator)
             return
         self._generator = generator
+        if isinstance(generator, SDGenerator) and generator.backend_target.active_id:
+            Cache().set(Cache.ACTIVE_BACKEND, generator.backend_target.active_id)
         generator.menu_window = self._window
         self._settings.attach_generator(generator)
         generator.build_menus(insert_before=self._generation_menu.generator_anchor)
@@ -256,7 +326,7 @@ class GeneratorManager(QObject):
             if self._args.dev or self._generator == generators.test:
                 self._setup_window.add_generator(generators.test)
             self._setup_window.add_generator(generators.null)
-            self._setup_window.activate_signal.connect(self.load_image_generator)
+            self._setup_window.activate_signal.connect(self._activate_from_window)
         self._setup_window.mark_active_generator(self._generator)
         self._place_window(self._setup_window)
         self._setup_window.show()

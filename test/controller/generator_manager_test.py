@@ -1,5 +1,5 @@
 """Tests startup generator selection and `GeneratorManager`'s switching, with a main window and no `AppController`."""
-from typing import Optional
+from typing import Any, Optional
 from unittest.mock import patch
 
 from PySide6.QtCore import QSize
@@ -12,6 +12,9 @@ from intrapaint.controller.generator_manager import GeneratorManager, GeneratorS
     GENERATION_MODE_AUTO, GENERATION_MODE_COMFYUI, GENERATION_MODE_LOCAL_GLID, GENERATION_MODE_NONE, \
     GENERATION_MODE_SD_WEBUI, GENERATION_MODE_TEST, GENERATION_MODE_WEB_GLID
 from intrapaint.controller.image_generation.image_generator import ImageGenerator
+from intrapaint.controller.image_generation.sd_generator import SDGenerator
+from intrapaint.config.saved_backends import BackendTarget, DEFAULT_URLS, KIND_COMFYUI, \
+    KIND_WEBUI, SavedBackend
 from intrapaint.controller.settings_controller import SettingsController
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
@@ -23,15 +26,21 @@ from intrapaint.util.arg_parser import build_arg_parser
 from test.base_test_case import IntraPaintTestCase
 
 class _FakeGenerator:
-    """Stands in for a generator in `choose_initial_generator`, which only checks availability."""
+    """Stands in for a generator in `choose_initial_generator`, which only checks availability and sets targets."""
 
     def __init__(self, name: str) -> None:
         self.name = name
         self.available = False
+        self.available_urls: set[str] = set()
+        self.target: Optional[BackendTarget] = None
 
     def is_available(self) -> bool:
-        """Returns the availability the test set."""
-        return self.available
+        """Returns whether the test made this generator, or its target's URL, available."""
+        return self.available or (self.target is not None and self.target.url in self.available_urls)
+
+    def set_backend_target(self, target: BackendTarget) -> None:
+        """Records the target, as an `SDGenerator` would before connecting."""
+        self.target = target
 
     def __repr__(self) -> str:
         return self.name
@@ -58,6 +67,15 @@ class ChooseInitialGeneratorTest(IntraPaintTestCase):
             generator.available = True
         return getattr(choose_initial_generator(mode, dev, generators, bundled), 'name')
 
+    def _choose_backend(self, mode: str, available_urls: tuple[str, ...], backends: list[SavedBackend],
+                        active_id: str = '', server_url: str = '') -> tuple[str, Optional[BackendTarget]]:
+        """Returns the name of the generator chosen when Stable Diffusion servers answer at `available_urls`, and
+        the target it was given."""
+        generators = _fake_generators()
+        for generator in (generators.sd_webui, generators.sd_comfyui):
+            generator.available_urls = set(available_urls)  # type: ignore
+        chosen = choose_initial_generator(mode, False, generators, False, server_url, backends, active_id)
+        return getattr(chosen, 'name'), getattr(chosen, 'target', None)
     def test_explicit_modes(self) -> None:
         """Each explicit mode picks its generator, whatever is available."""
         everything = ('null', 'sd_webui', 'sd_comfyui', 'glid_web', 'glid_local', 'test')
@@ -100,6 +118,59 @@ class ChooseInitialGeneratorTest(IntraPaintTestCase):
         """An unrecognized mode logs an error and auto-detects."""
         with self.assertLogs('intrapaint.controller.generator_manager', 'ERROR'):
             self.assertEqual(self._choose('unknown', available=('glid_web',)), 'glid_web')
+
+    def test_auto_detect_prefers_active_backend(self) -> None:
+        """Auto-detection tries the active backend, then saved entries in order, then the local default servers."""
+        remote_comfyui = SavedBackend.create(KIND_COMFYUI, 'http://box:8188')
+        remote_webui = SavedBackend.create(KIND_WEBUI, 'http://box:7861')
+        backends = [remote_comfyui, remote_webui]
+        local_webui = DEFAULT_URLS[KIND_WEBUI]
+        everything = (remote_comfyui.url, remote_webui.url, local_webui, DEFAULT_URLS[KIND_COMFYUI])
+        cases = (
+            # (active id, available urls, expected generator, expected target)
+            (remote_webui.id, everything, 'sd_webui', BackendTarget.for_entry(remote_webui)),
+            ('local:comfyui', everything, 'sd_comfyui', BackendTarget.local_default(KIND_COMFYUI)),
+            ('missing', everything, 'sd_comfyui', BackendTarget.for_entry(remote_comfyui)),
+            (remote_comfyui.id, (remote_webui.url, local_webui), 'sd_webui', BackendTarget.for_entry(remote_webui)),
+            ('', (local_webui,), 'sd_webui', BackendTarget.local_default(KIND_WEBUI)),
+            ('', (), 'null', None),
+        )
+        for active_id, available_urls, expected, target in cases:
+            with self.subTest(active_id=active_id, available=available_urls):
+                self.assertEqual(self._choose_backend(GENERATION_MODE_AUTO, available_urls, backends, active_id),
+                                 (expected, target))
+
+    def test_server_url_is_session_only(self) -> None:
+        """`--server_url` is tried as WebUI then ComfyUI, using a matching entry, and never sets the active backend."""
+        saved = SavedBackend.create(KIND_COMFYUI, 'http://box:8188')
+        name, target = self._choose_backend(GENERATION_MODE_AUTO, ('http://box:8188',), [saved],
+                                            server_url='http://box:8188/')
+        self.assertEqual(name, 'sd_comfyui')
+        assert target is not None
+        self.assertIs(target.entry, saved)
+        self.assertEqual(target.active_id, '')
+        name, target = self._choose_backend(GENERATION_MODE_SD_WEBUI, (), [saved], saved.id, 'http://new:7860')
+        self.assertEqual((name, target), ('sd_webui', BackendTarget(KIND_WEBUI, 'http://new:7860', None, True)))
+
+    def test_sd_modes_pick_a_backend_of_their_kind(self) -> None:
+        """An explicit Stable Diffusion mode uses the active backend of its kind, else the first saved one of its
+        kind, else the local default, whatever answers."""
+        first_comfyui = SavedBackend.create(KIND_COMFYUI, 'http://a:8188')
+        second_comfyui = SavedBackend.create(KIND_COMFYUI, 'http://b:8188')
+        webui = SavedBackend.create(KIND_WEBUI, 'http://c:7860')
+        backends = [webui, first_comfyui, second_comfyui]
+        cases = (
+            # (mode, active id, expected generator, expected target)
+            (GENERATION_MODE_COMFYUI, second_comfyui.id, 'sd_comfyui', BackendTarget.for_entry(second_comfyui)),
+            (GENERATION_MODE_COMFYUI, webui.id, 'sd_comfyui', BackendTarget.for_entry(first_comfyui)),
+            (GENERATION_MODE_COMFYUI, 'local:comfyui', 'sd_comfyui', BackendTarget.local_default(KIND_COMFYUI)),
+            (GENERATION_MODE_SD_WEBUI, second_comfyui.id, 'sd_webui', BackendTarget.for_entry(webui)),
+        )
+        for mode, active_id, expected, target in cases:
+            with self.subTest(mode=mode, active_id=active_id):
+                self.assertEqual(self._choose_backend(mode, (), backends, active_id), (expected, target))
+        self.assertEqual(self._choose_backend(GENERATION_MODE_SD_WEBUI, (), [first_comfyui]),
+                         ('sd_webui', BackendTarget.local_default(KIND_WEBUI)))
 
 
 class GeneratorManagerTest(IntraPaintTestCase):
@@ -181,3 +252,43 @@ class GeneratorManagerTest(IntraPaintTestCase):
         with patch.object(generators.test, 'start_and_manage_image_generation') as start:
             self.manager.start_and_manage_inpainting()
         start.assert_called_once_with()
+
+    @staticmethod
+    def _connect_offline(generator: SDGenerator) -> Any:
+        """Returns a patch under which the generator connects and disconnects without a server, and adds no settings,
+        menus or panels. Unload the generator inside the patch."""
+        return patch.multiple(generator, configure_or_connect=lambda: True, init_settings=lambda *_: None,
+                              refresh_settings=lambda *_: None, build_menus=lambda **_: None,
+                              get_control_panel=lambda: None, get_controlnet_panel=lambda: None,
+                              disconnect_or_disable=lambda: None)
+
+    def test_load_backend_sets_active_backend(self) -> None:
+        """Loading a saved entry connects its kind's generator to it and makes it the active backend."""
+        generators = self.manager.generators
+        backend = SavedBackend.create(KIND_COMFYUI, 'http://box:8188')
+        with self._connect_offline(generators.sd_comfyui):
+            self.manager.load_backend(backend)
+            self.assertIs(self.manager.generator, generators.sd_comfyui)
+            self.manager.load_image_generator(generators.test)
+        self.assertEqual(generators.sd_comfyui.server_url, backend.url)
+        self.assertEqual(Cache().get(Cache.ACTIVE_BACKEND), backend.id)
+
+    def test_setup_window_uses_backend_of_kind(self) -> None:
+        """Choosing a Stable Diffusion generator in the setup window connects it to a saved entry of its kind, or the
+        local default, and a local default becomes the active backend."""
+        generators = self.manager.generators
+        saved = SavedBackend.create(KIND_WEBUI, 'http://box:7861')
+        Cache().set(Cache.BACKENDS, [saved.to_json()])
+        self.manager.load_image_generator(generators.test)
+        with patch('intrapaint.controller.generator_manager.GeneratorSetupWindow.show'):
+            self.manager.show_generator_window()
+        window = self.manager._setup_window  # pylint: disable=protected-access
+        assert window is not None
+        for generator, url, active_id in ((generators.sd_webui, saved.url, saved.id),
+                                          (generators.sd_comfyui, DEFAULT_URLS[KIND_COMFYUI], 'local:comfyui')):
+            with self.subTest(generator=generator.get_display_name()), self._connect_offline(generator):
+                window.activate_signal.emit(generator)
+                self.assertIs(self.manager.generator, generator)
+                self.assertEqual(generator.server_url, url)
+                self.assertEqual(Cache().get(Cache.ACTIVE_BACKEND), active_id)
+                self.manager.load_image_generator(generators.test)

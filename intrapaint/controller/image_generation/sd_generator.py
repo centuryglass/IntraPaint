@@ -18,6 +18,7 @@ from sd_backend_client import AuthError, BackendCapabilities, CONTROLNET_MODEL_N
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.controller.image_generation.image_generator import ImageGenerator, GENERATION_BACKDROP_COLOR
+from intrapaint.config.saved_backends import BackendTarget, load_backends, save_backend
 from intrapaint.controller.image_generation.mask_blur import blur_extent_in_image, blurred_mask_estimate, grow_mask
 from intrapaint.controller.image_generation.sd_adapters.controlnet_adapter import CONTROLNET_REUSE_IMAGE_CODE, \
     SavedControlNetUnit
@@ -241,11 +242,16 @@ class SDGenerator(ImageGenerator, ABC):
        support."""
 
     def __init__(self, window: MainWindow, image_stack: ImageStack, app_state: AppStateTracker, args: Namespace,
-                 url_cache_key: str, scaling_mode_cache_key: str, show_extended_controlnet_options=False) -> None:
+                 backend_kind: str, scaling_mode_cache_key: str, show_extended_controlnet_options=False) -> None:
+        """Starts with the `--server_url` URL for this session if `args` has one, or else the kind's local default
+        server. `set_backend_target` changes it."""
         super().__init__(window, image_stack, app_state)
         self._image_stack = image_stack
-        self._server_url = args.server_url if args.server_url != '' else Cache().get(url_cache_key)
-        self._url_cache_key = url_cache_key
+        self._backend_kind = backend_kind
+        server_url = getattr(args, 'server_url', '')
+        self._target = BackendTarget.for_url(backend_kind, server_url, load_backends(Cache()), session_only=True) \
+            if server_url else BackendTarget.local_default(backend_kind)
+        self._server_url = self._target.url
         self._lora_images: Optional[dict[str, Optional[QImage]]] = None
         self._lora_window: Optional[ExtraNetworkWindow] = None
         self._connected = False
@@ -260,6 +266,32 @@ class SDGenerator(ImageGenerator, ABC):
     def server_url(self) -> str:
         """Return the Stable Diffusion server URL."""
         return self._server_url
+
+    @property
+    def backend_kind(self) -> str:
+        """The kind of server this generator connects to, `saved_backends.KIND_COMFYUI` or `KIND_WEBUI`."""
+        return self._backend_kind
+
+    @property
+    def backend_target(self) -> BackendTarget:
+        """The server this generator connects to."""
+        return self._target
+
+    def set_backend_target(self, target: BackendTarget) -> None:
+        """Sets the server the next availability check or connection uses.
+
+        A change of URL closes the current client, so call this only while the generator is unloaded, or just before
+        `GeneratorManager` reloads it.
+        """
+        assert target.kind == self._backend_kind
+        self._target = target
+        if target.url != self._server_url:
+            self._server_url = target.url
+            self._connected = False
+            webservice = self.get_webservice()
+            if webservice is not None:
+                webservice.disconnect()
+                self.remove_webservice()
 
     def get_preview_image(self) -> QImage:
         """Returns a preview image for this generator."""
@@ -526,16 +558,6 @@ class SDGenerator(ImageGenerator, ABC):
             restored_images.append(final_image)
         return restored_images
 
-    def connect_to_url(self, url: str) -> bool:
-        """Attempt to connect to a specific URL, returning whether the connection succeeded."""
-        webservice = self.get_webservice()
-        if webservice is not None and webservice.server_url == url and self._connected:
-            return True
-        self._connected = False
-        if webservice is None or webservice.server_url != url:
-            self.create_or_get_webservice(url)
-        return self.configure_or_connect()
-
     def configure_or_connect(self) -> bool:
         """Handles any required steps necessary to configure the generator, install required components, and/or
            connect to required external services, returning whether the process completed correctly."""
@@ -547,10 +569,8 @@ class SDGenerator(ImageGenerator, ABC):
                                                             text=self._server_url)
                 if not url_entered:
                     return False
-                if self.connect_to_url(new_url):
-                    Cache().set(self._url_cache_key, new_url)
-                    return True
-                return False
+                self.set_backend_target(BackendTarget.for_url(self._backend_kind, new_url, load_backends(Cache())))
+            self._remember_target()
 
             # If a login is required and none is defined in the environment, the webservice will automatically request
             # one during the following setup process:
@@ -671,6 +691,12 @@ class SDGenerator(ImageGenerator, ABC):
             logger.error(f'Loading soft inpainting support failed: {err}')
         save_parameter_defs(parameters)
         cache.set(Cache.SOFT_INPAINTING_AVAILABLE, available)
+
+    def _remember_target(self) -> None:
+        """Saves the target's entry if it is new, once its server answers."""
+        entry, cache = self._target.entry, Cache()
+        if entry is not None and all(saved.id != entry.id for saved in load_backends(cache)):
+            save_backend(cache, entry)
 
     def disconnect_or_disable(self) -> None:
         """Closes any connections, unloads models, or otherwise turns off this generator."""

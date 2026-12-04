@@ -23,6 +23,7 @@ from intrapaint.controller.image_generation.sd_adapters.image_adapter import pil
 from intrapaint.controller.image_generation.sd_adapters.params_adapter import apply_sweep_value, backend_sweep_keys, \
     build_webui_body, build_upscale_params, SCHEDULER_AUTOMATIC
 from intrapaint.controller.image_generation.variation_sweep import VariationSweep
+from intrapaint.config.saved_backends import KIND_WEBUI
 from intrapaint.controller.image_generation.sd_generator import SD_BASE_DESCRIPTION, STABLE_DIFFUSION_CONFIG_CATEGORY, \
     SDGenerator, INSTALLATION_STABILITY_MATRIX, GETTING_SD_MODELS, IMAGE_PREVIEW_STABILITY_MATRIX_PACKAGES, \
     STABILITY_MATRIX_ICONS
@@ -221,7 +222,7 @@ class SDWebUIGenerator(SDGenerator):
 
     def __init__(self, window: MainWindow, image_stack: ImageStack, app_state: AppStateTracker,
                  args: Namespace) -> None:
-        super().__init__(window, image_stack, app_state, args, Cache.SD_WEBUI_SERVER_URL,
+        super().__init__(window, image_stack, app_state, args, KIND_WEBUI,
                          Cache.WEBUI_CACHED_SCALING_MODE, True)
         self._webservice: Optional[A1111Webservice] = create_webservice(self.server_url)
         self._style_window: Optional[PromptStyleWindow] = None

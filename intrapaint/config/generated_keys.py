@@ -82,10 +82,12 @@ class AppConfigKeys:
 class CacheKeys:
     """Key constants for the definitions in `intrapaint/resources/config/cache_value_definitions.json`."""
 
+    ACTIVE_BACKEND: Final = 'active_backend'
     ANIMATION_FRAME_DURATION: Final = 'animation_frame_duration'
     ANIMATION_LOOP_COUNT: Final = 'animation_loop_count'
     ANIMATION_LOOP_FOREVER: Final = 'animation_loop_forever'
     ANIMATION_SAVE_AS_ANIMATION: Final = 'animation_save_as_animation'
+    BACKENDS: Final = 'backends'
     BACKGROUND_COLOR: Final = 'background_color'
     BATCH_COUNT: Final = 'batch_count'
     BATCH_SIZE: Final = 'batch_size'
@@ -186,7 +188,6 @@ class CacheKeys:
     SCHEDULER: Final = 'scheduler'
     SCRIPTS_IMG2IMG: Final = 'scripts_img2img'
     SCRIPTS_TXT2IMG: Final = 'scripts_txt2img'
-    SD_COMFYUI_SERVER_URL: Final = 'sd_comfyui_server_url'
     SD_MODEL: Final = 'sd_model'
     SD_UPSCALING_AVAILABLE: Final = 'sd_upscaling_available'
     SD_UPSCALING_CONTROLNET_TILE_MODELS: Final = 'sd_upscaling_controlnet_tile_models'
@@ -194,7 +195,6 @@ class CacheKeys:
     SD_UPSCALING_CONTROLNET_TILE_SETTINGS: Final = 'sd_upscaling_controlnet_tile_settings'
     SD_UPSCALING_DENOISING_STRENGTH: Final = 'sd_upscaling_denoising_strength'
     SD_UPSCALING_STEP_COUNT: Final = 'sd_upscaling_step_count'
-    SD_WEBUI_SERVER_URL: Final = 'sd_webui_server_url'
     SEED: Final = 'seed'
     SELECTION_BRUSH_SIZE: Final = 'selection_brush_size'
     SELECTION_FILL_AREA: Final = 'selection_fill_area'

@@ -1293,26 +1293,24 @@
             "step": 1
         }
     },
-    "sd_webui_server_url": {
-        "label": "Stable Diffusion WebUI server URL:",
+    "backends": {
+        "label": "Saved backends:",
         "category": "Cache",
         "subcategory": "Image generation",
-        "description": "Cached URL for the Stable Diffusion WebUI image generation server.",
-        "type": "string",
-        "default": "http://localhost:7860",
+        "description": "Stable Diffusion servers IntraPaint remembers, each with an id, name, kind, URL and optional install details.",
+        "type": "list",
+        "default": [],
         "saved": true,
-        "pinned": true,
         "translate": false
     },
-    "sd_comfyui_server_url": {
-        "label": "Stable Diffusion ComfyUI server URL:",
+    "active_backend": {
+        "label": "Active backend:",
         "category": "Cache",
         "subcategory": "Image generation",
-        "description": "Cached URL for the Stable Diffusion ComfyUI image generation server.",
+        "description": "The backend loaded last: a saved entry's id, \"local:<kind>\" for a local server at its kind's default port, or empty.",
         "type": "string",
-        "default": "http://localhost:8188",
+        "default": "",
         "saved": true,
-        "pinned": true,
         "translate": false
     },
     "glid_server_url": {
