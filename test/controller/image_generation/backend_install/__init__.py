@@ -1,1 +1,1 @@
-"""Tests for finding the Stable Diffusion backends installed or running on this machine."""
+"""Tests for installing the Stable Diffusion backends IntraPaint can generate with."""

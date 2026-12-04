@@ -11,8 +11,6 @@ from src.config.cache import Cache
 from src.controller.generator_manager import GeneratorManager, GeneratorSet, choose_initial_generator, \
     GENERATION_MODE_AUTO, GENERATION_MODE_COMFYUI, GENERATION_MODE_LOCAL_GLID, GENERATION_MODE_NONE, \
     GENERATION_MODE_SD_WEBUI, GENERATION_MODE_TEST, GENERATION_MODE_WEB_GLID
-from src.controller.image_generation.backend_install.detected_backend import DEFAULT_COMFYUI_URL, DEFAULT_WEBUI_URL
-from src.controller.image_generation.glid3_webservice_generator import DEFAULT_GLID_URL
 from src.controller.image_generation.image_generator import ImageGenerator
 from src.controller.settings_controller import SettingsController
 from src.hotkey_filter import HotkeyFilter
@@ -23,9 +21,6 @@ from src.undo_stack import UndoStack
 from src.util.application_state import AppStateTracker, APP_STATE_EDITING
 from src.util.arg_parser import build_arg_parser
 from test.base_test_case import IntraPaintTestCase
-
-OTHER_URL = 'http://localhost:9999'
-
 
 class _FakeGenerator:
     """Stands in for a generator in `choose_initial_generator`, which only checks availability."""
@@ -54,15 +49,14 @@ def _fake_generators(with_local_glid: bool = True) -> GeneratorSet:
 class ChooseInitialGeneratorTest(IntraPaintTestCase):
     """Tests `choose_initial_generator`."""
 
-    def _choose(self, mode: str, server_url: str = '', dev: bool = False, available: tuple[str, ...] = (),
-                bundled: bool = False) -> str:
+    def _choose(self, mode: str, dev: bool = False, available: tuple[str, ...] = (), bundled: bool = False) -> str:
         """Returns the name of the generator chosen when the named generators are available."""
         generators = _fake_generators(with_local_glid=not bundled)
         for name in available:
             generator = getattr(generators, name)
             assert generator is not None
             generator.available = True
-        return getattr(choose_initial_generator(mode, server_url, dev, generators, bundled), 'name')
+        return getattr(choose_initial_generator(mode, dev, generators, bundled), 'name')
 
     def test_explicit_modes(self) -> None:
         """Each explicit mode picks its generator, whatever is available."""
@@ -75,7 +69,7 @@ class ChooseInitialGeneratorTest(IntraPaintTestCase):
                                (GENERATION_MODE_TEST, 'test')):
             with self.subTest(mode=mode):
                 self.assertEqual(self._choose(mode), expected)
-                self.assertEqual(self._choose(mode, DEFAULT_COMFYUI_URL, True, everything), expected)
+                self.assertEqual(self._choose(mode, True, everything), expected)
 
     def test_bundle_auto_detects_for_glid_modes(self) -> None:
         """Inside a bundle, both GLID-3-XL modes fall back to auto-detection."""
@@ -85,25 +79,22 @@ class ChooseInitialGeneratorTest(IntraPaintTestCase):
                 self.assertEqual(self._choose(mode, bundled=True), 'null')
 
     def test_auto_detect_order(self) -> None:
-        """Auto-detection prefers a default server URL, then availability, then --dev, then local GLID-3-XL."""
+        """Auto-detection prefers an available server, then --dev, then local GLID-3-XL."""
         cases = (
-            # (server_url, dev, available, bundled, expected)
-            (DEFAULT_WEBUI_URL, False, ('sd_comfyui',), False, 'sd_webui'),
-            (DEFAULT_COMFYUI_URL, False, ('sd_webui',), False, 'sd_comfyui'),
-            (DEFAULT_GLID_URL, False, ('sd_webui',), False, 'glid_web'),
-            (OTHER_URL, True, ('sd_webui', 'sd_comfyui', 'glid_web'), False, 'sd_webui'),
-            (OTHER_URL, True, ('sd_comfyui', 'glid_web'), False, 'sd_comfyui'),
-            (OTHER_URL, True, ('glid_web', 'glid_local'), False, 'glid_web'),
-            (OTHER_URL, True, ('glid_local',), False, 'test'),
-            (OTHER_URL, False, ('glid_local',), False, 'glid_local'),
-            (OTHER_URL, False, ('glid_local',), True, 'null'),
-            (OTHER_URL, False, (), False, 'null'),
+            # (dev, available, bundled, expected)
+            (True, ('sd_webui', 'sd_comfyui', 'glid_web'), False, 'sd_webui'),
+            (True, ('sd_comfyui', 'glid_web'), False, 'sd_comfyui'),
+            (True, ('glid_web', 'glid_local'), False, 'glid_web'),
+            (True, ('glid_local',), False, 'test'),
+            (False, ('glid_local',), False, 'glid_local'),
+            (False, ('glid_local',), True, 'null'),
+            (False, (), False, 'null'),
         )
-        for server_url, dev, available, bundled, expected in cases:
+        for dev, available, bundled, expected in cases:
             if bundled:
                 available = tuple(name for name in available if name != 'glid_local')
-            with self.subTest(server_url=server_url, dev=dev, available=available, bundled=bundled):
-                self.assertEqual(self._choose(GENERATION_MODE_AUTO, server_url, dev, available, bundled), expected)
+            with self.subTest(dev=dev, available=available, bundled=bundled):
+                self.assertEqual(self._choose(GENERATION_MODE_AUTO, dev, available, bundled), expected)
 
     def test_unknown_mode_auto_detects(self) -> None:
         """An unrecognized mode logs an error and auto-detects."""
