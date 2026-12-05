@@ -17,7 +17,6 @@ class TempDashedLineItem(AnimatedDashItem):
         super().__init__()
         self._line = QLineF()
         scene.addItem(self)
-        self.animated = True
 
     def set_line(self, line: QLineF) -> None:
         """Updates the drawn line."""
