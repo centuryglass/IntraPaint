@@ -246,6 +246,22 @@ class HotkeyFilterConfigRebindTest(IntraPaintTestCase):
         self.assertEqual([], [b for b in self.filter._held_bindings  # pylint: disable=protected-access
                               if b.str_id == 'rebind_test'])
 
+    def test_registration_uses_stored_key(self) -> None:
+        """A binding registered after its config key changes is registered under the stored key."""
+        KeyConfig().set(KeyConfig.ERASER_TOOL_KEY, ['Ctrl+F9'])
+        self.filter.register_config_keybinding('rebind_test', MagicMock(), KeyConfig.ERASER_TOOL_KEY)
+        matches = self._bindings_for_id()
+        self.assertEqual(1, len(matches))
+        self.assertEqual(Qt.Key.Key_F9, matches[0].key)
+
+    def test_held_key_registration_uses_stored_key(self) -> None:
+        """A held key registered after its config key changes is registered under the stored key."""
+        KeyConfig().set(KeyConfig.PAN_VIEW_KEY, ['F9'])
+        self.filter.register_held_key('rebind_test', MagicMock(), KeyConfig.PAN_VIEW_KEY)
+        matches = [binding for binding in self.filter._held_bindings  # pylint: disable=protected-access
+                   if binding.str_id == 'rebind_test']
+        self.assertEqual([Qt.Key.Key_F9], [binding.key for binding in matches])
+
     def test_registered_keybinding_follows_key_change(self) -> None:
         """A binding that wasn't removed is re-registered under the new key."""
         self.filter.register_config_keybinding('rebind_test', MagicMock(), KeyConfig.ERASER_TOOL_KEY)

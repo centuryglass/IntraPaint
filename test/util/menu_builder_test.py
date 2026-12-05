@@ -49,6 +49,15 @@ class MenuBuilderTest(IntraPaintTestCase):
             layout = [action.isSeparator() for action in builder.menu_actions(MENU)]
             self.assertEqual(layout, [False, False, True, False, False])
 
+    def test_stored_keybinding_sets_shortcut(self) -> None:
+        """An action built after its keybinding changes starts with the stored shortcut."""
+        KeyConfig().set('undo_shortcut', ['Ctrl+Shift+F9'])
+        builder = _Builder(AppStateTracker())
+        builder.menu_window = QMainWindow()
+        builder.build_menus()
+        shortcuts = [sequence.toString() for sequence in builder.get_action_for_method(builder.first).shortcuts()]
+        self.assertEqual(shortcuts, ['Ctrl+Shift+F9'])
+
     def test_separator_not_first(self) -> None:
         """A separator is never placed at the top of a menu."""
         class _FirstBuilder(MenuBuilder):
