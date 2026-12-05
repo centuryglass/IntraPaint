@@ -9,6 +9,7 @@ from PySide6.QtWidgets import QApplication
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.tool_controller import ToolController
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
@@ -42,7 +43,8 @@ class ToolTestCase(IntraPaintTestCase):
         super().setUp()
         self.image_stack = ImageStack(self.IMAGE_SIZE, self.IMAGE_SIZE, self.IMAGE_SIZE, self.IMAGE_SIZE,
                                       UndoStack(), AppConfig(), Cache())
-        self.image_panel = ImagePanel(self.image_stack, HotkeyFilter(), include_zoom_controls=False,
+        self.image_panel = ImagePanel(self.image_stack, HotkeyFilter(), AppConfig(), Cache(), KeyConfig(),
+                                      include_zoom_controls=False,
                                       use_keybindings=False, include_rulers=self.INCLUDE_RULERS)
         self.image_viewer = self.image_panel.image_viewer
         self.image_panel.resize(self.IMAGE_SIZE.width() + VIEW_MARGIN * 2, self.IMAGE_SIZE.height() + VIEW_MARGIN * 2)

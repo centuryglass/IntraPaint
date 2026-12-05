@@ -5,6 +5,7 @@ from PySide6.QtCore import QMimeData, QPoint, QPointF, Qt
 from PySide6.QtGui import QColor, QDrag, QDragMoveEvent, QDropEvent, QPalette
 from PySide6 import QtTest
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.ui.widget.color_pair_widget import ColorPairWidget, ColorPairRegion
@@ -25,7 +26,7 @@ class ColorPairWidgetTest(IntraPaintTestCase):
         super().setUp()
         Cache().set(Cache.LAST_BRUSH_COLOR, FOREGROUND)
         Cache().set(Cache.BACKGROUND_COLOR, BACKGROUND)
-        self.widget = ColorPairWidget(Cache(), KeyConfig())
+        self.widget = ColorPairWidget(AppConfig(), Cache(), KeyConfig())
 
     def _click(self, region: ColorPairRegion) -> None:
         bounds = {

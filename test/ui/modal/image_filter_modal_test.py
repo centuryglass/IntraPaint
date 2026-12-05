@@ -25,7 +25,7 @@ class ImageFilterModalPreviewTest(IntraPaintTestCase):
         self._patch = patch.object(AsyncTask, 'start', lambda task: self.started.append(task))
         self._patch.start()
         self.modal = ImageFilterModal('test', 'test filter', [Parameter('value', TYPE_INT, 1, 'value', 0, 100, 1)],
-                                      self._prepare, lambda _: None)
+                                      self._prepare, lambda _: None, KeyConfig())
 
     def tearDown(self) -> None:
         self._patch.stop()
@@ -112,7 +112,7 @@ class ImageFilterModalLayoutTest(IntraPaintTestCase):
         self.small = QImage(4, 4, QImage.Format.Format_ARGB32)
         self.small.fill(0xffff0000)
         self.modal = ImageFilterModal('Blur', 'desc', [Parameter('value', TYPE_INT, 1, 'value', 0, 100, 1)],
-                                      lambda _: (lambda: self.big), lambda _: None,
+                                      lambda _: (lambda: self.big), lambda _: None, KeyConfig(),
                                       prepare_original=lambda: (lambda: self.small))
 
     def tearDown(self) -> None:
@@ -154,7 +154,7 @@ class ImageFilterModalLayoutTest(IntraPaintTestCase):
         """The compare button's tooltip names the stored compare-original key."""
         KeyConfig().set(KeyConfig.COMPARE_ORIGINAL_MODIFIER, 'Ctrl')
         modal = ImageFilterModal('Blur', 'desc', [Parameter('value', TYPE_INT, 1, 'value', 0, 100, 1)],
-                                 lambda _: (lambda: self.small), lambda _: None,
+                                 lambda _: (lambda: self.small), lambda _: None, KeyConfig(),
                                  prepare_original=lambda: (lambda: self.small))
         tooltip = modal._compare_button.toolTip()  # pylint: disable=protected-access
         modal.deleteLater()

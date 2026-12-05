@@ -4,6 +4,7 @@ from typing import Callable, Optional
 from PySide6.QtCore import QSize
 from PySide6.QtWidgets import QApplication, QWidget
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.controller.image_generation.image_generator import ImageGenerator
 from intrapaint.controller.image_io import ImageIO
@@ -74,7 +75,7 @@ class ImageMenu(MenuBuilder):
     @menu_action(MENU_IMAGE, 'resize_canvas_shortcut', valid_app_states=[APP_STATE_EDITING])
     def resize_canvas(self) -> None:
         """Crop or extend the edited image without scaling its contents based on user input into a popup modal."""
-        resize_modal = ResizeCanvasModal(self._image_stack)
+        resize_modal = ResizeCanvasModal(self._image_stack, AppConfig(), Cache())
         self._center_window(resize_modal)
         new_size, offset = resize_modal.show_resize_modal()
         if new_size is None or offset is None:
@@ -88,7 +89,7 @@ class ImageMenu(MenuBuilder):
         height = self._image_stack.height
         # TODO: more consideration re. scaling with multiple layers
         is_multi_layer = False  # (len(self._image_stack.image_layers) + len(self._image_stack.text_layers)) > 1
-        scale_modal = ImageScaleModal(width, height, is_multi_layer)
+        scale_modal = ImageScaleModal(width, height, AppConfig(), Cache(), is_multi_layer)
         self._center_window(scale_modal)
         new_size = scale_modal.show_image_modal()
         if new_size is not None:

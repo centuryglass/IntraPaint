@@ -39,12 +39,12 @@ class _PickerArea(QWidget):
 class ColorDialog(QDialog):
     """A color dialog built on the color picker's parts, comparing the new color with the starting one."""
 
-    def __init__(self, parent: Optional[QWidget] = None) -> None:
+    def __init__(self, app_config: AppConfig, cache: Cache, parent: Optional[QWidget] = None) -> None:
         super().__init__(modal_parent(parent))
         self.setWindowTitle(COLOR_DIALOG_TITLE)
 
         self._comparison = ColorComparison()
-        self._color_picker = ColorPickerParts(AppConfig(), Cache(), self._comparison, parent=self)
+        self._color_picker = ColorPickerParts(app_config, cache, self._comparison, parent=self)
         self._color_picker.color_selected.connect(self._comparison.set_color)
         self._comparison.revert_requested.connect(self._color_picker.set_current_color)
         self._layout = QVBoxLayout(self)
@@ -91,7 +91,7 @@ class ColorDialog(QDialog):
         self._color_picker.set_current_color(new_color)
 
     @staticmethod
-    def show_color_dialog(initial_color: QColor) -> Optional[QColor]:
+    def show_color_dialog(initial_color: QColor, app_config: AppConfig, cache: Cache) -> Optional[QColor]:
         """
         Opens a color dialog, and returns the selected color.
 
@@ -99,12 +99,16 @@ class ColorDialog(QDialog):
         ----------
             initial_color: QColor
                 The color that should be shown as selected in the new dialog
+            app_config: AppConfig
+                Holds the saved colors.
+            cache: Cache
+                Holds the recent colors and the slider settings.
         Return
         ------
             selected_color: Optional[QColor]
                 The color the user selected, or None if the user did not click the "Ok" button to close the dialog.
         """
-        dialog = ColorDialog()
+        dialog = ColorDialog(app_config, cache)
         dialog.selected_color = initial_color
         dialog.comparison.set_original(initial_color)
         dialog.comparison.set_color(initial_color)

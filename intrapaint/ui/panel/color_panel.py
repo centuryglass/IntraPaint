@@ -102,10 +102,12 @@ class ColorControlPanel(FitToolPanel):
     module's docstring).
     """
 
-    def __init__(self, config_key: Optional[str] = 'last_brush_color', standalone: bool = False) -> None:
+    def __init__(self, app_config: AppConfig, cache: Cache, key_config: KeyConfig,
+                 config_key: Optional[str] = 'last_brush_color', standalone: bool = False) -> None:
         super().__init__()
-        swatch_widget = ColorPairWidget(Cache(), KeyConfig()) if config_key == Cache.LAST_BRUSH_COLOR else None
-        self._parts = ColorPickerParts(AppConfig(), Cache(), swatch_widget, section_controls=True, parent=self)
+        self._cache = cache
+        swatch_widget = ColorPairWidget(app_config, cache, key_config) if config_key == Cache.LAST_BRUSH_COLOR else None
+        self._parts = ColorPickerParts(app_config, cache, swatch_widget, section_controls=True, parent=self)
         parts = self._parts
         # The orientation the Color dock's area sets, or None to follow the panel's shape:
         self._dock_orientation: Optional[Orientation] = None
@@ -173,7 +175,7 @@ class ColorControlPanel(FitToolPanel):
             for page, icon in zip(self._tab_pages, (tab_icons.wheel_icon(), tab_icons.sliders_icon(),
                                                     tab_icons.saved_icon())):
                 self._tab_bar.addTab(icon, page.title)
-            saved_tab = Cache().get(Cache.COLOR_PANEL_TAB)
+            saved_tab = cache.get(Cache.COLOR_PANEL_TAB)
             self._tab_bar.setCurrentIndex(TAB_KEYS.index(saved_tab) if saved_tab in TAB_KEYS else 0)
             self._tab_bar.currentChanged.connect(self._tab_changed)
         for section in self._sections:
@@ -444,7 +446,7 @@ class ColorControlPanel(FitToolPanel):
 
     def _tab_changed(self, index: int) -> None:
         if 0 <= index < len(TAB_KEYS):
-            Cache().set(Cache.COLOR_PANEL_TAB, TAB_KEYS[index])
+            self._cache.set(Cache.COLOR_PANEL_TAB, TAB_KEYS[index])
         if self._tabs_shown:
             self._fit_tab_pages()
 

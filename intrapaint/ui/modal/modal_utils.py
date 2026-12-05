@@ -250,13 +250,16 @@ def request_choice(parent: Optional[QWidget], title: str, message: str, choices:
 
 
 def show_warning_dialog(parent: Optional[QWidget], title: str, message: str,
-                        reminder_config_key: Optional[str]) -> None:
+                        reminder_config_key: Optional[str], app_config: Optional[AppConfig] = None) -> None:
     """Show a warning dialog, optionally with a 'don't show again' checkbox.
 
-    `message` is rich text (see `_set_title_and_message`).
+    `message` is rich text (see `_set_title_and_message`). `app_config` holds `reminder_config_key`, and is required
+    when a key is given.
     """
-    if reminder_config_key is not None and not AppConfig().get(reminder_config_key):
-        return  # Warning already disabled
+    if reminder_config_key is not None:
+        assert app_config is not None, 'A reminder key needs the config that holds it'
+        if not app_config.get(reminder_config_key):
+            return  # Warning already disabled
     messagebox = _new_message_box(parent)
     _set_title_and_message(messagebox, title, message)
     messagebox.setWindowIcon(get_standard_qt_icon(QStyle.StandardPixmap.SP_MessageBoxWarning, parent))
@@ -264,7 +267,8 @@ def show_warning_dialog(parent: Optional[QWidget], title: str, message: str,
     if reminder_config_key is not None:
         checkbox = CheckBox()
         checkbox.setText(CHECKBOX_MESSAGE_DO_NOT_WARN_AGAIN)
-        checkbox.valueChanged.connect(lambda is_checked: AppConfig().set(reminder_config_key, not is_checked))
+        assert app_config is not None
+        checkbox.valueChanged.connect(lambda is_checked: app_config.set(reminder_config_key, not is_checked))
         messagebox.setCheckBox(checkbox)
     messagebox.setStandardButtons(QMessageBox.StandardButton.Ok)
     messagebox.exec()
@@ -272,20 +276,21 @@ def show_warning_dialog(parent: Optional[QWidget], title: str, message: str,
 
 
 def request_confirmation(parent: Optional[QWidget], title: str, message: str,
-                         reminder_config_key: Optional[str] = None,
+                         reminder_config_key: Optional[str] = None, app_config: Optional[AppConfig] = None,
                          confirm_option=QMessageBox.StandardButton.Ok,
                          cancel_option=QMessageBox.StandardButton.Cancel, discards_work: bool = False,
                          confirm_label: Optional[str] = None) -> bool:
     """Requests confirmation from the user, returns whether that confirmation was granted.
 
-    `message` is rich text (see `_set_title_and_message`). With `discards_work` set, the confirm button uses the signal
-    color. With `confirm_label` set, the confirm button names the action ("Quit without saving") instead of using the
-    standard button's text.
+    `message` is rich text (see `_set_title_and_message`). `app_config` holds `reminder_config_key`, and is required
+    when a key is given. With `discards_work` set, the confirm button uses the signal color. With `confirm_label` set,
+    the confirm button names the action ("Quit without saving") instead of using the standard button's text.
     """
     if reminder_config_key is not None:
-        reminder_setting = AppConfig().get(reminder_config_key)
+        assert app_config is not None, 'A reminder key needs the config that holds it'
+        reminder_setting = app_config.get(reminder_config_key)
         if reminder_setting not in (REMEMBER_OPTION_NONE, REMEMBER_OPTION_CONFIRM, REMEMBER_OPTION_CANCEL):
-            AppConfig().set(reminder_config_key, REMEMBER_OPTION_NONE)
+            app_config.set(reminder_config_key, REMEMBER_OPTION_NONE)
         if reminder_setting == REMEMBER_OPTION_CONFIRM:
             return True
         if reminder_setting == REMEMBER_OPTION_CANCEL:
@@ -311,8 +316,8 @@ def request_confirmation(parent: Optional[QWidget], title: str, message: str,
     remember = checkbox is not None and checkbox.isChecked()
     confirm_box.deleteLater()
     if remember:
-        assert reminder_config_key is not None
-        AppConfig().set(reminder_config_key, REMEMBER_OPTION_CONFIRM if confirmed_action else REMEMBER_OPTION_CANCEL)
+        assert reminder_config_key is not None and app_config is not None
+        app_config.set(reminder_config_key, REMEMBER_OPTION_CONFIRM if confirmed_action else REMEMBER_OPTION_CANCEL)
     return confirmed_action
 
 

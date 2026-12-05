@@ -40,7 +40,7 @@ class StrokeBlockTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.panel = DrawToolPanel(Cache(), KeyConfig())
+        self.panel = DrawToolPanel(AppConfig(), Cache(), KeyConfig())
         self.block = self.panel.stroke_block
 
     def test_fields_follow_cache_both_ways(self) -> None:
@@ -58,7 +58,7 @@ class StrokeBlockTest(IntraPaintTestCase):
     def test_pressure_links_follow_cache_and_appear_with_a_tablet(self) -> None:
         """Links are hidden until a tablet is seen, and toggling one sets its Cache value."""
         Cache().set(Cache.EXPECT_TABLET_INPUT, False)
-        panel = DrawToolPanel(Cache(), KeyConfig())
+        panel = DrawToolPanel(AppConfig(), Cache(), KeyConfig())
         field = panel.stroke_block.field(Cache.DRAW_TOOL_BRUSH_SIZE)
         self.assertFalse(field.pressure_link_available())
         Cache().set(Cache.EXPECT_TABLET_INPUT, True)
@@ -73,7 +73,7 @@ class StrokeBlockTest(IntraPaintTestCase):
         flickering it.
         """
         Cache().set(Cache.EXPECT_TABLET_INPUT, False)
-        panel = DrawToolPanel(Cache(), KeyConfig())
+        panel = DrawToolPanel(AppConfig(), Cache(), KeyConfig())
         panel.set_fit_space(SIDE, QSize(340, 700))
         panel.show()
         settle_layouts(panel)
@@ -132,7 +132,7 @@ class StrokeBlockTest(IntraPaintTestCase):
 
     def test_eraser_panel_has_an_erase_preview(self) -> None:
         """The Eraser panel's preview takes the same arrangements as Draw's."""
-        panel = EraserToolPanel(Cache(), KeyConfig())
+        panel = EraserToolPanel(AppConfig(), Cache(), KeyConfig())
         preview_widget = panel.stroke_block._preview  # pylint: disable=protected-access
         assert preview_widget is not None
         for size, preview in ((QSize(260, 900), BELOW), (QSize(420, 900), BELOW), (QSize(420, 240), BESIDE), (QSize(260, 200), None)):
@@ -143,7 +143,7 @@ class StrokeBlockTest(IntraPaintTestCase):
 
     def test_smudge_panel_has_a_smudge_preview(self) -> None:
         """The Smudge panel's preview takes the same arrangements as Draw's."""
-        panel = SmudgeToolPanel(Cache(), KeyConfig())
+        panel = SmudgeToolPanel(AppConfig(), Cache(), KeyConfig())
         preview_widget = panel.stroke_block._preview  # pylint: disable=protected-access
         assert preview_widget is not None
         for size, preview in ((QSize(260, 900), BELOW), (QSize(420, 900), BELOW), (QSize(420, 240), BESIDE), (QSize(260, 200), None)):
@@ -215,7 +215,7 @@ class StrokeBlockTest(IntraPaintTestCase):
 
     def test_eraser_options_section_has_no_color_title(self) -> None:
         """A tool with no color row titles the second section "Options"."""
-        eraser = EraserToolPanel(Cache(), KeyConfig())
+        eraser = EraserToolPanel(AppConfig(), Cache(), KeyConfig())
         self.assertEqual(eraser.stroke_block._options_section.title, 'Options')  # pylint: disable=protected-access
 
     def test_resize_during_a_plan_does_not_plan_again(self) -> None:
@@ -249,7 +249,7 @@ class StrokeBlockTest(IntraPaintTestCase):
 
     def test_strip_stacks_checks_of_tools_without_a_color_pair(self) -> None:
         """The Eraser's checkboxes take a row each in a strip with room for the extra row."""
-        eraser = EraserToolPanel(Cache(), KeyConfig())
+        eraser = EraserToolPanel(AppConfig(), Cache(), KeyConfig())
         for height in (90, 160, 300):
             with self.subTest(height=height):
                 eraser.set_fit_space(STRIP, QSize(1400, height))
@@ -260,7 +260,7 @@ class StrokeBlockTest(IntraPaintTestCase):
     def test_strip_keeps_checks_inline_when_the_extra_row_does_not_fit(self) -> None:
         """A strip as tall as the options section needs for one row of checkboxes keeps them in a row, and a strip with
         room for a second row stacks them. The block has one field, so the options section sets the height."""
-        block = StrokeBlock(Cache(), KeyConfig(), size_key=Cache.ERASER_TOOL_SIZE,
+        block = StrokeBlock(AppConfig(), Cache(), KeyConfig(), size_key=Cache.ERASER_TOOL_SIZE,
                             antialias_key=Cache.ERASER_TOOL_ANTIALIAS)
         panel = StrokeToolPanel(block, Cache())
         base = panel.fit_base_size(STRIP)
@@ -282,7 +282,7 @@ class StrokeBlockTest(IntraPaintTestCase):
         """Planning passes the planner's orientation to `_arrange_tool_sections`: the Clone stamp panel puts Source X
         and Y side by side in a strip, and stacks them in a side panel."""
         # pylint: disable=protected-access
-        panel = CloneStampToolPanel(Cache(), KeyConfig())
+        panel = CloneStampToolPanel(AppConfig(), Cache(), KeyConfig())
         fields = panel._fields_layout
         panel.set_fit_space(STRIP, QSize(1400, 160))
         self.assertEqual(panel.stroke_block.arrangement.orientation, STRIP)
@@ -331,7 +331,7 @@ class StrokeBlockPackingTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.panel = DrawToolPanel(Cache(), KeyConfig())
+        self.panel = DrawToolPanel(AppConfig(), Cache(), KeyConfig())
         self.block = self.panel.stroke_block
         self.panel.show()
 
@@ -421,7 +421,7 @@ class ToolPanelsOnStrokeBlockTest(ToolTestCase):
         """The Clone stamp panel's preview takes the same arrangements as Draw's in every source mode."""
         Cache().update_options(Cache.CLONE_STAMP_TOOL_SOURCE_MODE,
                                ['Fixed offset', 'Dynamic offset', 'Fixed position'])
-        panel = CloneStampToolPanel(Cache(), KeyConfig())
+        panel = CloneStampToolPanel(AppConfig(), Cache(), KeyConfig())
         preview_widget = panel.stroke_block._preview  # pylint: disable=protected-access
         assert isinstance(preview_widget, CloneStampStrokePreview)
         for mode in ('Fixed offset', 'Dynamic offset', 'Fixed position'):
@@ -435,7 +435,7 @@ class ToolPanelsOnStrokeBlockTest(ToolTestCase):
     def test_strip_puts_the_preview_after_the_tool_columns(self) -> None:
         """In a strip wide enough for the preview, it sits right of the Filter and Source sections."""
         for name, panel in (('Filter', self._filter_panel()),
-                            ('Clone stamp', CloneStampToolPanel(Cache(), KeyConfig()))):
+                            ('Clone stamp', CloneStampToolPanel(AppConfig(), Cache(), KeyConfig()))):
             with self.subTest(panel=name):
                 panel.show()
                 panel.set_fit_space(STRIP, QSize(1400, 200))
@@ -451,8 +451,8 @@ class ToolPanelsOnStrokeBlockTest(ToolTestCase):
 
     def _stroke_panels(self) -> dict[str, StrokeToolPanel]:
         """Returns shown panels, because Qt only hides a reparented widget that is visible."""
-        panels = {'Draw': DrawToolPanel(Cache(), KeyConfig()), 'Filter': self._filter_panel(),
-                  'Clone stamp': CloneStampToolPanel(Cache(), KeyConfig())}
+        panels = {'Draw': DrawToolPanel(AppConfig(), Cache(), KeyConfig()), 'Filter': self._filter_panel(),
+                  'Clone stamp': CloneStampToolPanel(AppConfig(), Cache(), KeyConfig())}
         for panel in panels.values():
             panel.show()
         return panels
@@ -503,7 +503,7 @@ class ToolPanelsOnStrokeBlockTest(ToolTestCase):
 
     def test_smudge_and_filter_read_opacity_as_strength(self) -> None:
         """The second field is Strength, bound to the opacity value."""
-        for panel, key in ((SmudgeToolPanel(Cache(), KeyConfig()), Cache.SMUDGE_TOOL_OPACITY),
+        for panel, key in ((SmudgeToolPanel(AppConfig(), Cache(), KeyConfig()), Cache.SMUDGE_TOOL_OPACITY),
                            (self._filter_panel(), Cache.FILTER_TOOL_OPACITY)):
             field = panel.stroke_block.field(key)
             self.assertEqual(field.label(), 'Strength')
@@ -514,7 +514,7 @@ class ToolPanelsOnStrokeBlockTest(ToolTestCase):
         """The source mode control stores the raw option, and the X/Y labels follow it."""
         Cache().update_options(Cache.CLONE_STAMP_TOOL_SOURCE_MODE,
                                ['Fixed offset', 'Dynamic offset', 'Fixed position'])
-        panel = CloneStampToolPanel(Cache(), KeyConfig())
+        panel = CloneStampToolPanel(AppConfig(), Cache(), KeyConfig())
         control = panel._source_mode_control
         control.set_value('Fixed position')
         self.assertEqual(Cache().get(Cache.CLONE_STAMP_TOOL_SOURCE_MODE), 'Fixed position')
@@ -525,7 +525,7 @@ class ToolPanelsOnStrokeBlockTest(ToolTestCase):
 
     def test_clone_stamp_source_xy_signal(self) -> None:
         """Editing a field emits the combined point, and the setter fills both fields."""
-        panel = CloneStampToolPanel(Cache(), KeyConfig())
+        panel = CloneStampToolPanel(AppConfig(), Cache(), KeyConfig())
         points = []
         panel.source_xy_change.connect(points.append)
         panel._x_field.set_value(5)
@@ -536,7 +536,7 @@ class ToolPanelsOnStrokeBlockTest(ToolTestCase):
     def test_clone_stamp_source_xy_reaches_the_preview(self) -> None:
         """A new offset in the fields makes the preview's render stale."""
         Cache().set(Cache.CLONE_STAMP_TOOL_SOURCE_MODE, 'Fixed offset')
-        panel = CloneStampToolPanel(Cache(), KeyConfig())
+        panel = CloneStampToolPanel(AppConfig(), Cache(), KeyConfig())
         preview = panel.stroke_block._preview  # pylint: disable=protected-access
         assert preview is not None
         preview.setFixedSize(QSize(200, 80))
@@ -549,7 +549,7 @@ class ToolPanelsOnStrokeBlockTest(ToolTestCase):
         """The fill panel's strip puts Paint and Region side by side at its base height and stacks them in a tall
         strip."""
         # pylint: disable=protected-access
-        panel = FillToolPanel(Cache(), KeyConfig())
+        panel = FillToolPanel(AppConfig(), Cache(), KeyConfig())
         base = panel.fit_base_size(Orientation.STRIP)
         panel.set_fit_space(Orientation.STRIP, base)
         self.assertEqual([len(column) for column in panel._packer.plan], [1, 1])
@@ -559,7 +559,7 @@ class ToolPanelsOnStrokeBlockTest(ToolTestCase):
     def test_fill_threshold_is_a_decimal_field_bound_to_cache(self) -> None:
         """The Color threshold field uses the Cache range, keeps one decimal place between steps, and stores a
         float."""
-        panel = FillToolPanel(Cache(), KeyConfig())
+        panel = FillToolPanel(AppConfig(), Cache(), KeyConfig())
         field = panel.threshold_field
         minimum, maximum, step = Cache().get_range(Cache.FILL_THRESHOLD)
         self.assertEqual((field.minimum(), field.maximum(), field.step()), (minimum, maximum, step))
@@ -574,7 +574,7 @@ class ToolPanelsOnStrokeBlockTest(ToolTestCase):
         """The fill panel's Gradient checkbox follows `Cache.FILL_TOOL_USE_GRADIENT` and shows the gradient editor
         while checked, and the panel's side minimum grows to fit it."""
         Cache().set(Cache.FILL_TOOL_USE_GRADIENT, False)
-        panel = FillToolPanel(Cache(), KeyConfig())
+        panel = FillToolPanel(AppConfig(), Cache(), KeyConfig())
         panel.show()
         unchecked_height = panel.fit_base_size(SIDE).height()
         self.assertFalse(panel.gradient_checkbox.isChecked())
@@ -605,7 +605,7 @@ class ToolPanelsOnStrokeBlockTest(ToolTestCase):
         """In the Tools panel, a tall, narrow side dock shows the Draw preview below the fields, and a wide strip under
         170 px tall shows it beside them."""
         tool = DrawTool(self.image_stack, self.image_viewer, AppConfig(), Cache(), KeyConfig())
-        tool_panel = ToolPanel()
+        tool_panel = ToolPanel(AppConfig(), Cache(), KeyConfig())
         tool_panel.add_tool_button(tool)
         tool_panel.setup_active_tool(tool)
         control_panel = tool.get_control_panel()

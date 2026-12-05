@@ -5,6 +5,7 @@ from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QColor
 from PySide6.QtTest import QTest
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.controller import color_controller
 from intrapaint.ui.widget.gradient_editor import GradientEditor
@@ -29,7 +30,7 @@ class GradientEditorTest(IntraPaintTestCase):
         Cache().set(Cache.GRADIENT, '')
         color_controller.set_foreground(FOREGROUND, commit=False)
         color_controller.set_background(BACKGROUND, commit=False)
-        self.editor = GradientEditor(Cache())
+        self.editor = GradientEditor(AppConfig(), Cache())
         self.editor.resize(EDITOR_WIDTH, self.editor.sizeHint().height())
         self.bar = self.editor.stop_bar
         self.bar.resize(EDITOR_WIDTH, self.bar.sizeHint().height())

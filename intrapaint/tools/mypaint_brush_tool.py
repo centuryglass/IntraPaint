@@ -103,7 +103,8 @@ class MyPaintBrushTool(BrushTool):
     def get_control_panel(self) -> Optional[QWidget]:
         """Returns the brush control panel."""
         if self._control_panel is None:
-            self._control_panel = MyPaintBrushToolPanel(self.mypaint_brush, self.cache, self.key_config)
+            self._control_panel = MyPaintBrushToolPanel(self.mypaint_brush, self.app_config, self.cache,
+                                                        self.key_config)
         return self._control_panel
 
     @property

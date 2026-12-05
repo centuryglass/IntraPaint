@@ -17,6 +17,7 @@ from typing import Optional
 
 from PySide6.QtWidgets import QApplication, QLabel, QVBoxLayout, QWidget
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.image.mypaint.mypaint_brush import MyPaintBrush
@@ -69,9 +70,9 @@ MYPAINT_STROKE_KEYS = StrokeKeys(size_key=Cache.PAINT_TOOL_BRUSH_SIZE, size_labe
 class MyPaintBrushToolPanel(StrokeToolPanel):
     """Control panel widget for the MyPaint Brush tool."""
 
-    def __init__(self, brush: MyPaintBrush, cache: Cache, key_config: KeyConfig) -> None:
-        super().__init__(StrokeBlock(cache, key_config, **MYPAINT_STROKE_KEYS.block_kwargs()), cache)
-        self._brush_picker = MypaintBrushPanel()
+    def __init__(self, brush: MyPaintBrush, app_config: AppConfig, cache: Cache, key_config: KeyConfig) -> None:
+        super().__init__(StrokeBlock(app_config, cache, key_config, **MYPAINT_STROKE_KEYS.block_kwargs()), cache)
+        self._brush_picker = MypaintBrushPanel(app_config, cache)
         self._brush_section = PanelSection(BRUSH_SECTION_TITLE, self._brush_picker)
         self._brush_section.setToolTip(FILE_DEFINED_HINT)
 

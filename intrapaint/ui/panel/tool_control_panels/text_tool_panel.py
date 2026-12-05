@@ -430,7 +430,7 @@ class TextToolPanel(FitToolPanel):
         self._use_background_button.setIcon(get_color_icon(color_controller.background()))
 
     def _swatch(self, key: str, tooltip: str) -> ColorButton:
-        button = ColorButton(key, self)
+        button = ColorButton(self._app_config(), self._cache(), key, self)
         button.setText('')
         button.setToolTip(tooltip)
         button.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)

@@ -57,7 +57,8 @@ def _signed(value: int) -> str:
 class ResizeCanvasModal(QDialog):
     """Popup modal window used for cropping or extending the edited image without scaling its contents."""
 
-    def __init__(self, image_stack: ImageStack, parent: Optional[QWidget] = None) -> None:
+    def __init__(self, image_stack: ImageStack, app_config: AppConfig, cache: Cache,
+                 parent: Optional[QWidget] = None) -> None:
         super().__init__(modal_parent(parent))
         self.setWindowIcon(QIcon(APP_ICON_PATH))
         self._image_size = image_stack.size
@@ -67,7 +68,7 @@ class ResizeCanvasModal(QDialog):
         self.setModal(True)
         self.setWindowTitle(WINDOW_TITLE)
 
-        max_size: QSize = cast(QSize, AppConfig().get(AppConfig.MAX_IMAGE_SIZE))
+        max_size: QSize = cast(QSize, app_config.get(AppConfig.MAX_IMAGE_SIZE))
 
         self._geometry = GeometryBlock(field_text={
             geometry_block.X: (X_OFFSET_LABEL, X_OFFSET_TOOLTIP),
@@ -101,7 +102,6 @@ class ResizeCanvasModal(QDialog):
         text_column.addWidget(offset_hint)
         text_column.addStretch(1)
 
-        cache = Cache()
         layer_mode_label = QLabel(cache.get_label(Cache.CANVAS_RESIZE_LAYER_MODE))
         layer_mode_dropdown = create_control_widget(cache, Cache.CANVAS_RESIZE_LAYER_MODE)
         layer_mode_row = QWidget(self)
@@ -130,7 +130,7 @@ class ResizeCanvasModal(QDialog):
         scroll = ControlsColumn(controls, CONTROLS_COLUMN_WIDTH)
         self._controls = scroll
 
-        self._preview = CanvasChangePreviewWidget(image_stack, Cache())
+        self._preview = CanvasChangePreviewWidget(image_stack, cache)
         self._preview.offsetDragged.connect(self._offset_dragged)
 
         self._footer = DialogFooter(RESIZE_BUTTON_LABEL, self)

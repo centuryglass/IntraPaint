@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (QApplication, QBoxLayout, QComboBox, QFrame, QHBo
                                QSizePolicy, QToolButton, QVBoxLayout, QWidget)
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.config import ConfigRef
 from intrapaint.ui.panel.mypaint_brush_grid import (BRUSH_EXTENSION, BRUSH_PATH_ROLE, FAVORITE_ROLE, BrushList,
                                                     CategoryList, StarButton, brush_category, brush_name)
 from intrapaint.ui.widget.elided_label import ElidedLabel
@@ -87,16 +88,16 @@ def _resolved_brush_path(saved_path: Optional[str]) -> Optional[str]:
     return None
 
 
-def active_brush_path(config_key: str) -> Optional[str]:
-    """Returns the absolute path of the brush `config_key` names, or None if `Cache` holds none that exists."""
-    return _resolved_brush_path(Cache().get(config_key))
+def active_brush_path(cache: Cache, config_key: str) -> Optional[str]:
+    """Returns the absolute path of the brush `config_key` names, or None if `cache` holds none that exists."""
+    return _resolved_brush_path(cache.get(config_key))
 
 
-def choose_brush(config_key: str, brush_path: str) -> bool:
-    """Makes a brush the one `config_key` names, in the form `Cache` stores. Returns whether that changed it."""
-    if _resolved_brush_path(Cache().get(config_key)) == os.path.abspath(brush_path):
+def choose_brush(cache: Cache, config_key: str, brush_path: str) -> bool:
+    """Makes a brush the one `config_key` names, in the form `cache` stores. Returns whether that changed it."""
+    if _resolved_brush_path(cache.get(config_key)) == os.path.abspath(brush_path):
         return False
-    Cache().set(config_key, _saved_brush_path(brush_path))
+    cache.set(config_key, _saved_brush_path(brush_path))
     return True
 
 
@@ -188,7 +189,9 @@ class FavoritesRow(QWidget):
 class BrushLibrary:
     """The brush files under resources/brushes and AppConfig.ADDED_MYPAINT_BRUSH_DIR, grouped by directory."""
 
-    def __init__(self) -> None:
+    def __init__(self, app_config: AppConfig) -> None:
+        # Panels that share the library connect to the favorites list, so a strong reference would form a cycle:
+        self._app_config = ConfigRef(app_config)
         self._groups: list[str] = []
         self._group_dirs: dict[str, str] = {}
         self._group_orders: dict[str, list[str]] = {}
@@ -212,7 +215,7 @@ class BrushLibrary:
     def favorite_paths(self) -> list[str]:
         """Returns the paths of the brushes in AppConfig's favorites list, in list order, skipping unknown ones."""
         paths = []
-        for favorite in AppConfig().get(FAV_CONFIG_KEY):
+        for favorite in self._app_config().get(FAV_CONFIG_KEY):
             if '/' not in favorite:
                 continue
             group, name = favorite.split('/', 1)
@@ -234,7 +237,7 @@ class BrushLibrary:
     def _read_brush_dirs(self) -> None:
         """Reads in brush files, organizing them into groups."""
         brush_dirs = [BRUSH_DIR]
-        custom_brush_dir = AppConfig().get(AppConfig.ADDED_MYPAINT_BRUSH_DIR)
+        custom_brush_dir = self._app_config().get(AppConfig.ADDED_MYPAINT_BRUSH_DIR)
         if os.path.isdir(custom_brush_dir):
             brush_dirs.append(custom_brush_dir)
         brush_files: dict[str, list[str]] = {}
@@ -473,12 +476,17 @@ class MypaintBrushPanel(QWidget):
 
     brush_picked = Signal()
 
-    def __init__(self, brush_config_key: str = 'mypaint_brush', parent: Optional[QWidget] = None,
-                 library: Optional[BrushLibrary] = None, compact: bool = False) -> None:
+    def __init__(self, app_config: AppConfig, cache: Cache, brush_config_key: str = 'mypaint_brush',
+                 parent: Optional[QWidget] = None, library: Optional[BrushLibrary] = None,
+                 compact: bool = False) -> None:
         """Loads brushes and optionally adds the widget to a parent.
 
         Parameters
         ----------
+        app_config : AppConfig
+            Holds the favorites list and the added brush directory.
+        cache : Cache
+            Holds the active brush path.
         brush_config_key : str
             Cache key defining the active brush path.
         parent : QWidget, optional
@@ -490,7 +498,9 @@ class MypaintBrushPanel(QWidget):
         """
         super().__init__(parent)
         self._brush_config_key = brush_config_key
-        self._library = library if library is not None else BrushLibrary()
+        self._app_config = ConfigRef(app_config)
+        self._cache = ConfigRef(cache)
+        self._library = library if library is not None else BrushLibrary(app_config)
         self._compact = compact
         self._beside = False
         self._category_list_shown = False
@@ -533,8 +543,8 @@ class MypaintBrushPanel(QWidget):
         self._rebuild_categories()
         self._apply_form()
         self._rebuild_thumbnails()
-        Cache().connect(self, brush_config_key, lambda _: self._show_active_brush())
-        AppConfig().connect(self, FAV_CONFIG_KEY, lambda _: self._favorites_changed())
+        cache.connect(self, brush_config_key, lambda _: self._show_active_brush())
+        app_config.connect(self, FAV_CONFIG_KEY, lambda _: self._favorites_changed())
 
     # -----------------------------------------------------------------------------------------------------------------
     # Parts
@@ -608,7 +618,7 @@ class MypaintBrushPanel(QWidget):
     @property
     def active_brush_path(self) -> Optional[str]:
         """The absolute path of the active brush, or None if Cache holds none that exists."""
-        return _resolved_brush_path(Cache().get(self._brush_config_key))
+        return _resolved_brush_path(self._cache().get(self._brush_config_key))
 
     def set_compact(self, compact: bool, beside: bool = False) -> None:
         """Switches between the full picker and the chip with a row of favorites, which goes beside the chip if
@@ -760,7 +770,7 @@ class MypaintBrushPanel(QWidget):
         self._choose_brush(selected[0].data(BRUSH_PATH_ROLE))
 
     def _choose_brush(self, brush_path: str) -> None:
-        if choose_brush(self._brush_config_key, brush_path):
+        if choose_brush(self._cache(), self._brush_config_key, brush_path):
             self.brush_picked.emit()
 
     # -----------------------------------------------------------------------------------------------------------------
@@ -782,7 +792,7 @@ class MypaintBrushPanel(QWidget):
 
     def is_favorite(self, brush_path: str) -> bool:
         """Returns whether a brush is in the favorites list."""
-        return _favorite_name(brush_path) in AppConfig().get(FAV_CONFIG_KEY)
+        return _favorite_name(brush_path) in self._app_config().get(FAV_CONFIG_KEY)
 
     def toggle_favorite(self, brush_path: str) -> None:
         """Adds a brush to the favorites if it isn't one, and removes it otherwise."""
@@ -793,17 +803,19 @@ class MypaintBrushPanel(QWidget):
 
     def add_favorite(self, brush_path: str) -> None:
         """Adds a brush to the end of the favorites and saves them. Every panel follows the change."""
-        favorite_list = AppConfig().get(FAV_CONFIG_KEY)
+        app_config = self._app_config()
+        favorite_list = app_config.get(FAV_CONFIG_KEY)
         saved_name = _favorite_name(brush_path)
         if saved_name not in favorite_list:
-            AppConfig().set(FAV_CONFIG_KEY, [*favorite_list, saved_name])
+            app_config.set(FAV_CONFIG_KEY, [*favorite_list, saved_name])
 
     def remove_favorite(self, brush_path: str) -> None:
         """Removes a brush from the favorites and saves them. The Favorites chip goes when the last one does."""
         saved_name = _favorite_name(brush_path)
-        favorite_list = AppConfig().get(FAV_CONFIG_KEY)
+        app_config = self._app_config()
+        favorite_list = app_config.get(FAV_CONFIG_KEY)
         if saved_name in favorite_list:
-            AppConfig().set(FAV_CONFIG_KEY, [name for name in favorite_list if name != saved_name])
+            app_config.set(FAV_CONFIG_KEY, [name for name in favorite_list if name != saved_name])
 
     def _toggle_active_favorite(self) -> None:
         active_brush = self.active_brush_path
@@ -843,7 +855,7 @@ class MypaintBrushPanel(QWidget):
         """Opens the full picker by the chip: under it, or above it when the screen has more room there."""
         if self._popover is None:
             self._popover = PanelPopover(self)
-            picker = MypaintBrushPanel(self._brush_config_key, library=self._library)
+            picker = MypaintBrushPanel(self._app_config(), self._cache(), self._brush_config_key, library=self._library)
             picker.setFixedWidth(POPOVER_SIZE.width())
             picker.brush_picked.connect(self._popover.hide)
             self._popover.set_content(picker)

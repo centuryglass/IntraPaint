@@ -33,7 +33,8 @@ class ZoomToolTest(ToolTestCase):
         super().setUp()
         Cache().set(Cache.IMAGE_GENERATION_AVAILABLE, True)
         self.image_stack.create_layer()
-        self.main_viewer = ImageViewer(None, self.image_stack, HotkeyFilter(), use_keybindings=False)
+        self.main_viewer = ImageViewer(None, self.image_stack, HotkeyFilter(), AppConfig(), Cache(),
+                                       use_keybindings=False)
         self.tool = self.activate_tool(ZoomTool(self.image_stack, self.main_viewer, self.image_viewer))
         self.selection_layer = self.image_stack.selection_layer
         UndoStack().clear()
@@ -95,7 +96,8 @@ class NavigationPanelTest(IntraPaintTestCase):
         self.image_stack = ImageStack(self.IMAGE_SIZE, QSize(256, 256), QSize(8, 8), QSize(2048, 2048),
                                       UndoStack(), AppConfig(), Cache())
         self.image_stack.create_layer()
-        self.main_viewer = ImageViewer(None, self.image_stack, HotkeyFilter(), use_keybindings=False)
+        self.main_viewer = ImageViewer(None, self.image_stack, HotkeyFilter(), AppConfig(), Cache(),
+                                       use_keybindings=False)
         self.main_viewer.resize(600, 400)
         self.main_viewer.show()
         self.panel = self._new_panel()
@@ -211,7 +213,7 @@ class NavigationWindowResizeTest(IntraPaintTestCase):
         narrow."""
         image_stack = ImageStack(QSize(128, 96), QSize(128, 96), QSize(8, 8), QSize(2048, 2048),
                                  UndoStack(), AppConfig(), Cache())
-        main_viewer = ImageViewer(None, image_stack, HotkeyFilter(), use_keybindings=False)
+        main_viewer = ImageViewer(None, image_stack, HotkeyFilter(), AppConfig(), Cache(), use_keybindings=False)
         window = NavigationWindow(image_stack, main_viewer)
         window.show()
         try:

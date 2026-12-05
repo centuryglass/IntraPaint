@@ -283,10 +283,10 @@ class KeyConfig(KeyConfigKeys, Config, metaclass=AppService):
             # Error messages can be fairly long, apply HTML to make them a bit more readable.
             # AppConfig explicit initialization is required if running the dynamic import script, otherwise
             # WARN_ON_KEY_ERROR won't be present and any key errors will cause an unexplained failure.
-            AppConfig()
+            app_config = AppConfig()
             error_message = (f'<b>{escape_rich_text(KEY_CONFIG_ERROR_MESSAGE.strip())}</b>'
                              + rich_text_list(errors))
-            show_warning_dialog(None, KEY_CONFIG_ERROR_TITLE, error_message, AppConfig.WARN_ON_KEY_ERROR)
+            show_warning_dialog(None, KEY_CONFIG_ERROR_TITLE, error_message, AppConfig.WARN_ON_KEY_ERROR, app_config)
 
     def current_bindings(self) -> dict[str, list[str] | str]:
         """Returns the saved value of every keybinding and menu shortcut, by config key."""

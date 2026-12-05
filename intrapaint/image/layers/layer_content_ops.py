@@ -353,7 +353,7 @@ def crop_layer_to_selection(image_stack: ImageStack, layer: Optional[Layer] = No
             warning_message = WARNING_MESSAGE_CROP_DELETED_LAYERS.format(
                 layer_names=''.join(f'<li>{escape_rich_text(name)}</li>' for name in deleted_layer_names))
             show_warning_dialog(None, WARNING_TITLE_CROP_DELETED_LAYERS, warning_message,
-                                AppConfig.WARN_WHEN_CROP_DELETES_LAYERS)
+                                AppConfig.WARN_WHEN_CROP_DELETES_LAYERS, AppConfig())
 
 
 def set_generation_area_content(image_stack: ImageStack,

@@ -9,6 +9,7 @@ from typing import Callable, Optional
 from PySide6.QtWidgets import QApplication, QWidget
 
 from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.image_generation.image_generator import ImageGenerator
 from intrapaint.ui.input_fields.pressure_curve_input import PressureCurveInput
@@ -53,7 +54,7 @@ class SettingsController:
         self._window = window
         self._place_window = place_window
         self._generator: Optional[ImageGenerator] = None
-        self._modal = SettingsModal(window)
+        self._modal = SettingsModal(window, AppConfig(), Cache(), KeyConfig())
         self._init_settings()
         self._modal.changes_saved.connect(self.update_settings)
 

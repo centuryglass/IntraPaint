@@ -2,6 +2,7 @@
 from PySide6.QtCore import QPoint
 from PySide6.QtGui import QColor
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller import color_controller
@@ -20,7 +21,7 @@ class ShapeToolTest(ToolTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.shape_tool = ShapeTool(self.image_stack, self.image_viewer, Cache(), KeyConfig())
+        self.shape_tool = ShapeTool(self.image_stack, self.image_viewer, AppConfig(), Cache(), KeyConfig())
         self.tool_controller.add_tool(self.shape_tool)
         Cache().set(Cache.SHAPE_TOOL_MODE, ShapeMode.RECTANGLE.name)
         Cache().set(Cache.SHAPE_TOOL_LINE_WIDTH, 4)

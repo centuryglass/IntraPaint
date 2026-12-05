@@ -6,7 +6,9 @@ from PySide6.QtCore import QEvent, QPointF, Qt
 from PySide6.QtGui import QColor, QKeyEvent, QKeySequence, QPalette
 from PySide6.QtWidgets import QApplication
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.ui.panel.color_panel import ColorControlPanel
 from intrapaint.ui.widget.color_picker.color_slider_block import ColorSliderBlock, MODE_RGB, MODE_HSV, MODE_OKLCH, MODES
@@ -213,7 +215,7 @@ class ColorPanelSlidersTabTest(IntraPaintTestCase):
         super().setUp()
         Cache().set(Cache.LAST_BRUSH_COLOR, '#ff336699')
         Cache().set(Cache.RECENT_COLORS, [])
-        self.panel = ColorControlPanel()
+        self.panel = ColorControlPanel(AppConfig(), Cache(), KeyConfig())
         self.block = self.panel.parts.slider_block
         self.block.set_mode(MODE_RGB)
         self.block.resize(SLIDER_WIDTH, self.block.sizeHint().height())

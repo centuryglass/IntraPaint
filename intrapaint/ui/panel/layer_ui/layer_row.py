@@ -21,6 +21,7 @@ from PySide6.QtGui import (QColor, QDrag, QEnterEvent, QFont, QHelpEvent, QImage
 from PySide6.QtWidgets import (QApplication, QHBoxLayout, QLineEdit, QMenu, QSizePolicy, QToolButton, QToolTip,
                                QVBoxLayout, QWidget)
 
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.image.composite_mode import CompositeMode
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.image.layers.layer import Layer
@@ -374,11 +375,12 @@ class LayerRow(QWidget):
     drag_started = Signal()
     drag_ended = Signal()
 
-    def __init__(self, layer: Layer, image_stack: ImageStack, depth: int = 0,
+    def __init__(self, layer: Layer, image_stack: ImageStack, key_config: KeyConfig, depth: int = 0,
                  parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
         self._layer = layer
         self._image_stack = image_stack
+        self._key_config = key_config
         self._depth = depth
         self._active = False
         self._selected = False
@@ -570,8 +572,8 @@ class LayerRow(QWidget):
         """Returns the row's context menu: the multi-layer menu while the row is in a multi-selection, and otherwise the
         menu for its layer."""
         if self._image_stack.is_layer_selected(self._layer) and self._image_stack.selected_layer_count > 1:
-            return build_selection_menu(self._image_stack)
-        return build_layer_menu(self._layer, self._image_stack, self._name.activate_input_mode)
+            return build_selection_menu(self._image_stack, self._key_config)
+        return build_layer_menu(self._layer, self._image_stack, self._key_config, self._name.activate_input_mode)
 
     def _menu_slot(self, pos: QPoint) -> None:
         self.build_menu().exec(self.mapToGlobal(pos))

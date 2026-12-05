@@ -168,7 +168,7 @@ class ImageViewerCanvasExtrasTest(IntraPaintTestCase):
         self.image_stack.create_layer(image_data=image)
         self.image_stack.generation_area = QRect(8, 8, 32, 32)
         self.image_stack.context_pins.set_points([QPoint(4, 4)])
-        self.viewer = ImageViewer(None, self.image_stack, HotkeyFilter(), use_keybindings=False)
+        self.viewer = ImageViewer(None, self.image_stack, HotkeyFilter(), AppConfig(), Cache(), use_keybindings=False)
         self.extras = self.viewer.canvas_extras
 
     def _category_of(self, item: QGraphicsItem) -> CanvasExtraCategory:

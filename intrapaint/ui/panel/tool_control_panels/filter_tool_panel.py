@@ -5,6 +5,7 @@ from typing import Any, Callable, Optional
 from PySide6.QtCore import QSize
 from PySide6.QtWidgets import QApplication, QGridLayout, QLabel, QWidget
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.config import ConfigRef
 from intrapaint.config.key_config import KeyConfig
@@ -39,9 +40,10 @@ class FilterToolPanel(StrokeToolPanel):
     """Control panel widget for the filter tool: the stroke block with Opacity read as Strength and a preview of
     the filter, then the filter section, capped at the width of the stroke block's columns."""
 
-    def __init__(self, filter_list: list[ImageFilter], cache: Cache, key_config: KeyConfig) -> None:
+    def __init__(self, filter_list: list[ImageFilter], app_config: AppConfig, cache: Cache,
+                 key_config: KeyConfig) -> None:
         self._filters = filter_list
-        super().__init__(StrokeBlock(cache, key_config, size_key=Cache.FILTER_TOOL_BRUSH_SIZE,
+        super().__init__(StrokeBlock(app_config, cache, key_config, size_key=Cache.FILTER_TOOL_BRUSH_SIZE,
                                      pressure_size_key=Cache.FILTER_TOOL_PRESSURE_SIZE,
                                      opacity_key=Cache.FILTER_TOOL_OPACITY,
                                      opacity_label=STRENGTH_LABEL,

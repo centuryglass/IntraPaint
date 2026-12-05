@@ -60,8 +60,10 @@ class SaveLossModal(QDialog):
     Save as .ora is offered only when `offer_ora` is set, because only the layers loss is fixed by that format.
     """
 
-    def __init__(self, parent: Optional[QWidget], losses: list[SaveLoss], offer_ora: bool) -> None:
+    def __init__(self, parent: Optional[QWidget], losses: list[SaveLoss], offer_ora: bool,
+                 app_config: AppConfig) -> None:
         super().__init__(modal_parent(parent))
+        self._app_config = app_config
         self.setWindowIcon(QIcon(APP_ICON_PATH))
         self.setModal(True)
         self.setWindowTitle(WINDOW_TITLE)
@@ -118,20 +120,21 @@ class SaveLossModal(QDialog):
         """Stores the "don't warn again" boxes whatever button closed the dialog, then closes."""
         for loss, checkbox in self._checkboxes:
             if checkbox.isChecked():
-                AppConfig().set(loss.config_key, False)
+                self._app_config.set(loss.config_key, False)
         super().done(result)
 
 
-def request_save_loss_choice(parent: Optional[QWidget], losses: list[SaveLoss], offer_ora: bool) -> str:
+def request_save_loss_choice(parent: Optional[QWidget], losses: list[SaveLoss], offer_ora: bool,
+                             app_config: AppConfig) -> str:
     """Asks how to proceed with a lossy save. Returns `SAVE_ORA`, `SAVE_ANYWAY` or `CANCEL`.
 
-    Losses whose `config_key` setting is already false are skipped, and no dialog opens if none remain.
+    Losses whose `config_key` setting in `app_config` is already false are skipped, and no dialog opens if none remain.
     """
-    shown = [loss for loss in losses if AppConfig().get(loss.config_key)]
+    shown = [loss for loss in losses if app_config.get(loss.config_key)]
     if len(shown) == 0:
         return SAVE_ANYWAY
-    modal = SaveLossModal(parent, shown, offer_ora and any(loss.config_key == AppConfig.WARN_BEFORE_LAYERLESS_SAVE
-                                                           for loss in shown))
+    offer_ora = offer_ora and any(loss.config_key == AppConfig.WARN_BEFORE_LAYERLESS_SAVE for loss in shown)
+    modal = SaveLossModal(parent, shown, offer_ora, app_config)
     modal.exec()
     choice = modal.choice
     modal.deleteLater()

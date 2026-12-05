@@ -5,8 +5,10 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QIcon, QPainter, QBrush, QPainterPath, QPen, QPainterPathStroker, QPolygonF
 from PySide6.QtWidgets import QWidget, QApplication
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.controller import color_controller
+from intrapaint.config.config import ConfigRef
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.image.layers.image_layer import ImageLayer
 from intrapaint.image.layers.image_stack import ImageStack
@@ -46,11 +48,12 @@ class ShapeTool(ShapeDragTool):
 
     TOOL_GROUP = ToolGroup.EDIT
 
-    def __init__(self, image_stack: ImageStack, image_viewer: ImageViewer, cache: Cache,
+    def __init__(self, image_stack: ImageStack, image_viewer: ImageViewer, app_config: AppConfig, cache: Cache,
                  key_config: KeyConfig) -> None:
         super().__init__(KeyConfig.SHAPE_TOOL_KEY, SHAPE_TOOL_LABEL, SHAPE_TOOL_TOOLTIP, QIcon(ICON_PATH_SHAPE_TOOL),
                          image_viewer, cache, key_config)
         self._image_stack = image_stack
+        self._app_config = ConfigRef(app_config)
         self._control_panel: Optional[ShapeToolPanel] = None
         self._selection_handler.opacity = PREVIEW_OPACITY
         self._layer: Optional[ImageLayer] = None
@@ -119,7 +122,7 @@ class ShapeTool(ShapeDragTool):
     def get_control_panel(self) -> Optional[QWidget]:
         """Returns a panel providing controls for customizing tool behavior, or None if no such panel is needed."""
         if self._control_panel is None:
-            self._control_panel = ShapeToolPanel(self.cache)
+            self._control_panel = ShapeToolPanel(self._app_config(), self.cache)
             self._control_panel.setEnabled(self._layer is not None and not self._layer.locked
                                            and not self._layer.parent_locked)
         return self._control_panel

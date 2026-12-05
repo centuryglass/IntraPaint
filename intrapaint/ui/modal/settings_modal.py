@@ -20,6 +20,8 @@ from PySide6.QtGui import QColor, QDesktopServices, QIcon
 from PySide6.QtWidgets import QApplication, QDialog, QHBoxLayout, QLabel, QLineEdit, QListWidget, QPushButton, \
     QScrollArea, QStackedWidget, QVBoxLayout, QWidget
 
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
 from intrapaint.config.config import Config
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.ui.input_fields.check_box import CheckBox
@@ -190,8 +192,11 @@ class SettingsModal(QDialog):
 
     changes_saved = Signal(dict)
 
-    def __init__(self, parent: QWidget):
+    def __init__(self, parent: QWidget, app_config: AppConfig, cache: Cache, key_config: KeyConfig):
         super().__init__(parent)
+        self._app_config = app_config
+        self._cache = cache
+        self._key_config = key_config
         self.setModal(True)
         self.setWindowIcon(QIcon(APP_ICON_PATH))
         self.setWindowTitle(WINDOW_TITLE)
@@ -246,7 +251,7 @@ class SettingsModal(QDialog):
                     if key in self._inputs:
                         continue
                     try:
-                        control = create_setting_control(config, key)
+                        control = create_setting_control(config, key, self._app_config, self._cache)
                     except RuntimeError:
                         continue
                     self._connect_control(control, key)
@@ -333,7 +338,7 @@ class SettingsModal(QDialog):
                     if isinstance(control, (KeybindingField, ModifierSettingField))}
         if len(controls) == 0:
             return
-        config = KeyConfig()
+        config = self._key_config
         bindings = {key: control.value() for key, control in controls.items() if key in config.get_keys()}
         problems = config.binding_problems(bindings)
         for key, control in controls.items():

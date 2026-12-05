@@ -111,7 +111,7 @@ class DisplayedImageTest(RenderTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.viewer = ImageViewer(None, self.image_stack, HotkeyFilter(), use_keybindings=False)
+        self.viewer = ImageViewer(None, self.image_stack, HotkeyFilter(), AppConfig(), Cache(), use_keybindings=False)
 
     def assert_view_matches_render(self) -> None:
         """Flushes pending renders, then asserts the view shows the full render."""

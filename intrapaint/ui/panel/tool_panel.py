@@ -28,6 +28,7 @@ from PySide6.QtWidgets import QApplication, QWidget, QLabel, QGridLayout, QVBoxL
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.config import ConfigRef
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.tools.base_tool import BaseTool
 from intrapaint.ui.layout.dock_panel import DockPanel
@@ -106,8 +107,11 @@ class ToolPanel(DockPanel):
     # The name of the settings tab to show:
     settings_requested = Signal(str)
 
-    def __init__(self) -> None:
+    def __init__(self, app_config: AppConfig, cache: Cache, key_config: KeyConfig) -> None:
         super().__init__()
+        self._app_config = app_config
+        self._cache = cache
+        self._key_config = ConfigRef(key_config)
         self._tool_widgets: dict[str, ToolButton] = {}
         self._active_tool: Optional[BaseTool] = None
         self._active_tool_panel: Optional[QWidget] = None
@@ -183,7 +187,7 @@ class ToolPanel(DockPanel):
         """Creates and shows a new tool button for a given tool object."""
         if tool.label in self._tool_widgets:
             return
-        button = ToolButton(tool, AppConfig(), KeyConfig())
+        button = ToolButton(tool, self._app_config, self._key_config())
         self._tool_widgets[tool.label] = button
         button.tool_selected.connect(self.tool_selected)
         button.is_active = tool is self._active_tool
@@ -204,7 +208,7 @@ class ToolPanel(DockPanel):
         """Shows a new active tool's name, key and control panel."""
         assert active_tool is None or isinstance(active_tool, BaseTool)
         if self._active_tool is not None:
-            KeyConfig().disconnect(self, self._active_tool.get_activation_config_key())
+            self._key_config().disconnect(self, self._active_tool.get_activation_config_key())
         if self._active_tool_panel is not None:
             if isinstance(self._active_tool_panel, FitContent):
                 overflow = self._active_tool_panel.overflow_content()
@@ -219,7 +223,8 @@ class ToolPanel(DockPanel):
         for label, button in self._tool_widgets.items():
             button.is_active = active_tool is not None and label == active_tool.label
         if active_tool is not None:
-            KeyConfig().connect(self, active_tool.get_activation_config_key(), lambda _keys: self._update_tool_text())
+            self._key_config().connect(self, active_tool.get_activation_config_key(),
+                                       lambda _keys: self._update_tool_text())
             tool_panel = active_tool.get_control_panel()
             if tool_panel is not None:
                 tool_panel.setToolTip(active_tool.get_tooltip_text())
@@ -240,7 +245,7 @@ class ToolPanel(DockPanel):
         """Restores the active tool's reset keys to their defaults, returning whether any value changed."""
         if self._active_tool is None:
             return False
-        return reset_config_keys(Cache(), self._active_tool.get_reset_config_keys())
+        return reset_config_keys(self._cache, self._active_tool.get_reset_config_keys())
 
     def arrange(self, orientation: Orientation) -> None:
         """Places the buttons, header and controls for the orientation."""
@@ -375,7 +380,7 @@ class ToolPanel(DockPanel):
             self._short_label.setText('')
             self._short_label.hide()
             return
-        keys = KeyConfig().get(tool.get_activation_config_key())
+        keys = self._key_config().get(tool.get_activation_config_key())
         self.header.set_name(tool.label, tool.get_icon())
         self.header.set_key_text(keys)
         self.header.set_description(tool.get_tooltip_text() if self._show_description else '')
@@ -411,16 +416,16 @@ class ToolPanel(DockPanel):
                 QWidget, options=Qt.FindChildOption.FindDirectChildrenOnly)))
         self._more_reset_button.setVisible(tool is not None and len(tool.get_reset_config_keys()) > 0)
         self._more_keys_button.setVisible(tool is not None)
-        self._more_pressure_button.setVisible(bool(Cache().get(Cache.EXPECT_TABLET_INPUT)))
+        self._more_pressure_button.setVisible(bool(self._cache.get(Cache.EXPECT_TABLET_INPUT)))
 
     def _show_key_settings(self) -> None:
         self.header.popover.hide()
         if self._active_tool is not None:
-            self.settings_requested.emit(KeyConfig().get_category(self._active_tool.get_activation_config_key()))
+            self.settings_requested.emit(self._key_config().get_category(self._active_tool.get_activation_config_key()))
 
     def _show_pressure_settings(self) -> None:
         self.header.popover.hide()
-        self.settings_requested.emit(AppConfig().get_category(AppConfig.TABLET_PRESSURE_CURVE))
+        self.settings_requested.emit(self._app_config.get_category(AppConfig.TABLET_PRESSURE_CURVE))
 
     def _reset_from_popover(self) -> None:
         self.header.popover.hide()

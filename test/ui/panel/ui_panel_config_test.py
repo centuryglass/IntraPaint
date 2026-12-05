@@ -37,7 +37,7 @@ class UiPanelConfigTest(IntraPaintTestCase):
     def test_image_panel_rulers_hidden(self) -> None:
         """With rulers turned off, the panel builds its rulers hidden."""
         AppConfig().set(AppConfig.SHOW_RULERS, False)
-        panel = ImagePanel(_image_stack(), HotkeyFilter(), include_rulers=True)
+        panel = ImagePanel(_image_stack(), HotkeyFilter(), AppConfig(), Cache(), KeyConfig(), include_rulers=True)
         for ruler in panel.rulers:
             assert ruler is not None
             self.assertTrue(ruler.isHidden())
@@ -46,7 +46,7 @@ class UiPanelConfigTest(IntraPaintTestCase):
         """With generation available, the rulers start out highlighting the generation area in the stored color."""
         Cache().set(Cache.IMAGE_GENERATION_AVAILABLE, True)
         AppConfig().set(AppConfig.RULER_GENERATION_AREA_COLOR, GENERATION_AREA_COLOR)
-        panel = ImagePanel(_image_stack(), HotkeyFilter(), include_rulers=True)
+        panel = ImagePanel(_image_stack(), HotkeyFilter(), AppConfig(), Cache(), KeyConfig(), include_rulers=True)
         self.assertTrue(panel.image_generation_controls_visible)
         horizontal, vertical = panel.rulers
         assert horizontal is not None and vertical is not None
@@ -57,7 +57,7 @@ class UiPanelConfigTest(IntraPaintTestCase):
         """With ruler highlights turned off, the rulers start out with none."""
         Cache().set(Cache.IMAGE_GENERATION_AVAILABLE, True)
         AppConfig().set(AppConfig.SHOW_RULER_HIGHLIGHTS, False)
-        panel = ImagePanel(_image_stack(), HotkeyFilter(), include_rulers=True)
+        panel = ImagePanel(_image_stack(), HotkeyFilter(), AppConfig(), Cache(), KeyConfig(), include_rulers=True)
         for ruler in panel.rulers:
             assert ruler is not None
             self.assertEqual(ruler.highlights, [])
@@ -66,7 +66,7 @@ class UiPanelConfigTest(IntraPaintTestCase):
         """The layer panel takes the stored thumbnail size, and its More buttons name the stored bindings."""
         Cache().set(Cache.LAYER_THUMBNAIL_SIZE, 'Large')
         KeyConfig().set(KeyConfig.SELECT_NEXT_LAYER_SHORTCUT, [STORED_BINDING])
-        panel = LayerPanel(_image_stack())
+        panel = LayerPanel(_image_stack(), Cache(), KeyConfig())
         self.assertEqual(panel.layer_list.thumbnail_size, LARGE_THUMBNAIL_SIZE)
         # pylint: disable=protected-access
         self.assertEqual(panel._thumbnail_size_box.currentData(), 'Large')
@@ -75,7 +75,7 @@ class UiPanelConfigTest(IntraPaintTestCase):
     def test_color_panel_tab(self) -> None:
         """The standalone color panel opens on the stored tab."""
         Cache().set(Cache.COLOR_PANEL_TAB, TAB_KEYS[2])
-        panel = ColorControlPanel(standalone=True)
+        panel = ColorControlPanel(AppConfig(), Cache(), KeyConfig(), standalone=True)
         tab_bar = panel.tab_bar
         assert tab_bar is not None
         self.assertEqual(tab_bar.currentIndex(), 2)
@@ -83,7 +83,7 @@ class UiPanelConfigTest(IntraPaintTestCase):
     def test_mypaint_brush_panel_favorites(self) -> None:
         """The brush picker's Favorites category holds the stored favorites."""
         AppConfig().set(FAV_CONFIG_KEY, ['classic/charcoal'])
-        panel = MypaintBrushPanel(Cache.MYPAINT_BRUSH)
+        panel = MypaintBrushPanel(AppConfig(), Cache(), Cache.MYPAINT_BRUSH)
         panel.set_category(FAVORITES_CATEGORY_NAME)
         self.assertEqual([os.path.abspath(path) for path in panel.grid.brush_paths()],
                          [os.path.abspath(os.path.join(BRUSH_DIR, 'classic', 'charcoal.myb'))])

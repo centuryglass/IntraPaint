@@ -43,13 +43,13 @@ class ImageScaleModalTest(IntraPaintTestCase):
 
     def test_tile_unit_inputs_show_saved_values(self) -> None:
         """The tile model's strength, start and end inputs open with the saved values."""
-        modal = ImageScaleModal(512, 512)
+        modal = ImageScaleModal(512, 512, AppConfig(), Cache())
         values = [widget.value() for widget in modal._tile_unit_param_controls.values()]
         self.assertEqual(values, [0.75, 0.1, 0.9])
 
     def test_scaling_saves_changed_tile_unit_values(self) -> None:
         """Values changed in the tile inputs are saved when the modal closes, without waiting for the save timer."""
-        modal = ImageScaleModal(512, 512)
+        modal = ImageScaleModal(512, 512, AppConfig(), Cache())
         strength_input, start_input, end_input = modal._tile_unit_param_controls.values()
         strength_input.set_value(0.5)
         start_input.set_value(0.2)
@@ -63,7 +63,7 @@ class ImageScaleModalTest(IntraPaintTestCase):
 
     def test_no_tile_model_removes_tile_unit_inputs(self) -> None:
         """Selecting no tile model removes the tile inputs, and selecting a model again restores them."""
-        modal = ImageScaleModal(512, 512)
+        modal = ImageScaleModal(512, 512, AppConfig(), Cache())
         assert modal._tile_model_dropdown is not None
         modal._tile_model_dropdown.setCurrentText(CONTROLNET_MODEL_NONE)
         self.assertEqual(modal._tile_unit_param_controls, {})
@@ -74,7 +74,7 @@ class ImageScaleModalTest(IntraPaintTestCase):
 
     def test_size_fields_mirror_each_other(self) -> None:
         """Pixel edits update the percent fields and the reverse."""
-        modal = ImageScaleModal(400, 200)
+        modal = ImageScaleModal(400, 200, AppConfig(), Cache())
         self.assertIn(QLocale().formattedDataSize(320000), modal._size_label.text())
         modal._geometry.field(geometry_block.WIDTH).set_value(800)
         self.assertEqual(modal._geometry.value(geometry_block.SCALE_X), 2.0)
@@ -88,7 +88,7 @@ class ImageScaleModalTest(IntraPaintTestCase):
 
     def test_aspect_lock_applies_in_both_units(self) -> None:
         """With the lock on, editing one side scales the other, in pixels and in percent."""
-        modal = ImageScaleModal(400, 200)
+        modal = ImageScaleModal(400, 200, AppConfig(), Cache())
         modal._geometry.set_ratio_locked(True)
         modal._geometry.field(geometry_block.WIDTH).set_value(800)
         self.assertEqual(modal._geometry.value(geometry_block.HEIGHT), 400)
@@ -99,7 +99,7 @@ class ImageScaleModalTest(IntraPaintTestCase):
 
     def test_confirm_returns_size_and_cancel_returns_none(self) -> None:
         """Confirming returns the chosen size; cancelling returns none."""
-        modal = ImageScaleModal(400, 200)
+        modal = ImageScaleModal(400, 200, AppConfig(), Cache())
         modal.exec = lambda: 0  # type: ignore[method-assign]
         modal._geometry.field(geometry_block.WIDTH).set_value(300)
         modal._create_button.click()
@@ -109,7 +109,7 @@ class ImageScaleModalTest(IntraPaintTestCase):
 
     def test_controls_are_not_clipped_when_the_window_widens(self) -> None:
         """The controls column spans the dialog, and the dialog is never narrower than the controls need."""
-        modal = ImageScaleModal(512, 512)
+        modal = ImageScaleModal(512, 512, AppConfig(), Cache())
         modal.show()
         modal.resize(modal.width() + 300, modal.height())
         self.assertGreaterEqual(modal.minimumWidth(), modal._controls.minimumSizeHint().width())
@@ -124,7 +124,7 @@ class ImageScaleModalTest(IntraPaintTestCase):
         """At the largest image size the size label wraps, so the dialog still fits a 1024 px wide screen."""
         max_size = cast(QSize, AppConfig().get(AppConfig.MAX_IMAGE_SIZE))
         for multi_layer in (False, True):
-            modal = ImageScaleModal(512, 512, multi_layer=multi_layer)
+            modal = ImageScaleModal(512, 512, AppConfig(), Cache(), multi_layer=multi_layer)
             for mode in (MODE_BASIC, MODE_AI):
                 if modal._mode_control is not None:
                     modal._mode_control.set_value(mode)
@@ -139,10 +139,10 @@ class ImageScaleModalTest(IntraPaintTestCase):
         cache = Cache()
         cache.set(Cache.SD_UPSCALING_CONTROLNET_TILE_MODELS, [long_name, CONTROLNET_MODEL_NONE])
         cache.set(Cache.GENERATOR_SCALING_MODES, [long_name, 'short'])
-        reference = ImageScaleModal(512, 512)
+        reference = ImageScaleModal(512, 512, AppConfig(), Cache())
         cache.set(Cache.SD_UPSCALING_CONTROLNET_TILE_MODELS, [TILE_MODEL, CONTROLNET_MODEL_NONE])
         cache.set(Cache.GENERATOR_SCALING_MODES, ['short'])
-        modal = ImageScaleModal(512, 512)
+        modal = ImageScaleModal(512, 512, AppConfig(), Cache())
         for dialog in (reference, modal):
             dialog.show()
         assert modal._mode_control is not None and reference._mode_control is not None
@@ -167,7 +167,7 @@ class ImageScaleModalTest(IntraPaintTestCase):
         """The AI settings show only in AI upscaling mode, and the mode is saved to the cache."""
         cache = Cache()
         cache.set(Cache.USE_STABLE_DIFFUSION_UPSCALING, False)
-        modal = ImageScaleModal(512, 512)
+        modal = ImageScaleModal(512, 512, AppConfig(), Cache())
         modal.show()
         assert modal._mode_control is not None
         self.assertEqual(modal._mode, MODE_BASIC)
@@ -185,7 +185,7 @@ class ImageScaleModalTest(IntraPaintTestCase):
         cache.set(Cache.USE_STABLE_DIFFUSION_UPSCALING, False)
         cache.set(Cache.SCALING_MODE, 'Bicubic')
         with patch('intrapaint.ui.modal.image_scale_modal.scaling_mode_display', side_effect=str.upper):
-            modal = ImageScaleModal(512, 512)
+            modal = ImageScaleModal(512, 512, AppConfig(), Cache())
         dropdown = modal._upscale_method_dropdown
         self.assertEqual('BICUBIC', dropdown.currentText())
         self.assertEqual('NONE', dropdown.itemText(dropdown.count() - 1))
@@ -198,7 +198,7 @@ class ImageScaleModalTest(IntraPaintTestCase):
         cache = Cache()
         cache.set(Cache.ULTIMATE_UPSCALE_SCRIPT_AVAILABLE, True)
         cache.set(Cache.USE_ULTIMATE_UPSCALE_SCRIPT, True)
-        modal = ImageScaleModal(256, 128)
+        modal = ImageScaleModal(256, 128, AppConfig(), Cache())
         self.assertEqual(modal._geometry.field(geometry_block.WIDTH).maximum(), 1024)
         self.assertEqual(modal._geometry.field(geometry_block.HEIGHT).maximum(), 512)
         assert modal._ult_upscale_checkbox is not None

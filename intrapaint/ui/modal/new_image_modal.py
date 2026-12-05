@@ -97,15 +97,18 @@ class NewImageModal(QDialog):
     `generation_area_size` and `clipboard_size` add size presets when the caller has them.
     """
 
-    def __init__(self, default_width: int, default_height: int, generation_area_size: Optional[QSize] = None,
-                 clipboard_size: Optional[QSize] = None, parent: Optional[QWidget] = None) -> None:
+    def __init__(self, default_width: int, default_height: int, app_config: AppConfig, cache: Cache,
+                 generation_area_size: Optional[QSize] = None, clipboard_size: Optional[QSize] = None,
+                 parent: Optional[QWidget] = None) -> None:
         super().__init__(modal_parent(parent))
+        self._app_config = app_config
+        self._cache = cache
         self.setWindowIcon(QIcon(APP_ICON_PATH))
         self.setModal(True)
         self.setWindowTitle(CREATE_IMAGE_TITLE)
         self._create = False
 
-        max_size = cast(QSize, AppConfig().get(AppConfig.MAX_IMAGE_SIZE))
+        max_size = cast(QSize, app_config.get(AppConfig.MAX_IMAGE_SIZE))
         self._geometry = GeometryBlock(show_position=False, parent=self)
         self._geometry.set_limits(geometry_block.WIDTH, MIN_PX_VALUE, max_size.width())
         self._geometry.set_limits(geometry_block.HEIGHT, MIN_PX_VALUE, max_size.height())
@@ -115,7 +118,7 @@ class NewImageModal(QDialog):
         presets: list[tuple[str, str, QSize]] = [
             (PRESET_DEFAULT, PRESET_DEFAULT_TOOLTIP, QSize(default_width, default_height)),
             (PRESET_GENERATION_RESOLUTION, PRESET_GENERATION_RESOLUTION_TOOLTIP,
-             cast(QSize, Cache().get(Cache.GENERATION_SIZE)))]
+             cast(QSize, cache.get(Cache.GENERATION_SIZE)))]
         if generation_area_size is not None:
             presets.append((PRESET_GENERATION_AREA, PRESET_GENERATION_AREA_TOOLTIP, generation_area_size))
         if clipboard_size is not None:
@@ -139,7 +142,7 @@ class NewImageModal(QDialog):
             self._preset_buttons.append(button)
 
         # Background swatches:
-        self._color = Cache().get_color(Cache.NEW_IMAGE_BACKGROUND_COLOR, Qt.GlobalColor.white)
+        self._color = cache.get_color(Cache.NEW_IMAGE_BACKGROUND_COLOR, Qt.GlobalColor.white)
         self._custom_color = QColor(CUSTOM_DEFAULT_COLOR)
         swatch_body = QWidget(self)
         swatch_layout = QHBoxLayout(swatch_body)
@@ -164,7 +167,7 @@ class NewImageModal(QDialog):
         self._swatches[BACKGROUND_COLOR_OPTION_BLACK].setIcon(get_color_icon(Qt.GlobalColor.black))
         self._swatches[BACKGROUND_COLOR_OPTION_BACKGROUND].setIcon(get_color_icon(color_controller.background()))
         self._selected_swatch = BACKGROUND_COLOR_OPTION_WHITE
-        if Cache().get(Cache.NEW_IMAGE_USES_BACKGROUND_COLOR):
+        if cache.get(Cache.NEW_IMAGE_USES_BACKGROUND_COLOR):
             self._select_swatch_for_color(self._color)
             self._selected_swatch = BACKGROUND_COLOR_OPTION_BACKGROUND
             self._swatches[BACKGROUND_COLOR_OPTION_BACKGROUND].setChecked(True)
@@ -226,7 +229,7 @@ class NewImageModal(QDialog):
 
     def _swatch_clicked(self, name: str) -> None:
         if name == BACKGROUND_COLOR_OPTION_CUSTOM:
-            selection = ColorDialog.show_color_dialog(self._custom_color)
+            selection = ColorDialog.show_color_dialog(self._custom_color, self._app_config, self._cache)
             if selection is None:
                 self._swatches[self._selected_swatch].setChecked(True)
                 return
@@ -250,9 +253,9 @@ class NewImageModal(QDialog):
     def _confirm(self) -> None:
         self._create = True
         uses_background = self._selected_swatch == BACKGROUND_COLOR_OPTION_BACKGROUND
-        Cache().set(Cache.NEW_IMAGE_USES_BACKGROUND_COLOR, uses_background)
+        self._cache.set(Cache.NEW_IMAGE_USES_BACKGROUND_COLOR, uses_background)
         if not uses_background:
-            Cache().set_color(Cache.NEW_IMAGE_BACKGROUND_COLOR, self.background_color())
+            self._cache.set_color(Cache.NEW_IMAGE_BACKGROUND_COLOR, self.background_color())
         self.hide()
 
     def _cancel(self) -> None:

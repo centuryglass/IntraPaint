@@ -85,14 +85,14 @@ class ToolPanelTest(IntraPaintTestCase):
         super().setUp()
         test_size = QSize(512, 512)
         self._image_stack = ImageStack(test_size, test_size, test_size, test_size, UndoStack(), AppConfig(), Cache())
-        self._image_panel = ImagePanel(self._image_stack, HotkeyFilter(), HotkeyFilter())
-        self._tool_panel = ToolPanel()
+        self._image_panel = ImagePanel(self._image_stack, HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
+        self._tool_panel = ToolPanel(AppConfig(), Cache(), KeyConfig())
         self._tool_panel.show()
 
     def _tool(self, tool_class):
         """Returns a new tool of `tool_class`, given the configs its constructor takes."""
         if tool_class in (EyedropperTool, FillTool):
-            return tool_class(self._image_stack, Cache(), KeyConfig())
+            return tool_class(self._image_stack, AppConfig(), Cache(), KeyConfig())
         viewer = self._image_panel.image_viewer
         return tool_class(self._image_stack, viewer, AppConfig(), Cache(), KeyConfig())
 
@@ -289,7 +289,7 @@ class ToolPanelTest(IntraPaintTestCase):
     def test_switching_tools_drops_the_minimum_height_the_last_tool_needed(self) -> None:
         """A strip that grew for a tall tool control panel reports the minimum size a fresh panel would once a shorter
         tool is active."""
-        fill_tool = FillTool(self._image_stack, Cache(), KeyConfig())
+        fill_tool = FillTool(self._image_stack, AppConfig(), Cache(), KeyConfig())
         draw_tool = self._tool(DrawTool)
         for tool in (fill_tool, draw_tool):
             self._tool_panel.add_tool_button(tool)
@@ -299,7 +299,7 @@ class ToolPanelTest(IntraPaintTestCase):
         tall_minimum = self._tool_panel.minimumSizeHint().height()
         self._tool_panel.setup_active_tool(draw_tool)
         self._host(STRIP, QSize(1400, 160))
-        fresh = ToolPanel()
+        fresh = ToolPanel(AppConfig(), Cache(), KeyConfig())
         for tool in (fill_tool, draw_tool):
             fresh.add_tool_button(tool)
         fresh.setup_active_tool(draw_tool)

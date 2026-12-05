@@ -57,7 +57,7 @@ class EraserTool(QtPaintBrushTool):
     def get_control_panel(self) -> Optional[QWidget]:
         """Returns the brush control panel."""
         if self._control_panel is None:
-            self._control_panel = EraserToolPanel(self.cache, self.key_config)
+            self._control_panel = EraserToolPanel(self.app_config, self.cache, self.key_config)
         return self._control_panel
 
     def get_input_hint(self) -> str:

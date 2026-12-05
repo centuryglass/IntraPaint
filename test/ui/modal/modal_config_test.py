@@ -31,7 +31,8 @@ class ModalConfigTest(IntraPaintTestCase):
         """The canvas size fields stop at the stored maximum image size, and crop-layers starts at the stored value."""
         Cache().set(Cache.CANVAS_RESIZE_CROP_LAYERS, False)
         size = QSize(100, 80)
-        modal = ResizeCanvasModal(ImageStack(size, size, size, size, UndoStack(), AppConfig(), Cache()))
+        modal = ResizeCanvasModal(ImageStack(size, size, size, size, UndoStack(), AppConfig(), Cache()), AppConfig(),
+                                  Cache())
         # pylint: disable=protected-access
         width_field = modal._geometry.field(geometry_block.WIDTH)
         height_field = modal._geometry.field(geometry_block.HEIGHT)
@@ -43,7 +44,7 @@ class ModalConfigTest(IntraPaintTestCase):
 
     def test_image_scale_modal(self) -> None:
         """The scaled size fields stop at the stored maximum image size."""
-        modal = ImageScaleModal(512, 512)
+        modal = ImageScaleModal(512, 512, AppConfig(), Cache())
         # pylint: disable=protected-access
         width_field = modal._geometry.field(geometry_block.WIDTH)
         height_field = modal._geometry.field(geometry_block.HEIGHT)
@@ -56,7 +57,7 @@ class ModalConfigTest(IntraPaintTestCase):
         """Presets beyond the stored maximum image size are clamped, and the stored custom background is selected."""
         Cache().set(Cache.NEW_IMAGE_USES_BACKGROUND_COLOR, False)
         Cache().set(Cache.NEW_IMAGE_BACKGROUND_COLOR, STORED_BACKGROUND)
-        modal = NewImageModal(512, 512, QSize(MAX_SIZE.width() + 100, 64))
+        modal = NewImageModal(512, 512, AppConfig(), Cache(), QSize(MAX_SIZE.width() + 100, 64))
         modal._preset_buttons[-1].click()  # pylint: disable=protected-access
         self.assertEqual(modal.new_size(), QSize(MAX_SIZE.width(), 64))
         self.assertEqual(modal.background_color(), QColor(STORED_BACKGROUND))
@@ -64,7 +65,7 @@ class ModalConfigTest(IntraPaintTestCase):
     def test_new_image_modal_uses_background(self) -> None:
         """With the background color stored as the choice, the Background swatch starts selected."""
         Cache().set(Cache.NEW_IMAGE_USES_BACKGROUND_COLOR, True)
-        modal = NewImageModal(512, 512)
+        modal = NewImageModal(512, 512, AppConfig(), Cache())
         # pylint: disable=protected-access
         self.assertTrue(modal._swatches[BACKGROUND_COLOR_OPTION_BACKGROUND].isChecked())
 
@@ -72,12 +73,13 @@ class ModalConfigTest(IntraPaintTestCase):
         """A loss whose warning setting is off opens no dialog."""
         AppConfig().set(AppConfig.WARN_BEFORE_METADATA_LOSS, False)
         losses = [SaveLoss('Title', 'Message', AppConfig.WARN_BEFORE_METADATA_LOSS)]
-        self.assertEqual(request_save_loss_choice(None, losses, False), SAVE_ANYWAY)
+        self.assertEqual(request_save_loss_choice(None, losses, False, AppConfig()), SAVE_ANYWAY)
 
     def test_save_loss_stores_dont_warn_again(self) -> None:
         """Checking a loss's "don't warn again" box turns its warning setting off when the dialog closes."""
         AppConfig().set(AppConfig.WARN_BEFORE_METADATA_LOSS, True)
-        modal = SaveLossModal(None, [SaveLoss('Title', 'Message', AppConfig.WARN_BEFORE_METADATA_LOSS)], False)
+        modal = SaveLossModal(None, [SaveLoss('Title', 'Message', AppConfig.WARN_BEFORE_METADATA_LOSS)], False,
+                              AppConfig())
         # pylint: disable=protected-access
         for _, checkbox in modal._checkboxes:
             checkbox.setChecked(True)

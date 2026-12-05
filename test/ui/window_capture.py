@@ -137,7 +137,7 @@ def _warning_box(_controller: 'AppController') -> QWidget:
     from intrapaint.ui.modal.modal_utils import show_warning_dialog
     message = ALPHA_NOT_SAVED_MESSAGE.format(alpha_formats='PNG, WEBP, ORA, TIFF')
     return _message_box(lambda: show_warning_dialog(None, ALPHA_NOT_SAVED_TITLE, message,
-                                                    AppConfig.WARN_BEFORE_RGB_SAVE))
+                                                    AppConfig.WARN_BEFORE_RGB_SAVE, AppConfig()))
 
 
 def _confirm_box(_controller: 'AppController') -> QWidget:
@@ -145,7 +145,7 @@ def _confirm_box(_controller: 'AppController') -> QWidget:
     from intrapaint.controller.image_io import LARGE_ANIMATION_BUTTON, LARGE_ANIMATION_TITLE, large_animation_message
     from intrapaint.ui.modal.modal_utils import request_confirmation
     message = large_animation_message(480).format(file_name='walk_cycle.gif', size_gb=1.4)
-    return _message_box(lambda: request_confirmation(None, LARGE_ANIMATION_TITLE, message, None,
+    return _message_box(lambda: request_confirmation(None, LARGE_ANIMATION_TITLE, message, None, None,
                                                      QMessageBox.StandardButton.Yes, QMessageBox.StandardButton.No,
                                                      confirm_label=LARGE_ANIMATION_BUTTON))
 
@@ -156,7 +156,7 @@ def _confirm_remember_box(_controller: 'AppController') -> QWidget:
     from intrapaint.controller.image_io import MESSAGE_CONFIRM_METADATA_INIT, TITLE_CONFIRM_METADATA_INIT
     from intrapaint.ui.modal.modal_utils import request_confirmation
     return _message_box(lambda: request_confirmation(None, TITLE_CONFIRM_METADATA_INIT, MESSAGE_CONFIRM_METADATA_INIT,
-                                                     AppConfig.ALWAYS_INIT_METADATA_ON_SAVE,
+                                                     AppConfig.ALWAYS_INIT_METADATA_ON_SAVE, AppConfig(),
                                                      QMessageBox.StandardButton.Yes, QMessageBox.StandardButton.No))
 
 
@@ -281,9 +281,11 @@ def _filter_modal(controller: 'AppController', filter_name: str) -> QWidget:
 
 def _resize_canvas(controller: 'AppController') -> QWidget:
     # pylint: disable=import-outside-toplevel,protected-access
+    from intrapaint.config.application_config import AppConfig
+    from intrapaint.config.cache import Cache
     from intrapaint.ui.modal.resize_canvas_modal import ResizeCanvasModal
     _with_sample_image(controller)
-    return ResizeCanvasModal(controller._image_stack)
+    return ResizeCanvasModal(controller._image_stack, AppConfig(), Cache())
 
 
 @contextmanager
@@ -316,9 +318,11 @@ def _sd_upscaling_cache() -> Iterator[None]:
 
 def _image_scale(controller: 'AppController', multi_layer: bool) -> QWidget:
     # pylint: disable=import-outside-toplevel,protected-access
+    from intrapaint.config.application_config import AppConfig
+    from intrapaint.config.cache import Cache
     from intrapaint.ui.modal.image_scale_modal import ImageScaleModal
     size = controller._image_stack.size
-    return ImageScaleModal(size.width(), size.height(), multi_layer)
+    return ImageScaleModal(size.width(), size.height(), AppConfig(), Cache(), multi_layer)
 
 
 def _lora_window(_controller: 'AppController') -> QWidget:
@@ -377,20 +381,25 @@ def _login(_controller: 'AppController') -> QWidget:
 
 def _new_image(_controller: 'AppController') -> QWidget:
     # pylint: disable=import-outside-toplevel
+    from intrapaint.config.application_config import AppConfig
+    from intrapaint.config.cache import Cache
     from intrapaint.ui.modal.new_image_modal import NewImageModal
-    return NewImageModal(512, 512)
+    return NewImageModal(512, 512, AppConfig(), Cache())
 
 
 def _animation_save(_controller: 'AppController') -> QWidget:
     # pylint: disable=import-outside-toplevel
+    from intrapaint.config.cache import Cache
     from intrapaint.ui.modal.animation_save_modal import AnimationSaveModal
-    return AnimationSaveModal()
+    return AnimationSaveModal(Cache())
 
 
 def _color_dialog(_controller: 'AppController') -> QWidget:
     # pylint: disable=import-outside-toplevel
+    from intrapaint.config.application_config import AppConfig
+    from intrapaint.config.cache import Cache
     from intrapaint.ui.modal.color_dialog import ColorDialog
-    dialog = ColorDialog()
+    dialog = ColorDialog(AppConfig(), Cache())
     start = QColor('#3a7bd5')
     dialog.selected_color = QColor('#e07a3a')
     dialog.comparison.set_original(start)

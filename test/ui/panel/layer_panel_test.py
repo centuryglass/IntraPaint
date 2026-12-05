@@ -103,7 +103,7 @@ class LayerPanelTest(IntraPaintTestCase):
         self.inner_top = self.image_stack.create_layer('inner_top', layer_parent=self.group, layer_index=0)
         self.image_stack.active_layer = self.bottom
         UndoStack().clear()
-        self.panel = LayerPanel(self.image_stack)
+        self.panel = LayerPanel(self.image_stack, Cache(), KeyConfig())
         self.panel.resize(PANEL_SIZE)
         self.panel.show()
         flush_layouts()
@@ -939,7 +939,7 @@ class LayerPanelTest(IntraPaintTestCase):
         self.assertLess(layer_list.minimumSizeHint().height(), layer_list.sizeHint().height())
         image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, IMAGE_SIZE, IMAGE_SIZE, UndoStack(), AppConfig(), Cache())
         image_stack.create_layer()
-        panel = LayerPanel(image_stack)
+        panel = LayerPanel(image_stack, Cache(), KeyConfig())
         panel.resize(QSize(270, 270))
         panel.show()
         flush_layouts()
@@ -1399,7 +1399,7 @@ class LayerPanelTest(IntraPaintTestCase):
         """A dock can shrink the panel after the labeled action bar form applied, and the bar drops back to icons."""
         splitter = QSplitter()
         splitter.addWidget(QWidget())
-        panel = LayerPanel(self.image_stack)
+        panel = LayerPanel(self.image_stack, Cache(), KeyConfig())
         splitter.addWidget(panel)
         splitter.resize(1600, 600)
         splitter.show()

@@ -74,7 +74,7 @@ class ModifierDelegationTest(ToolTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.draw_tool = DrawTool(self.image_stack, self.image_viewer, AppConfig(), Cache(), KeyConfig())
-        self.eyedropper_tool = EyedropperTool(self.image_stack, Cache(), KeyConfig())
+        self.eyedropper_tool = EyedropperTool(self.image_stack, AppConfig(), Cache(), KeyConfig())
         self.eraser_tool = EraserTool(self.image_stack, self.image_viewer, AppConfig(), Cache(), KeyConfig())
         self.tool_controller.add_tool(self.eyedropper_tool)
         self.tool_controller.add_tool(self.eraser_tool)

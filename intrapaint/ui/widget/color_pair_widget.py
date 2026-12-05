@@ -13,7 +13,9 @@ from PySide6.QtGui import QPainter, QPaintEvent, QMouseEvent, QColor, QPen, QPai
     QDragEnterEvent, QDragMoveEvent, QDragLeaveEvent, QDropEvent
 from PySide6.QtWidgets import QWidget, QApplication, QToolTip, QSizePolicy
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.config import ConfigRef
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller import color_controller
 from intrapaint.ui.modal.color_dialog import ColorDialog
@@ -54,9 +56,11 @@ class ColorPairRegion(Enum):
 class ColorPairWidget(QWidget):
     """Shows the foreground and background colors as overlapping swatches, with swap and reset controls."""
 
-    def __init__(self, cache: Cache, key_config: KeyConfig, parent: Optional[QWidget] = None,
+    def __init__(self, app_config: AppConfig, cache: Cache, key_config: KeyConfig, parent: Optional[QWidget] = None,
                  size: int = DEFAULT_SIZE) -> None:
         super().__init__(parent)
+        self._app_config = app_config
+        self._cache = ConfigRef(cache)
         self._key_config = key_config
         self.setFixedSize(size, size)
         self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
@@ -105,13 +109,13 @@ class ColorPairWidget(QWidget):
 
     def select_foreground(self) -> None:
         """Opens the color dialog on the foreground color, and applies the selection."""
-        selection = ColorDialog.show_color_dialog(color_controller.foreground())
+        selection = ColorDialog.show_color_dialog(color_controller.foreground(), self._app_config, self._cache())
         if selection is not None:
             color_controller.set_foreground(selection)
 
     def select_background(self) -> None:
         """Opens the color dialog on the background color, and applies the selection."""
-        selection = ColorDialog.show_color_dialog(color_controller.background())
+        selection = ColorDialog.show_color_dialog(color_controller.background(), self._app_config, self._cache())
         if selection is not None:
             color_controller.set_background(selection)
 

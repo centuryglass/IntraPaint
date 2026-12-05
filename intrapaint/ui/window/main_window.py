@@ -156,7 +156,8 @@ class MainWindow(QMainWindow):
         self._previous_options_available = False
 
         # The central widget shows the canvas, or the generated image selector in its place:
-        self._image_panel = ImagePanel(image_stack, hotkey_filter, include_rulers=True, include_navigation_button=True)
+        self._image_panel = ImagePanel(image_stack, hotkey_filter, AppConfig(), Cache(), KeyConfig(),
+                                       include_rulers=True, include_navigation_button=True)
         self._image_panel.setContentsMargins(1, 1, 1, 1)
         self._main_widget = self._image_panel
         self._central_widget = QStackedWidget(self)

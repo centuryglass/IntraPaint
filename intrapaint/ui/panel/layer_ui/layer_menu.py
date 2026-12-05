@@ -68,13 +68,13 @@ ICON_PATH_MERGE = f'{ICON_DIR}/merge_icon.svg'
 ICON_PATH_DELETE = f'{ICON_DIR}/delete_icon.svg'
 
 
-def _add_key_hint(action: QAction, config_key: Optional[str]) -> None:
-    """Shows the binding stored at a KeyConfig key beside an action's text. The shortcut applies only while the menu
+def _add_key_hint(action: QAction, key_config: KeyConfig, config_key: Optional[str]) -> None:
+    """Shows the binding stored at a `key_config` key beside an action's text. The shortcut applies only while the menu
     has focus, so it doesn't compete with the application's own shortcut for the same key."""
     if config_key is None:
         return
     try:
-        keys = KeyConfig().get(config_key)
+        keys = key_config.get(config_key)
     except KeyError:
         return
     if isinstance(keys, list) and len(keys) > 0:
@@ -97,7 +97,7 @@ def merge_layers_text(count: int) -> str:
     return _tr('Merge %n layer(s)', None, count)
 
 
-def build_selection_menu(image_stack: ImageStack) -> QMenu:
+def build_selection_menu(image_stack: ImageStack, key_config: KeyConfig) -> QMenu:
     """Returns the context menu for a multi-selection: duplicate, group, merge, select contents and delete, each acting
     on every selected layer."""
     menu = QMenu()
@@ -109,20 +109,20 @@ def build_selection_menu(image_stack: ImageStack) -> QMenu:
     duplicate = menu.addAction(duplicate_layers_text(count))
     assert duplicate is not None
     duplicate.triggered.connect(lambda: duplicate_selected_layers(image_stack))
-    _add_key_hint(duplicate, 'copy_layer_shortcut')
+    _add_key_hint(duplicate, key_config, 'copy_layer_shortcut')
     duplicate.setIcon(palette_icon(ICON_PATH_DUPLICATE))
 
     group = menu.addAction(MENU_OPTION_GROUP_SELECTED)
     assert group is not None
     group.triggered.connect(lambda: group_selected_layers(image_stack))
     group.setEnabled(editable)
-    _add_key_hint(group, 'group_layers_shortcut')
+    _add_key_hint(group, key_config, 'group_layers_shortcut')
 
     merge = menu.addAction(merge_layers_text(count))
     assert merge is not None
     merge.triggered.connect(lambda: merge_selected_layers(image_stack))
     merge.setEnabled(editable)
-    _add_key_hint(merge, 'merge_layer_down_shortcut')
+    _add_key_hint(merge, key_config, 'merge_layer_down_shortcut')
     merge.setIcon(palette_icon(ICON_PATH_MERGE))
 
     menu.addSeparator()
@@ -130,19 +130,20 @@ def build_selection_menu(image_stack: ImageStack) -> QMenu:
     assert select_content is not None
     select_content.triggered.connect(
         lambda: select_layers_content(image_stack, image_stack.effective_selected_layers()))
-    _add_key_hint(select_content, 'select_layer_content_shortcut')
+    _add_key_hint(select_content, key_config, 'select_layer_content_shortcut')
 
     menu.addSeparator()
     delete = menu.addAction(delete_layers_text(count))
     assert delete is not None
     delete.triggered.connect(lambda: delete_selected_layers(image_stack))
     delete.setEnabled(editable)
-    _add_key_hint(delete, 'delete_layer_shortcut')
+    _add_key_hint(delete, key_config, 'delete_layer_shortcut')
     delete.setIcon(palette_icon(ICON_PATH_DELETE))
     return menu
 
 
-def build_layer_menu(layer: Layer, image_stack: ImageStack, rename: Callable[[], None]) -> QMenu:
+def build_layer_menu(layer: Layer, image_stack: ImageStack, key_config: KeyConfig,
+                     rename: Callable[[], None]) -> QMenu:
     """Returns the context menu for a layer. Its groups, in order, are rename; move; duplicate; merge and flatten;
     selection commands; the crop and mirror submenus; delete. For the root group it holds only rename, crop to
     selection and mirror, which the image strip's menu offers. `rename` starts editing the layer's name."""
@@ -158,7 +159,7 @@ def build_layer_menu(layer: Layer, image_stack: ImageStack, rename: Callable[[],
         new_action.triggered.connect(action_callback)
         if disable_if_locked:
             new_action.setEnabled(editable)
-        _add_key_hint(new_action, config_key)
+        _add_key_hint(new_action, key_config, config_key)
         if icon_path is not None:
             new_action.setIcon(palette_icon(icon_path))
         return new_action

@@ -11,6 +11,7 @@ from PySide6.QtCore import QPoint, QRect, QSize
 from PySide6.QtGui import QImage, QPainter, QTransform, QIcon
 from PySide6.QtWidgets import QApplication
 
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.image.layers.image_layer import ImageLayer
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.image.layers.layer import Layer
@@ -85,6 +86,7 @@ class ImageFilter:
                                  self.get_parameters(),
                                  self.prepare_preview,
                                  partial(self.apply_filter, app_state=app_state),
+                                 KeyConfig(),
                                  self.selection_only,
                                  self.active_layer_only,
                                  self.prepare_original_preview)

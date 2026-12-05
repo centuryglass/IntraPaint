@@ -17,6 +17,8 @@ from PySide6.QtGui import QColor, QFocusEvent, QIcon, QKeyEvent, QKeySequence
 from PySide6.QtWidgets import QApplication, QComboBox, QFileDialog, QHBoxLayout, QKeySequenceEdit, QLabel, \
     QPushButton, QSizePolicy, QToolButton, QVBoxLayout, QWidget
 
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.ui.input_fields.line_edit import LineEdit
 from intrapaint.ui.input_fields.number_field import NumberField
@@ -71,8 +73,11 @@ class ColorSettingField(QWidget):
 
     valueChanged = Signal(str)
 
-    def __init__(self, allow_theme_default: bool = False, parent: Optional[QWidget] = None) -> None:
+    def __init__(self, app_config: AppConfig, cache: Cache, allow_theme_default: bool = False,
+                 parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
+        self._app_config = app_config
+        self._cache = cache
         self._allow_theme_default = allow_theme_default
         self._value = ''
         self._button = QPushButton(self)
@@ -116,7 +121,8 @@ class ColorSettingField(QWidget):
         return self._allow_theme_default and self._value == ''
 
     def _choose_color(self) -> None:
-        selection = ColorDialog.show_color_dialog(QColor(self._value) if self._value != '' else QColor('white'))
+        selection = ColorDialog.show_color_dialog(QColor(self._value) if self._value != '' else QColor('white'),
+                                                  self._app_config, self._cache)
         if selection is not None:
             self.setValue(selection.name(QColor.NameFormat.HexArgb))
 

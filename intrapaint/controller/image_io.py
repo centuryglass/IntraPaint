@@ -413,12 +413,12 @@ class ImageIO:
                 animation_only = file_format in ANIMATION_ONLY_FORMATS
                 if ask_about_animation:
                     confirmed, animation_options = AnimationSaveModal(
-                        self._window, allow_flattened=not animation_only).show_animation_save_modal()
+                        cache, self._window, allow_flattened=not animation_only).show_animation_save_modal()
                     if not confirmed:
                         error_handled = True  # Nothing was written, and canceling isn't an error.
                         return
                 elif animation_only or cache.get(Cache.ANIMATION_SAVE_AS_ANIMATION):
-                    animation_options = saved_animation_options()
+                    animation_options = saved_animation_options(cache)
 
             # Check if metadata is out of date, ask if it should update:
             generator = self._get_generator()
@@ -427,13 +427,13 @@ class ImageIO:
                 if not self._metadata_will_be_saved():
                     update_metadata = request_confirmation(self._window, TITLE_CONFIRM_METADATA_INIT,
                                                            MESSAGE_CONFIRM_METADATA_INIT,
-                                                           AppConfig.ALWAYS_INIT_METADATA_ON_SAVE,
+                                                           AppConfig.ALWAYS_INIT_METADATA_ON_SAVE, AppConfig(),
                                                            QMessageBox.StandardButton.Yes,
                                                            QMessageBox.StandardButton.No)
                 elif not self._metadata_is_latest():
                     update_metadata = request_confirmation(self._window, TITLE_CONFIRM_METADATA_UPDATE,
                                                            MESSAGE_CONFIRM_METADATA_UPDATE,
-                                                           AppConfig.ALWAYS_UPDATE_METADATA_ON_SAVE,
+                                                           AppConfig.ALWAYS_UPDATE_METADATA_ON_SAVE, AppConfig(),
                                                            QMessageBox.StandardButton.Yes,
                                                            QMessageBox.StandardButton.No)
                 else:
@@ -450,7 +450,7 @@ class ImageIO:
                     animation_frames = render_frames(self._image_stack)
                 saved_images = [image] if animation_frames is None else [frame.image for frame in animation_frames]
                 losses = self._save_losses(file_format, image, saved_images, animation_options is not None)
-                choice = request_save_loss_choice(self._window, losses, offer_ora=animation_options is None)
+                choice = request_save_loss_choice(self._window, losses, animation_options is None, AppConfig())
                 if choice == CANCEL:
                     error_handled = True  # Nothing was written, and canceling isn't an error.
                     return
@@ -492,7 +492,7 @@ class ImageIO:
                 """Warns after the write about metadata loss that only the write itself can discover."""
                 if len(metadata_fallback_used) > 0:
                     show_warning_dialog(self._window, METADATA_NOT_SAVED_TITLE, _metadata_loss_message(),
-                                        AppConfig.WARN_BEFORE_SAVE_WITHOUT_METADATA)
+                                        AppConfig.WARN_BEFORE_SAVE_WITHOUT_METADATA, AppConfig())
 
             self._start_save(file_path, _write_flat_image, on_saved, _warn_if_metadata_fallback_used)
             error_handled = True  # The write's own handler reports any failure.
@@ -632,7 +632,7 @@ class ImageIO:
             return True
         message = rich_text_format(large_animation_message(frame_count), file_name=os.path.basename(file_path),
                                    size_gb=frame_bytes / 1024 ** 3)
-        return request_confirmation(self._window, LARGE_ANIMATION_TITLE, message, None,
+        return request_confirmation(self._window, LARGE_ANIMATION_TITLE, message, None, None,
                                     QMessageBox.StandardButton.Yes, QMessageBox.StandardButton.No,
                                     confirm_label=LARGE_ANIMATION_BUTTON)
 

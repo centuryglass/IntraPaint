@@ -13,6 +13,7 @@ from PySide6.QtGui import QImage, QIcon, QKeyEvent, QPainter, QPaintEvent, QResi
 from PySide6.QtWidgets import (QApplication, QBoxLayout, QDialog, QLabel, QSizePolicy,
                                QVBoxLayout, QWidget)
 
+from intrapaint.config.config import ConfigRef
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.ui.input_fields.check_box import CheckBox
 from intrapaint.ui.input_fields.field_factory import create_input_widget
@@ -193,6 +194,7 @@ class ImageFilterModal(QDialog):
                  parameters: list[Parameter],
                  prepare_preview: PreviewPreparer,
                  apply_filter: FilterFunction,
+                 key_config: KeyConfig,
                  filter_selection_only_default: bool = True,
                  filter_active_layer_only_default: bool = True,
                  prepare_original: Optional[OriginalPreparer] = None,
@@ -266,8 +268,9 @@ class ImageFilterModal(QDialog):
         self._body.addWidget(scroll)
         self._layout.addWidget(self._footer)
 
+        self._key_config = ConfigRef(key_config)
         self._update_compare_hint()
-        KeyConfig().connect(self, KeyConfig.COMPARE_ORIGINAL_MODIFIER, self._update_compare_hint)
+        key_config.connect(self, KeyConfig.COMPARE_ORIGINAL_MODIFIER, self._update_compare_hint)
         self._compare_button.setVisible(prepare_original is not None)
         self._fit_to_screen()
         self._start_preview()
@@ -277,7 +280,7 @@ class ImageFilterModal(QDialog):
         fit_dialog_to_screen(self, self.sizeHint())
 
     def _update_compare_hint(self, *_) -> None:
-        key_text = key_hint_text(KeyConfig().get(KeyConfig.COMPARE_ORIGINAL_MODIFIER))
+        key_text = key_hint_text(self._key_config().get(KeyConfig.COMPARE_ORIGINAL_MODIFIER))
         tooltip = COMPARE_BUTTON_TOOLTIP_WITH_KEY.format(key=key_text) if key_text else COMPARE_BUTTON_TOOLTIP
         self._compare_button.setToolTip(tooltip)
 

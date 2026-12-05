@@ -31,6 +31,7 @@ from PySide6.QtWidgets import (QApplication, QComboBox, QGridLayout, QHBoxLayout
                                QToolButton, QVBoxLayout, QWidget)
 
 from intrapaint.config.cache import Cache
+from intrapaint.config.config import ConfigRef
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.image.layers.layer import Layer
@@ -140,9 +141,12 @@ BAR_FORMS = (BarForm(SMALL_ICON_SIZE, labeled=True), BarForm(SMALL_ICON_SIZE), B
 class LayerPanel(DockPanel):
     """Shows the image's layers, and edits the active layer. See the module docstring."""
 
-    def __init__(self, image_stack: ImageStack, parent: Optional[QWidget] = None) -> None:
+    def __init__(self, image_stack: ImageStack, cache: Cache, key_config: KeyConfig,
+                 parent: Optional[QWidget] = None) -> None:
         """Connects to the ImageStack and builds the panel."""
         self._image_stack = image_stack
+        self._cache = ConfigRef(cache)
+        self._key_config = key_config
         # Whether the large form applies, which sets the thumbnail size while it is on Auto:
         self._large_form = False
         # Whether the panel's dock floats, which hides the header:
@@ -159,7 +163,7 @@ class LayerPanel(DockPanel):
         self.header.reset_button.hide()
 
         self._properties = LayerProperties(image_stack)
-        self._layer_list = LayerList(image_stack)
+        self._layer_list = LayerList(image_stack, key_config)
         self._content = QWidget()
         self._content_layout = QGridLayout(self._content)
         self._content_layout.setContentsMargins(0, 0, 0, 0)
@@ -212,7 +216,7 @@ class LayerPanel(DockPanel):
         self.add_fit_item(FitItem(META_PRIORITY), self._apply_meta_form)
         self.add_fit_item(FitItem(LARGE_PRIORITY), self._apply_large_form)
         self.set_strip_scroll_limit(STRIP_SCROLL_LIMIT)
-        Cache().connect(self, Cache.LAYER_THUMBNAIL_SIZE, self._thumbnail_size_change_slot)
+        cache.connect(self, Cache.LAYER_THUMBNAIL_SIZE, self._thumbnail_size_change_slot)
         self._apply_thumbnail_size()
 
         self._active_layer: Optional[Layer] = None
@@ -228,7 +232,7 @@ class LayerPanel(DockPanel):
                        tooltip: Union[str, Callable[[], str]], action: Callable[..., Any], shortcut_key: str,
                        signal: bool = False) -> QToolButton:
         button = QToolButton()
-        refresh_tooltip = set_shortcut_tooltip(button, KeyConfig(), title, shortcut_key, description=tooltip)
+        refresh_tooltip = set_shortcut_tooltip(button, self._key_config, title, shortcut_key, description=tooltip)
         if not isinstance(title, str):
             self._tooltip_refreshers.append((button, title, refresh_tooltip))
         button.setContentsMargins(2, 2, 2, 2)
@@ -269,7 +273,7 @@ class LayerPanel(DockPanel):
         self._more_content = QWidget()
         layout = QVBoxLayout(self._more_content)
         layout.setContentsMargins(0, 0, 0, 0)
-        cache = Cache()
+        cache = self._cache()
         size_row = QHBoxLayout()
         add_layout(layout, size_row)
         size_row.addWidget(QLabel(THUMBNAIL_SIZE_LABEL))
@@ -286,7 +290,7 @@ class LayerPanel(DockPanel):
 
     def _add_more_button(self, text: str, key_config_key: str, action: Callable[[], None],
                          layout: QVBoxLayout) -> QPushButton:
-        keys = KeyConfig().get(key_config_key)
+        keys = self._key_config.get(key_config_key)
         button = QPushButton(f'{text} ({key_hint_text(keys)})' if len(keys) > 0 else text)
         button.setFlat(True)
         button.clicked.connect(self.header.popover.hide)
@@ -304,7 +308,7 @@ class LayerPanel(DockPanel):
         self._select_next_button.setEnabled(self._image_stack.next_layer(active_layer) is not None)
 
     def _thumbnail_size_chosen_slot(self, index: int) -> None:
-        Cache().set(Cache.LAYER_THUMBNAIL_SIZE, self._thumbnail_size_box.itemData(index))
+        self._cache().set(Cache.LAYER_THUMBNAIL_SIZE, self._thumbnail_size_box.itemData(index))
 
     def more_content(self) -> Optional[QWidget]:
         """Returns the More popover, which the panel always has."""
@@ -405,7 +409,7 @@ class LayerPanel(DockPanel):
 
     def _apply_thumbnail_size(self) -> None:
         """Sets the rows' thumbnails to the chosen size, or on Auto to large while the large form applies."""
-        choice = Cache().get(Cache.LAYER_THUMBNAIL_SIZE)
+        choice = self._cache().get(Cache.LAYER_THUMBNAIL_SIZE)
         auto_size = LARGE_THUMBNAIL_SIZE if self._large_form else SMALL_THUMBNAIL_SIZE
         self._layer_list.set_thumbnail_size(THUMBNAIL_SIZES.get(choice, auto_size))
 

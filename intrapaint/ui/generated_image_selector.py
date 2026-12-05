@@ -884,7 +884,8 @@ class GeneratedImageSelector(QWidget):
                            ApplyResult.NEEDS_TOP_LAYER_COVERED: WARNING_MESSAGE_1_LAYER_COVERED}[outcome.result]
         warning_message += rich_text_format(WARNING_MESSAGE_2_CREATED_NEW, new_layer_name=new_layer_name)
         show_warning_dialog(None, WARNING_TITLE_INSERT_FAILED.format(layer_name=requested_layer.name),
-                            warning_message, AppConfig.WARN_WHEN_LOCK_FORCES_LAYER_CREATE)
+                            warning_message, AppConfig.WARN_WHEN_LOCK_FORCES_LAYER_CREATE,
+                            self._app_config())
 
     def _select_option_and_close(self, option_index: int) -> None:
         """Insert the selection and close this selector. A generation still running stops first."""

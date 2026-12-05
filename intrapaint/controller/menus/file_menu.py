@@ -79,8 +79,8 @@ class FileMenu(MenuBuilder):
         default_size = AppConfig().get(AppConfig.DEFAULT_IMAGE_SIZE)
         generation_area_size = self._image_stack.generation_area.size() if self._image_stack.has_image else None
         clipboard_image = get_clipboard_image()
-        image_modal = NewImageModal(default_size.width(), default_size.height(), generation_area_size,
-                                    None if clipboard_image is None else clipboard_image.size())
+        image_modal = NewImageModal(default_size.width(), default_size.height(), AppConfig(), Cache(),
+                                    generation_area_size, None if clipboard_image is None else clipboard_image.size())
         image_size = image_modal.show_image_modal()
         if image_size and self._image_io.confirm_unsaved_changes(NEW_IMAGE_CONFIRMATION_BUTTON):
             new_image = QImage(image_size, QImage.Format.Format_ARGB32_Premultiplied)

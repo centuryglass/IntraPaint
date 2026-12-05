@@ -43,7 +43,7 @@ class SmudgeTool(BrushTool):  # type: ignore
         brush = SmudgeBrush()
         super().__init__(KeyConfig.SMUDGE_TOOL_KEY, SMUDGE_LABEL, SMUDGE_TOOLTIP, QIcon(ICON_PATH_SMUDGE_TOOL),
                          image_stack, image_viewer, app_config, cache, key_config, brush)
-        self._control_panel = SmudgeToolPanel(cache, key_config)
+        self._control_panel = SmudgeToolPanel(app_config, cache, key_config)
         key_filter = image_viewer.hotkey_filter
 
         def _size_update(size: int) -> None:

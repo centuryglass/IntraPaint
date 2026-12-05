@@ -85,7 +85,7 @@ class CloneStampTool(QtPaintBrushTool):
     def get_control_panel(self) -> Optional[QWidget]:
         """Returns the clone stamp tool control panel."""
         if self._control_panel is None:
-            self._control_panel = CloneStampToolPanel(self.cache, self.key_config)
+            self._control_panel = CloneStampToolPanel(self.app_config, self.cache, self.key_config)
             self._control_panel.source_xy_change.connect(self.update_source_xy)
         return self._control_panel
 

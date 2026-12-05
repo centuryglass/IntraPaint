@@ -6,6 +6,7 @@ click. Right click sets the background color. #58 plans to change the sampling o
 from PySide6.QtCore import QPoint, QSize, Qt
 from PySide6.QtGui import QColor, QImage, QPainter, QTransform
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller import color_controller
@@ -44,7 +45,7 @@ class EyedropperToolTest(ToolTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.eyedropper_tool = EyedropperTool(self.image_stack, Cache(), KeyConfig())
+        self.eyedropper_tool = EyedropperTool(self.image_stack, AppConfig(), Cache(), KeyConfig())
         self.tool_controller.add_tool(self.eyedropper_tool)
         color_controller.set_foreground(INITIAL_FOREGROUND, commit=False)
         color_controller.set_background(INITIAL_BACKGROUND, commit=False)
@@ -203,7 +204,7 @@ class EyedropperToolTest(ToolTestCase):
         color = QColor(30, 140, 220)
         layer = self.add_layer(color)
         self.image_stack.active_layer = layer
-        fill_tool = FillTool(self.image_stack, Cache(), KeyConfig())
+        fill_tool = FillTool(self.image_stack, AppConfig(), Cache(), KeyConfig())
         self.tool_controller.add_tool(fill_tool)
         self.tool_controller.register_tool_delegate(fill_tool, self.eyedropper_tool, Qt.KeyboardModifier.ControlModifier)
         self.activate_tool(fill_tool)
@@ -224,7 +225,7 @@ class EyedropperToolTest(ToolTestCase):
         color = QColor(30, 140, 220)
         layer = self.add_layer(color)
         self.image_stack.active_layer = layer
-        fill_tool = FillTool(self.image_stack, Cache(), KeyConfig())
+        fill_tool = FillTool(self.image_stack, AppConfig(), Cache(), KeyConfig())
         self.tool_controller.add_tool(fill_tool)
         self.tool_controller.register_tool_delegate(fill_tool, self.eyedropper_tool, Qt.KeyboardModifier.ControlModifier)
         self.activate_tool(fill_tool)

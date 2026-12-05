@@ -142,7 +142,7 @@ class ToolPanelConfigTest(ToolTestCase):
         cache = Cache()
         cache.set(Cache.PAINT_TOOL_BRUSH_SIZE, 23)
         cache.set(Cache.MYPAINT_BRUSH, MYPAINT_CHARCOAL_PATH)
-        panel = MyPaintBrushToolPanel(MyPaintBrush(), Cache(), KeyConfig())
+        panel = MyPaintBrushToolPanel(MyPaintBrush(), AppConfig(), Cache(), KeyConfig())
         self.assertEqual(panel.stroke_block.field(Cache.PAINT_TOOL_BRUSH_SIZE).value(), 23)
         self.assertIn('charcoal', panel.brush_section.summary().lower())
 
@@ -153,7 +153,7 @@ class ToolPanelConfigTest(ToolTestCase):
         cache.set(Cache.SAMPLE_MERGED, True)
         cache.set(Cache.FILL_TOOL_USE_GRADIENT, True)
         cache.set(Cache.PAINT_SELECTION_ONLY, True)
-        panel = FillToolPanel(Cache(), KeyConfig())
+        panel = FillToolPanel(AppConfig(), Cache(), KeyConfig())
         self.assertAlmostEqual(panel.threshold_field.value(), 12.5)
         self.assertTrue(panel.gradient_checkbox.isChecked())
         self.assertFalse(panel.gradient_editor.isHidden())
