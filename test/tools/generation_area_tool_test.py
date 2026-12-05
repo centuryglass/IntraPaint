@@ -2,6 +2,7 @@
 from PySide6.QtCore import QEvent, QPoint, QRect, QSize, Qt
 from PySide6.QtGui import QKeyEvent
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.tools.generation_area_tool import GenerationAreaTool
@@ -22,7 +23,7 @@ class GenerationAreaToolTestBase(ToolTestCase):
         self.image_stack.min_generation_area_size = QSize(8, 8)
         self.image_stack.max_generation_area_size = self.IMAGE_SIZE
         self.image_stack.generation_area = START_AREA
-        self.tool = GenerationAreaTool(self.image_stack, self.image_viewer, Cache(), KeyConfig(),
+        self.tool = GenerationAreaTool(self.image_stack, self.image_viewer, AppConfig(), Cache(), KeyConfig(),
                                        show_handles=self.SHOW_HANDLES)
         self.tool_controller.add_tool(self.tool)
         self.activate_tool(self.tool)

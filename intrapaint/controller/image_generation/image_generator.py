@@ -7,7 +7,9 @@ from PySide6.QtCore import QSize, Signal, QTimer, QObject, SignalInstance
 from PySide6.QtGui import QImage, QColor
 from PySide6.QtWidgets import QWidget
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.config import ConfigRef
 from intrapaint.controller.image_generation.generation_session import GenerateAction, GenerationSession
 from intrapaint.controller.image_generation.result_patch import ResultLayers
 from intrapaint.controller.image_generation.variation_sweep import VariationSweep
@@ -35,8 +37,12 @@ class ImageGenerator(MenuBuilder, ABC):
 
     # Used to emit additional information when anything goes wrong with an active generator.
 
-    def __init__(self, window: MainWindow, image_stack: ImageStack, app_state: AppStateTracker) -> None:
+    def __init__(self, window: MainWindow, image_stack: ImageStack, app_state: AppStateTracker, cache: Cache,
+                 app_config: AppConfig) -> None:
         super().__init__(app_state)
+        # Held weakly, since a subclass can connect to these configs:
+        self._cache = ConfigRef(cache)
+        self._app_config = ConfigRef(app_config)
         self._window = window
         self._image_stack = image_stack
 
@@ -110,7 +116,7 @@ class ImageGenerator(MenuBuilder, ABC):
 
     def upscale(self, new_size: QSize) -> bool:
         """Optionally upscale using a custom upscaler, returning whether upscaling was attempted."""
-        upscale_mode = Cache().get(Cache.SCALING_MODE)
+        upscale_mode = self._cache().get(Cache.SCALING_MODE)
         if upscale_mode in PIL_SCALING_MODES:
             scale_all_layers(self._image_stack, new_size.width(), new_size.height(), PIL_SCALING_MODES[upscale_mode])
         else:
@@ -143,11 +149,12 @@ class ImageGenerator(MenuBuilder, ABC):
         Both are taken from the generation area and scaled to the generation resolution. The image is flattened onto
         `GENERATION_BACKDROP_COLOR`, so it has no transparency. The mask is None outside of inpainting mode.
         """
-        generation_resolution = Cache().get(Cache.GENERATION_SIZE)
+        cache = self._cache()
+        generation_resolution = cache.get(Cache.GENERATION_SIZE)
         image = flatten_onto_color(self._image_stack.qimage_generation_area_content(), GENERATION_BACKDROP_COLOR)
         if image.size() != generation_resolution:
             image = pil_image_scaling(image, generation_resolution)
-        if Cache().get(Cache.EDIT_MODE) != EDIT_MODE_INPAINT:
+        if cache.get(Cache.EDIT_MODE) != EDIT_MODE_INPAINT:
             return image, None
         mask = self._image_stack.selection_layer.mask_image
         if mask.size() != generation_resolution:

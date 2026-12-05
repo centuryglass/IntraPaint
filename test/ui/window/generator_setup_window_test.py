@@ -27,8 +27,8 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
         image_stack = ImageStack(size, size, size, size, UndoStack(), AppConfig(), Cache())
         main_window = MagicMock()
         self.window = GeneratorSetupWindow()
-        self.null_generator = NullGenerator(main_window, image_stack, AppStateTracker())
-        self.other_generator = TestGenerator(main_window, image_stack, AppStateTracker())
+        self.null_generator = NullGenerator(main_window, image_stack, AppStateTracker(), Cache(), AppConfig())
+        self.other_generator = TestGenerator(main_window, image_stack, AppStateTracker(), Cache(), AppConfig())
         self.window.add_generator(self.null_generator)
         self.window.add_generator(self.other_generator)
 

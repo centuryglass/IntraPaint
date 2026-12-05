@@ -143,7 +143,7 @@ class MainWindow(QMainWindow):
 
         # Initialize UI/editing data model:
         self._image_stack = image_stack
-        self._generation_session = GenerationSession(image_stack, app_state)
+        self._generation_session = GenerationSession(image_stack, app_state, Cache(), AppConfig())
         self._generation_session.generation_started.connect(self.show_generated_options)
         self._generation_session.image_ready.connect(self.load_sample_preview)
         self._generation_session.progress_changed.connect(self.set_loading_message)

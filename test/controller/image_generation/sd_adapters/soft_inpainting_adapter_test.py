@@ -18,28 +18,28 @@ class SoftInpaintingAdapterTest(IntraPaintTestCase):
 
     def test_parameter_defs_round_trip(self) -> None:
         """Saved definitions load back unchanged, and invalid cached entries are skipped."""
-        save_parameter_defs([BIAS, STRENGTH])
-        self.assertEqual(load_parameter_defs(), [BIAS, STRENGTH])
+        save_parameter_defs(Cache(), [BIAS, STRENGTH])
+        self.assertEqual(load_parameter_defs(Cache()), [BIAS, STRENGTH])
         Cache().set(Cache.SOFT_INPAINTING_PARAMETERS, [BIAS.model_dump_json(), '{"key": 5}', 'not json'])
-        self.assertEqual(load_parameter_defs(), [BIAS])
+        self.assertEqual(load_parameter_defs(Cache()), [BIAS])
 
     def test_values_accumulate(self) -> None:
         """Saving one value keeps the others, and invalid saved data reads as empty."""
-        save_value('schedule_bias', 2.0)
-        save_value('strength', 0.5)
-        self.assertEqual(load_values(), {'schedule_bias': 2.0, 'strength': 0.5})
+        save_value(Cache(), 'schedule_bias', 2.0)
+        save_value(Cache(), 'strength', 0.5)
+        self.assertEqual(load_values(Cache()), {'schedule_bias': 2.0, 'strength': 0.5})
         Cache().set(Cache.SOFT_INPAINTING_VALUES, '[1, 2]')
-        self.assertEqual(load_values(), {})
+        self.assertEqual(load_values(Cache()), {})
         Cache().set(Cache.SOFT_INPAINTING_VALUES, '{broken')
-        self.assertEqual(load_values(), {})
+        self.assertEqual(load_values(Cache()), {})
 
     def test_request_values_keep_only_valid_listed_values(self) -> None:
         """Values for unlisted keys, of the wrong type or out of range are left out, so backend defaults apply."""
-        save_value('schedule_bias', 2.0)
-        save_value('strength', 0.5)
-        save_value('unlisted', 1.0)
-        self.assertEqual(request_values([BIAS]), {'schedule_bias': 2.0})
-        save_value('schedule_bias', 100.0)
-        self.assertEqual(request_values([BIAS]), {})
-        save_value('schedule_bias', 'high')
-        self.assertEqual(request_values([BIAS]), {})
+        save_value(Cache(), 'schedule_bias', 2.0)
+        save_value(Cache(), 'strength', 0.5)
+        save_value(Cache(), 'unlisted', 1.0)
+        self.assertEqual(request_values(Cache(), [BIAS]), {'schedule_bias': 2.0})
+        save_value(Cache(), 'schedule_bias', 100.0)
+        self.assertEqual(request_values(Cache(), [BIAS]), {})
+        save_value(Cache(), 'schedule_bias', 'high')
+        self.assertEqual(request_values(Cache(), [BIAS]), {})

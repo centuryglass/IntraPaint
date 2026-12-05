@@ -12,8 +12,8 @@ from typing import Callable, Optional
 from PySide6.QtCore import QObject, QPoint, QSize, Signal, SignalInstance
 from PySide6.QtGui import QImage, QPainter
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
-
 from intrapaint.controller.image_generation.apply_option import apply_generated_image, ApplyOutcome, ApplyResult, \
     blocking_result, create_top_layer
 from intrapaint.controller.image_generation.generated_image_batch import clip_to_mask, GeneratedImageBatch
@@ -63,10 +63,13 @@ class GenerationSession(QObject):
     stop_requested = Signal()
     """Emitted when `stop` asks the backend to cancel the running task."""
 
-    def __init__(self, image_stack: ImageStack, app_state: AppStateTracker) -> None:
+    def __init__(self, image_stack: ImageStack, app_state: AppStateTracker, cache: Cache,
+                 app_config: AppConfig) -> None:
         super().__init__()
         self._image_stack = image_stack
         self._app_state = app_state
+        self._cache = cache
+        self._app_config = app_config
         self._current: Optional[GeneratedImageBatch] = None
         self._previous: Optional[GeneratedImageBatch] = None
         self._previous_available = False
@@ -123,7 +126,7 @@ class GenerationSession(QObject):
         ControlNet previews."""
         if self._variation is not None:
             return self._variation.image_count
-        return Cache().get(Cache.BATCH_COUNT) * Cache().get(Cache.BATCH_SIZE)
+        return self._cache.get(Cache.BATCH_COUNT) * self._cache.get(Cache.BATCH_SIZE)
 
     @property
     def stopped(self) -> bool:
@@ -277,9 +280,9 @@ class GenerationSession(QObject):
     def _apply_status_update(self, status_dict: dict[str, str]) -> None:
         """Records the seeds a backend reports and forwards its progress text."""
         if 'seed' in status_dict:
-            Cache().set(Cache.LAST_SEED, str(status_dict['seed']))
+            self._cache.set(Cache.LAST_SEED, str(status_dict['seed']))
         if 'subseed' in status_dict:
-            Cache().set(Cache.WEBUI_LAST_SUBSEED, str(status_dict['subseed']))
+            self._cache.set(Cache.WEBUI_LAST_SUBSEED, str(status_dict['subseed']))
         if 'progress' in status_dict:
             self.progress_changed.emit(status_dict['progress'])
 
@@ -291,7 +294,7 @@ class GenerationSession(QObject):
         """
         self._accepting_results = True
         self._current_archived = False
-        self._current = GeneratedImageBatch(self._image_stack, paste_mask, self._variation)
+        self._current = GeneratedImageBatch(self._image_stack, self._cache, paste_mask, self._variation)
         return self._current
 
     def add_image(self, image: QImage, idx: int) -> bool:
@@ -376,7 +379,8 @@ class GenerationSession(QObject):
         """
         batch = self.current
         return apply_generated_image(self._image_stack, batch.edit_image(option_index), layer, batch.generation_area,
-                                     batch.edit_mode, batch.mask_image, layer_name, clear_context_pins)
+                                     batch.edit_mode, batch.mask_image, layer_name, self._app_config,
+                                     clear_context_pins)
 
     def choose(self, option_index: int, layer_name: str) -> Optional[ApplyOutcome]:
         """Finishes the selection: applies the option to the active layer unless it is the no-op choice, clears

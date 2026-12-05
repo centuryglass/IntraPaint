@@ -39,8 +39,9 @@ class TestGenerator(ImageGenerator):
 
     __test__ = False  # Prevent pytest from trying to collect this as a test class (its name matches Test*).
 
-    def __init__(self, window: MainWindow, image_stack: ImageStack, app_state: AppStateTracker) -> None:
-        super().__init__(window, image_stack, app_state)
+    def __init__(self, window: MainWindow, image_stack: ImageStack, app_state: AppStateTracker, cache: Cache,
+                 app_config: AppConfig) -> None:
+        super().__init__(window, image_stack, app_state, cache, app_config)
         self._control_panel: Optional[TestControlPanel] = None
         self._test_image = QImage(f'{RESOURCES_DIR}/icons/app_icon.png').convertToFormat(
             QImage.Format.Format_ARGB32_Premultiplied)
@@ -73,7 +74,7 @@ class TestGenerator(ImageGenerator):
     def get_control_panel(self) -> Optional[QWidget]:
         """Returns a widget with inputs for controlling this generator."""
         if self._control_panel is None:
-            self._control_panel = TestControlPanel(Cache(), AppConfig())
+            self._control_panel = TestControlPanel(self._cache(), self._app_config())
             self._control_panel.generate_signal.connect(self.start_and_manage_image_generation)
         return self._control_panel
 
@@ -94,9 +95,10 @@ class TestGenerator(ImageGenerator):
         mask_image : QImage, optional
             Mask marking edited image region.
         """
-        edit_mode = Cache().get(Cache.EDIT_MODE)
+        cache = self._cache()
+        edit_mode = cache.get(Cache.EDIT_MODE)
         if edit_mode == EDIT_MODE_TXT2IMG or source_image is None:
-            source_image = self._test_image.scaled(Cache().get(Cache.GENERATION_SIZE))
+            source_image = self._test_image.scaled(cache.get(Cache.GENERATION_SIZE))
 
         # Create mock generated images using all available filters:
         blur_image = BlurFilter.blur(source_image, MODE_GAUSSIAN, 5)

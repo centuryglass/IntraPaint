@@ -13,6 +13,7 @@ from sd_backend_client import A1111Webservice, ParameterDef
 from sd_backend_client.api.a1111_webservice import ULTIMATE_UPSCALE_SCRIPT
 from sd_backend_client.api.webui.controlnet_webui_utils import get_all_preprocessors
 
+from intrapaint.config.a1111_config import A1111Config
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.saved_backends import BackendTarget, KIND_WEBUI, SavedBackend, \
@@ -66,7 +67,8 @@ class SDWebUIGeneratorTest(SdGeneratorTestCase):
         backend.route('GET', Endpoints.UPSCALERS, [{'name': name, 'model_name': None, 'model_path': None, 'model_url': None, 'scale': 4.0}
                                    for name in UPSCALER_NAMES])
 
-        self.generator = SDWebUIGenerator(None, self.image_stack, AppStateTracker(), self.server_args())  # type: ignore
+        self.generator = SDWebUIGenerator(None, self.image_stack, AppStateTracker(),  # type: ignore
+                                          Cache(), AppConfig(), A1111Config(), self.server_args())
         self.capture_generated_images(self.generator)
 
     @staticmethod
@@ -144,8 +146,8 @@ class SDWebUIGeneratorTest(SdGeneratorTestCase):
         cache.set(Cache.SOFT_INPAINTING, True)
         parameters = [ParameterDef(key='schedule_bias', display_name='Schedule bias', default_value=1.0, min_val=0.0,
                                    max_val=8.0, step_val=0.1)]
-        save_parameter_defs(parameters)
-        save_value('schedule_bias', 2.5)
+        save_parameter_defs(Cache(), parameters)
+        save_value(Cache(), 'schedule_bias', 2.5)
         self.backend.route('GET', '/sdapi/v1/scripts', {'txt2img': [], 'img2img': ['soft inpainting']})
         self.backend.route('GET', '/sdapi/v1/script-info', [])
         self._generate_and_check('inpaint_soft_inpainting')

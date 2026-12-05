@@ -176,9 +176,9 @@ KL_MODEL = 'KL'
 class Glid3XLGenerator(ImageGenerator):
     """Interface for providing image generation capabilities."""
 
-    def __init__(self, window: MainWindow, image_stack: ImageStack, app_state: AppStateTracker,
-                 args: Namespace) -> None:
-        super().__init__(window, image_stack, app_state)
+    def __init__(self, window: MainWindow, image_stack: ImageStack, app_state: AppStateTracker, cache: Cache,
+                 app_config: AppConfig, args: Namespace) -> None:
+        super().__init__(window, image_stack, app_state, cache, app_config)
         config = AppConfig()
         self._control_panel: Optional[GlidPanel] = None
         self._clip_guidance = args.clip_guidance

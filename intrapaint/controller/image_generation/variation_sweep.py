@@ -13,7 +13,7 @@ from typing import Optional
 
 from PySide6.QtWidgets import QApplication
 
-from intrapaint.config.cache import Cache
+from intrapaint.config.config import Config
 
 # The `QCoreApplication.translate` context for strings in this file
 TR_ID = 'controller.image_generation.variation_sweep'
@@ -99,15 +99,16 @@ class VariationSweep:
         """Returns the value result `result_index` (zero is the first generated image) was generated with."""
         return self.values[result_index // self.images_per_value]
 
-    def format_value(self, value: SweepValue) -> str:
+    def format_value(self, value: SweepValue, config: Config) -> str:
         """Returns a value as text: a number with the decimals of the setting's step, or an option as its dropdown
-        shows it."""
+        shows it. `config` is the config that holds the swept setting."""
         if isinstance(value, str):
-            return Cache().get_option_display(value)
+            return config.get_option_display(value)
         if isinstance(value, int) or self.decimals == 0:
             return str(int(round(value)))
         return f'{value:.{self.decimals}f}'.rstrip('0').rstrip('.')
 
-    def caption(self, value: SweepValue) -> str:
-        """Returns the caption of an option generated with `value`, such as "CFG scale 7.5"."""
-        return OPTION_CAPTION.format(parameter=self.label, value=self.format_value(value))
+    def caption(self, value: SweepValue, config: Config) -> str:
+        """Returns the caption of an option generated with `value`, such as "CFG scale 7.5". `config` is the config
+        that holds the swept setting."""
+        return OPTION_CAPTION.format(parameter=self.label, value=self.format_value(value, config))

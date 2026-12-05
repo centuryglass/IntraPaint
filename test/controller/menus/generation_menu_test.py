@@ -34,8 +34,9 @@ class GenerationMenuTest(IntraPaintTestCase):
         self.window = MainWindow(image_stack, self.app_state, HotkeyFilter())
         self.generate = MagicMock()
         self.select_generator = MagicMock()
-        self.generator: Optional[ImageGenerator] = TestGenerator(self.window, image_stack, self.app_state)
-        self.null_generator = NullGenerator(self.window, image_stack, self.app_state)
+        self.generator: Optional[ImageGenerator] = TestGenerator(self.window, image_stack, self.app_state, Cache(),
+                                                                 AppConfig())
+        self.null_generator = NullGenerator(self.window, image_stack, self.app_state, Cache(), AppConfig())
         self.menu = GenerationMenu(self.app_state, self.window, self.generate, self.select_generator,
                                    lambda: self.generator)
         self.menu.build_menus()

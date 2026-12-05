@@ -112,10 +112,11 @@ class SoftInpaintingControls(QWidget):
             if widget is not None:
                 widget.setParent(None)
                 widget.deleteLater()
-        saved = load_values()
-        for parameter in load_parameter_defs():
+        cache = self._cache()
+        saved = load_values(cache)
+        for parameter in load_parameter_defs(cache):
             value: Any = saved.get(parameter.key, parameter.default_value)
-            on_changed = partial(save_value, parameter.key)
+            on_changed = partial(save_value, cache, parameter.key)
             if is_numeric_field_parameter(parameter):
                 field = create_parameter_field(parameter, value, on_changed)
                 limit_field_width(field)

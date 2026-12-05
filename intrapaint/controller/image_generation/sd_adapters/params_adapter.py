@@ -1,8 +1,8 @@
 """Builds `sd_backend_client` request parameters from IntraPaint's cached generation settings.
 
-Each builder reads `Cache` and `AppConfig` when called and returns a new model, so a caller that runs it on the main
-thread can hand the result to a worker thread unchanged. Images are passed in, already cropped and scaled to the
-generation resolution.
+Each builder reads the `Cache` and `AppConfig` it is passed when called and returns a new model, so a caller that runs
+it on the main thread can hand the result to a worker thread unchanged. Images are passed in, already cropped and scaled
+to the generation resolution.
 """
 from typing import Optional
 
@@ -58,10 +58,9 @@ def _check_images(edit_mode: str, source_image: Optional[QImage], mask: Optional
         raise ValueError(f'{edit_mode} needs a mask')
 
 
-def _shared_params(params: DiffusionParams, edit_mode: str, source_image: Optional[QImage],
-                   mask: Optional[QImage], control_keys: list[str]) -> None:
+def _shared_params(cache: Cache, app_config: AppConfig, params: DiffusionParams, edit_mode: str,
+                   source_image: Optional[QImage], mask: Optional[QImage], control_keys: list[str]) -> None:
     """Sets the fields both backends read the same way, including images and ControlNet units."""
-    cache = Cache()
     params.batch_size = cache.get(Cache.BATCH_SIZE)
     params.steps = cache.get(Cache.SAMPLING_STEPS)
     params.cfg_scale = cache.get(Cache.GUIDANCE_SCALE)
@@ -83,20 +82,24 @@ def _shared_params(params: DiffusionParams, edit_mode: str, source_image: Option
     if edit_mode == EDIT_MODE_INPAINT:
         assert mask is not None
         params.mask = qimage_to_pil(mask)
-        params.mask_blur = AppConfig().get(AppConfig.MASK_BLUR)
+        params.mask_blur = app_config.get(AppConfig.MASK_BLUR)
         if cache.get(Cache.SOFT_INPAINTING) and cache.get(Cache.SOFT_INPAINTING_AVAILABLE):
             params.soft_inpainting = True
-            params.soft_inpainting_params = request_values(load_parameter_defs())
-    params.controlnet_units = load_request_units(control_keys, source_image, uses_init_image,
+            params.soft_inpainting_params = request_values(cache, load_parameter_defs(cache))
+    params.controlnet_units = load_request_units(cache, control_keys, source_image, uses_init_image,
                                                  edit_mode == EDIT_MODE_INPAINT)
 
 
-def build_comfy_params(edit_mode: str, source_image: Optional[QImage] = None, mask: Optional[QImage] = None,
-                       seed: Optional[int] = None) -> ComfyUIDiffusionParams:
+def build_comfy_params(cache: Cache, app_config: AppConfig, edit_mode: str, source_image: Optional[QImage] = None,
+                       mask: Optional[QImage] = None, seed: Optional[int] = None) -> ComfyUIDiffusionParams:
     """Returns ComfyUI parameters for a txt2img, img2img or inpainting request.
 
     Parameters
     ----------
+    cache: Cache
+        Holds the generation settings.
+    app_config: AppConfig
+        Holds `AppConfig.MASK_BLUR`.
     edit_mode: str
         `EDIT_MODE_TXT2IMG`, `EDIT_MODE_IMG2IMG` or `EDIT_MODE_INPAINT`. Pass the mode to generate with, which can
         differ from `Cache.EDIT_MODE`.
@@ -115,9 +118,8 @@ def build_comfy_params(edit_mode: str, source_image: Optional[QImage] = None, ma
         If `source_image` or `mask` is missing for an edit mode that needs it.
     """
     _check_images(edit_mode, source_image, mask)
-    cache = Cache()
     params = ComfyUIDiffusionParams()
-    _shared_params(params, edit_mode, source_image, mask, _comfyui_control_keys())
+    _shared_params(cache, app_config, params, edit_mode, source_image, mask, _comfyui_control_keys())
     params.sd_model_name = cache.get(Cache.SD_MODEL)
     scheduler = cache.get(Cache.SCHEDULER)
     if scheduler not in ('', SCHEDULER_AUTOMATIC):
@@ -135,7 +137,7 @@ def build_comfy_params(edit_mode: str, source_image: Optional[QImage] = None, ma
     return params
 
 
-def build_webui_body(edit_mode: str, source_image: Optional[QImage] = None,
+def build_webui_body(cache: Cache, app_config: AppConfig, edit_mode: str, source_image: Optional[QImage] = None,
                      mask: Optional[QImage] = None) -> DiffusionRequestBody:
     """Returns a WebUI request body for a txt2img, img2img or inpainting request.
 
@@ -143,6 +145,10 @@ def build_webui_body(edit_mode: str, source_image: Optional[QImage] = None,
 
     Parameters
     ----------
+    cache: Cache
+        Holds the generation settings.
+    app_config: AppConfig
+        Holds `AppConfig.MASK_BLUR`.
     edit_mode: str
         `EDIT_MODE_TXT2IMG`, `EDIT_MODE_IMG2IMG` or `EDIT_MODE_INPAINT`. Pass the mode to generate with, which can
         differ from `Cache.EDIT_MODE`.
@@ -159,9 +165,8 @@ def build_webui_body(edit_mode: str, source_image: Optional[QImage] = None,
         If `source_image` or `mask` is missing for an edit mode that needs it.
     """
     _check_images(edit_mode, source_image, mask)
-    cache = Cache()
     body = DiffusionRequestBody()
-    _shared_params(body, edit_mode, source_image, mask, _webui_control_keys())
+    _shared_params(cache, app_config, body, edit_mode, source_image, mask, _webui_control_keys())
     scheduler = cache.get(Cache.SCHEDULER)
     body.scheduler = SCHEDULER_AUTOMATIC if scheduler == '' else scheduler
     body.n_iter = cache.get(Cache.BATCH_COUNT)
@@ -201,8 +206,8 @@ def backend_sweep_keys(edit_mode: str, webui: bool) -> set[str]:
     return keys
 
 
-def apply_sweep_value(params: DiffusionParams, key: str, value: SweepValue) -> None:
-    """Sets the request field a sweepable `Cache` key controls to `value`, leaving `Cache` unchanged.
+def apply_sweep_value(cache: Cache, params: DiffusionParams, key: str, value: SweepValue) -> None:
+    """Sets the request field a sweepable `Cache` key controls to `value`, leaving `cache` unchanged.
 
     A dropdown key's `value` is one of its `Cache` options. A masked content option is sent as the `InpaintFillOption`
     at its option index, and `SCHEDULER_AUTOMATIC` leaves a ComfyUI request's scheduler at the library default.
@@ -215,24 +220,25 @@ def apply_sweep_value(params: DiffusionParams, key: str, value: SweepValue) -> N
     fields = WEBUI_SWEEP_FIELDS if isinstance(params, DiffusionRequestBody) else COMFYUI_SWEEP_FIELDS
     field = fields[key]
     if key == Cache.MASKED_CONTENT:
-        setattr(params, field, InpaintFillOption(Cache().get_options(key).index(value)))
+        setattr(params, field, InpaintFillOption(cache.get_options(key).index(value)))
     elif key == Cache.SCHEDULER and value == SCHEDULER_AUTOMATIC and fields is COMFYUI_SWEEP_FIELDS:
         setattr(params, field, type(params).model_fields[field].default)
     else:
         setattr(params, field, value)
 
 
-def build_upscale_params(diffusion_params: DiffusionParams) -> DiffusionUpscalingParams:
+def build_upscale_params(cache: Cache, diffusion_params: DiffusionParams) -> DiffusionUpscalingParams:
     """Returns upscaling parameters from the cached upscale settings.
 
     Parameters
     ----------
+    cache: Cache
+        Holds the upscale settings.
     diffusion_params: DiffusionParams
         Base parameters for the Stable Diffusion pass, from `build_comfy_params` or `build_webui_body` with
         `EDIT_MODE_TXT2IMG`. The upscale request sends a copy without its ControlNet units; the cached tile unit is
         the only ControlNet unit an upscale applies.
     """
-    cache = Cache()
     tile_size = cache.get(Cache.GENERATION_SIZE)
     upscale_model = cache.get(Cache.SCALING_MODE)
     if upscale_model not in cache.get(Cache.GENERATOR_SCALING_MODES):
@@ -250,20 +256,20 @@ def build_upscale_params(diffusion_params: DiffusionParams) -> DiffusionUpscalin
         step_count=cache.get(Cache.SD_UPSCALING_STEP_COUNT),
         tile_width=tile_size.width(),
         tile_height=tile_size.height(),
-        tile_controlnet=_tile_controlnet_unit())
+        tile_controlnet=_tile_controlnet_unit(cache))
     if isinstance(diffusion_params, DiffusionRequestBody):
         params.seam_fix_padding = WEBUI_SEAM_FIX_PADDING
     return params
 
 
-def _tile_controlnet_unit() -> Optional[ControlNetUnit]:
+def _tile_controlnet_unit(cache: Cache) -> Optional[ControlNetUnit]:
     """Returns the cached upscale tile unit, or None if it is invalid or has no model or preprocessor.
 
     The saved unit's `enabled` and `image_string` are ignored: the tile unit has no toggle in the UI, and it always
     reads the image being upscaled.
     """
     try:
-        saved = SavedControlNetUnit.from_json(Cache().get(Cache.SD_UPSCALING_CONTROLNET_TILE_SETTINGS))
+        saved = SavedControlNetUnit.from_json(cache.get(Cache.SD_UPSCALING_CONTROLNET_TILE_SETTINGS))
     except (KeyError, ValueError):
         return None
     if saved.unit.model is None or saved.unit.preprocessor is None:

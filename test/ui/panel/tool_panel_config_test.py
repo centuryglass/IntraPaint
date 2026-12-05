@@ -222,7 +222,7 @@ class ToolPanelConfigTest(ToolTestCase):
         cache.set(Cache.RECENT_GENERATION_AREA_SIZES, ['300x200', '128x256'])
         cache.set(Cache.GENERATION_SIZE, QSize(640, 448))
         KeyConfig().set(KeyConfig.PREVIOUS_GENERATION_FRAME_KEY, ['Ctrl+F9'])
-        panel = GenerationAreaToolPanel(self.image_stack, Cache(), KeyConfig())
+        panel = GenerationAreaToolPanel(self.image_stack, AppConfig(), Cache(), KeyConfig())
         self.assertEqual([button.text() for button in panel.recent_buttons[:2]], ['300x200', '128x256'])
         self.assertEqual(panel.resolution_label.text(), 'Generates at 640 x 448')
         self.assertIn(key_hint_text(['Ctrl+F9']), panel.previous_button.toolTip())

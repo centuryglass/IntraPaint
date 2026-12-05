@@ -129,7 +129,7 @@ class AppController(MenuBuilder):
         self._image_stack.has_layers_changed.connect(self._has_layers_changed_slot)
         self._hotkey_filter = HotkeyFilter()
         self._generation_area_controller = GenerationAreaController(self._image_stack, self._app_state,
-                                                                    self._hotkey_filter)
+                                                                    self._hotkey_filter, cache, config)
 
         # Initialize main window:
         self._window = MainWindow(self._image_stack, self._app_state, self._hotkey_filter)
@@ -226,7 +226,8 @@ class AppController(MenuBuilder):
 
         # Set up editing tools and the dock panels:
         self._tool_controller = ToolController(self._image_stack, self._image_viewer)
-        self._generation_area_tool = GenerationAreaTool(self._image_stack, self._image_viewer, Cache(), KeyConfig())
+        self._generation_area_tool = GenerationAreaTool(self._image_stack, self._image_viewer, AppConfig(), Cache(),
+                                                        KeyConfig())
         self._generation_area_tool.control_panel.edit_resolution_requested.connect(
             self._generators.edit_generation_resolution)
         self._last_active_tool: Optional[BaseTool] = None

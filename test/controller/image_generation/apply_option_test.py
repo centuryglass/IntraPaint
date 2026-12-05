@@ -51,7 +51,7 @@ class ApplyOptionTest(IntraPaintTestCase):
 
     def _apply(self, layer=None, mode=EDIT_MODE_TXT2IMG, option=None, **kwargs):
         outcome = apply_generated_image(self.image_stack, option or self.option, layer or self.layer,
-                                        GENERATION_AREA, mode, _mask(), 'fallback', **kwargs)
+                                        GENERATION_AREA, mode, _mask(), 'fallback', AppConfig(), **kwargs)
         self.image_stack.flush_render()
         return outcome
 
@@ -145,7 +145,8 @@ class ApplyPatchTest(IntraPaintTestCase):
                 result.setPixelColor(x, y, GENERATED_COLOR)
         patch = make_result_patch(result, sent, None)
         new_layer = stack.create_layer('patched')
-        apply_generated_image(stack, patch, new_layer, GENERATION_AREA, EDIT_MODE_INPAINT, _mask(), 'fallback')
+        apply_generated_image(stack, patch, new_layer, GENERATION_AREA, EDIT_MODE_INPAINT, _mask(), 'fallback',
+                              AppConfig())
         stack.flush_render()
         layer_content = new_layer.image  # type: ignore
         self.assertEqual(layer_content.pixelColor(GENERATION_AREA.left() + 40, GENERATION_AREA.top() + 40).alpha(), 0)
@@ -169,7 +170,7 @@ class TopLayerFallbackTest(IntraPaintTestCase):
 
     def _apply(self, layer):
         outcome = apply_generated_image(self.stack, self.option, layer, GENERATION_AREA, EDIT_MODE_TXT2IMG, None,
-                                        'fallback')
+                                        'fallback', AppConfig())
         self.stack.flush_render()
         return outcome
 

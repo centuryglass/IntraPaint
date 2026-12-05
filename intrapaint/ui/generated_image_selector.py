@@ -310,7 +310,8 @@ class GeneratedImageSelector(QWidget):
 
     def _new_option_item(self, image: QImage, idx: int) -> ImageOption:
         """Returns a new item for option `idx` of the current batch, showing `image`."""
-        return ImageOption(image, self._option_label(idx), self._app_config(), *self._option_layers(image, idx))
+        return ImageOption(image, self._option_label(idx), self._cache(), self._app_config(),
+                           *self._option_layers(image, idx))
 
     def _option_layers(self, image: QImage, idx: int) -> tuple[Optional[QPixmap], Optional[OptionOverlay]]:
         """Returns the base pixmap and overlay `ImageOption` shows for option `idx` of the current batch.
@@ -328,10 +329,10 @@ class GeneratedImageSelector(QWidget):
         if patch is not None:
             base = self._patch_base_pixmap()
         if full_crop is not None and frame is not None:
-            scaled = None if patch is None else generation_area_size_image(patch)
+            scaled = None if patch is None else generation_area_size_image(self._cache(), patch)
             return base, OptionOverlay(scaled, full_crop, frame.bounds)
         if patch is not None:
-            return base, OptionOverlay(generation_area_size_image(patch),
+            return base, OptionOverlay(generation_area_size_image(self._cache(), patch),
                                        None if patch.size() == area.size() else patch, area)
         if image.size() != area.size():
             return None, OptionOverlay(None, image, area)
@@ -341,7 +342,8 @@ class GeneratedImageSelector(QWidget):
         """Returns the current batch's `original_image` as a pixmap, shared by every option with a patch."""
         batch = self._session.current
         if self._patch_base is None or self._patch_base[0] is not batch:
-            self._patch_base = (batch, QPixmap.fromImage(generation_area_size_image(batch.original_image)))
+            base = generation_area_size_image(self._cache(), batch.original_image)
+            self._patch_base = (batch, QPixmap.fromImage(base))
         return self._patch_base[1]
 
     def _option_label(self, idx: int) -> str:
@@ -353,7 +355,7 @@ class GeneratedImageSelector(QWidget):
         if idx < batch.reference_count:
             return ORIGINAL_CONTENT_LABEL
         if batch.variation is not None and idx in batch.option_values:
-            return batch.variation.caption(batch.option_values[idx])
+            return batch.variation.caption(batch.option_values[idx], self._cache())
         return LABEL_TEXT_IMAGE_OPTION.format(index=idx - batch.first_generated_index + 1)
 
     def _button_label(self, idx: int) -> ButtonLabel:
@@ -437,7 +439,8 @@ class GeneratedImageSelector(QWidget):
         batch = self._session.restore_previous()
         reused_items = list(self._prev_option_items)
         if batch.current_image is not None:
-            reused_items.insert(0, ImageOption(batch.current_image, CURRENT_CONTENT_LABEL, self._app_config()))
+            reused_items.insert(0, ImageOption(batch.current_image, CURRENT_CONTENT_LABEL, self._cache(),
+                                               self._app_config()))
         self._rebuild_scene(include_loading_images=False, reused_items=reused_items)
 
     def _on_document_changed(self) -> None:

@@ -33,6 +33,7 @@ from PySide6.QtCore import QEvent, QRect, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import QApplication, QGridLayout, QLabel, QLineEdit, QPushButton, QSizePolicy, QWidget
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.config import ConfigRef
 from intrapaint.config.key_config import KeyConfig
@@ -113,9 +114,10 @@ class GenerationAreaToolPanel(FitToolPanel):
     edit_resolution_requested = Signal()
     _area_shown = Signal()
 
-    def __init__(self, image_stack: ImageStack, cache: Cache, key_config: KeyConfig,
+    def __init__(self, image_stack: ImageStack, app_config: AppConfig, cache: Cache, key_config: KeyConfig,
                  parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
+        self._app_config = ConfigRef(app_config)
         self._cache = ConfigRef(cache)
         self._image_stack = image_stack
         # The area the panel last set, while its change signal is being handled:
@@ -352,14 +354,14 @@ class GenerationAreaToolPanel(FitToolPanel):
         self._image_stack.undo_stack.end_gesture()
 
     def _record_area_size(self) -> None:
-        record_generation_area_size(self._image_stack.generation_area.size())
+        record_generation_area_size(self._cache(), self._image_stack.generation_area.size())
 
     # -----------------------------------------------------------------------------------------------------------------
     # Presets
     # -----------------------------------------------------------------------------------------------------------------
 
     def _apply_frame(self, size: QSize) -> None:
-        apply_generation_area_frame(self._image_stack, size)
+        apply_generation_area_frame(self._cache(), self._app_config(), self._image_stack, size)
 
     def _apply_previous_frame(self) -> None:
         size = previous_frame(self._cache().get(Cache.RECENT_GENERATION_AREA_SIZES),
