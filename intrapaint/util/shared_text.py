@@ -51,8 +51,7 @@ URL_REQUEST_MESSAGE = _tr('Enter server URL:')
 ERROR_MESSAGE_TIMEOUT = _tr('Request timed out')
 URL_REQUEST_RETRY_MESSAGE = _tr('Server connection failed, enter a new URL or click "OK" to retry')
 AUTH_ERROR = _tr('Failed to connect to image generator at "{url}": Login cancelled.')
-MISC_CONNECTION_ERROR = _tr('Failed to connect to image generator at "{url}".  Click "Activate" to try again or choose'
-                            ' a different address. <br/> Full error text: <br/><blockquote>{error_text}</blockquote>')
+MISC_CONNECTION_ERROR = _tr('Failed to connect to image generator at "{url}": {error_text}')
 
 # "Describe" feature:
 DESCRIBE_ERROR_TITLE = _tr('Describe failed')

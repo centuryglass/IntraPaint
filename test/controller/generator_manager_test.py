@@ -19,6 +19,7 @@ from intrapaint.controller.settings_controller import SettingsController
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.window.dock_registry import DockID
+from intrapaint.ui.window.generator_setup_window import GeneratorSetupWindow
 from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.undo_stack import UndoStack
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING
@@ -273,22 +274,89 @@ class GeneratorManagerTest(IntraPaintTestCase):
         self.assertEqual(generators.sd_comfyui.server_url, backend.url)
         self.assertEqual(Cache().get(Cache.ACTIVE_BACKEND), backend.id)
 
-    def test_setup_window_uses_backend_of_kind(self) -> None:
-        """Choosing a Stable Diffusion generator in the setup window connects it to a saved entry of its kind, or the
-        local default, and a local default becomes the active backend."""
-        generators = self.manager.generators
-        saved = SavedBackend.create(KIND_WEBUI, 'http://box:7861')
-        Cache().set(Cache.BACKENDS, [saved.to_json()])
-        self.manager.load_image_generator(generators.test)
+    def _open_setup_window(self) -> GeneratorSetupWindow:
+        """Opens the setup window without showing it, and returns it."""
         with patch('intrapaint.controller.generator_manager.GeneratorSetupWindow.show'):
             self.manager.show_generator_window()
         window = self.manager._setup_window  # pylint: disable=protected-access
         assert window is not None
-        for generator, url, active_id in ((generators.sd_webui, saved.url, saved.id),
-                                          (generators.sd_comfyui, DEFAULT_URLS[KIND_COMFYUI], 'local:comfyui')):
+        return window
+
+    def test_setup_window_uses_chosen_backend(self) -> None:
+        """"Use this backend" on a saved entry or a local default connects its kind's generator to that server and
+        makes it the active backend."""
+        generators = self.manager.generators
+        saved = SavedBackend.create(KIND_WEBUI, 'http://box:7861')
+        Cache().set(Cache.BACKENDS, [saved.to_json()])
+        self.manager.load_image_generator(generators.test)
+        window = self._open_setup_window()
+        for generator, target, active_id in (
+                (generators.sd_webui, BackendTarget.for_entry(saved), saved.id),
+                (generators.sd_comfyui, BackendTarget.local_default(KIND_COMFYUI), 'local:comfyui')):
             with self.subTest(generator=generator.get_display_name()), self._connect_offline(generator):
-                window.activate_signal.emit(generator)
+                window.use_backend_requested.emit(target)
                 self.assertIs(self.manager.generator, generator)
-                self.assertEqual(generator.server_url, url)
+                self.assertEqual(generator.server_url, target.url)
                 self.assertEqual(Cache().get(Cache.ACTIVE_BACKEND), active_id)
+                self.assertEqual(window.row_key_for_generator(generator), active_id)
                 self.manager.load_image_generator(generators.test)
+
+    @patch('intrapaint.controller.generator_manager.show_error_dialog')
+    def test_failed_window_connection_shows_reason_in_strip(self, error_dialog) -> None:
+        """A backend that fails to connect from the window shows its reason in the window, opens no dialog, and the
+        previous generator loads again."""
+        generators = self.manager.generators
+        saved = SavedBackend.create(KIND_COMFYUI, 'http://box:8188')
+        Cache().set(Cache.BACKENDS, [saved.to_json()])
+        self.manager.load_image_generator(generators.test)
+        window = self._open_setup_window()
+        window.select_row(saved.id)
+
+        def _fail() -> bool:
+            generators.sd_comfyui._connection_error = 'Nothing answered'  # pylint: disable=protected-access
+            return False
+        with patch.object(generators.sd_comfyui, 'configure_or_connect', _fail):
+            window.use_backend_requested.emit(BackendTarget.for_entry(saved))
+        error_dialog.assert_not_called()
+        self.assertIs(self.manager.generator, generators.test)
+        self.assertEqual(window.status_text(), ('Not reachable', 'Nothing answered'))
+
+    @patch('intrapaint.controller.generator_manager.show_error_dialog')
+    def test_failed_switch_restores_previous_server(self, _error_dialog) -> None:
+        """When switching the active Stable Diffusion generator to another server fails, it reconnects to the server
+        it was using."""
+        generators = self.manager.generators
+        first = SavedBackend.create(KIND_COMFYUI, 'http://first:8188')
+        second = SavedBackend.create(KIND_COMFYUI, 'http://second:8188')
+        Cache().set(Cache.BACKENDS, [first.to_json(), second.to_json()])
+        with self._connect_offline(generators.sd_comfyui):
+            self.manager.load_backend(first)
+            window = self._open_setup_window()
+            with patch.object(generators.sd_comfyui, 'configure_or_connect',
+                              side_effect=lambda: generators.sd_comfyui.server_url == first.url):
+                window.use_backend_requested.emit(BackendTarget.for_entry(second))
+            self.assertIs(self.manager.generator, generators.sd_comfyui)
+            self.assertEqual(generators.sd_comfyui.server_url, first.url)
+            self.assertEqual(Cache().get(Cache.ACTIVE_BACKEND), first.id)
+            self.manager.load_image_generator(generators.test)
+
+    def test_disconnect_loads_null_generator(self) -> None:
+        """Disconnect in the window switches to the null generator, which no row marks as in use."""
+        generators = self.manager.generators
+        self.manager.load_image_generator(generators.test)
+        window = self._open_setup_window()
+        window.disconnect_requested.emit()
+        self.assertIs(self.manager.generator, generators.null)
+        self.assertEqual(window.row_key_for_generator(generators.null), '')
+
+    def test_other_lists_test_generator_only_with_dev(self) -> None:
+        """The window's Other section lists the test generator with `--dev`, and otherwise not while another
+        generator is active."""
+        generators = self.manager.generators
+        for dev in (False, True):
+            with self.subTest(dev=dev):
+                self.manager._setup_window = None  # pylint: disable=protected-access
+                self.manager._args.dev = dev  # pylint: disable=protected-access
+                self.manager.load_image_generator(generators.null)
+                window = self._open_setup_window()
+                self.assertEqual(window.row_key_for_generator(generators.test) != '', dev)

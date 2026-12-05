@@ -71,6 +71,8 @@ Image generator backends behind `ImageGenerator`, and the session that applies t
 
 - `intrapaint/controller/image_generation/apply_option.py`: Writes a generated image option into the image stack. Shared
   by every route that applies an option.
+- `intrapaint/controller/image_generation/backend_status.py`: Checks whether a Stable Diffusion server answers, and
+  which kind it is, without ever asking for a login.
 - `intrapaint/controller/image_generation/generated_image_batch.py`: One batch of generated image options, with the
   generation context needed to apply or re-open them later.
 - `intrapaint/controller/image_generation/generation_session.py`: Owns the open document's generated image batches, the
@@ -663,7 +665,8 @@ The main window and its dock system, and the secondary windows such as navigatio
 - `intrapaint/ui/window/floating_edge.py`: The outline of a floating `PanelDock`, drawn over the dock's content.
 - `intrapaint/ui/window/floating_title_bar.py`: The title bar of a floating `PanelDock`: its rail button, its title
   note, then buttons to dock and close it.
-- `intrapaint/ui/window/generator_setup_window.py`: Preview, configure, and activate different image generators.
+- `intrapaint/ui/window/generator_setup_window.py`: The backend window: saved Stable Diffusion servers, their live
+  status, and a page for adding a server.
 - `intrapaint/ui/window/main_window.py`: The primary image editing window: the canvas in the center, with every other
   panel in a `PanelDock` around it.
 - `intrapaint/ui/window/metadata_window.py`: View and edit the metadata an image carries: generation parameters, text

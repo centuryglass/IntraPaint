@@ -9,7 +9,7 @@ from unittest.mock import MagicMock
 
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QColor
-from sd_backend_client import A1111Webservice, ParameterDef
+from sd_backend_client import A1111Webservice, BackendConnectionError, ParameterDef
 from sd_backend_client.api.a1111_webservice import ULTIMATE_UPSCALE_SCRIPT
 from sd_backend_client.api.webui.controlnet_webui_utils import get_all_preprocessors
 
@@ -248,43 +248,22 @@ class SDWebUIGeneratorTest(SdGeneratorTestCase):
         generator.disconnect_or_disable()
         self.assertFalse(Cache().get(Cache.INPAINT_OPTIONS_AVAILABLE))
 
-    def test_typed_url_save_rule(self) -> None:
-        """A URL typed after a failed connection reuses a matching saved entry, isn't saved at the local default, and
-        is saved as a new entry otherwise, once its server answers."""
+    def test_unreachable_server_fails_with_reason(self) -> None:
+        """Connecting to a server that doesn't answer opens no dialog, gives the reason, and saves nothing."""
         generator = self.generator
         assert isinstance(generator, SDWebUIGenerator)
-        stubbed_results: dict[str, Any] = {'get_diffusion_sampler_names': [], 'get_upscale_method_names': [],
-                                           'get_diffusion_model_names': [], 'get_lora_model_info': [],
-                                           'cache_generator_specific_data': None, 'get_controlnet_models': [],
-                                           'get_controlnet_preprocessors': [], 'get_controlnet_types': {},
-                                           'get_controlnet_unit_cache_keys': [],
-                                           'ultimate_upscale_script_available': False, 'clear_menus': None,
-                                           '_load_soft_inpainting': None}
-        for name, result in stubbed_results.items():
-            setattr(generator, name, lambda *_args, value=result: value)
-        generator._window = MagicMock()  # pylint: disable=protected-access
-        answering = {'http://box:7861', 'http://saved:7860', 'http://localhost:7860'}
-        generator.is_available = lambda: generator.server_url in answering  # type: ignore
-        saved = SavedBackend.create(KIND_WEBUI, 'http://saved:7860')
         cache = Cache()
-        for typed, expected_active in (('', None), ('http://box:7861', 'new'), ('http://saved:7860/', saved.id),
-                                       ('http://localhost:7860', 'local:webui')):
-            with self.subTest(typed=typed):
-                cache.set(Cache.BACKENDS, [saved.to_json()])
-                generator.set_backend_target(BackendTarget(KIND_WEBUI, 'http://down:7860'))
-                with mock.patch('intrapaint.controller.image_generation.sd_generator.QInputDialog.getText',
-                                return_value=(typed, typed != '')):
-                    self.assertEqual(generator.configure_or_connect(), expected_active is not None)
-                backends = load_backends(cache)
-                if expected_active == 'new':
-                    self.assertEqual([backend.url for backend in backends], [saved.url, typed])
-                    self.assertEqual(backends[1].name, 'WebUI on box:7861')
-                    self.assertEqual(generator.backend_target.active_id, backends[1].id)
-                else:
-                    self.assertEqual(backends, [saved])
-                    if expected_active is not None:
-                        self.assertEqual(generator.backend_target.active_id, expected_active)
-                generator.disconnect_or_disable()
+        cache.set(Cache.BACKENDS, [])
+        generator.set_backend_target(BackendTarget(KIND_WEBUI, 'http://down:7861',
+                                                   SavedBackend.create(KIND_WEBUI, 'http://down:7861')))
+
+        def _refuse(_arguments) -> None:
+            raise BackendConnectionError('connection refused')
+        self.backend.route('GET', '/login_check', _refuse)
+        self.assertFalse(generator.configure_or_connect())
+        self.assertIn('http://down:7861', generator.connection_error)
+        self.assertIn('connection refused', generator.connection_error)
+        self.assertEqual(load_backends(cache), [])
 
     def test_disconnect_ends_tiling(self) -> None:
         """Disconnecting the WebUI stops its tiling option from turning off the context limit."""

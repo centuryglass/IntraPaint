@@ -4163,6 +4163,39 @@
     </message>
 </context>
 <context>
+    <name>controller.image_generation.backend_status</name>
+    <message>
+        <location filename="../../controller/image_generation/backend_status.py"/>
+        <source>Nothing answered at {url}.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../controller/image_generation/backend_status.py"/>
+        <source>{url} took too long to answer.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../controller/image_generation/backend_status.py"/>
+        <source>{url} answered, but not as a ComfyUI or WebUI server. A WebUI needs --api.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../controller/image_generation/backend_status.py"/>
+        <source>{url} answered with status {status}, not as {kind}.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../controller/image_generation/backend_status.py"/>
+        <source>{url} answered, but its API is off. Start it with --api.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../controller/image_generation/backend_status.py"/>
+        <source>Enter a server address.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>controller.image_generation.glid3_webservice_generator</name>
     <message>
         <location filename="../../controller/image_generation/glid3_webservice_generator.py"/>
@@ -4171,99 +4204,7 @@
     </message>
     <message>
         <location filename="../../controller/image_generation/glid3_webservice_generator.py"/>
-        <source>&lt;h2&gt;GLID-3-XL server setup&lt;/h2&gt;</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../controller/image_generation/glid3_webservice_generator.py"/>
-        <source>
-&lt;h3&gt;GLID-3-XL server setup:&lt;/h3&gt;
-&lt;ol&gt;
-    &lt;li&gt;
-        If you are running the pre-packaged version of IntraPaint, or if you want to manage the GLID-3-XL server
-        separately, run the following to get the required code and set up a new anaconda virtual environment:
-        {commands}
-    &lt;/li&gt;
-</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../controller/image_generation/glid3_webservice_generator.py"/>
-        <source>
-    &lt;li&gt;
-        Start the server by running "&lt;code&gt;python IntraPaint_server.py&lt;/code&gt;". If you are using a model other than the
-        default inpaint.pt, instead run "&lt;code&gt;python Intrapaint_server.py --model_path models/model.pt&lt;/code&gt;", replacing
-        "model.pt" with the file name of whatever model you are using. If the setup was successful, something like
-         "* Running on http://192.168.0.XXX:5555" will be printed in the console  after a short delay. You may now click the
-         "activate" button below, entering that URL when prompted.
-    &lt;/li&gt;
-&lt;/ol&gt;
-&lt;h4&gt;Former Google Colab approach:&lt;/h4&gt;
-&lt;p&gt;
-    The original preferred way to use this mode relied on a Google Colab notebook, found 
-    &lt;a href="https://github.com/centuryglass/IntraPaint/blob/colab-refactor/colabFiles/IntraPaint_colab_server.ipynb"&gt;
-    here&lt;/a&gt;. This approach is discouraged by Google and no longer seems to work using the free tier of Google Colab.
-    This approach might still work on the paid tier, or if additional steps are taken to replace 
-    the ngrok service formerly used to handle external connections. 
-&lt;/p&gt;
-</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../controller/image_generation/glid3_webservice_generator.py"/>
-        <source>
-&lt;h2&gt;Colab server setup&lt;/h2&gt;
-&lt;p&gt;
-    This is the easier way to set up this mode. It does not require a powerful GPU, but it does require an internet
-     connection and a Google account.
-&lt;/p&gt;
-&lt;ol&gt;
-    &lt;li&gt;
-        You'll need a free ngrok account to handle the connection between IntraPaint and  the Colab Notebook. Sign up
-        for that account at &lt;a&gt;https://ngrok.com&lt;/a&gt;
-    &lt;/li&gt;
-    &lt;li&gt;
-        After you sign up for an ngrok account, log in to their site and find your ngrok AuthToken on 
-        &lt;a href="https://dashboard.ngrok.com/get-started/your-authtoken"&gt;this page. Copy it, and save it somewhere safe
-        (e.g. a password manager).
-    &lt;/li&gt;
-    &lt;li&gt;
-        Open the &lt;a href="https://colab.research.google.com/github/centuryglass/IntraPaint/blob/colab-refactor
-        /colabFiles/IntraPaint_colab_server.ipynb"&gt;IntraPaint Server notebook&lt;/a&gt; in Google Colab.
-    &lt;/li&gt;
-    &lt;li&gt;
-        Click "connect" in the upper right, after making sure that the dropdown to the right of the connect button is
-        set to "GPU". If you don't pay for Google Colab there is a chance that a GPU server won't be available, and
-        you'll have to try again later.
-    &lt;/li&gt;
-    &lt;li&gt;
-        By default, the server uses Google Drive to save configuration info to simplify the process of starting it
-        again later.  If you don't want to do this, scroll down through the notebook, find where it says
-        "use_google_drive=True", and change it to "use_google_drive=False"
-    &lt;/li&gt;
-    &lt;li&gt;
-        If you have an extra 10GB of space free in Google Drive, you can scroll down, find the line that says
-        "save_missing_models_to_drive=False", and change False to True, and it will start up much more quickly in the
-         future.
-    &lt;/li&gt;
-    &lt;li&gt;
-        Under the "Runtime" menu, select "Run All".  You'll see a popup warning you that the notebook is not from
-         Google. Click "Run anyway".
-    &lt;/li&gt;
-    &lt;li&gt;
-        If you chose to use Google Drive, another popup will appear asking you to grant permission to access Google
-        Drive. Click "Connect to Google Drive", and follow on-screen instructions to allow it to read and write files.
-    &lt;/li&gt;'
-    &lt;li&gt;
-        Below the first section of code on the page, a dialog asking you to enter your ngrok AuthToken will appear.
-        Paste in the auth token you saved earlier, and press enter. If you are using Google Drive, you won't need to do
-         this again the next time you start the server.
-    &lt;/li&gt;
-    &lt;li&gt;
-        Scroll down, and the server URL you need should be printed at the end of all log entries after a few minutes.
-        Click the "activate" button below these instructions, and enter that URL when prompted.
-    &lt;/li&gt;'
-&lt;/ol&gt;</source>
+        <source>The legacy GLID-3-XL inpainting model, run on a GLID-3-XL server.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4286,122 +4227,7 @@
     </message>
     <message>
         <location filename="../../controller/image_generation/glid3_xl_generator.py"/>
-        <source>
-&lt;h1&gt;GLID-3-XL&lt;/h1&gt;
-&lt;p&gt;
-    GLID-3-XL was the best inpainting model available until August 2022, and the first model supported by IntraPaint.
-    IntraPaint continues to support it for the sake of preserving historically interesting image generation models.
-&lt;/p&gt;
-&lt;h2&gt;Generator capabilities and limits:&lt;/h2&gt;
-&lt;ul&gt;
-    &lt;li&gt;Requires approximately 8GB of VRAM.&lt;/li&gt;
-    &lt;li&gt;Inpainting is supported at an ideal resolution of 256x256, with limited support for other resolutions.&lt;/li&gt;
-    &lt;li&gt;Supports positive and negative prompting with variable guidance strength&lt;/li&gt;
-    &lt;li&gt;Capable of generating images in batches, with max batch size dependent on available VRAM.&lt;/li&gt;
-    &lt;li&gt;Some stylistic flexibility, but limited ability to understand complex prompts.&lt;/li&gt;
-&lt;/ul&gt;
-</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../controller/image_generation/glid3_xl_generator.py"/>
-        <source>
-&lt;h2&gt;GLID-3-XL server setup&lt;/h2&gt;</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../controller/image_generation/glid3_xl_generator.py"/>
-        <source>
-&lt;h2&gt;GLID-3-XL server setup&lt;/h2&gt;
-&lt;p&gt;
-     Because GLID-3-XL is mainly a historical curiosity at this point, few steps have been taken to simplify the
-    setup process. As the software involved becomes increasingly outdated, further steps may be necessary to get this
-    generator to work.
-&lt;/p&gt;</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../controller/image_generation/glid3_xl_generator.py"/>
-        <source>
-&lt;h3&gt;Prerequisites:&lt;/h3&gt;
-&lt;p&gt;
-    Running GLID-3-XL requires a NVIDIA GPU with at least 8GB of VRAM. Other GPUs or slightly less memory might work,
-    but are not tested. You will also need to install the following software:
-&lt;/p&gt;
-&lt;ul&gt;
-    &lt;li&gt;&lt;a href="https://www.python.org/"&gt;Python3&lt;/a&gt;&lt;/li&gt;
-    &lt;li&gt;&lt;a href="https://git-scm.com/"&gt;Git&lt;/a&gt;&lt;/li&gt;
-    &lt;li&gt;
-        &lt;a href="https://developer.nvidia.com/cuda-toolkit"&gt;CUDA&lt;/a&gt; (if using a NVIDIA graphics card)
-    &lt;/li&gt;
-    &lt;li&gt;&lt;a href="https://www.anaconda.com/download/"&gt;Anaconda&lt;/a&gt;&lt;/li&gt;
-&lt;/ul&gt;
-&lt;p&gt;
-    Depending on your system, you may need to take extra steps to add Python, Git, and Anaconda to your system path, or
-    perform other configuration steps. Refer to the sites linked above for full documentation.
-&lt;/p&gt;
-</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../controller/image_generation/glid3_xl_generator.py"/>
-        <source>
-&lt;h3&gt;IntraPaint setup via Git:&lt;/h3&gt;
-&lt;p&gt;
-    You are currently running the pre-packaged version of IntraPaint, which excludes some of the components needed to
-    run GLID-3-XL. You will need to switch to the Git version by running the following commands in a terminal window:
-&lt;/p&gt;
-{commands}
-&lt;p&gt;
-    When following the instructions below, make sure you run all terminal commands in this new IntraPaint folder with
-    the "intrapaint-glid" anaconda environment active.
-&lt;/p&gt;
-</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../controller/image_generation/glid3_xl_generator.py"/>
-        <source>
-&lt;h3&gt;Installing dependencies:&lt;/h3&gt;
-&lt;ol&gt;
-    &lt;li&gt;
-        Within the the terminal in the IntraPaint directory, install the appropriate versions of torch and torchvision
-        using the commands found &lt;a href="https://pytorch.org/get-started/locally/"&gt;here&lt;/a&gt;.
-    &lt;/li&gt;
-    &lt;li&gt;
-        Run the following commands to install additional dependencies:
-        {commands}
-    &lt;/li&gt;
-    &lt;li&gt;
-        Download one or more GLID-3-XL inpainting models, and place them in the "IntraPaint/models/" directory.
-        These are the main options available:
-        &lt;ul&gt;
-            &lt;li&gt;
-                &lt;a href="https://dall-3.com/models/glid-3-xl/"&gt;inpaint.pt&lt;/a&gt;: The original GLID-3-XL inpainting model.
-            &lt;/li&gt;
-            &lt;li&gt;
-                &lt;a href="https://huggingface.co/laion/ongo/resolve/main/ongo.pt"&gt;ongo.pt&lt;/a&gt;: Trained by
-                LAION on paintings from the Wikiart dataset.
-            &lt;/li&gt;
-            &lt;li&gt;
-                &lt;a href="https://huggingface.co/laion/erlich/resolve/main/model/ema_0.9999_120000.pt"&gt;erlich.pt&lt;/a&gt;:
-                Trained on the LAION large logo dataset.
-            &lt;/li&gt;
-        &lt;/ul&gt;
-    &lt;/li&gt;</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../controller/image_generation/glid3_xl_generator.py"/>
-        <source>
-    &lt;li&gt;
-        Start IntraPaint by running "&lt;code&gt;python IntraPaint.py&lt;/code&gt;". If you are using a model other than the default
-        inpaint.pt, instead run "&lt;code&gt;python Intrapaint_server.py  --model_path models/model.pt&lt;/code&gt;", replacing
-        "model.pt" with the file name of whatever model you are using.
-    &lt;/li&gt;
-&lt;/ol&gt;
-&lt;p&gt;Once these steps are completed, you should be able to activate this generator without any errors.&lt;/p&gt;
-</source>
+        <source>The legacy GLID-3-XL inpainting model, run on this computer.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4434,12 +4260,7 @@
     </message>
     <message>
         <location filename="../../controller/image_generation/null_generator.py"/>
-        <source>&lt;p&gt;IntraPaint does not need an image generator to function.  If you don't want to set up an image generator, you can still use it like any other image editor.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../controller/image_generation/null_generator.py"/>
-        <source>This option has no setup requirements.</source>
+        <source>Manual editing only, with no image generation.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -4485,235 +4306,12 @@
     </message>
     <message>
         <location filename="../../controller/image_generation/sd_comfyui_generator.py"/>
-        <source>&lt;h2&gt;Stable Diffusion: via ComfyUI API&lt;/h2&gt;</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../controller/image_generation/sd_comfyui_generator.py"/>
-        <source>
-&lt;h3&gt;About ComfyUI&lt;/h3&gt;
-&lt;p&gt;
-    &lt;a href="https://www.comfy.org/"&gt;ComfyUI&lt;/a&gt; is a popular Stable Diffusion interface with complex and powerful
-    node-based controls. When ComfyUI is running, IntraPaint can access Stable Diffusion image generation by
-    sending requests to ComfyUI.  You can run ComfyUI on the same computer as IntraPaint, or remotely on a separate
-     server.
-&lt;/p&gt;
-&lt;p&gt;
-    When connected, IntraPaint provides controls for ComfyUI in the &lt;b&gt;Image Generation&lt;/b&gt; tab and in the &lt;b&gt;settings
-    window&lt;/b&gt; under the Stable Diffusion category. You can also access ComfyUI's interface directly through a web 
-    browser at &lt;a href="http://localhost:8188/"&gt;localhost:8188&lt;/a&gt;.
-&lt;/p&gt;
-</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../controller/image_generation/sd_comfyui_generator.py"/>
-        <source>
-&lt;h1&gt;Stable Diffusion ComfyUI Generator Setup&lt;/h1&gt;
-&lt;p&gt;
-    To use the Stable Diffusion ComfyUI generator, you will need to download at least one Stable Diffusion model file, 
-    install ComfyUI, and start it.  This guide will explain each of those steps.
-&lt;/p&gt;</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../controller/image_generation/sd_comfyui_generator.py"/>
-        <source>
-&lt;hr/&gt;
-&lt;h2&gt;Installing ComfyUI: Available options&lt;/h2&gt;
-&lt;p&gt;
-    There are a few different ways you can install ComfyUI. The recommended method is to use
-    &lt;a href="https://github.com/LykosAI/StabilityMatrix?tab=readme-ov-file#stability-matrix"&gt;Stability Matrix&lt;/a&gt;,
-    but other methods are covered here for the sake of completeness.
-&lt;/p&gt;
-&lt;hr/&gt;
-&lt;h2&gt;Option 1: Stability Matrix&lt;/h2&gt;
-&lt;p&gt;
-    Installation through Stability Matrix is the recommended method. This method is the simplest option, provides a lot
-    of helpful extra resources, and supports Windows, macOS and Linux.  This method also lets you easily install and use
-    Stable Diffusion WebUI, the other Stable Diffusion client that IntraPaint can use.
-&lt;/p&gt;</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../controller/image_generation/sd_comfyui_generator.py"/>
-        <source>
-&lt;hr/&gt;
-&lt;h2&gt;Option 2: Prepackaged Windows version&lt;/h2&gt;
-&lt;p&gt;
-    If you're using Windows and don't need any of the extra features in Stability Matrix, you can download a 
-    prepackaged version of ComfyUI from GitHub.
-&lt;/p&gt;
-&lt;ol&gt;
-    &lt;li&gt;
-        Download &lt;b&gt;ComfyUI_windows_portable_nvidia.7z&lt;/b&gt; from the most recent version listed on the &lt;a href=
-        "https://github.com/comfyanonymous/ComfyUI/releases"&gt;ComfyUI GitHub release page&lt;/a&gt;.&lt;br/&gt;
-    &lt;/li&gt;
-    &lt;li&gt;
-        Extract the downloaded package into a new folder. If you're not using Windows 11, you may need to install
-        &lt;a href="https://www.7-zip.org"&gt;7-Zip&lt;/a&gt; to extract the compressed files.&lt;br/&gt;
-    &lt;/li&gt;
-    &lt;li&gt;
-        If you haven't already found at least one Stable Diffusion model file, do that now. Copy it into the 
-        ComfyUI folder under &lt;b&gt;ComfyUI\models\checkpoints&lt;/b&gt;.&lt;br/&gt;
-    &lt;/li&gt;
-    &lt;li&gt;
-        Launch the &lt;b&gt;run_nvidia_gpu.bat&lt;/b&gt; file in the ComfyUI folder to start Stable Diffusion. A terminal window
-        will open and print startup information as Comfy initializes.&lt;br/&gt;
-    &lt;/li&gt;
-    &lt;li&gt;
-        Once you see &lt;b&gt;"To see the GUI go to: http://127.0.0.1:8188"&lt;/b&gt; in the terminal window, Stable Diffusion is
-        ready to use.  Back in IntraPaint, click the "Activate" button below to connect to Stable Diffusion. &lt;br/&gt;
-    &lt;/li&gt;
-    &lt;li&gt;
-        In the future, the only step you'll need to repeat from this list is launching &lt;b&gt;run_nvidia_gpu.bat&lt;/b&gt; and
-        waiting for it to finish starting up. If you do this before launching IntraPaint, it will automatically connect
-        to the ComfyUI image generator on startup.
-    &lt;/li&gt;
-&lt;/ol&gt;
-&lt;hr/&gt;
-&lt;h3&gt;Option 3: Running directly in Python&lt;/h3&gt;
-&lt;p&gt;
-    This method requires a lot more technical knowledge than the previous ones, but it also provides the most
-    flexibility and requires the least amount of storage space.  This is only recommended if you've set up a Python
-    virtual environment and debugged Python dependency issues before, or if you're interested in teaching yourself to
-    do so.
-&lt;/p&gt;
-&lt;p&gt;
-    Because this option isn't recommended, IntraPaint won't provide a full guide.
-    &lt;a href="https://github.com/comfyanonymous/ComfyUI?tab=readme-ov-file#manual-install-windows-linux"&gt;
-    ComfyUI's manual installation instructions&lt;/a&gt; should help you get started. If you run into any problems,
-    searching the &lt;a href="https://github.com/comfyanonymous/ComfyUI/issues"&gt;ComfyUI issues page&lt;/a&gt; will 
-    probably help you find a solution.
-&lt;/p&gt;
-</source>
+        <source>Stable Diffusion through a ComfyUI server.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>controller.image_generation.sd_generator</name>
-    <message>
-        <location filename="../../controller/image_generation/sd_generator.py"/>
-        <source>
-&lt;p&gt;
-    Released in August 2022, Stable Diffusion remains the most versatile and useful free image generation model.
-&lt;/p&gt;
-&lt;h2&gt;Generator capabilities and limits:&lt;/h2&gt;
-&lt;ul&gt;
-    &lt;li&gt;Requires only 4GB of VRAM, or 8GB if using an SDXL model.&lt;/li&gt;
-    &lt;li&gt;Tuned for an ideal resolution of 512x512 (1024x1024 for SDXL).&lt;/li&gt;
-    &lt;li&gt;
-     Because it's relatively easy to re-train, a vast library of free &lt;b&gt;fine-tuned variant models&lt;/b&gt; are
-     available.
-    &lt;/li&gt;
-    &lt;li&gt;
-        The strength of AI image changes can be controlled precisely using the &lt;b&gt;denoising strength&lt;/b&gt; option.
-    &lt;/li&gt;
-    &lt;li&gt;
-        Able to use &lt;b&gt;LoRAs&lt;/b&gt;, miniature extension models adding support for new styles and subjects.
-    &lt;/li&gt;
-    &lt;li&gt;
-        Supports positive and negative prompting, where (parentheses) draw additional attention to prompt sections,
-        and [square brackets] reduce attention.
-    &lt;/li&gt;
-    &lt;li&gt;
-        Supports &lt;b&gt;ControlNet&lt;/b&gt; models, allowing image generation to be guided by arbitrary constraints like depth
-        maps, existing image lines, and pose analysis.
-    &lt;/li&gt;
-&lt;/ul&gt;
-</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../controller/image_generation/sd_generator.py"/>
-        <source>
-&lt;h3&gt;Stability Matrix installation and setup&lt;/h3&gt;
-&lt;ol&gt;
-    &lt;li&gt;
-        Download the appropriate version of Stability Matrix for your system:
-        &lt;ul&gt;
-            &lt;li&gt;
-                &lt;a
-                 href="https://github.com/LykosAI/StabilityMatrix/releases/latest/download/StabilityMatrix-win-x64.zip"
-                 &gt;Windows 10, 11
-                &lt;/a&gt;
-            &lt;/li&gt;
-            &lt;li&gt;
-                &lt;a
-              href="https://github.com/LykosAI/StabilityMatrix/releases/latest/download/StabilityMatrix-macos-arm64.dmg"
-                 &gt;macOS, Apple Silicon
-                &lt;/a&gt;
-            &lt;/li&gt;
-            &lt;li&gt;
-                &lt;a
-                href="https://github.com/LykosAI/StabilityMatrix/releases/latest/download/StabilityMatrix-linux-x64.zip"
-                &gt;Linux AppImage
-                &lt;/a&gt;
-            &lt;/li&gt;
-            &lt;li&gt;&lt;a href="https://aur.archlinux.org/packages/stabilitymatrix"&gt; Arch Linux AUR&lt;/a&gt;&lt;/li&gt;
-        &lt;/ul&gt;
-    &lt;/li&gt;
-    &lt;li&gt;
-        Extract and launch the downloaded file. On the first launch it will ask you to select a data directory, and ask
-        you to select a package to install. Choose &lt;b&gt;"{generator_package}"&lt;/b&gt;, and wait for installation to finish.
-        From here, Stability Matrix will go to the &lt;img src='{packages_icon}'/&gt;
-        &lt;b&gt;Packages&lt;/b&gt; tab, where you can configure or launch the WebUI, or install alternate Stable Diffusion
-        packages.&lt;br/&gt;
-    &lt;/li&gt;
-    &lt;li&gt;
-        If you've already downloaded Stable Diffusion or ControlNet models, go to the 
-         &lt;img src='{checkpoints_icon}'/&gt;&lt;b&gt;Checkpoint Manager&lt;/b&gt; tab on the left.
-         Click the "&lt;big&gt;⋯&lt;/big&gt;" menu button on the upper right, and choose "Models Folder", and it will open the 
-         folder you need in the system file manager.  Copy Stable Diffusion models into the "StableDiffusion"
-         subfolder, and copy any ControlNet models to the "ControlNet" subfolder.&lt;br/&gt;
-    &lt;/li&gt;
-    &lt;li&gt;
-        If you haven't downloaded any Stable Diffusion models yet, you can do that in Stability Matrix.
-        Go to the &lt;img src='{models_icon}'/&gt;&lt;b&gt;Model Browser&lt;/b&gt; tab to find and
-        download a Stable Diffusion model file.&lt;br/&gt;
-    &lt;/li&gt;
-    {post_install_generator_setup}
-    &lt;li&gt;
-        On the &lt;img src='{packages_icon}'/&gt;&lt;b&gt;Packages&lt;/b&gt; tab, click the
-        &lt;b&gt;Launch&lt;/b&gt; button under &lt;b&gt;"{generator_package}"&lt;/b&gt;.  A log screen will open up, showing the status of the
-        package as it starts up.&lt;br/&gt;
-    &lt;/li&gt;
-    &lt;li&gt;
-        Once the &lt;b&gt;"Open Web UI"&lt;/b&gt; button appears at the top of the window, Stable Diffusion is ready to use.  Back
-        in IntraPaint, click the "Activate" button below to connect to Stable Diffusion. &lt;br/&gt;
-    &lt;/li&gt;
-    &lt;li&gt;
-        In the future, the only steps you'll need to repeat from this list are launching Stability Matrix and clicking
-        the "Launch" button. If you do this before launching IntraPaint, it will automatically connect to this image
-        generator on startup.
-    &lt;/li&gt;
-&lt;/ol&gt;
-</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../controller/image_generation/sd_generator.py"/>
-        <source>
-&lt;h2&gt;Getting Stable Diffusion Model Files&lt;/h2&gt;
-&lt;p&gt;
-    To use Stable Diffusion, you'll need at least one Stable Diffusion model file.  These files (also called
-    checkpoints), contain the data structures that Stable Diffusion uses to create images.  A huge variety of
-    fine-tuned models are available on sites like &lt;a href="https://civitai.com/"&gt;CivitAI&lt;/a&gt; and
-    &lt;a href="https://huggingface.co/"&gt;Hugging Face&lt;/a&gt;, each with its own strengths and weaknesses.
-&lt;/p&gt;
-&lt;p&gt;
-    If you want to use Stable Diffusion with ControlNet, you will also need to download ControlNet model files.
-    Each ControlNet model provides a new way to control image generation. The official ControlNet models for use with
-    Stable Diffusion 1.5 model variants can be downloaded from
-    &lt;a href="https://huggingface.co/comfyanonymous/ControlNet-v1-1_fp16_safetensors/tree/main"&gt;this page on Hugging
-    Face&lt;/a&gt;. More options, including ones with support for Stable Diffusion XL, are linked on the 
-    Stable Diffusion WebUI ControlNet extension 
-    &lt;a href="https://github.com/Mikubill/sd-webui-controlnet/wiki/Model-download#official-controlnet-11-models"&gt;
-    GitHub wiki&lt;/a&gt;.
-&lt;/p&gt;
-</source>
-        <translation type="unfinished"></translation>
-    </message>
     <message>
         <location filename="../../controller/image_generation/sd_generator.py"/>
         <source>ControlNet preview failed</source>
@@ -4734,147 +4332,7 @@
     </message>
     <message>
         <location filename="../../controller/image_generation/sd_webui_generator.py"/>
-        <source>&lt;h2&gt;Stable Diffusion: via WebUI API&lt;/h2&gt;</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../controller/image_generation/sd_webui_generator.py"/>
-        <source>
-&lt;h3&gt;About the Stable Diffusion WebUI&lt;/h3&gt;
-&lt;p&gt;
-    The &lt;a href="https://github.com/AUTOMATIC1111/stable-diffusion-webui?tab=readme-ov-file#stable-diffusion-web-ui"&gt;
-    Stable Diffusion WebUI&lt;/a&gt; is one of the first interfaces created for using Stable Diffusion. When the WebUI is
-    running and configured correctly, IntraPaint can access Stable Diffusion image generation by sending requests to
-    the WebUI. You can run the WebUI on the same computer as IntraPaint, or remotely on a separate server.
-&lt;/p&gt;
-&lt;p&gt;
-    When connected, IntraPaint provides controls for the WebUI in the &lt;b&gt;Image Generation&lt;/b&gt; tab and in the &lt;b&gt;settings
-    window&lt;/b&gt; under the Stable Diffusion category. When running, you can also access the WebUI's own interface
-    directly through your web browser at &lt;a href="http://localhost:7860/"&gt;localhost:7860&lt;/a&gt;.
-&lt;/p&gt;
-&lt;h3&gt;About Stable Diffusion WebUI Forge&lt;/h3&gt;
-&lt;p&gt;
-    &lt;a href="https://github.com/lllyasviel/stable-diffusion-webui-forge?tab=readme-ov-file#stable-diffusion-webui-forge"&gt;
-    Stable Diffusion WebUI Forge&lt;/a&gt; is a popular variant of the original Stable Diffusion WebUI, that adds significant
-    improvements to image generation speed and efficiency. It also adds a large number of experimental features that 
-    cause compatibility issues. IntraPaint provides some support for WebUI Forge, but ControlNet will not work with
-    recent versions.
-&lt;/p&gt;
-&lt;h3&gt;About Stable Diffusion WebUI reForge&lt;/h3&gt;
-&lt;p&gt;
-    &lt;a href="https://github.com/Panchovix/stable-diffusion-webui-reForge?tab=readme-ov-file#stable-diffusion-webui-forgereforge"&gt;
-    Stable Diffusion WebUI reForge&lt;/a&gt; is a third version of the WebUI that includes the improved performance of
-    WebUI Forge without any of the compatibility issues. &lt;b&gt;This is the recommended version to use with IntraPaint&lt;/b&gt;.
-&lt;/p&gt;
-</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../controller/image_generation/sd_webui_generator.py"/>
-        <source>
-&lt;h1&gt;Stable Diffusion WebUI Generator Setup&lt;/h1&gt;
-&lt;p&gt;
-    To use the Stable Diffusion WebUI generator, you will need to download at least one Stable Diffusion model file, 
-    install the WebUI, enable API access, and start the WebUI.  This guide will explain each of those steps.
-&lt;/p&gt;</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../controller/image_generation/sd_webui_generator.py"/>
-        <source>
-&lt;hr/&gt;
-&lt;h2&gt;Installing Stable Diffusion WebUI: Available options&lt;/h2&gt;
-&lt;p&gt;
-    There are a few different ways you can install the WebUI. The recommended method is to use
-    &lt;a href="https://github.com/LykosAI/StabilityMatrix?tab=readme-ov-file#stability-matrix"&gt;Stability Matrix&lt;/a&gt;,
-    but other methods are covered here for the sake of completeness.
-&lt;/p&gt;
-&lt;hr/&gt;
-&lt;h2&gt;Option 1: Stability Matrix&lt;/h2&gt;
-&lt;p&gt;
-    Installation through Stability Matrix is the recommended method. This method is the simplest option, provides a lot
-    of helpful extra resources, and supports Windows, macOS and Linux.  This method also lets you switch between the
-    original WebUI and the Forge version easily, or even install ComfyUI if you want to try IntraPaint's
-    Stable Diffusion ComfyUI image generator.
-&lt;/p&gt;</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../controller/image_generation/sd_webui_generator.py"/>
-        <source>
-    &lt;li&gt;
-        On the &lt;img src='{packages_icon}'/&gt;&lt;b&gt;Packages&lt;/b&gt; tab, click the
-        &lt;img src='{settings_icon}'/&gt;&lt;b&gt;Settings&lt;/b&gt; button next to the WebUI
-        package to open the launch options.  Scroll to the bottom of the list, and find the &lt;b&gt;"Extra Launch Arguments"
-        &lt;/b&gt; text field. Enter &lt;b&gt;--api&lt;/b&gt; into that text field, and click the &lt;b&gt;"Save"&lt;/b&gt; button.  This step is
-         needed to make the WebUI accept image generation requests from IntraPaint.
-        &lt;br/&gt;
-    &lt;/li&gt;
-</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../controller/image_generation/sd_webui_generator.py"/>
-        <source>
-&lt;hr/&gt;
-&lt;h2&gt;Option 2: WebUI Forge one-click installer&lt;/h2&gt;
-&lt;p&gt;
-    Stable Diffusion WebUI Forge provides a &lt;a href="https://github.com/lllyasviel/stable-diffusion-webui-forge/releases/download/previous/webui_forge_cu121_torch21_f0017.7z"&gt;
-    one-click Windows installation package&lt;/a&gt; you can use to easily install the WebUI. This won't work outside of
-    Windows and requires a bit more file management, but it's still a good option if you don't need the extra features
-    in Stability Matrix.
-&lt;/p&gt;
-&lt;ol&gt;
-    &lt;li&gt;
-        Download the last stable package version &lt;a href="https://github.com/lllyasviel/stable-diffusion-webui-forge/releases/download/previous/webui_forge_cu121_torch21_f0017.7z"&gt;
-        here&lt;/a&gt;. There are several other options linked on the
-        &lt;a href="https://github.com/lllyasviel/stable-diffusion-webui-forge?tab=readme-ov-file#installing-forge"&gt;
-        WebUI Forge README&lt;/a&gt; you can try, but newer versions may cause compatibility issues.&lt;br/&gt;
-    &lt;/li&gt;
-    &lt;li&gt;
-        Extract the downloaded package into a new folder. If you're not using Windows 11, you may need to install
-        &lt;a href="https://www.7-zip.org"&gt;7-Zip&lt;/a&gt; to extract the compressed files.&lt;br/&gt;
-    &lt;/li&gt;
-    &lt;li&gt;
-        Within the new WebUI-Forge folder, open the &lt;b&gt;webui\webui-user.bat&lt;/b&gt; file in a text editor. Find the 
-        "&lt;b&gt;set COMMANDLINE_ARGS=&lt;/b&gt;" line near the top of the file, and change it to 
-        "&lt;b&gt;set COMMANDLINE_ARGS=--api&lt;/b&gt;".  Save and close the file. This step is needed to make the WebUI accept
-        image generation requests from IntraPaint.&lt;br/&gt;
-    &lt;/li&gt;
-    &lt;li&gt;
-        If you haven't already found at least one Stable Diffusion model file, do that now. Copy it into the 
-        WebUI-Forge folder under &lt;b&gt;webui\models\Stable-diffusion&lt;/b&gt;.&lt;br/&gt;
-    &lt;/li&gt;
-    &lt;li&gt;
-        Launch the &lt;b&gt;run.bat&lt;/b&gt; file in the WebUI-Forge folder to start Stable Diffusion.  A terminal window will
-        open and print startup information as the WebUI initializes.&lt;br/&gt;
-    &lt;/li&gt;
-    &lt;li&gt;
-        Once you see &lt;b&gt;"Running on local URL:  http://0.0.0.0:7860"&lt;/b&gt; in the terminal window, Stable Diffusion is
-        ready to use.  Back in IntraPaint, click the "Activate" button below to connect to Stable Diffusion. &lt;br/&gt;
-    &lt;/li&gt;
-    &lt;li&gt;
-        In the future, the only step you'll need to repeat from this list is launching &lt;b&gt;run.bat&lt;/b&gt; and waiting
-        for it to finish starting up. If you do this before launching IntraPaint, it will automatically connect to
-        the WebUI-Forge image generator on startup.
-    &lt;/li&gt;
-&lt;/ol&gt;
-&lt;hr/&gt;
-&lt;h3&gt;Option 3: Running directly in Python&lt;/h3&gt;
-&lt;p&gt;
-    This method requires a lot more technical knowledge than the previous ones, but it also provides the most
-    flexibility and requires the least amount of storage space.  This is only recommended if you've set up a Python
-    virtual environment and debugged Python dependency issues before, or if you're interested in teaching yourself to
-    do so.
-&lt;/p&gt;
-&lt;p&gt;
-    Because this option isn't recommended, IntraPaint won't provide a full guide. The
-    &lt;a href="https://github.com/AUTOMATIC1111/stable-diffusion-webui?tab=readme-ov-file#automatic-installation-on-windows"&gt;
-    Stable Diffusion WebUI installation instructions&lt;/a&gt; should help you get started. If you run into any problems,
-    searching the &lt;a href="https://github.com/AUTOMATIC1111/stable-diffusion-webui/issues"&gt;WebUI issues page&lt;/a&gt; will 
-    probably help you find a solution.
-&lt;/p&gt;
-</source>
+        <source>Stable Diffusion through a Forge or Automatic1111 WebUI server started with --api.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4907,12 +4365,7 @@
     </message>
     <message>
         <location filename="../../controller/image_generation/test_generator.py"/>
-        <source>Mock image generator, for testing and development</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../controller/image_generation/test_generator.py"/>
-        <source>No setup required.</source>
+        <source>Test images with no server, for development.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -10596,52 +10049,157 @@ Click to pick, or press Esc to cancel</source>
     </message>
     <message>
         <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Activate</source>
+        <source>Backends</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>&lt;h1&gt;Image generator status:&lt;/h1&gt;</source>
+        <source>No backends yet. Manual editing works without one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>This image generator is active.</source>
+        <source>No backend in use</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>This image generator is available, click "Activate" to attempt to use it.</source>
+        <source>Other</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>This image generator is not available: {error_reason}</source>
+        <source>+ Add backend...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Unknown error encountered, please report this on the &lt;a href="https://github.com/centuryglass/IntraPaint/issues"&gt;GitHub issues page&lt;/a&gt;.</source>
+        <source>In use</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>&lt;h1&gt;Generator Options:&lt;/h1&gt;</source>
+        <source>Legacy</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>&lt;u&gt;Preview: {generator_name}&lt;/u&gt;</source>
+        <source>Dev</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Description</source>
+        <source>{kind} on this computer</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Setup Guide</source>
+        <source>{address} · {state}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Checking</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Connected and in use</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Reachable</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Login required</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Not reachable</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Not in use</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>"Use this backend" asks for the login.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Use this backend</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Disconnect</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Remove from list</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Rename this backend</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Connection</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Address</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Log</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>{time}  {message}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Set up AI image generation</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>IntraPaint generates images with ComfyUI or Forge/A1111 running on this computer or another one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Connect to a server</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Connect</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>The kind is detected from the address.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Connecting to {url}...</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -11350,7 +10908,7 @@ Click to pick, or press Esc to cancel</source>
     </message>
     <message>
         <location filename="../../util/shared_text.py"/>
-        <source>Failed to connect to image generator at "{url}".  Click "Activate" to try again or choose a different address. &lt;br/&gt; Full error text: &lt;br/&gt;&lt;blockquote&gt;{error_text}&lt;/blockquote&gt;</source>
+        <source>Failed to connect to image generator at "{url}": {error_text}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

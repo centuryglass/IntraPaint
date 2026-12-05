@@ -34,11 +34,11 @@ from intrapaint.ui.layout.panel_fit import held_weakly
 from intrapaint.ui.modal.modal_utils import show_error_dialog
 from intrapaint.ui.panel.generators.stable_diffusion_panel import StableDiffusionPanel
 from intrapaint.ui.window.dock_registry import DockID
-from intrapaint.ui.window.generator_setup_window import GeneratorSetupWindow
+from intrapaint.ui.window.generator_setup_window import GeneratorSetupWindow, TaskRunner, row_key_for_target
 from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING
 from intrapaint.util.pyinstaller import is_pyinstaller_bundle
-from intrapaint.util.rich_text import rich_text_format
+from intrapaint.util.rich_text import escape_rich_text, rich_text_format
 from intrapaint.util.shared_constants import EDIT_MODE_INPAINT
 
 logger = logging.getLogger(__name__)
@@ -85,7 +85,7 @@ def target_for_kind(kind: str, server_url: str, backends: list[SavedBackend], ac
     that kind, else the kind's local default server.
     """
     if server_url:
-        return BackendTarget.for_url(kind, server_url, backends, session_only=True)
+        return BackendTarget.for_url(kind, server_url, backends)
     active = target_for_active_id(active_id, backends)
     if active is not None and active.kind == kind:
         return active
@@ -96,7 +96,7 @@ def target_for_kind(kind: str, server_url: str, backends: list[SavedBackend], ac
 def _auto_detect_targets(server_url: str, backends: list[SavedBackend], active_id: str) -> list[BackendTarget]:
     """Returns the Stable Diffusion servers auto-detection tries, in order, without repeats."""
     if server_url:
-        return [BackendTarget.for_url(kind, server_url, backends, session_only=True)
+        return [BackendTarget.for_url(kind, server_url, backends)
                 for kind in (KIND_WEBUI, KIND_COMFYUI)]
     active = target_for_active_id(active_id, backends)
     candidates = ([] if active is None else [active]) + [BackendTarget.for_entry(entry) for entry in backends] \
@@ -168,7 +168,8 @@ class GeneratorManager(QObject):
     generator_changed = Signal(object)
 
     def __init__(self, window: MainWindow, image_stack: ImageStack, app_state: AppStateTracker, args: Namespace,
-                 settings: SettingsController, place_window: Callable[[QWidget], None]) -> None:
+                 settings: SettingsController, place_window: Callable[[QWidget], None],
+                 window_task_runner: Optional[TaskRunner] = None) -> None:
         """Builds every generator and the Generation menu. The menu is built with `generation_menu.build_menus()`,
         and no generator loads until `load_initial_generator`.
 
@@ -187,6 +188,8 @@ class GeneratorManager(QObject):
             Shows each loaded generator's settings.
         place_window: Callable[[QWidget], None]
             Sets the setup window's geometry each time it is shown.
+        window_task_runner: TaskRunner, optional
+            Runs the setup window's network checks. Tests pass one that runs them in place.
         """
         super().__init__()
         self._window = window
@@ -198,6 +201,7 @@ class GeneratorManager(QObject):
         self._control_panel: Optional[QWidget] = None
         self._wired_panels: WeakSet[QWidget] = WeakSet()
         self._setup_window: Optional[GeneratorSetupWindow] = None
+        self._window_task_runner = window_task_runner
         cache, app_config = Cache(), AppConfig()
         self._generators = GeneratorSet(
             null=NullGenerator(window, image_stack, app_state, cache, app_config),
@@ -253,21 +257,43 @@ class GeneratorManager(QObject):
         """Returns the Stable Diffusion generator for a `saved_backends` kind."""
         return self._generators.sd_comfyui if kind == KIND_COMFYUI else self._generators.sd_webui
 
-    def _activate_from_window(self, generator: ImageGenerator) -> None:
-        """Loads a generator chosen in the setup window, connecting a Stable Diffusion one to the server
-        `target_for_kind` picks."""
-        if isinstance(generator, SDGenerator):
-            cache = Cache()
-            generator.set_backend_target(target_for_kind(generator.backend_kind, self._args.server_url,
-                                                         load_backends(cache), cache.get(Cache.ACTIVE_BACKEND)))
-        self.load_image_generator(generator)
+    def _use_backend_from_window(self, target: BackendTarget) -> None:
+        """Loads the Stable Diffusion generator for a server chosen in the setup window. On failure, the window shows
+        why, and the previous generator loads again, at its previous server."""
+        generator = self._sd_generator(target.kind)
+        previous_target = generator.backend_target if self._generator is generator else None
+        generator.set_backend_target(target)
+        if self.load_image_generator(generator, show_errors=False):
+            return
+        reason = self._failure_reason(generator)
+        if previous_target is not None and previous_target != target:
+            generator.set_backend_target(previous_target)
+            self.load_image_generator(generator)
+        if self._setup_window is not None:
+            self._setup_window.show_connection_error(row_key_for_target(target), reason)
 
-    def load_image_generator(self, generator: ImageGenerator) -> None:
-        """Unloads the active generator and loads `generator` in its place.
+    def _use_generator_from_window(self, generator: ImageGenerator) -> None:
+        """Loads a generator chosen under the setup window's "Other". On failure, the window shows why."""
+        if not self.load_image_generator(generator, show_errors=False) and self._setup_window is not None:
+            self._setup_window.show_connection_error(self._setup_window.row_key_for_generator(generator),
+                                                     self._failure_reason(generator))
+
+    def _disconnect_from_window(self) -> None:
+        """Switches to the null generator, for manual editing only."""
+        self.load_image_generator(self._generators.null)
+
+    @staticmethod
+    def _failure_reason(generator: ImageGenerator) -> str:
+        """Returns why a generator failed to load, falling back to a message naming it."""
+        return generator.connection_error or GENERATOR_LOAD_ERROR_MESSAGE.format(
+            generator_name=generator.get_display_name())
+
+    def load_image_generator(self, generator: ImageGenerator, show_errors: bool = True) -> bool:
+        """Unloads the active generator and loads `generator` in its place, returning whether `generator` loaded.
 
         Loading a Stable Diffusion generator sets `Cache.ACTIVE_BACKEND` to its target's `active_id`, if it has one.
-        If `generator` fails to connect, an error dialog explains, and the previous generator loads again. When there
-        was none, or it was `generator` itself, the null generator loads.
+        If `generator` fails to connect, the previous generator loads again. When there was none, or it was
+        `generator` itself, the null generator loads. With `show_errors`, an error dialog explains the failure.
         """
         null_generator = self._generators.null
         last_generator = null_generator if self._generator is None else self._generator
@@ -278,12 +304,14 @@ class GeneratorManager(QObject):
             self._generator.disconnect_or_disable()
 
         if not generator.configure_or_connect():
-            show_error_dialog(self._window, GENERATOR_LOAD_ERROR_TITLE,
-                              rich_text_format(GENERATOR_LOAD_ERROR_MESSAGE,
-                                               generator_name=generator.get_display_name()))
+            if show_errors:
+                message = rich_text_format(GENERATOR_LOAD_ERROR_MESSAGE, generator_name=generator.get_display_name())
+                if generator.connection_error:
+                    message += '<br/><br/>' + escape_rich_text(generator.connection_error)
+                show_error_dialog(self._window, GENERATOR_LOAD_ERROR_TITLE, message)
             assert generator != null_generator
-            self.load_image_generator(null_generator if last_generator == generator else last_generator)
-            return
+            self.load_image_generator(null_generator if last_generator == generator else last_generator, show_errors)
+            return False
         self._generator = generator
         if isinstance(generator, SDGenerator) and generator.backend_target.active_id:
             Cache().set(Cache.ACTIVE_BACKEND, generator.backend_target.active_id)
@@ -305,6 +333,7 @@ class GeneratorManager(QObject):
         if self._setup_window is not None:
             self._setup_window.mark_active_generator(generator)
         self.generator_changed.emit(generator)
+        return True
 
     def start_and_manage_inpainting(self) -> None:
         """Starts generating with the active generator, or opens the setup window when no generator is in use."""
@@ -317,20 +346,18 @@ class GeneratorManager(QObject):
             self._generator.start_and_manage_image_generation()
 
     def show_generator_window(self) -> None:
-        """Shows the generator setup window, which lists the test generator only with `--dev` or while it's active."""
+        """Shows the generator setup window. Its "Other" section lists the test generator only with `--dev` or while
+        it's active."""
         assert self._generator is not None
         generators = self._generators
         if self._setup_window is None:
-            self._setup_window = GeneratorSetupWindow()
-            self._setup_window.add_generator(generators.sd_webui)
-            self._setup_window.add_generator(generators.sd_comfyui)
-            if generators.glid_local is not None:
-                self._setup_window.add_generator(generators.glid_local)
-            self._setup_window.add_generator(generators.glid_web)
-            if self._args.dev or self._generator == generators.test:
-                self._setup_window.add_generator(generators.test)
-            self._setup_window.add_generator(generators.null)
-            self._setup_window.activate_signal.connect(self._activate_from_window)
+            legacy = [generator for generator in (generators.glid_local, generators.glid_web) if generator is not None]
+            dev = [generators.test] if self._args.dev or self._generator == generators.test else []
+            self._setup_window = GeneratorSetupWindow(Cache(), [generators.sd_webui, generators.sd_comfyui], legacy,
+                                                      dev, self._window_task_runner)
+            self._setup_window.use_backend_requested.connect(self._use_backend_from_window)
+            self._setup_window.use_generator_requested.connect(self._use_generator_from_window)
+            self._setup_window.disconnect_requested.connect(self._disconnect_from_window)
         self._setup_window.mark_active_generator(self._generator)
         self._place_window(self._setup_window)
         self._setup_window.show()

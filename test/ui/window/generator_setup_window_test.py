@@ -1,5 +1,6 @@
-"""Tests the status text `GeneratorSetupWindow` shows for the selected generator."""
+"""Tests `GeneratorSetupWindow`'s list, backend page and add page, with network checks run in place."""
 import sys
+from typing import Any, Callable
 from unittest.mock import MagicMock, patch
 
 from PySide6.QtCore import QSize
@@ -7,7 +8,11 @@ from PySide6.QtWidgets import QApplication
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.saved_backends import BackendTarget, KIND_COMFYUI, KIND_WEBUI, SavedBackend, find_by_url, \
+    load_backends
+from intrapaint.controller.image_generation.backend_status import BackendState, BackendStatus, DetectedBackend
 from intrapaint.controller.image_generation.null_generator import NullGenerator
+from intrapaint.controller.image_generation.sd_generator import SDGenerator
 from intrapaint.controller.image_generation.test_generator import TestGenerator
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.window.generator_setup_window import GeneratorSetupWindow
@@ -17,26 +22,209 @@ from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)
 
+WINDOW_MODULE = 'intrapaint.ui.window.generator_setup_window'
+
+
+def _run_in_place(work: Callable[[], Any], on_done: Callable[[Any], None]) -> None:
+    on_done(work())
+
+
+def _sd_generator(target: BackendTarget) -> MagicMock:
+    """Returns a stand-in Stable Diffusion generator connected to `target`."""
+    generator = MagicMock(spec=SDGenerator)
+    generator.backend_target = target
+    return generator
+
 
 class GeneratorSetupWindowTest(IntraPaintTestCase):
-    """Selects generators in a GeneratorSetupWindow built without AppController."""
+    """Drives a GeneratorSetupWindow built without GeneratorManager."""
 
     def setUp(self) -> None:
         super().setUp()
         size = QSize(64, 64)
         image_stack = ImageStack(size, size, size, size, UndoStack(), AppConfig(), Cache())
         main_window = MagicMock()
-        self.window = GeneratorSetupWindow()
         self.null_generator = NullGenerator(main_window, image_stack, AppStateTracker(), Cache(), AppConfig())
-        self.other_generator = TestGenerator(main_window, image_stack, AppStateTracker(), Cache(), AppConfig())
-        self.window.add_generator(self.null_generator)
-        self.window.add_generator(self.other_generator)
+        self.test_generator = TestGenerator(main_window, image_stack, AppStateTracker(), Cache(), AppConfig())
+        self.comfyui = SavedBackend.create(KIND_COMFYUI, 'http://box:8188')
+        self.webui = SavedBackend.create(KIND_WEBUI, 'http://other:7861')
+        self.statuses: dict[str, BackendStatus] = {}
 
-    def _status_text(self) -> str:
-        return self.window._status.toPlainText()  # pylint: disable=protected-access
+    def _window(self, backends: tuple[SavedBackend, ...] = (), dev: bool = False) -> GeneratorSetupWindow:
+        Cache().set(Cache.BACKENDS, [backend.to_json() for backend in backends])
+        window = GeneratorSetupWindow(Cache(), [], [], [self.test_generator] if dev else [], _run_in_place)
+        window.mark_active_generator(self.null_generator)
+        return window
 
-    def test_unavailable_generator_without_status_shows_fallback(self) -> None:
-        """An unavailable generator that reported nothing still gets an unavailable message."""
-        with patch.object(self.other_generator, 'is_available', return_value=False):
-            self.window.select_generator(self.other_generator)
-        self.assertIn('This image generator is not available', self._status_text())
+    def _poll(self, window: GeneratorSetupWindow) -> None:
+        """Runs a status round in which each URL in `self.statuses` answers with its status, and others don't."""
+        def _probe(_kind: str, url: str) -> BackendStatus:
+            return self.statuses.get(url, BackendStatus(BackendState.UNREACHABLE, f'Nothing answered at {url}.'))
+        with patch(f'{WINDOW_MODULE}.probe_backend', _probe):
+            window.poll_status()
+
+    def _connect(self, window: GeneratorSetupWindow, url: str, detected: DetectedBackend) -> None:
+        window.show_add_page()
+        window._url_field.setText(url)  # pylint: disable=protected-access
+        with patch(f'{WINDOW_MODULE}.detect_backend', return_value=detected):
+            window.connect_to_url()
+
+    def test_empty_state_opens_add_page(self) -> None:
+        """With no saved backends, the window opens on the add page, and the list says editing works without one."""
+        window = self._window()
+        self.assertTrue(window.is_add_page_shown())
+        self.assertIn('Manual editing works without one', window._list_message.text())  # pylint: disable=W0212
+
+    def test_saved_backends_open_first_page(self) -> None:
+        """With saved backends, the window lists them in order and shows the first one's page."""
+        window = self._window((self.comfyui, self.webui))
+        self.assertEqual(window.row_keys(), [self.comfyui.id, self.webui.id])
+        self.assertEqual(window.selected_key, self.comfyui.id)
+        self.assertEqual(window.status_text()[0], 'Checking')
+
+    def test_connect_saves_detected_kind(self) -> None:
+        """Connecting to a URL saves an entry of the detected kind, once, and shows its page without using it."""
+        window = self._window()
+        requests: list[Any] = []
+        window.use_backend_requested.connect(requests.append)
+        for url, kind in (('http://box:8188', KIND_COMFYUI), ('http://other:7861', KIND_WEBUI),
+                          ('http://box:8188/', KIND_COMFYUI)):
+            with self.subTest(url=url):
+                self._connect(window, url, DetectedBackend(kind))
+                saved = find_by_url(load_backends(Cache()), kind, url)
+                assert saved is not None
+                self.assertEqual(window.selected_key, saved.id)
+                self.assertEqual(saved.kind, kind)
+        self.assertEqual([(backend.kind, backend.url) for backend in load_backends(Cache())],
+                         [(KIND_COMFYUI, 'http://box:8188'), (KIND_WEBUI, 'http://other:7861')])
+        self.assertEqual(requests, [])
+
+    def test_connect_to_local_default_saves_nothing(self) -> None:
+        """A local server at its kind's default port isn't saved, and its unsaved row shows."""
+        window = self._window()
+        self._connect(window, 'http://localhost:8188', DetectedBackend(KIND_COMFYUI))
+        self.assertEqual(load_backends(Cache()), [])
+        self.assertEqual(window.selected_key, 'local:comfyui')
+        self.assertEqual(window.status_text()[0], 'Reachable')
+
+    def test_failed_connect_shows_reason(self) -> None:
+        """An address where nothing answers saves nothing, and shows the reason on the add page."""
+        window = self._window()
+        self._connect(window, 'http://down:8188', DetectedBackend('', 'Nothing answered at http://down:8188.'))
+        self.assertEqual(load_backends(Cache()), [])
+        self.assertTrue(window.is_add_page_shown())
+        self.assertEqual(window._connect_message.text(),  # pylint: disable=protected-access
+                         'Nothing answered at http://down:8188.')
+
+    def test_strip_states(self) -> None:
+        """The strip shows each status a check reports, and Connected for the backend in use."""
+        window = self._window((self.comfyui,))
+        cases = ((BackendStatus(BackendState.REACHABLE), ('Reachable', '')),
+                 (BackendStatus(BackendState.LOGIN_REQUIRED), ('Login required',
+                                                               '"Use this backend" asks for the login.')),
+                 (BackendStatus(BackendState.UNREACHABLE, 'Nothing answered.'), ('Not reachable', 'Nothing answered.')))
+        for status, expected in cases:
+            with self.subTest(state=status.state):
+                self.statuses = {self.comfyui.url: status}
+                self._poll(window)
+                self.assertEqual(window.status_text(), expected)
+                self.assertEqual(window.strip_button().text(), 'Use this backend')
+        self.statuses = {self.comfyui.url: BackendStatus(BackendState.REACHABLE)}
+        self._poll(window)
+        window.mark_active_generator(_sd_generator(BackendTarget.for_entry(self.comfyui)))
+        self.assertEqual(window.status_text(), ('Connected and in use', ''))
+        self.assertEqual(window.strip_button().text(), 'Disconnect')
+
+    def test_local_default_rows_follow_status(self) -> None:
+        """A local default server's row shows while it answers, and while it is in use."""
+        window = self._window((self.comfyui,))
+        self._poll(window)
+        self.assertEqual(window.row_keys(), [self.comfyui.id])
+        self.statuses = {'http://localhost:7860': BackendStatus(BackendState.REACHABLE)}
+        self._poll(window)
+        self.assertEqual(window.row_keys(), [self.comfyui.id, 'local:webui'])
+        window.mark_active_generator(_sd_generator(BackendTarget.local_default(KIND_COMFYUI)))
+        self.assertEqual(window.row_keys(), [self.comfyui.id, 'local:comfyui', 'local:webui'])
+
+    def test_strip_button_requests(self) -> None:
+        """The strip's button asks to use a backend not in use, and to disconnect the one in use."""
+        window = self._window((self.comfyui,))
+        used: list[Any] = []
+        disconnects: list[bool] = []
+        window.use_backend_requested.connect(used.append)
+        window.disconnect_requested.connect(lambda: disconnects.append(True))
+        window.strip_button().click()
+        self.assertEqual(used, [BackendTarget.for_entry(self.comfyui)])
+        window.mark_active_generator(_sd_generator(BackendTarget.for_entry(self.comfyui)))
+        window.strip_button().click()
+        self.assertEqual(disconnects, [True])
+        self.assertEqual(len(used), 1)
+
+    def test_connection_error_shows_in_strip_and_log(self) -> None:
+        """A failed "Use this backend" shows its reason in the strip and the Log."""
+        window = self._window((self.comfyui,))
+        window.show_connection_error(self.comfyui.id, 'Failed to connect: refused')
+        self.assertEqual(window.status_text(), ('Not reachable', 'Failed to connect: refused'))
+        self.assertTrue(window._log_section.summary().endswith('Failed to connect: refused'))  # pylint: disable=W0212
+
+    def test_rename_edit_address_and_remove(self) -> None:
+        """Renaming, editing the address and removing a backend update the saved list."""
+        window = self._window((self.comfyui, self.webui))
+        # pylint: disable=protected-access
+        window._name_field.setText('Studio PC')
+        window._name_field.editingFinished.emit()
+        window._address_field.setText('http://studio:8189')
+        window._address_field.editingFinished.emit()
+        saved = load_backends(Cache())[0]
+        self.assertEqual((saved.name, saved.url), ('Studio PC', 'http://studio:8189'))
+        window._remove_button.click()
+        self.assertEqual(load_backends(Cache()), [self.webui])
+        self.assertEqual(window.selected_key, self.webui.id)
+        window._remove_button.click()
+        self.assertTrue(window.is_add_page_shown())
+
+    def test_editing_address_in_use_reconnects(self) -> None:
+        """Changing the address of the backend in use asks to use it again at the new address."""
+        window = self._window((self.comfyui,))
+        window.mark_active_generator(_sd_generator(BackendTarget.for_entry(self.comfyui)))
+        used: list[BackendTarget] = []
+        window.use_backend_requested.connect(used.append)
+        window._address_field.setText('http://studio:8189')  # pylint: disable=protected-access
+        window._address_field.editingFinished.emit()  # pylint: disable=protected-access
+        self.assertEqual([target.url for target in used], ['http://studio:8189'])
+
+    def test_removing_backend_in_use_disconnects(self) -> None:
+        """Removing the backend in use disconnects it first."""
+        window = self._window((self.comfyui,))
+        window.mark_active_generator(_sd_generator(BackendTarget.for_entry(self.comfyui)))
+        disconnects: list[bool] = []
+        window.disconnect_requested.connect(lambda: disconnects.append(True))
+        window._remove_button.click()  # pylint: disable=protected-access
+        self.assertEqual(disconnects, [True])
+        self.assertEqual(load_backends(Cache()), [])
+
+    def test_other_generators(self) -> None:
+        """Dev generators are listed under Other, with a page that uses them."""
+        window = self._window((self.comfyui,), dev=True)
+        key = window.row_key_for_generator(self.test_generator)
+        self.assertEqual(window.row_keys(), [self.comfyui.id, key])
+        used: list[Any] = []
+        window.use_generator_requested.connect(used.append)
+        window.select_row(key)
+        self.assertEqual(window.status_text()[0], 'Not in use')
+        window.strip_button().click()
+        self.assertEqual(used, [self.test_generator])
+        self.assertEqual(self._window().row_key_for_generator(self.test_generator), '')
+
+    def test_polls_only_while_visible(self) -> None:
+        """Showing the window starts a status round and the polling timer, and hiding it stops the timer."""
+        window = self._window((self.comfyui,))
+        rounds: list[bool] = []
+        window._task_runner = lambda _work, _done: rounds.append(True)  # pylint: disable=protected-access
+        window.show()
+        self.assertEqual(rounds, [True])
+        self.assertTrue(window._poll_timer.isActive())  # pylint: disable=protected-access
+        window.poll_status()
+        self.assertEqual(rounds, [True], 'A round started while one was running')
+        window.hide()
+        self.assertFalse(window._poll_timer.isActive())  # pylint: disable=protected-access

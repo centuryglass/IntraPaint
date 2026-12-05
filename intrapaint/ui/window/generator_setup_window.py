@@ -1,16 +1,39 @@
-"""Preview, configure, and activate different image generators."""
-from typing import Optional
+"""The backend window: saved Stable Diffusion servers, their live status, and a page for adding a server.
 
-from PySide6.QtCore import Signal, Qt
-from PySide6.QtGui import QMouseEvent, QImage, QFont, QResizeEvent, QIcon
-from PySide6.QtWidgets import QWidget, QHBoxLayout, QVBoxLayout, QApplication, QLabel, QPushButton, QTextBrowser, \
-    QTabWidget
+The list on the left holds every saved backend (`Cache.BACKENDS`), each kind's unsaved local default server while it
+is in use or answering, and an "Other" section for the legacy and development generators. The right side shows the
+selected row's page, or the add page. The window never loads a generator itself: it emits `use_backend_requested`,
+`use_generator_requested` and `disconnect_requested`, and `GeneratorManager` reports back with
+`mark_active_generator` and `show_connection_error`.
 
+Network checks run through a task runner, `run_in_background` unless the owner passes another. While the window is
+visible, a timer starts a status round whenever none is running.
+"""
+import datetime
+from dataclasses import dataclass
+from functools import partial
+from typing import Any, Callable, Optional
+
+from PySide6.QtCore import QObject, QRectF, QSize, Qt, QTimer, Signal
+from PySide6.QtGui import QColor, QFont, QHideEvent, QIcon, QMouseEvent, QPainter, QPaintEvent, QPalette, QShowEvent
+from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit, QPushButton, \
+    QScrollArea, QSizePolicy, QStackedWidget, QVBoxLayout, QWidget
+
+from intrapaint.config.cache import Cache
+from intrapaint.config.saved_backends import BackendTarget, KIND_COMFYUI, KIND_LABELS, KIND_WEBUI, \
+    LOCAL_DEFAULT_ID_PREFIX, SavedBackend, find_by_url, is_local_default_url, load_backends, remove_backend, \
+    save_backend
+from intrapaint.controller.image_generation.backend_status import BackendState, BackendStatus, DetectedBackend, \
+    detect_backend, probe_backend
 from intrapaint.controller.image_generation.image_generator import ImageGenerator
-from intrapaint.ui.layout.bordered_widget import BorderedWidget
-from intrapaint.ui.layout.divider import Divider
-from intrapaint.ui.layout.draggable_divider import DraggableDivider
-from intrapaint.ui.widget.image_widget import ImageWidget
+from intrapaint.controller.image_generation.sd_generator import SDGenerator
+from intrapaint.ui.button_weight import ButtonWeight, set_button_weight
+from intrapaint.ui.ink_style import RADIUS, caution_color, ink_colors, signal_color
+from intrapaint.ui.layout.panel_fit import held_weakly
+from intrapaint.ui.widget.elided_label import ElidedLabel
+from intrapaint.ui.widget.panel_section import PanelSection
+from intrapaint.util.async_task import AsyncTask
+from intrapaint.util.layout import add_layout
 from intrapaint.util.shared_constants import APP_ICON_PATH
 
 # The QCoreApplication.translate context for strings in this file
@@ -23,185 +46,890 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
 
 
 GEN_SETUP_WINDOW_TITLE = _tr('Image Generator Selection')
-GEN_SETUP_ACTIVATE_BUTTON_TEXT = _tr('Activate')
-GEN_STATUS_HEADER = _tr('<h1>Image generator status:</h1>')
-ACTIVE_STATUS_TEXT = _tr('This image generator is active.')
-AVAILABLE_STATUS_TEXT = _tr('This image generator is available, click "Activate" to attempt to use it.')
-UNAVAILABLE_STATUS_TEXT = _tr('This image generator is not available: {error_reason}')
-UNKNOWN_ERROR_REASON = _tr('Unknown error encountered, please report this on the <a'
-                           ' href="https://github.com/centuryglass/IntraPaint/issues">GitHub issues page</a>.')
-GEN_LIST_HEADER = _tr('<h1>Generator Options:</h1>')
-PREVIEW_IMAGE_TITLE = _tr('<u>Preview: {generator_name}</u>')
+LIST_HEADER = _tr('Backends')
+EMPTY_LIST_TEXT = _tr('No backends yet. Manual editing works without one.')
+NO_BACKEND_IN_USE_TEXT = _tr('No backend in use')
+OTHER_SECTION_TITLE = _tr('Other')
+ADD_BACKEND_BUTTON = _tr('+ Add backend...')
+IN_USE_BADGE = _tr('In use')
+LEGACY_BADGE = _tr('Legacy')
+DEV_BADGE = _tr('Dev')
+LOCAL_DEFAULT_NAME = _tr('{kind} on this computer')
+ROW_SUBTITLE = _tr('{address} · {state}')
 
-TAB_TITLE_DESCRIPTION = _tr('Description')
-TAB_TITLE_SETUP = _tr('Setup Guide')
+STATE_CHECKING = _tr('Checking')
+STATE_CONNECTED = _tr('Connected and in use')
+STATE_REACHABLE = _tr('Reachable')
+STATE_LOGIN_REQUIRED = _tr('Login required')
+STATE_UNREACHABLE = _tr('Not reachable')
+STATE_NOT_IN_USE = _tr('Not in use')
+LOGIN_REQUIRED_DETAIL = _tr('"Use this backend" asks for the login.')
 
-SCROLL_CONTENT_MARGIN = 25
+USE_BUTTON = _tr('Use this backend')
+DISCONNECT_BUTTON = _tr('Disconnect')
+REMOVE_BUTTON = _tr('Remove from list')
+NAME_TOOLTIP = _tr('Rename this backend')
+CONNECTION_SECTION_TITLE = _tr('Connection')
+ADDRESS_LABEL = _tr('Address')
+LOG_SECTION_TITLE = _tr('Log')
+LOG_LINE = _tr('{time}  {message}')
+
+ADD_PAGE_TITLE = _tr('Set up AI image generation')
+ADD_PAGE_TEXT = _tr('IntraPaint generates images with ComfyUI or Forge/A1111 running on this computer or another one.')
+CONNECT_CARD_TITLE = _tr('Connect to a server')
+CONNECT_BUTTON = _tr('Connect')
+CONNECT_HINT = _tr('The kind is detected from the address.')
+CONNECTING_TEXT = _tr('Connecting to {url}...')
+ADDRESS_PLACEHOLDER = 'http://192.168.1.20:8188'
+
+# How often a visible window checks every backend's status:
+POLL_INTERVAL_MS = 10000
+# The list's width, in average character widths of its font:
+LIST_WIDTH_CHARS = 34
+DOT_SIZE = 9
+STRIP_STRIPE_WIDTH = 3
+STRIP_MARGIN = 8
+ROW_MARGIN = 6
+# Lines of text the open Log section shows at least:
+LOG_MIN_LINES = 6
+# The window's minimum height, in lines of text, which leaves room for the list's rows and buttons:
+MIN_HEIGHT_LINES = 16
+BADGE_PADDING = 5
+# The heading font's size, relative to the window's:
+HEADING_SCALE = 1.4
+
+# Status colors that the theme has no role for:
+OK_COLOR = QColor('#5cc97a')
+FALLBACK_CAUTION_COLOR = QColor('#f2b53b')
+FALLBACK_SIGNAL_COLOR = QColor('#e0524f')
+
+# Runs `work` off the main thread, then passes its result to the callback on the main thread:
+TaskRunner = Callable[[Callable[[], Any], Callable[[Any], None]], None]
 
 
-class GeneratorSetupWindow(QWidget):
-    """Preview, configure, and activate different image generators."""
+class _ResultTask(AsyncTask):
+    """An `AsyncTask` that emits the value its work returns."""
 
-    activate_signal = Signal(ImageGenerator)
+    result_ready = Signal(object)
+
+    def __init__(self, work: Callable[[], Any]) -> None:
+        super().__init__(partial(_emit_result, work))
+
+    def signals(self) -> list:
+        """Passes `result_ready` to the work's wrapper."""
+        return [self.result_ready]
+
+
+def _emit_result(work: Callable[[], Any], result_signal) -> None:
+    result_signal.emit(work())
+
+
+class _TaskHolder(QObject):
+    """Keeps running `_ResultTask`s alive until they finish."""
 
     def __init__(self) -> None:
         super().__init__()
+        self._tasks: set[_ResultTask] = set()
+
+    def run(self, work: Callable[[], Any], on_done: Callable[[Any], None]) -> None:
+        """Runs `work` on a worker thread, and `on_done` with its result on the main thread."""
+        task = _ResultTask(work)
+        self._tasks.add(task)
+        task.result_ready.connect(on_done)
+        task.finish_signal.connect(self._forget)
+        task.start()
+
+    def _forget(self) -> None:
+        task = self.sender()
+        if isinstance(task, _ResultTask):
+            self._tasks.discard(task)
+
+
+def row_key_for_target(target: BackendTarget) -> str:
+    """Returns the key of the list row a Stable Diffusion server belongs to, or '' if it has none, such as a
+    `--server_url` URL with no saved entry."""
+    if target.entry is not None:
+        return target.entry.id
+    if is_local_default_url(target.kind, target.url):
+        return f'{LOCAL_DEFAULT_ID_PREFIX}{target.kind}'
+    return ''
+
+
+def _display_address(url: str) -> str:
+    """Returns a URL without its scheme, as the list shows it."""
+    return url.split('://', 1)[-1].rstrip('/')
+
+
+def _time_now() -> str:
+    return datetime.datetime.now().strftime('%H:%M:%S')
+
+
+@dataclass
+class _Row:
+    """One list entry. A Stable Diffusion row has a kind and URL, and `entry` if it is saved. An Other row has a
+    generator instead."""
+    key: str
+    name: str
+    kind: str = ''
+    url: str = ''
+    entry: Optional[SavedBackend] = None
+    generator: Optional[ImageGenerator] = None
+    badge: str = ''
+
+    @property
+    def target(self) -> BackendTarget:
+        """Returns the server this row connects to. Only Stable Diffusion rows have one."""
+        assert self.kind != ''
+        return BackendTarget.for_entry(self.entry) if self.entry is not None else BackendTarget.local_default(self.kind)
+
+
+def _status_color(state: Optional[BackendState], widget: QWidget) -> QColor:
+    """Returns the dot color for a status, or the dim color with no status."""
+    if state == BackendState.REACHABLE:
+        return OK_COLOR
+    if state == BackendState.LOGIN_REQUIRED:
+        return caution_color() or FALLBACK_CAUTION_COLOR
+    if state == BackendState.UNREACHABLE:
+        return signal_color() or FALLBACK_SIGNAL_COLOR
+    return widget.palette().color(QPalette.ColorRole.Mid)
+
+
+def _heading_label(text: str = '') -> QLabel:
+    label = QLabel(text)
+    font = label.font()
+    font.setPointSizeF(font.pointSizeF() * HEADING_SCALE)
+    font.setWeight(QFont.Weight.DemiBold)
+    label.setFont(font)
+    return label
+
+
+def _dim_label(text: str = '') -> QLabel:
+    label = QLabel(text)
+    label.setWordWrap(True)
+    label.setForegroundRole(QPalette.ColorRole.PlaceholderText)
+    return label
+
+
+class _StatusDot(QWidget):
+    """A small filled circle in a status color."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._color: Optional[QColor] = None
+        self.setFixedSize(DOT_SIZE, DOT_SIZE)
+
+    def set_color(self, color: Optional[QColor]) -> None:
+        """Changes the color, or hides the dot with None."""
+        self._color = color
+        self.setVisible(color is not None)
+        self.update()
+
+    def paintEvent(self, _event: Optional[QPaintEvent]) -> None:  # pylint: disable=invalid-name
+        """Draws the dot."""
+        if self._color is None:
+            return
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(self._color)
+        painter.drawEllipse(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5))
+        painter.end()
+
+
+class _Badge(QLabel):
+    """Short text on a rounded plate, such as a backend's kind or "In use". `accent` draws it in the accent color."""
+
+    def __init__(self, text: str = '', accent: bool = False) -> None:
+        super().__init__(text)
+        self._accent = accent
+        self.setContentsMargins(BADGE_PADDING, 0, BADGE_PADDING, 0)
+        self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+        font = self.font()
+        font.setPointSizeF(font.pointSizeF() * 0.85)
+        font.setWeight(QFont.Weight.DemiBold)
+        self.setFont(font)
+        self.setVisible(text != '')
+
+    def set_badge_text(self, text: str) -> None:
+        """Changes the text, hiding the badge while it is empty."""
+        self.setText(text)
+        self.setVisible(text != '')
+
+    def paintEvent(self, event: Optional[QPaintEvent]) -> None:  # pylint: disable=invalid-name
+        """Draws the plate, then the text."""
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        palette = self.palette()
+        colors = ink_colors()
+        if self._accent:
+            fill = colors.accent_wash if colors is not None else palette.color(QPalette.ColorRole.Highlight)
+        else:
+            fill = palette.color(QPalette.ColorRole.Mid)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(fill)
+        painter.drawRoundedRect(QRectF(self.rect()), RADIUS - 1, RADIUS - 1)
+        painter.end()
+        super().paintEvent(event)
+
+
+class _BackendRow(QFrame):
+    """One clickable list row: status dot, name, badges, and a subtitle."""
+
+    selected = Signal(str)
+
+    def __init__(self, row: _Row) -> None:
+        super().__init__()
+        self.key = row.key
+        self._selected = False
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.setAccessibleName(row.name)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(ROW_MARGIN, ROW_MARGIN // 2, ROW_MARGIN, ROW_MARGIN // 2)
+        layout.setSpacing(1)
+        top = QHBoxLayout()
+        top.setSpacing(ROW_MARGIN)
+        self.dot = _StatusDot()
+        self.name_label = ElidedLabel(row.name)
+        name_font = self.name_label.font()
+        name_font.setWeight(QFont.Weight.DemiBold)
+        self.name_label.setFont(name_font)
+        self.name_label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        self.kind_badge = _Badge(row.badge)
+        self.in_use_badge = _Badge('', accent=True)
+        top.addWidget(self.dot)
+        top.addWidget(self.name_label, stretch=1)
+        top.addWidget(self.kind_badge)
+        top.addWidget(self.in_use_badge)
+        add_layout(layout, top)
+        self.subtitle = ElidedLabel()
+        self.subtitle.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        self.subtitle.setForegroundRole(QPalette.ColorRole.PlaceholderText)
+        layout.addWidget(self.subtitle)
+
+    def set_selected(self, selected: bool) -> None:
+        """Draws the row as the selected one, or not."""
+        if selected != self._selected:
+            self._selected = selected
+            self.update()
+
+    def mousePressEvent(self, event: Optional[QMouseEvent]) -> None:  # pylint: disable=invalid-name
+        """Selects the row."""
+        if event is not None and event.button() == Qt.MouseButton.LeftButton:
+            self.selected.emit(self.key)
+
+    def keyPressEvent(self, event) -> None:  # pylint: disable=invalid-name
+        """Selects the row on Enter or Space."""
+        if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space):
+            self.selected.emit(self.key)
+        else:
+            super().keyPressEvent(event)
+
+    def paintEvent(self, event: Optional[QPaintEvent]) -> None:  # pylint: disable=invalid-name
+        """Draws the selected row's wash and accent stripe."""
+        if self._selected:
+            painter = QPainter(self)
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            colors = ink_colors()
+            highlight = self.palette().color(QPalette.ColorRole.Highlight)
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(colors.accent_wash if colors is not None else highlight)
+            painter.drawRoundedRect(QRectF(self.rect()), RADIUS, RADIUS)
+            painter.setBrush(highlight)
+            painter.drawRect(QRectF(0, 0, 2, self.height()))
+            painter.end()
+        super().paintEvent(event)
+
+
+class _StatusStrip(QFrame):
+    """The backend page's status line: a dot, the state, a detail, and the page's one action button."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._stripe: Optional[QColor] = None
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(STRIP_MARGIN + STRIP_STRIPE_WIDTH, STRIP_MARGIN // 2, STRIP_MARGIN,
+                                  STRIP_MARGIN // 2)
+        layout.setSpacing(2)
+        top = QHBoxLayout()
+        top.setSpacing(STRIP_MARGIN)
+        self.dot = _StatusDot()
+        self.state_label = QLabel()
+        state_font = self.state_label.font()
+        state_font.setWeight(QFont.Weight.DemiBold)
+        self.state_label.setFont(state_font)
+        self.button = QPushButton()
+        top.addWidget(self.dot)
+        top.addWidget(self.state_label, stretch=1)
+        top.addWidget(self.button)
+        add_layout(layout, top)
+        self.detail_label = _dim_label()
+        self.detail_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        layout.addWidget(self.detail_label)
+
+    def set_state(self, state_text: str, detail: str, color: Optional[QColor]) -> None:
+        """Shows a state and its detail, with a dot and stripe in `color`, or neither with None."""
+        self.state_label.setText(state_text)
+        self.detail_label.setText(detail)
+        self.detail_label.setVisible(detail != '')
+        self.dot.set_color(color)
+        self._stripe = color
+        self.setAccessibleName(f'{state_text}. {detail}' if detail else state_text)
+        self.update()
+
+    def paintEvent(self, _event: Optional[QPaintEvent]) -> None:  # pylint: disable=invalid-name
+        """Draws a rounded plate with a stripe in the status color on its left edge."""
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        palette = self.palette()
+        rect = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
+        painter.setPen(palette.color(QPalette.ColorRole.Mid))
+        painter.setBrush(palette.color(QPalette.ColorRole.AlternateBase))
+        painter.drawRoundedRect(rect, RADIUS, RADIUS)
+        if self._stripe is not None:
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(self._stripe)
+            painter.setClipRect(QRectF(rect.left(), rect.top(), STRIP_STRIPE_WIDTH + 1, rect.height()))
+            painter.drawRoundedRect(rect, RADIUS, RADIUS)
+        painter.end()
+
+
+class GeneratorSetupWindow(QWidget):
+    """Lists saved backends with their status, shows a backend's page, and adds backends by URL."""
+
+    use_backend_requested = Signal(object)
+    use_generator_requested = Signal(object)
+    disconnect_requested = Signal()
+
+    def __init__(self, cache: Cache, sd_generators: list[SDGenerator], other_generators: list[ImageGenerator],
+                 dev_generators: Optional[list[ImageGenerator]] = None,
+                 task_runner: Optional[TaskRunner] = None) -> None:
+        """Builds the window. It reads and writes `Cache.BACKENDS`, and lists generators without saved entries.
+
+        Parameters
+        ----------
+        cache: Cache
+            Holds the saved backends.
+        sd_generators: list[SDGenerator]
+            The Stable Diffusion generators, whose status messages go to the Log of the row for their server.
+        other_generators: list[ImageGenerator]
+            Legacy generators, listed under "Other".
+        dev_generators: list[ImageGenerator], optional
+            Development generators, listed under "Other" after the legacy ones.
+        task_runner: TaskRunner, optional
+            Runs network checks off the main thread. Defaults to an `AsyncTask` per check.
+        """
+        super().__init__()
         self.setWindowTitle(GEN_SETUP_WINDOW_TITLE)
         self.setWindowIcon(QIcon(APP_ICON_PATH))
-        self._layout = QHBoxLayout(self)
-        self._option_list = BorderedWidget()
-        self._option_list_layout = QVBoxLayout(self._option_list)
-        self._option_list_layout.setAlignment(Qt.AlignmentFlag.AlignTop)
-        self._option_list_layout.addWidget(QLabel(GEN_LIST_HEADER))
-        self._option_spacer = QWidget(self)
-        self._option_list_layout.addWidget(self._option_spacer, stretch=10)
-        self._layout.addWidget(self._option_list, stretch=10)
-        self._layout.addWidget(DraggableDivider())
-        self._detail_panel = QWidget(self)
-        self._detail_panel_layout = QVBoxLayout(self._detail_panel)
-        self._detail_panel_layout.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignVCenter)
-        self._layout.addWidget(self._detail_panel, stretch=50)
+        self._cache = cache
+        self._sd_generators = list(sd_generators)
+        self._other_rows: list[_Row] = []
+        for index, generator in enumerate(list(other_generators) + list(dev_generators or [])):
+            badge = LEGACY_BADGE if generator in other_generators else DEV_BADGE
+            self._other_rows.append(_Row(f'other:{index}', generator.get_display_name(), generator=generator,
+                                         badge=badge))
+        self._task_holder: Optional[_TaskHolder] = None
+        self._task_runner = task_runner
+        self._statuses: dict[str, BackendStatus] = {}
+        self._logs: dict[str, list[str]] = {}
+        self._active_key = ''
+        self._has_active_generator = False
+        self._selected_key = ''
+        self._polling = False
+        self._connecting = False
+        self._row_widgets: dict[str, _BackendRow] = {}
+        self._rows: dict[str, _Row] = {}
+        self._poll_timer = QTimer(self)
+        self._poll_timer.setInterval(POLL_INTERVAL_MS)
+        self._poll_timer.timeout.connect(self.poll_status)
 
-        self._preview_image = ImageWidget(QImage())
-        self._preview_title = QLabel('', parent=self)
-        self._preview_title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self._option_list_layout.addWidget(Divider(Qt.Orientation.Horizontal))
-        self._option_list_layout.addWidget(self._preview_title)
-        self._option_list_layout.addWidget(self._preview_image, stretch=5)
-        self._option_list_layout.addSpacing(20)
-        self._title = QLabel()
-        self._title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self._detail_panel_layout.addWidget(self._title)
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
+        layout.addWidget(self._build_list())
+        self._pages = QStackedWidget()
+        self._backend_page = self._build_backend_page()
+        self._add_page = self._build_add_page()
+        self._pages.addWidget(self._backend_page)
+        self._pages.addWidget(self._add_page)
+        scroll_area = QScrollArea()
+        scroll_area.setWidgetResizable(True)
+        scroll_area.setFrameShape(QFrame.Shape.NoFrame)
+        scroll_area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        scroll_area.setWidget(self._pages)
+        scroll_area.setMinimumWidth(self._pages.minimumSizeHint().width())
+        layout.addWidget(scroll_area, stretch=1)
+        self.setMinimumHeight(self.fontMetrics().lineSpacing() * MIN_HEIGHT_LINES)
 
-        self._text_tab_panel = QTabWidget()
-        self._detail_panel_layout.addWidget(self._text_tab_panel, stretch=10)
-
-        def _setup_rich_text_section():
-            text_widget = QTextBrowser()
-            text_widget.setOpenExternalLinks(True)
-            text_widget.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
-            return text_widget
-
-        self._description = _setup_rich_text_section()
-        self._text_tab_panel.addTab(self._description, TAB_TITLE_DESCRIPTION)
-
-        self._setup = _setup_rich_text_section()
-        self._text_tab_panel.addTab(self._setup, TAB_TITLE_SETUP)
-        self._detail_panel_layout.addWidget(DraggableDivider())
-
-        self._status = _setup_rich_text_section()
-        self._detail_panel_layout.addWidget(self._status, stretch=1)
-
-        self._activate_button = QPushButton()
-        self._activate_button.setText(GEN_SETUP_ACTIVATE_BUTTON_TEXT)
-        self._detail_panel_layout.addWidget(self._activate_button)
-        self._activate_button.clicked.connect(lambda _unused_param: self.activate_signal.emit(self._selected_generator))
-
-        self._generators: list[ImageGenerator] = []
-        self._generator_list_widgets: list[_GeneratorWidget] = []
-        self._selected_generator: Optional[ImageGenerator] = None
-
-    def resizeEvent(self, _event: Optional[QResizeEvent]) -> None:
-        """Make sure text doesn't need horizontal scrolling"""
-        inner_width = self._detail_panel.width() - SCROLL_CONTENT_MARGIN
-        for scroll_widget in (self._description, self._setup, self._status):
-            scroll_widget.setMaximumWidth(inner_width)
-
-    def _update_status_text(self, status_text: str) -> None:
-        self._status.setHtml(self._status.toPlainText() + f'<p>{status_text}</p>')
-
-    def add_generator(self, generator: ImageGenerator) -> None:
-        """Add a new generator to the list"""
-        assert generator not in self._generators
-        self._generators.append(generator)
-        widget = _GeneratorWidget(generator)
-        self._generator_list_widgets.append(widget)
-        layout_index = self._option_list_layout.indexOf(self._option_spacer)
-        self._option_list_layout.insertWidget(layout_index, widget)
-
-    def select_generator(self, generator: ImageGenerator) -> None:
-        """Select a generator in the list, showing details"""
-        if self._selected_generator is not None:
-            self._selected_generator.status_signal.disconnect(self._update_status_text)
-        self._selected_generator = generator
-        self._title.setText(f'<h1>{generator.get_display_name()}</h1>')
-        self._status.setText(GEN_STATUS_HEADER)
-        generator.status_signal.connect(self._update_status_text)
-        selected_widget = None
-        for generator_widget in self._generator_list_widgets:
-            generator_widget.set_selected(generator_widget.generator == generator)
-            if generator_widget.generator == generator:
-                selected_widget = generator_widget
-        assert selected_widget is not None
-        self._description.setText(generator.get_description())
-        self._preview_image.image = generator.get_preview_image()
-        preview_text = PREVIEW_IMAGE_TITLE.format(generator_name=generator.get_display_name())
-        self._preview_title.setText(preview_text)
-        self._setup.setText(generator.get_setup_text())
-        self._activate_button.setEnabled(not selected_widget.active)
-        if selected_widget.active:
-            if ACTIVE_STATUS_TEXT not in self._status.toPlainText():
-                self._update_status_text(ACTIVE_STATUS_TEXT)
-        elif generator.is_available():
-            self._update_status_text(AVAILABLE_STATUS_TEXT)
+        for index, generator in enumerate(self._sd_generators + [row.generator for row in self._other_rows]):
+            assert generator is not None
+            generator.status_signal.connect(held_weakly(partial(self._on_generator_status, index)))
+        self._rebuild_list()
+        if len(load_backends(cache)) == 0:
+            self.show_add_page()
         else:
-            self._update_status_text(UNAVAILABLE_STATUS_TEXT.format(error_reason=UNKNOWN_ERROR_REASON))
+            self.select_row(next(iter(self._rows)))
+
+    # Construction:
+
+    def _build_list(self) -> QWidget:
+        panel = QFrame()
+        panel.setAutoFillBackground(True)
+        panel.setBackgroundRole(QPalette.ColorRole.AlternateBase)
+        panel.setFixedWidth(panel.fontMetrics().averageCharWidth() * LIST_WIDTH_CHARS)
+        layout = QVBoxLayout(panel)
+        layout.setContentsMargins(STRIP_MARGIN, STRIP_MARGIN, STRIP_MARGIN, STRIP_MARGIN)
+        layout.setSpacing(4)
+        header = QLabel(LIST_HEADER)
+        header_font = header.font()
+        header_font.setWeight(QFont.Weight.DemiBold)
+        header.setFont(header_font)
+        layout.addWidget(header)
+        self._list_message = _dim_label()
+        layout.addWidget(self._list_message)
+        self._row_layout = QVBoxLayout()
+        self._row_layout.setContentsMargins(0, 0, 0, 0)
+        self._row_layout.setSpacing(2)
+        add_layout(layout, self._row_layout)
+        layout.addStretch(1)
+        other_body = QWidget()
+        self._other_layout = QVBoxLayout(other_body)
+        self._other_layout.setContentsMargins(0, 0, 0, 0)
+        self._other_layout.setSpacing(2)
+        self._other_section = PanelSection(OTHER_SECTION_TITLE, other_body, expanded=False)
+        self._other_section.set_summary(', '.join(row.name for row in self._other_rows))
+        self._other_section.setVisible(len(self._other_rows) > 0)
+        layout.addWidget(self._other_section)
+        self._add_button = QPushButton(ADD_BACKEND_BUTTON)
+        self._add_button.setCheckable(True)
+        self._add_button.clicked.connect(self.show_add_page)
+        layout.addWidget(self._add_button)
+        return panel
+
+    def _build_backend_page(self) -> QWidget:
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        layout.setContentsMargins(STRIP_MARGIN * 2, STRIP_MARGIN * 2, STRIP_MARGIN * 2, STRIP_MARGIN * 2)
+        layout.setSpacing(STRIP_MARGIN + 2)
+        header = QHBoxLayout()
+        header.setSpacing(STRIP_MARGIN)
+        self._name_field = QLineEdit()
+        self._name_field.setFrame(False)
+        self._name_field.setFont(_heading_label().font())
+        self._name_field.setToolTip(NAME_TOOLTIP)
+        self._name_field.editingFinished.connect(self._rename_selected)
+        self._kind_badge = _Badge()
+        self._in_use_badge = _Badge('', accent=True)
+        header.addWidget(self._name_field, stretch=1)
+        header.addWidget(self._kind_badge)
+        header.addWidget(self._in_use_badge)
+        add_layout(layout, header)
+        self._description = _dim_label()
+        layout.addWidget(self._description)
+
+        self._strip = _StatusStrip()
+        self._strip.button.clicked.connect(self._strip_button_clicked)
+        layout.addWidget(self._strip)
+
+        connection_body = QWidget()
+        connection_layout = QHBoxLayout(connection_body)
+        connection_layout.setContentsMargins(0, 4, 0, 4)
+        connection_layout.addWidget(QLabel(ADDRESS_LABEL))
+        self._address_field = QLineEdit()
+        self._address_field.editingFinished.connect(self._change_selected_address)
+        connection_layout.addWidget(self._address_field, stretch=1)
+        self._connection_section = PanelSection(CONNECTION_SECTION_TITLE, connection_body)
+        layout.addWidget(self._connection_section)
+
+        self._log_view = QPlainTextEdit()
+        self._log_view.setReadOnly(True)
+        self._log_view.setLineWrapMode(QPlainTextEdit.LineWrapMode.WidgetWidth)
+        self._log_view.setMinimumHeight(self._log_view.fontMetrics().lineSpacing() * LOG_MIN_LINES)
+        self._log_section = PanelSection(LOG_SECTION_TITLE, self._log_view, expanded=False)
+        layout.addWidget(self._log_section)
+        layout.addStretch(1)
+
+        footer = QHBoxLayout()
+        footer.addStretch(1)
+        self._remove_button = QPushButton(REMOVE_BUTTON)
+        set_button_weight(self._remove_button, ButtonWeight.DANGER)
+        self._remove_button.clicked.connect(self._remove_selected)
+        footer.addWidget(self._remove_button)
+        add_layout(layout, footer)
+        return page
+
+    def _build_add_page(self) -> QWidget:
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        layout.setContentsMargins(STRIP_MARGIN * 2, STRIP_MARGIN * 2, STRIP_MARGIN * 2, STRIP_MARGIN * 2)
+        layout.setSpacing(STRIP_MARGIN + 2)
+        layout.addWidget(_heading_label(ADD_PAGE_TITLE))
+        layout.addWidget(_dim_label(ADD_PAGE_TEXT))
+        card = QFrame()
+        card.setFrameShape(QFrame.Shape.StyledPanel)
+        card.setAutoFillBackground(True)
+        card.setBackgroundRole(QPalette.ColorRole.AlternateBase)
+        card_layout = QVBoxLayout(card)
+        card_layout.setContentsMargins(STRIP_MARGIN + 4, STRIP_MARGIN + 2, STRIP_MARGIN + 4, STRIP_MARGIN + 2)
+        title = QLabel(CONNECT_CARD_TITLE)
+        title_font = title.font()
+        title_font.setWeight(QFont.Weight.DemiBold)
+        title.setFont(title_font)
+        card_layout.addWidget(title)
+        url_row = QHBoxLayout()
+        self._url_field = QLineEdit()
+        self._url_field.setPlaceholderText(ADDRESS_PLACEHOLDER)
+        self._url_field.returnPressed.connect(self.connect_to_url)
+        self._connect_button = QPushButton(CONNECT_BUTTON)
+        set_button_weight(self._connect_button, ButtonWeight.PRIMARY)
+        self._connect_button.clicked.connect(self.connect_to_url)
+        url_row.addWidget(self._url_field, stretch=1)
+        url_row.addWidget(self._connect_button)
+        add_layout(card_layout, url_row)
+        self._connect_message = _dim_label(CONNECT_HINT)
+        self._connect_message.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        card_layout.addWidget(self._connect_message)
+        layout.addWidget(card)
+        layout.addStretch(1)
+        return page
+
+    # Public interface:
+
+    @property
+    def selected_key(self) -> str:
+        """The key of the row whose page shows, or '' while the add page shows."""
+        return self._selected_key
+
+    def row_keys(self) -> list[str]:
+        """Returns the keys of the listed rows, Stable Diffusion rows first, then Other's."""
+        return list(self._rows)
+
+    def is_add_page_shown(self) -> bool:
+        """Returns whether the add page shows instead of a backend's page."""
+        return self._pages.currentWidget() is self._add_page
+
+    def status_text(self) -> tuple[str, str]:
+        """Returns the selected page's status strip state and detail."""
+        return self._strip.state_label.text(), self._strip.detail_label.text()
+
+    def strip_button(self) -> QPushButton:
+        """Returns the status strip's action button."""
+        return self._strip.button
 
     def mark_active_generator(self, generator: ImageGenerator) -> None:
-        """Set which generator the window should show as active."""
-        for generator_widget in self._generator_list_widgets:
-            generator_widget.set_active(generator_widget.generator == generator)
-        self.select_generator(generator)
+        """Shows which generator IntraPaint is using. A generator with no row, such as the null generator, marks
+        none."""
+        self._has_active_generator = True
+        self._active_key = self.row_key_for_generator(generator)
+        self._rebuild_list()
+        self._refresh()
 
+    def show_connection_error(self, key: str, reason: str) -> None:
+        """Shows that using a row's backend failed, with the reason, in its status and Log."""
+        self._statuses[key] = BackendStatus(BackendState.UNREACHABLE, reason)
+        self._log(key, reason)
+        self._refresh()
 
-class _GeneratorWidget(QPushButton):
+    def select_row(self, key: str) -> None:
+        """Shows a listed row's page."""
+        assert key in self._rows, f'No row {key}'
+        self._selected_key = key
+        self._pages.setCurrentWidget(self._backend_page)
+        self._add_button.setChecked(False)
+        if key.startswith('other:'):
+            self._other_section.set_expanded(True)
+        self._refresh()
 
-    def __init__(self, generator: ImageGenerator):
-        super().__init__(generator.get_display_name())
-        self.setWindowIcon(QIcon(APP_ICON_PATH))
-        self._generator = generator
-        self._active = False
-        self._selected = False
+    def show_add_page(self) -> None:
+        """Shows the add page in place of a backend's page."""
+        self._selected_key = ''
+        self._pages.setCurrentWidget(self._add_page)
+        self._add_button.setChecked(True)
+        self._refresh()
 
-    @property
-    def active(self) -> bool:
-        """Whether this widget's generator is the one currently in use."""
-        return self._active
-
-    @property
-    def generator(self) -> ImageGenerator:
-        """Returns the widget's image generator."""
-        return self._generator
-
-    def _window(self) -> 'GeneratorSetupWindow':
-        list_widget = self.parent()
-        assert isinstance(list_widget, BorderedWidget)
-        window = list_widget.parent()
-        assert isinstance(window, GeneratorSetupWindow)
-        return window
-
-    def _update_text_formatting(self) -> None:
-        font = self.font()
-        font.setWeight(QFont.Weight.Bold if self._active else QFont.Weight.Normal)
-        font.setUnderline(self._selected)
-        self.setFont(font)
-
-    def set_selected(self, is_selected: bool) -> None:
-        """Makes this widget's generator the active one within the window"""
-        if is_selected == self._selected:
+    def poll_status(self) -> None:
+        """Starts a status check of every saved backend and both local default servers, unless one is running."""
+        if self._polling:
             return
-        self._selected = is_selected
-        self._update_text_formatting()
-        if is_selected:
-            self._window().select_generator(self._generator)
+        targets = [(key, row.kind, row.url) for key, row in self._local_default_rows().items()]
+        targets += [(entry.id, entry.kind, entry.url) for entry in load_backends(self._cache)]
+        self._polling = True
+        self._run(partial(_probe_all, targets), self._apply_poll_results)
 
-    def set_active(self, is_active: bool) -> None:
-        """Marks this generator as the one currently used by IntraPaint"""
-        if is_active == self._active:
+    def connect_to_url(self) -> None:
+        """Detects the kind of server at the add page's URL, then saves it and shows its page."""
+        url = self._url_field.text().strip()
+        if self._connecting:
             return
-        self._active = is_active
-        self._update_text_formatting()
+        self._connecting = True
+        self._connect_button.setEnabled(False)
+        self._connect_message.setText(CONNECTING_TEXT.format(url=url))
+        self._run(partial(_detect, url), self._apply_detected)
 
-    def mousePressEvent(self, _event: Optional[QMouseEvent]) -> None:
-        """Selects this item's generator to show details"""
-        self.set_selected(True)
+    # Status results:
+
+    def _apply_poll_results(self, results: list[tuple[str, BackendStatus]]) -> None:
+        self._polling = False
+        for key, status in results:
+            if self._statuses.get(key) != status:
+                if key in self._rows or status.state != BackendState.UNREACHABLE:
+                    self._log(key, self._state_text(key, status) + (f': {status.reason}' if status.reason else ''))
+            self._statuses[key] = status
+        self._rebuild_list()
+        self._refresh()
+
+    def _apply_detected(self, result: tuple[str, DetectedBackend]) -> None:
+        url, detected = result
+        self._connecting = False
+        self._connect_button.setEnabled(True)
+        if detected.kind == '':
+            self._connect_message.setText(detected.reason)
+            return
+        self._connect_message.setText(CONNECT_HINT)
+        self._url_field.clear()
+        if is_local_default_url(detected.kind, url):
+            key = f'{LOCAL_DEFAULT_ID_PREFIX}{detected.kind}'
+        else:
+            entry = find_by_url(load_backends(self._cache), detected.kind, url)
+            if entry is None:
+                entry = SavedBackend.create(detected.kind, url)
+                save_backend(self._cache, entry)
+            key = entry.id
+        self._statuses[key] = BackendStatus(BackendState.REACHABLE)
+        self._rebuild_list()
+        self.select_row(key)
+
+    def _on_generator_status(self, index: int, message: str) -> None:
+        generators: list[ImageGenerator] = [*self._sd_generators]
+        generators += [row.generator for row in self._other_rows if row.generator is not None]
+        key = self.row_key_for_generator(generators[index])
+        if key != '':
+            self._log(key, message)
+            if key == self._selected_key:
+                self._refresh_log()
+
+    # Page actions:
+
+    def _strip_button_clicked(self) -> None:
+        row = self._rows.get(self._selected_key)
+        if row is None:
+            return
+        if row.key == self._active_key:
+            self.disconnect_requested.emit()
+        elif row.generator is not None:
+            self.use_generator_requested.emit(row.generator)
+        else:
+            self._statuses.pop(row.key, None)
+            self.use_backend_requested.emit(row.target)
+
+    def _rename_selected(self) -> None:
+        row = self._rows.get(self._selected_key)
+        name = self._name_field.text().strip()
+        if row is None or row.entry is None or name == '' or name == row.entry.name:
+            if row is not None:
+                self._name_field.setText(row.name)
+            return
+        row.entry.name = name
+        save_backend(self._cache, row.entry)
+        self._rebuild_list()
+        self._refresh()
+
+    def _change_selected_address(self) -> None:
+        row = self._rows.get(self._selected_key)
+        url = self._address_field.text().strip()
+        if row is None or row.entry is None or url == '' or url == row.entry.url:
+            if row is not None:
+                self._address_field.setText(row.url)
+            return
+        row.entry.url = url
+        save_backend(self._cache, row.entry)
+        self._statuses.pop(row.key, None)
+        self._rebuild_list()
+        self._refresh()
+        if row.key == self._active_key:
+            self.use_backend_requested.emit(BackendTarget.for_entry(row.entry))
+
+    def _remove_selected(self) -> None:
+        row = self._rows.get(self._selected_key)
+        if row is None or row.entry is None:
+            return
+        if row.key == self._active_key:
+            self.disconnect_requested.emit()
+        remove_backend(self._cache, row.key)
+        self._statuses.pop(row.key, None)
+        self._logs.pop(row.key, None)
+        self._rebuild_list()
+        if len(self._rows) == 0 or all(key.startswith('other:') for key in self._rows):
+            self.show_add_page()
+        else:
+            self.select_row(next(iter(self._rows)))
+
+    # Window events:
+
+    def showEvent(self, event: Optional[QShowEvent]) -> None:  # pylint: disable=invalid-name
+        """Starts status polling."""
+        super().showEvent(event)
+        self.poll_status()
+        self._poll_timer.start()
+
+    def hideEvent(self, event: Optional[QHideEvent]) -> None:  # pylint: disable=invalid-name
+        """Stops status polling."""
+        super().hideEvent(event)
+        self._poll_timer.stop()
+
+    def sizeHint(self) -> QSize:  # pylint: disable=invalid-name
+        """Leaves room for the list and a page with a long status detail."""
+        metrics = self.fontMetrics()
+        return QSize(metrics.averageCharWidth() * LIST_WIDTH_CHARS * 3, metrics.height() * 30)
+
+    # Helpers:
+
+    def _run(self, work: Callable[[], Any], on_done: Callable[[Any], None]) -> None:
+        if self._task_runner is not None:
+            self._task_runner(work, on_done)
+            return
+        if self._task_holder is None:
+            self._task_holder = _TaskHolder()
+        self._task_holder.run(work, on_done)
+
+    def row_key_for_generator(self, generator: ImageGenerator) -> str:
+        """Returns the key of the row a generator is using, or '' if it has none, such as the null generator."""
+        if isinstance(generator, SDGenerator):
+            return row_key_for_target(generator.backend_target)
+        return next((row.key for row in self._other_rows if row.generator is generator), '')
+
+    def _local_default_rows(self) -> dict[str, _Row]:
+        rows = {}
+        for kind in (KIND_COMFYUI, KIND_WEBUI):
+            target = BackendTarget.local_default(kind)
+            key = f'{LOCAL_DEFAULT_ID_PREFIX}{kind}'
+            rows[key] = _Row(key, LOCAL_DEFAULT_NAME.format(kind=KIND_LABELS[kind]), kind, target.url,
+                             badge=KIND_LABELS[kind])
+        return rows
+
+    def _log(self, key: str, message: str) -> None:
+        self._logs.setdefault(key, []).append(LOG_LINE.format(time=_time_now(), message=message))
+
+    def _state_text(self, key: str, status: Optional[BackendStatus]) -> str:
+        if key == self._active_key:
+            if status is not None and status.state == BackendState.UNREACHABLE:
+                return STATE_UNREACHABLE
+            return STATE_CONNECTED
+        if status is None:
+            return STATE_CHECKING
+        return {BackendState.REACHABLE: STATE_REACHABLE, BackendState.LOGIN_REQUIRED: STATE_LOGIN_REQUIRED,
+                BackendState.UNREACHABLE: STATE_UNREACHABLE}[status.state]
+
+    def _state_color(self, key: str, status: Optional[BackendStatus]) -> QColor:
+        if key == self._active_key and (status is None or status.state != BackendState.UNREACHABLE):
+            return OK_COLOR
+        if status is None:
+            return self.palette().color(QPalette.ColorRole.Highlight)
+        return _status_color(status.state, self)
+
+    def _rebuild_list(self) -> None:
+        """Rebuilds the rows when the set of rows or their names change, then refreshes them."""
+        rows: dict[str, _Row] = {}
+        for key, row in self._local_default_rows().items():
+            status = self._statuses.get(key)
+            if key == self._active_key or key == self._selected_key or (
+                    status is not None and status.state != BackendState.UNREACHABLE):
+                rows[key] = row
+        for entry in load_backends(self._cache):
+            rows[entry.id] = _Row(entry.id, entry.name, entry.kind, entry.url, entry, badge=KIND_LABELS[entry.kind])
+        sd_order = [key for key in rows if not key.startswith(LOCAL_DEFAULT_ID_PREFIX)] \
+            + [key for key in rows if key.startswith(LOCAL_DEFAULT_ID_PREFIX)]
+        rows = {key: rows[key] for key in sd_order}
+        for row in self._other_rows:
+            rows[row.key] = row
+        if [(key, row.name) for key, row in rows.items()] != [(key, row.name) for key, row in self._rows.items()]:
+            for widget in self._row_widgets.values():
+                widget.setParent(None)
+                widget.deleteLater()
+            self._row_widgets = {}
+            for key, row in rows.items():
+                widget = _BackendRow(row)
+                widget.selected.connect(self.select_row)
+                (self._other_layout if row.generator is not None else self._row_layout).addWidget(widget)
+                self._row_widgets[key] = widget
+        self._rows = rows
+        if self._selected_key != '' and self._selected_key not in rows:
+            self.show_add_page()
+
+    def _refresh(self) -> None:
+        """Updates the rows, the list message and the selected page from the current state."""
+        for key, widget in self._row_widgets.items():
+            row = self._rows[key]
+            status = self._statuses.get(key)
+            widget.set_selected(key == self._selected_key)
+            widget.in_use_badge.set_badge_text(IN_USE_BADGE if key == self._active_key else '')
+            if row.generator is not None:
+                widget.dot.set_color(OK_COLOR if key == self._active_key else None)
+                widget.subtitle.set_full_text(row.generator.get_description())
+            else:
+                widget.dot.set_color(self._state_color(key, status))
+                widget.subtitle.set_full_text(ROW_SUBTITLE.format(address=_display_address(row.url),
+                                                            state=self._state_text(key, status).lower()))
+        sd_rows = [key for key in self._rows if not key.startswith('other:')]
+        if len(sd_rows) == 0:
+            self._list_message.setText(EMPTY_LIST_TEXT)
+        elif self._has_active_generator and self._active_key == '':
+            self._list_message.setText(NO_BACKEND_IN_USE_TEXT)
+        else:
+            self._list_message.setText('')
+        self._list_message.setVisible(self._list_message.text() != '')
+        self._refresh_page()
+
+    def _refresh_page(self) -> None:
+        row = self._rows.get(self._selected_key)
+        if row is None:
+            return
+        active = row.key == self._active_key
+        status = self._statuses.get(row.key)
+        if not self._name_field.hasFocus():
+            self._name_field.setText(row.name)
+            self._name_field.setCursorPosition(0)
+        self._name_field.setReadOnly(row.entry is None)
+        self._name_field.setToolTip(NAME_TOOLTIP if row.entry is not None else '')
+        self._kind_badge.set_badge_text(row.badge)
+        self._in_use_badge.set_badge_text(IN_USE_BADGE if active else '')
+        self._remove_button.setVisible(row.entry is not None)
+        self._connection_section.setVisible(row.generator is None)
+        if not self._address_field.hasFocus():
+            self._address_field.setText(row.url)
+            self._address_field.setCursorPosition(0)
+        self._address_field.setReadOnly(row.entry is None)
+        if row.generator is not None:
+            self._description.setText(row.generator.get_description())
+            self._description.setVisible(True)
+            self._strip.set_state(STATE_CONNECTED if active else STATE_NOT_IN_USE, '',
+                                  OK_COLOR if active else None)
+        else:
+            self._description.setVisible(False)
+            detail = ''
+            if status is not None and status.state == BackendState.UNREACHABLE:
+                detail = status.reason
+            elif status is not None and status.state == BackendState.LOGIN_REQUIRED and not active:
+                detail = LOGIN_REQUIRED_DETAIL
+            self._strip.set_state(self._state_text(row.key, status), detail, self._state_color(row.key, status))
+        self._strip.button.setText(DISCONNECT_BUTTON if active else USE_BUTTON)
+        set_button_weight(self._strip.button, ButtonWeight.STANDARD if active else ButtonWeight.PRIMARY)
+        self._refresh_log()
+
+    def _refresh_log(self) -> None:
+        lines = self._logs.get(self._selected_key, [])
+        text = '\n'.join(lines)
+        if self._log_view.toPlainText() != text:
+            self._log_view.setPlainText(text)
+        self._log_section.set_summary(lines[-1] if lines else '')
+
+
+def _probe_all(targets: list[tuple[str, str, str]]) -> list[tuple[str, BackendStatus]]:
+    """Checks each `(key, kind, url)` target in turn. Runs off the main thread."""
+    return [(key, probe_backend(kind, url)) for key, kind, url in targets]
+
+
+def _detect(url: str) -> tuple[str, DetectedBackend]:
+    """Detects the kind of server at a URL, returning the URL with the result. Runs off the main thread."""
+    return url, detect_backend(url)

@@ -4254,6 +4254,39 @@
     </message>
 </context>
 <context>
+    <name>controller.image_generation.backend_status</name>
+    <message>
+        <location filename="../../controller/image_generation/backend_status.py"/>
+        <source>Nothing answered at {url}.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../controller/image_generation/backend_status.py"/>
+        <source>{url} took too long to answer.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../controller/image_generation/backend_status.py"/>
+        <source>{url} answered, but not as a ComfyUI or WebUI server. A WebUI needs --api.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../controller/image_generation/backend_status.py"/>
+        <source>{url} answered with status {status}, not as {kind}.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../controller/image_generation/backend_status.py"/>
+        <source>{url} answered, but its API is off. Start it with --api.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../controller/image_generation/backend_status.py"/>
+        <source>Enter a server address.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>controller.image_generation.glid3_webservice_generator</name>
     <message>
         <location filename="../../controller/image_generation/glid3_webservice_generator.py"/>
@@ -4262,99 +4295,7 @@
     </message>
     <message>
         <location filename="../../controller/image_generation/glid3_webservice_generator.py"/>
-        <source>&lt;h2&gt;GLID-3-XL server setup&lt;/h2&gt;</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../controller/image_generation/glid3_webservice_generator.py"/>
-        <source>
-&lt;h3&gt;GLID-3-XL server setup:&lt;/h3&gt;
-&lt;ol&gt;
-    &lt;li&gt;
-        If you are running the pre-packaged version of IntraPaint, or if you want to manage the GLID-3-XL server
-        separately, run the following to get the required code and set up a new anaconda virtual environment:
-        {commands}
-    &lt;/li&gt;
-</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../controller/image_generation/glid3_webservice_generator.py"/>
-        <source>
-    &lt;li&gt;
-        Start the server by running "&lt;code&gt;python IntraPaint_server.py&lt;/code&gt;". If you are using a model other than the
-        default inpaint.pt, instead run "&lt;code&gt;python Intrapaint_server.py --model_path models/model.pt&lt;/code&gt;", replacing
-        "model.pt" with the file name of whatever model you are using. If the setup was successful, something like
-         "* Running on http://192.168.0.XXX:5555" will be printed in the console  after a short delay. You may now click the
-         "activate" button below, entering that URL when prompted.
-    &lt;/li&gt;
-&lt;/ol&gt;
-&lt;h4&gt;Former Google Colab approach:&lt;/h4&gt;
-&lt;p&gt;
-    The original preferred way to use this mode relied on a Google Colab notebook, found 
-    &lt;a href="https://github.com/centuryglass/IntraPaint/blob/colab-refactor/colabFiles/IntraPaint_colab_server.ipynb"&gt;
-    here&lt;/a&gt;. This approach is discouraged by Google and no longer seems to work using the free tier of Google Colab.
-    This approach might still work on the paid tier, or if additional steps are taken to replace 
-    the ngrok service formerly used to handle external connections. 
-&lt;/p&gt;
-</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../controller/image_generation/glid3_webservice_generator.py"/>
-        <source>
-&lt;h2&gt;Colab server setup&lt;/h2&gt;
-&lt;p&gt;
-    This is the easier way to set up this mode. It does not require a powerful GPU, but it does require an internet
-     connection and a Google account.
-&lt;/p&gt;
-&lt;ol&gt;
-    &lt;li&gt;
-        You'll need a free ngrok account to handle the connection between IntraPaint and  the Colab Notebook. Sign up
-        for that account at &lt;a&gt;https://ngrok.com&lt;/a&gt;
-    &lt;/li&gt;
-    &lt;li&gt;
-        After you sign up for an ngrok account, log in to their site and find your ngrok AuthToken on 
-        &lt;a href="https://dashboard.ngrok.com/get-started/your-authtoken"&gt;this page. Copy it, and save it somewhere safe
-        (e.g. a password manager).
-    &lt;/li&gt;
-    &lt;li&gt;
-        Open the &lt;a href="https://colab.research.google.com/github/centuryglass/IntraPaint/blob/colab-refactor
-        /colabFiles/IntraPaint_colab_server.ipynb"&gt;IntraPaint Server notebook&lt;/a&gt; in Google Colab.
-    &lt;/li&gt;
-    &lt;li&gt;
-        Click "connect" in the upper right, after making sure that the dropdown to the right of the connect button is
-        set to "GPU". If you don't pay for Google Colab there is a chance that a GPU server won't be available, and
-        you'll have to try again later.
-    &lt;/li&gt;
-    &lt;li&gt;
-        By default, the server uses Google Drive to save configuration info to simplify the process of starting it
-        again later.  If you don't want to do this, scroll down through the notebook, find where it says
-        "use_google_drive=True", and change it to "use_google_drive=False"
-    &lt;/li&gt;
-    &lt;li&gt;
-        If you have an extra 10GB of space free in Google Drive, you can scroll down, find the line that says
-        "save_missing_models_to_drive=False", and change False to True, and it will start up much more quickly in the
-         future.
-    &lt;/li&gt;
-    &lt;li&gt;
-        Under the "Runtime" menu, select "Run All".  You'll see a popup warning you that the notebook is not from
-         Google. Click "Run anyway".
-    &lt;/li&gt;
-    &lt;li&gt;
-        If you chose to use Google Drive, another popup will appear asking you to grant permission to access Google
-        Drive. Click "Connect to Google Drive", and follow on-screen instructions to allow it to read and write files.
-    &lt;/li&gt;'
-    &lt;li&gt;
-        Below the first section of code on the page, a dialog asking you to enter your ngrok AuthToken will appear.
-        Paste in the auth token you saved earlier, and press enter. If you are using Google Drive, you won't need to do
-         this again the next time you start the server.
-    &lt;/li&gt;
-    &lt;li&gt;
-        Scroll down, and the server URL you need should be printed at the end of all log entries after a few minutes.
-        Click the "activate" button below these instructions, and enter that URL when prompted.
-    &lt;/li&gt;'
-&lt;/ol&gt;</source>
+        <source>The legacy GLID-3-XL inpainting model, run on a GLID-3-XL server.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4377,122 +4318,7 @@
     </message>
     <message>
         <location filename="../../controller/image_generation/glid3_xl_generator.py"/>
-        <source>
-&lt;h1&gt;GLID-3-XL&lt;/h1&gt;
-&lt;p&gt;
-    GLID-3-XL was the best inpainting model available until August 2022, and the first model supported by IntraPaint.
-    IntraPaint continues to support it for the sake of preserving historically interesting image generation models.
-&lt;/p&gt;
-&lt;h2&gt;Generator capabilities and limits:&lt;/h2&gt;
-&lt;ul&gt;
-    &lt;li&gt;Requires approximately 8GB of VRAM.&lt;/li&gt;
-    &lt;li&gt;Inpainting is supported at an ideal resolution of 256x256, with limited support for other resolutions.&lt;/li&gt;
-    &lt;li&gt;Supports positive and negative prompting with variable guidance strength&lt;/li&gt;
-    &lt;li&gt;Capable of generating images in batches, with max batch size dependent on available VRAM.&lt;/li&gt;
-    &lt;li&gt;Some stylistic flexibility, but limited ability to understand complex prompts.&lt;/li&gt;
-&lt;/ul&gt;
-</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../controller/image_generation/glid3_xl_generator.py"/>
-        <source>
-&lt;h2&gt;GLID-3-XL server setup&lt;/h2&gt;</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../controller/image_generation/glid3_xl_generator.py"/>
-        <source>
-&lt;h2&gt;GLID-3-XL server setup&lt;/h2&gt;
-&lt;p&gt;
-     Because GLID-3-XL is mainly a historical curiosity at this point, few steps have been taken to simplify the
-    setup process. As the software involved becomes increasingly outdated, further steps may be necessary to get this
-    generator to work.
-&lt;/p&gt;</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../controller/image_generation/glid3_xl_generator.py"/>
-        <source>
-&lt;h3&gt;Prerequisites:&lt;/h3&gt;
-&lt;p&gt;
-    Running GLID-3-XL requires a NVIDIA GPU with at least 8GB of VRAM. Other GPUs or slightly less memory might work,
-    but are not tested. You will also need to install the following software:
-&lt;/p&gt;
-&lt;ul&gt;
-    &lt;li&gt;&lt;a href="https://www.python.org/"&gt;Python3&lt;/a&gt;&lt;/li&gt;
-    &lt;li&gt;&lt;a href="https://git-scm.com/"&gt;Git&lt;/a&gt;&lt;/li&gt;
-    &lt;li&gt;
-        &lt;a href="https://developer.nvidia.com/cuda-toolkit"&gt;CUDA&lt;/a&gt; (if using a NVIDIA graphics card)
-    &lt;/li&gt;
-    &lt;li&gt;&lt;a href="https://www.anaconda.com/download/"&gt;Anaconda&lt;/a&gt;&lt;/li&gt;
-&lt;/ul&gt;
-&lt;p&gt;
-    Depending on your system, you may need to take extra steps to add Python, Git, and Anaconda to your system path, or
-    perform other configuration steps. Refer to the sites linked above for full documentation.
-&lt;/p&gt;
-</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../controller/image_generation/glid3_xl_generator.py"/>
-        <source>
-&lt;h3&gt;IntraPaint setup via Git:&lt;/h3&gt;
-&lt;p&gt;
-    You are currently running the pre-packaged version of IntraPaint, which excludes some of the components needed to
-    run GLID-3-XL. You will need to switch to the Git version by running the following commands in a terminal window:
-&lt;/p&gt;
-{commands}
-&lt;p&gt;
-    When following the instructions below, make sure you run all terminal commands in this new IntraPaint folder with
-    the "intrapaint-glid" anaconda environment active.
-&lt;/p&gt;
-</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../controller/image_generation/glid3_xl_generator.py"/>
-        <source>
-&lt;h3&gt;Installing dependencies:&lt;/h3&gt;
-&lt;ol&gt;
-    &lt;li&gt;
-        Within the the terminal in the IntraPaint directory, install the appropriate versions of torch and torchvision
-        using the commands found &lt;a href="https://pytorch.org/get-started/locally/"&gt;here&lt;/a&gt;.
-    &lt;/li&gt;
-    &lt;li&gt;
-        Run the following commands to install additional dependencies:
-        {commands}
-    &lt;/li&gt;
-    &lt;li&gt;
-        Download one or more GLID-3-XL inpainting models, and place them in the "IntraPaint/models/" directory.
-        These are the main options available:
-        &lt;ul&gt;
-            &lt;li&gt;
-                &lt;a href="https://dall-3.com/models/glid-3-xl/"&gt;inpaint.pt&lt;/a&gt;: The original GLID-3-XL inpainting model.
-            &lt;/li&gt;
-            &lt;li&gt;
-                &lt;a href="https://huggingface.co/laion/ongo/resolve/main/ongo.pt"&gt;ongo.pt&lt;/a&gt;: Trained by
-                LAION on paintings from the Wikiart dataset.
-            &lt;/li&gt;
-            &lt;li&gt;
-                &lt;a href="https://huggingface.co/laion/erlich/resolve/main/model/ema_0.9999_120000.pt"&gt;erlich.pt&lt;/a&gt;:
-                Trained on the LAION large logo dataset.
-            &lt;/li&gt;
-        &lt;/ul&gt;
-    &lt;/li&gt;</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../controller/image_generation/glid3_xl_generator.py"/>
-        <source>
-    &lt;li&gt;
-        Start IntraPaint by running "&lt;code&gt;python IntraPaint.py&lt;/code&gt;". If you are using a model other than the default
-        inpaint.pt, instead run "&lt;code&gt;python Intrapaint_server.py  --model_path models/model.pt&lt;/code&gt;", replacing
-        "model.pt" with the file name of whatever model you are using.
-    &lt;/li&gt;
-&lt;/ol&gt;
-&lt;p&gt;Once these steps are completed, you should be able to activate this generator without any errors.&lt;/p&gt;
-</source>
+        <source>The legacy GLID-3-XL inpainting model, run on this computer.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4525,13 +4351,16 @@
     </message>
     <message>
         <location filename="../../controller/image_generation/null_generator.py"/>
-        <source>&lt;p&gt;IntraPaint does not need an image generator to function.  If you don't want to set up an image generator, you can still use it like any other image editor.</source>
-        <translation>&lt;p&gt;IntraPaint 不需要图像生成器也能使用。如果不想设置图像生成器，仍可以像其他图像编辑器一样使用它。</translation>
+        <source>Manual editing only, with no image generation.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../controller/image_generation/null_generator.py"/>
+        <source>&lt;p&gt;IntraPaint does not need an image generator to function.  If you don't want to set up an image generator, you can still use it like any other image editor.</source>
+        <translation type="vanished">&lt;p&gt;IntraPaint 不需要图像生成器也能使用。如果不想设置图像生成器，仍可以像其他图像编辑器一样使用它。</translation>
+    </message>
+    <message>
         <source>This option has no setup requirements.</source>
-        <translation>此选项无需任何设置。</translation>
+        <translation type="vanished">此选项无需任何设置。</translation>
     </message>
 </context>
 <context>
@@ -4576,11 +4405,14 @@
     </message>
     <message>
         <location filename="../../controller/image_generation/sd_comfyui_generator.py"/>
-        <source>&lt;h2&gt;Stable Diffusion: via ComfyUI API&lt;/h2&gt;</source>
-        <translation>&lt;h2&gt;Stable Diffusion：通过 ComfyUI API&lt;/h2&gt;</translation>
+        <source>Stable Diffusion through a ComfyUI server.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../controller/image_generation/sd_comfyui_generator.py"/>
+        <source>&lt;h2&gt;Stable Diffusion: via ComfyUI API&lt;/h2&gt;</source>
+        <translation type="vanished">&lt;h2&gt;Stable Diffusion：通过 ComfyUI API&lt;/h2&gt;</translation>
+    </message>
+    <message>
         <source>
 &lt;h3&gt;About ComfyUI&lt;/h3&gt;
 &lt;p&gt;
@@ -4595,7 +4427,7 @@
     browser at &lt;a href="http://localhost:8188/"&gt;localhost:8188&lt;/a&gt;.
 &lt;/p&gt;
 </source>
-        <translation>
+        <translation type="vanished">
 &lt;h3&gt;关于 ComfyUI&lt;/h3&gt;
 &lt;p&gt;
     &lt;a href="https://www.comfy.org/"&gt;ComfyUI&lt;/a&gt; 是一款流行的 Stable Diffusion 界面，提供复杂而强大的基于节点的控制方式。ComfyUI
@@ -4611,7 +4443,6 @@
 </translation>
     </message>
     <message>
-        <location filename="../../controller/image_generation/sd_comfyui_generator.py"/>
         <source>
 &lt;h1&gt;Stable Diffusion ComfyUI Generator Setup&lt;/h1&gt;
 &lt;p&gt;
@@ -4619,7 +4450,7 @@
     install ComfyUI, and start it.  This guide will explain each of those steps.
 &lt;/p&gt;</source>
         <translatorcomment>glossary: not "Steps" - the steps of this setup guide, not sampling steps.</translatorcomment>
-        <translation>
+        <translation type="vanished">
 &lt;h1&gt;Stable Diffusion ComfyUI 生成器设置&lt;/h1&gt;
 &lt;p&gt;
     要使用 Stable Diffusion ComfyUI 生成器，需要下载至少一个 Stable Diffusion 模型文件、安装
@@ -4627,7 +4458,6 @@
 &lt;/p&gt;</translation>
     </message>
     <message>
-        <location filename="../../controller/image_generation/sd_comfyui_generator.py"/>
         <source>
 &lt;hr/&gt;
 &lt;h2&gt;Installing ComfyUI: Available options&lt;/h2&gt;
@@ -4643,7 +4473,7 @@
     of helpful extra resources, and supports Windows, macOS and Linux.  This method also lets you easily install and use
     Stable Diffusion WebUI, the other Stable Diffusion client that IntraPaint can use.
 &lt;/p&gt;</source>
-        <translation>
+        <translation type="vanished">
 &lt;hr/&gt;
 &lt;h2&gt;安装 ComfyUI：可选方法&lt;/h2&gt;
 &lt;p&gt;
@@ -4660,7 +4490,6 @@
 &lt;/p&gt;</translation>
     </message>
     <message>
-        <location filename="../../controller/image_generation/sd_comfyui_generator.py"/>
         <source>
 &lt;hr/&gt;
 &lt;h2&gt;Option 2: Prepackaged Windows version&lt;/h2&gt;
@@ -4711,7 +4540,7 @@
     probably help you find a solution.
 &lt;/p&gt;
 </source>
-        <translation>
+        <translation type="vanished">
 &lt;hr/&gt;
 &lt;h2&gt;方法 2：预打包的 Windows 版本&lt;/h2&gt;
 &lt;p&gt;
@@ -4812,6 +4641,15 @@
     <name>controller.image_generation.sd_generator</name>
     <message>
         <location filename="../../controller/image_generation/sd_generator.py"/>
+        <source>ControlNet preview failed</source>
+        <translation>ControlNet 预览失败</translation>
+    </message>
+    <message>
+        <location filename="../../controller/image_generation/sd_generator.py"/>
+        <source>Loading ControlNet preprocessor preview failed: {err}</source>
+        <translation>加载 ControlNet 预处理器预览失败：{err}</translation>
+    </message>
+    <message>
         <source>
 &lt;p&gt;
     Released in August 2022, Stable Diffusion remains the most versatile and useful free image generation model.
@@ -4840,7 +4678,7 @@
     &lt;/li&gt;
 &lt;/ul&gt;
 </source>
-        <translation>
+        <translation type="vanished">
 &lt;p&gt;
     Stable Diffusion 于 2022 年 8 月发布，至今仍是用途最广、最实用的免费图像生成模型。
 &lt;/p&gt;
@@ -4870,7 +4708,6 @@
 </translation>
     </message>
     <message>
-        <location filename="../../controller/image_generation/sd_generator.py"/>
         <source>
 &lt;h3&gt;Stability Matrix installation and setup&lt;/h3&gt;
 &lt;ol&gt;
@@ -4935,7 +4772,7 @@
 &lt;/ol&gt;
 </source>
         <translatorcomment>glossary: not "Steps" - the steps of this setup guide, not sampling steps.</translatorcomment>
-        <translation>
+        <translation type="vanished">
 &lt;h3&gt;Stability Matrix 的安装与设置&lt;/h3&gt;
 &lt;ol&gt;
     &lt;li&gt;
@@ -5000,7 +4837,6 @@
 </translation>
     </message>
     <message>
-        <location filename="../../controller/image_generation/sd_generator.py"/>
         <source>
 &lt;h2&gt;Getting Stable Diffusion Model Files&lt;/h2&gt;
 &lt;p&gt;
@@ -5020,7 +4856,7 @@
     GitHub wiki&lt;/a&gt;.
 &lt;/p&gt;
 </source>
-        <translation>
+        <translation type="vanished">
 &lt;h2&gt;获取 Stable Diffusion 模型文件&lt;/h2&gt;
 &lt;p&gt;
     要使用 Stable Diffusion，至少需要一个 Stable Diffusion 模型文件。这些文件（也称为
@@ -5039,16 +4875,6 @@
     GitHub wiki&lt;/a&gt; 上。
 &lt;/p&gt;
 </translation>
-    </message>
-    <message>
-        <location filename="../../controller/image_generation/sd_generator.py"/>
-        <source>ControlNet preview failed</source>
-        <translation>ControlNet 预览失败</translation>
-    </message>
-    <message>
-        <location filename="../../controller/image_generation/sd_generator.py"/>
-        <source>Loading ControlNet preprocessor preview failed: {err}</source>
-        <translation>加载 ControlNet 预处理器预览失败：{err}</translation>
     </message>
     <message>
         <source>&amp;Generation</source>
@@ -5193,11 +5019,34 @@
     </message>
     <message>
         <location filename="../../controller/image_generation/sd_webui_generator.py"/>
-        <source>&lt;h2&gt;Stable Diffusion: via WebUI API&lt;/h2&gt;</source>
-        <translation>&lt;h2&gt;Stable Diffusion：通过 WebUI API&lt;/h2&gt;</translation>
+        <source>Stable Diffusion through a Forge or Automatic1111 WebUI server started with --api.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../controller/image_generation/sd_webui_generator.py"/>
+        <source>Failed to load Stable Diffusion settings</source>
+        <translation>无法加载 Stable Diffusion 设置</translation>
+    </message>
+    <message>
+        <location filename="../../controller/image_generation/sd_webui_generator.py"/>
+        <source>Failed to save Stable Diffusion settings</source>
+        <translation>无法保存 Stable Diffusion 设置</translation>
+    </message>
+    <message>
+        <location filename="../../controller/image_generation/sd_webui_generator.py"/>
+        <source>The connection to the Stable Diffusion WebUI image generator was lost. Connected generator settings will not be available.</source>
+        <translation>与 Stable Diffusion WebUI 图像生成器的连接已断开。生成器提供的设置将不可用。</translation>
+    </message>
+    <message>
+        <location filename="../../controller/image_generation/sd_webui_generator.py"/>
+        <source>The connection to the Stable Diffusion WebUI image generator was lost. Any changes to connected generator settings were not saved.</source>
+        <translation>与 Stable Diffusion WebUI 图像生成器的连接已断开。对生成器提供的设置所做的更改未能保存。</translation>
+    </message>
+    <message>
+        <source>&lt;h2&gt;Stable Diffusion: via WebUI API&lt;/h2&gt;</source>
+        <translation type="vanished">&lt;h2&gt;Stable Diffusion：通过 WebUI API&lt;/h2&gt;</translation>
+    </message>
+    <message>
         <source>
 &lt;h3&gt;About the Stable Diffusion WebUI&lt;/h3&gt;
 &lt;p&gt;
@@ -5226,7 +5075,7 @@
     WebUI Forge without any of the compatibility issues. &lt;b&gt;This is the recommended version to use with IntraPaint&lt;/b&gt;.
 &lt;/p&gt;
 </source>
-        <translation>
+        <translation type="vanished">
 &lt;h3&gt;关于 Stable Diffusion WebUI&lt;/h3&gt;
 &lt;p&gt;
     &lt;a href="https://github.com/AUTOMATIC1111/stable-diffusion-webui?tab=readme-ov-file#stable-diffusion-web-ui"&gt;
@@ -5256,7 +5105,6 @@
 </translation>
     </message>
     <message>
-        <location filename="../../controller/image_generation/sd_webui_generator.py"/>
         <source>
 &lt;h1&gt;Stable Diffusion WebUI Generator Setup&lt;/h1&gt;
 &lt;p&gt;
@@ -5264,7 +5112,7 @@
     install the WebUI, enable API access, and start the WebUI.  This guide will explain each of those steps.
 &lt;/p&gt;</source>
         <translatorcomment>glossary: not "Steps" - the steps of this setup guide, not sampling steps.</translatorcomment>
-        <translation>
+        <translation type="vanished">
 &lt;h1&gt;Stable Diffusion WebUI 生成器设置&lt;/h1&gt;
 &lt;p&gt;
     要使用 Stable Diffusion WebUI 生成器，需要下载至少一个 Stable Diffusion 模型文件、安装 WebUI、启用 API 访问，然后启动
@@ -5272,7 +5120,6 @@
 &lt;/p&gt;</translation>
     </message>
     <message>
-        <location filename="../../controller/image_generation/sd_webui_generator.py"/>
         <source>
 &lt;hr/&gt;
 &lt;h2&gt;Installing Stable Diffusion WebUI: Available options&lt;/h2&gt;
@@ -5289,7 +5136,7 @@
     original WebUI and the Forge version easily, or even install ComfyUI if you want to try IntraPaint's
     Stable Diffusion ComfyUI image generator.
 &lt;/p&gt;</source>
-        <translation>
+        <translation type="vanished">
 &lt;hr/&gt;
 &lt;h2&gt;安装 Stable Diffusion WebUI：可选方法&lt;/h2&gt;
 &lt;p&gt;
@@ -5307,7 +5154,6 @@
 &lt;/p&gt;</translation>
     </message>
     <message>
-        <location filename="../../controller/image_generation/sd_webui_generator.py"/>
         <source>
     &lt;li&gt;
         On the &lt;img src='{packages_icon}'/&gt;&lt;b&gt;Packages&lt;/b&gt; tab, click the
@@ -5318,7 +5164,7 @@
         &lt;br/&gt;
     &lt;/li&gt;
 </source>
-        <translation>
+        <translation type="vanished">
     &lt;li&gt;
         在 &lt;img src='{packages_icon}'/&gt;&lt;b&gt;Packages&lt;/b&gt; 选项卡中，点击 WebUI 软件包旁边的
         &lt;img src='{settings_icon}'/&gt;&lt;b&gt;Settings&lt;/b&gt; 按钮，打开启动选项。滚动到列表底部，找到
@@ -5330,7 +5176,6 @@
 </translation>
     </message>
     <message>
-        <location filename="../../controller/image_generation/sd_webui_generator.py"/>
         <source>
 &lt;hr/&gt;
 &lt;h2&gt;Option 2: WebUI Forge one-click installer&lt;/h2&gt;
@@ -5391,7 +5236,7 @@
     probably help you find a solution.
 &lt;/p&gt;
 </source>
-        <translation>
+        <translation type="vanished">
 &lt;hr/&gt;
 &lt;h2&gt;方法 2：WebUI Forge 一键安装包&lt;/h2&gt;
 &lt;p&gt;
@@ -5451,26 +5296,6 @@
 
 &lt;/p&gt;
 </translation>
-    </message>
-    <message>
-        <location filename="../../controller/image_generation/sd_webui_generator.py"/>
-        <source>Failed to load Stable Diffusion settings</source>
-        <translation>无法加载 Stable Diffusion 设置</translation>
-    </message>
-    <message>
-        <location filename="../../controller/image_generation/sd_webui_generator.py"/>
-        <source>Failed to save Stable Diffusion settings</source>
-        <translation>无法保存 Stable Diffusion 设置</translation>
-    </message>
-    <message>
-        <location filename="../../controller/image_generation/sd_webui_generator.py"/>
-        <source>The connection to the Stable Diffusion WebUI image generator was lost. Connected generator settings will not be available.</source>
-        <translation>与 Stable Diffusion WebUI 图像生成器的连接已断开。生成器提供的设置将不可用。</translation>
-    </message>
-    <message>
-        <location filename="../../controller/image_generation/sd_webui_generator.py"/>
-        <source>The connection to the Stable Diffusion WebUI image generator was lost. Any changes to connected generator settings were not saved.</source>
-        <translation>与 Stable Diffusion WebUI 图像生成器的连接已断开。对生成器提供的设置所做的更改未能保存。</translation>
     </message>
     <message>
         <source>Updating prompt styles failed</source>
@@ -5544,13 +5369,16 @@
     </message>
     <message>
         <location filename="../../controller/image_generation/test_generator.py"/>
-        <source>Mock image generator, for testing and development</source>
-        <translation>模拟图像生成器，用于测试和开发</translation>
+        <source>Test images with no server, for development.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../controller/image_generation/test_generator.py"/>
+        <source>Mock image generator, for testing and development</source>
+        <translation type="vanished">模拟图像生成器，用于测试和开发</translation>
+    </message>
+    <message>
         <source>No setup required.</source>
-        <translation>无需设置。</translation>
+        <translation type="vanished">无需设置。</translation>
     </message>
 </context>
 <context>
@@ -11260,53 +11088,198 @@ Click to pick, or press Esc to cancel</source>
     </message>
     <message>
         <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Backends</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>No backends yet. Manual editing works without one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>No backend in use</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Other</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>+ Add backend...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>In use</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Legacy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Dev</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>{kind} on this computer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>{address} · {state}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Checking</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Connected and in use</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Reachable</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Login required</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Not reachable</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Not in use</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>"Use this backend" asks for the login.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Use this backend</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Disconnect</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Remove from list</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Rename this backend</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Connection</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Address</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Log</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>{time}  {message}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Set up AI image generation</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>IntraPaint generates images with ComfyUI or Forge/A1111 running on this computer or another one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Connect to a server</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Connect</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>The kind is detected from the address.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Connecting to {url}...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Activate</source>
-        <translation>激活</translation>
+        <translation type="vanished">激活</translation>
     </message>
     <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
         <source>&lt;h1&gt;Image generator status:&lt;/h1&gt;</source>
-        <translation>&lt;h1&gt;图像生成器状态：&lt;/h1&gt;</translation>
+        <translation type="vanished">&lt;h1&gt;图像生成器状态：&lt;/h1&gt;</translation>
     </message>
     <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
         <source>This image generator is active.</source>
-        <translation>此图像生成器已激活。</translation>
+        <translation type="vanished">此图像生成器已激活。</translation>
     </message>
     <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
         <source>This image generator is available, click "Activate" to attempt to use it.</source>
-        <translation>此图像生成器可用，点击“激活”尝试使用它。</translation>
+        <translation type="vanished">此图像生成器可用，点击“激活”尝试使用它。</translation>
     </message>
     <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
         <source>This image generator is not available: {error_reason}</source>
-        <translation>此图像生成器不可用：{error_reason}</translation>
+        <translation type="vanished">此图像生成器不可用：{error_reason}</translation>
     </message>
     <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
         <source>Unknown error encountered, please report this on the &lt;a href="https://github.com/centuryglass/IntraPaint/issues"&gt;GitHub issues page&lt;/a&gt;.</source>
-        <translation>遇到未知错误，请在 &lt;a href="https://github.com/centuryglass/IntraPaint/issues"&gt;GitHub Issues 页面&lt;/a&gt;报告此问题。</translation>
+        <translation type="vanished">遇到未知错误，请在 &lt;a href="https://github.com/centuryglass/IntraPaint/issues"&gt;GitHub Issues 页面&lt;/a&gt;报告此问题。</translation>
     </message>
     <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
         <source>&lt;h1&gt;Generator Options:&lt;/h1&gt;</source>
-        <translation>&lt;h1&gt;可选生成器：&lt;/h1&gt;</translation>
+        <translation type="vanished">&lt;h1&gt;可选生成器：&lt;/h1&gt;</translation>
     </message>
     <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
         <source>&lt;u&gt;Preview: {generator_name}&lt;/u&gt;</source>
-        <translation>&lt;u&gt;预览：{generator_name}&lt;/u&gt;</translation>
+        <translation type="vanished">&lt;u&gt;预览：{generator_name}&lt;/u&gt;</translation>
     </message>
     <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
         <source>Description</source>
-        <translation>说明</translation>
+        <translation type="vanished">说明</translation>
     </message>
     <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
         <source>Setup Guide</source>
-        <translation>设置指南</translation>
+        <translation type="vanished">设置指南</translation>
     </message>
 </context>
 <context>
@@ -12014,8 +11987,8 @@ Click to pick, or press Esc to cancel</source>
     </message>
     <message>
         <location filename="../../util/shared_text.py"/>
-        <source>Failed to connect to image generator at "{url}".  Click "Activate" to try again or choose a different address. &lt;br/&gt; Full error text: &lt;br/&gt;&lt;blockquote&gt;{error_text}&lt;/blockquote&gt;</source>
-        <translation>无法连接到位于“{url}”的图像生成器。点击“激活”重试，或选择其他地址。&lt;br/&gt;完整错误信息：&lt;br/&gt;&lt;blockquote&gt;{error_text}&lt;/blockquote&gt;</translation>
+        <source>Failed to connect to image generator at "{url}": {error_text}</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../util/shared_text.py"/>
@@ -12100,6 +12073,10 @@ Keys: {decrease} / {increase}</source>
 Key: {key}</source>
         <translation>{description}
 按键：{key}</translation>
+    </message>
+    <message>
+        <source>Failed to connect to image generator at "{url}".  Click "Activate" to try again or choose a different address. &lt;br/&gt; Full error text: &lt;br/&gt;&lt;blockquote&gt;{error_text}&lt;/blockquote&gt;</source>
+        <translation type="vanished">无法连接到位于“{url}”的图像生成器。点击“激活”重试，或选择其他地址。&lt;br/&gt;完整错误信息：&lt;br/&gt;&lt;blockquote&gt;{error_text}&lt;/blockquote&gt;</translation>
     </message>
     <message>
         <source>W:</source>

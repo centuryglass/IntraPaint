@@ -25,9 +25,7 @@ from intrapaint.controller.image_generation.sd_adapters.params_adapter import ap
     build_webui_body, build_upscale_params, SCHEDULER_AUTOMATIC
 from intrapaint.controller.image_generation.variation_sweep import VariationSweep
 from intrapaint.config.saved_backends import KIND_WEBUI
-from intrapaint.controller.image_generation.sd_generator import SD_BASE_DESCRIPTION, STABLE_DIFFUSION_CONFIG_CATEGORY, \
-    SDGenerator, INSTALLATION_STABILITY_MATRIX, GETTING_SD_MODELS, IMAGE_PREVIEW_STABILITY_MATRIX_PACKAGES, \
-    STABILITY_MATRIX_ICONS
+from intrapaint.controller.image_generation.sd_generator import STABLE_DIFFUSION_CONFIG_CATEGORY, SDGenerator
 from intrapaint.controller.menus.generation_menu import MENU_GENERATION
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.modal.modal_utils import show_error_dialog
@@ -39,7 +37,7 @@ from intrapaint.ui.window.prompt_style_window import PromptStyleWindow
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_NO_IMAGE
 from intrapaint.util.async_task import AsyncTask
 from intrapaint.util.menu_builder import menu_action
-from intrapaint.util.shared_constants import EDIT_MODE_TXT2IMG, EDIT_MODE_INPAINT, EDIT_MODE_IMG2IMG, RESOURCES_DIR
+from intrapaint.util.shared_constants import EDIT_MODE_TXT2IMG, EDIT_MODE_INPAINT, EDIT_MODE_IMG2IMG
 from intrapaint.util.shared_text import (AUTH_ERROR, AUTH_ERROR_MESSAGE, DESCRIBE_ERROR_TITLE,
                                   DESCRIBE_ERROR_MESSAGE_NO_IMAGE, ERROR_MESSAGE_TIMEOUT,
                                   GENERATE_ERROR_MESSAGE_EMPTY_MASK, GENERATE_ERROR_TITLE, MISC_CONNECTION_ERROR)
@@ -56,148 +54,8 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
 
 
 SD_WEBUI_GENERATOR_NAME = _tr('Stable Diffusion WebUI API')
-SD_WEBUI_GENERATOR_DESCRIPTION_HEADER = _tr('<h2>Stable Diffusion: via WebUI API</h2>')
-SD_WEBUI_GENERATOR_DESCRIPTION_WEBUI = _tr("""
-<h3>About the Stable Diffusion WebUI</h3>
-<p>
-    The <a href="https://github.com/AUTOMATIC1111/stable-diffusion-webui?tab=readme-ov-file#stable-diffusion-web-ui">
-    Stable Diffusion WebUI</a> is one of the first interfaces created for using Stable Diffusion. When the WebUI is
-    running and configured correctly, IntraPaint can access Stable Diffusion image generation by sending requests to
-    the WebUI. You can run the WebUI on the same computer as IntraPaint, or remotely on a separate server.
-</p>
-<p>
-    When connected, IntraPaint provides controls for the WebUI in the <b>Image Generation</b> tab and in the <b>settings
-    window</b> under the Stable Diffusion category. When running, you can also access the WebUI's own interface
-    directly through your web browser at <a href="http://localhost:7860/">localhost:7860</a>.
-</p>
-<h3>About Stable Diffusion WebUI Forge</h3>
-<p>
-    <a href="https://github.com/lllyasviel/stable-diffusion-webui-forge?tab=readme-ov-file#stable-diffusion-webui-forge">
-    Stable Diffusion WebUI Forge</a> is a popular variant of the original Stable Diffusion WebUI, that adds significant
-    improvements to image generation speed and efficiency. It also adds a large number of experimental features that 
-    cause compatibility issues. IntraPaint provides some support for WebUI Forge, but ControlNet will not work with
-    recent versions.
-</p>
-<h3>About Stable Diffusion WebUI reForge</h3>
-<p>
-    <a href="https://github.com/Panchovix/stable-diffusion-webui-reForge?tab=readme-ov-file#stable-diffusion-webui-forgereforge">
-    Stable Diffusion WebUI reForge</a> is a third version of the WebUI that includes the improved performance of
-    WebUI Forge without any of the compatibility issues. <b>This is the recommended version to use with IntraPaint</b>.
-</p>
-""")
-
-SD_WEBUI_GENERATOR_DESCRIPTION = (f'{SD_WEBUI_GENERATOR_DESCRIPTION_HEADER}\n{SD_BASE_DESCRIPTION}'
-                                  f'\n{SD_WEBUI_GENERATOR_DESCRIPTION_WEBUI}')
-
-# noinspection SpellCheckingInspection
-SD_WEBUI_GENERATOR_SETUP_OPTIONS = _tr("""
-<h1>Stable Diffusion WebUI Generator Setup</h1>
-<p>
-    To use the Stable Diffusion WebUI generator, you will need to download at least one Stable Diffusion model file, 
-    install the WebUI, enable API access, and start the WebUI.  This guide will explain each of those steps.
-</p>""") + GETTING_SD_MODELS + _tr("""
-<hr/>
-<h2>Installing Stable Diffusion WebUI: Available options</h2>
-<p>
-    There are a few different ways you can install the WebUI. The recommended method is to use
-    <a href="https://github.com/LykosAI/StabilityMatrix?tab=readme-ov-file#stability-matrix">Stability Matrix</a>,
-    but other methods are covered here for the sake of completeness.
-</p>
-<hr/>
-<h2>Option 1: Stability Matrix</h2>
-<p>
-    Installation through Stability Matrix is the recommended method. This method is the simplest option, provides a lot
-    of helpful extra resources, and supports Windows, macOS and Linux.  This method also lets you switch between the
-    original WebUI and the Forge version easily, or even install ComfyUI if you want to try IntraPaint's
-    Stable Diffusion ComfyUI image generator.
-</p>""")
-
-IMAGE_PREVIEW_STABILITY_MATRIX_SETTINGS = f'{RESOURCES_DIR}/help_docs/stability_matrix_settings_button.png'
-SD_WEBUI_GENERATOR_STABILITY_MATRIX_CONFIG = _tr("""
-    <li>
-        On the <img src='{packages_icon}'/><b>Packages</b> tab, click the
-        <img src='{settings_icon}'/><b>Settings</b> button next to the WebUI
-        package to open the launch options.  Scroll to the bottom of the list, and find the <b>"Extra Launch Arguments"
-        </b> text field. Enter <b>--api</b> into that text field, and click the <b>"Save"</b> button.  This step is
-         needed to make the WebUI accept image generation requests from IntraPaint.
-        <br/>
-    </li>
-""").format(packages_icon=IMAGE_PREVIEW_STABILITY_MATRIX_PACKAGES,
-         settings_icon=IMAGE_PREVIEW_STABILITY_MATRIX_SETTINGS)
-
-SD_WEBUI_GENERATOR_STABILITY_MATRIX_PACKAGE = 'Stable Diffusion WebUI reForge'
-
-SD_WEBUI_GENERATOR_SETUP_STABILITY_MATRIX = INSTALLATION_STABILITY_MATRIX.format(
-    generator_package=SD_WEBUI_GENERATOR_STABILITY_MATRIX_PACKAGE,
-    post_install_generator_setup=SD_WEBUI_GENERATOR_STABILITY_MATRIX_CONFIG,
-    **STABILITY_MATRIX_ICONS
-)
-
-SD_WEBUI_GENERATOR_SETUP_ALTERNATIVES = _tr("""
-<hr/>
-<h2>Option 2: WebUI Forge one-click installer</h2>
-<p>
-    Stable Diffusion WebUI Forge provides a <a href="https://github.com/lllyasviel/stable-diffusion-webui-forge/releases/download/previous/webui_forge_cu121_torch21_f0017.7z">
-    one-click Windows installation package</a> you can use to easily install the WebUI. This won't work outside of
-    Windows and requires a bit more file management, but it's still a good option if you don't need the extra features
-    in Stability Matrix.
-</p>
-<ol>
-    <li>
-        Download the last stable package version <a href="https://github.com/lllyasviel/stable-diffusion-webui-forge/releases/download/previous/webui_forge_cu121_torch21_f0017.7z">
-        here</a>. There are several other options linked on the
-        <a href="https://github.com/lllyasviel/stable-diffusion-webui-forge?tab=readme-ov-file#installing-forge">
-        WebUI Forge README</a> you can try, but newer versions may cause compatibility issues.<br/>
-    </li>
-    <li>
-        Extract the downloaded package into a new folder. If you're not using Windows 11, you may need to install
-        <a href="https://www.7-zip.org">7-Zip</a> to extract the compressed files.<br/>
-    </li>
-    <li>
-        Within the new WebUI-Forge folder, open the <b>webui\\webui-user.bat</b> file in a text editor. Find the 
-        "<b>set COMMANDLINE_ARGS=</b>" line near the top of the file, and change it to 
-        "<b>set COMMANDLINE_ARGS=--api</b>".  Save and close the file. This step is needed to make the WebUI accept
-        image generation requests from IntraPaint.<br/>
-    </li>
-    <li>
-        If you haven't already found at least one Stable Diffusion model file, do that now. Copy it into the 
-        WebUI-Forge folder under <b>webui\\models\\Stable-diffusion</b>.<br/>
-    </li>
-    <li>
-        Launch the <b>run.bat</b> file in the WebUI-Forge folder to start Stable Diffusion.  A terminal window will
-        open and print startup information as the WebUI initializes.<br/>
-    </li>
-    <li>
-        Once you see <b>"Running on local URL:  http://0.0.0.0:7860"</b> in the terminal window, Stable Diffusion is
-        ready to use.  Back in IntraPaint, click the "Activate" button below to connect to Stable Diffusion. <br/>
-    </li>
-    <li>
-        In the future, the only step you'll need to repeat from this list is launching <b>run.bat</b> and waiting
-        for it to finish starting up. If you do this before launching IntraPaint, it will automatically connect to
-        the WebUI-Forge image generator on startup.
-    </li>
-</ol>
-<hr/>
-<h3>Option 3: Running directly in Python</h3>
-<p>
-    This method requires a lot more technical knowledge than the previous ones, but it also provides the most
-    flexibility and requires the least amount of storage space.  This is only recommended if you've set up a Python
-    virtual environment and debugged Python dependency issues before, or if you're interested in teaching yourself to
-    do so.
-</p>
-<p>
-    Because this option isn't recommended, IntraPaint won't provide a full guide. The
-    <a href="https://github.com/AUTOMATIC1111/stable-diffusion-webui?tab=readme-ov-file#automatic-installation-on-windows">
-    Stable Diffusion WebUI installation instructions</a> should help you get started. If you run into any problems,
-    searching the <a href="https://github.com/AUTOMATIC1111/stable-diffusion-webui/issues">WebUI issues page</a> will 
-    probably help you find a solution.
-</p>
-""")
-
-SD_WEBUI_GENERATOR_SETUP = SD_WEBUI_GENERATOR_SETUP_OPTIONS + SD_WEBUI_GENERATOR_SETUP_STABILITY_MATRIX \
-                           + SD_WEBUI_GENERATOR_SETUP_ALTERNATIVES
-
-SD_PREVIEW_IMAGE = f'{RESOURCES_DIR}/generator_preview/stable-diffusion.png'
+SD_WEBUI_GENERATOR_DESCRIPTION = _tr('Stable Diffusion through a Forge or Automatic1111 WebUI server started with '
+                                     '--api.')
 AUTH_ERROR_DETAIL_KEY = 'detail'
 
 ERROR_TITLE_SETTINGS_LOAD_FAILED = _tr('Failed to load Stable Diffusion settings')
@@ -224,12 +82,8 @@ class SDWebUIGenerator(SDGenerator):
         """Returns a display name identifying the generator."""
         return SD_WEBUI_GENERATOR_NAME
 
-    def get_setup_text(self) -> str:
-        """Returns a rich text description of how to set up this generator."""
-        return SD_WEBUI_GENERATOR_SETUP
-
     def get_description(self) -> str:
-        """Returns an extended description of this generator."""
+        """Returns a one-line description of this generator."""
         return SD_WEBUI_GENERATOR_DESCRIPTION
 
     def get_webservice(self) -> Optional[A1111Webservice]:
@@ -438,7 +292,9 @@ class SDWebUIGenerator(SDGenerator):
             return None
 
     def is_available(self) -> bool:
-        """Returns whether the generator is supported on the current system."""
+        """Returns whether the target server answers as this kind of backend. On failure, `connection_error` says
+        why."""
+        self._connection_error = ''
         if self._webservice is None:
             self._webservice = create_webservice(self._server_url)
             assert self._webservice is not None
@@ -451,10 +307,14 @@ class SDWebUIGenerator(SDGenerator):
             if health_check_res.ok or (health_check_res.status_code == 401
                                        and health_check_res.json()[AUTH_ERROR_DETAIL_KEY] == AUTH_ERROR_MESSAGE):
                 return True
+            self._connection_error = MISC_CONNECTION_ERROR.format(
+                url=self._server_url, error_text=f'HTTP {health_check_res.status_code}')
         except AuthError:
-            self.status_signal.emit(AUTH_ERROR.format(url=self.server_url))
+            self._connection_error = AUTH_ERROR.format(url=self.server_url)
+            self.status_signal.emit(self._connection_error)
         except SDBackendError as req_err:
-            self.status_signal.emit(MISC_CONNECTION_ERROR.format(url=self._server_url, error_text=str(req_err)))
+            self._connection_error = MISC_CONNECTION_ERROR.format(url=self._server_url, error_text=str(req_err))
+            self.status_signal.emit(self._connection_error)
             logger.error(f'Login check connection failed: {req_err}')
         return False
 
