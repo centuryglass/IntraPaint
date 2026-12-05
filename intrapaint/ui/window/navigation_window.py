@@ -18,6 +18,7 @@ from PySide6.QtCore import QEvent, QPoint, QSize, SignalInstance
 from PySide6.QtGui import QIcon, Qt, QCursor, QMouseEvent, QPalette, QResizeEvent
 from PySide6.QtWidgets import QWidget, QApplication, QBoxLayout, QGridLayout, QLabel, QPushButton, QSizePolicy
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.tool_controller import ToolController
@@ -193,8 +194,8 @@ class NavigationWindow(ImagePanel):
         self._image_stack = image_stack
         self._tool_controller = ToolController(image_stack, self.image_viewer, False, False)
         self._tool_controller.active_tool_changed.connect(self._update_tool_slot)
-        self._generation_area_tool = GenerationAreaTool(image_stack, self.image_viewer, Cache(), KeyConfig(),
-                                                        show_handles=False)
+        self._generation_area_tool = GenerationAreaTool(image_stack, self.image_viewer, AppConfig(), Cache(),
+                                                        KeyConfig(), show_handles=False)
         self._zoom_tool = ZoomTool(image_stack, main_image_view, self.image_viewer)
         self._tool_controller.active_tool = self._generation_area_tool
         self._tool_controller.active_tool = self._zoom_tool

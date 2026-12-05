@@ -63,8 +63,9 @@ class GeneratedImageSelectorViewTest(IntraPaintTestCase):
         super().setUp()
         self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, QSize(8, 8), IMAGE_SIZE,
                                       UndoStack(), AppConfig(), Cache())
-        self.selector = GeneratedImageSelector(self.image_stack, GenerationSession(self.image_stack, AppStateTracker()),
-                                               HotkeyFilter(), lambda: None, Cache(), AppConfig(), KeyConfig())
+        session = GenerationSession(self.image_stack, AppStateTracker(), Cache(), AppConfig())
+        self.selector = GeneratedImageSelector(self.image_stack, session, HotkeyFilter(), lambda: None, Cache(),
+                                               AppConfig(), KeyConfig())
         self.selector.resize(400, 300)
         self.selector._zoom_to_option(0, True)
 
@@ -151,8 +152,9 @@ class GeneratedImageSelectorBatchTest(IntraPaintTestCase):
         self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, QSize(8, 8), IMAGE_SIZE,
                                       UndoStack(), AppConfig(), Cache())
         self.image_stack.load_image(_solid(QColor(200, 10, 10)))
-        self.selector = GeneratedImageSelector(self.image_stack, GenerationSession(self.image_stack, AppStateTracker()),
-                                               HotkeyFilter(), lambda: None, Cache(), AppConfig(), KeyConfig())
+        session = GenerationSession(self.image_stack, AppStateTracker(), Cache(), AppConfig())
+        self.selector = GeneratedImageSelector(self.image_stack, session, HotkeyFilter(), lambda: None, Cache(),
+                                               AppConfig(), KeyConfig())
         self.selector.resize(400, 300)
 
     def _fill_batch(self) -> None:
@@ -584,7 +586,7 @@ class GeneratedImageSelectorGenerationTest(IntraPaintTestCase):
                                       UndoStack(), AppConfig(), Cache())
         self.image_stack.load_image(_solid(QColor(10, 20, 30)))
         self.window = MainWindow(self.image_stack, AppStateTracker(), HotkeyFilter())
-        self.generator = TestGenerator(self.window, self.image_stack, AppStateTracker())
+        self.generator = TestGenerator(self.window, self.image_stack, AppStateTracker(), Cache(), AppConfig())
         # Results reach the window through a main-thread timer, which these tests bypass:
         self.generator._cache_generated_image = self.window.generation_session.store_result  # type: ignore
         start_patch = patch.object(AsyncTask, 'start', AsyncTask.run)
@@ -1127,8 +1129,9 @@ class GeneratedImageSelectorGridLayoutTest(IntraPaintTestCase):
         image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, QSize(8, 8), IMAGE_SIZE, UndoStack(), AppConfig(), Cache())
         Cache().set(Cache.BATCH_SIZE, 1)
         Cache().set(Cache.BATCH_COUNT, option_count)
-        selector = GeneratedImageSelector(image_stack, GenerationSession(image_stack, AppStateTracker()), HotkeyFilter(),
-                                          lambda: None, Cache(), AppConfig(), KeyConfig())
+        session = GenerationSession(image_stack, AppStateTracker(), Cache(), AppConfig())
+        selector = GeneratedImageSelector(image_stack, session, HotkeyFilter(), lambda: None, Cache(), AppConfig(),
+                                          KeyConfig())
         selector.resize(width, height)
         selector._layout.activate()
         selector._apply_ideal_image_arrangement()
@@ -1249,7 +1252,7 @@ class GeneratedImageSelectorOverlayTest(IntraPaintTestCase):
                                       UndoStack(), AppConfig(), Cache())
         self.image_stack.load_image(_gradient())
         select_rect(self.image_stack, self.SELECTION)
-        self.session = GenerationSession(self.image_stack, AppStateTracker())
+        self.session = GenerationSession(self.image_stack, AppStateTracker(), Cache(), AppConfig())
         self.selector = GeneratedImageSelector(self.image_stack, self.session, HotkeyFilter(), lambda: None, Cache(),
                                                AppConfig(), KeyConfig())
         self.selector.resize(400, 300)
@@ -1401,7 +1404,7 @@ class OverlaySamplingTest(IntraPaintTestCase):
         for y in range(8):
             for x in range(8):
                 checker.setPixelColor(x, y, QColor(255, 255, 255) if (x + y) % 2 else QColor(0, 0, 0))
-        item = ImageOption(_solid(QColor(0, 0, 0), QSize(8, 8)), '', AppConfig(), None,
+        item = ImageOption(_solid(QColor(0, 0, 0), QSize(8, 8)), '', Cache(), AppConfig(), None,
                            OptionOverlay(checker, None, QRect(0, 0, 8, 8)))
         scene = QGraphicsScene()
         scene.addItem(item)

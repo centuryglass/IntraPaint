@@ -243,7 +243,7 @@ class ToolCanvasExtrasTest(ToolTestCase):
     def test_tool_markers_registered(self) -> None:
         """Tool-created handles and outlines are registered in the tool category."""
         tool_container = self.image_viewer.canvas_extras.container(CanvasExtraCategory.TOOL)
-        generation_area_tool = GenerationAreaTool(self.image_stack, self.image_viewer, Cache(), KeyConfig())
+        generation_area_tool = GenerationAreaTool(self.image_stack, self.image_viewer, AppConfig(), Cache(), KeyConfig())
         transform_tool = LayerTransformTool(self.image_stack, self.image_viewer, Cache(), KeyConfig())
         text_tool = TextTool(self.image_stack, self.image_viewer, AppConfig(), Cache(), KeyConfig())
         free_selection_tool = FreeSelectionTool(self.image_stack, self.image_viewer, Cache(), KeyConfig())
@@ -276,7 +276,7 @@ class ToolCanvasExtrasTest(ToolTestCase):
         stack, viewer, app_config, cache, key_config = (self.image_stack, self.image_viewer, AppConfig(), Cache(),
                                                          KeyConfig())
         expected = {
-            GenerationAreaTool(stack, viewer, cache, key_config): {tool, CanvasExtraCategory.GENERATION_AREA},
+            GenerationAreaTool(stack, viewer, app_config, cache, key_config): {tool, CanvasExtraCategory.GENERATION_AREA},
             FreeSelectionTool(stack, viewer, cache, key_config): {tool, CanvasExtraCategory.SELECTION,
                                                                   CanvasExtraCategory.GENERATION_AREA},
             TextTool(stack, viewer, app_config, cache, key_config): {tool},
@@ -298,7 +298,7 @@ class ToolCanvasExtrasTest(ToolTestCase):
         """The tool controller passes the active tool's categories to the viewer, and updates them when
         `Cache.PAINT_SELECTION_ONLY` changes."""
         extras = self.image_viewer.canvas_extras
-        generation_area_tool = GenerationAreaTool(self.image_stack, self.image_viewer, Cache(), KeyConfig())
+        generation_area_tool = GenerationAreaTool(self.image_stack, self.image_viewer, AppConfig(), Cache(), KeyConfig())
         self.tool_controller.active_tool = generation_area_tool
         self.assertEqual(extras.tool_categories, generation_area_tool.canvas_extras())
         draw_tool = DrawTool(self.image_stack, self.image_viewer, AppConfig(), Cache(), KeyConfig())

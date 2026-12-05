@@ -219,37 +219,20 @@ class SDClient(Protocol):
         """Lists the server's soft inpainting settings, empty when it has none."""
 
 
-def _check_lcm_mode_available(_) -> bool:
-    sampling_methods = [str(method).lower() for method in Cache().get_options(Cache.SAMPLING_METHOD)]
-    if LCM_SAMPLER.lower() not in sampling_methods:
-        return False
-    loras = [lora['name'] for lora in Cache().get(Cache.LORA_MODELS)]
-    return LCM_LORA_1_5 in loras or LCM_LORA_XL in loras
-
-
-def _check_prompt_styles_available(_) -> bool:
-    cache = Cache()
-    return len(cache.get(Cache.STYLES)) > 0
-
-
-def _check_lora_available(_) -> bool:
-    cache = Cache()
-    return len(cache.get(Cache.LORA_MODELS)) > 0
-
-
 class SDGenerator(ImageGenerator, ABC):
     """Shared base for generators that provide Stable Diffusion image generation with possible ControlNet and upscaling
        support."""
 
-    def __init__(self, window: MainWindow, image_stack: ImageStack, app_state: AppStateTracker, args: Namespace,
-                 backend_kind: str, scaling_mode_cache_key: str, show_extended_controlnet_options=False) -> None:
+    def __init__(self, window: MainWindow, image_stack: ImageStack, app_state: AppStateTracker, cache: Cache,
+                 app_config: AppConfig, args: Namespace, backend_kind: str, scaling_mode_cache_key: str,
+                 show_extended_controlnet_options=False) -> None:
         """Starts with the `--server_url` URL for this session if `args` has one, or else the kind's local default
         server. `set_backend_target` changes it."""
-        super().__init__(window, image_stack, app_state)
+        super().__init__(window, image_stack, app_state, cache, app_config)
         self._image_stack = image_stack
         self._backend_kind = backend_kind
         server_url = getattr(args, 'server_url', '')
-        self._target = BackendTarget.for_url(backend_kind, server_url, load_backends(Cache()), session_only=True) \
+        self._target = BackendTarget.for_url(backend_kind, server_url, load_backends(cache), session_only=True) \
             if server_url else BackendTarget.local_default(backend_kind)
         self._server_url = self._target.url
         self._lora_images: Optional[dict[str, Optional[QImage]]] = None
@@ -309,7 +292,7 @@ class SDGenerator(ImageGenerator, ABC):
         panel.generate_signal.connect(self.start_and_manage_image_generation)
         panel.lora_requested.connect(self.show_lora_window)
         panel.lcm_mode_requested.connect(self.set_lcm_mode)
-        panel.lcm_available_check = lambda: _check_lcm_mode_available(self)
+        panel.lcm_available_check = self._lcm_mode_available
         panel.variation_hook.available_check = held_weakly(self.can_sweep)
         panel.variation_hook.requested.connect(self.show_variation_popup)
         panel.set_advanced_content(advanced_controls)
@@ -327,7 +310,8 @@ class SDGenerator(ImageGenerator, ABC):
         """Opens the test variations popup for config value `key`, and runs the sweep if the user confirms it."""
         if not self.can_sweep(key):
             return
-        popup = variation_popup(Cache(), key, label, Cache().get(Cache.SEED), self._window)
+        cache = self._cache()
+        popup = variation_popup(cache, key, label, cache.get(Cache.SEED), self._window)
         accepted = popup.exec() == QDialog.DialogCode.Accepted
         sweep = popup.sweep() if accepted else None
         popup.deleteLater()
@@ -481,7 +465,7 @@ class SDGenerator(ImageGenerator, ABC):
         The crop is relative to the generation area's top left, scaled to Cache.GENERATION_SIZE when
         scale_to_generation_resolution is true.
         """
-        cache = Cache()
+        cache = self._cache()
         edit_mode = cache.get(Cache.EDIT_MODE)
         gen_area = self._image_stack.generation_area
         if scale_to_generation_resolution:
@@ -500,13 +484,12 @@ class SDGenerator(ImageGenerator, ABC):
             bounds = map_rect_precise(bounds, transform).toAlignedRect()
         return bounds
 
-    @staticmethod
-    def _blend_past_selection() -> bool:
-        return AppConfig().get(AppConfig.INPAINT_BLEND_PAST_SELECTION)
+    def _blend_past_selection(self) -> bool:
+        return self._app_config().get(AppConfig.INPAINT_BLEND_PAST_SELECTION)
 
     def get_blend_estimate(self, mask: QImage) -> Optional[QImage]:
         """Returns the mask blurred as the backends blur it."""
-        return blurred_mask_estimate(mask, AppConfig().get(AppConfig.MASK_BLUR))
+        return blurred_mask_estimate(mask, self._app_config().get(AppConfig.MASK_BLUR))
 
     def get_paste_mask(self) -> QImage:
         """Returns the selection mask, grown by the mask blur band's reach if `AppConfig.INPAINT_BLEND_PAST_SELECTION`
@@ -519,9 +502,9 @@ class SDGenerator(ImageGenerator, ABC):
         selection = super().get_paste_mask()
         if not self._blend_past_selection():
             return selection
-        reach_x, reach_y = blur_extent_in_image(AppConfig().get(AppConfig.MASK_BLUR),
+        reach_x, reach_y = blur_extent_in_image(self._app_config().get(AppConfig.MASK_BLUR),
                                                 self._image_stack.generation_area.size(),
-                                                Cache().get(Cache.GENERATION_SIZE))
+                                                self._cache().get(Cache.GENERATION_SIZE))
         return grow_mask(selection, reach_x, reach_y)
 
     def _scale_and_crop_gen_qimage(self, image: QImage) -> QImage:
@@ -531,7 +514,7 @@ class SDGenerator(ImageGenerator, ABC):
         crop_bounds = self._inpaint_gen_area_crop_bounds(gen_area.size() != image.size())
         if crop_bounds.size() != image.size():
             image = image.copy(crop_bounds)
-        gen_resolution = Cache().get(Cache.GENERATION_SIZE)
+        gen_resolution = self._cache().get(Cache.GENERATION_SIZE)
         if image.size() != gen_resolution:
             return pil_image_scaling(image, gen_resolution)
         return image
@@ -569,12 +552,13 @@ class SDGenerator(ImageGenerator, ABC):
                                                             text=self._server_url)
                 if not url_entered:
                     return False
-                self.set_backend_target(BackendTarget.for_url(self._backend_kind, new_url, load_backends(Cache())))
+                self.set_backend_target(BackendTarget.for_url(self._backend_kind, new_url,
+                                                              load_backends(self._cache())))
             self._remember_target()
 
             # If a login is required and none is defined in the environment, the webservice will automatically request
             # one during the following setup process:
-            cache = Cache()
+            cache = self._cache()
 
             sampler_names = self.get_diffusion_sampler_names()
             upscale_methods = self.get_upscale_method_names()
@@ -634,7 +618,7 @@ class SDGenerator(ImageGenerator, ABC):
                                                            control_types,
                                                            control_keys,
                                                            self._show_extended_controlnet_options,
-                                                           Cache())
+                                                           self._cache())
                         controlnet_panel.request_preview.connect(self.controlnet_preprocessor_preview)
                         self._controlnet_panel = controlnet_panel
                 except (KeyError, RuntimeError) as err:
@@ -679,7 +663,7 @@ class SDGenerator(ImageGenerator, ABC):
 
     def _load_soft_inpainting(self) -> None:
         """Caches whether the backend supports soft inpainting, and the settings it publishes."""
-        cache = Cache()
+        cache = self._cache()
         webservice = self.get_webservice()
         assert webservice is not None
         parameters: list[ParameterDef] = []
@@ -690,18 +674,18 @@ class SDGenerator(ImageGenerator, ABC):
                 parameters = webservice.get_soft_inpainting_parameters()
         except SDBackendError as err:
             logger.error(f'Loading soft inpainting support failed: {err}')
-        save_parameter_defs(parameters)
+        save_parameter_defs(cache, parameters)
         cache.set(Cache.SOFT_INPAINTING_AVAILABLE, available)
 
     def _remember_target(self) -> None:
         """Saves the target's entry if it is new, once its server answers."""
-        entry, cache = self._target.entry, Cache()
+        entry, cache = self._target.entry, self._cache()
         if entry is not None and all(saved.id != entry.id for saved in load_backends(cache)):
             save_backend(cache, entry)
 
     def disconnect_or_disable(self) -> None:
         """Closes any connections, unloads models, or otherwise turns off this generator."""
-        cache = Cache()
+        cache = self._cache()
         self._connected = False
         webservice = self.get_webservice()
         if webservice is not None:
@@ -718,11 +702,11 @@ class SDGenerator(ImageGenerator, ABC):
         if self._lora_images is not None:
             self._lora_images.clear()
             self._lora_images = None
-        cache = Cache()
+        cache = self._cache()
         cache.set(Cache.SD_UPSCALING_AVAILABLE, False)
         cache.set(Cache.ULTIMATE_UPSCALE_SCRIPT_AVAILABLE, False)
         cache.set(Cache.SOFT_INPAINTING_AVAILABLE, False)
-        save_parameter_defs([])
+        save_parameter_defs(cache, [])
         for cache_key in (Cache.SD_MODEL, Cache.LORA_MODELS, Cache.HYPERNETWORK_MODELS, Cache.SAMPLING_METHOD,
                           Cache.SCHEDULER, Cache.GENERATOR_SCALING_MODES, Cache.SD_UPSCALING_CONTROLNET_TILE_MODELS,
                           Cache.SD_UPSCALING_CONTROLNET_TILE_PREPROCESSORS):
@@ -799,7 +783,7 @@ class SDGenerator(ImageGenerator, ABC):
         if new_size.width() <= width and new_size.height() <= height:
             return False
 
-        cache = Cache()
+        cache = self._cache()
         upscale_method = str(cache.get(Cache.SCALING_MODE))
         generator_scaling_modes = cast(list[str], cache.get(Cache.GENERATOR_SCALING_MODES))
         if upscale_method in generator_scaling_modes and upscale_method != UPSCALE_OPTION_NONE:
@@ -883,11 +867,14 @@ class SDGenerator(ImageGenerator, ABC):
                                                        layer_parent=self._image_stack.layer_stack, image_data=img)
             self._image_stack.activate_layer_as_undo_step(new_layer)
 
+    def _lora_available(self) -> bool:
+        return len(self._cache().get(Cache.LORA_MODELS)) > 0
+
     @menu_action(MENU_GENERATION, 'lora_shortcut', valid_app_states=[APP_STATE_EDITING],
-                 condition_check=_check_lora_available)
+                 condition_check=_lora_available)
     def show_lora_window(self) -> None:
         """Show the Lora model selection window."""
-        cache = Cache()
+        cache = self._cache()
         loras = cache.get(Cache.LORA_MODELS).copy()
         if self._lora_images is None:
             self._lora_images = {}
@@ -938,12 +925,21 @@ class SDGenerator(ImageGenerator, ABC):
         self._lora_window = ExtraNetworkWindow(loras, self._lora_images)
         self._lora_window.show()
 
-    @menu_action(MENU_GENERATION, 'lcm_mode_shortcut', condition_check=_check_lcm_mode_available)
+    def _lcm_mode_available(self) -> bool:
+        """Returns whether the backend has the LCM sampler and an LCM LoRA."""
+        cache = self._cache()
+        sampling_methods = [str(method).lower() for method in cache.get_options(Cache.SAMPLING_METHOD)]
+        if LCM_SAMPLER.lower() not in sampling_methods:
+            return False
+        loras = [lora['name'] for lora in cache.get(Cache.LORA_MODELS)]
+        return LCM_LORA_1_5 in loras or LCM_LORA_XL in loras
+
+    @menu_action(MENU_GENERATION, 'lcm_mode_shortcut', condition_check=_lcm_mode_available)
     def set_lcm_mode(self) -> None:
         """Apply all settings required for using an LCM LoRA module."""
-        cache = Cache()
-        loras = [lora['name'] for lora in Cache().get(Cache.LORA_MODELS)]
-        sampling_methods = cast(list[str], Cache().get_options(Cache.SAMPLING_METHOD))
+        cache = self._cache()
+        loras = [lora['name'] for lora in cache.get(Cache.LORA_MODELS)]
+        sampling_methods = cast(list[str], cache.get_options(Cache.SAMPLING_METHOD))
         lcm_sampler: Optional[str] = None
 
         # ComfyUI and WebUI use the same name but different case for the LCM sampler, so check options to find the
@@ -966,7 +962,7 @@ class SDGenerator(ImageGenerator, ABC):
         cache.set(Cache.SAMPLING_METHOD, lcm_sampler)
 
     def _load_generated_image_for_selection(self, index: int) -> None:
-        cache = Cache()
+        cache = self._cache()
         expected_count = self._session.expected_count
         if index < expected_count:
             super()._load_generated_image_for_selection(index)
@@ -994,7 +990,7 @@ class SDGenerator(ImageGenerator, ABC):
     def refresh_settings(self, settings_modal: SettingsModal) -> None:
         """Reloads current values for this generator's settings, and updates them in the settings modal."""
         settings = self.load_remote_settings()
-        app_config = AppConfig()
+        app_config = self._app_config()
         for key in app_config.get_category_keys(STABLE_DIFFUSION_CONFIG_CATEGORY):
             settings[key] = app_config.get(key)
         settings_modal.update_settings(settings)

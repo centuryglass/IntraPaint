@@ -156,16 +156,6 @@ SD_COMFYUI_GENERATOR_SETUP = SD_COMFYUI_GENERATOR_SETUP_OPTIONS + SD_COMFYUI_GEN
 COMFYUI_SEED_LIMIT = 2 ** 64
 
 
-def _check_prompt_styles_available(_) -> bool:
-    cache = Cache()
-    return len(cache.get(Cache.STYLES)) > 0
-
-
-def _check_lora_available(_) -> bool:
-    cache = Cache()
-    return len(cache.get(Cache.LORA_MODELS)) > 0
-
-
 def _option_names(options: list[BackendOption]) -> list[str]:
     return [option.name for option in options]
 
@@ -173,9 +163,9 @@ def _option_names(options: list[BackendOption]) -> list[str]:
 class SDComfyUIGenerator(SDGenerator):
     """Interface for providing image generation capabilities."""
 
-    def __init__(self, window: MainWindow, image_stack: ImageStack, app_state: AppStateTracker,
-                 args: Namespace) -> None:
-        super().__init__(window, image_stack, app_state, args, KIND_COMFYUI,
+    def __init__(self, window: MainWindow, image_stack: ImageStack, app_state: AppStateTracker, cache: Cache,
+                 app_config: AppConfig, args: Namespace) -> None:
+        super().__init__(window, image_stack, app_state, cache, app_config, args, KIND_COMFYUI,
                          Cache.COMFYUI_CACHED_SCALING_MODE)
         self._image_stack = image_stack
         self._webservice: Optional[ComfyUiWebservice] = ComfyUiWebservice(self.server_url)
@@ -311,7 +301,7 @@ class SDComfyUIGenerator(SDGenerator):
     def cache_generator_specific_data(self) -> None:
         """When activating the generator, after the webservice is connected, this method should be implemented to
            load and cache any generator-specific API data."""
-        cache = Cache()
+        cache = self._cache()
         webservice = self._webservice
         assert webservice is not None
 
@@ -356,7 +346,7 @@ class SDComfyUIGenerator(SDGenerator):
 
     def clear_cached_generator_data(self) -> None:
         """Clear any cached data specific to this image generator."""
-        Cache().restore_default_options(Cache.COMFYUI_MODEL_CONFIG)
+        self._cache().restore_default_options(Cache.COMFYUI_MODEL_CONFIG)
 
     def load_lora_thumbnail(self, lora_info: Optional[dict[str, str]]) -> Optional[QImage]:
         """Attempt to load a LoRA model thumbnail image from the API."""
@@ -399,7 +389,7 @@ class SDComfyUIGenerator(SDGenerator):
         """Updates a settings modal to add settings relevant to this generator."""
         assert self._webservice is not None
         # TODO: remote config options, similar to A1111Config
-        app_config = AppConfig()
+        app_config = self._app_config()
         settings_modal.load_from_config(app_config, [STABLE_DIFFUSION_CONFIG_CATEGORY])
 
     def update_settings(self, changed_settings: dict[str, Any]) -> None:
@@ -407,17 +397,18 @@ class SDComfyUIGenerator(SDGenerator):
            special handling."""
         web_keys: list[str] = []
 
-        app_keys = AppConfig().get_category_keys(STABLE_DIFFUSION_CONFIG_CATEGORY)
+        app_config = self._app_config()
+        app_keys = app_config.get_category_keys(STABLE_DIFFUSION_CONFIG_CATEGORY)
         web_changes = {}
         for key, value in changed_settings.items():
             if key in web_keys:
                 web_changes[key] = value
             elif key in app_keys and not isinstance(value, (list, dict)):
-                AppConfig().set(key, value)
+                app_config.set(key, value)
 
     def unload_settings(self, settings_modal: SettingsModal) -> None:
         """Unloads this generator's settings from the settings modal."""
-        settings_modal.remove_category(AppConfig(), STABLE_DIFFUSION_CONFIG_CATEGORY)
+        settings_modal.remove_category(self._app_config(), STABLE_DIFFUSION_CONFIG_CATEGORY)
 
     @menu_action(MENU_GENERATION, 'clear_memory_shortcut', valid_app_states=[APP_STATE_EDITING])
     def clear_comfyui_memory(self) -> None:
@@ -428,15 +419,16 @@ class SDComfyUIGenerator(SDGenerator):
     def get_control_panel(self) -> Optional[QWidget]:
         """Returns a widget with inputs for controlling this generator."""
         if self._control_panel is None:
-            self._control_panel = self._create_control_panel(StableDiffusionPanel(False, self._app_state, Cache(),
-                                                                                  AppConfig()),
-                                                             ComfyUIAdvancedControls(Cache()))
+            cache = self._cache()
+            self._control_panel = self._create_control_panel(StableDiffusionPanel(False, self._app_state, cache,
+                                                                                  self._app_config()),
+                                                             ComfyUIAdvancedControls(cache))
             self._control_panel.clear_memory_requested.connect(self.clear_comfyui_memory)
         return self._control_panel
 
     def sweep_keys(self) -> set[str]:
         """Returns the `Cache` keys a test variations run can sweep on ComfyUI in the current edit mode."""
-        return backend_sweep_keys(Cache().get(Cache.EDIT_MODE), False)
+        return backend_sweep_keys(self._cache().get(Cache.EDIT_MODE), False)
 
     def generate(self,
                  status_signal: SignalInstance,
@@ -463,7 +455,7 @@ class SDComfyUIGenerator(SDGenerator):
         """
         webservice = self._webservice
         assert webservice is not None
-        cache = Cache()
+        cache = self._cache()
         edit_mode = cache.get(Cache.EDIT_MODE)
         if edit_mode == EDIT_MODE_INPAINT and self._image_stack.selection_layer.generation_area_fully_selected():
             edit_mode = EDIT_MODE_IMG2IMG
@@ -504,10 +496,11 @@ class SDComfyUIGenerator(SDGenerator):
                     job_seed = None if seed is None else (seed + job_num) % COMFYUI_SEED_LIMIT
                 else:
                     job_seed = (variation.seed + job_num % variation.images_per_value) % COMFYUI_SEED_LIMIT
-                diffusion_params = build_comfy_params(edit_mode, source_image, mask_image, job_seed)
+                diffusion_params = build_comfy_params(cache, self._app_config(), edit_mode, source_image, mask_image,
+                                                      job_seed)
                 if variation is not None:
                     diffusion_params.batch_size = 1
-                    apply_sweep_value(diffusion_params, variation.key, variation.value_for_result(job_num))
+                    apply_sweep_value(cache, diffusion_params, variation.key, variation.value_for_result(job_num))
                     first_image_idx = job_num
                 result = self._wait_for_job(submit(diffusion_params), status_signal, job_num, num_jobs)
                 if result is None:
@@ -551,7 +544,8 @@ class SDComfyUIGenerator(SDGenerator):
                       image_signal: SignalInstance) -> None:
         """Upscales an image using cached upscaling settings."""
         assert self._webservice is not None
-        upscale_params = build_upscale_params(build_comfy_params(EDIT_MODE_TXT2IMG))
+        cache = self._cache()
+        upscale_params = build_upscale_params(cache, build_comfy_params(cache, self._app_config(), EDIT_MODE_TXT2IMG))
         handle = self._webservice.submit_upscale(qimage_to_pil(image), new_size.width(), new_size.height(),
                                                  upscale_params)
         result = self._wait_for_job(handle, status_signal)

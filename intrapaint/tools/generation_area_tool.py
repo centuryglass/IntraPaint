@@ -6,6 +6,7 @@ from PySide6.QtCore import Qt, QRect, QPoint, QSize, QPointF
 from PySide6.QtGui import QMouseEvent, QKeyEvent, QCursor, QIcon
 from PySide6.QtWidgets import QWidget, QApplication
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.generation_area_controller import record_generation_area_size
@@ -71,8 +72,8 @@ class GenerationAreaTool(BaseTool):
     TOOL_GROUP = ToolGroup.GENERATION
     CANVAS_EXTRAS = frozenset({CanvasExtraCategory.GENERATION_AREA})
 
-    def __init__(self, image_stack: ImageStack, image_viewer: ImageViewer, cache: Cache, key_config: KeyConfig,
-                 show_handles: bool = True) -> None:
+    def __init__(self, image_stack: ImageStack, image_viewer: ImageViewer, app_config: AppConfig, cache: Cache,
+                 key_config: KeyConfig, show_handles: bool = True) -> None:
         super().__init__(KeyConfig.GENERATION_AREA_TOOL_KEY, GENERATION_AREA_LABEL, GENERATION_AREA_TOOLTIP,
                          QIcon(ICON_PATH_GEN_AREA_TOOL), cache, key_config)
         self._image_stack = image_stack
@@ -81,7 +82,7 @@ class GenerationAreaTool(BaseTool):
         self._default_cursor = QCursor(Qt.CursorShape.CrossCursor)
         self._cursor_shape = self._default_cursor.shape()
         self.cursor = self._default_cursor
-        self._control_panel = GenerationAreaToolPanel(image_stack, cache, key_config)
+        self._control_panel = GenerationAreaToolPanel(image_stack, app_config, cache, key_config)
 
         # Left-drag state: the area's top left corner minus the pointer while moving, or the handle and the handle's
         # offset from the pointer while resizing.
@@ -190,7 +191,7 @@ class GenerationAreaTool(BaseTool):
     def _end_left_drag(self) -> None:
         self._image_stack.undo_stack.end_gesture()
         if self._drag_handle is not None and self._drag_changed_area:
-            record_generation_area_size(self._image_stack.generation_area.size())
+            record_generation_area_size(self.cache, self._image_stack.generation_area.size())
         self._move_offset = None
         self._drag_handle = None
         self._drag_changed_area = False
@@ -269,7 +270,7 @@ class GenerationAreaTool(BaseTool):
     def mouse_release(self, _event: Optional[QMouseEvent], _image_coordinates: QPoint) -> bool:
         """Finish any drag, recording the new size if the area was resized."""
         if self._resizing:
-            record_generation_area_size(self._image_stack.generation_area.size())
+            record_generation_area_size(self.cache, self._image_stack.generation_area.size())
         self._resizing = False
         self._end_left_drag()
         return False

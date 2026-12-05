@@ -172,6 +172,7 @@ class VariationSweepModal(SweepPopup):
         if minimum is None or maximum is None or step is None:
             raise ValueError(f'Config key {key} needs a numeric range')
         super().__init__(key, label, seed, parent)
+        self._config = config
         self._step = step
         self._decimals = step_decimals(step)
         self._values_label = QLabel(self)
@@ -231,7 +232,7 @@ class VariationSweepModal(SweepPopup):
         layout.addWidget(self._values_label)
 
     def _show_values(self, sweep: VariationSweep) -> None:
-        self._values_label.setText(VALUES_PREVIEW.format(values=', '.join(sweep.format_value(value)
+        self._values_label.setText(VALUES_PREVIEW.format(values=', '.join(sweep.format_value(value, self._config)
                                                                           for value in sweep.values)))
 
     def _described_sweep(self) -> VariationSweep:

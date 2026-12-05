@@ -5,6 +5,8 @@ from unittest.mock import patch
 
 from PySide6.QtWidgets import QApplication, QMenu
 
+from intrapaint.config.a1111_config import A1111Config
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.config.cache import Cache
 from intrapaint.controller.app_controller import AppController
@@ -97,11 +99,18 @@ class TestAppControllerMenus(IntraPaintTestCase):
             tree[menu_action.text()] = _menu_tree(menu)
         self.assert_json_matches_snapshot({'menu_order': order, 'menus': tree}, SNAPSHOT_PATH)
 
-    def _offline_generator(self, generator_class: type[ImageGenerator]) -> ImageGenerator:
+    def _offline_generator(self, generator_class: type[SDWebUIGenerator] | type[SDComfyUIGenerator]
+                           ) -> ImageGenerator:
         """Returns a generator whose connection, settings and panels are stubbed out, so loading it only builds its
         menu actions."""
         controller = self.controller
-        generator = generator_class(controller._window, controller._image_stack, AppStateTracker(), self.args)
+        generator: ImageGenerator
+        if generator_class is SDWebUIGenerator:
+            generator = SDWebUIGenerator(controller._window, controller._image_stack, AppStateTracker(), Cache(),
+                                         AppConfig(), A1111Config(), self.args)
+        else:
+            generator = SDComfyUIGenerator(controller._window, controller._image_stack, AppStateTracker(), Cache(),
+                                           AppConfig(), self.args)
         for name, value in (('configure_or_connect', True), ('init_settings', None), ('unload_settings', None),
                             ('get_control_panel', None), ('get_controlnet_panel', None),
                             ('disconnect_or_disable', None)):

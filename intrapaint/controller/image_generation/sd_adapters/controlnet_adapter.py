@@ -216,14 +216,13 @@ def to_request_unit(saved: SavedControlNetUnit, source_image: Optional[QImage],
     return request_unit
 
 
-def load_request_units(cache_keys: list[str], source_image: Optional[QImage],
+def load_request_units(cache: Cache, cache_keys: list[str], source_image: Optional[QImage],
                        source_is_init_image: bool, inpainting: bool = True) -> list[ControlNetUnit]:
     """Returns the library units to send for the saved units under a list of cache keys, skipping unusable units.
 
     An empty cached value, the default for a unit the user never configured, is skipped without logging an error. See
     `to_request_unit` for the parameters.
     """
-    cache = Cache()
     units: list[ControlNetUnit] = []
     for cache_key in cache_keys:
         saved_json = cache.get(cache_key)

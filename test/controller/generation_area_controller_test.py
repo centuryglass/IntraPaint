@@ -35,7 +35,8 @@ class GenerationAreaControllerTest(IntraPaintTestCase):
         Cache().set(Cache.GENERATION_RESOLUTION_RULE, RESOLUTION_RULE_MATCH_AREA_UPSCALED)
         AppConfig().set(AppConfig.GENERATION_RESOLUTION_MIN_SIDE, 512)
         Cache().set(Cache.GENERATION_SIZE, QSize(640, 640))
-        self.controller = GenerationAreaController(self.image_stack, AppStateTracker(), HotkeyFilter())
+        self.controller = GenerationAreaController(self.image_stack, AppStateTracker(), HotkeyFilter(), Cache(),
+                                                   AppConfig())
 
     def _set_area_size(self, size: QSize) -> None:
         self.image_stack.generation_area = QRect(self.image_stack.generation_area.topLeft(), size)
@@ -87,22 +88,22 @@ class GenerationAreaControllerTest(IntraPaintTestCase):
     def test_apply_frame_keeps_center_and_records(self) -> None:
         """Applying a frame resizes around the area's center, clamped to the image, and records the size."""
         self.image_stack.generation_area = QRect(256, 128, 512, 512)
-        apply_generation_area_frame(self.image_stack, QSize(256, 256))
+        apply_generation_area_frame(Cache(), AppConfig(), self.image_stack, QSize(256, 256))
         self.assertEqual(self.image_stack.generation_area, QRect(384, 256, 256, 256))
         self.assertEqual(Cache().get(Cache.RECENT_GENERATION_AREA_SIZES)[0], '256x256')
 
-        apply_generation_area_frame(self.image_stack, QSize(768, 768))
+        apply_generation_area_frame(Cache(), AppConfig(), self.image_stack, QSize(768, 768))
         self.assertEqual(self.image_stack.generation_area, QRect(128, 0, 768, 768))
 
-        apply_generation_area_frame(self.image_stack, QSize(4000, 4000))
+        apply_generation_area_frame(Cache(), AppConfig(), self.image_stack, QSize(4000, 4000))
         self.assertEqual(self.image_stack.generation_area, QRect(0, 0, 1024, 768))
         self.assertEqual(Cache().get(Cache.RECENT_GENERATION_AREA_SIZES)[0], '1024x768')
 
     def test_previous_frame_flips_between_sizes(self) -> None:
         """Selecting the previous frame repeatedly switches between the last two sizes."""
         self.assertFalse(self.controller.select_previous_frame())
-        apply_generation_area_frame(self.image_stack, QSize(1024, 768))
-        apply_generation_area_frame(self.image_stack, QSize(768, 768))
+        apply_generation_area_frame(Cache(), AppConfig(), self.image_stack, QSize(1024, 768))
+        apply_generation_area_frame(Cache(), AppConfig(), self.image_stack, QSize(768, 768))
         self.assertTrue(self.controller.select_previous_frame())
         self.assertEqual(self.image_stack.generation_area.size(), QSize(1024, 768))
         self.assertTrue(self.controller.select_previous_frame())
@@ -110,9 +111,9 @@ class GenerationAreaControllerTest(IntraPaintTestCase):
 
     def test_record_size_deduplicates(self) -> None:
         """Recording a size already in the list moves it to the front."""
-        record_generation_area_size(QSize(512, 512))
-        record_generation_area_size(QSize(768, 768))
-        record_generation_area_size(QSize(512, 512))
+        record_generation_area_size(Cache(), QSize(512, 512))
+        record_generation_area_size(Cache(), QSize(768, 768))
+        record_generation_area_size(Cache(), QSize(512, 512))
         self.assertEqual(Cache().get(Cache.RECENT_GENERATION_AREA_SIZES), ['512x512', '768x768'])
 
 
@@ -134,7 +135,8 @@ class FollowSelectionTest(IntraPaintTestCase):
                                       AppConfig(), Cache())
         self.image_stack.generation_area = FOLLOW_AREA
         self.selection_layer = self.image_stack.selection_layer
-        self.controller = GenerationAreaController(self.image_stack, AppStateTracker(), HotkeyFilter())
+        self.controller = GenerationAreaController(self.image_stack, AppStateTracker(), HotkeyFilter(), Cache(),
+                                                   AppConfig())
         self.controller.generation_area_visible = True
         self.controller.follow_selection()
         UndoStack().clear()
@@ -190,17 +192,17 @@ class FollowSelectionTest(IntraPaintTestCase):
         self._select(QRect(900, 700, 20, 20))
         self._settle()
         self.assertEqual(self.image_stack.generation_area, QRect(720, 520, 200, 200))
-        apply_generation_area_frame(self.image_stack, QSize(128, 128))
+        apply_generation_area_frame(Cache(), AppConfig(), self.image_stack, QSize(128, 128))
         self.assertEqual(self.image_stack.generation_area, QRect(792, 592, 128, 128))
         self.assertTrue(self.image_stack.generation_area.contains(QRect(900, 700, 20, 20)))
 
     def test_frame_without_selection_or_follow_centers(self) -> None:
         """Without a selection, or with follow-selection off, applying a frame resizes around the area's center."""
-        apply_generation_area_frame(self.image_stack, QSize(128, 128))
+        apply_generation_area_frame(Cache(), AppConfig(), self.image_stack, QSize(128, 128))
         self.assertEqual(self.image_stack.generation_area, QRect(136, 136, 128, 128))
         AppConfig().set(AppConfig.GENERATION_AREA_FOLLOW_SELECTION, FOLLOW_SELECTION_OFF)
         self._select(QRect(900, 700, 20, 20))
-        apply_generation_area_frame(self.image_stack, QSize(256, 256))
+        apply_generation_area_frame(Cache(), AppConfig(), self.image_stack, QSize(256, 256))
         self.assertEqual(self.image_stack.generation_area, QRect(72, 72, 256, 256))
 
     def test_frame_keeps_selection_inside_with_context(self) -> None:
@@ -208,7 +210,7 @@ class FollowSelectionTest(IntraPaintTestCase):
         Cache().set(Cache.INPAINT_FULL_RES_PADDING, 10)
         self._select(QRect(900, 700, 20, 20))
         self._settle()
-        apply_generation_area_frame(self.image_stack, QSize(128, 128))
+        apply_generation_area_frame(Cache(), AppConfig(), self.image_stack, QSize(128, 128))
         self.assertEqual(self.image_stack.generation_area, QRect(802, 602, 128, 128))
 
     def test_context_pin_moves_area(self) -> None:

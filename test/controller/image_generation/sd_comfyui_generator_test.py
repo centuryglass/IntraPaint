@@ -14,6 +14,7 @@ from sd_backend_client import ParameterDef, ControlNetPreprocessor, Preprocessor
     GenerationResult, GenerationStatus
 from sd_backend_client.api.comfyui_webservice import ComfyEndpoints, ComfyModelType
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.controller.image_generation.sd_adapters.soft_inpainting_adapter import save_parameter_defs, save_value
 from intrapaint.controller.image_generation.sd_comfyui_generator import SDComfyUIGenerator
@@ -146,7 +147,8 @@ class SDComfyUIGeneratorTest(SdGeneratorTestCase):
         backend.route('GET', ComfyEndpoints.OBJECT_INFO, OBJECT_INFO)
         backend.route('GET', f'{ComfyEndpoints.OBJECT_INFO}/{ULTIMATE_UPSCALE_NODE}', {ULTIMATE_UPSCALE_NODE: {}})
 
-        generator = SDComfyUIGenerator(None, self.image_stack, AppStateTracker(), self.server_args())  # type: ignore
+        generator = SDComfyUIGenerator(None, self.image_stack, AppStateTracker(),  # type: ignore
+                                       Cache(), AppConfig(), self.server_args())
         self.capture_generated_images(generator)
         self.generator = generator
         webservice = generator.get_webservice()
@@ -265,9 +267,9 @@ class SDComfyUIGeneratorTest(SdGeneratorTestCase):
         cache.set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
         cache.set(Cache.SOFT_INPAINTING_AVAILABLE, True)
         cache.set(Cache.SOFT_INPAINTING, True)
-        save_parameter_defs([ParameterDef(key='strength', display_name='Strength', default_value=1.0, min_val=0.05,
+        save_parameter_defs(Cache(), [ParameterDef(key='strength', display_name='Strength', default_value=1.0, min_val=0.05,
                                           max_val=1.0, step_val=0.05)])
-        save_value('strength', 0.75)
+        save_value(Cache(), 'strength', 0.75)
         self.backend.route('GET', '/object_info/DifferentialDiffusion', {'DifferentialDiffusion': {
             'input': {'optional': {'strength': ['FLOAT', {'default': 1.0, 'min': 0.0, 'max': 1.0, 'step': 0.01}]}}}})
         self._generate_and_check('inpaint_soft_inpainting')

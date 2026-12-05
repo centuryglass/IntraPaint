@@ -46,7 +46,7 @@ class GenerationSessionTest(IntraPaintTestCase):
         self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, QSize(8, 8), IMAGE_SIZE, UndoStack(),
                                       AppConfig(), Cache())
         self.image_stack.load_image(_solid(QColor(200, 10, 10)))
-        self.session = GenerationSession(self.image_stack, AppStateTracker())
+        self.session = GenerationSession(self.image_stack, AppStateTracker(), Cache(), AppConfig())
         self.availability: list[bool] = []
         self.session.previous_options_available.connect(self.availability.append)
 
@@ -253,7 +253,7 @@ class LimitedContextFullImageTest(IntraPaintTestCase):
                                       AppConfig(), Cache())
         self.image_stack.load_image(_solid(QColor(200, 10, 10)))
         select_rect(self.image_stack, QRect(QPoint(8, 8), QSize(8, 8)))
-        self.session = GenerationSession(self.image_stack, AppStateTracker())
+        self.session = GenerationSession(self.image_stack, AppStateTracker(), Cache(), AppConfig())
 
     def _crop(self) -> QRect:
         crop = selection_gen_area(self.image_stack)
@@ -331,7 +331,7 @@ class GenerationSessionGenerateTest(IntraPaintTestCase):
         self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, QSize(8, 8), IMAGE_SIZE, UndoStack(),
                                       AppConfig(), Cache())
         self.image_stack.load_image(_solid(QColor(200, 10, 10)))
-        self.session = GenerationSession(self.image_stack, AppStateTracker())
+        self.session = GenerationSession(self.image_stack, AppStateTracker(), Cache(), AppConfig())
         self.events: list[str] = []
         self.session.generation_started.connect(lambda _mask: self.events.append('started'))
         self.session.generation_finished.connect(lambda: self.events.append('finished'))

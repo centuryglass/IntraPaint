@@ -14,6 +14,7 @@ from PySide6.QtWidgets import QApplication
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.config import ConfigRef
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
@@ -28,16 +29,15 @@ PREVIOUS_FRAME_BINDING_ID = 'GenerationAreaController_previous_frame'
 FOLLOW_SELECTION_DELAY_MS = 300
 
 
-def record_generation_area_size(size: QSize) -> None:
+def record_generation_area_size(cache: Cache, size: QSize) -> None:
     """Records a finished generation area size change in Cache.RECENT_GENERATION_AREA_SIZES."""
-    cache = Cache()
     recent = cache.get(Cache.RECENT_GENERATION_AREA_SIZES)
     updated = updated_recent_sizes(recent, size)
     if updated != recent:
         cache.set(Cache.RECENT_GENERATION_AREA_SIZES, updated)
 
 
-def apply_generation_area_frame(image_stack: ImageStack, size: QSize) -> None:
+def apply_generation_area_frame(cache: Cache, app_config: AppConfig, image_stack: ImageStack, size: QSize) -> None:
     """Resizes the generation area, then records the resulting size as a recent frame.
 
     With follow-selection on and a selection, the new area is placed by the same rule that follows selection edits,
@@ -47,10 +47,9 @@ def apply_generation_area_frame(image_stack: ImageStack, size: QSize) -> None:
     """
     area = image_stack.generation_area
     new_area = QRect(0, 0, size.width(), size.height())
-    mode = AppConfig().get(AppConfig.GENERATION_AREA_FOLLOW_SELECTION)
+    mode = app_config.get(AppConfig.GENERATION_AREA_FOLLOW_SELECTION)
     position = None
     if mode != FOLLOW_SELECTION_OFF:
-        cache = Cache()
         context = cache.get(Cache.INPAINT_FULL_RES_PADDING) if cache.limited_context_in_effect() else 0
         selection_layer = image_stack.selection_layer
         target = follow_selection_target(selection_layer.get_selection_bounds(), image_stack.context_pins.points,
@@ -61,15 +60,18 @@ def apply_generation_area_frame(image_stack: ImageStack, size: QSize) -> None:
     if position is None:
         new_area.moveCenter(area.center())
     image_stack.generation_area = new_area
-    record_generation_area_size(image_stack.generation_area.size())
+    record_generation_area_size(cache, image_stack.generation_area.size())
 
 
 class GenerationAreaController(QObject):
     """Applies the resolution rule on generation area size changes, moves the area to follow selection edits, and
     handles the previous frame hotkey."""
 
-    def __init__(self, image_stack: ImageStack, app_state: AppStateTracker, hotkey_filter: HotkeyFilter) -> None:
+    def __init__(self, image_stack: ImageStack, app_state: AppStateTracker, hotkey_filter: HotkeyFilter, cache: Cache,
+                 app_config: AppConfig) -> None:
         super().__init__()
+        self._cache = ConfigRef(cache)
+        self._app_config = ConfigRef(app_config)
         self._image_stack = image_stack
         self._app_state = app_state
         self._area_size = image_stack.generation_area.size()
@@ -87,15 +89,13 @@ class GenerationAreaController(QObject):
         selection_layer = image_stack.selection_layer
         selection_layer.content_changed.connect(self._selection_changed)
         image_stack.context_pins.changed.connect(self._selection_changed)
-        cache = Cache()
         cache.connect(self, Cache.GENERATION_SIZE, lambda _: self._resolution_changed())
         cache.connect(self, Cache.GENERATION_RESOLUTION_RULE, lambda _: self.apply_resolution_rule())
-        config = AppConfig()
-        config.connect(self, AppConfig.GENERATION_RESOLUTION_MIN_SIDE, lambda _: self.apply_resolution_rule())
-        config.connect(self, AppConfig.MAX_GENERATION_SIZE, lambda _: self.apply_resolution_rule())
+        app_config.connect(self, AppConfig.GENERATION_RESOLUTION_MIN_SIDE, lambda _: self.apply_resolution_rule())
+        app_config.connect(self, AppConfig.MAX_GENERATION_SIZE, lambda _: self.apply_resolution_rule())
         hotkey_filter.remove_keybinding(PREVIOUS_FRAME_BINDING_ID)
         hotkey_filter.register_config_keybinding(PREVIOUS_FRAME_BINDING_ID, self._previous_frame_hotkey,
-                                                 KeyConfig().PREVIOUS_GENERATION_FRAME_KEY)
+                                                 KeyConfig.PREVIOUS_GENERATION_FRAME_KEY)
         self.apply_resolution_rule()
 
     @property
@@ -119,8 +119,8 @@ class GenerationAreaController(QObject):
         if selection_state == self._followed_selection:
             return
         self._followed_selection = selection_state
-        mode = AppConfig().get(AppConfig.GENERATION_AREA_FOLLOW_SELECTION)
-        cache = Cache()
+        mode = self._app_config().get(AppConfig.GENERATION_AREA_FOLLOW_SELECTION)
+        cache = self._cache()
         if (skipped_for_history or mode == FOLLOW_SELECTION_OFF or not self.generation_area_visible
                 or cache.get(Cache.EDIT_MODE) != EDIT_MODE_INPAINT):
             return
@@ -135,25 +135,26 @@ class GenerationAreaController(QObject):
 
     def apply_resolution_rule(self) -> None:
         """Sets the generation resolution from the generation area size, unless the rule is manual."""
-        config = AppConfig()
+        config = self._app_config()
         resolution = resolution_for_area(self._image_stack.generation_area.size(),
-                                         Cache().get(Cache.GENERATION_RESOLUTION_RULE),
+                                         self._cache().get(Cache.GENERATION_RESOLUTION_RULE),
                                          config.get(AppConfig.GENERATION_RESOLUTION_MIN_SIDE),
                                          config.get(AppConfig.MAX_GENERATION_SIZE))
         if resolution is None:
             return
         self._writing_resolution = True
         try:
-            Cache().set(Cache.GENERATION_SIZE, resolution)
+            self._cache().set(Cache.GENERATION_SIZE, resolution)
         finally:
             self._writing_resolution = False
 
     def select_previous_frame(self) -> bool:
         """Switches the generation area to the most recent other size, returning whether there was one."""
-        size = previous_frame(Cache().get(Cache.RECENT_GENERATION_AREA_SIZES), self._image_stack.generation_area.size())
+        size = previous_frame(self._cache().get(Cache.RECENT_GENERATION_AREA_SIZES),
+                              self._image_stack.generation_area.size())
         if size is None:
             return False
-        apply_generation_area_frame(self._image_stack, size)
+        apply_generation_area_frame(self._cache(), self._app_config(), self._image_stack, size)
         return True
 
     def _previous_frame_hotkey(self) -> bool:
@@ -183,4 +184,4 @@ class GenerationAreaController(QObject):
     def _resolution_changed(self) -> None:
         if self._writing_resolution:
             return
-        Cache().set(Cache.GENERATION_RESOLUTION_RULE, RESOLUTION_RULE_MANUAL)
+        self._cache().set(Cache.GENERATION_RESOLUTION_RULE, RESOLUTION_RULE_MANUAL)

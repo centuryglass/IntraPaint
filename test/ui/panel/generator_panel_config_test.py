@@ -155,7 +155,7 @@ class GeneratorPanelConfigTest(IntraPaintTestCase):
     def test_soft_inpainting_controls_show_stored_values(self) -> None:
         """The soft inpainting controls show the stored state, the narrow blur hint and the backend's settings."""
         cache = Cache()
-        save_parameter_defs([ParameterDef(key='strength', display_name='Strength', default_value=1.0, min_val=0.05,
+        save_parameter_defs(Cache(), [ParameterDef(key='strength', display_name='Strength', default_value=1.0, min_val=0.05,
                                           max_val=1.0, step_val=0.05)])
         cache.set(Cache.SOFT_INPAINTING_AVAILABLE, True)
         cache.set(Cache.SOFT_INPAINTING, True)

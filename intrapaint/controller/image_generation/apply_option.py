@@ -106,6 +106,7 @@ def apply_generated_image(image_stack: ImageStack,
                           edit_mode: str,
                           mask_image: Optional[QImage],
                           fallback_layer_name: str,
+                          app_config: AppConfig,
                           clear_context_pins: bool = False) -> ApplyOutcome:
     """Writes `option` into `generation_area` of `layer` as one undoable edit and makes that layer active.
 
@@ -128,6 +129,8 @@ def apply_generated_image(image_stack: ImageStack,
         Mask whose alpha clips the option in inpainting mode, or None to apply the option unclipped.
     fallback_layer_name: str
         Name for the layer created when `layer` is blocked or can't display the content.
+    app_config: AppConfig
+        Holds `AppConfig.CLEAR_CONTEXT_PINS_AFTER_GENERATING`.
     clear_context_pins: bool, default=False
         Clears the selection's context pins after the edit when `AppConfig.CLEAR_CONTEXT_PINS_AFTER_GENERATING` is set.
         Callers that apply an option as the final choice pass True. Callers that apply it as a side copy leave it off.
@@ -148,6 +151,6 @@ def apply_generated_image(image_stack: ImageStack,
         image_stack.generation_area = generation_area
         set_generation_area_content(image_stack, image, layer)
         image_stack.activate_layer_as_undo_step(layer)
-        if clear_context_pins and AppConfig().get(AppConfig.CLEAR_CONTEXT_PINS_AFTER_GENERATING):
+        if clear_context_pins and app_config.get(AppConfig.CLEAR_CONTEXT_PINS_AFTER_GENERATING):
             image_stack.context_pins.clear()
     return ApplyOutcome(result, layer)

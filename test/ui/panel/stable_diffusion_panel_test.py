@@ -741,7 +741,7 @@ class StableDiffusionPanelTest(IntraPaintTestCase):
         hint = controls.hint  # pylint: disable=protected-access
         fold = controls.fold  # pylint: disable=protected-access
         self.assertTrue(checkbox.isHidden())
-        save_parameter_defs([ParameterDef(key='strength', display_name='Strength', default_value=1.0, min_val=0.05,
+        save_parameter_defs(Cache(), [ParameterDef(key='strength', display_name='Strength', default_value=1.0, min_val=0.05,
                                           max_val=1.0, step_val=0.05)])
         cache.set(Cache.SOFT_INPAINTING_AVAILABLE, True)
         self.assertFalse(checkbox.isHidden())

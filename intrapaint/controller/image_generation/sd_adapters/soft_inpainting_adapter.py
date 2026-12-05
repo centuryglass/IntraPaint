@@ -19,10 +19,10 @@ logger = logging.getLogger(__name__)
 SOFT_INPAINTING_MIN_USEFUL_MASK_BLUR = 12
 
 
-def load_parameter_defs() -> list[ParameterDef]:
+def load_parameter_defs(cache: Cache) -> list[ParameterDef]:
     """Returns the connected backend's soft inpainting settings, skipping any cached entry that no longer parses."""
     parameters: list[ParameterDef] = []
-    for serialized in Cache().get(Cache.SOFT_INPAINTING_PARAMETERS):
+    for serialized in cache.get(Cache.SOFT_INPAINTING_PARAMETERS):
         try:
             parameters.append(ParameterDef.model_validate_json(serialized))
         except ValueError as err:
@@ -30,34 +30,34 @@ def load_parameter_defs() -> list[ParameterDef]:
     return parameters
 
 
-def save_parameter_defs(parameters: list[ParameterDef]) -> None:
+def save_parameter_defs(cache: Cache, parameters: list[ParameterDef]) -> None:
     """Caches the connected backend's soft inpainting settings."""
-    Cache().set(Cache.SOFT_INPAINTING_PARAMETERS, [parameter.model_dump_json() for parameter in parameters])
+    cache.set(Cache.SOFT_INPAINTING_PARAMETERS, [parameter.model_dump_json() for parameter in parameters])
 
 
-def load_values() -> dict[str, Any]:
+def load_values(cache: Cache) -> dict[str, Any]:
     """Returns the saved setting values by parameter key, or an empty dict if the saved data is invalid."""
     try:
-        values = json.loads(Cache().get(Cache.SOFT_INPAINTING_VALUES))
+        values = json.loads(cache.get(Cache.SOFT_INPAINTING_VALUES))
     except json.JSONDecodeError:
         return {}
     return values if isinstance(values, dict) else {}
 
 
-def save_value(key: str, value: Any) -> None:
+def save_value(cache: Cache, key: str, value: Any) -> None:
     """Saves one setting's value."""
-    values = load_values()
+    values = load_values(cache)
     values[key] = value
-    Cache().set(Cache.SOFT_INPAINTING_VALUES, json.dumps(values))
+    cache.set(Cache.SOFT_INPAINTING_VALUES, json.dumps(values))
 
 
-def request_values(parameters: list[ParameterDef]) -> dict[str, Any]:
+def request_values(cache: Cache, parameters: list[ParameterDef]) -> dict[str, Any]:
     """Returns the saved values that are valid for `parameters`, for `DiffusionParams.soft_inpainting_params`.
 
     A saved value the library would reject, such as one saved for another backend's parameter of the same key, is
     left out so the backend's default applies.
     """
-    saved = load_values()
+    saved = load_values(cache)
     values: dict[str, Any] = {}
     for parameter in parameters:
         if parameter.key not in saved:

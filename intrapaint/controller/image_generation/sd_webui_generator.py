@@ -17,6 +17,7 @@ from sd_backend_client.api.webui.response_formats import GenerationInfoData
 from intrapaint.config.a1111_config import A1111Config
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.config import ConfigRef
 from intrapaint.controller.image_generation.sd_adapters.credentials_adapter import (create_webservice,
                                                                                     login_without_prompt)
 from intrapaint.controller.image_generation.sd_adapters.image_adapter import pil_to_qimage, qimage_to_pil
@@ -207,23 +208,15 @@ ERROR_MESSAGE_SETTINGS_SAVE_FAILED = _tr('The connection to the Stable Diffusion
                                          'Any changes to connected generator settings were not saved.')
 
 
-def _check_prompt_styles_available(_) -> bool:
-    cache = Cache()
-    return len(cache.get(Cache.STYLES)) > 0
-
-
-def _check_lora_available(_) -> bool:
-    cache = Cache()
-    return len(cache.get(Cache.LORA_MODELS)) > 0
-
-
 class SDWebUIGenerator(SDGenerator):
     """Interface for providing image generation capabilities."""
 
-    def __init__(self, window: MainWindow, image_stack: ImageStack, app_state: AppStateTracker,
-                 args: Namespace) -> None:
-        super().__init__(window, image_stack, app_state, args, KIND_WEBUI,
+    def __init__(self, window: MainWindow, image_stack: ImageStack, app_state: AppStateTracker, cache: Cache,
+                 app_config: AppConfig, a1111_config: A1111Config, args: Namespace) -> None:
+        super().__init__(window, image_stack, app_state, cache, app_config, args, KIND_WEBUI,
                          Cache.WEBUI_CACHED_SCALING_MODE, True)
+        # `cache_generator_specific_data` connects the generator to this config, so it is held weakly:
+        self._a1111_config = ConfigRef(a1111_config)
         self._webservice: Optional[A1111Webservice] = create_webservice(self.server_url)
         self._style_window: Optional[PromptStyleWindow] = None
 
@@ -339,7 +332,7 @@ class SDWebUIGenerator(SDGenerator):
         """When activating the generator, after the webservice is connected, this method should be implemented to
            load and cache any generator-specific API data."""
         assert self._webservice is not None
-        cache = Cache()
+        cache = self._cache()
         cache.set(Cache.WEBUI_TILING_AVAILABLE, True)
         # Servers older than A1111 1.9 list no schedulers, and keep only the automatic option:
         try:
@@ -353,7 +346,7 @@ class SDWebUIGenerator(SDGenerator):
             for cross_config_key in (Cache.SD_MODEL, Cache.CLIP_SKIP):
                 cache.disconnect(self, cross_config_key)
 
-            webui_config = A1111Config()
+            webui_config = self._a1111_config()
             webui_config.load_all(self._webservice)
             current_model_title = webui_config.get(A1111Config.SD_MODEL_CHECKPOINT)
             model_options = self._webservice.get_models()
@@ -425,7 +418,7 @@ class SDWebUIGenerator(SDGenerator):
 
     def clear_cached_generator_data(self) -> None:
         """Clear any cached data specific to this image generator."""
-        cache = Cache()
+        cache = self._cache()
         for list_key in (Cache.SCRIPTS_TXT2IMG, Cache.SCRIPTS_IMG2IMG, Cache.STYLES):
             cache.set(list_key, [])
         cache.set(Cache.WEBUI_TILING_AVAILABLE, False)
@@ -468,14 +461,14 @@ class SDWebUIGenerator(SDGenerator):
     def init_settings(self, settings_modal: SettingsModal) -> None:
         """Updates a settings modal to add settings relevant to this generator."""
         assert self._webservice is not None
-        web_config = A1111Config()
+        web_config = self._a1111_config()
         try:
             web_config.load_all(self._webservice)
             settings_modal.load_from_config(web_config)
         except (KeyError, SDBackendError) as err:
             logger.error(f'Failed to init WebUI API settings: {err}')
             show_error_dialog(None, ERROR_TITLE_SETTINGS_LOAD_FAILED, ERROR_MESSAGE_SETTINGS_LOAD_FAILED)
-        app_config = AppConfig()
+        app_config = self._app_config()
         settings_modal.load_from_config(app_config, [STABLE_DIFFUSION_CONFIG_CATEGORY])
 
     def load_remote_settings(self) -> Dict[str, Any]:
@@ -493,16 +486,17 @@ class SDWebUIGenerator(SDGenerator):
         """Applies any changed settings from a SettingsModal that are relevant to the image generator and require
            special handling."""
         assert self._webservice is not None
-        web_config = A1111Config()
+        web_config = self._a1111_config()
         web_categories = web_config.get_categories()
         web_keys = [key for cat in web_categories for key in web_config.get_category_keys(cat)]
-        app_keys = AppConfig().get_category_keys(STABLE_DIFFUSION_CONFIG_CATEGORY)
+        app_config = self._app_config()
+        app_keys = app_config.get_category_keys(STABLE_DIFFUSION_CONFIG_CATEGORY)
         web_changes: dict[str, Any] = {}
         for key, value in changed_settings.items():
             if key in web_keys:
                 web_changes[key] = value
             elif key in app_keys and not isinstance(value, (list, dict)):
-                AppConfig().set(key, value)
+                app_config.set(key, value)
         if len(web_changes) > 0:
 
             class _SettingsUpdateTask(AsyncTask):
@@ -543,8 +537,8 @@ class SDWebUIGenerator(SDGenerator):
 
     def unload_settings(self, settings_modal: SettingsModal) -> None:
         """Unloads this generator's settings from the settings modal."""
-        settings_modal.remove_category(AppConfig(), STABLE_DIFFUSION_CONFIG_CATEGORY)
-        a1111_config = A1111Config()
+        settings_modal.remove_category(self._app_config(), STABLE_DIFFUSION_CONFIG_CATEGORY)
+        a1111_config = self._a1111_config()
         for category in a1111_config.get_categories():
             settings_modal.remove_category(a1111_config, category)
 
@@ -560,7 +554,7 @@ class SDWebUIGenerator(SDGenerator):
             show_error_dialog(None, DESCRIBE_ERROR_TITLE, DESCRIBE_ERROR_MESSAGE_NO_IMAGE)
             return
         image = self._image_stack.qimage_generation_area_content()
-        interrogate_model = AppConfig().get(AppConfig.INTERROGATE_MODEL)
+        interrogate_model = self._app_config().get(AppConfig.INTERROGATE_MODEL)
 
         class _DescribeTask(AsyncTask):
             prompt_ready = Signal(str)
@@ -584,13 +578,15 @@ class SDWebUIGenerator(SDGenerator):
 
         def set_prompt(prompt_text: str) -> None:
             """Update the image prompt in config with the description."""
-            last_prompt = Cache().get(Cache.PROMPT)
+            # The undo closures hold the cache, not the generator, which holds the undo stack:
+            cache = self._cache()
+            last_prompt = cache.get(Cache.PROMPT)
 
             def _update_prompt(text=prompt_text) -> None:
-                Cache().set(Cache.PROMPT, text)
+                cache.set(Cache.PROMPT, text)
 
             def _restore_prompt(text=last_prompt) -> None:
-                Cache().set(Cache.PROMPT, text)
+                cache.set(Cache.PROMPT, text)
 
             self._image_stack.undo_stack.commit_action(_update_prompt, _restore_prompt, 'SDWebUIGenerator._describe')
             self._app_state.set_app_state(APP_STATE_EDITING)
@@ -609,16 +605,17 @@ class SDWebUIGenerator(SDGenerator):
     def get_control_panel(self) -> Optional[QWidget]:
         """Returns a widget with inputs for controlling this generator."""
         if self._control_panel is None:
-            self._control_panel = self._create_control_panel(StableDiffusionPanel(True, self._app_state, Cache(),
-                                                                                  AppConfig()),
-                                                             WebUIAdvancedControls(Cache()))
+            cache = self._cache()
+            self._control_panel = self._create_control_panel(StableDiffusionPanel(True, self._app_state, cache,
+                                                                                  self._app_config()),
+                                                             WebUIAdvancedControls(cache))
             self._control_panel.describe_signal.connect(self.describe)
             self._control_panel.styles_requested.connect(self.show_style_window)
         return self._control_panel
 
     def sweep_keys(self) -> set[str]:
         """Returns the `Cache` keys a test variations run can sweep on the WebUI in the current edit mode."""
-        return backend_sweep_keys(Cache().get(Cache.EDIT_MODE), True)
+        return backend_sweep_keys(self._cache().get(Cache.EDIT_MODE), True)
 
     def generate(self,
                  status_signal: SignalInstance,
@@ -644,7 +641,8 @@ class SDWebUIGenerator(SDGenerator):
         """
         webservice = self._webservice
         assert webservice is not None
-        edit_mode = Cache().get(Cache.EDIT_MODE)
+        cache = self._cache()
+        edit_mode = cache.get(Cache.EDIT_MODE)
         if edit_mode == EDIT_MODE_INPAINT and self._image_stack.selection_layer.generation_area_fully_selected():
             edit_mode = EDIT_MODE_IMG2IMG
         if edit_mode != EDIT_MODE_INPAINT:
@@ -664,7 +662,7 @@ class SDWebUIGenerator(SDGenerator):
                 source_image = self._scale_and_crop_gen_qimage(source_image)
                 mask_image = self._scale_and_crop_gen_qimage(mask_image)
 
-        request_body = build_webui_body(edit_mode, source_image, mask_image)
+        request_body = build_webui_body(cache, self._app_config(), edit_mode, source_image, mask_image)
         if crop_bounds is not None:
             request_body.inpaint_full_res = False
             request_body.inpaint_full_res_padding = None
@@ -685,7 +683,7 @@ class SDWebUIGenerator(SDGenerator):
                 value_body.batch_size = variation.images_per_value
                 value_body.n_iter = 1
                 value_body.seed = variation.seed
-                apply_sweep_value(value_body, variation.key, value)
+                apply_sweep_value(cache, value_body, variation.key, value)
                 requests.append((value_num * variation.images_per_value, value_body))
         try:
             info: Optional[GenerationInfoData] = None
@@ -720,7 +718,8 @@ class SDWebUIGenerator(SDGenerator):
                       image_signal: SignalInstance) -> None:
         """Upscales an image using cached upscaling settings."""
         assert self._webservice is not None
-        upscale_params = build_upscale_params(build_webui_body(EDIT_MODE_TXT2IMG))
+        cache = self._cache()
+        upscale_params = build_upscale_params(cache, build_webui_body(cache, self._app_config(), EDIT_MODE_TXT2IMG))
         handle = self._webservice.submit_upscale(qimage_to_pil(image), new_size.width(), new_size.height(),
                                                  upscale_params)
         result = self._wait_for_job(handle, status_signal)
@@ -730,8 +729,11 @@ class SDWebUIGenerator(SDGenerator):
             raise RuntimeError(GENERATE_ERROR_TITLE)
         image_signal.emit(pil_to_qimage(result.images[-1]))
 
+    def _prompt_styles_available(self) -> bool:
+        return len(self._cache().get(Cache.STYLES)) > 0
+
     @menu_action(MENU_GENERATION, 'prompt_style_shortcut', valid_app_states=[APP_STATE_EDITING],
-                 condition_check=_check_prompt_styles_available)
+                 condition_check=_prompt_styles_available)
     def show_style_window(self) -> None:
         """Show the saved prompt style window without blocking the main window, or raise it if it is already open."""
         if self._style_window is not None:

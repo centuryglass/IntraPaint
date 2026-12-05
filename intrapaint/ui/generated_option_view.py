@@ -12,6 +12,7 @@ from PySide6.QtGui import QColor, QFont, QFontMetrics, QImage, QPainter, QPalett
 from PySide6.QtWidgets import QApplication, QGraphicsPixmapItem, QStyleOptionGraphicsItem, QWidget
 
 from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
 from intrapaint.controller.image_generation.generated_image_batch import generation_area_size_image
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.ui.ink_style import ink_colors
@@ -149,9 +150,10 @@ class ImageOption(QGraphicsPixmapItem):
     its own image as the base.
     """
 
-    def __init__(self, image: QImage, label_text: str, app_config: AppConfig, base: Optional[QPixmap] = None,
-                 overlay: Optional[OptionOverlay] = None) -> None:
+    def __init__(self, image: QImage, label_text: str, cache: Cache, app_config: AppConfig,
+                 base: Optional[QPixmap] = None, overlay: Optional[OptionOverlay] = None) -> None:
         super().__init__()
+        self._cache = cache
         self._app_config = app_config
         self._label_text = label_text
         self._scaled_image = image
@@ -179,7 +181,7 @@ class ImageOption(QGraphicsPixmapItem):
     def set_image(self, new_image: QImage, base: Optional[QPixmap] = None,
                   overlay: Optional[OptionOverlay] = None) -> None:
         """Replaces the option's image, base and overlay. See `ImageOption`."""
-        self._scaled_image = generation_area_size_image(new_image)
+        self._scaled_image = generation_area_size_image(self._cache, new_image)
         self.setPixmap(base if base is not None else QPixmap.fromImage(self._scaled_image))
         if self._transparency_pixmap.size() != self.size:
             self._transparency_pixmap = get_transparency_tile_pixmap(self.size)

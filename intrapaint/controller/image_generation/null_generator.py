@@ -5,6 +5,8 @@ from PySide6.QtCore import SignalInstance
 from PySide6.QtGui import QImage
 from PySide6.QtWidgets import QApplication
 
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
 from intrapaint.controller.image_generation.image_generator import ImageGenerator
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.modal.settings_modal import SettingsModal
@@ -36,8 +38,9 @@ class NullGenerator(ImageGenerator):
                  mask_image: Optional[QImage] = None) -> None:
         """No-op, NullGenerator does not generate images."""
 
-    def __init__(self, window: MainWindow, image_stack: ImageStack, app_state: AppStateTracker) -> None:
-        super().__init__(window, image_stack, app_state)
+    def __init__(self, window: MainWindow, image_stack: ImageStack, app_state: AppStateTracker, cache: Cache,
+                 app_config: AppConfig) -> None:
+        super().__init__(window, image_stack, app_state, cache, app_config)
         self._preview = QImage(NULL_GENERATOR_PREVIEW_IMAGE)
 
     def get_display_name(self) -> str:

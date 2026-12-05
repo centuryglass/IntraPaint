@@ -36,22 +36,22 @@ class FullResolutionFrame:
         return map_rect_precise(self.bounds, transform).toAlignedRect().intersected(image.rect())
 
 
-def generation_area_size_image(image: QImage) -> QImage:
+def generation_area_size_image(cache: Cache, image: QImage) -> QImage:
     """Returns `image` at `Cache.EDIT_SIZE`, the resolution generated content is applied at."""
-    return pil_image_scaling(image, Cache().get(Cache.EDIT_SIZE))
+    return pil_image_scaling(image, cache.get(Cache.EDIT_SIZE))
 
 
-def full_size_image(image: QImage, frame: Optional[FullResolutionFrame] = None) -> QImage:
+def full_size_image(cache: Cache, image: QImage, frame: Optional[FullResolutionFrame] = None) -> QImage:
     """Returns the largest version of an option, built from `image`, an image of the whole generation area.
 
     With a `frame`, returns the frame's part of `image` at the frame's size. Otherwise returns `image` itself, or
     `image` scaled up to `Cache.GENERATION_SIZE` when it is at `Cache.EDIT_SIZE`.
     """
     if frame is not None:
-        area = image.copy(frame.source_bounds(image, Cache().get(Cache.EDIT_SIZE)))
+        area = image.copy(frame.source_bounds(image, cache.get(Cache.EDIT_SIZE)))
         return area if area.size() == frame.size else pil_image_scaling(area, frame.size)
-    if image.size() == Cache().get(Cache.EDIT_SIZE):
-        return pil_image_scaling(image, Cache().get(Cache.GENERATION_SIZE))
+    if image.size() == cache.get(Cache.EDIT_SIZE):
+        return pil_image_scaling(image, cache.get(Cache.GENERATION_SIZE))
     return image
 
 
@@ -94,8 +94,9 @@ class GeneratedImageBatch:
     None when the whole area changed.
     """
 
-    def __init__(self, image_stack: ImageStack, paste_mask: Optional[QImage] = None,
+    def __init__(self, image_stack: ImageStack, cache: Cache, paste_mask: Optional[QImage] = None,
                  variation: Optional[VariationSweep] = None) -> None:
+        self._cache = cache
         self.option_images: list[QImage] = [image_stack.qimage_generation_area_content()]
         self._has_current_image = False
         # Inpainting results as patches over the image sent to the backend, by option index. See `make_result_patch`:
@@ -107,7 +108,7 @@ class GeneratedImageBatch:
         self.generation_area = image_stack.generation_area
         self.selection_polys = image_stack.selection_layer.outline
         self.mask_image = paste_mask if paste_mask is not None else image_stack.selection_layer.mask_image
-        self.edit_mode = Cache().get(Cache.EDIT_MODE)
+        self.edit_mode = cache.get(Cache.EDIT_MODE)
         change_bounds = selection_gen_area(image_stack, True)
         if change_bounds is None or change_bounds == self.generation_area:
             # The whole generation area changed, so "zoom to changes" has nothing smaller to zoom to.
@@ -127,7 +128,7 @@ class GeneratedImageBatch:
         Matches the crop `SDGenerator._inpaint_gen_area_crop_bounds` sends, which generators scale to
         `Cache.GENERATION_SIZE`.
         """
-        cache = Cache()
+        cache = self._cache
         if self.edit_mode != EDIT_MODE_INPAINT or not cache.limited_context_in_effect():
             return None
         crop = selection_gen_area(image_stack)
@@ -188,8 +189,8 @@ class GeneratedImageBatch:
         if it has one, and the option image otherwise."""
         patch = self.patches.get(option_index)
         if patch is not None:
-            return generation_area_size_image(patch)
-        return generation_area_size_image(self.option_images[option_index])
+            return generation_area_size_image(self._cache, patch)
+        return generation_area_size_image(self._cache, self.option_images[option_index])
 
     def clipped_patch(self, option_index: int) -> Optional[QImage]:
         """Returns option `option_index`'s patch clipped by `mask_image`, at the patch's size, or None without a
@@ -221,7 +222,7 @@ class GeneratedImageBatch:
         full_crop = self.full_crops.get(option_index)
         if full_crop is not None and self.full_frame is not None:
             return framed_full_image(full_crop, self.full_frame)
-        return full_size_image(self.option_images[option_index], self.full_frame)
+        return full_size_image(self._cache, self.option_images[option_index], self.full_frame)
 
     def has_results(self) -> bool:
         """Returns whether at least one generated image has replaced its loading placeholder."""

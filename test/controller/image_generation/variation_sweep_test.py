@@ -54,14 +54,14 @@ class VariationSweepTest(IntraPaintTestCase):
     def test_caption_formats_by_step(self) -> None:
         """Captions name the parameter and the value, with no trailing zeros."""
         cfg = VariationSweep(Cache.GUIDANCE_SCALE, 'CFG scale', (7.5, 7.0), 1, 99, 1)
-        self.assertEqual(cfg.caption(7.5), 'CFG scale 7.5')
-        self.assertEqual(cfg.caption(7.0), 'CFG scale 7')
+        self.assertEqual(cfg.caption(7.5, Cache()), 'CFG scale 7.5')
+        self.assertEqual(cfg.caption(7.0, Cache()), 'CFG scale 7')
         denoise = VariationSweep(Cache.DENOISING_STRENGTH, 'Denoising strength', (0.25,), 1, 99, 2)
-        self.assertEqual(denoise.caption(0.25), 'Denoising strength 0.25')
+        self.assertEqual(denoise.caption(0.25, Cache()), 'Denoising strength 0.25')
         steps = VariationSweep(Cache.SAMPLING_STEPS, 'Steps', (20,), 1, 99)
-        self.assertEqual(steps.caption(20), 'Steps 20')
+        self.assertEqual(steps.caption(20, Cache()), 'Steps 20')
         sampler = VariationSweep(Cache.SAMPLING_METHOD, 'Sampling method', ('DPM++ 2M',), 1, 99)
-        self.assertEqual(sampler.caption('DPM++ 2M'), 'Sampling method DPM++ 2M')
+        self.assertEqual(sampler.caption('DPM++ 2M', Cache()), 'Sampling method DPM++ 2M')
 
     def test_backend_sweep_keys(self) -> None:
         """Both backends sweep steps, CFG scale, denoising strength, the sampler and the scheduler, only ComfyUI sweeps

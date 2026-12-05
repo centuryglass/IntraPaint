@@ -80,7 +80,7 @@ class ImageGeneratorTest(IntraPaintTestCase):
         cache.set(Cache.BATCH_SIZE, BATCH_SIZE)
         cache.set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)
         self.generator = _ScriptedGenerator(self.window, self.image_stack, AppStateTracker())
-        self.session = GenerationSession(self.image_stack, AppStateTracker())
+        self.session = GenerationSession(self.image_stack, AppStateTracker(), Cache(), AppConfig())
         self.window.generation_session = self.session
         self.started: list[Optional[QImage]] = []
         self.failures: list[BaseException] = []
@@ -222,7 +222,7 @@ class ImageGeneratorTest(IntraPaintTestCase):
 
     def test_cache_generated_image_keeps_order_and_replaces(self) -> None:
         """Images are stored at their index, padding skipped slots with null images, and replaced on repeat."""
-        generator = TestGenerator(self.window, self.image_stack, AppStateTracker())
+        generator = TestGenerator(self.window, self.image_stack, AppStateTracker(), Cache(), AppConfig())
         first, second, replacement = (_solid(QSize(4, 4), QColor(color))
                                       for color in (Qt.GlobalColor.red, Qt.GlobalColor.green, Qt.GlobalColor.blue))
         with mock.patch('intrapaint.controller.image_generation.image_generator.QTimer.singleShot') as single_shot:
@@ -239,7 +239,7 @@ class ImageGeneratorTest(IntraPaintTestCase):
 
     def test_load_generated_image_skips_null(self) -> None:
         """Only non-null cached images are delivered."""
-        generator = TestGenerator(self.window, self.image_stack, AppStateTracker())
+        generator = TestGenerator(self.window, self.image_stack, AppStateTracker(), Cache(), AppConfig())
         self.session._results = [QImage(), _solid(QSize(4, 4), QColor(Qt.GlobalColor.red))]  # pylint: disable=protected-access
         generator._load_generated_image_for_selection(0)  # pylint: disable=protected-access
         self.assertEqual(self.previews, {})
