@@ -374,11 +374,13 @@ PyMarkdown can make itself. It runs on every change, including Markdown-only one
 - **A `ready` or `project` issue's body is its spec.** It gives the goal, the files and symbols to change, the steps,
   the tests to run or add, the acceptance criteria, the PR type ("Working with GitHub"), and the commit it was written
   against.
-  - When planning settles, rewrite the body as the spec and move the original text into a
-    `<details><summary>Original request</summary>` block at the end, so the earliest comments keep their context.
-    Then change the label, and post one comment saying what was decided and what was ruled out.
+  - When planning settles, rewrite the body as the spec. Then change the label, and post one comment saying what was
+    decided and what was ruled out.
+  - The spec keeps the task's intent: the goal and why it is wanted, even when the original wording goes.
   - Before following a `ready` issue, check that the code still matches what it describes. If it has moved on, set
     the issue back to `needs planning` with a comment saying what changed, and don't improvise.
+  - An issue that returns to planning after some of its work merged keeps the completed steps in its body, marked
+    done.
 - **Comment on an issue when a later reader would otherwise choose worse or redo work.** Worth posting:
   - decisions with their reasons, including the obvious alternative that was rejected. Issues are where the reasoning
     that code comments leave out ("Comments and docs") belongs.
