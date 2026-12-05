@@ -152,6 +152,14 @@ def save_backend(cache: 'Cache', backend: SavedBackend) -> None:
     cache.set(CacheKeys.BACKENDS, [saved.to_json() for saved in backends])
 
 
+def remove_backend(cache: 'Cache', backend_id: str) -> None:
+    """Removes the entry with an id from the saved list, if there is one."""
+    backends = load_backends(cache)
+    remaining = [saved for saved in backends if saved.id != backend_id]
+    if len(remaining) != len(backends):
+        cache.set(CacheKeys.BACKENDS, [saved.to_json() for saved in remaining])
+
+
 def find_by_url(backends: list[SavedBackend], kind: str, url: str) -> Optional[SavedBackend]:
     """Returns the first entry of a kind whose URL names the same server as `url`, if any."""
     url = normalize_url(url)
@@ -162,9 +170,8 @@ def find_by_url(backends: list[SavedBackend], kind: str, url: str) -> Optional[S
 class BackendTarget:
     """The server a Stable Diffusion generator connects to.
 
-    `entry` is the saved entry it came from, a new entry to save once connected, or None for the kind's local default
-    server or a `--server_url` URL with no entry. A `session_only` target never adds an entry or becomes the active
-    backend.
+    `entry` is the saved entry it came from, or None for the kind's local default server or a `--server_url` URL with
+    no entry. A `session_only` target never becomes the active backend.
     """
     kind: str
     url: str
@@ -182,16 +189,10 @@ class BackendTarget:
         return BackendTarget(entry.kind, entry.url, entry)
 
     @staticmethod
-    def for_url(kind: str, url: str, backends: list[SavedBackend], session_only: bool = False) -> 'BackendTarget':
-        """Returns the target for a typed URL: its saved entry if one matches, the local default if it is one, or else
-        a new entry, which is saved once the generator connects unless the target is `session_only`."""
+    def for_url(kind: str, url: str, backends: list[SavedBackend]) -> 'BackendTarget':
+        """Returns the `session_only` target for a `--server_url` URL, with the saved entry that matches it, if any."""
         entry = find_by_url(backends, kind, url)
-        if entry is not None:
-            return BackendTarget(kind, entry.url, entry, session_only)
-        if is_local_default_url(kind, url):
-            return BackendTarget(kind, url.strip(), None, session_only)
-        return BackendTarget(kind, url.strip(), None if session_only else SavedBackend.create(kind, url),
-                             session_only)
+        return BackendTarget(kind, url.strip() if entry is None else entry.url, entry, True)
 
     @property
     def active_id(self) -> str:

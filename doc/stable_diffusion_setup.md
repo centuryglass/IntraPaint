@@ -149,7 +149,7 @@ all three supported WebUI versions can be easily installed through Stability Mat
    - ComfyUI: `Packages/ComfyUI/models/controlnet`
 5. For **WebUI packages only**, you'll need to enable API access. Skip this step if you installed ComfyUI. <br/> Click the settings button next to the WebUI package: <br/> ![settings button location image](./generator_screenshots/matrix_launch_settings.png) <br/> Scroll to the bottom of the list, add `--api` to the **Extra Launch Arguments** section, and click save. </br> ![Stability Matrix API flag screenshot](./generator_screenshots/matrix_add_api_flag.png)
 6. Click the **Launch** button under the Stable Diffusion package you installed. A log screen will open up, showing the status of the package as it starts up.  This might take a couple of minutes the first time it runs, as it finishes the last few parts of the setup process.
-7. Once the **"Open Web UI"** button appears at the top of the window, Stable Diffusion is ready to use. If you launch IntraPaint on the same computer, it will automatically connect to Stable Diffusion.  If IntraPaint is already running, you can also use the [image generator selection window](./menu_options.md#image-generator-selection-window) to activate the appropriate Stable Diffusion image generator.
+7. Once the **"Open Web UI"** button appears at the top of the window, Stable Diffusion is ready to use. If you launch IntraPaint on the same computer, it will automatically connect to Stable Diffusion.  If IntraPaint is already running, select it in the [image generator selection window](./menu_options.md#image-generator-selection-window) and click **Use this backend**.
 
 ### Option 2: WebUI Forge package install
 
@@ -164,7 +164,7 @@ extra features in Stability Matrix.
 4. If you haven't already found at least one Stable Diffusion model file, do that now. Copy it into the WebUI-Forge folder under `webui\models\Stable-diffusion`.
 5. If you want to use ControlNet, put downloaded ControlNet models in the `webui\models\ControlNet` folder now.
 6. Launch the `run.bat` file in the WebUI-Forge folder to start Stable Diffusion.  A terminal window will open and print startup information as the WebUI initializes.
-7. Once you see `Running on local URL:  http://0.0.0.0:7860` in the terminal window, Stable Diffusion is ready to use.  Restart IntraPaint, or activate the "Stable Diffusion WebUI API" generator in the [image generator selection window](./menu_options.md#image-generator-selection-window) to start using IntraPaint's AI image generation features.
+7. Once you see `Running on local URL:  http://0.0.0.0:7860` in the terminal window, Stable Diffusion is ready to use.  Restart IntraPaint, or select the server in the [image generator selection window](./menu_options.md#image-generator-selection-window) and click **Use this backend**, to start using IntraPaint's AI image generation features.
 
 ### Option 3: ComfyUI package install
 
@@ -175,7 +175,7 @@ ComfyUI also provides a pre-packaged Windows version you can download and run, i
 3. If you haven't already found at least one Stable Diffusion model file, do that now. Copy it into the ComfyUI folder under `ComfyUI\models\checkpoints`.
 4. If you want to use ControlNet, put downloaded ControlNet models in the `ComfyUI\models\controlnet` folder now.
 5. Launch the **run_nvidia_gpu.bat** file in the ComfyUI folder to start Stable Diffusion. A terminal window will open and print startup information as Comfy initializes.
-6. Once you see `To see the GUI go to: http://127.0.0.1:8188` in the terminal window, Stable Diffusion is ready to use. Restart IntraPaint, or activate the "Stable Diffusion ComfyUI API" generator in the [image generator selection window](./menu_options.md#image-generator-selection-window) to start using IntraPaint's AI image generation features.
+6. Once you see `To see the GUI go to: http://127.0.0.1:8188` in the terminal window, Stable Diffusion is ready to use. Restart IntraPaint, or select the server in the [image generator selection window](./menu_options.md#image-generator-selection-window) and click **Use this backend**, to start using IntraPaint's AI image generation features.
 
 ### Option 4: Manual setup with git, Python, and Anaconda
 

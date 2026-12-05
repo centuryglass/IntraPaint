@@ -9,8 +9,6 @@ from PySide6.QtWidgets import QApplication, QInputDialog, QWidget
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
-from intrapaint.controller.image_generation.glid3_xl_generator import GLID_PREVIEW_IMAGE, GLID_GENERATOR_DESCRIPTION, \
-    GLID_SETUP_PREREQS, GLID_DEP_SETUP
 from intrapaint.controller.image_generation.image_generator import ImageGenerator
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.modal.settings_modal import SettingsModal
@@ -20,7 +18,6 @@ from intrapaint.util.application_state import AppStateTracker
 from intrapaint.util.shared_constants import EDIT_MODE_INPAINT
 from intrapaint.util.shared_text import URL_REQUEST_MESSAGE, URL_REQUEST_RETRY_MESSAGE, URL_REQUEST_TITLE
 from intrapaint.util.visual.image_utils import image_to_base64, qimage_from_base64
-from intrapaint.util.visual.text_drawing_utils import rich_text_code_block
 
 # The QCoreApplication.translate context for strings in this file
 TR_ID = 'controller.image_generation.glid3_webservice_generator'
@@ -34,97 +31,7 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
 DEFAULT_GLID_URL = 'http://localhost:5555'
 GLID_CONFIG_CATEGORY = QApplication.translate('config.application_config', 'GLID-3-XL')
 GLID_WEB_GENERATOR_NAME = _tr('GLID-3-XL image generation server')
-
-GLID_WEB_SETUP_HEADER = _tr('<h2>GLID-3-XL server setup</h2>')
-GLID_WEB_CONDA_SETUP = _tr("""
-<h3>GLID-3-XL server setup:</h3>
-<ol>
-    <li>
-        If you are running the pre-packaged version of IntraPaint, or if you want to manage the GLID-3-XL server
-        separately, run the following to get the required code and set up a new anaconda virtual environment:
-        {commands}
-    </li>
-""").format(commands=rich_text_code_block('git clone https://github.com/centuryglass/IntraPaint.git\n'
-                                          'conda create -n intrapaint-server\n'
-                                          'conda activate intrapaint-server\n'
-                                          'conda install pip\n'
-                                          'pip install -r requirements.txt'))
-GLID_WEB_SERVER_STARTUP = _tr("""
-    <li>
-        Start the server by running "<code>python IntraPaint_server.py</code>". If you are using a model other than the
-        default inpaint.pt, instead run "<code>python Intrapaint_server.py --model_path models/model.pt</code>", replacing
-        "model.pt" with the file name of whatever model you are using. If the setup was successful, something like
-         "* Running on http://192.168.0.XXX:5555" will be printed in the console  after a short delay. You may now click the
-         "activate" button below, entering that URL when prompted.
-    </li>
-</ol>
-<h4>Former Google Colab approach:</h4>
-<p>
-    The original preferred way to use this mode relied on a Google Colab notebook, found 
-    <a href="https://github.com/centuryglass/IntraPaint/blob/colab-refactor/colabFiles/IntraPaint_colab_server.ipynb">
-    here</a>. This approach is discouraged by Google and no longer seems to work using the free tier of Google Colab.
-    This approach might still work on the paid tier, or if additional steps are taken to replace 
-    the ngrok service formerly used to handle external connections. 
-</p>
-""")
-GLID_WEB_GENERATOR_SETUP = GLID_WEB_SETUP_HEADER + GLID_SETUP_PREREQS + GLID_WEB_CONDA_SETUP + GLID_DEP_SETUP \
-    + GLID_WEB_SERVER_STARTUP
-
-# TODO: Colab notebook support is currently broken. The server starts successfully, but flask-ngrok is no longer
-#       working in Colab. Find a new method to provide a temporary external URL for a Colab Flask server.
-GLID_COLAB_SETUP = _tr("""
-<h2>Colab server setup</h2>
-<p>
-    This is the easier way to set up this mode. It does not require a powerful GPU, but it does require an internet
-     connection and a Google account.
-</p>
-<ol>
-    <li>
-        You'll need a free ngrok account to handle the connection between IntraPaint and  the Colab Notebook. Sign up
-        for that account at <a>https://ngrok.com</a>
-    </li>
-    <li>
-        After you sign up for an ngrok account, log in to their site and find your ngrok AuthToken on 
-        <a href="https://dashboard.ngrok.com/get-started/your-authtoken">this page. Copy it, and save it somewhere safe
-        (e.g. a password manager).
-    </li>
-    <li>
-        Open the <a href="https://colab.research.google.com/github/centuryglass/IntraPaint/blob/colab-refactor
-        /colabFiles/IntraPaint_colab_server.ipynb">IntraPaint Server notebook</a> in Google Colab.
-    </li>
-    <li>
-        Click "connect" in the upper right, after making sure that the dropdown to the right of the connect button is
-        set to "GPU". If you don't pay for Google Colab there is a chance that a GPU server won't be available, and
-        you'll have to try again later.
-    </li>
-    <li>
-        By default, the server uses Google Drive to save configuration info to simplify the process of starting it
-        again later.  If you don't want to do this, scroll down through the notebook, find where it says
-        "use_google_drive=True", and change it to "use_google_drive=False"
-    </li>
-    <li>
-        If you have an extra 10GB of space free in Google Drive, you can scroll down, find the line that says
-        "save_missing_models_to_drive=False", and change False to True, and it will start up much more quickly in the
-         future.
-    </li>
-    <li>
-        Under the "Runtime" menu, select "Run All".  You'll see a popup warning you that the notebook is not from
-         Google. Click "Run anyway".
-    </li>
-    <li>
-        If you chose to use Google Drive, another popup will appear asking you to grant permission to access Google
-        Drive. Click "Connect to Google Drive", and follow on-screen instructions to allow it to read and write files.
-    </li>'
-    <li>
-        Below the first section of code on the page, a dialog asking you to enter your ngrok AuthToken will appear.
-        Paste in the auth token you saved earlier, and press enter. If you are using Google Drive, you won't need to do
-         this again the next time you start the server.
-    </li>
-    <li>
-        Scroll down, and the server URL you need should be printed at the end of all log entries after a few minutes.
-        Click the "activate" button below these instructions, and enter that URL when prompted.
-    </li>'
-</ol>""")
+GLID_WEB_GENERATOR_DESCRIPTION = _tr('The legacy GLID-3-XL inpainting model, run on a GLID-3-XL server.')
 NO_SERVER_ERROR = _tr('No GLID-3-XL server address was provided.')
 CONNECTION_ERROR = _tr('Could not find a valid GLID-3-XL server at "{server_address}"')
 
@@ -138,23 +45,14 @@ class Glid3WebserviceGenerator(ImageGenerator):
         self._server_url = args.server_url if args.server_url != '' else Cache().get(Cache.GLID_SERVER_URL)
         self._fast_ngrok_connection = args.fast_ngrok_connection
         self._control_panel: Optional[GlidPanel] = None
-        self._preview = QImage(GLID_PREVIEW_IMAGE)
 
     def get_display_name(self) -> str:
         """Returns a display name identifying the generator."""
         return GLID_WEB_GENERATOR_NAME
 
     def get_description(self) -> str:
-        """Returns an extended description of this generator."""
-        return GLID_GENERATOR_DESCRIPTION
-
-    def get_preview_image(self) -> QImage:
-        """Returns a preview image for this generator."""
-        return self._preview
-
-    def get_setup_text(self) -> str:
-        """Returns a rich text description of how to set up this generator."""
-        return GLID_WEB_GENERATOR_SETUP
+        """Returns a one-line description of this generator."""
+        return GLID_WEB_GENERATOR_DESCRIPTION
 
     def is_available(self) -> bool:
         """Returns whether the generator is supported on the current system."""

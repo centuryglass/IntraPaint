@@ -5,15 +5,9 @@ from PySide6.QtCore import SignalInstance
 from PySide6.QtGui import QImage
 from PySide6.QtWidgets import QApplication
 
-from intrapaint.config.application_config import AppConfig
-from intrapaint.config.cache import Cache
 from intrapaint.controller.image_generation.image_generator import ImageGenerator
-from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.modal.settings_modal import SettingsModal
 from intrapaint.ui.panel.generators.generator_panel import GeneratorPanel
-from intrapaint.ui.window.main_window import MainWindow
-from intrapaint.util.application_state import AppStateTracker
-from intrapaint.util.shared_constants import RESOURCES_DIR
 
 # The QCoreApplication.translate context for strings in this file
 TR_ID = 'controller.image_generation.null_generator'
@@ -25,10 +19,7 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
 
 
 NULL_GENERATOR_NAME = _tr('No image generator')
-NULL_GENERATOR_DESCRIPTION = _tr('<p>IntraPaint does not need an image generator to function.  If you don\'t want to '
-                                 'set up an image generator, you can still use it like any other image editor.')
-NULL_GENERATOR_SETUP = _tr('This option has no setup requirements.')
-NULL_GENERATOR_PREVIEW_IMAGE = f'{RESOURCES_DIR}/generator_preview/none.png'
+NULL_GENERATOR_DESCRIPTION = _tr('Manual editing only, with no image generation.')
 
 
 class NullGenerator(ImageGenerator):
@@ -38,26 +29,13 @@ class NullGenerator(ImageGenerator):
                  mask_image: Optional[QImage] = None) -> None:
         """No-op, NullGenerator does not generate images."""
 
-    def __init__(self, window: MainWindow, image_stack: ImageStack, app_state: AppStateTracker, cache: Cache,
-                 app_config: AppConfig) -> None:
-        super().__init__(window, image_stack, app_state, cache, app_config)
-        self._preview = QImage(NULL_GENERATOR_PREVIEW_IMAGE)
-
     def get_display_name(self) -> str:
         """Returns a display name identifying the generator."""
         return NULL_GENERATOR_NAME
 
     def get_description(self) -> str:
-        """Returns an extended description of this generator."""
+        """Returns a one-line description of this generator."""
         return NULL_GENERATOR_DESCRIPTION
-
-    def get_preview_image(self) -> QImage:
-        """Returns a preview image for this generator."""
-        return self._preview
-
-    def get_setup_text(self) -> str:
-        """Returns a rich text description of how to set up this generator."""
-        return NULL_GENERATOR_SETUP
 
     def is_available(self) -> bool:
         """Returns whether the generator is supported on the current system."""

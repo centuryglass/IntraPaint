@@ -1,7 +1,7 @@
 """Tests the saved backend model: parsing stored entries, naming them, and which URLs are saved."""
 from intrapaint.config.cache import Cache
 from intrapaint.config.saved_backends import BackendTarget, KIND_COMFYUI, KIND_WEBUI, \
-    SavedBackend, default_name, is_local_default_url, load_backends, parse_backends, save_backend, \
+    SavedBackend, default_name, is_local_default_url, load_backends, parse_backends, remove_backend, save_backend, \
     target_for_active_id
 from test.base_test_case import IntraPaintTestCase
 
@@ -59,20 +59,28 @@ class SavedBackendTest(IntraPaintTestCase):
         save_backend(cache, first)
         self.assertEqual(load_backends(cache), [first, second])
 
-    def test_targets_for_typed_urls(self) -> None:
-        """A typed URL reuses a matching entry, isn't saved at the local default, and gets a new entry otherwise."""
+    def test_remove(self) -> None:
+        """Removing drops the entry with an id, and ignores an id that isn't saved."""
+        cache = Cache()
+        first = SavedBackend.create(KIND_COMFYUI, 'http://a:8188')
+        second = SavedBackend.create(KIND_WEBUI, 'http://b:7860')
+        save_backend(cache, first)
+        save_backend(cache, second)
+        remove_backend(cache, 'missing')
+        remove_backend(cache, first.id)
+        self.assertEqual(load_backends(cache), [second])
+
+    def test_targets_for_server_urls(self) -> None:
+        """A `--server_url` URL reuses a matching entry, and never becomes the active backend."""
         saved = SavedBackend.create(KIND_COMFYUI, 'http://box:8188')
-        self.assertIs(BackendTarget.for_url(KIND_COMFYUI, 'HTTP://box:8188/', [saved]).entry, saved)
-        local = BackendTarget.for_url(KIND_COMFYUI, 'http://127.0.0.1:8188', [saved])
-        self.assertIsNone(local.entry)
-        self.assertEqual(local.active_id, 'local:comfyui')
-        new = BackendTarget.for_url(KIND_WEBUI, 'http://box:8188', [saved])
-        assert new.entry is not None
-        self.assertNotEqual(new.entry.id, saved.id)
-        self.assertEqual(new.active_id, new.entry.id)
-        session = BackendTarget.for_url(KIND_WEBUI, 'http://other:7860', [saved], session_only=True)
-        self.assertIsNone(session.entry)
-        self.assertEqual(session.active_id, '')
+        matched = BackendTarget.for_url(KIND_COMFYUI, 'HTTP://box:8188/', [saved])
+        self.assertIs(matched.entry, saved)
+        for target in (matched, BackendTarget.for_url(KIND_COMFYUI, 'http://127.0.0.1:8188', [saved]),
+                       BackendTarget.for_url(KIND_WEBUI, 'http://box:8188', [saved])):
+            with self.subTest(url=target.url):
+                self.assertTrue(target.session_only)
+                self.assertEqual(target.active_id, '')
+        self.assertIsNone(BackendTarget.for_url(KIND_WEBUI, 'http://box:8188', [saved]).entry)
 
     def test_active_ids(self) -> None:
         """An active id names a saved entry or a kind's local default, and anything else names nothing."""

@@ -21,9 +21,7 @@ from intrapaint.controller.image_generation.sd_adapters.params_adapter import ap
     build_comfy_params, build_upscale_params
 from intrapaint.controller.image_generation.image_generator import GENERATION_BACKDROP_COLOR
 from intrapaint.config.saved_backends import KIND_COMFYUI
-from intrapaint.controller.image_generation.sd_generator import SDGenerator, SD_BASE_DESCRIPTION, \
-    STABLE_DIFFUSION_CONFIG_CATEGORY, GETTING_SD_MODELS, INSTALLATION_STABILITY_MATRIX, \
-    STABILITY_MATRIX_ICONS
+from intrapaint.controller.image_generation.sd_generator import SDGenerator, STABLE_DIFFUSION_CONFIG_CATEGORY
 from intrapaint.controller.menus.generation_menu import MENU_GENERATION
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.modal.settings_modal import SettingsModal
@@ -52,103 +50,7 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
 
 
 SD_COMFYUI_GENERATOR_NAME = _tr('Stable Diffusion ComfyUI API')
-SD_COMFYUI_GENERATOR_DESCRIPTION_HEADER = _tr('<h2>Stable Diffusion: via ComfyUI API</h2>')
-SD_COMFYUI_GENERATOR_DESCRIPTION_COMFYUI = _tr("""
-<h3>About ComfyUI</h3>
-<p>
-    <a href="https://www.comfy.org/">ComfyUI</a> is a popular Stable Diffusion interface with complex and powerful
-    node-based controls. When ComfyUI is running, IntraPaint can access Stable Diffusion image generation by
-    sending requests to ComfyUI.  You can run ComfyUI on the same computer as IntraPaint, or remotely on a separate
-     server.
-</p>
-<p>
-    When connected, IntraPaint provides controls for ComfyUI in the <b>Image Generation</b> tab and in the <b>settings
-    window</b> under the Stable Diffusion category. You can also access ComfyUI's interface directly through a web 
-    browser at <a href="http://localhost:8188/">localhost:8188</a>.
-</p>
-""")
-SD_COMFYUI_GENERATOR_DESCRIPTION = (f'{SD_COMFYUI_GENERATOR_DESCRIPTION_HEADER}\n{SD_BASE_DESCRIPTION}'
-                                    f'\n{SD_COMFYUI_GENERATOR_DESCRIPTION_COMFYUI}')
-
-# noinspection SpellCheckingInspection
-SD_COMFYUI_GENERATOR_SETUP_OPTIONS = _tr("""
-<h1>Stable Diffusion ComfyUI Generator Setup</h1>
-<p>
-    To use the Stable Diffusion ComfyUI generator, you will need to download at least one Stable Diffusion model file, 
-    install ComfyUI, and start it.  This guide will explain each of those steps.
-</p>""") + GETTING_SD_MODELS + _tr("""
-<hr/>
-<h2>Installing ComfyUI: Available options</h2>
-<p>
-    There are a few different ways you can install ComfyUI. The recommended method is to use
-    <a href="https://github.com/LykosAI/StabilityMatrix?tab=readme-ov-file#stability-matrix">Stability Matrix</a>,
-    but other methods are covered here for the sake of completeness.
-</p>
-<hr/>
-<h2>Option 1: Stability Matrix</h2>
-<p>
-    Installation through Stability Matrix is the recommended method. This method is the simplest option, provides a lot
-    of helpful extra resources, and supports Windows, macOS and Linux.  This method also lets you easily install and use
-    Stable Diffusion WebUI, the other Stable Diffusion client that IntraPaint can use.
-</p>""")
-SD_COMFYUI_GENERATOR_STABILITY_MATRIX_PACKAGE = 'ComfyUI'
-SD_COMFYUI_GENERATOR_SETUP_STABILITY_MATRIX = INSTALLATION_STABILITY_MATRIX.format(
-    generator_package=SD_COMFYUI_GENERATOR_STABILITY_MATRIX_PACKAGE,
-    post_install_generator_setup='',
-    **STABILITY_MATRIX_ICONS
-)
-SD_COMFYUI_GENERATOR_SETUP_ALTERNATIVES = _tr("""
-<hr/>
-<h2>Option 2: Prepackaged Windows version</h2>
-<p>
-    If you're using Windows and don't need any of the extra features in Stability Matrix, you can download a 
-    prepackaged version of ComfyUI from GitHub.
-</p>
-<ol>
-    <li>
-        Download <b>ComfyUI_windows_portable_nvidia.7z</b> from the most recent version listed on the <a href=
-        "https://github.com/comfyanonymous/ComfyUI/releases">ComfyUI GitHub release page</a>.<br/>
-    </li>
-    <li>
-        Extract the downloaded package into a new folder. If you're not using Windows 11, you may need to install
-        <a href="https://www.7-zip.org">7-Zip</a> to extract the compressed files.<br/>
-    </li>
-    <li>
-        If you haven't already found at least one Stable Diffusion model file, do that now. Copy it into the 
-        ComfyUI folder under <b>ComfyUI\\models\\checkpoints</b>.<br/>
-    </li>
-    <li>
-        Launch the <b>run_nvidia_gpu.bat</b> file in the ComfyUI folder to start Stable Diffusion. A terminal window
-        will open and print startup information as Comfy initializes.<br/>
-    </li>
-    <li>
-        Once you see <b>"To see the GUI go to: http://127.0.0.1:8188"</b> in the terminal window, Stable Diffusion is
-        ready to use.  Back in IntraPaint, click the "Activate" button below to connect to Stable Diffusion. <br/>
-    </li>
-    <li>
-        In the future, the only step you'll need to repeat from this list is launching <b>run_nvidia_gpu.bat</b> and
-        waiting for it to finish starting up. If you do this before launching IntraPaint, it will automatically connect
-        to the ComfyUI image generator on startup.
-    </li>
-</ol>
-<hr/>
-<h3>Option 3: Running directly in Python</h3>
-<p>
-    This method requires a lot more technical knowledge than the previous ones, but it also provides the most
-    flexibility and requires the least amount of storage space.  This is only recommended if you've set up a Python
-    virtual environment and debugged Python dependency issues before, or if you're interested in teaching yourself to
-    do so.
-</p>
-<p>
-    Because this option isn't recommended, IntraPaint won't provide a full guide.
-    <a href="https://github.com/comfyanonymous/ComfyUI?tab=readme-ov-file#manual-install-windows-linux">
-    ComfyUI's manual installation instructions</a> should help you get started. If you run into any problems,
-    searching the <a href="https://github.com/comfyanonymous/ComfyUI/issues">ComfyUI issues page</a> will 
-    probably help you find a solution.
-</p>
-""")
-SD_COMFYUI_GENERATOR_SETUP = SD_COMFYUI_GENERATOR_SETUP_OPTIONS + SD_COMFYUI_GENERATOR_SETUP_STABILITY_MATRIX \
-                             + SD_COMFYUI_GENERATOR_SETUP_ALTERNATIVES
+SD_COMFYUI_GENERATOR_DESCRIPTION = _tr('Stable Diffusion through a ComfyUI server.')
 
 
 
@@ -175,12 +77,8 @@ class SDComfyUIGenerator(SDGenerator):
         """Returns a display name identifying the generator."""
         return SD_COMFYUI_GENERATOR_NAME
 
-    def get_setup_text(self) -> str:
-        """Returns a rich text description of how to set up this generator."""
-        return SD_COMFYUI_GENERATOR_SETUP
-
     def get_description(self) -> str:
-        """Returns an extended description of this generator."""
+        """Returns a one-line description of this generator."""
         return SD_COMFYUI_GENERATOR_DESCRIPTION
 
     def get_webservice(self) -> Optional[ComfyUiWebservice]:
@@ -369,7 +267,9 @@ class SDComfyUIGenerator(SDGenerator):
         return mask
 
     def is_available(self) -> bool:
-        """Returns whether the generator is supported on the current system."""
+        """Returns whether the target server answers as this kind of backend. On failure, `connection_error` says
+        why."""
+        self._connection_error = ''
         if self._webservice is None:
             self._webservice = ComfyUiWebservice(self._server_url)
         try:
@@ -378,10 +278,11 @@ class SDComfyUIGenerator(SDGenerator):
             self._webservice.get_system_stats()
             return True
         except AuthError:
-            self.status_signal.emit(AUTH_ERROR.format(url=self._server_url))
+            self._connection_error = AUTH_ERROR.format(url=self._server_url)
+            self.status_signal.emit(self._connection_error)
         except (SDBackendError, ValueError) as req_err:
-            self.status_signal.emit(MISC_CONNECTION_ERROR.format(url=self._server_url,
-                                                                 error_text=str(req_err)))
+            self._connection_error = MISC_CONNECTION_ERROR.format(url=self._server_url, error_text=str(req_err))
+            self.status_signal.emit(self._connection_error)
             logger.error(f'Login check connection failed: {req_err}')
         return False
 

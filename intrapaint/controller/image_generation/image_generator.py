@@ -49,6 +49,7 @@ class ImageGenerator(MenuBuilder, ABC):
         class _SignalObject(QObject):
             status_signal = Signal(str)
         self._signal_object = _SignalObject()
+        self._connection_error = ''
 
     @property
     def _session(self) -> GenerationSession:
@@ -59,21 +60,19 @@ class ImageGenerator(MenuBuilder, ABC):
         """Used to emit additional information when anything goes wrong with an active generator."""
         return self._signal_object.status_signal
 
+    @property
+    def connection_error(self) -> str:
+        """Why the last `is_available` or `configure_or_connect` call failed, or '' if it didn't or the generator
+        gives no reason."""
+        return self._connection_error
+
     @abstractmethod
     def get_display_name(self) -> str:
         """Returns a display name identifying the generator."""
 
     @abstractmethod
     def get_description(self) -> str:
-        """Returns an extended description of this generator."""
-
-    @abstractmethod
-    def get_preview_image(self) -> QImage:
-        """Returns a preview image for this generator."""
-
-    @abstractmethod
-    def get_setup_text(self) -> str:
-        """Returns a rich text description of how to set up this generator."""
+        """Returns a one-line, plain text description of this generator."""
 
     @abstractmethod
     def is_available(self) -> bool:

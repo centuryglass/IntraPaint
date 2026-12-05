@@ -705,18 +705,17 @@ Opens a window where you can enable or disable AI image generation, or select al
 
 #### Image Generator Selection window
 
-<img src="./labeled_screenshots/generator_window.png" alt="Screenshot of the image generator selection window, with specific elements numbered."/>
+The window lists the Stable Diffusion servers IntraPaint knows about, and shows whether each one is answering.
 
-1. The list of available image generation modes. The active mode will be underlined.  Click any option to show more information on the right.
-   - 1a. **Stable Diffusion WebUI API**: Provides Stable Diffusion image generation by sending requests to a running copy of the [Stable Diffusion WebUI](https://github.com/AUTOMATIC1111/stable-diffusion-webui?tab=readme-ov-file#stable-diffusion-web-ui).
-   - 1b. **Stable Diffusion ComfyUI API**: Provides Stable Diffusion image generation by sending requests to a running copy of [ComfyUI](https://github.com/comfyanonymous/ComfyUI?tab=readme-ov-file#comfyui).
-   - 1c. **GLID-3-XL image generation**: Runs the outdated GLID-3-XL image generator directly within IntraPaint.  This option is not available when running the pre-bundled version of IntraPaint, and it requires significant additional setup.
-   - 1d. **GLID-3-XL image generation server**: Use GLID-3-XL image generation over a network.
-   - 1e. **No image generator**: Use IntraPaint without any AI image generation.
-2. **Description tab**: Provides a brief overview of the capabilities and limitations of the selected generator.
-3. **Setup Guide tab**: Click this tab to view instructions for installing the selected image generator and getting it to work with IntraPaint.
-4. **Status section**: Lists any issues detected that would prevent the generator from being used.
-5. **"Activate" button**:  Click to try and activate the selected generator.
+- **Backends list**: Each saved server, with a status dot, its name, its kind (ComfyUI or WebUI), and its address and state. "In use" marks the one IntraPaint is using. A ComfyUI or WebUI running on this computer at its usual port is listed while it answers or is in use, without being saved.
+- **Other**: The legacy GLID-3-XL generators. With `--dev`, the mock generator for testing is listed here too.
+- **+ Add backend...**: Opens the add page. Enter a server's address under **Connect to a server** and click **Connect**. IntraPaint checks whether a ComfyUI or WebUI answers there, saves it with the kind it found, and shows its page. With no saved servers, the window opens on this page.
+- **Status strip**: The selected server's state: Checking, Connected and in use, Reachable, Login required, or Not reachable with the reason. **Use this backend** connects to it, and **Disconnect** on the server in use switches to manual editing only. A WebUI that needs a login asks for it when you click **Use this backend**.
+- **Connection**: The server's address. Editing it updates the saved server, and reconnects if it is in use.
+- **Log**: Status messages for this server, newest last.
+- **Remove from list**: Forgets a saved server.
+
+Click the name at the top of a saved server's page to rename it.
 
 ---
 

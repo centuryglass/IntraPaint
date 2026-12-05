@@ -254,18 +254,45 @@ def _settings_scenes(controller: 'AppController') -> list[WindowScene]:
 
 
 def _generator_setup(controller: 'AppController') -> QWidget:
-    """Returns the generator window built as `GeneratorManager.show_generator_window` builds it, with the WebUI
-    generator selected and unavailable, since its description and setup text are the longest."""
+    """Returns the generator window as `GeneratorManager.show_generator_window` builds it, with three saved backends
+    in each status, the test generator under Other, and the unreachable backend selected, since its status detail is
+    the longest."""
     # pylint: disable=import-outside-toplevel,protected-access
+    from intrapaint.config.cache import Cache
+    from intrapaint.config.saved_backends import KIND_COMFYUI, KIND_WEBUI, SavedBackend
+    from intrapaint.controller.image_generation.backend_status import BackendState, BackendStatus
     from intrapaint.ui.window.generator_setup_window import GeneratorSetupWindow
-    window = GeneratorSetupWindow()
     generators = controller._generators.generators
-    for generator in (generators.sd_webui, generators.sd_comfyui, generators.glid_web, generators.test,
-                      generators.null):
-        window.add_generator(generator)
+    backends = [SavedBackend.create(KIND_COMFYUI, 'http://192.168.1.20:8188'),
+                SavedBackend.create(KIND_WEBUI, 'http://studio:7861'),
+                SavedBackend.create(KIND_COMFYUI, 'http://render-box:8190')]
+    cache = Cache()
+    cache.set(Cache.BACKENDS, [backend.to_json() for backend in backends])
+    window = GeneratorSetupWindow(cache, [generators.sd_webui, generators.sd_comfyui], [generators.glid_web],
+                                  [generators.test], lambda _work, _done: None)
     window.mark_active_generator(generators.null)
-    with patch.object(generators.sd_webui, 'is_available', return_value=False):
-        window.select_generator(generators.sd_webui)
+    window._apply_poll_results([
+        (backends[0].id, BackendStatus(BackendState.REACHABLE)),
+        (backends[1].id, BackendStatus(BackendState.LOGIN_REQUIRED)),
+        (backends[2].id, BackendStatus(BackendState.UNREACHABLE, 'Nothing answered at http://render-box:8190.'))])
+    window.select_row(backends[2].id)
+    return window
+
+
+def _generator_setup_empty(controller: 'AppController') -> QWidget:
+    """Returns the generator window with no saved backends, on its add page, after a failed connection."""
+    # pylint: disable=import-outside-toplevel,protected-access
+    from intrapaint.config.cache import Cache
+    from intrapaint.controller.image_generation.backend_status import DetectedBackend
+    from intrapaint.ui.window.generator_setup_window import GeneratorSetupWindow
+    generators = controller._generators.generators
+    Cache().set(Cache.BACKENDS, [])
+    window = GeneratorSetupWindow(Cache(), [generators.sd_webui, generators.sd_comfyui], [generators.glid_web], [],
+                                  lambda _work, _done: None)
+    window.mark_active_generator(generators.null)
+    window._url_field.setText('http://192.168.1.20:8188')
+    window._apply_detected(('http://192.168.1.20:8188',
+                            DetectedBackend('', 'Nothing answered at http://192.168.1.20:8188.')))
     return window
 
 
@@ -448,6 +475,7 @@ def window_scenes(controller: 'AppController') -> list[WindowScene]:
         WindowScene('layout_name', _layout_name),
         WindowScene('manage_layouts', _manage_layouts, context=_saved_layouts),
         WindowScene('generator_setup', _generator_setup, lambda _w: fractional_size(), resizable=True),
+        WindowScene('generator_setup_empty', _generator_setup_empty, lambda _w: fractional_size(), resizable=True),
         WindowScene('lora_models', _lora_window, resizable=True, full_content=True),
         WindowScene('prompt_styles', _prompt_styles, resizable=True, context=_prompt_styles_cache),
         WindowScene('metadata', _metadata_window, lambda window: window.size(), resizable=True),

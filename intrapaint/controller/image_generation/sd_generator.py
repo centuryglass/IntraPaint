@@ -9,7 +9,7 @@ from typing import Optional, cast, Any, Protocol, Dict
 from PIL import Image
 from PySide6.QtCore import Signal, QSize, SignalInstance, QRect, QPoint
 from PySide6.QtGui import QImage, QPainter, QTransform
-from PySide6.QtWidgets import QDialog, QInputDialog, QApplication, QWidget
+from PySide6.QtWidgets import QDialog, QApplication, QWidget
 from sd_backend_client import AuthError, BackendCapabilities, CONTROLNET_MODEL_NONE, ControlNetModel, \
     ControlNetPreprocessor, \
     ControlNetUnit, ControlTypeDef, GenerationError, GenerationHandle, GenerationProgress, GenerationResult, \
@@ -18,7 +18,7 @@ from sd_backend_client import AuthError, BackendCapabilities, CONTROLNET_MODEL_N
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.controller.image_generation.image_generator import ImageGenerator, GENERATION_BACKDROP_COLOR
-from intrapaint.config.saved_backends import BackendTarget, load_backends, save_backend
+from intrapaint.config.saved_backends import BackendTarget, load_backends
 from intrapaint.controller.image_generation.mask_blur import blur_extent_in_image, blurred_mask_estimate, grow_mask
 from intrapaint.controller.image_generation.sd_adapters.controlnet_adapter import CONTROLNET_REUSE_IMAGE_CODE, \
     SavedControlNetUnit
@@ -42,9 +42,8 @@ from intrapaint.util.async_task import AsyncTask
 from intrapaint.util.menu_builder import menu_action
 from intrapaint.controller.menus.generation_menu import MENU_GENERATION
 from intrapaint.util.parameter import TYPE_LIST, TYPE_STR, TYPE_FLOAT, TYPE_DICT
-from intrapaint.util.shared_constants import RESOURCES_DIR, EDIT_MODE_INPAINT
-from intrapaint.util.shared_text import (URL_REQUEST_MESSAGE, URL_REQUEST_RETRY_MESSAGE, URL_REQUEST_TITLE,
-                                         PIL_SCALING_MODES, UPSCALED_LAYER_NAME, UPSCALE_ERROR_TITLE,
+from intrapaint.util.shared_constants import EDIT_MODE_INPAINT
+from intrapaint.util.shared_text import (AUTH_ERROR, PIL_SCALING_MODES, UPSCALED_LAYER_NAME, UPSCALE_ERROR_TITLE,
                                          UPSCALE_OPTION_NONE)
 from intrapaint.util.visual.geometry_utils import map_rect_precise
 from intrapaint.util.visual.image_utils import flatten_onto_color
@@ -62,134 +61,11 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
     return QApplication.translate(TR_ID, key, disambiguation, n)
 
 
-SD_BASE_DESCRIPTION = _tr("""
-<p>
-    Released in August 2022, Stable Diffusion remains the most versatile and useful free image generation model.
-</p>
-<h2>Generator capabilities and limits:</h2>
-<ul>
-    <li>Requires only 4GB of VRAM, or 8GB if using an SDXL model.</li>
-    <li>Tuned for an ideal resolution of 512x512 (1024x1024 for SDXL).</li>
-    <li>
-     Because it's relatively easy to re-train, a vast library of free <b>fine-tuned variant models</b> are
-     available.
-    </li>
-    <li>
-        The strength of AI image changes can be controlled precisely using the <b>denoising strength</b> option.
-    </li>
-    <li>
-        Able to use <b>LoRAs</b>, miniature extension models adding support for new styles and subjects.
-    </li>
-    <li>
-        Supports positive and negative prompting, where (parentheses) draw additional attention to prompt sections,
-        and [square brackets] reduce attention.
-    </li>
-    <li>
-        Supports <b>ControlNet</b> models, allowing image generation to be guided by arbitrary constraints like depth
-        maps, existing image lines, and pose analysis.
-    </li>
-</ul>
-""")
-
-IMAGE_PREVIEW_STABILITY_MATRIX_CHECKPOINTS = f'{RESOURCES_DIR}/help_docs/stability_matrix_checkpoint_tab.png'
-IMAGE_PREVIEW_STABILITY_MATRIX_MODELS = f'{RESOURCES_DIR}/help_docs/stability_matrix_model_browser_tab.png'
-IMAGE_PREVIEW_STABILITY_MATRIX_PACKAGES = f'{RESOURCES_DIR}/help_docs/stability_matrix_packages_tab.png'
-# The image placeholders in INSTALLATION_STABILITY_MATRIX:
-STABILITY_MATRIX_ICONS = {
-    'packages_icon': IMAGE_PREVIEW_STABILITY_MATRIX_PACKAGES,
-    'checkpoints_icon': IMAGE_PREVIEW_STABILITY_MATRIX_CHECKPOINTS,
-    'models_icon': IMAGE_PREVIEW_STABILITY_MATRIX_MODELS
-}
-
-INSTALLATION_STABILITY_MATRIX = _tr("""
-<h3>Stability Matrix installation and setup</h3>
-<ol>
-    <li>
-        Download the appropriate version of Stability Matrix for your system:
-        <ul>
-            <li>
-                <a
-                 href="https://github.com/LykosAI/StabilityMatrix/releases/latest/download/StabilityMatrix-win-x64.zip"
-                 >Windows 10, 11
-                </a>
-            </li>
-            <li>
-                <a
-              href="https://github.com/LykosAI/StabilityMatrix/releases/latest/download/StabilityMatrix-macos-arm64.dmg"
-                 >macOS, Apple Silicon
-                </a>
-            </li>
-            <li>
-                <a
-                href="https://github.com/LykosAI/StabilityMatrix/releases/latest/download/StabilityMatrix-linux-x64.zip"
-                >Linux AppImage
-                </a>
-            </li>
-            <li><a href="https://aur.archlinux.org/packages/stabilitymatrix"> Arch Linux AUR</a></li>
-        </ul>
-    </li>
-    <li>
-        Extract and launch the downloaded file. On the first launch it will ask you to select a data directory, and ask
-        you to select a package to install. Choose <b>"{generator_package}"</b>, and wait for installation to finish.
-        From here, Stability Matrix will go to the <img src='{packages_icon}'/>
-        <b>Packages</b> tab, where you can configure or launch the WebUI, or install alternate Stable Diffusion
-        packages.<br/>
-    </li>
-    <li>
-        If you've already downloaded Stable Diffusion or ControlNet models, go to the 
-         <img src='{checkpoints_icon}'/><b>Checkpoint Manager</b> tab on the left.
-         Click the "<big>⋯</big>" menu button on the upper right, and choose "Models Folder", and it will open the 
-         folder you need in the system file manager.  Copy Stable Diffusion models into the "StableDiffusion"
-         subfolder, and copy any ControlNet models to the "ControlNet" subfolder.<br/>
-    </li>
-    <li>
-        If you haven't downloaded any Stable Diffusion models yet, you can do that in Stability Matrix.
-        Go to the <img src='{models_icon}'/><b>Model Browser</b> tab to find and
-        download a Stable Diffusion model file.<br/>
-    </li>
-    {post_install_generator_setup}
-    <li>
-        On the <img src='{packages_icon}'/><b>Packages</b> tab, click the
-        <b>Launch</b> button under <b>"{generator_package}"</b>.  A log screen will open up, showing the status of the
-        package as it starts up.<br/>
-    </li>
-    <li>
-        Once the <b>"Open Web UI"</b> button appears at the top of the window, Stable Diffusion is ready to use.  Back
-        in IntraPaint, click the "Activate" button below to connect to Stable Diffusion. <br/>
-    </li>
-    <li>
-        In the future, the only steps you'll need to repeat from this list are launching Stability Matrix and clicking
-        the "Launch" button. If you do this before launching IntraPaint, it will automatically connect to this image
-        generator on startup.
-    </li>
-</ol>
-""")
-
-GETTING_SD_MODELS = _tr("""
-<h2>Getting Stable Diffusion Model Files</h2>
-<p>
-    To use Stable Diffusion, you'll need at least one Stable Diffusion model file.  These files (also called
-    checkpoints), contain the data structures that Stable Diffusion uses to create images.  A huge variety of
-    fine-tuned models are available on sites like <a href="https://civitai.com/">CivitAI</a> and
-    <a href="https://huggingface.co/">Hugging Face</a>, each with its own strengths and weaknesses.
-</p>
-<p>
-    If you want to use Stable Diffusion with ControlNet, you will also need to download ControlNet model files.
-    Each ControlNet model provides a new way to control image generation. The official ControlNet models for use with
-    Stable Diffusion 1.5 model variants can be downloaded from
-    <a href="https://huggingface.co/comfyanonymous/ControlNet-v1-1_fp16_safetensors/tree/main">this page on Hugging
-    Face</a>. More options, including ones with support for Stable Diffusion XL, are linked on the 
-    Stable Diffusion WebUI ControlNet extension 
-    <a href="https://github.com/Mikubill/sd-webui-controlnet/wiki/Model-download#official-controlnet-11-models">
-    GitHub wiki</a>.
-</p>
-""")
 
 
 ERROR_TITLE_PREPROCESSOR_PREVIEW_FAILED = _tr('ControlNet preview failed')
 ERROR_MESSAGE_PREPROCESSOR_PREVIEW_FAILED = _tr('Loading ControlNet preprocessor preview failed: {err}')
 
-SD_PREVIEW_IMAGE = f'{RESOURCES_DIR}/generator_preview/stable-diffusion.png'
 STABLE_DIFFUSION_CONFIG_CATEGORY = QApplication.translate('config.application_config', 'Stable Diffusion')
 
 
@@ -232,14 +108,13 @@ class SDGenerator(ImageGenerator, ABC):
         self._image_stack = image_stack
         self._backend_kind = backend_kind
         server_url = getattr(args, 'server_url', '')
-        self._target = BackendTarget.for_url(backend_kind, server_url, load_backends(cache), session_only=True) \
+        self._target = BackendTarget.for_url(backend_kind, server_url, load_backends(cache)) \
             if server_url else BackendTarget.local_default(backend_kind)
         self._server_url = self._target.url
         self._lora_images: Optional[dict[str, Optional[QImage]]] = None
         self._lora_window: Optional[ExtraNetworkWindow] = None
         self._connected = False
         self._control_panel: Optional[StableDiffusionPanel] = None
-        self._preview = QImage(SD_PREVIEW_IMAGE)
         self._controlnet_panel: Optional[ControlNetPanel] = None
         self._scaling_mode_cache_key = scaling_mode_cache_key
         self._show_extended_controlnet_options = show_extended_controlnet_options
@@ -275,10 +150,6 @@ class SDGenerator(ImageGenerator, ABC):
             if webservice is not None:
                 webservice.disconnect()
                 self.remove_webservice()
-
-    def get_preview_image(self) -> QImage:
-        """Returns a preview image for this generator."""
-        return self._preview
 
     def get_controlnet_panel(self) -> Optional[QWidget]:
         """Returns the ControlNet panel, if the connected backend supports ControlNet."""
@@ -542,19 +413,15 @@ class SDGenerator(ImageGenerator, ABC):
         return restored_images
 
     def configure_or_connect(self) -> bool:
-        """Handles any required steps necessary to configure the generator, install required components, and/or
-           connect to required external services, returning whether the process completed correctly."""
-        # Check for a valid connection, requesting a URL if needed:
+        """Connects to the target server and loads what it offers, returning whether it succeeded.
+
+        It opens no dialog except the login prompt a WebUI that needs credentials shows. On failure,
+        `connection_error` says why.
+        """
+        self._connection_error = ''
         try:
-            while self._server_url == '' or not self.is_available():
-                prompt_text = URL_REQUEST_MESSAGE if self._server_url == '' else URL_REQUEST_RETRY_MESSAGE
-                new_url, url_entered = QInputDialog.getText(self.menu_window, URL_REQUEST_TITLE, prompt_text,
-                                                            text=self._server_url)
-                if not url_entered:
-                    return False
-                self.set_backend_target(BackendTarget.for_url(self._backend_kind, new_url,
-                                                              load_backends(self._cache())))
-            self._remember_target()
+            if not self.is_available():
+                return False
 
             # If a login is required and none is defined in the environment, the webservice will automatically request
             # one during the following setup process:
@@ -659,6 +526,7 @@ class SDGenerator(ImageGenerator, ABC):
             self._connected = True
             return True
         except AuthError:
+            self._connection_error = AUTH_ERROR.format(url=self._server_url)
             return False
 
     def _load_soft_inpainting(self) -> None:
@@ -676,12 +544,6 @@ class SDGenerator(ImageGenerator, ABC):
             logger.error(f'Loading soft inpainting support failed: {err}')
         save_parameter_defs(cache, parameters)
         cache.set(Cache.SOFT_INPAINTING_AVAILABLE, available)
-
-    def _remember_target(self) -> None:
-        """Saves the target's entry if it is new, once its server answers."""
-        entry, cache = self._target.entry, self._cache()
-        if entry is not None and all(saved.id != entry.id for saved in load_backends(cache)):
-            save_backend(cache, entry)
 
     def disconnect_or_disable(self) -> None:
         """Closes any connections, unloads models, or otherwise turns off this generator."""

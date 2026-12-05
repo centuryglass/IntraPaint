@@ -1,12 +1,11 @@
 {
   "(repository)": {
-    "duplicate-code": 34
+    "duplicate-code": 31
   },
   "intrapaint/controller/image_generation/generation_session.py": {
     "broad-exception-caught": 1
   },
   "intrapaint/controller/image_generation/glid3_webservice_generator.py": {
-    "fixme": 1,
     "inconsistent-quotes": 1
   },
   "intrapaint/controller/image_generation/sd_comfyui_generator.py": {
