@@ -162,7 +162,7 @@ class ToolPanelConfigTest(ToolTestCase):
 
     def _selection_panel(self, panel_class: type, tool: MagicMock):
         return panel_class(self.image_stack.selection_layer, self.image_stack.context_pins, tool, HotkeyFilter(),
-                           Cache(), KeyConfig())
+                           AppConfig(), Cache(), KeyConfig())
 
     def test_selection_panels(self) -> None:
         """Each selection panel shows the stored mode, the pin button's state and the configured mode keys."""
