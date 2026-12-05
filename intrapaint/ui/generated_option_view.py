@@ -248,8 +248,8 @@ class GeneratedOptionView(ImageGraphicsView):
     zoom_toggled = Signal()
     content_scrolled = Signal(int, int)
 
-    def __init__(self, hotkey_filter: HotkeyFilter) -> None:
-        super().__init__(hotkey_filter)
+    def __init__(self, hotkey_filter: HotkeyFilter, app_config: AppConfig) -> None:
+        super().__init__(hotkey_filter, app_config)
         self.content_size = self.size()
         self._options: list[ImageOption] = []
         self._overlay = OverlayState()

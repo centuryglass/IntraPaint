@@ -31,11 +31,12 @@ class LoadingWidget(QWidget):
     changes keep that frame.
     """
 
-    def __init__(self, parent: Optional[QWidget] = None, message: str = '',
+    def __init__(self, app_config: AppConfig, parent: Optional[QWidget] = None, message: str = '',
                  designs: Optional[list[LoadingDesign] | tuple[LoadingDesign, ...]] = None) -> None:
         """Initializes the widget, optionally with a parent widget, an initial loading message, and the designs to
         pick from. By default, it picks from every design `default_loading_designs` finds."""
         super().__init__(parent=parent)
+        self._app_config = app_config
         # Drawn over the window, so it must not block clicks or the cancel shortcut:
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self._message = message
@@ -81,7 +82,7 @@ class LoadingWidget(QWidget):
         self._anim.stop()
         self.design = pick_design(self._designs, self._design)
         self._design.next_loop()
-        if AppConfig().get(AppConfig.STATIC_LOADING_INDICATOR):
+        if self._app_config.get(AppConfig.STATIC_LOADING_INDICATOR):
             self.phase = self._design.rest_phase
         else:
             self._anim.start()

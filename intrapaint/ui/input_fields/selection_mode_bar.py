@@ -5,6 +5,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QWidget
 
 from intrapaint.config.cache import Cache
+from intrapaint.config.config import ConfigRef
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.ui.input_fields.segmented_control import DisplayMode, Segment, SegmentedControl
@@ -55,10 +56,9 @@ def mode_modifier_keys(modifiers: SelectionModifiers, mode: SelectionMode) -> tu
     return ()
 
 
-def modifier_keys_text(config_keys: tuple[str, ...]) -> str:
+def modifier_keys_text(key_config: KeyConfig, config_keys: tuple[str, ...]) -> str:
     """Returns the display text for holding every listed modifier, such as "Shift+Alt"."""
-    names = [key_hint_text(KeyConfig().get(key)) for key in config_keys
-             if KeyConfig().get(key) != '']
+    names = [key_hint_text(key_config.get(key)) for key in config_keys if key_config.get(key) != '']
     return '+'.join(names)
 
 
@@ -73,20 +73,21 @@ class SelectionModeBar(SegmentedControl):
     without changing the stored mode. Each segment's tooltip names the modifiers that pick it.
     """
 
-    def __init__(self, hotkey_filter: HotkeyFilter, parent: Optional[QWidget] = None,
+    def __init__(self, hotkey_filter: HotkeyFilter, cache: Cache, key_config: KeyConfig,
+                 parent: Optional[QWidget] = None,
                  modifiers: SelectionModifiers = SelectionModifiers.ADD_AND_SUBTRACT) -> None:
         super().__init__([Segment(mode.value, MODE_LABELS[mode], MODE_ICONS[mode]) for mode in MODE_ORDER],
                          DisplayMode.ICON, parent=parent)
         self._modifiers = modifiers
+        self._key_config = ConfigRef(key_config)
         self._held_modifiers = Qt.KeyboardModifier.NoModifier
         self._update_tooltips()
-        cache = Cache()
         self.set_value(stored_selection_mode().value)
         cache.connect(self, Cache.SELECTION_MODE, self._cache_value_slot)
         self.valueChanged.connect(lambda value: cache.set(Cache.SELECTION_MODE, value))
         if modifiers != SelectionModifiers.NONE:
             for config_key in _modifier_config_keys():
-                KeyConfig().connect(self, config_key, self._update_tooltips)
+                key_config.connect(self, config_key, self._update_tooltips)
             hotkey_filter.modifiers_changed.connect(self.set_held_modifiers)
 
     @property
@@ -103,7 +104,7 @@ class SelectionModeBar(SegmentedControl):
 
     def modifier_hint(self, mode: SelectionMode) -> str:
         """Returns the display text of the modifiers that pick a mode, or an empty string if none do."""
-        return modifier_keys_text(mode_modifier_keys(self._modifiers, mode))
+        return modifier_keys_text(self._key_config(), mode_modifier_keys(self._modifiers, mode))
 
     def _update_tooltips(self, _=None) -> None:
         for mode in MODE_ORDER:

@@ -183,7 +183,7 @@ class ToolPanel(DockPanel):
         """Creates and shows a new tool button for a given tool object."""
         if tool.label in self._tool_widgets:
             return
-        button = ToolButton(tool)
+        button = ToolButton(tool, AppConfig(), KeyConfig())
         self._tool_widgets[tool.label] = button
         button.tool_selected.connect(self.tool_selected)
         button.is_active = tool is self._active_tool

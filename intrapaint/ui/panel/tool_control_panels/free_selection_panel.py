@@ -3,6 +3,7 @@ from typing import Optional
 
 from PySide6.QtWidgets import QApplication, QLabel
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.hotkey_filter import HotkeyFilter
@@ -29,8 +30,10 @@ class FreeSelectionPanel(SelectionPanel):
     """Selection panel for the FreeSelectionTool class: Mode, one line of instructions, then Selection."""
 
     def __init__(self, selection_layer: SelectionLayer, context_pins: ContextPins, selection_tool: BaseTool,
-                 hotkey_filter: HotkeyFilter, cache: Cache, key_config: KeyConfig) -> None:
-        super().__init__(selection_layer, context_pins, selection_tool, hotkey_filter, cache, key_config)
+                 hotkey_filter: HotkeyFilter, app_config: AppConfig, cache: Cache,
+                 key_config: KeyConfig) -> None:
+        super().__init__(selection_layer, context_pins, selection_tool, hotkey_filter, app_config, cache,
+                         key_config)
         hint = QLabel(FREE_SECTION_HINT)
         hint.setWordWrap(True)
         self.insert_into_layout(tool_section(FREE_SECTION_TITLE, hint))

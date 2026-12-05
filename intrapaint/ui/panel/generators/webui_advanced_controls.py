@@ -43,7 +43,7 @@ class WebUIAdvancedControls(AdvancedControls):
         layout.setContentsMargins(0, 0, 0, 0)
 
         layout.addWidget(group_label(GROUP_TITLE_SEED_VARIATION))
-        self._subseed_input = SeedValueSpinbox(Cache.WEBUI_SUBSEED, Cache.WEBUI_LAST_SUBSEED)
+        self._subseed_input = SeedValueSpinbox(cache, Cache.WEBUI_SUBSEED, Cache.WEBUI_LAST_SUBSEED)
         layout.addWidget(LabeledRows([(normalize_row_label(cache.get_label(Cache.WEBUI_SUBSEED)),
                                        self._subseed_input)]))
         self._last_subseed_label = QLabel()

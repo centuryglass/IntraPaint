@@ -17,13 +17,12 @@ class KeyHintLabel(QLabel):
     The labels come from `key_hint_labels`, and the keycaps are drawn by `draw_keycap_row`.
     """
 
-    def __init__(self, keys: Optional[KeyHintSource] = None,
-                 config_key: Optional[str] = None,
-                 parent: Optional[QWidget] = None):
+    def __init__(self, app_config: AppConfig, key_config: KeyConfig, keys: Optional[KeyHintSource] = None,
+                 config_key: Optional[str] = None, parent: Optional[QWidget] = None):
         super().__init__('', parent=parent)
         self._labels: list[str] = []
         font = QFont()
-        self._default_size = AppConfig().get(AppConfig.KEY_HINT_FONT_SIZE)
+        self._default_size = app_config.get(AppConfig.KEY_HINT_FONT_SIZE)
         font.setPointSize(self._default_size)
         self.setFont(font)
         self.setTextFormat(Qt.TextFormat.RichText)
@@ -33,16 +32,16 @@ class KeyHintLabel(QLabel):
         self._key_codes: Optional[KeyHintSource] = None
         self._config_key = config_key
         if keys is None and config_key is not None:
-            keys = KeyConfig().get(config_key)
+            keys = key_config.get(config_key)
         self._update_text(keys)
         if config_key is not None:
-            KeyConfig().connect(self, config_key, self._key_update_slot)
+            key_config.connect(self, config_key, self._key_update_slot)
 
         def _update_size(size: int) -> None:
             updated_font = QFont(self.font())
             updated_font.setPointSize(size)
             self.setFont(updated_font)
-        AppConfig().connect(self, AppConfig.KEY_HINT_FONT_SIZE, _update_size)
+        app_config.connect(self, AppConfig.KEY_HINT_FONT_SIZE, _update_size)
 
     def _key_font(self) -> QFont:
         """Returns the bold font the key text is drawn in."""

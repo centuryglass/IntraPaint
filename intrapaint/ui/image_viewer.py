@@ -77,7 +77,7 @@ class ImageViewer(ImageGraphicsView):
 
     def __init__(self, parent: Optional[QWidget], image_stack: ImageStack, hotkey_filter: HotkeyFilter,
                  use_keybindings=True) -> None:
-        super().__init__(hotkey_filter, parent, use_keybindings)
+        super().__init__(hotkey_filter, AppConfig(), parent, use_keybindings)
         if hotkey_filter.default_focus() is None:
             hotkey_filter.set_default_focus(self)
         config = AppConfig()
@@ -107,7 +107,7 @@ class ImageViewer(ImageGraphicsView):
         assert scene is not None
         self._canvas_extras = CanvasExtras(scene, self)
         self._canvas_extras.shown_changed.connect(self._canvas_extras_shown_changed)
-        self._selection_poly_outline = SelectionOutline(self)
+        self._selection_poly_outline = SelectionOutline(self, config)
         self._canvas_extras.register(self._selection_poly_outline, CanvasExtraCategory.SELECTION)
 
         # Generation area and border rectangle setup:

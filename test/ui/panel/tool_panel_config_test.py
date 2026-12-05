@@ -153,7 +153,7 @@ class ToolPanelConfigTest(ToolTestCase):
         cache.set(Cache.SAMPLE_MERGED, True)
         cache.set(Cache.FILL_TOOL_USE_GRADIENT, True)
         cache.set(Cache.PAINT_SELECTION_ONLY, True)
-        panel = FillToolPanel(Cache())
+        panel = FillToolPanel(Cache(), KeyConfig())
         self.assertAlmostEqual(panel.threshold_field.value(), 12.5)
         self.assertTrue(panel.gradient_checkbox.isChecked())
         self.assertFalse(panel.gradient_editor.isHidden())
@@ -162,7 +162,7 @@ class ToolPanelConfigTest(ToolTestCase):
 
     def _selection_panel(self, panel_class: type, tool: MagicMock):
         return panel_class(self.image_stack.selection_layer, self.image_stack.context_pins, tool, HotkeyFilter(),
-                           Cache(), KeyConfig())
+                           AppConfig(), Cache(), KeyConfig())
 
     def test_selection_panels(self) -> None:
         """Each selection panel shows the stored mode, the pin button's state and the configured mode keys."""

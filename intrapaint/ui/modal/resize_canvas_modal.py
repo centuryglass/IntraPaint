@@ -130,7 +130,7 @@ class ResizeCanvasModal(QDialog):
         scroll = ControlsColumn(controls, CONTROLS_COLUMN_WIDTH)
         self._controls = scroll
 
-        self._preview = CanvasChangePreviewWidget(image_stack)
+        self._preview = CanvasChangePreviewWidget(image_stack, Cache())
         self._preview.offsetDragged.connect(self._offset_dragged)
 
         self._footer = DialogFooter(RESIZE_BUTTON_LABEL, self)

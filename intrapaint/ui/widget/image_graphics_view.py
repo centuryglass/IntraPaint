@@ -40,7 +40,8 @@ class ImageGraphicsView(QGraphicsView):
     # Emitted with the cursor's widget position whenever set_cursor_pos runs, or None when the cursor leaves.
     cursor_moved = Signal(object)
 
-    def __init__(self, hotkey_filter: HotkeyFilter, parent: Optional[QWidget] = None, use_keybindings=True) -> None:
+    def __init__(self, hotkey_filter: HotkeyFilter, app_config: AppConfig, parent: Optional[QWidget] = None,
+                 use_keybindings=True) -> None:
         super().__init__(parent)
         self._hotkey_filter = hotkey_filter
         # The view owns its scene: deleting the view deletes the scene and every item in it.
@@ -89,8 +90,8 @@ class ImageGraphicsView(QGraphicsView):
                 # noinspection PyTypeChecker
                 self.setViewport(None)
                 self._opengl_view = None
-        _update_render_mode(AppConfig().get(AppConfig.OPENGL_ACCELERATION))
-        AppConfig().connect(self, AppConfig.OPENGL_ACCELERATION, _update_render_mode)
+        _update_render_mode(app_config.get(AppConfig.OPENGL_ACCELERATION))
+        app_config.connect(self, AppConfig.OPENGL_ACCELERATION, _update_render_mode)
 
         self.setScene(self._scene)
         self.installEventFilter(self)

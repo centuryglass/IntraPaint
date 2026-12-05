@@ -6,6 +6,7 @@ from PySide6.QtCore import QPoint, QSize
 from PySide6.QtGui import QColor, QIcon, QImage, QPalette, QPixmap
 from PySide6.QtWidgets import QApplication
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.tools.base_tool import BaseTool
 from intrapaint.ui.widget.tool_button import (ToolButton, TOOL_ICON_SIZE, PLATE_MARGIN, PLATE_SHADOW_OFFSET,
@@ -26,7 +27,7 @@ class ToolButtonTest(IntraPaintTestCase):
         tool.get_icon.return_value = QIcon(icon_pixmap)
         tool.label = 'Test tool'
         tool.get_activation_config_key.return_value = None
-        self.button = ToolButton(tool)
+        self.button = ToolButton(tool, AppConfig(), KeyConfig())
         self.button.resize(self.button.sizeHint())
         self.button.resizeEvent(None)
 
@@ -76,7 +77,7 @@ class ToolButtonKeyHintTest(IntraPaintTestCase):
         tool.label = 'Test tool'
         tool.get_activation_config_key.return_value = config_key
         tool.get_tooltip_text.return_value = ''
-        return ToolButton(tool)
+        return ToolButton(tool, AppConfig(), KeyConfig())
 
     def test_key_hint_hidden_unless_requested(self) -> None:
         """Below `TOOL_ICON_SIZE`, the key hint shows only when `set_edge_length` asks for it."""

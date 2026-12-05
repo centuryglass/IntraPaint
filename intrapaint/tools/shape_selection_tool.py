@@ -51,7 +51,7 @@ class ShapeSelectionTool(ShapeDragTool):
                          QIcon(ICON_PATH_SHAPE_SELECT_TOOL), image_viewer, cache, key_config)
         self._image_stack = image_stack
         self._control_panel = ShapeSelectionPanel(image_stack.selection_layer, image_stack.context_pins, self,
-                                                  image_viewer.hotkey_filter, cache, key_config)
+                                                  image_viewer.hotkey_filter, app_config, cache, key_config)
         self._pin_dragger = ContextPinDragger(image_stack, image_viewer, cache)
         # The fixed aspect and selection add modifiers share Shift by default, and the press reads it as add:
         self._selection_handler.aspect_modifier_needs_fresh_press = True

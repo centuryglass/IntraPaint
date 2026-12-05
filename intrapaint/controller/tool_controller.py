@@ -116,7 +116,7 @@ class ToolController(QObject):
         shape_tool = ShapeTool(image_stack, image_viewer, cache, key_config)
         self.add_tool(shape_tool)
         self.add_tool(LayerTransformTool(image_stack, image_viewer, cache, key_config))
-        self.add_tool(FreeSelectionTool(image_stack, image_viewer, cache, key_config))
+        self.add_tool(FreeSelectionTool(image_stack, image_viewer, app_config, cache, key_config))
         self.add_tool(SelectionBrushTool(image_stack, image_viewer, app_config, cache, key_config))
         self.add_tool(ShapeSelectionTool(image_stack, image_viewer, app_config, cache, key_config))
         if MagicWandTool is not None:

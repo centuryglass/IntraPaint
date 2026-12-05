@@ -5,6 +5,7 @@ from PySide6.QtCore import QPointF, QRectF, QLineF, Signal
 from PySide6.QtGui import QPainterPath, QPolygonF, QPainter
 from PySide6.QtWidgets import QGraphicsScene, QStyleOptionGraphicsItem, QWidget
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.ui.graphics_items.animated_dash_item import AnimatedDashItem
 from intrapaint.ui.graphics_items.transform_handle import TransformHandle
 from intrapaint.undo_stack import UndoStack, UndoStackRef
@@ -17,8 +18,8 @@ class PathCreationItem(AnimatedDashItem):
 
     first_handle_clicked = Signal()
 
-    def __init__(self, scene: QGraphicsScene, undo_stack: UndoStack) -> None:
-        super().__init__()
+    def __init__(self, scene: QGraphicsScene, undo_stack: UndoStack, app_config: AppConfig) -> None:
+        super().__init__(app_config)
         self._undo_stack = UndoStackRef(undo_stack)
         self._points: list[QPointF] = []
         self._handles: list[TransformHandle] = []

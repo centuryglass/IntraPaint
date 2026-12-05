@@ -76,7 +76,7 @@ class FillTool(BaseTool):
     def get_control_panel(self) -> Optional[QWidget]:
         """Returns a panel providing controls for customizing tool behavior, or None if no such panel is needed."""
         if self._control_panel is None:
-            self._control_panel = FillToolPanel(self.cache)
+            self._control_panel = FillToolPanel(self.cache, self.key_config)
         return self._control_panel
 
     def mouse_click(self, event: Optional[QMouseEvent], image_coordinates: QPoint) -> bool:

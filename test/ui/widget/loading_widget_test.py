@@ -24,7 +24,7 @@ class LoadingWidgetTest(IntraPaintTestCase):
         super().setUp()
         self.designs = load_loading_designs()
         self.by_label = {design.label: design for design in self.designs}
-        self.widget = LoadingWidget(message='Loading...', designs=self.designs)
+        self.widget = LoadingWidget(AppConfig(), message='Loading...', designs=self.designs)
         self.widget.resize(WIDGET_SIZE, WIDGET_SIZE)
 
     def test_each_show_picks_a_new_design(self) -> None:

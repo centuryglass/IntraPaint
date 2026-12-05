@@ -5,6 +5,7 @@ from PySide6.QtCore import Qt, QPoint, QPointF, QLineF, QEvent
 from PySide6.QtGui import QKeySequence, QIcon, QMouseEvent, QPainterPath
 from PySide6.QtWidgets import QWidget, QApplication
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.image.layers.image_stack import ImageStack
@@ -45,7 +46,7 @@ class FreeSelectionTool(BaseTool):
     # Selection tools also drag context pins, which are generation area markers:
     CANVAS_EXTRAS = frozenset({CanvasExtraCategory.SELECTION, CanvasExtraCategory.GENERATION_AREA})
 
-    def __init__(self, image_stack: ImageStack, image_viewer: ImageViewer, cache: Cache,
+    def __init__(self, image_stack: ImageStack, image_viewer: ImageViewer, app_config: AppConfig, cache: Cache,
                  key_config: KeyConfig) -> None:
         super().__init__(KeyConfig.FREE_SELECTION_TOOL_KEY, FREE_SELECTION_LABEL, FREE_SELECTION_TOOLTIP,
                          QIcon(ICON_PATH_FREE_SELECT_TOOL), cache, key_config)
@@ -55,10 +56,10 @@ class FreeSelectionTool(BaseTool):
         self._image_stack = image_stack
         hotkey_filter = image_viewer.hotkey_filter
         self._control_panel = FreeSelectionPanel(image_stack.selection_layer, image_stack.context_pins, self,
-                                                 hotkey_filter, cache, key_config)
+                                                 hotkey_filter, app_config, cache, key_config)
         self._pin_dragger = ContextPinDragger(image_stack, image_viewer, cache)
-        self._path_item = PathCreationItem(self._scene, image_stack.undo_stack)
-        self._preview_line = TempDashedLineItem(scene)
+        self._path_item = PathCreationItem(self._scene, image_stack.undo_stack, app_config)
+        self._preview_line = TempDashedLineItem(scene, app_config)
         image_viewer.canvas_extras.register(self._path_item, CanvasExtraCategory.TOOL)
         image_viewer.canvas_extras.register(self._preview_line, CanvasExtraCategory.TOOL)
 

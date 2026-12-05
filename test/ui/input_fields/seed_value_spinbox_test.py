@@ -27,7 +27,7 @@ class SeedValueSpinboxTest(IntraPaintTestCase):
         """A typed seed reaches the Cache as an int, including seeds a C integer can't hold."""
         cache = Cache()
         for seed_key, last_seed_key in self._key_pairs():
-            line_edit = SeedValueSpinbox(seed_key, last_seed_key).findChild(BigIntSpinbox).lineEdit()
+            line_edit = SeedValueSpinbox(cache, seed_key, last_seed_key).findChild(BigIntSpinbox).lineEdit()
             for seed in (-1, 5, *LARGE_SEEDS):
                 with self.subTest(key=seed_key, seed=seed):
                     line_edit.clear()
@@ -39,7 +39,7 @@ class SeedValueSpinboxTest(IntraPaintTestCase):
         """Setting a large seed in the Cache shows it in the field, through Config's change signal."""
         cache = Cache()
         for seed_key, last_seed_key in self._key_pairs():
-            field = SeedValueSpinbox(seed_key, last_seed_key)
+            field = SeedValueSpinbox(cache, seed_key, last_seed_key)
             emitted: list[str] = []
             field.valueChanged.connect(emitted.append)
             for seed in LARGE_SEEDS:
@@ -53,7 +53,7 @@ class SeedValueSpinboxTest(IntraPaintTestCase):
         """The reuse button copies a large last seed into the seed key as an int, and randomize sets -1."""
         cache = Cache()
         for seed_key, last_seed_key in self._key_pairs():
-            field = SeedValueSpinbox(seed_key, last_seed_key)
+            field = SeedValueSpinbox(cache, seed_key, last_seed_key)
             with self.subTest(key=seed_key):
                 cache.set(last_seed_key, str(BigIntSpinbox.MAXIMUM))
                 field._repeat_button.click()  # pylint: disable=protected-access

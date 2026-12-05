@@ -27,17 +27,17 @@ class WidgetConfigTest(IntraPaintTestCase):
         default_size = AppConfig().get(AppConfig.KEY_HINT_FONT_SIZE)
         AppConfig().set(AppConfig.KEY_HINT_FONT_SIZE, default_size + 6)
         KeyConfig().set(KeyConfig.BRUSH_TOOL_KEY, [STORED_BINDING])
-        label = KeyHintLabel(config_key=KeyConfig.BRUSH_TOOL_KEY)
+        label = KeyHintLabel(AppConfig(), KeyConfig(), config_key=KeyConfig.BRUSH_TOOL_KEY)
         self.assertEqual(label.font().pointSize(), default_size + 6)
-        self.assertEqual(label.text(), KeyHintLabel(STORED_BINDING).text())
+        self.assertEqual(label.text(), KeyHintLabel(AppConfig(), KeyConfig(), STORED_BINDING).text())
 
     def test_ruler(self) -> None:
         """A ruler built after the ruler font size grows is thicker than one built before."""
-        view = ImageGraphicsView(HotkeyFilter())
-        default_ruler = Ruler(view, Qt.Orientation.Horizontal)
+        view = ImageGraphicsView(HotkeyFilter(), AppConfig())
+        default_ruler = Ruler(view, Qt.Orientation.Horizontal, AppConfig())
         default_thickness = default_ruler.thickness
         AppConfig().set(AppConfig.RULER_FONT_SIZE, AppConfig().get(AppConfig.RULER_FONT_SIZE) * 3)
-        large_ruler = Ruler(view, Qt.Orientation.Horizontal)
+        large_ruler = Ruler(view, Qt.Orientation.Horizontal, AppConfig())
         self.assertGreater(large_ruler.thickness, default_thickness)
 
     def test_canvas_change_preview(self) -> None:
@@ -45,5 +45,5 @@ class WidgetConfigTest(IntraPaintTestCase):
         Cache().set(Cache.CANVAS_RESIZE_CROP_LAYERS, False)
         image_stack = ImageStack(QSize(64, 64), QSize(32, 32), QSize(8, 8), QSize(512, 512),
                                  UndoStack(), AppConfig(), Cache())
-        preview = CanvasChangePreviewWidget(image_stack)
+        preview = CanvasChangePreviewWidget(image_stack, Cache())
         self.assertFalse(preview._cropping_layers)  # pylint: disable=protected-access

@@ -63,8 +63,9 @@ class QuickStrokeCard(QFrame):
 
     closed = Signal()
 
-    def __init__(self, viewer: ImageViewer, keys: StrokeKeys, icon: QIcon, label: str,
-                 library: Optional[BrushLibrary] = None, brush_config_key: str = Cache.MYPAINT_BRUSH) -> None:
+    def __init__(self, viewer: ImageViewer, keys: StrokeKeys, icon: QIcon, label: str, app_config: AppConfig,
+                 cache: Cache, key_config: KeyConfig, library: Optional[BrushLibrary] = None,
+                 brush_config_key: str = Cache.MYPAINT_BRUSH) -> None:
         super().__init__(viewer)
         self._viewer = viewer
         self._library = library
@@ -91,7 +92,7 @@ class QuickStrokeCard(QFrame):
         header.addWidget(icon_label)
         header.addWidget(title_label, stretch=1)
 
-        self._fields = build_stroke_fields(self, Cache(), KeyConfig(), keys)
+        self._fields = build_stroke_fields(self, cache, key_config, keys)
         for field, _ in self._fields:
             layout.addWidget(field)
         self._size_field: SliderField = self._fields[0][0]
@@ -104,8 +105,8 @@ class QuickStrokeCard(QFrame):
             row_layout.setContentsMargins(0, 0, 0, 0)
             row_layout.setSpacing(CARD_SPACING // 2)
             layout.addWidget(self._favorites_row)
-            AppConfig().connect(self, FAV_CONFIG_KEY, lambda _: self._rebuild_favorites())
-            Cache().connect(self, brush_config_key, lambda _: self._check_active_favorite())
+            app_config.connect(self, FAV_CONFIG_KEY, lambda _: self._rebuild_favorites())
+            cache.connect(self, brush_config_key, lambda _: self._check_active_favorite())
             self._rebuild_favorites()
 
         self._color_pair: Optional[ColorPairWidget] = None
@@ -114,7 +115,7 @@ class QuickStrokeCard(QFrame):
             color_row = QHBoxLayout()
             color_row.setSpacing(CARD_SPACING)
             add_layout(layout, color_row)
-            self._color_pair = _CardColorPair(self)
+            self._color_pair = _CardColorPair(cache, key_config, self)
             self._color_pair.dialog_requested.connect(self.close_card)
             self._swatches = ColorSwatchGrid(self)
             self._swatches.setToolTip(RECENT_COLORS_TOOLTIP)
@@ -124,7 +125,7 @@ class QuickStrokeCard(QFrame):
             self._swatches.setFixedWidth(swatch_width)
             color_row.addWidget(self._color_pair)
             color_row.addWidget(self._swatches, stretch=1, alignment=Qt.AlignmentFlag.AlignVCenter)
-            Cache().connect(self, Cache.RECENT_COLORS, lambda _: self._update_swatches())
+            cache.connect(self, Cache.RECENT_COLORS, lambda _: self._update_swatches())
             self._update_swatches()
 
     @property

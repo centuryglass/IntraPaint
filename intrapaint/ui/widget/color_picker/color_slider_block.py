@@ -127,12 +127,14 @@ class ColorSliderBlock(QWidget):
     color_committed = Signal(QColor)
     mode_changed = Signal(str)
 
-    def __init__(self, parent: Optional[QWidget] = None, save_mode: bool = True) -> None:
-        """Creates the block, reading and saving its mode in `Cache.COLOR_SLIDER_MODE` if `save_mode` is true."""
+    def __init__(self, cache: Cache, parent: Optional[QWidget] = None, save_mode: bool = True) -> None:
+        """Creates the block, reading and saving its mode in `cache`'s `Cache.COLOR_SLIDER_MODE` if `save_mode` is
+        true."""
         super().__init__(parent)
+        self._cache = cache
         # Cache key attributes exist only once a Cache is constructed, so this can't be a default argument.
         self._mode_key: Optional[str] = Cache.COLOR_SLIDER_MODE if save_mode else None
-        mode = Cache().get(self._mode_key) if self._mode_key is not None else MODE_RGB
+        mode = cache.get(self._mode_key) if self._mode_key is not None else MODE_RGB
         self._mode = mode if mode in MODES else MODE_RGB
         self._color = QColor(Qt.GlobalColor.black)
         self._components = np.zeros(3)
@@ -230,7 +232,7 @@ class ColorSliderBlock(QWidget):
         self._mode_control.set_value(mode)
         self._mode_control.blockSignals(False)
         if self._mode_key is not None:
-            Cache().set(self._mode_key, mode)
+            self._cache.set(self._mode_key, mode)
         self._components = np.zeros(3)
         self._build_sliders()
         self._update_components_from_color()

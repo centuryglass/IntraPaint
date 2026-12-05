@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (QApplication, QComboBox, QHBoxLayout, QMenu, QPus
                                QVBoxLayout, QWidget)
 
 from intrapaint.config.cache import Cache
+from intrapaint.config.config import ConfigRef
 from intrapaint.controller import color_controller
 from intrapaint.ui.input_fields.geometry_block import DEGREE_SUFFIX
 from intrapaint.ui.input_fields.slider_field import SliderField
@@ -68,8 +69,8 @@ REMOVE_DISTANCE = 20
 ANGLE_MAX = 360
 
 
-def _shared_gradient() -> Gradient:
-    return Gradient.deserialize(Cache().get(Cache.GRADIENT))
+def _shared_gradient(cache: Cache) -> Gradient:
+    return Gradient.deserialize(cache.get(Cache.GRADIENT))
 
 
 class GradientStopBar(QWidget):
@@ -294,9 +295,9 @@ class GradientStopBar(QWidget):
 class GradientEditor(QWidget):
     """Edits `Cache.GRADIENT`: stops, the selected stop's color, type, angle, spread, and a reset to the color pair."""
 
-    def __init__(self, parent: Optional[QWidget] = None) -> None:
+    def __init__(self, cache: Cache, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
-        cache = Cache()
+        self._cache = ConfigRef(cache)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
 
@@ -343,7 +344,7 @@ class GradientEditor(QWidget):
         self._reset_button.clicked.connect(self.reset_to_color_pair)
         layout.addWidget(self._reset_button)
 
-        self._load(_shared_gradient())
+        self._load(_shared_gradient(cache))
         cache.connect(self, Cache.GRADIENT, self._cache_gradient_changed)
         cache.connect(self, Cache.LAST_BRUSH_COLOR, self._colors_changed)
         cache.connect(self, Cache.BACKGROUND_COLOR, self._colors_changed)
@@ -409,7 +410,7 @@ class GradientEditor(QWidget):
     def _save(self, gradient: Gradient) -> None:
         self._load(gradient)
         serialized = gradient.serialize()
-        cache = Cache()
+        cache = self._cache()
         if cache.get(Cache.GRADIENT) != serialized:
             cache.set(Cache.GRADIENT, serialized)
 
@@ -430,7 +431,7 @@ class GradientEditor(QWidget):
         self._update_stop_color_button()
 
     def _cache_gradient_changed(self, _serialized: str) -> None:
-        self._load(_shared_gradient())
+        self._load(_shared_gradient(self._cache()))
 
     def _selection_changed(self, _index: int) -> None:
         self._update_stop_color_button()

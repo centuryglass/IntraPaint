@@ -11,6 +11,8 @@ from PySide6.QtCore import QObject, Qt, Signal
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QWidget
 
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
 from intrapaint.ui.widget.color_picker.color_picker_header import ColorPickerHeader
 from intrapaint.ui.widget.color_picker.color_slider_block import ColorSliderBlock
 from intrapaint.ui.widget.color_picker.okhsv_ring_square import OkhsvRingSquare
@@ -28,21 +30,21 @@ class ColorPickerParts(QObject):
     color_selected = Signal(QColor)
     color_committed = Signal(QColor)
 
-    def __init__(self, swatch_widget: Optional[QWidget] = None, section_controls: bool = False,
-                 parent: Optional[QObject] = None) -> None:
+    def __init__(self, app_config: AppConfig, cache: Cache, swatch_widget: Optional[QWidget] = None,
+                 section_controls: bool = False, parent: Optional[QObject] = None) -> None:
         super().__init__(parent)
         self._color = QColor(Qt.GlobalColor.black)
         self._header = ColorPickerHeader(swatch_widget)
         self._header.color_entered.connect(self._commit)
         self._header.screen_color_picked.connect(self._commit)
         self._ring_square = OkhsvRingSquare()
-        self._slider_block = ColorSliderBlock()
+        self._slider_block = ColorSliderBlock(cache)
         for part in (self._ring_square, self._slider_block):
             part.color_changed.connect(self.set_current_color)
             part.color_committed.connect(self._commit)
-        self._saved_panel = SavedColorsPanel(inline_controls=not section_controls)
+        self._saved_panel = SavedColorsPanel(app_config, inline_controls=not section_controls)
         self._saved_panel.color_clicked.connect(self._commit)
-        self._recent_row = RecentColorsRow(labeled=not section_controls)
+        self._recent_row = RecentColorsRow(cache, labeled=not section_controls)
         self._recent_row.color_clicked.connect(self._commit)
         self._update_parts()
 

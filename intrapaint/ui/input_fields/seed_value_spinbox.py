@@ -31,9 +31,8 @@ class SeedValueSpinbox(QWidget):
 
     valueChanged = Signal(str)
 
-    def __init__(self, seed_cache_key: str, last_seed_cache_key: str) -> None:
+    def __init__(self, cache: Cache, seed_cache_key: str, last_seed_cache_key: str) -> None:
         super().__init__()
-        cache = Cache()
         self.setToolTip(cache.get_tooltip(seed_cache_key))
         self._seed_key = seed_cache_key
         self._last_seed_key = last_seed_cache_key
@@ -69,7 +68,7 @@ class SeedValueSpinbox(QWidget):
             tool_button.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
             tool_button.clicked.connect(on_click)
             self._layout.addWidget(tool_button)
-        self._seed_value_field = cast(BigIntSpinbox, create_control_widget(Cache(), seed_cache_key))
+        self._seed_value_field = cast(BigIntSpinbox, create_control_widget(cache, seed_cache_key))
         # The spinbox's line edit is otherwise laid out shorter than its own minimum:
         self._seed_value_field.setMinimumHeight(self._seed_value_field.sizeHint().height() + 4)
         self._seed_value_field.setMinimumWidth(self._seed_value_field.fontMetrics().horizontalAdvance('0000') + 24)
