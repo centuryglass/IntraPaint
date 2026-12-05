@@ -267,8 +267,8 @@ class SDComfyUIGeneratorTest(SdGeneratorTestCase):
         cache.set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
         cache.set(Cache.SOFT_INPAINTING_AVAILABLE, True)
         cache.set(Cache.SOFT_INPAINTING, True)
-        save_parameter_defs(Cache(), [ParameterDef(key='strength', display_name='Strength', default_value=1.0, min_val=0.05,
-                                          max_val=1.0, step_val=0.05)])
+        save_parameter_defs(Cache(), [ParameterDef(key='strength', display_name='Strength', default_value=1.0,
+                                                   min_val=0.05, max_val=1.0, step_val=0.05)])
         save_value(Cache(), 'strength', 0.75)
         self.backend.route('GET', '/object_info/DifferentialDiffusion', {'DifferentialDiffusion': {
             'input': {'optional': {'strength': ['FLOAT', {'default': 1.0, 'min': 0.0, 'max': 1.0, 'step': 0.01}]}}}})

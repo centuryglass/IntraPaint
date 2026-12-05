@@ -109,10 +109,14 @@ class ParamsAdapterTest(IntraPaintTestCase):
         cache.set(Cache.CONTROLNET_ARGS_0_COMFYUI, unit_json)
         cache.set(Cache.CONTROLNET_ARGS_0_WEBUI, unit_json)
         mask = _image(QColor(255, 255, 255))
+        app_config = AppConfig()
         for build in (build_comfy_params, build_webui_body):
-            self.assertEqual(build(EDIT_MODE_TXT2IMG, self.source).controlnet_units, [], build.__name__)
-            self.assertEqual(build(EDIT_MODE_IMG2IMG, self.source).controlnet_units, [], build.__name__)
-            self.assertEqual(len(build(EDIT_MODE_INPAINT, self.source, mask).controlnet_units), 1, build.__name__)
+            self.assertEqual(build(cache, app_config, EDIT_MODE_TXT2IMG, self.source).controlnet_units, [],
+                             build.__name__)
+            self.assertEqual(build(cache, app_config, EDIT_MODE_IMG2IMG, self.source).controlnet_units, [],
+                             build.__name__)
+            self.assertEqual(len(build(cache, app_config, EDIT_MODE_INPAINT, self.source, mask).controlnet_units), 1,
+                             build.__name__)
 
     def test_controlnet_units_use_backend_cache_keys(self) -> None:
         """Each backend reads its own cached units, and the generation area is the control image only for txt2img."""

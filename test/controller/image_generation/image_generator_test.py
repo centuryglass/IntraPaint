@@ -42,7 +42,7 @@ class _ScriptedGenerator(TestGenerator):
     """Returns canned images, or raises a canned error, from `generate`."""
 
     def __init__(self, window, image_stack: ImageStack, app_state: AppStateTracker) -> None:
-        super().__init__(window, image_stack, app_state)
+        super().__init__(window, image_stack, app_state, Cache(), AppConfig())
         self.results: list[QImage] = []
         self.error: Optional[BaseException] = None
         self.generate_calls: list[tuple[QImage, Optional[QImage]]] = []
