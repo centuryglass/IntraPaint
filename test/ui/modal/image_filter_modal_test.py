@@ -7,9 +7,11 @@ from PySide6.QtGui import QImage
 from shiboken6 import delete, isValid
 from PySide6.QtWidgets import QBoxLayout
 
-from intrapaint.ui.modal.image_filter_modal import ImageFilterModal
+from intrapaint.config.key_config import KeyConfig
+from intrapaint.ui.modal.image_filter_modal import COMPARE_BUTTON_TOOLTIP_WITH_KEY, ImageFilterModal
 from intrapaint.util.async_task import AsyncTask
 from intrapaint.util.parameter import Parameter, TYPE_INT
+from intrapaint.util.visual.key_hint_text import key_hint_text
 from test.base_test_case import IntraPaintTestCase
 
 
@@ -147,3 +149,13 @@ class ImageFilterModalLayoutTest(IntraPaintTestCase):
         self.assertIs(preview.shown_image(), self.small)
         compare_button.released.emit()
         self.assertIs(preview.shown_image(), self.big)
+
+    def test_compare_tooltip_names_stored_key(self) -> None:
+        """The compare button's tooltip names the stored compare-original key."""
+        KeyConfig().set(KeyConfig.COMPARE_ORIGINAL_MODIFIER, 'Ctrl')
+        modal = ImageFilterModal('Blur', 'desc', [Parameter('value', TYPE_INT, 1, 'value', 0, 100, 1)],
+                                 lambda _: (lambda: self.small), lambda _: None,
+                                 prepare_original=lambda: (lambda: self.small))
+        tooltip = modal._compare_button.toolTip()  # pylint: disable=protected-access
+        modal.deleteLater()
+        self.assertEqual(tooltip, COMPARE_BUTTON_TOOLTIP_WITH_KEY.format(key=key_hint_text('Ctrl')))

@@ -86,3 +86,13 @@ class DashAnimationTest(IntraPaintTestCase):
         self.assertTrue(animation.state() == animation.State.Running)
         self.scene.removeItem(outline)
         self.assertTrue(animation.state() == animation.State.Stopped)
+
+    def test_outline_built_with_animation_off_stays_still(self) -> None:
+        """An outline built while the animation setting is off doesn't animate, even when shown around a region."""
+        AppConfig().set(AppConfig.ANIMATE_OUTLINES_AND_PREVIEWS, False)
+        parent = QGraphicsRectItem()
+        self.scene.addItem(parent)
+        outline = Outline(self.scene, self.view, parent)
+        outline.outlined_region = REGION
+        self.assertFalse(outline.animated)
+        self.assertFalse(outline._animation_timer.isActive())  # pylint: disable=protected-access

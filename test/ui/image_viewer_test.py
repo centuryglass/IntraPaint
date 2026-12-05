@@ -44,6 +44,17 @@ class ImageViewerContextPinTest(IntraPaintTestCase):
         viewer = ImageViewer(None, self.image_stack, HotkeyFilter(), use_keybindings=False)
         self.assertEqual(self._marker_count(viewer), 2)
 
+    def test_markers_follow_stored_generation_availability(self) -> None:
+        """A viewer created while a generator is available shows its pin markers."""
+        Cache().set(Cache.IMAGE_GENERATION_AVAILABLE, True)
+        self.image_stack.context_pins.set_points([QPoint(5, 5)])
+        viewer = ImageViewer(None, self.image_stack, HotkeyFilter(), use_keybindings=False)
+        self.assertEqual(self._marker_count(viewer), 1)
+        # pylint: disable=protected-access
+        self.assertTrue(all(item.isVisible() for item in viewer._context_pin_items))
+        Cache().set(Cache.IMAGE_GENERATION_AVAILABLE, False)
+        self.assertFalse(any(item.isVisible() for item in viewer._context_pin_items))
+
     def test_markers_follow_pin_changes(self) -> None:
         """Markers are added and removed as pins change."""
         viewer = ImageViewer(None, self.image_stack, HotkeyFilter(), use_keybindings=False)
@@ -94,6 +105,16 @@ class ImageViewerManualResolutionLabelTest(IntraPaintTestCase):
         self.assertEqual(self.label.text, 'Manual resolution: 640 x 448')
         cache.set(Cache.GENERATION_RESOLUTION_RULE, RESOLUTION_RULE_MATCH_AREA)
         self.assertFalse(self.label.isVisible())
+
+    def test_viewer_built_under_manual_rule_shows_stored_resolution(self) -> None:
+        """A viewer built while the Manual rule and a resolution are stored labels the area with that resolution."""
+        Cache().set(Cache.GENERATION_RESOLUTION_RULE, RESOLUTION_RULE_MANUAL)
+        Cache().set(Cache.GENERATION_SIZE, QSize(768, 512))
+        viewer = ImageViewer(None, self.image_stack, HotkeyFilter(), use_keybindings=False)
+        viewer.resize(600, 600)
+        viewer.set_generation_area_visible(True)
+        self.assertTrue(viewer.manual_resolution_label.isVisible())
+        self.assertEqual(viewer.manual_resolution_label.text, 'Manual resolution: 768 x 512')
 
     def test_label_follows_its_setting(self) -> None:
         """Turning the label's setting off hides it under the Manual rule, and turning it back on shows it."""
