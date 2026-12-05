@@ -23,7 +23,6 @@ class PathCreationItem(AnimatedDashItem):
         self._points: list[QPointF] = []
         self._handles: list[TransformHandle] = []
         scene.addItem(self)
-        self.animated = True
 
     @property
     def count(self) -> int:
