@@ -98,22 +98,22 @@ class ToolController(QObject):
             self.add_tool(brush_tool)
         else:
             show_warning_dialog(None, BRUSH_LOAD_ERROR_TITLE, BRUSH_LOAD_ERROR_MESSAGE,
-                                AppConfig.WARN_ON_LIBMYPAINT_ERROR)
+                                AppConfig.WARN_ON_LIBMYPAINT_ERROR, app_config)
             brush_tool = None
         draw_tool = DrawTool(image_stack, image_viewer, app_config, cache, key_config)
         self.add_tool(draw_tool)
         self.add_tool(EraserTool(image_stack, image_viewer, app_config, cache, key_config))
-        fill_tool = FillTool(image_stack, cache, key_config) if FillTool is not None else None
+        fill_tool = FillTool(image_stack, app_config, cache, key_config) if FillTool is not None else None
         if fill_tool is not None:
             self.add_tool(fill_tool)
         self.add_tool(FilterTool(image_stack, image_viewer, app_config, cache, key_config))
         self.add_tool(SmudgeTool(image_stack, image_viewer, app_config, cache, key_config))
         self.add_tool(CloneStampTool(image_stack, image_viewer, app_config, cache, key_config))
-        eyedropper_tool = EyedropperTool(image_stack, cache, key_config)
+        eyedropper_tool = EyedropperTool(image_stack, app_config, cache, key_config)
         self.add_tool(eyedropper_tool)
         text_tool = TextTool(image_stack, image_viewer, app_config, cache, key_config)
         self.add_tool(text_tool)
-        shape_tool = ShapeTool(image_stack, image_viewer, cache, key_config)
+        shape_tool = ShapeTool(image_stack, image_viewer, app_config, cache, key_config)
         self.add_tool(shape_tool)
         self.add_tool(LayerTransformTool(image_stack, image_viewer, cache, key_config))
         self.add_tool(FreeSelectionTool(image_stack, image_viewer, app_config, cache, key_config))

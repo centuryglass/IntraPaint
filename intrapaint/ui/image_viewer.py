@@ -11,6 +11,7 @@ from PySide6.QtWidgets import QWidget, QSizePolicy
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.config import ConfigRef
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack_queries import selection_gen_area
 from intrapaint.image.layers.image_stack import ImageStack
@@ -76,11 +77,13 @@ class ImageViewer(ImageGraphicsView):
     """Shows the image being edited, and allows the user to select sections."""
 
     def __init__(self, parent: Optional[QWidget], image_stack: ImageStack, hotkey_filter: HotkeyFilter,
-                 use_keybindings=True) -> None:
-        super().__init__(hotkey_filter, AppConfig(), parent, use_keybindings)
+                 app_config: AppConfig, cache: Cache, use_keybindings=True) -> None:
+        super().__init__(hotkey_filter, app_config, parent, use_keybindings)
         if hotkey_filter.default_focus() is None:
             hotkey_filter.set_default_focus(self)
-        config = AppConfig()
+        self._app_config = ConfigRef(app_config)
+        self._cache = ConfigRef(cache)
+        config = app_config
 
         # The canvas has no context menu. Prevent, unlike the default, doesn't hand the event to `MainWindow`, whose
         # dock menu would open over the quick stroke card (`QuickStrokeCard`), and the right button reaches the tools:
@@ -131,7 +134,7 @@ class ImageViewer(ImageGraphicsView):
         self._manual_resolution_label.setVisible(False)
         self._canvas_extras.register(self._manual_resolution_label, CanvasExtraCategory.GENERATION_AREA)
         for resolution_key in (Cache.GENERATION_SIZE, Cache.GENERATION_RESOLUTION_RULE):
-            Cache().connect(self, resolution_key, self._update_manual_resolution_label)
+            cache.connect(self, resolution_key, self._update_manual_resolution_label)
         config.connect(self, AppConfig.SHOW_MANUAL_RESOLUTION_LABEL, self._update_manual_resolution_label)
         self.view_changed.connect(self._update_manual_resolution_label)
 
@@ -145,10 +148,10 @@ class ImageViewer(ImageGraphicsView):
         self._context_pin_items: list[ContextPinItem] = []
         self._context_pin_marker_size = DEFAULT_MARKER_SIZE
         image_stack.context_pins.changed.connect(self._context_pins_change_slot)
-        Cache().connect(self, Cache.IMAGE_GENERATION_AVAILABLE, self._update_context_pin_visibility)
+        cache.connect(self, Cache.IMAGE_GENERATION_AVAILABLE, self._update_context_pin_visibility)
         for limit_context_key in (Cache.INPAINT_FULL_RES, Cache.WEBUI_TILING, Cache.WEBUI_TILING_AVAILABLE):
-            Cache().connect(self, limit_context_key, self._selection_content_change_slot)
-        Cache().connect(self, Cache.INPAINT_FULL_RES_PADDING, self._selection_content_change_slot)
+            cache.connect(self, limit_context_key, self._selection_content_change_slot)
+        cache.connect(self, Cache.INPAINT_FULL_RES_PADDING, self._selection_content_change_slot)
 
         # pixel outline
         self._pixel_outline = Outline(scene, self, cosmetic_line_draw=True)
@@ -244,7 +247,7 @@ class ImageViewer(ImageGraphicsView):
            set to true and the generation area is not hidden."""
         self._follow_generation_area = should_follow
         if self._generation_area_shown:
-            self._generation_area_outline.animated = not should_follow and AppConfig().get(
+            self._generation_area_outline.animated = not should_follow and self._app_config().get(
                 AppConfig.ANIMATE_OUTLINES_AND_PREVIEWS)
             self._generation_area_border.setVisible(should_follow)
             if should_follow:
@@ -312,8 +315,9 @@ class ImageViewer(ImageGraphicsView):
         self._update_outside_hatching()
         self._generation_area_outline.outlined_region = generation_area
         self._generation_area_border.windowed_area = generation_area.toAlignedRect()
+        cache = self._cache()
         self._generation_area_selection_outline.setVisible(
-            image_loaded and Cache().get(Cache.INPAINT_OPTIONS_AVAILABLE) and Cache().limited_context_in_effect()
+            image_loaded and cache.get(Cache.INPAINT_OPTIONS_AVAILABLE) and cache.limited_context_in_effect()
             and self._generation_area_shown)
         self._active_layer_outline.setVisible(True)
         self._active_layer_outline.outlined_region = QRectF(self._image_stack.active_layer.bounds)
@@ -358,9 +362,9 @@ class ImageViewer(ImageGraphicsView):
     def _update_manual_resolution_label(self, *_args) -> None:
         """Shows the manual resolution label while the generation area shows and the resolution rule is Manual, unless
         AppConfig.SHOW_MANUAL_RESOLUTION_LABEL turns it off."""
-        cache = Cache()
+        cache = self._cache()
         label = self._manual_resolution_label
-        shown = (AppConfig().get(AppConfig.SHOW_MANUAL_RESOLUTION_LABEL) and self._image_stack.has_image
+        shown = (self._app_config().get(AppConfig.SHOW_MANUAL_RESOLUTION_LABEL) and self._image_stack.has_image
                  and self._generation_area_shown
                  and cache.get(Cache.GENERATION_RESOLUTION_RULE) == RESOLUTION_RULE_MANUAL)
         label.setVisible(shown)
@@ -433,7 +437,7 @@ class ImageViewer(ImageGraphicsView):
 
     def _update_context_pin_visibility(self, *_) -> None:
         """Shows the pin markers only while an image generator is loaded, since pins do nothing without one."""
-        shown = bool(Cache().get(Cache.IMAGE_GENERATION_AVAILABLE))
+        shown = bool(self._cache().get(Cache.IMAGE_GENERATION_AVAILABLE))
         for pin_item in self._context_pin_items:
             pin_item.setVisible(shown)
 

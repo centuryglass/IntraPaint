@@ -3,6 +3,7 @@ from typing import Optional
 
 from PySide6.QtWidgets import QApplication
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.ui.panel.tool_control_panels.stroke_block import StrokeBlock, StrokeKeys, StrokeToolPanel
@@ -34,8 +35,8 @@ ERASER_STROKE_KEYS = StrokeKeys(size_key=Cache.ERASER_TOOL_SIZE,
 class EraserToolPanel(StrokeToolPanel):
     """Control panel for the eraser tool: the stroke block without a color row, and a preview of erasing."""
 
-    def __init__(self, cache: Cache, key_config: KeyConfig) -> None:
-        super().__init__(StrokeBlock(cache, key_config, **ERASER_STROKE_KEYS.block_kwargs(),
+    def __init__(self, app_config: AppConfig, cache: Cache, key_config: KeyConfig) -> None:
+        super().__init__(StrokeBlock(app_config, cache, key_config, **ERASER_STROKE_KEYS.block_kwargs(),
                                      antialias_key=Cache.ERASER_TOOL_ANTIALIAS,
                                      preview=EraseStrokePreview(cache, Cache.ERASER_TOOL_SIZE,
                                                                 Cache.ERASER_TOOL_OPACITY, Cache.ERASER_TOOL_HARDNESS,

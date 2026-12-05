@@ -6,6 +6,7 @@ from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QColor, QValidator
 from PySide6.QtWidgets import QApplication, QCheckBox, QGridLayout, QWidget
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.controller import color_controller
 from intrapaint.ui.input_fields.pen_join_style_combo_box import JOIN_STYLE_BEVEL, JOIN_STYLE_MITER
@@ -26,7 +27,7 @@ class ShapeToolPanelTest(IntraPaintTestCase):
         super().setUp()
         Cache().set(Cache.SHAPE_TOOL_MODE, ShapeMode.ELLIPSE.name)
         Cache().set(Cache.SHAPE_TOOL_LINE_STYLE, LINE_STYLE_SOLID)
-        self.panel = ShapeToolPanel(Cache())
+        self.panel = ShapeToolPanel(AppConfig(), Cache())
 
     def _arrange(self, orientation: Orientation, size: QSize) -> None:
         self.panel.set_fit_space(orientation, size)

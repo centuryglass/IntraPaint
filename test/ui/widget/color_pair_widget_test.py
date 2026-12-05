@@ -5,6 +5,7 @@ from PySide6.QtCore import QMimeData, QPoint, QPointF, Qt
 from PySide6.QtGui import QColor, QDrag, QDragMoveEvent, QDropEvent, QPalette
 from PySide6 import QtTest
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.ui.widget.color_pair_widget import ColorPairWidget, ColorPairRegion
@@ -25,7 +26,7 @@ class ColorPairWidgetTest(IntraPaintTestCase):
         super().setUp()
         Cache().set(Cache.LAST_BRUSH_COLOR, FOREGROUND)
         Cache().set(Cache.BACKGROUND_COLOR, BACKGROUND)
-        self.widget = ColorPairWidget(Cache(), KeyConfig())
+        self.widget = ColorPairWidget(AppConfig(), Cache(), KeyConfig())
 
     def _click(self, region: ColorPairRegion) -> None:
         bounds = {
@@ -126,6 +127,7 @@ class ColorPairWidgetTest(IntraPaintTestCase):
             self._click(ColorPairRegion.FOREGROUND)
         dialog.assert_called_once()
         self.assertEqual(dialog.call_args.args[0], QColor(FOREGROUND))
+        dialog.reset_mock()  # Its recorded call holds the configs, which test/qt_cycles.py would count.
         self.assertEqual(Cache().get(Cache.LAST_BRUSH_COLOR), '#ff0000ff')
         self.assertEqual(Cache().get(Cache.BACKGROUND_COLOR), BACKGROUND)
         self.assertEqual(Cache().get(Cache.RECENT_COLORS), ['#ff0000ff'])
@@ -136,12 +138,13 @@ class ColorPairWidgetTest(IntraPaintTestCase):
             self._click(ColorPairRegion.BACKGROUND)
         dialog.assert_called_once()
         self.assertEqual(dialog.call_args.args[0], QColor(BACKGROUND))
+        dialog.reset_mock()  # Its recorded call holds the configs, which test/qt_cycles.py would count.
         self.assertEqual(Cache().get(Cache.BACKGROUND_COLOR), '#ff00ff00')
         self.assertEqual(Cache().get(Cache.LAST_BRUSH_COLOR), FOREGROUND)
 
     def test_cancelled_dialog_changes_nothing(self) -> None:
         """Cancelling the dialog leaves both colors and the recent colors unchanged."""
-        with patch(DIALOG_PATH, return_value=None):
+        with patch(DIALOG_PATH, new=lambda *_args: None):
             self._click(ColorPairRegion.FOREGROUND)
         self.assertEqual(Cache().get(Cache.LAST_BRUSH_COLOR), FOREGROUND)
         self.assertEqual(Cache().get(Cache.RECENT_COLORS), [])

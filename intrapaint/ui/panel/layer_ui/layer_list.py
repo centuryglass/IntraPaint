@@ -24,6 +24,7 @@ from PySide6.QtGui import QColor, QDragMoveEvent, QDropEvent, QMouseEvent, QPain
 from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QMenu, QScrollArea, QSizePolicy, \
     QVBoxLayout, QWidget
 
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.image.layers.layer import Layer
 from intrapaint.image.layers.layer_group import LayerGroup
@@ -91,9 +92,10 @@ class ImageStrip(QWidget):
     Its eye lines up with the rows' eyes. Clicking it selects the root, and it shows the selection like a row.
     """
 
-    def __init__(self, image_stack: ImageStack, parent: Optional[QWidget] = None) -> None:
+    def __init__(self, image_stack: ImageStack, key_config: KeyConfig, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
         self._image_stack = image_stack
+        self._key_config = key_config
         self._active = False
         self._hovered = False
         root = image_stack.layer_stack
@@ -144,7 +146,8 @@ class ImageStrip(QWidget):
 
     def build_menu(self) -> QMenu:
         """Returns the root's menu: rename, crop to selection and mirror."""
-        return build_layer_menu(self._image_stack.layer_stack, self._image_stack, self._name.activate_input_mode)
+        return build_layer_menu(self._image_stack.layer_stack, self._image_stack, self._key_config,
+                                self._name.activate_input_mode)
 
     def _context_menu_slot(self, pos: QPoint) -> None:
         self.build_menu().exec(self.mapToGlobal(pos))
@@ -234,9 +237,10 @@ class _DropSpot:
 class LayerList(QScrollArea):
     """Shows the image strip and a row for every layer, and moves layers dropped onto it."""
 
-    def __init__(self, image_stack: ImageStack, parent: Optional[QWidget] = None) -> None:
+    def __init__(self, image_stack: ImageStack, key_config: KeyConfig, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
         self._image_stack = image_stack
+        self._key_config = key_config
         self._rows: dict[Layer, LayerRow] = {}
         # Layers in display order, as last placed in the layout:
         self._order: list[Layer] = []
@@ -255,7 +259,7 @@ class LayerList(QScrollArea):
         self._layout = QVBoxLayout(self._content)
         self._layout.setContentsMargins(0, 0, 0, 0)
         self._layout.setSpacing(0)
-        self._strip = ImageStrip(image_stack)
+        self._strip = ImageStrip(image_stack, key_config)
         self._layout.addWidget(self._strip)
         self._layout.addStretch()
         self.setWidget(self._content)
@@ -401,7 +405,7 @@ class LayerList(QScrollArea):
         return result
 
     def _create_row(self, layer: Layer, depth: int) -> LayerRow:
-        row = LayerRow(layer, self._image_stack, depth)
+        row = LayerRow(layer, self._image_stack, self._key_config, depth)
         row.set_thumbnail_size(self._thumbnail_size)
         row.set_meta_shown(self._meta_shown)
         row.set_active(layer is self._image_stack.active_layer)

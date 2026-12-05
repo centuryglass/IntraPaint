@@ -5,6 +5,7 @@ from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QColor
 from PySide6.QtTest import QTest
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.controller import color_controller
 from intrapaint.ui.widget.gradient_editor import GradientEditor
@@ -29,7 +30,7 @@ class GradientEditorTest(IntraPaintTestCase):
         Cache().set(Cache.GRADIENT, '')
         color_controller.set_foreground(FOREGROUND, commit=False)
         color_controller.set_background(BACKGROUND, commit=False)
-        self.editor = GradientEditor(Cache())
+        self.editor = GradientEditor(AppConfig(), Cache())
         self.editor.resize(EDITOR_WIDTH, self.editor.sizeHint().height())
         self.bar = self.editor.stop_bar
         self.bar.resize(EDITOR_WIDTH, self.bar.sizeHint().height())
@@ -100,13 +101,14 @@ class GradientEditorTest(IntraPaintTestCase):
             self.editor.stop_color_button.click()
         mock_dialog.assert_called_once()
         self.assertEqual(mock_dialog.call_args.args[0], BACKGROUND)
+        mock_dialog.reset_mock()  # Its recorded call holds the configs, which test/qt_cycles.py would count.
         gradient = _cached()
         self.assertFalse(gradient.follows_color_pair)
         self.assertEqual(list(gradient.stops), [(0.0, FOREGROUND), (1.0, chosen)])
 
     def test_cancelled_color_dialog_changes_nothing(self) -> None:
         """Cancelling the color dialog leaves the gradient following the color pair."""
-        with patch(DIALOG_PATH, return_value=None):
+        with patch(DIALOG_PATH, new=lambda *_args: None):
             self.editor.stop_color_button.click()
         self.assertEqual(Cache().get(Cache.GRADIENT), '')
 

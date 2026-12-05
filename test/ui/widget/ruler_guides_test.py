@@ -8,6 +8,7 @@ from PySide6.QtWidgets import QApplication
 
 from intrapaint.config.cache import Cache
 from intrapaint.config.application_config import AppConfig
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.canvas_extras import CanvasExtraCategory
@@ -96,7 +97,8 @@ class GuidePanelTestCase(IntraPaintTestCase):
         super().setUp()
         self.image_stack = ImageStack(IMAGE_SIZE, QSize(256, 256), QSize(8, 8), QSize(2048, 2048),
                                       UndoStack(), AppConfig(), Cache())
-        self.panel = ImagePanel(self.image_stack, HotkeyFilter(), include_rulers=True)
+        self.panel = ImagePanel(self.image_stack, HotkeyFilter(), AppConfig(), Cache(), KeyConfig(),
+                                include_rulers=True)
         self.panel.resize(PANEL_SIZE)
         self.panel.show()
         self.viewer = self.panel.image_viewer

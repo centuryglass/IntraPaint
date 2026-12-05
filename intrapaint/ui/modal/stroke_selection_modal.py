@@ -8,6 +8,7 @@ from typing import Optional
 from PySide6.QtGui import QColor, QIcon
 from PySide6.QtWidgets import QApplication, QDialog, QFormLayout, QVBoxLayout, QWidget
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.controller import color_controller
 from intrapaint.image.layers.layer_content_ops import StrokePosition
@@ -44,17 +45,17 @@ STROKE_BUTTON_LABEL = _tr('Stroke selection')
 class StrokeSelectionModal(QDialog):
     """Popup modal window that sets the width, color and position of a selection outline stroke."""
 
-    def __init__(self, parent: Optional[QWidget] = None) -> None:
+    def __init__(self, app_config: AppConfig, cache: Cache, parent: Optional[QWidget] = None) -> None:
         super().__init__(modal_parent(parent))
+        self._cache = cache
         self._confirmed = False
         self.setWindowTitle(WINDOW_TITLE)
         self.setWindowIcon(QIcon(APP_ICON_PATH))
         self.setModal(True)
-        cache = Cache()
 
         self._width_field = create_control_widget(cache, Cache.STROKE_SELECTION_WIDTH, connect_to_config=False)
 
-        self._color_button = ColorButton(config_key=None, parent=self)
+        self._color_button = ColorButton(app_config, cache, config_key=None, parent=self)
         self._color_button.setText(COLOR_BUTTON_TEXT)
         self._color_button.setToolTip(COLOR_BUTTON_TOOLTIP)
         self._color_button.color = color_controller.foreground()
@@ -100,8 +101,8 @@ class StrokeSelectionModal(QDialog):
 
     def _confirm(self) -> None:
         self._confirmed = True
-        Cache().set(Cache.STROKE_SELECTION_WIDTH, self.stroke_width)
-        Cache().set(Cache.STROKE_SELECTION_POSITION, self.stroke_position.value)
+        self._cache.set(Cache.STROKE_SELECTION_WIDTH, self.stroke_width)
+        self._cache.set(Cache.STROKE_SELECTION_POSITION, self.stroke_position.value)
         self.hide()
 
     def show_stroke_modal(self) -> Optional[tuple[QColor, int, StrokePosition]]:

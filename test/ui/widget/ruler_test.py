@@ -7,6 +7,7 @@ from PySide6.QtWidgets import QApplication
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.panel.image_panel import ImagePanel
@@ -67,7 +68,8 @@ class ImagePanelRulerTest(IntraPaintTestCase):
         Cache().set(Cache.IMAGE_GENERATION_AVAILABLE, True)
         self.image_stack = ImageStack(IMAGE_SIZE, QSize(256, 256), QSize(8, 8), QSize(2048, 2048),
                                       UndoStack(), AppConfig(), Cache())
-        self.panel = ImagePanel(self.image_stack, HotkeyFilter(), include_rulers=True)
+        self.panel = ImagePanel(self.image_stack, HotkeyFilter(), AppConfig(), Cache(), KeyConfig(),
+                                include_rulers=True)
         self.panel.resize(PANEL_SIZE)
         self.panel.show()
         self.viewer = self.panel.image_viewer
@@ -96,7 +98,7 @@ class ImagePanelRulerTest(IntraPaintTestCase):
 
     def test_panels_have_no_rulers_by_default(self) -> None:
         """Rulers are opt-in, so the navigation window's panel has none."""
-        panel = ImagePanel(self.image_stack, HotkeyFilter(), HotkeyFilter())
+        panel = ImagePanel(self.image_stack, HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
         self.assertEqual(panel.rulers, (None, None))
 
     def test_rulers_match_view_mapping(self) -> None:

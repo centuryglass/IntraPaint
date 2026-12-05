@@ -6,6 +6,7 @@ from PySide6.QtGui import QColor, QDrag, QDropEvent
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.ui.panel.color_panel import ColorControlPanel
 from intrapaint.controller.color_controller import MAX_SAVED_COLORS
 from intrapaint.ui.widget.color_picker.color_swatch_grid import ColorSwatchGrid, SWATCH_SIZE, SWATCH_SPACING
@@ -118,7 +119,7 @@ class ColorPanelSavedColorsTest(IntraPaintTestCase):
         Cache().set(Cache.LAST_BRUSH_COLOR, '#ff336699')
         Cache().set(Cache.RECENT_COLORS, ['#ff112233', '#ff445566'])
         AppConfig().set(AppConfig.SAVED_COLORS, ['#ffaabbcc'])
-        self.panel = ColorControlPanel()
+        self.panel = ColorControlPanel(AppConfig(), Cache(), KeyConfig())
         self.saved_grid = self.panel.parts.saved_colors_panel.grid
         self.saved_grid.resize(300, 100)
         self.recent_grid = self.panel.parts.recent_colors_row.grid

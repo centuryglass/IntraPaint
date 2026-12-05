@@ -146,21 +146,23 @@ def _clear_layout(layout: QVBoxLayout) -> None:
             widget.deleteLater()
 
 
-def _cache_field(key: str) -> NumberField:
-    """Returns a field bound to a `Cache` number, labeled and limited by its definition."""
-    entry = Cache().get_entry(key)
-    field = number_field_for_parameter(entry, Cache().get(key))
+def _cache_field(cache: Cache, key: str) -> NumberField:
+    """Returns a field bound to a `cache` number, labeled and limited by its definition."""
+    entry = cache.get_entry(key)
+    field = number_field_for_parameter(entry, cache.get(key))
     field.set_label(_plain_label(entry.name))
-    field.valueChanged.connect(lambda value, cache_key=key: Cache().set(cache_key, value))
+    field.valueChanged.connect(lambda value, cache_key=key: cache.set(cache_key, value))
     return field
 
 
 class ImageScaleModal(QDialog):
     """Popup modal window used for scaling the edited image."""
 
-    def __init__(self, default_width: int, default_height: int, multi_layer: bool = False):
+    def __init__(self, default_width: int, default_height: int, app_config: AppConfig, cache: Cache,
+                 multi_layer: bool = False):
         super().__init__()
-        cache = Cache()
+        self._app_config = app_config
+        self._cache = cache
         self._base_width = default_width
         self._base_height = default_height
         self._should_scale = False
@@ -296,7 +298,7 @@ class ImageScaleModal(QDialog):
         return None
 
     def _apply_size_limits(self) -> None:
-        max_size = cast(QSize, AppConfig().get(AppConfig.MAX_IMAGE_SIZE))
+        max_size = cast(QSize, self._app_config.get(AppConfig.MAX_IMAGE_SIZE))
         max_width, max_height = max_size.width(), max_size.height()
         factor = self._size_limit_factor()
         if factor is not None:
@@ -345,10 +347,10 @@ class ImageScaleModal(QDialog):
     def _scaling_method_changed(self, index: int) -> None:
         """Caches the untranslated name of the selected scaling method."""
         if index >= 0:
-            Cache().set(Cache.SCALING_MODE, self._upscale_method_dropdown.itemData(index))
+            self._cache.set(Cache.SCALING_MODE, self._upscale_method_dropdown.itemData(index))
 
     def _change_scaling_mode(self, mode: str) -> None:
-        cache = Cache()
+        cache = self._cache
         self._mode = mode
         last_scaling_mode = cache.get(Cache.SCALING_MODE)
         with signals_blocked(self._upscale_method_dropdown):
@@ -370,7 +372,7 @@ class ImageScaleModal(QDialog):
             else:
                 upscale_mode = scaling_modes[0]
                 if mode == MODE_BASIC:
-                    pil_upscale_mode = AppConfig().get(AppConfig.PIL_UPSCALE_MODE)
+                    pil_upscale_mode = self._app_config.get(AppConfig.PIL_UPSCALE_MODE)
                     if pil_upscale_mode in scaling_modes:
                         upscale_mode = pil_upscale_mode
                 else:
@@ -427,7 +429,7 @@ class ImageScaleModal(QDialog):
         if self._tile_saved is None:
             logger.warning('No ControlNet tile scaling unit to save.')
             return
-        Cache().set(Cache.SD_UPSCALING_CONTROLNET_TILE_SETTINGS, self._tile_saved.to_json())
+        self._cache.set(Cache.SD_UPSCALING_CONTROLNET_TILE_SETTINGS, self._tile_saved.to_json())
 
     def _schedule_controlnet_cache_save(self, _=None) -> None:
         if not self._controlnet_cache_timer.isActive():
@@ -437,7 +439,7 @@ class ImageScaleModal(QDialog):
         """Builds the AI upscaling section's controls the first time AI upscaling is picked."""
         if self._ai_controls_created:
             return
-        cache = Cache()
+        cache = self._cache
         if not cache.get(Cache.SD_UPSCALING_AVAILABLE):
             raise RuntimeError('Tried to add SD Upscaling controls when SD Upscaling is not available.')
         self._ai_controls_created = True
@@ -448,8 +450,8 @@ class ImageScaleModal(QDialog):
             checkbox.valueChanged.connect(self._ultimate_upscale_toggled)
             self._ult_upscale_checkbox = checkbox
             self._ai_layout.addWidget(checkbox)
-        self._ai_layout.addWidget(_cache_field(Cache.SD_UPSCALING_DENOISING_STRENGTH))
-        self._ai_layout.addWidget(_cache_field(Cache.SD_UPSCALING_STEP_COUNT))
+        self._ai_layout.addWidget(_cache_field(cache, Cache.SD_UPSCALING_DENOISING_STRENGTH))
+        self._ai_layout.addWidget(_cache_field(cache, Cache.SD_UPSCALING_STEP_COUNT))
         if len(self._tile_model_options) > 0 and len(self._tile_preprocessors) > 0 and self._tile_saved is not None:
             self._tile_model_dropdown = QComboBox(self)
             self._tile_model_dropdown.setToolTip(CONTROLNET_TILE_MODEL_TOOLTIP)
@@ -589,7 +591,7 @@ class ImageScaleModal(QDialog):
             self._save_controlnet_to_cache()
         for widget in (self._layer_handling_box, self._ult_upscale_checkbox):
             if widget is not None:
-                Cache().disconnect_all(widget)
+                self._cache.disconnect_all(widget)
         self._should_scale = should_scale
         self.hide()
 

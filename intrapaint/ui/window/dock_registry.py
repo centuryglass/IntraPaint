@@ -14,6 +14,8 @@ from typing import Callable, Optional, TYPE_CHECKING
 
 from PySide6.QtWidgets import QApplication, QWidget
 
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.ui.panel.color_panel import ColorControlPanel
 from intrapaint.ui.panel.layer_ui.layer_panel import LayerPanel
@@ -91,7 +93,7 @@ class DockSpec:
 def _build_tools_panel(context: PanelContext) -> QWidget:
     """Returns a Tools panel with a button for each of the controller's tools, kept in sync with it."""
     tool_controller = context.tool_controller
-    panel = ToolPanel()
+    panel = ToolPanel(AppConfig(), Cache(), KeyConfig())
     for tool in tool_controller.tools:
         panel.add_tool_button(tool)
     panel.tool_selected.connect(tool_controller.set_active_tool)
@@ -104,11 +106,11 @@ def _build_tools_panel(context: PanelContext) -> QWidget:
 
 
 def _build_layers_panel(context: PanelContext) -> QWidget:
-    return LayerPanel(context.image_stack)
+    return LayerPanel(context.image_stack, Cache(), KeyConfig())
 
 
 def _build_color_panel(_context: PanelContext) -> QWidget:
-    return ColorControlPanel(standalone=True)
+    return ColorControlPanel(AppConfig(), Cache(), KeyConfig(), standalone=True)
 
 
 def _build_navigation_panel(context: PanelContext) -> QWidget:

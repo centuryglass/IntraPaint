@@ -13,6 +13,7 @@ from PySide6.QtGui import (QAction, QColor, QContextMenuEvent, QIcon, QKeyEvent,
 from PySide6.QtWidgets import (QApplication, QComboBox, QHBoxLayout, QMenu, QPushButton, QSizePolicy, QToolButton,
                                QVBoxLayout, QWidget)
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.config import ConfigRef
 from intrapaint.controller import color_controller
@@ -295,8 +296,9 @@ class GradientStopBar(QWidget):
 class GradientEditor(QWidget):
     """Edits `Cache.GRADIENT`: stops, the selected stop's color, type, angle, spread, and a reset to the color pair."""
 
-    def __init__(self, cache: Cache, parent: Optional[QWidget] = None) -> None:
+    def __init__(self, app_config: AppConfig, cache: Cache, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
+        self._app_config = app_config
         self._cache = ConfigRef(cache)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -395,7 +397,7 @@ class GradientEditor(QWidget):
         gradient = self.gradient.frozen(foreground, background)
         index = self._stop_bar.selected
         position, color = gradient.stops[index]
-        selection = ColorDialog.show_color_dialog(color)
+        selection = ColorDialog.show_color_dialog(color, self._app_config, self._cache())
         if selection is None or selection == color:
             return
         stops = list(gradient.stops)

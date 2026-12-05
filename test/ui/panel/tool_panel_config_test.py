@@ -65,7 +65,7 @@ class ToolPanelConfigTest(ToolTestCase):
         cache.set(antialias_key, False)
         cache.set(Cache.PAINT_SELECTION_ONLY, True)
         cache.set(Cache.EXPECT_TABLET_INPUT, True)
-        panel = build_panel(cache, KeyConfig())
+        panel = build_panel(AppConfig(), cache, KeyConfig())
         block = panel.stroke_block
         for key, value, pressure_key, linked in ((size_key, 23, pressure_size, False),
                                                  (opacity_key, 0.35, pressure_opacity, True),
@@ -124,8 +124,8 @@ class ToolPanelConfigTest(ToolTestCase):
         cache.set(Cache.FILTER_TOOL_CACHED_PARAMETERS, json.dumps(params))
         cache.set(Cache.FILTER_TOOL_SELECTED_FILTER, 'RGBA color balance')
 
-        def _build(tool_cache: Cache, key_config: KeyConfig) -> FilterToolPanel:
-            panel = FilterTool(self.image_stack, self.image_viewer, AppConfig(), tool_cache,
+        def _build(app_config: AppConfig, tool_cache: Cache, key_config: KeyConfig) -> FilterToolPanel:
+            panel = FilterTool(self.image_stack, self.image_viewer, app_config, tool_cache,
                                key_config).get_control_panel()
             assert isinstance(panel, FilterToolPanel)
             return panel
@@ -142,7 +142,7 @@ class ToolPanelConfigTest(ToolTestCase):
         cache = Cache()
         cache.set(Cache.PAINT_TOOL_BRUSH_SIZE, 23)
         cache.set(Cache.MYPAINT_BRUSH, MYPAINT_CHARCOAL_PATH)
-        panel = MyPaintBrushToolPanel(MyPaintBrush(), Cache(), KeyConfig())
+        panel = MyPaintBrushToolPanel(MyPaintBrush(), AppConfig(), Cache(), KeyConfig())
         self.assertEqual(panel.stroke_block.field(Cache.PAINT_TOOL_BRUSH_SIZE).value(), 23)
         self.assertIn('charcoal', panel.brush_section.summary().lower())
 
@@ -153,7 +153,7 @@ class ToolPanelConfigTest(ToolTestCase):
         cache.set(Cache.SAMPLE_MERGED, True)
         cache.set(Cache.FILL_TOOL_USE_GRADIENT, True)
         cache.set(Cache.PAINT_SELECTION_ONLY, True)
-        panel = FillToolPanel(Cache(), KeyConfig())
+        panel = FillToolPanel(AppConfig(), Cache(), KeyConfig())
         self.assertAlmostEqual(panel.threshold_field.value(), 12.5)
         self.assertTrue(panel.gradient_checkbox.isChecked())
         self.assertFalse(panel.gradient_editor.isHidden())

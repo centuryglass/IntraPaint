@@ -99,7 +99,7 @@ class FilterTool(QtPaintBrushTool):
     def get_control_panel(self) -> Optional[QWidget]:
         """Returns the filter tool control panel."""
         if self._control_panel is None:
-            self._control_panel = FilterToolPanel(self._filters, self.cache, self.key_config)
+            self._control_panel = FilterToolPanel(self._filters, self.app_config, self.cache, self.key_config)
         return self._control_panel
 
     def get_reset_config_keys(self) -> list[str]:

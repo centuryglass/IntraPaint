@@ -6,6 +6,7 @@ from PySide6.QtGui import QFocusEvent, QKeyEvent, QKeySequence
 from PySide6.QtWidgets import QApplication, QKeySequenceEdit, QToolButton, QWidget
 
 from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import DIGIT_KEY_USE, KeyConfig
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.ui.input_fields.setting_fields import ColorSettingField, DirectorySettingField, KeybindingField, \
@@ -44,7 +45,7 @@ class SettingsModalTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.parent = QWidget()
-        self.modal = SettingsModal(self.parent)
+        self.modal = SettingsModal(self.parent, AppConfig(), Cache(), KeyConfig())
         self.config = AppConfig()
         self.modal.load_from_config(self.config)
 

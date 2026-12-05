@@ -5,6 +5,9 @@ from PySide6.QtCore import QSize
 from PySide6.QtGui import QColor, QIcon, QPixmap
 from PySide6.QtWidgets import QPushButton, QApplication, QWidget, QSizePolicy
 
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.config.config import ConfigRef
 from intrapaint.config.config_from_key import get_config_from_key
 from intrapaint.ui.modal.color_dialog import ColorDialog
 from intrapaint.util.shared_constants import SMALL_ICON_SIZE
@@ -26,8 +29,12 @@ COLOR_BUTTON_TOOLTIP = _tr('Select paint color')
 class ColorButton(QPushButton):
     """Opens a color picker to set the brush color."""
 
-    def __init__(self, config_key: Optional[str] = 'last_brush_color', parent: Optional[QWidget] = None):
+    def __init__(self, app_config: AppConfig, cache: Cache, config_key: Optional[str] = 'last_brush_color',
+                 parent: Optional[QWidget] = None):
         super().__init__(parent=parent)
+        # The button connects to the config that holds `config_key`, which can be either one:
+        self._app_config = ConfigRef(app_config)
+        self._cache = ConfigRef(cache)
         self.setIconSize(QSize(SMALL_ICON_SIZE, SMALL_ICON_SIZE))
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         self._color = QColor()
@@ -59,7 +66,7 @@ class ColorButton(QPushButton):
 
     def select_color(self) -> None:
         """Open the color picker, then apply the selection if connected to config."""
-        selection = ColorDialog.show_color_dialog(self._color)
+        selection = ColorDialog.show_color_dialog(self._color, self._app_config(), self._cache())
         if selection is not None and selection != self._color:
             if self._config_key is not None:
                 config = get_config_from_key(self._config_key)

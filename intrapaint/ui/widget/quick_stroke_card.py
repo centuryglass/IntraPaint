@@ -17,6 +17,7 @@ from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QToolBu
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.config import ConfigRef
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller import color_controller
 from intrapaint.ui.image_viewer import ImageViewer
@@ -69,6 +70,7 @@ class QuickStrokeCard(QFrame):
         super().__init__(viewer)
         self._viewer = viewer
         self._library = library
+        self._cache = ConfigRef(cache)
         self._brush_config_key = brush_config_key
         self._filter_installed = False
         self.setAttribute(Qt.WidgetAttribute.WA_NoMousePropagation)
@@ -115,7 +117,7 @@ class QuickStrokeCard(QFrame):
             color_row = QHBoxLayout()
             color_row.setSpacing(CARD_SPACING)
             add_layout(layout, color_row)
-            self._color_pair = _CardColorPair(cache, key_config, self)
+            self._color_pair = _CardColorPair(app_config, cache, key_config, self)
             self._color_pair.dialog_requested.connect(self.close_card)
             self._swatches = ColorSwatchGrid(self)
             self._swatches.setToolTip(RECENT_COLORS_TOOLTIP)
@@ -275,13 +277,13 @@ class QuickStrokeCard(QFrame):
         self._check_active_favorite()
 
     def _check_active_favorite(self) -> None:
-        active = active_brush_path(self._brush_config_key)
+        active = active_brush_path(self._cache(), self._brush_config_key)
         for button in self._favorite_buttons:
             path = button.property('brush_path')
             button.setChecked(active is not None and isinstance(path, str) and _same_file(path, active))
 
     def _favorite_clicked(self, brush_path: str) -> None:
-        choose_brush(self._brush_config_key, brush_path)
+        choose_brush(self._cache(), self._brush_config_key, brush_path)
         self.close_card()
 
     def _update_swatches(self) -> None:

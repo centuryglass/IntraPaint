@@ -6,7 +6,9 @@ from PySide6.QtCore import Qt, QPoint, QRect, QRectF
 from PySide6.QtGui import QImage, QIcon, QCursor, QMouseEvent, QColor, QPainter, QTransform, QBrush
 from PySide6.QtWidgets import QWidget, QApplication
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.config import ConfigRef
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller import color_controller
 from intrapaint.image.layers.image_layer import ImageLayer
@@ -45,10 +47,11 @@ FILL_CONTROL_HINT = _tr('{left_mouse_icon}: fill')
 class FillTool(BaseTool):
     """Lets the user fill image areas with solid colors, or with the shared gradient fitted to the filled area."""
 
-    def __init__(self, image_stack: ImageStack, cache: Cache, key_config: KeyConfig) -> None:
+    def __init__(self, image_stack: ImageStack, app_config: AppConfig, cache: Cache, key_config: KeyConfig) -> None:
         super().__init__(KeyConfig.FILL_TOOL_KEY, FILL_LABEL, FILL_TOOLTIP, QIcon(ICON_PATH_FILL_TOOL), cache,
                          key_config)
         self._control_panel: Optional[FillToolPanel] = None
+        self._app_config = ConfigRef(app_config)
         self._image_stack = image_stack
         self._color = cache.get_color(Cache.LAST_BRUSH_COLOR, Qt.GlobalColor.black)
         self._threshold = cache.get(Cache.FILL_THRESHOLD)
@@ -76,7 +79,7 @@ class FillTool(BaseTool):
     def get_control_panel(self) -> Optional[QWidget]:
         """Returns a panel providing controls for customizing tool behavior, or None if no such panel is needed."""
         if self._control_panel is None:
-            self._control_panel = FillToolPanel(self.cache, self.key_config)
+            self._control_panel = FillToolPanel(self._app_config(), self.cache, self.key_config)
         return self._control_panel
 
     def mouse_click(self, event: Optional[QMouseEvent], image_coordinates: QPoint) -> bool:

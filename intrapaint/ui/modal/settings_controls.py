@@ -8,6 +8,8 @@ from typing import Optional
 from PySide6.QtCore import QSize
 from PySide6.QtWidgets import QApplication, QWidget
 
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
 from intrapaint.config.config import Config
 from intrapaint.config.config_entry import ControlHint
 from intrapaint.ui.input_fields.check_box import CheckBox
@@ -60,8 +62,10 @@ def _options(config: Config, key: str) -> list:
         return []
 
 
-def create_setting_control(config: Config, key: str) -> QWidget:
+def create_setting_control(config: Config, key: str, app_config: AppConfig, cache: Cache) -> QWidget:
     """Returns a standalone control for one config value, set to its current value and not connected to the config.
+
+    A color control's dialog reads `app_config` and `cache`.
 
     Raises
     ------
@@ -83,7 +87,7 @@ def create_setting_control(config: Config, key: str) -> QWidget:
     elif data_type == TYPE_STR:
         hint = config.get_control_hint(key)
         if hint in (ControlHint.COLOR, ControlHint.COLOR_REQUIRED):
-            control = ColorSettingField(allow_theme_default=hint == ControlHint.COLOR)
+            control = ColorSettingField(app_config, cache, allow_theme_default=hint == ControlHint.COLOR)
         elif hint == ControlHint.DIRECTORY:
             control = DirectorySettingField()
         elif is_keybinding(config, key):

@@ -130,7 +130,7 @@ class MypaintBrushPanelTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.panel = MypaintBrushPanel(BRUSH_KEY)
+        self.panel = MypaintBrushPanel(AppConfig(), Cache(), BRUSH_KEY)
 
     def _grid_paths(self) -> list[str]:
         return [os.path.abspath(path) for path in self.panel.grid.brush_paths()]
@@ -229,14 +229,14 @@ class MypaintBrushPanelTest(IntraPaintTestCase):
     def test_first_favorite_adds_category(self) -> None:
         """With no favorites there's no Favorites category, and adding one creates it first in the order."""
         AppConfig().set(FAV_CONFIG_KEY, [])
-        panel = MypaintBrushPanel(BRUSH_KEY)
+        panel = MypaintBrushPanel(AppConfig(), Cache(), BRUSH_KEY)
         self.assertNotIn(FAVORITES_CATEGORY_NAME, panel.category_names)
         panel.add_favorite(PENCIL_PATH)
         self.assertEqual(panel.category_names[0], FAVORITES_CATEGORY_NAME)
 
     def test_panels_share_favorites(self) -> None:
         """A favorite added in one panel appears in every other panel."""
-        other = MypaintBrushPanel(BRUSH_KEY, library=self.panel.library)
+        other = MypaintBrushPanel(AppConfig(), Cache(), BRUSH_KEY, library=self.panel.library)
         self.panel.add_favorite(CHARCOAL_PATH)
         self.assertIn(os.path.abspath(CHARCOAL_PATH), [os.path.abspath(p) for p in other.grid.brush_paths()])
 
@@ -305,7 +305,7 @@ class MyPaintBrushToolPanelTest(IntraPaintTestCase):
         super().setUp()
         self.brush = MyPaintBrush()
         self.brush.load_file(PENCIL_PATH)
-        self.panel = MyPaintBrushToolPanel(self.brush, Cache(), KeyConfig())
+        self.panel = MyPaintBrushToolPanel(self.brush, AppConfig(), Cache(), KeyConfig())
 
     def test_block_has_size_only(self) -> None:
         """Opacity and hardness are left to the brush file."""

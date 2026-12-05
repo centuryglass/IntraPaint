@@ -7,6 +7,7 @@ from PySide6.QtWidgets import QWidget, QVBoxLayout, QSizePolicy, QApplication, Q
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.config import ConfigRef
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
@@ -51,17 +52,18 @@ class ImagePanel(QWidget):
 
     navigation_window_requested = Signal()
 
-    def __init__(self, image_stack: ImageStack, hotkey_filter: HotkeyFilter, include_zoom_controls: bool = True,
-                 use_keybindings=True,
+    def __init__(self, image_stack: ImageStack, hotkey_filter: HotkeyFilter, app_config: AppConfig, cache: Cache,
+                 key_config: KeyConfig, include_zoom_controls: bool = True, use_keybindings=True,
                  include_rulers: bool = False, include_navigation_button: bool = False) -> None:
         super().__init__()
         self._image_stack = image_stack
+        self._app_config = ConfigRef(app_config)
         # Follows `Cache.IMAGE_GENERATION_AVAILABLE`. Applied here without `set_image_generation_controls_visible`,
         # which subclasses extend with state they haven't built yet:
-        self._showing_image_gen_controls = bool(Cache().get(Cache.IMAGE_GENERATION_AVAILABLE))
+        self._showing_image_gen_controls = bool(cache.get(Cache.IMAGE_GENERATION_AVAILABLE))
         self._layout = QVBoxLayout(self)
 
-        self._image_viewer = ImageViewer(None, image_stack, hotkey_filter, use_keybindings)
+        self._image_viewer = ImageViewer(None, image_stack, hotkey_filter, app_config, cache, use_keybindings)
         self._image_viewer.set_generation_area_visible(self._showing_image_gen_controls)
         self._horizontal_ruler: Optional[Ruler] = None
         self._vertical_ruler: Optional[Ruler] = None
@@ -80,12 +82,12 @@ class ImagePanel(QWidget):
         if include_zoom_controls:
             # The Rulers toggle already hides them, so its menu leaves out Hide rulers:
             ruler_actions = self._ruler_menu_actions[1:]
-            self._control_bar = CanvasBar(self._image_viewer, AppConfig(), Cache(), KeyConfig(), include_rulers,
+            self._control_bar = CanvasBar(self._image_viewer, app_config, cache, key_config, include_rulers,
                                           include_navigation_button, ruler_actions, self)
             self._control_bar.navigation_requested.connect(self.navigation_window_requested)
             self._layout.addWidget(self._control_bar)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
-        Cache().connect(self, Cache.IMAGE_GENERATION_AVAILABLE, self.set_image_generation_controls_visible)
+        cache.connect(self, Cache.IMAGE_GENERATION_AVAILABLE, self.set_image_generation_controls_visible)
 
     def _build_ruler_grid(self) -> QWidget:
         """Returns a widget holding the image viewer, with rulers above it and to its left."""
@@ -94,9 +96,10 @@ class ImagePanel(QWidget):
         grid.setContentsMargins(0, 0, 0, 0)
         grid.setSpacing(0)
         self._guides = RulerGuides()
-        self._horizontal_ruler = Ruler(self._image_viewer, Qt.Orientation.Horizontal, AppConfig(), grid_widget,
+        app_config = self._app_config()
+        self._horizontal_ruler = Ruler(self._image_viewer, Qt.Orientation.Horizontal, app_config, grid_widget,
                                        self._guides)
-        self._vertical_ruler = Ruler(self._image_viewer, Qt.Orientation.Vertical, AppConfig(), grid_widget,
+        self._vertical_ruler = Ruler(self._image_viewer, Qt.Orientation.Vertical, app_config, grid_widget,
                                      self._guides)
         self._ruler_corner = QWidget(grid_widget)
         self._ruler_corner.setFixedSize(self._vertical_ruler.thickness, self._horizontal_ruler.thickness)
@@ -113,15 +116,15 @@ class ImagePanel(QWidget):
         grid.addWidget(self._image_viewer, 1, 1)
 
         def _hide_rulers() -> None:
-            AppConfig().set(AppConfig.SHOW_RULERS, False)
+            self._app_config().set(AppConfig.SHOW_RULERS, False)
         hide_action = QAction(MENU_ACTION_HIDE_RULERS, grid_widget)
         hide_action.triggered.connect(_hide_rulers)
         highlight_action = QAction(MENU_ACTION_RULER_HIGHLIGHTS, grid_widget)
         highlight_action.setCheckable(True)
-        highlight_action.setChecked(AppConfig().get(AppConfig.SHOW_RULER_HIGHLIGHTS))
+        highlight_action.setChecked(app_config.get(AppConfig.SHOW_RULER_HIGHLIGHTS))
 
         def _set_highlights_shown(shown: bool) -> None:
-            AppConfig().set(AppConfig.SHOW_RULER_HIGHLIGHTS, shown)
+            self._app_config().set(AppConfig.SHOW_RULER_HIGHLIGHTS, shown)
         highlight_action.toggled.connect(_set_highlights_shown)
         lock_action = QAction(MENU_ACTION_LOCK_GUIDES, grid_widget)
         lock_action.setCheckable(True)
@@ -155,15 +158,15 @@ class ImagePanel(QWidget):
         def _update_highlight_action(shown: bool) -> None:
             highlight_action.setChecked(shown)
             self._update_ruler_highlights()
-        AppConfig().connect(self, AppConfig.SHOW_RULER_HIGHLIGHTS, _update_highlight_action)
-        AppConfig().connect(self, AppConfig.SHOW_RULERS, self._update_ruler_visibility)
-        AppConfig().connect(self, AppConfig.SELECTION_COLOR, self._update_ruler_highlights)
-        AppConfig().connect(self, AppConfig.RULER_GENERATION_AREA_COLOR, self._update_ruler_highlights)
+        app_config.connect(self, AppConfig.SHOW_RULER_HIGHLIGHTS, _update_highlight_action)
+        app_config.connect(self, AppConfig.SHOW_RULERS, self._update_ruler_visibility)
+        app_config.connect(self, AppConfig.SELECTION_COLOR, self._update_ruler_highlights)
+        app_config.connect(self, AppConfig.RULER_GENERATION_AREA_COLOR, self._update_ruler_highlights)
         self._image_stack.generation_area_bounds_changed.connect(self._update_ruler_highlights)
         selection_layer = self._image_stack.selection_layer
         selection_layer.content_changed.connect(self._update_ruler_highlights)
         selection_layer.visibility_changed.connect(self._update_ruler_highlights)
-        self._update_ruler_visibility(AppConfig().get(AppConfig.SHOW_RULERS))
+        self._update_ruler_visibility(app_config.get(AppConfig.SHOW_RULERS))
         self._update_ruler_highlights()
         return grid_widget
 
@@ -239,14 +242,15 @@ class ImagePanel(QWidget):
             return
         horizontal: list[RulerHighlight] = []
         vertical: list[RulerHighlight] = []
-        show_highlights = AppConfig().get(AppConfig.SHOW_RULER_HIGHLIGHTS)
+        app_config = self._app_config()
+        show_highlights = app_config.get(AppConfig.SHOW_RULER_HIGHLIGHTS)
         for ruler in (self._horizontal_ruler, self._vertical_ruler):
             ruler.highlight_lanes = RULER_HIGHLIGHT_LANES if show_highlights else 0
         if show_highlights:
             if self._showing_image_gen_controls:
                 area = self._image_stack.generation_area
-                color = AppConfig().get_color(AppConfig.RULER_GENERATION_AREA_COLOR,
-                                              self._horizontal_ruler.palette().color(QPalette.ColorRole.Highlight))
+                color = app_config.get_color(AppConfig.RULER_GENERATION_AREA_COLOR,
+                                             self._horizontal_ruler.palette().color(QPalette.ColorRole.Highlight))
                 horizontal.append(RulerHighlight(area.x(), area.x() + area.width(), color, GENERATION_AREA_RULER_LANE))
                 vertical.append(RulerHighlight(area.y(), area.y() + area.height(), color, GENERATION_AREA_RULER_LANE))
             selection_layer = self._image_stack.selection_layer
@@ -255,7 +259,7 @@ class ImagePanel(QWidget):
                 bounds = outline[0].boundingRect()
                 for polygon in outline[1:]:
                     bounds = bounds.united(polygon.boundingRect())
-                color = AppConfig().get_color(AppConfig.SELECTION_COLOR, Qt.GlobalColor.red)
+                color = app_config.get_color(AppConfig.SELECTION_COLOR, Qt.GlobalColor.red)
                 horizontal.append(RulerHighlight(bounds.left(), bounds.right(), color, SELECTION_RULER_LANE))
                 vertical.append(RulerHighlight(bounds.top(), bounds.bottom(), color, SELECTION_RULER_LANE))
         self._horizontal_ruler.set_highlights(horizontal)

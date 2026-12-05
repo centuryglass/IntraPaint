@@ -31,13 +31,13 @@ class AnimationSaveModal(QDialog):
     The last choices are kept in `Cache`.
     """
 
-    def __init__(self, parent: Optional[QWidget] = None, allow_flattened: bool = True) -> None:
+    def __init__(self, cache: Cache, parent: Optional[QWidget] = None, allow_flattened: bool = True) -> None:
         super().__init__(parent)
+        self._cache = cache
         self.setWindowIcon(QIcon(APP_ICON_PATH))
         self.setModal(True)
         self.setWindowTitle(WINDOW_TITLE)
         self._confirmed = False
-        cache = Cache()
 
         info_label = QLabel(INFO_LABEL, self)
         info_label.setWordWrap(True)
@@ -100,11 +100,10 @@ class AnimationSaveModal(QDialog):
             return False, None
         if not self._mode_checkbox.value():
             return True, None
-        return True, saved_animation_options()
+        return True, saved_animation_options(self._cache)
 
 
-def saved_animation_options() -> AnimationSaveOptions:
-    """Returns the animation options last chosen in the save modal, from `Cache`."""
-    cache = Cache()
+def saved_animation_options(cache: Cache) -> AnimationSaveOptions:
+    """Returns the animation options last chosen in the save modal, from `cache`."""
     loop_count = 0 if cache.get(Cache.ANIMATION_LOOP_FOREVER) else cache.get(Cache.ANIMATION_LOOP_COUNT)
     return AnimationSaveOptions(cache.get(Cache.ANIMATION_FRAME_DURATION), loop_count)

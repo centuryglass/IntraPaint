@@ -4,6 +4,7 @@ from typing import Callable, Optional
 from PySide6.QtGui import QImage, QTransform
 from PySide6.QtWidgets import QApplication, QWidget
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller import color_controller
@@ -240,7 +241,7 @@ class EditMenu(MenuBuilder):
                  requires={SELECTION, UNLOCKED_LAYER, PAINTABLE_LAYER})
     def stroke_selection(self) -> None:
         """Draw a line along the selection outline on the active layer, with options from a popup modal."""
-        stroke_modal = StrokeSelectionModal(self._window)
+        stroke_modal = StrokeSelectionModal(AppConfig(), Cache(), self._window)
         self._center_alt_window(stroke_modal)
         options = stroke_modal.show_stroke_modal()
         if options is not None:

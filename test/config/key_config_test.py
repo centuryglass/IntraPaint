@@ -23,7 +23,10 @@ def _validation_errors() -> list[str]:
         KeyConfig().validate_keybindings()
     if not warning.called:
         return []
-    return [str(warning.call_args.args[2])]
+    message = str(warning.call_args.args[2])
+    # The recorded call holds the AppConfig it was passed, and a mock's parts reference each other:
+    warning.reset_mock()
+    return [message]
 
 
 class KeyConfigValidationTest(IntraPaintTestCase):

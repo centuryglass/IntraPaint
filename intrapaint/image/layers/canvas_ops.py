@@ -163,7 +163,7 @@ def resize_canvas(image_stack: ImageStack, new_size: QSize, x_offset: int, y_off
                     warning_message = WARNING_MESSAGE_CROP_DELETED_LAYERS.format(
                         layer_names=''.join(f'<li>{escape_rich_text(name)}</li>' for name in deleted_layer_names))
                     show_warning_dialog(None, WARNING_TITLE_CROP_DELETED_LAYERS, warning_message,
-                                        AppConfig.WARN_WHEN_CROP_DELETES_LAYERS)
+                                        AppConfig.WARN_WHEN_CROP_DELETES_LAYERS, AppConfig())
 
         def _undo_resize(size=last_size, stack_state=layer_state):
             with image_stack.batching_content_updates():

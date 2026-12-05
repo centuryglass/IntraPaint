@@ -13,7 +13,8 @@ from test.base_test_case import IntraPaintTestCase
 
 
 def _modal(size: QSize = QSize(100, 80)) -> ResizeCanvasModal:
-    return ResizeCanvasModal(ImageStack(size, size, size, size, UndoStack(), AppConfig(), Cache()))
+    return ResizeCanvasModal(ImageStack(size, size, size, size, UndoStack(), AppConfig(), Cache()), AppConfig(),
+                             Cache())
 
 
 class ResizeCanvasModalTest(IntraPaintTestCase):

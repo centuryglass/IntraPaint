@@ -6,6 +6,7 @@ from PySide6.QtGui import QColor, QImage
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.menu_requirements import met_requirements
 from intrapaint.controller.menus.layer_menu import LayerMenu, MENU_LAYER
 from intrapaint.hotkey_filter import HotkeyFilter
@@ -91,7 +92,7 @@ class LayerMenuTest(IntraPaintTestCase):
     def test_rename_opens_layers_dock(self) -> None:
         """Rename opens the Layers dock and starts editing the active layer's name in its panel."""
         dock = self.window.dock(DockID.LAYERS)
-        panel = LayerPanel(self.image_stack)
+        panel = LayerPanel(self.image_stack, Cache(), KeyConfig())
         dock.set_content(panel)
         dock.set_open(False)
         with patch.object(panel, 'start_rename') as start_rename:

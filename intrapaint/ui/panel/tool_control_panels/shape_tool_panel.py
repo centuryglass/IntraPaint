@@ -34,6 +34,7 @@ from PySide6.QtGui import QBrush, QColor, QIcon, QPalette, QPen, QRegularExpress
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
                                QSizePolicy, QWidget)
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.config import ConfigRef
 from intrapaint.controller import color_controller
@@ -175,8 +176,9 @@ class ShapeToolPanel(FitToolPanel):
     Without a host that calls `set_fit_space`, the panel plans for its own size when resized.
     """
 
-    def __init__(self, cache: Cache, parent: Optional[QWidget] = None) -> None:
+    def __init__(self, app_config: AppConfig, cache: Cache, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
+        self._app_config = ConfigRef(app_config)
         self._cache = ConfigRef(cache)
         # Whether the Outline rows are paired, which drops the dash pattern's label and hint:
         self._paired = False
@@ -345,7 +347,7 @@ class ShapeToolPanel(FitToolPanel):
         return _ColorSourceControl(self._cache(), source_key, self._swatch(color_key), self)
 
     def _swatch(self, key: str) -> ColorButton:
-        button = ColorButton(key, self)
+        button = ColorButton(self._app_config(), self._cache(), key, self)
         button.setText('')
         button.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         return button

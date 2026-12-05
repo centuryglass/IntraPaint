@@ -67,6 +67,6 @@ class DrawTool(QtPaintBrushTool):
     def get_control_panel(self) -> Optional[QWidget]:
         """Returns the brush control panel."""
         if self._control_panel is None:
-            self._control_panel = DrawToolPanel(self.cache, self.key_config)
+            self._control_panel = DrawToolPanel(self.app_config, self.cache, self.key_config)
             self._control_panel.hide()
         return self._control_panel

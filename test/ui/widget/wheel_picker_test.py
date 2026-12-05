@@ -2,7 +2,9 @@
 from PySide6.QtCore import QPointF
 from PySide6.QtGui import QColor
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.ui.panel.color_panel import ColorControlPanel
 from intrapaint.ui.widget.color_picker.hex_field import parse_hex_color, format_hex_color
 from intrapaint.ui.widget.color_picker.okhsv_ring_square import OkhsvRingSquare, MAX_SQUARE_RENDER_SIZE
@@ -149,7 +151,7 @@ class ColorPanelWheelTabTest(IntraPaintTestCase):
         super().setUp()
         Cache().set(Cache.LAST_BRUSH_COLOR, '#ff336699')
         Cache().set(Cache.RECENT_COLORS, [])
-        self.panel = ColorControlPanel()
+        self.panel = ColorControlPanel(AppConfig(), Cache(), KeyConfig())
         self.ring_square = self.panel.parts.ring_square
         self.ring_square.resize(WIDGET_SIZE, WIDGET_SIZE)
 

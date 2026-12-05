@@ -6,6 +6,7 @@ from PySide6.QtWidgets import QApplication, QCheckBox, QLabel, QPushButton
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.panel.image_panel import ImagePanel
@@ -39,7 +40,8 @@ class CanvasBarTest(IntraPaintTestCase):
         super().setUp()
         self.image_stack = ImageStack(IMAGE_SIZE, QSize(256, 256), QSize(8, 8), QSize(2048, 2048),
                                       UndoStack(), AppConfig(), Cache())
-        self.panel = ImagePanel(self.image_stack, HotkeyFilter(), include_rulers=True, include_navigation_button=True)
+        self.panel = ImagePanel(self.image_stack, HotkeyFilter(), AppConfig(), Cache(), KeyConfig(),
+                                include_rulers=True, include_navigation_button=True)
         self.panel.resize(WIDE, PANEL_HEIGHT)
         self.panel.show()
         self.viewer = self.panel.image_viewer
@@ -232,7 +234,7 @@ class PlainCanvasBarTest(IntraPaintTestCase):
         toggle."""
         image_stack = ImageStack(IMAGE_SIZE, QSize(256, 256), QSize(8, 8), QSize(2048, 2048),
                                  UndoStack(), AppConfig(), Cache())
-        panel = ImagePanel(image_stack, HotkeyFilter(), HotkeyFilter())
+        panel = ImagePanel(image_stack, HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
         panel.show()
         try:
             bar = panel.control_bar
