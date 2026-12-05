@@ -4,13 +4,11 @@ An idle app that keeps working burns CPU while minimized or in the background, w
 check here is deterministic: the app settles in rounds that deliver posted events and fire pending single-shot timers
 without running the event loop, and repeating timers and animations are inspected rather than waited on.
 """
-import gc
 import sys
 from collections import Counter
 from dataclasses import dataclass
-from typing import Optional
 
-from PySide6.QtCore import QAbstractAnimation, QCoreApplication, QEvent, QObject, QTimer
+from PySide6.QtCore import QCoreApplication, QEvent, QObject
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QApplication
 
@@ -21,6 +19,7 @@ from intrapaint.ui.window.dock_groups import docked_groups
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING
 from intrapaint.util.arg_parser import build_arg_parser
 from test.base_test_case import IntraPaintTestCase
+from test.qt_settle import app_timers_and_animations, fire_pending_single_shot_timers, owner_chain
 
 app = QApplication.instance() or QApplication(sys.argv)
 
@@ -63,48 +62,6 @@ class _EventCounter(QObject):
         return False
 
 
-def _owner_chain(obj: QObject) -> str:
-    """Names an object and its parents, for failure messages."""
-    names = []
-    current: Optional[QObject] = obj
-    while current is not None:
-        names.append(type(current).__name__)
-        current = current.parent()
-    return ' < '.join(names)
-
-
-def _app_timers_and_animations() -> tuple[list[QTimer], list[QAbstractAnimation]]:
-    """Returns every Python-wrapped timer that is active, and every animation that is running.
-
-    Qt's own internal timers have no Python wrapper, so this covers what IntraPaint itself starts. `gc.get_objects`
-    only finds objects the running test created, since the cycle check freezes older ones (`qt_cycles.start_test`).
-    Objects that outlive every test are added from their owners, so each test checks them.
-    """
-    timers: list[QTimer] = []
-    animations: list[QAbstractAnimation] = []
-    long_lived: list[QObject] = HotkeyFilter().findChildren(QObject)
-    found: dict[int, object] = {id(obj): obj for obj in gc.get_objects()}
-    found.update({id(obj): obj for obj in long_lived})
-    for obj in found.values():
-        try:
-            if isinstance(obj, QTimer) and obj.isActive():
-                timers.append(obj)
-            elif isinstance(obj, QAbstractAnimation) and obj.state() == QAbstractAnimation.State.Running:
-                animations.append(obj)
-        except RuntimeError:  # The wrapped C++ object is already deleted.
-            continue
-    return timers, animations
-
-
-def _fire_pending_single_shot_timers() -> list[str]:
-    """Fires every pending single-shot timer now, as if its interval had passed, and names the timers fired."""
-    timers = [timer for timer in _app_timers_and_animations()[0] if timer.isSingleShot()]
-    for timer in timers:
-        timer.stop()
-        timer.timeout.emit()
-    return [_owner_chain(timer) for timer in timers]
-
-
 class IdleActivityTest(IntraPaintTestCase):
     """Shows the main window, lets it settle, then checks that nothing keeps it busy."""
 
@@ -127,7 +84,7 @@ class IdleActivityTest(IntraPaintTestCase):
     def _settle_round() -> list[str]:
         """Delivers posted events, then fires pending single-shot timers, returning the timers fired."""
         QCoreApplication.sendPostedEvents()
-        return _fire_pending_single_shot_timers()
+        return fire_pending_single_shot_timers()
 
     def _settle(self) -> tuple[Counter[tuple[str, str]], list[str]]:
         """Settles the window in rounds until it should be idle, then returns one more round's events and timers."""
@@ -149,9 +106,9 @@ class IdleActivityTest(IntraPaintTestCase):
                                     'forever')
 
     def _assert_only_allowed_timers(self, focused: bool) -> None:
-        timers, animations = _app_timers_and_animations()
+        timers, animations = app_timers_and_animations()
         timers = [timer for timer in timers if not timer.isSingleShot()]
-        self.assertEqual([_owner_chain(anim) for anim in animations], [],
+        self.assertEqual([owner_chain(anim) for anim in animations], [],
                          'animations run while idle: Qt ticks every running animation at the full frame rate. Use a '
                          'low-rate QTimer, and stop it while the item is hidden.')
         unexpected = []
@@ -160,7 +117,7 @@ class IdleActivityTest(IntraPaintTestCase):
             allowed = next((entry for entry in ALLOWED_IDLE_TIMERS if isinstance(owner, entry.owner_type)), None)
             if allowed is None or (not focused and not allowed.while_unfocused) \
                     or timer.interval() < MIN_IDLE_TIMER_INTERVAL_MS:
-                unexpected.append(f'{_owner_chain(timer)}, every {timer.interval()}ms')
+                unexpected.append(f'{owner_chain(timer)}, every {timer.interval()}ms')
         self.assertEqual(unexpected, [], 'repeating timers run while idle. Stop them while they have nothing to do, '
                                          'or add them to ALLOWED_IDLE_TIMERS with a reason.')
 

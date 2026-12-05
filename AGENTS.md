@@ -237,6 +237,12 @@ comments and docstrings you write or touch, to this file, and to new docs under 
 - **Stable Diffusion requests are pinned by snapshots.** `test/controller/image_generation/` compares what the WebUI
   and ComfyUI generators send with `test/resources/sd_request_snapshots/`, so a change under `sd_adapters/` or to those
   generators can fail it. A PR that changes a snapshot explains the diff.
+- **Integration tests come in two tiers,** both under `test/integration/` and built on `AppHarness`
+  (`test/integration/app_harness.py`).
+  - Unmarked tests run in the normal suite. They follow every rule here.
+  - Tests marked `release_suite` run only with `pytest --release-suite`. They may run the real event loop and wait on
+    a signal or condition with a timeout, but never for a fixed delay.
+  - Moving a test between tiers means adding or removing the marker, or marking one case with `pytest.param`.
 - **Tool tests extend `ToolTestCase`** (`test/tools/tool_test_case.py`), which drives tools with synthetic mouse
   events and no `AppController`.
 - Write test output to a temporary directory, never the working tree. The one exception is the gitignored
@@ -244,14 +250,16 @@ comments and docstrings you write or touch, to this file, and to new docs under 
 - **Prevent flaky tests instead of quarantining them.**
   - Tests don't wait on wall-clock time (`qWait`, polling `processEvents` until something happens), the network or a
     real backend. Use `--mode mock`, or `FakeSdBackend` (`test/controller/image_generation/fake_sd_backend.py`) to
-    drive a Stable Diffusion generator offline.
+    drive a Stable Diffusion generator offline. Release-tier tests may wait on real time ("Integration tests come in
+    two tiers").
   - A single `processEvents()` call is allowed only to fire a zero-length timer that Qt schedules internally and no
     API exposes, such as a `QMainWindow` separator drag's. The test's docstring names the timer. Deferred work the code
     exposes is run directly instead, as the next bullet does.
   - Layer groups and `ImageStack` render on timers, so a cached composite or the view can be stale. Call
     `ImageStack.flush_render()` before reading them. `test/render_assertions.py` compares region renders, full
     renders and what the view displays.
-  - No retry markers. The only allowed markers are `skip`, with a reason and an issue link, and `xfail(strict=True)`.
+  - No retry markers. The only allowed markers are `skip`, with a reason and an issue link, `xfail(strict=True)` and
+    `release_suite`.
   - **Tests don't depend on run order.** `pytest --random-order-bucket=global` shuffles the whole suite, and
     `.github/workflows/random-order.yml` runs it that way every week. `IntraPaintTestCase` fails a test that leaves the
     application's font, style, stylesheet or palette changed.

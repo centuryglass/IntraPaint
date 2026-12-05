@@ -1,0 +1,51 @@
+{
+  "active_layer": "layer 1",
+  "generation_area": [
+    0,
+    0,
+    512,
+    400
+  ],
+  "layers": {
+    "bounds": [
+      0,
+      0,
+      600,
+      400
+    ],
+    "children": [
+      {
+        "bounds": [
+          0,
+          0,
+          600,
+          400
+        ],
+        "locked": false,
+        "mode": "NORMAL",
+        "name": "layer 1",
+        "opacity": 1.0,
+        "type": "ImageLayer",
+        "visible": true
+      }
+    ],
+    "locked": false,
+    "mode": "NORMAL",
+    "name": "source.png",
+    "opacity": 1.0,
+    "type": "LayerGroup",
+    "visible": true
+  },
+  "redo_count": 0,
+  "selection": [
+    200,
+    120,
+    96,
+    96
+  ],
+  "size": [
+    600,
+    400
+  ],
+  "undo_count": 2
+}

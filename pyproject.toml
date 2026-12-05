@@ -15,6 +15,9 @@ python_functions = "test_*"
 # -ra: show a short summary of everything except passes (skips, failures, errors) at the end.
 # --strict-markers: fail on unknown @pytest.mark.* names so typos don't silently disable a marker.
 addopts = "-ra --strict-markers"
+markers = [
+    "release_suite: a release-tier integration test, run only with --release-suite (conftest.py)",
+]
 
 # Dump every thread's stack if one test runs longer than this many seconds, so a hang shows where it is stuck
 # before the CI job times out. The dump reads other threads' stacks without the GIL, so it can segfault a test that is
