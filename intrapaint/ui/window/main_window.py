@@ -30,7 +30,9 @@ from PySide6.QtGui import QContextMenuEvent, QIcon, QMouseEvent, QResizeEvent, Q
 from PySide6.QtWidgets import QMainWindow, QStackedWidget, QApplication, QSizePolicy, QMenu, \
     QWidget
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.controller.image_generation.generation_session import GenerationSession
@@ -495,7 +497,8 @@ class MainWindow(QMainWindow):
             self._image_selector = GeneratedImageSelector(self._image_stack,
                                                           self._generation_session,
                                                           self._hotkey_filter,
-                                                          held_weakly(partial(self.set_image_selector_visible, False)))
+                                                          held_weakly(partial(self.set_image_selector_visible, False)),
+                                                          Cache(), AppConfig(), KeyConfig())
             self._image_selector.previous_options_available.connect(self._report_previous_options_available)
         return self._image_selector
 

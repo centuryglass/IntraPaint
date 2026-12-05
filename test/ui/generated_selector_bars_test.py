@@ -22,7 +22,7 @@ class GeneratedSelectorBarsTest(IntraPaintTestCase):
         app_config = AppConfig()
         for key, value in stored.items():
             app_config.set(key, value)
-        bar = SelectorTopBar()
+        bar = SelectorTopBar(AppConfig(), KeyConfig())
         for container in (bar._view_options, bar._popover):
             boxes = container.findChildren(CheckBox)
             self.assertEqual([box.isChecked() for box in boxes], list(stored.values()))
@@ -30,7 +30,7 @@ class GeneratedSelectorBarsTest(IntraPaintTestCase):
     def test_top_bar_shows_the_zoom_toggle_binding(self) -> None:
         """The view mode keycap shows the zoom toggle binding."""
         KeyConfig().set(KeyConfig.ZOOM_TOGGLE, ['Ctrl+J'])
-        bar = SelectorTopBar()
+        bar = SelectorTopBar(AppConfig(), KeyConfig())
         bar.set_view_mode(VIEW_SINGLE)
         self.assertEqual(bar._view_mode_keycap.text, ['Ctrl+J'])
 
@@ -39,7 +39,7 @@ class GeneratedSelectorBarsTest(IntraPaintTestCase):
         key_config = KeyConfig()
         key_config.set(KeyConfig.MOVE_LEFT, ['Ctrl+H'])
         key_config.set(KeyConfig.MOVE_RIGHT, ['Ctrl+L'])
-        bar = SelectorButtonBar()
+        bar = SelectorButtonBar(key_config)
         self.assertEqual(bar._prev_button.toolTip(), shortcut_tooltip_text(PREVIOUS_BUTTON_TOOLTIP, ['Ctrl+H']))
         self.assertEqual(bar._next_button.toolTip(), shortcut_tooltip_text(NEXT_BUTTON_TOOLTIP, ['Ctrl+L']))
 
@@ -48,4 +48,4 @@ class GeneratedSelectorBarsTest(IntraPaintTestCase):
         KeyConfig().set(KeyConfig.PAN_VIEW_KEY, ['Ctrl+P'])
         for single_view in (False, True):
             with self.subTest(single_view=single_view):
-                self.assertIn(rich_text_key_hints(['Ctrl+P']), _control_hint(single_view, 4))
+                self.assertIn(rich_text_key_hints(['Ctrl+P']), _control_hint(KeyConfig(), single_view, 4))

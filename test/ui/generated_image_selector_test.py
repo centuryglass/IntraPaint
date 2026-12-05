@@ -11,6 +11,7 @@ from PySide6.QtWidgets import QApplication, QGraphicsScene, QLabel, QMenu, QWidg
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.image_generation.generated_image_batch import FullResolutionFrame
 from intrapaint.controller.image_generation.generation_session import GenerationSession
 from intrapaint.controller.image_generation.test_generator import TestGenerator
@@ -63,7 +64,7 @@ class GeneratedImageSelectorViewTest(IntraPaintTestCase):
         self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, QSize(8, 8), IMAGE_SIZE,
                                       UndoStack(), AppConfig(), Cache())
         self.selector = GeneratedImageSelector(self.image_stack, GenerationSession(self.image_stack, AppStateTracker()),
-                                               HotkeyFilter(), lambda: None)
+                                               HotkeyFilter(), lambda: None, Cache(), AppConfig(), KeyConfig())
         self.selector.resize(400, 300)
         self.selector._zoom_to_option(0, True)
 
@@ -151,7 +152,7 @@ class GeneratedImageSelectorBatchTest(IntraPaintTestCase):
                                       UndoStack(), AppConfig(), Cache())
         self.image_stack.load_image(_solid(QColor(200, 10, 10)))
         self.selector = GeneratedImageSelector(self.image_stack, GenerationSession(self.image_stack, AppStateTracker()),
-                                               HotkeyFilter(), lambda: None)
+                                               HotkeyFilter(), lambda: None, Cache(), AppConfig(), KeyConfig())
         self.selector.resize(400, 300)
 
     def _fill_batch(self) -> None:
@@ -1093,7 +1094,7 @@ class GeneratedImageSelectorTypedNumberTest(_RunScreenTestCase):
 
     def test_grid_hint_names_the_last_option(self) -> None:
         """The grid's key hint runs to the last option's number, past 9."""
-        self.assertIn(rich_text_key_hint(str(self.BATCH)), _control_hint(False, self.BATCH + 1))
+        self.assertIn(rich_text_key_hint(str(self.BATCH)), _control_hint(KeyConfig(), False, self.BATCH + 1))
 
     def test_panel_shortcut_keys_reach_the_selector(self) -> None:
         """The digits bound to panel shortcuts focus options instead of opening the hidden panels."""
@@ -1127,7 +1128,7 @@ class GeneratedImageSelectorGridLayoutTest(IntraPaintTestCase):
         Cache().set(Cache.BATCH_SIZE, 1)
         Cache().set(Cache.BATCH_COUNT, option_count)
         selector = GeneratedImageSelector(image_stack, GenerationSession(image_stack, AppStateTracker()), HotkeyFilter(),
-                                          lambda: None)
+                                          lambda: None, Cache(), AppConfig(), KeyConfig())
         selector.resize(width, height)
         selector._layout.activate()
         selector._apply_ideal_image_arrangement()
@@ -1249,7 +1250,8 @@ class GeneratedImageSelectorOverlayTest(IntraPaintTestCase):
         self.image_stack.load_image(_gradient())
         select_rect(self.image_stack, self.SELECTION)
         self.session = GenerationSession(self.image_stack, AppStateTracker())
-        self.selector = GeneratedImageSelector(self.image_stack, self.session, HotkeyFilter(), lambda: None)
+        self.selector = GeneratedImageSelector(self.image_stack, self.session, HotkeyFilter(), lambda: None, Cache(),
+                                               AppConfig(), KeyConfig())
         self.selector.resize(400, 300)
         self.session.generation_started.connect(self.selector.start_new_options)
         self.session.image_ready.connect(self.selector.add_image_option)
@@ -1399,7 +1401,7 @@ class OverlaySamplingTest(IntraPaintTestCase):
         for y in range(8):
             for x in range(8):
                 checker.setPixelColor(x, y, QColor(255, 255, 255) if (x + y) % 2 else QColor(0, 0, 0))
-        item = ImageOption(_solid(QColor(0, 0, 0), QSize(8, 8)), '', None,
+        item = ImageOption(_solid(QColor(0, 0, 0), QSize(8, 8)), '', AppConfig(), None,
                            OptionOverlay(checker, None, QRect(0, 0, 8, 8)))
         scene = QGraphicsScene()
         scene.addItem(item)

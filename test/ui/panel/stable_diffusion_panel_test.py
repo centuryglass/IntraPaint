@@ -53,8 +53,8 @@ class StableDiffusionPanelTest(IntraPaintTestCase):
         super().setUp()
         Cache().set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
         AppStateTracker().set_app_state(APP_STATE_EDITING)
-        self.panel = StableDiffusionPanel(True, AppStateTracker())
-        self.panel.set_advanced_content(WebUIAdvancedControls())
+        self.panel = StableDiffusionPanel(True, AppStateTracker(), Cache(), AppConfig())
+        self.panel.set_advanced_content(WebUIAdvancedControls(Cache()))
 
     def _visible(self, widget) -> bool:
         return not widget.isHidden()
@@ -273,7 +273,7 @@ class StableDiffusionPanelTest(IntraPaintTestCase):
         cache = Cache()
         cache.set(Cache.WEBUI_TILING_AVAILABLE, True)
         cache.set(Cache.WEBUI_TILING, True)
-        panel = StableDiffusionPanel(False, AppStateTracker())
+        panel = StableDiffusionPanel(False, AppStateTracker(), Cache(), AppConfig())
         self.assertFalse(self._visible(panel.tiling_button))
 
     def test_moved_controls_are_reachable_in_their_new_places(self) -> None:
@@ -388,7 +388,7 @@ class StableDiffusionPanelTest(IntraPaintTestCase):
 
     def test_comfyui_panel_has_only_the_lora_tool(self) -> None:
         """ComfyUI has no styles or describe, and offers Clear GPU memory in the More menu."""
-        panel = StableDiffusionPanel(False, AppStateTracker())
+        panel = StableDiffusionPanel(False, AppStateTracker(), Cache(), AppConfig())
         self.assertEqual(len(panel.prompt_tool_buttons), 1)
         describe, _, _, _, clear = panel.more_menu_buttons
         self.assertTrue(describe.isHidden())
@@ -500,8 +500,8 @@ class StableDiffusionPanelTest(IntraPaintTestCase):
 
     def test_comfyui_tile_size_is_dimmed_until_tiled_vae_is_on(self) -> None:
         """Tile size is enabled only while tiled VAE encoding is on, and the summary names it."""
-        panel = StableDiffusionPanel(False, AppStateTracker())
-        panel.set_advanced_content(ComfyUIAdvancedControls())
+        panel = StableDiffusionPanel(False, AppStateTracker(), Cache(), AppConfig())
+        panel.set_advanced_content(ComfyUIAdvancedControls(Cache()))
         controls = panel.advanced_controls
         assert isinstance(controls, ComfyUIAdvancedControls)
         cache = Cache()
@@ -515,7 +515,7 @@ class StableDiffusionPanelTest(IntraPaintTestCase):
     def test_advanced_content_can_be_set_once(self) -> None:
         """A second call to `set_advanced_content` is an error."""
         with self.assertRaises(RuntimeError):
-            self.panel.set_advanced_content(WebUIAdvancedControls())
+            self.panel.set_advanced_content(WebUIAdvancedControls(Cache()))
 
     def test_generate_stays_in_the_bottom_right_corner(self) -> None:
         """Generate ends at the panel's bottom right, in both orientations, even when the sections need scrolling."""

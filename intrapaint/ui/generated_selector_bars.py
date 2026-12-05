@@ -114,8 +114,9 @@ class SelectorTopBar(QWidget):
     view_mode_changed = Signal(str)
     """Emitted with `VIEW_GRID` or `VIEW_SINGLE` when the user picks a view."""
 
-    def __init__(self, parent: Optional[QWidget] = None) -> None:
+    def __init__(self, app_config: AppConfig, key_config: KeyConfig, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
+        self._key_config = key_config
         self._layout = QHBoxLayout(self)
         self._layout.setContentsMargins(0, 0, 0, 0)
         title_label = QLabel(SELECTION_TITLE)
@@ -146,7 +147,7 @@ class SelectorTopBar(QWidget):
             for config_key, label in ((AppConfig.SHOW_SELECTIONS_IN_GENERATION_OPTIONS, SHOW_SELECTION_OUTLINES_LABEL),
                                       (AppConfig.SELECTION_SCREEN_ZOOMS_TO_CHANGED, CHANGE_ZOOM_CHECKBOX_LABEL),
                                       (AppConfig.SHOW_OPTIONS_FULL_RESOLUTION, FULL_RESOLUTION_LABEL)):
-                checkbox = create_control_widget(AppConfig(), config_key)
+                checkbox = create_control_widget(app_config, config_key)
                 assert isinstance(checkbox, CheckBox)
                 checkbox.setText(label)
                 container_layout.addWidget(checkbox)
@@ -178,7 +179,7 @@ class SelectorTopBar(QWidget):
     def set_view_mode(self, view_mode: str) -> None:
         """Shows `VIEW_GRID` or `VIEW_SINGLE` as the current view, and the key that switches between them."""
         self._view_mode_control.set_value(view_mode)
-        self._view_mode_keycap.set_text(KeyConfig().get(KeyConfig.ZOOM_TOGGLE))
+        self._view_mode_keycap.set_text(self._key_config.get(KeyConfig.ZOOM_TOGGLE))
 
     def set_option_availability(self, selection_reason: str, zoom_applies: bool) -> None:
         """Disables "Show selection" when `selection_reason` isn't empty, with the reason as the tooltip, and hides
@@ -236,8 +237,9 @@ class SelectorButtonBar(QWidget):
     save_requested = Signal()
     use_requested = Signal()
 
-    def __init__(self, parent: Optional[QWidget] = None) -> None:
+    def __init__(self, key_config: KeyConfig, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
+        self._key_config = key_config
         self._layout = QHBoxLayout(self)
         self._layout.setContentsMargins(0, 0, 0, 0)
 
@@ -263,7 +265,6 @@ class SelectorButtonBar(QWidget):
         self._layout.addWidget(self._hint_button)
         self._layout.addStretch(1)
 
-        key_config = KeyConfig()
         self._prev_button = QPushButton(PREVIOUS_BUTTON_TEXT)
         self._prev_button.clicked.connect(self.previous_requested)
         self._prev_button.setToolTip(
@@ -320,7 +321,7 @@ class SelectorButtonBar(QWidget):
         stepping = state.option_count > 1
         self._prev_button.setEnabled(stepping)
         self._next_button.setEnabled(stepping)
-        self._hint_label.setText(_control_hint(state.single_view, state.option_count))
+        self._hint_label.setText(_control_hint(self._key_config, state.single_view, state.option_count))
         self._hint_button.setToolTip(self._hint_label.text())
 
     def fit(self, width: int) -> None:
@@ -341,9 +342,8 @@ class SelectorButtonBar(QWidget):
                 self._next_button.setText('›')
 
 
-def _control_hint(single_view: bool, option_count: int) -> str:
+def _control_hint(config: KeyConfig, single_view: bool, option_count: int) -> str:
     """Returns one line of keycap hints for the grid or single view. A hint whose keys are all unbound is left out."""
-    config = KeyConfig()
 
     def _keys(*config_keys: str) -> str:
         return ''.join(rich_text_key_hints(config.get(config_key)) for config_key in config_keys)

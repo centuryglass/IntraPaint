@@ -40,14 +40,14 @@ class EmptyKeyHintTest(IntraPaintTestCase):
     def test_selector_hint_drops_unbound_clauses(self) -> None:
         """The generated image selector's hint line leaves out clauses with no bound key and has no empty gaps."""
         key_config = KeyConfig()
-        full_single = _control_hint(True, 4)
-        full_grid = _control_hint(False, 4)
+        full_single = _control_hint(KeyConfig(), True, 4)
+        full_grid = _control_hint(KeyConfig(), False, 4)
         key_config.set(KeyConfig.COMPARE_ORIGINAL_MODIFIER, '')
         for config_key in (KeyConfig.MOVE_DOWN, KeyConfig.MOVE_UP, KeyConfig.ZOOM_IN, KeyConfig.ZOOM_OUT,
                            KeyConfig.PAN_VIEW_KEY):
             key_config.set(config_key, [])
-        single = _control_hint(True, 4)
-        grid = _control_hint(False, 4)
+        single = _control_hint(KeyConfig(), True, 4)
+        grid = _control_hint(KeyConfig(), False, 4)
         self.assertLess(len(single), len(full_single))
         self.assertLess(len(grid), len(full_grid))
         for hint in (single, grid):

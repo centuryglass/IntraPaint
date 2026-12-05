@@ -669,11 +669,13 @@ def tools_panel_scenes(controller: 'AppController') -> list[PanelScene]:
 def stable_diffusion_panel(webui: bool) -> DockPanel:
     """Returns a generation panel with a backend's Advanced section filled in, as its generator creates it."""
     # pylint: disable=import-outside-toplevel
+    from intrapaint.config.application_config import AppConfig
+    from intrapaint.config.cache import Cache
     from intrapaint.ui.panel.generators.comfyui_advanced_controls import ComfyUIAdvancedControls
     from intrapaint.ui.panel.generators.stable_diffusion_panel import StableDiffusionPanel
     from intrapaint.ui.panel.generators.webui_advanced_controls import WebUIAdvancedControls
-    panel = StableDiffusionPanel(webui, AppStateTracker())
-    panel.set_advanced_content(WebUIAdvancedControls() if webui else ComfyUIAdvancedControls())
+    panel = StableDiffusionPanel(webui, AppStateTracker(), Cache(), AppConfig())
+    panel.set_advanced_content(WebUIAdvancedControls(Cache()) if webui else ComfyUIAdvancedControls(Cache()))
     return panel
 
 
@@ -710,7 +712,7 @@ def controlnet_panel(webui: bool, set_up_units: bool = False) -> DockPanel:
     keys = [Cache.CONTROLNET_ARGS_0_WEBUI, Cache.CONTROLNET_ARGS_1_WEBUI, Cache.CONTROLNET_ARGS_2_WEBUI] if webui \
         else [Cache.CONTROLNET_ARGS_0_COMFYUI, Cache.CONTROLNET_ARGS_1_COMFYUI, Cache.CONTROLNET_ARGS_2_COMFYUI]
     panel = ControlNetPanel([ControlNetPreprocessor(name=PREPROCESSOR_NONE), canny, depth], control_types, keys,
-                            webui)
+                            webui, Cache())
     if set_up_units:
         panel.tab_bar.setCurrentIndex(1)
         panel._control_type_combobox.setCurrentText('Depth')
@@ -772,6 +774,8 @@ def panel_scenes(controller: 'AppController') -> list[PanelScene]:
     Later scenes take their panels out of the main window while they're captured, so the main window comes first.
     """
     # pylint: disable=import-outside-toplevel,protected-access
+    from intrapaint.config.application_config import AppConfig
+    from intrapaint.config.cache import Cache
     from intrapaint.ui.panel.generators.glid_panel import GlidPanel
     from intrapaint.ui.panel.generators.testing_panel import TestControlPanel
     # Panels that show the controller's ImageStack are the controller's own: a discarded copy would leave the stack
@@ -782,7 +786,7 @@ def panel_scenes(controller: 'AppController') -> list[PanelScene]:
         PanelScene('sd_webui_panel', lambda _c: stable_diffusion_panel(True)),
         PanelScene('sd_comfyui_panel', lambda _c: stable_diffusion_panel(False)),
         PanelScene('glid_panel', lambda _c: GlidPanel(AppStateTracker())),
-        PanelScene('test_generator_panel', lambda _c: TestControlPanel()),
+        PanelScene('test_generator_panel', lambda _c: TestControlPanel(Cache(), AppConfig())),
         PanelScene('controlnet_webui_panel', lambda _c: controlnet_panel(True, set_up_units=True)),
         PanelScene('controlnet_comfyui_panel', lambda _c: controlnet_panel(False)),
         *_tool_control_scenes(controller),

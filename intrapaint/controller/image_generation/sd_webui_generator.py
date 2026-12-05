@@ -609,8 +609,9 @@ class SDWebUIGenerator(SDGenerator):
     def get_control_panel(self) -> Optional[QWidget]:
         """Returns a widget with inputs for controlling this generator."""
         if self._control_panel is None:
-            self._control_panel = self._create_control_panel(StableDiffusionPanel(True, self._app_state),
-                                                             WebUIAdvancedControls())
+            self._control_panel = self._create_control_panel(StableDiffusionPanel(True, self._app_state, Cache(),
+                                                                                  AppConfig()),
+                                                             WebUIAdvancedControls(Cache()))
             self._control_panel.describe_signal.connect(self.describe)
             self._control_panel.styles_requested.connect(self.show_style_window)
         return self._control_panel

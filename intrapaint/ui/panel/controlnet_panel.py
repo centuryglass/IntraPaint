@@ -35,6 +35,7 @@ from sd_backend_client import CONTROLNET_MODEL_NONE, PREPROCESSOR_NONE, PREPROCE
     ControlNetPreprocessor, ControlNetUnit, ControlTypeDef, ParameterDef, PreprocessorParams
 
 from intrapaint.config.cache import Cache
+from intrapaint.config.config import ConfigRef
 from intrapaint.controller.image_generation.sd_adapters.controlnet_adapter import CONTROLNET_REUSE_IMAGE_CODE, \
     SavedControlNetUnit, needs_inpainting_mask, select_preprocessor
 from intrapaint.ui.ink_style import caution_color
@@ -212,9 +213,9 @@ def unit_control_type(unit: ControlNetUnit, control_types: dict[str, ControlType
     return preprocessor_display_name(preprocessor) if preprocessor is not None else ''
 
 
-def _load_saved_unit(cache_key: str) -> SavedControlNetUnit:
+def _load_saved_unit(cache: Cache, cache_key: str) -> SavedControlNetUnit:
     try:
-        return SavedControlNetUnit.from_json(Cache().get(cache_key))
+        return SavedControlNetUnit.from_json(cache.get(cache_key))
     except ValueError:
         return default_saved_unit()
 
@@ -270,7 +271,8 @@ class ControlNetPanel(DockPanel):
                  preprocessors: list[ControlNetPreprocessor],
                  control_types: dict[str, ControlTypeDef],
                  control_unit_cache_keys: list[str],
-                 show_webui_options: bool) -> None:
+                 show_webui_options: bool,
+                 cache: Cache) -> None:
         """Initializes the panel based on data from a Stable Diffusion API.
 
         Parameters
@@ -283,12 +285,15 @@ class ControlNetPanel(DockPanel):
             Cache keys for each ControlNet unit that the panel can use, one tab each.
         show_webui_options: bool
             Whether the "Low VRAM" and "Pixel perfect" checkboxes (only relevant in the WebUI API) should be shown.
+        cache: Cache
+            The cache that holds the units and the edit mode.
         """
         # `build` runs in the superclass constructor and needs these:
         self._preprocessors = preprocessors
         self._control_types = control_types
         self._show_webui_options = show_webui_options
-        self._units = [_UnitState(key, _load_saved_unit(key)) for key in control_unit_cache_keys]
+        self._cache = ConfigRef(cache)
+        self._units = [_UnitState(key, _load_saved_unit(cache, key)) for key in control_unit_cache_keys]
         self._index = 0
         self._saved = self._units[0].saved
         self._control_unit = self._saved.unit
@@ -487,7 +492,7 @@ class ControlNetPanel(DockPanel):
             self._vram_checkbox.valueChanged.connect(self._update_low_vram)
         if self._px_perfect_checkbox is not None:
             self._px_perfect_checkbox.valueChanged.connect(self._update_px_perfect)
-        Cache().connect(self, Cache.EDIT_MODE, self._edit_mode_changed)
+        self._cache().connect(self, Cache.EDIT_MODE, self._edit_mode_changed)
 
     # ---------------------------------------------------------------------------------------------------------------
     # Units
@@ -644,10 +649,9 @@ class ControlNetPanel(DockPanel):
         for label, text in zip(self._off_summary_lines, lines):
             label.set_full_text(text)
 
-    @staticmethod
-    def _is_skipped(state: _UnitState) -> bool:
+    def _is_skipped(self, state: _UnitState) -> bool:
         """Returns whether requests skip a unit that is on, since it needs the mask and the mode isn't Inpaint."""
-        return state.saved.enabled and Cache().get(Cache.EDIT_MODE) != EDIT_MODE_INPAINT \
+        return state.saved.enabled and self._cache().get(Cache.EDIT_MODE) != EDIT_MODE_INPAINT \
             and needs_inpainting_mask(state.saved.unit)
 
     def _edit_mode_changed(self, *_args) -> None:
@@ -751,7 +755,7 @@ class ControlNetPanel(DockPanel):
         if self._cache_timer.isActive():
             self._cache_timer.stop()
         state = self._units[self._index]
-        Cache().set(state.cache_key, state.saved.to_json())
+        self._cache().set(state.cache_key, state.saved.to_json())
 
     @staticmethod
     def _number_text(value: float) -> str:

@@ -149,9 +149,10 @@ class ImageOption(QGraphicsPixmapItem):
     its own image as the base.
     """
 
-    def __init__(self, image: QImage, label_text: str, base: Optional[QPixmap] = None,
+    def __init__(self, image: QImage, label_text: str, app_config: AppConfig, base: Optional[QPixmap] = None,
                  overlay: Optional[OptionOverlay] = None) -> None:
         super().__init__()
+        self._app_config = app_config
         self._label_text = label_text
         self._scaled_image = image
         self._overlay: Optional[OptionOverlay] = None
@@ -191,7 +192,7 @@ class ImageOption(QGraphicsPixmapItem):
         image: Optional[QImage] = None
         bounds = QRect(QPoint(), self.size)
         if overlay is not None:
-            if overlay.full is not None and AppConfig().get(AppConfig.SHOW_OPTIONS_FULL_RESOLUTION):
+            if overlay.full is not None and self._app_config.get(AppConfig.SHOW_OPTIONS_FULL_RESOLUTION):
                 image = overlay.full
                 bounds = overlay.full_bounds
             else:

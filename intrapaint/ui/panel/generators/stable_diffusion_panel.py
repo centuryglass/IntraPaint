@@ -33,7 +33,7 @@ from PySide6.QtWidgets import (QApplication, QComboBox, QFormLayout, QLabel, QPl
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
-from intrapaint.config.config import Config
+from intrapaint.config.config import Config, ConfigRef
 from intrapaint.ui.ink_style import caution_color, caution_text_palette, set_primary_button
 from intrapaint.ui.input_fields.number_field import NumberField
 from intrapaint.ui.input_fields.seed_value_spinbox import SeedValueSpinbox
@@ -380,9 +380,11 @@ class StableDiffusionPanel(DockPanel):
     setup_requested = Signal()
     settings_requested = Signal()
 
-    def __init__(self, webui: bool, app_state: AppStateTracker) -> None:
+    def __init__(self, webui: bool, app_state: AppStateTracker, cache: Cache, app_config: AppConfig) -> None:
         # `build` runs in the superclass constructor and needs these:
         self._webui = webui
+        self._cache = ConfigRef(cache)
+        self._app_config = ConfigRef(app_config)
         self.variation_hook = VariationHook()
         """Gives the sweepable fields "Test variations...". The generator sets its check and connects its signal."""
         super().__init__(PANEL_TITLE)
@@ -415,7 +417,7 @@ class StableDiffusionPanel(DockPanel):
     def build(self, ui: PanelLayout) -> None:
         """Declares the sections."""
         self.set_column_packing(True)
-        cache = Cache()
+        cache = self._cache()
         self._build_prompt_section(ui, cache)
         self._build_mask_section(ui)
         self._build_sampling_section(ui, cache)
@@ -423,7 +425,7 @@ class StableDiffusionPanel(DockPanel):
         self._build_advanced_section(ui, cache)
 
     def _build_edit_mode_control(self) -> None:
-        cache = Cache()
+        cache = self._cache()
         combobox = create_control_widget(cache, Cache.EDIT_MODE)
         assert isinstance(combobox, QComboBox)
         self._edit_mode_combobox = combobox
@@ -509,16 +511,16 @@ class StableDiffusionPanel(DockPanel):
     def _build_mask_section(self, ui: PanelLayout) -> None:
         section = ui.section(SECTION_TITLE_MASK, collapsible=True, priority=MASK_PRIORITY)
         self._mask_section = section
-        self._mask_blur_field = config_slider_field(AppConfig(), AppConfig.MASK_BLUR)
+        self._mask_blur_field = config_slider_field(self._app_config(), AppConfig.MASK_BLUR)
         section.add(self._mask_blur_field, REQUIRED)
-        self._soft_inpainting_controls = SoftInpaintingControls()
+        self._soft_inpainting_controls = SoftInpaintingControls(self._cache(), self._app_config())
         self._soft_inpainting_controls.layout_changed.connect(self.refit)
         section.add(self._soft_inpainting_controls, REQUIRED)
         section.widget.bind_summary(self._mask_summary, self._mask_blur_field.valueChanged,
                                     self._soft_inpainting_controls.checkbox.toggled)
 
     def _mask_summary(self) -> str:
-        cache = Cache()
+        cache = self._cache()
         summary = SUMMARY_MASK_SOFT if cache.get(Cache.SOFT_INPAINTING_AVAILABLE) \
             and cache.get(Cache.SOFT_INPAINTING) else SUMMARY_MASK
         return summary.format(blur=self._mask_blur_field.value_text())
@@ -547,9 +549,8 @@ class StableDiffusionPanel(DockPanel):
         section.widget.bind_summary(self._sampling_summary, self._sampler_combobox.valueChanged,
                                     self._seed_input.valueChanged)
 
-    @staticmethod
-    def _sampling_summary() -> str:
-        cache = Cache()
+    def _sampling_summary(self) -> str:
+        cache = self._cache()
         seed = cache.get(Cache.SEED)
         if seed != RANDOM_SEED:
             return SUMMARY_SAMPLING_FIXED_SEED.format(seed=seed, sampler=cache.get(Cache.SAMPLING_METHOD))
@@ -562,7 +563,7 @@ class StableDiffusionPanel(DockPanel):
         # The boxes' width follows their maximum, which is unbounded by default. The maximum image size bounds it, and
         # never below the current value, so no saved value is clamped:
         if isinstance(self._gen_resolution_input, SizeField):
-            self._gen_resolution_input.maximum = AppConfig().get(AppConfig.MAX_IMAGE_SIZE).expandedTo(
+            self._gen_resolution_input.maximum = self._app_config().get(AppConfig.MAX_IMAGE_SIZE).expandedTo(
                 self._gen_resolution_input.value())
         # The width and height boxes sit side by side, or stacked when the section is too narrow for that:
         self._gen_resolution_holder = HonestSizeHints(self._gen_resolution_input)
@@ -579,9 +580,8 @@ class StableDiffusionPanel(DockPanel):
                                     self._batch_count_field.valueChanged)
         section.widget.set_expanded(False)
 
-    @staticmethod
-    def _size_summary() -> str:
-        cache = Cache()
+    def _size_summary(self) -> str:
+        cache = self._cache()
         size = cache.get(Cache.GENERATION_SIZE)
         return SUMMARY_SIZE.format(width=size.width(), height=size.height(), count=cache.get(Cache.BATCH_COUNT))
 
@@ -623,7 +623,7 @@ class StableDiffusionPanel(DockPanel):
 
     def _build_action_block(self) -> None:
         """Builds the action block, and pins it as the footer."""
-        cache = Cache()
+        cache = self._cache()
         self._denoising_field = config_slider_field(cache, Cache.DENOISING_STRENGTH,
                                                     variation_hook=self.variation_hook)
         self._denoising_field.setFixedHeight(DENOISING_FIELD_HEIGHT)
@@ -668,7 +668,7 @@ class StableDiffusionPanel(DockPanel):
         self._tiling_button = QPushButton(BUTTON_TEXT_TILING_ON)
         self._tiling_button.setToolTip(BUTTON_TOOLTIP_TILING_ON)
         self._tiling_button.setFlat(True)
-        self._tiling_button.clicked.connect(lambda: Cache().set(Cache.WEBUI_TILING, False))
+        self._tiling_button.clicked.connect(lambda: self._cache().set(Cache.WEBUI_TILING, False))
         for tiling_key in (Cache.WEBUI_TILING, Cache.WEBUI_TILING_AVAILABLE):
             cache.connect(self._tiling_button, tiling_key, self._update_tiling_button)
         self._tiling_button.setVisible(self._webui and cache.tiling_in_effect())
@@ -728,14 +728,14 @@ class StableDiffusionPanel(DockPanel):
 
     def _update_generate_summary(self, *_) -> None:
         """Shows what the next generation will make on the Generate button: image count and size."""
-        cache = Cache()
+        cache = self._cache()
         size = cache.get(Cache.GENERATION_SIZE)
         count = cache.get(Cache.BATCH_COUNT) * cache.get(Cache.BATCH_SIZE)
         self._generate_button.set_summary(SUMMARY_GENERATE.format(
             count=count, width=size.width(), height=size.height()))
 
     def _update_tiling_button(self, *_) -> None:
-        self._tiling_button.setVisible(self._webui and Cache().tiling_in_effect())
+        self._tiling_button.setVisible(self._webui and self._cache().tiling_in_effect())
         self.refit()
 
     # ---------------------------------------------------------------------------------------------------------------
@@ -807,7 +807,7 @@ class StableDiffusionPanel(DockPanel):
         self.refit()
 
     def _connect_edit_mode(self) -> None:
-        cache = Cache()
+        cache = self._cache()
         cache.connect(self, Cache.EDIT_MODE, self._update_edit_mode)
         self._update_edit_mode(cache.get(Cache.EDIT_MODE))
 
@@ -838,7 +838,7 @@ class StableDiffusionPanel(DockPanel):
 
     def _apply_rule_caution(self, *_args) -> None:
         """Draws the resolution rule selector in the caution color while the rule is Manual."""
-        manual = Cache().get(Cache.GENERATION_RESOLUTION_RULE) == RESOLUTION_RULE_MANUAL
+        manual = self._cache().get(Cache.GENERATION_RESOLUTION_RULE) == RESOLUTION_RULE_MANUAL
         self._resolution_rule_combobox.setPalette(caution_text_palette(manual))
 
     def changeEvent(self, event: QEvent) -> None:  # pylint: disable=invalid-name
@@ -847,7 +847,7 @@ class StableDiffusionPanel(DockPanel):
         if event.type() == QEvent.Type.FontChange and hasattr(self, '_denoising_field'):
             self._widen_denoising_field()
         if event.type() == QEvent.Type.StyleChange:
-            self._apply_caution(Cache().get(Cache.EDIT_MODE) != EDIT_MODE_INPAINT)
+            self._apply_caution(self._cache().get(Cache.EDIT_MODE) != EDIT_MODE_INPAINT)
             self._apply_rule_caution()
 
     # ---------------------------------------------------------------------------------------------------------------
@@ -914,7 +914,7 @@ class StableDiffusionPanel(DockPanel):
     def finish_placement(self) -> None:
         """Hides the Mask section outside Inpaint mode."""
         super().finish_placement()
-        self._mask_section.widget.setVisible(Cache().get(Cache.EDIT_MODE) == EDIT_MODE_INPAINT)
+        self._mask_section.widget.setVisible(self._cache().get(Cache.EDIT_MODE) == EDIT_MODE_INPAINT)
 
     # ---------------------------------------------------------------------------------------------------------------
     # Accessors for tests and the generators
