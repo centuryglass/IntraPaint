@@ -247,7 +247,7 @@ class ToolCanvasExtrasTest(ToolTestCase):
                                                   KeyConfig())
         transform_tool = LayerTransformTool(self.image_stack, self.image_viewer, Cache(), KeyConfig())
         text_tool = TextTool(self.image_stack, self.image_viewer, AppConfig(), Cache(), KeyConfig())
-        free_selection_tool = FreeSelectionTool(self.image_stack, self.image_viewer, Cache(), KeyConfig())
+        free_selection_tool = FreeSelectionTool(self.image_stack, self.image_viewer, AppConfig(), Cache(), KeyConfig())
         items = [*generation_area_tool._handles.values(), transform_tool._transform_outline,
                  text_tool._placement_outline, free_selection_tool._path_item, free_selection_tool._preview_line]
         for item in items:
@@ -279,8 +279,8 @@ class ToolCanvasExtrasTest(ToolTestCase):
         expected = {
             GenerationAreaTool(stack, viewer, app_config, cache, key_config): {tool,
                                                                            CanvasExtraCategory.GENERATION_AREA},
-            FreeSelectionTool(stack, viewer, cache, key_config): {tool, CanvasExtraCategory.SELECTION,
-                                                                  CanvasExtraCategory.GENERATION_AREA},
+            FreeSelectionTool(stack, viewer, app_config, cache, key_config): {tool, CanvasExtraCategory.SELECTION,
+                                                                              CanvasExtraCategory.GENERATION_AREA},
             TextTool(stack, viewer, app_config, cache, key_config): {tool},
             LayerTransformTool(stack, viewer, cache, key_config): {tool},
         }

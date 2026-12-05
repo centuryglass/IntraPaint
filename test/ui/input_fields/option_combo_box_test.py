@@ -13,10 +13,10 @@ class OptionComboBoxTest(IntraPaintTestCase):
 
     def test_saved_values_ignore_item_text(self) -> None:
         """Choosing an item saves its option name, whatever text the item shows, and loads from the name alone."""
-        cases = [(PenStyleComboBox(Cache.SHAPE_TOOL_LINE_STYLE), LINE_STYLE_DASH, Cache.SHAPE_TOOL_LINE_STYLE),
-                 (PenJoinStyleComboBox(Cache.SHAPE_TOOL_LINE_JOIN_STYLE), JOIN_STYLE_BEVEL,
+        cases = [(PenStyleComboBox(Cache(), Cache.SHAPE_TOOL_LINE_STYLE), LINE_STYLE_DASH, Cache.SHAPE_TOOL_LINE_STYLE),
+                 (PenJoinStyleComboBox(Cache(), Cache.SHAPE_TOOL_LINE_JOIN_STYLE), JOIN_STYLE_BEVEL,
                   Cache.SHAPE_TOOL_LINE_JOIN_STYLE),
-                 (FillStyleComboBox(Cache.SHAPE_TOOL_FILL_PATTERN), BRUSH_PATTERN_DENSE_4,
+                 (FillStyleComboBox(Cache(), Cache.SHAPE_TOOL_FILL_PATTERN), BRUSH_PATTERN_DENSE_4,
                   Cache.SHAPE_TOOL_FILL_PATTERN)]
         for box, option, key in cases:
             for index in range(box.count()):
@@ -29,7 +29,7 @@ class OptionComboBoxTest(IntraPaintTestCase):
 
     def test_shape_mode_saves_name(self) -> None:
         """The shape mode box saves `ShapeMode.name`, and every mode name is valid."""
-        box = ShapeModeComboBox(Cache.SHAPE_TOOL_MODE)
+        box = ShapeModeComboBox(Cache(), Cache.SHAPE_TOOL_MODE)
         for mode in reversed(list(ShapeMode)):
             self.assertTrue(ShapeMode.is_valid_mode_str(mode.name))
             box.setValue(mode)

@@ -7,6 +7,8 @@ from typing import Optional
 from PySide6.QtGui import QColor, QKeyEvent
 from PySide6.QtWidgets import QDialog, QVBoxLayout, QHBoxLayout, QApplication, QDialogButtonBox, QWidget
 
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
 from intrapaint.ui.widget.color_picker.color_comparison import ColorComparison
 from intrapaint.ui.modal.modal_parent import modal_parent
 from intrapaint.ui.widget.color_picker.color_picker_parts import ColorPickerParts
@@ -42,7 +44,7 @@ class ColorDialog(QDialog):
         self.setWindowTitle(COLOR_DIALOG_TITLE)
 
         self._comparison = ColorComparison()
-        self._color_picker = ColorPickerParts(self._comparison, parent=self)
+        self._color_picker = ColorPickerParts(AppConfig(), Cache(), self._comparison, parent=self)
         self._color_picker.color_selected.connect(self._comparison.set_color)
         self._comparison.revert_requested.connect(self._color_picker.set_current_color)
         self._layout = QVBoxLayout(self)

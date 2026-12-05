@@ -83,8 +83,8 @@ class FillStyleComboBox(QComboBox):
         """Returns the brush style associated with an untranslated option name (the `BRUSH_PATTERN_*` constants)."""
         return FillStyleComboBox._brush_styles[name]
 
-    def __init__(self, cache_key: Optional[str] = None, include_no_fill_option=False,
-                 parent: Optional[QWidget] = None):
+    def __init__(self, cache: Optional[Cache] = None, cache_key: Optional[str] = None,
+                 include_no_fill_option=False, parent: Optional[QWidget] = None):
         super().__init__(parent)
         self.setIconSize(QSize(SMALL_ICON_SIZE, SMALL_ICON_SIZE))
 
@@ -97,19 +97,20 @@ class FillStyleComboBox(QComboBox):
 
         self.set_option(BRUSH_PATTERN_SOLID)
 
-        if cache_key is None:
+        if cache is None or cache_key is None:
+            assert cache is None and cache_key is None, 'A bound box takes both a cache and a key'
             return
-        self.setToolTip(Cache().get_tooltip(cache_key))
+        self.setToolTip(cache.get_tooltip(cache_key))
 
         def _update_config(_: int) -> None:
-            Cache().set(cache_key, self.option())
+            cache.set(cache_key, self.option())
         self.currentIndexChanged.connect(_update_config)
 
         def _update_from_config(new_pattern_name: str) -> None:
             if self.findData(new_pattern_name, KEY_ROLE) >= 0 and self.option() != new_pattern_name:
                 self.set_option(new_pattern_name)
-        Cache().connect(self, cache_key, _update_from_config)
-        _update_from_config(Cache().get(cache_key))
+        cache.connect(self, cache_key, _update_from_config)
+        _update_from_config(cache.get(cache_key))
 
     def option(self) -> str:
         """Returns the untranslated name of the selected option."""

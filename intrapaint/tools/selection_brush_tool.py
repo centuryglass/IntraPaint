@@ -54,7 +54,7 @@ class SelectionBrushTool(BrushTool):
                          QIcon(ICON_PATH_SELECTION_TOOL), image_stack, image_viewer, app_config, cache, key_config,
                          brush, False, False)
         self._control_panel = BrushSelectionPanel(image_stack.selection_layer, image_stack.context_pins, self,
-                                                  image_viewer.hotkey_filter, cache, key_config)
+                                                  image_viewer.hotkey_filter, app_config, cache, key_config)
         self._active = False
         self._drawing = False
         self.crosshair_variant = CrosshairVariant.SELECTION_BRUSH

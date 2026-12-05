@@ -206,7 +206,7 @@ class GeneratedImageSelector(QWidget):
         self._layout.addWidget(self._top_bar)
 
         # Setup main option view widget:
-        self._view = GeneratedOptionView(hotkey_filter)
+        self._view = GeneratedOptionView(hotkey_filter, app_config)
         self._view.set_options(self._option_items)
         self._view.setMouseTracking(True)
         self._view.installEventFilter(self)
@@ -545,7 +545,7 @@ class GeneratedImageSelector(QWidget):
         selection_polys = (poly.intersected(selection_crop).translated(-origin.x(), -origin.y())
                            for poly in self._session.current.selection_polys)
         polys = [QPolygonF(poly) for poly in selection_polys]
-        outline = SelectionOutline(self._view, polys)
+        outline = SelectionOutline(self._view, self._app_config(), polys)
         outline.show_overlay = False
         outline.setScale(self._image_stack.width / self._session.current.generation_area.width())
         outline.setVisible(self._app_config().get(AppConfig.SHOW_SELECTIONS_IN_GENERATION_OPTIONS))

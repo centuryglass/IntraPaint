@@ -18,7 +18,7 @@ class InputFieldConfigTest(IntraPaintTestCase):
         """The pen style box selects the stored line style and shows the key's tooltip."""
         cache = Cache()
         cache.set(Cache.SHAPE_TOOL_LINE_STYLE, LINE_STYLE_DASH_DOT)
-        box = PenStyleComboBox(Cache.SHAPE_TOOL_LINE_STYLE)
+        box = PenStyleComboBox(cache, Cache.SHAPE_TOOL_LINE_STYLE)
         self.assertEqual(box.option(), LINE_STYLE_DASH_DOT)
         self.assertEqual(box.toolTip(), cache.get_tooltip(Cache.SHAPE_TOOL_LINE_STYLE))
 
@@ -26,7 +26,7 @@ class InputFieldConfigTest(IntraPaintTestCase):
         """The pen join style box selects the stored join style and shows the key's tooltip."""
         cache = Cache()
         cache.set(Cache.SHAPE_TOOL_LINE_JOIN_STYLE, JOIN_STYLE_BEVEL)
-        box = PenJoinStyleComboBox(Cache.SHAPE_TOOL_LINE_JOIN_STYLE)
+        box = PenJoinStyleComboBox(cache, Cache.SHAPE_TOOL_LINE_JOIN_STYLE)
         self.assertEqual(box.option(), JOIN_STYLE_BEVEL)
         self.assertEqual(box.toolTip(), cache.get_tooltip(Cache.SHAPE_TOOL_LINE_JOIN_STYLE))
 
@@ -34,7 +34,7 @@ class InputFieldConfigTest(IntraPaintTestCase):
         """The shape mode box selects the stored mode and shows the key's tooltip."""
         cache = Cache()
         cache.set(Cache.SHAPE_TOOL_MODE, ShapeMode.STAR.name)
-        box = ShapeModeComboBox(Cache.SHAPE_TOOL_MODE)
+        box = ShapeModeComboBox(cache, Cache.SHAPE_TOOL_MODE)
         self.assertEqual(box.value(), ShapeMode.STAR)
         self.assertEqual(box.toolTip(), cache.get_tooltip(Cache.SHAPE_TOOL_MODE))
 
@@ -42,6 +42,6 @@ class InputFieldConfigTest(IntraPaintTestCase):
         """The fill style box selects the stored pattern and shows the key's tooltip."""
         cache = Cache()
         cache.set(Cache.SHAPE_TOOL_FILL_PATTERN, BRUSH_PATTERN_CROSSED)
-        box = FillStyleComboBox(Cache.SHAPE_TOOL_FILL_PATTERN, include_no_fill_option=True)
+        box = FillStyleComboBox(cache, Cache.SHAPE_TOOL_FILL_PATTERN, include_no_fill_option=True)
         self.assertEqual(box.option(), BRUSH_PATTERN_CROSSED)
         self.assertEqual(box.toolTip(), cache.get_tooltip(Cache.SHAPE_TOOL_FILL_PATTERN))

@@ -94,8 +94,6 @@ class ToolPanelTest(IntraPaintTestCase):
         if tool_class in (EyedropperTool, FillTool):
             return tool_class(self._image_stack, Cache(), KeyConfig())
         viewer = self._image_panel.image_viewer
-        if tool_class is FreeSelectionTool:
-            return tool_class(self._image_stack, viewer, Cache(), KeyConfig())
         return tool_class(self._image_stack, viewer, AppConfig(), Cache(), KeyConfig())
 
     def _host(self, orientation: Orientation, size: QSize) -> None:

@@ -93,7 +93,8 @@ class PenStyleComboBox(QComboBox):
         painter.end()
         return icon
 
-    def __init__(self, cache_key: Optional[str] = None, parent: Optional[QWidget] = None):
+    def __init__(self, cache: Optional[Cache] = None, cache_key: Optional[str] = None,
+                 parent: Optional[QWidget] = None):
         super().__init__(parent)
         self.setIconSize(QSize(SMALL_ICON_SIZE, SMALL_ICON_SIZE))
 
@@ -104,20 +105,21 @@ class PenStyleComboBox(QComboBox):
 
         self.set_option(LINE_STYLE_SOLID)
 
-        if cache_key is None:
+        if cache is None or cache_key is None:
+            assert cache is None and cache_key is None, 'A bound box takes both a cache and a key'
             return
 
-        self.setToolTip(Cache().get_tooltip(cache_key))
+        self.setToolTip(cache.get_tooltip(cache_key))
 
         def _update_config(_: int) -> None:
-            Cache().set(cache_key, self.option())
+            cache.set(cache_key, self.option())
         self.currentIndexChanged.connect(_update_config)
 
         def _update_from_config(new_style_name: str) -> None:
             if new_style_name in PenStyleComboBox._line_options and self.option() != new_style_name:
                 self.set_option(new_style_name)
-        Cache().connect(self, cache_key, _update_from_config)
-        _update_from_config(Cache().get(cache_key))
+        cache.connect(self, cache_key, _update_from_config)
+        _update_from_config(cache.get(cache_key))
 
     def option(self) -> str:
         """Returns the untranslated name of the selected option."""

@@ -25,7 +25,7 @@ class ColorPairWidgetTest(IntraPaintTestCase):
         super().setUp()
         Cache().set(Cache.LAST_BRUSH_COLOR, FOREGROUND)
         Cache().set(Cache.BACKGROUND_COLOR, BACKGROUND)
-        self.widget = ColorPairWidget()
+        self.widget = ColorPairWidget(Cache(), KeyConfig())
 
     def _click(self, region: ColorPairRegion) -> None:
         bounds = {
@@ -161,9 +161,9 @@ class ColorPairWidgetTest(IntraPaintTestCase):
     def test_control_tooltips_name_shortcuts(self) -> None:
         """The swap and reset tooltips name their configured shortcuts."""
         self.assertIn(key_hint_text(KeyConfig().get(KeyConfig.SWAP_COLORS_SHORTCUT)),
-                      ColorPairWidget.region_tooltip(ColorPairRegion.SWAP))
+                      self.widget.region_tooltip(ColorPairRegion.SWAP))
         self.assertIn(key_hint_text(KeyConfig().get(KeyConfig.RESET_COLORS_SHORTCUT)),
-                      ColorPairWidget.region_tooltip(ColorPairRegion.RESET))
+                      self.widget.region_tooltip(ColorPairRegion.RESET))
 
     def test_paints_both_colors(self) -> None:
         """The rendered widget shows the foreground and background colors."""

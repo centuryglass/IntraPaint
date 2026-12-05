@@ -97,7 +97,7 @@ class SavedColorsPanel(QWidget):
     color_clicked = Signal(QColor)
     summary_changed = Signal(str)
 
-    def __init__(self, parent: Optional[QWidget] = None, inline_controls: bool = True) -> None:
+    def __init__(self, app_config: AppConfig, parent: Optional[QWidget] = None, inline_controls: bool = True) -> None:
         super().__init__(parent)
         self._color = QColor(Qt.GlobalColor.black)
         layout = QVBoxLayout(self)
@@ -127,7 +127,7 @@ class SavedColorsPanel(QWidget):
             button_row.addWidget(self._remove_button)
         layout.addStretch(1)
         self._update_colors()
-        AppConfig().connect(self, AppConfig.SAVED_COLORS, lambda _: self._update_colors())
+        app_config.connect(self, AppConfig.SAVED_COLORS, lambda _: self._update_colors())
 
     @property
     def grid(self) -> ColorSwatchGrid:
@@ -203,7 +203,7 @@ class RecentColorsRow(QWidget):
     color_clicked = Signal(QColor)
     summary_changed = Signal(str)
 
-    def __init__(self, parent: Optional[QWidget] = None, labeled: bool = True) -> None:
+    def __init__(self, cache: Cache, parent: Optional[QWidget] = None, labeled: bool = True) -> None:
         super().__init__(parent)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -216,7 +216,7 @@ class RecentColorsRow(QWidget):
             label.setBuddy(self._grid)
         layout.addWidget(self._grid)
         self._update_colors()
-        Cache().connect(self, Cache.RECENT_COLORS, lambda _: self._update_colors())
+        cache.connect(self, Cache.RECENT_COLORS, lambda _: self._update_colors())
 
     def _update_colors(self) -> None:
         self._grid.set_colors(color_controller.recent_colors())

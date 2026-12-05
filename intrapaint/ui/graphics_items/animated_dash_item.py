@@ -40,13 +40,13 @@ class AnimatedDashItem(QGraphicsObject):
     changes calls `sync_animation` afterwards.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, app_config: AppConfig) -> None:
         super().__init__()
-        self._animated = AppConfig().get(AppConfig.ANIMATE_OUTLINES_AND_PREVIEWS)
+        self._animated = app_config.get(AppConfig.ANIMATE_OUTLINES_AND_PREVIEWS)
 
         def _set_anim(should_animate: bool) -> None:
             self.animated = should_animate
-        AppConfig().connect(self, AppConfig.ANIMATE_OUTLINES_AND_PREVIEWS, _set_anim)
+        app_config.connect(self, AppConfig.ANIMATE_OUTLINES_AND_PREVIEWS, _set_anim)
         self._dash_offset = 0
         # A timer instead of a QPropertyAnimation: the animation would otherwise tick every frame while the item is
         # visible, repainting it at the full frame rate even when nothing else changed.

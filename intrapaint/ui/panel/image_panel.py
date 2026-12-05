@@ -7,6 +7,7 @@ from PySide6.QtWidgets import QWidget, QVBoxLayout, QSizePolicy, QApplication, Q
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.canvas_extras import CanvasExtraCategory
@@ -79,8 +80,8 @@ class ImagePanel(QWidget):
         if include_zoom_controls:
             # The Rulers toggle already hides them, so its menu leaves out Hide rulers:
             ruler_actions = self._ruler_menu_actions[1:]
-            self._control_bar = CanvasBar(self._image_viewer, include_rulers, include_navigation_button,
-                                          ruler_actions, self)
+            self._control_bar = CanvasBar(self._image_viewer, AppConfig(), Cache(), KeyConfig(), include_rulers,
+                                          include_navigation_button, ruler_actions, self)
             self._control_bar.navigation_requested.connect(self.navigation_window_requested)
             self._layout.addWidget(self._control_bar)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
@@ -93,8 +94,10 @@ class ImagePanel(QWidget):
         grid.setContentsMargins(0, 0, 0, 0)
         grid.setSpacing(0)
         self._guides = RulerGuides()
-        self._horizontal_ruler = Ruler(self._image_viewer, Qt.Orientation.Horizontal, grid_widget, self._guides)
-        self._vertical_ruler = Ruler(self._image_viewer, Qt.Orientation.Vertical, grid_widget, self._guides)
+        self._horizontal_ruler = Ruler(self._image_viewer, Qt.Orientation.Horizontal, AppConfig(), grid_widget,
+                                       self._guides)
+        self._vertical_ruler = Ruler(self._image_viewer, Qt.Orientation.Vertical, AppConfig(), grid_widget,
+                                     self._guides)
         self._ruler_corner = QWidget(grid_widget)
         self._ruler_corner.setFixedSize(self._vertical_ruler.thickness, self._horizontal_ruler.thickness)
 

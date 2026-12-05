@@ -111,7 +111,7 @@ class BrushTool(BaseTool):
         self._fixed_angle_suppressed = False
         scene = image_viewer.scene()
         assert scene is not None
-        self._preview_line = TempDashedLineItem(scene)
+        self._preview_line = TempDashedLineItem(scene, app_config)
 
         self._crosshair_variant = CrosshairVariant.PLAIN
         self._outline = BrushOutline(scene)
@@ -218,7 +218,8 @@ class BrushTool(BaseTool):
 
     def _create_quick_card(self, keys: StrokeKeys) -> QuickStrokeCard:
         """Returns the quick stroke card for `keys`. Subclasses that add rows to the card override this."""
-        return QuickStrokeCard(self._image_viewer, keys, self.get_icon(), self.label)
+        return QuickStrokeCard(self._image_viewer, keys, self.get_icon(), self.label, self.app_config, self.cache,
+                               self.key_config)
 
     @property
     def quick_card(self) -> Optional[QuickStrokeCard]:

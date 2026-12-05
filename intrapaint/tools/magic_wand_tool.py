@@ -63,7 +63,7 @@ class MagicWandTool(BaseTool):
                          QIcon(ICON_PATH_MAGIC_WAND_TOOL), cache, key_config)
         self._image_stack = image_stack
         self._control_panel = MagicWandPanel(image_stack.selection_layer, image_stack.context_pins, self,
-                                             image_viewer.hotkey_filter, cache, key_config)
+                                             image_viewer.hotkey_filter, app_config, cache, key_config)
         self._pin_dragger = ContextPinDragger(image_stack, image_viewer, cache)
         self._color = QColor()
 

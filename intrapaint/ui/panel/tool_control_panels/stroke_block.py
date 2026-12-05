@@ -204,8 +204,8 @@ def build_stroke_fields(owner: QWidget, cache: Cache, key_config: KeyConfig,
     return fields
 
 
-def build_paint_row(cache: Cache, color_key: Optional[str], pattern_key: Optional[str], parent: QWidget,
-                    use_gradient_key: Optional[str] = None) -> Optional[QWidget]:
+def build_paint_row(cache: Cache, key_config: KeyConfig, color_key: Optional[str], pattern_key: Optional[str],
+                    parent: QWidget, use_gradient_key: Optional[str] = None) -> Optional[QWidget]:
     """Returns the color pair and Pattern dropdown as one row, or None if the tool has neither.
 
     The Pattern icons show `color_key`'s color. While the bool `use_gradient_key` is set, they show `Cache.GRADIENT`
@@ -217,10 +217,10 @@ def build_paint_row(cache: Cache, color_key: Optional[str], pattern_key: Optiona
     row_layout = QBoxLayout(QBoxLayout.Direction.LeftToRight, row)
     row_layout.setContentsMargins(0, 0, 0, 0)
     if color_key == Cache.LAST_BRUSH_COLOR:
-        row_layout.addWidget(ColorPairWidget(row))
+        row_layout.addWidget(ColorPairWidget(cache, key_config, row))
     if pattern_key is not None:
         pattern_label = QLabel(normalize_row_label(cache.get_label(pattern_key)))
-        pattern_dropdown = FillStyleComboBox(pattern_key)
+        pattern_dropdown = FillStyleComboBox(cache, pattern_key)
         pattern_label.setBuddy(pattern_dropdown)
         pattern_dropdown.setSizeAdjustPolicy(pattern_dropdown.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         pattern_dropdown.setMinimumContentsLength(MIN_PATTERN_CHARACTERS)
@@ -305,7 +305,7 @@ class StrokeBlock(QWidget):
             fields_layout.addWidget(field)
         self._field_keys = list(self._fields)
 
-        self._paint_widget = build_paint_row(cache, color_key, pattern_key, self)
+        self._paint_widget = build_paint_row(cache, key_config, color_key, pattern_key, self)
         paint_layout = self._paint_widget.layout() if self._paint_widget is not None else None
         self._paint_layout = paint_layout if isinstance(paint_layout, QBoxLayout) else None
 

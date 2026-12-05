@@ -35,8 +35,10 @@ from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QApplication, QBoxLayout, QHBoxLayout, QLayout, QSizePolicy, QStyle, QTabBar, \
     QVBoxLayout, QWidget
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.config_from_key import get_config_from_key
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller import color_controller
 from intrapaint.ui.layout.dock_panel import QWIDGETSIZE_MAX, host_dock_panel
 from intrapaint.ui.layout.panel_fit import (FitItem, FitPlanner, Orientation, Placement, fresh_minimum_size,
@@ -102,8 +104,8 @@ class ColorControlPanel(FitToolPanel):
 
     def __init__(self, config_key: Optional[str] = 'last_brush_color', standalone: bool = False) -> None:
         super().__init__()
-        swatch_widget = ColorPairWidget() if config_key == Cache.LAST_BRUSH_COLOR else None
-        self._parts = ColorPickerParts(swatch_widget, section_controls=True, parent=self)
+        swatch_widget = ColorPairWidget(Cache(), KeyConfig()) if config_key == Cache.LAST_BRUSH_COLOR else None
+        self._parts = ColorPickerParts(AppConfig(), Cache(), swatch_widget, section_controls=True, parent=self)
         parts = self._parts
         # The orientation the Color dock's area sets, or None to follow the panel's shape:
         self._dock_orientation: Optional[Orientation] = None

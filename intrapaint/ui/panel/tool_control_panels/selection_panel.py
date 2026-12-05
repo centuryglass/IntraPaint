@@ -17,6 +17,7 @@ from PySide6.QtCore import Qt, QSize, QPoint, QEvent, QRect
 from PySide6.QtGui import QIcon, QPixmap, QPalette, QShowEvent
 from PySide6.QtWidgets import QWidget, QApplication, QVBoxLayout, QPushButton, QLabel, QBoxLayout
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.config import ConfigRef
 from intrapaint.config.key_config import KeyConfig
@@ -94,7 +95,8 @@ class SelectionPanel(FitToolPanel):
     """
 
     def __init__(self, selection_layer: SelectionLayer, context_pins: ContextPins, selection_tool: BaseTool,
-                 hotkey_filter: HotkeyFilter, cache: Cache, key_config: KeyConfig,
+                 hotkey_filter: HotkeyFilter, app_config: AppConfig, cache: Cache,
+                 key_config: KeyConfig,
                  modifiers: SelectionModifiers = SelectionModifiers.ADD_AND_SUBTRACT) -> None:
         super().__init__()
         self._key_config = ConfigRef(key_config)
@@ -107,7 +109,7 @@ class SelectionPanel(FitToolPanel):
         # Mode, the tool's sections, then Selection:
         self._sections: list[PanelSection] = []
         # Mode section:
-        self._mode_bar = SelectionModeBar(hotkey_filter, self, modifiers)
+        self._mode_bar = SelectionModeBar(hotkey_filter, cache, key_config, self, modifiers)
         self._hint_label = QLabel(self)
         self._hint_label.setWordWrap(True)
         self._mode_hint: Optional[str] = None
@@ -117,7 +119,8 @@ class SelectionPanel(FitToolPanel):
         self._mode_layout.addWidget(self._mode_bar)
         self._mode_layout.addWidget(self._hint_label)
         self._mode_section = PanelSection(MODE_SECTION_TITLE, mode_body)
-        self._mode_section.add_header_widget(KeyHintLabel(config_key=KeyConfig.TOOL_ACTION_HOTKEY, parent=self))
+        self._mode_section.add_header_widget(KeyHintLabel(app_config, key_config,
+                                                          config_key=KeyConfig.TOOL_ACTION_HOTKEY, parent=self))
 
         def _update_mode_title(_=None) -> None:
             self._mode_section.set_title(MODE_SECTION_TITLE_WITH_MODE.format(
@@ -262,8 +265,8 @@ class SelectionPanel(FitToolPanel):
             self._hint_label.setText(self._mode_hint)
             self._hint_label.setVisible(self._mode_hint != '')
             return
-        add_keys = modifier_keys_text((KeyConfig.SELECTION_ADD_MODIFIER,))
-        subtract_keys = modifier_keys_text((KeyConfig.SELECTION_SUBTRACT_MODIFIER,))
+        add_keys = modifier_keys_text(self._key_config(), (KeyConfig.SELECTION_ADD_MODIFIER,))
+        subtract_keys = modifier_keys_text(self._key_config(), (KeyConfig.SELECTION_SUBTRACT_MODIFIER,))
         if add_keys != '' and subtract_keys != '':
             text = MODIFIER_HINT_BOTH.format(add_keys=add_keys, subtract_keys=subtract_keys)
         elif subtract_keys != '':

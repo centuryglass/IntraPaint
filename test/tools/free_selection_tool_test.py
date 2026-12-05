@@ -7,6 +7,7 @@ import numpy as np
 from PySide6.QtCore import QPoint, QRect, Qt
 from PySide6.QtWidgets import QApplication
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.hotkey_filter import HotkeyFilter
@@ -27,7 +28,8 @@ class FreeSelectionToolTest(ContextPinGestureTests, SelectionToolTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.tool = self.activate_tool(FreeSelectionTool(self.image_stack, self.image_viewer, Cache(), KeyConfig()))
+        self.tool = self.activate_tool(FreeSelectionTool(self.image_stack, self.image_viewer, AppConfig(), Cache(),
+                                                         KeyConfig()))
         self.empty = np.zeros((self.IMAGE_SIZE.height(), self.IMAGE_SIZE.width()), dtype=bool)
 
     def tearDown(self) -> None:

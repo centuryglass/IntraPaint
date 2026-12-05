@@ -549,7 +549,7 @@ class ToolPanelsOnStrokeBlockTest(ToolTestCase):
         """The fill panel's strip puts Paint and Region side by side at its base height and stacks them in a tall
         strip."""
         # pylint: disable=protected-access
-        panel = FillToolPanel(Cache())
+        panel = FillToolPanel(Cache(), KeyConfig())
         base = panel.fit_base_size(Orientation.STRIP)
         panel.set_fit_space(Orientation.STRIP, base)
         self.assertEqual([len(column) for column in panel._packer.plan], [1, 1])
@@ -559,7 +559,7 @@ class ToolPanelsOnStrokeBlockTest(ToolTestCase):
     def test_fill_threshold_is_a_decimal_field_bound_to_cache(self) -> None:
         """The Color threshold field uses the Cache range, keeps one decimal place between steps, and stores a
         float."""
-        panel = FillToolPanel(Cache())
+        panel = FillToolPanel(Cache(), KeyConfig())
         field = panel.threshold_field
         minimum, maximum, step = Cache().get_range(Cache.FILL_THRESHOLD)
         self.assertEqual((field.minimum(), field.maximum(), field.step()), (minimum, maximum, step))
@@ -574,7 +574,7 @@ class ToolPanelsOnStrokeBlockTest(ToolTestCase):
         """The fill panel's Gradient checkbox follows `Cache.FILL_TOOL_USE_GRADIENT` and shows the gradient editor
         while checked, and the panel's side minimum grows to fit it."""
         Cache().set(Cache.FILL_TOOL_USE_GRADIENT, False)
-        panel = FillToolPanel(Cache())
+        panel = FillToolPanel(Cache(), KeyConfig())
         panel.show()
         unchecked_height = panel.fit_base_size(SIDE).height()
         self.assertFalse(panel.gradient_checkbox.isChecked())

@@ -22,6 +22,7 @@ from PySide6.QtGui import QColor, QImage, QPalette, QShowEvent
 from PySide6.QtWidgets import QApplication, QComboBox, QFileDialog, QHBoxLayout, QLabel, QLineEdit, QPushButton, \
     QSlider, QVBoxLayout, QWidget
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.ui.loading.diffusion_ring import DiffusionRing
 from intrapaint.ui.loading.loading_design import LoadingDesign
 from intrapaint.ui.loading.loading_designs import load_loading_designs
@@ -60,7 +61,7 @@ class LoadingPreviewWindow(QWidget):
 
         self._backdrop = QWidget()
         self._backdrop.setAutoFillBackground(True)
-        self._loading_widget = LoadingWidget(self._backdrop, self._message_field.text(), self._designs)
+        self._loading_widget = LoadingWidget(AppConfig(), self._backdrop, self._message_field.text(), self._designs)
         backdrop_layout = QVBoxLayout(self._backdrop)
         backdrop_layout.addWidget(self._loading_widget)
 

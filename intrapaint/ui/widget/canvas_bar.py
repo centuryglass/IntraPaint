@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QHBoxLayout, QLabel, QPu
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.config import ConfigRef
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.ui.button_weight import ButtonWeight, set_button_weight
 from intrapaint.ui.image_viewer import ImageViewer
@@ -88,12 +89,12 @@ def split_hint_pairs(hint_text: str) -> list[str]:
     return [pair.strip() for pair in HINT_SEPARATOR.split(hint_text) if pair.strip() != '']
 
 
-def _set_app_config(key: str, value: bool) -> None:
-    AppConfig().set(key, value)
+def _set_app_config(app_config: AppConfig, key: str, value: bool) -> None:
+    app_config.set(key, value)
 
 
-def _set_cache(key: str, value: bool) -> None:
-    Cache().set(key, value)
+def _set_cache(cache: Cache, key: str, value: bool) -> None:
+    cache.set(key, value)
 
 
 class ZoomField(SliderField):
@@ -125,6 +126,12 @@ class CanvasBar(QWidget):
     ----------
     image_viewer: ImageViewer
         The viewer the zoom and reset controls act on.
+    app_config: AppConfig
+        The config holding the toggles' and hints' settings.
+    cache: Cache
+        The cache holding the Extras toggle's setting.
+    key_config: KeyConfig
+        The config holding the bindings the tooltips show.
     include_rulers: bool
         Whether to show the Rulers toggle, which follows `AppConfig.SHOW_RULERS`, the Selection overlay toggle,
         which follows `AppConfig.SHOW_SELECTION_OVERLAY`, and the Extras toggle, which follows
@@ -137,10 +144,14 @@ class CanvasBar(QWidget):
 
     navigation_requested = Signal()
 
-    def __init__(self, image_viewer: ImageViewer, include_rulers: bool = False, include_navigation: bool = False,
+    def __init__(self, image_viewer: ImageViewer, app_config: AppConfig, cache: Cache, key_config: KeyConfig,
+                 include_rulers: bool = False, include_navigation: bool = False,
                  ruler_actions: Optional[list[QAction]] = None, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
         self._image_viewer = image_viewer
+        self._app_config = ConfigRef(app_config)
+        self._cache = ConfigRef(cache)
+        self._key_config = ConfigRef(key_config)
         self._hint_pairs: list[str] = []
         self._base_size = QSize(0, BAR_HEIGHT)
         self._planning = False
@@ -150,9 +161,11 @@ class CanvasBar(QWidget):
         self.setContextMenuPolicy(Qt.ContextMenuPolicy.ActionsContextMenu)
 
         self._show_hint_action = QAction(MENU_ACTION_SHOW_HINTS, self)
-        self._show_hint_action.triggered.connect(partial(_set_app_config, AppConfig.SHOW_TOOL_CONTROL_HINTS, True))
+        self._show_hint_action.triggered.connect(partial(_set_app_config, app_config, AppConfig.SHOW_TOOL_CONTROL_HINTS,
+                                                         True))
         self._hide_hint_action = QAction(MENU_ACTION_HIDE_HINTS, self)
-        self._hide_hint_action.triggered.connect(partial(_set_app_config, AppConfig.SHOW_TOOL_CONTROL_HINTS, False))
+        self._hide_hint_action.triggered.connect(partial(_set_app_config, app_config, AppConfig.SHOW_TOOL_CONTROL_HINTS,
+                                                         False))
 
         # The bar has no layout, so its row's minimum size never reaches the window:
         self._row = QWidget(self)
@@ -176,37 +189,37 @@ class CanvasBar(QWidget):
         if include_rulers:
             self._rulers_button = QPushButton(RULERS_LABEL)
             self._rulers_button.setCheckable(True)
-            self._rulers_button.setChecked(AppConfig().get(AppConfig.SHOW_RULERS))
+            self._rulers_button.setChecked(app_config.get(AppConfig.SHOW_RULERS))
             set_button_weight(self._rulers_button, ButtonWeight.FLAT)
-            set_shortcut_tooltip(self._rulers_button, RULERS_TOOLTIP, KeyConfig.TOGGLE_RULERS_SHORTCUT,
+            set_shortcut_tooltip(self._rulers_button, key_config, RULERS_TOOLTIP, KeyConfig.TOGGLE_RULERS_SHORTCUT,
                                  RULERS_DESCRIPTION)
             assert isinstance(self._rulers_button.toggled, SignalInstance)
-            self._rulers_button.toggled.connect(partial(_set_app_config, AppConfig.SHOW_RULERS))
+            self._rulers_button.toggled.connect(partial(_set_app_config, app_config, AppConfig.SHOW_RULERS))
             self._rulers_button.setContextMenuPolicy(Qt.ContextMenuPolicy.ActionsContextMenu)
             self._rulers_button.addActions(ruler_actions if ruler_actions is not None else [])
-            AppConfig().connect(self, AppConfig.SHOW_RULERS, self._rulers_shown_changed)
+            app_config.connect(self, AppConfig.SHOW_RULERS, self._rulers_shown_changed)
             row_layout.addWidget(self._rulers_button)
 
             self._overlay_button = QPushButton(SELECTION_OVERLAY_LABEL)
             self._overlay_button.setCheckable(True)
-            self._overlay_button.setChecked(AppConfig().get(AppConfig.SHOW_SELECTION_OVERLAY))
+            self._overlay_button.setChecked(app_config.get(AppConfig.SHOW_SELECTION_OVERLAY))
             set_button_weight(self._overlay_button, ButtonWeight.FLAT)
-            set_shortcut_tooltip(self._overlay_button, SELECTION_OVERLAY_TOOLTIP,
+            set_shortcut_tooltip(self._overlay_button, key_config, SELECTION_OVERLAY_TOOLTIP,
                                  KeyConfig.TOGGLE_SELECTION_OVERLAY_SHORTCUT, SELECTION_OVERLAY_DESCRIPTION)
             assert isinstance(self._overlay_button.toggled, SignalInstance)
-            self._overlay_button.toggled.connect(partial(_set_app_config, AppConfig.SHOW_SELECTION_OVERLAY))
-            AppConfig().connect(self, AppConfig.SHOW_SELECTION_OVERLAY, self._overlay_shown_changed)
+            self._overlay_button.toggled.connect(partial(_set_app_config, app_config, AppConfig.SHOW_SELECTION_OVERLAY))
+            app_config.connect(self, AppConfig.SHOW_SELECTION_OVERLAY, self._overlay_shown_changed)
             row_layout.addWidget(self._overlay_button)
 
             self._extras_button = QPushButton(EXTRAS_LABEL)
             self._extras_button.setCheckable(True)
-            self._extras_button.setChecked(Cache().get(Cache.SHOW_CANVAS_EXTRAS))
+            self._extras_button.setChecked(cache.get(Cache.SHOW_CANVAS_EXTRAS))
             set_button_weight(self._extras_button, ButtonWeight.FLAT)
-            set_shortcut_tooltip(self._extras_button, EXTRAS_TOOLTIP, KeyConfig.TOGGLE_CANVAS_EXTRAS_SHORTCUT,
-                                 EXTRAS_DESCRIPTION)
+            set_shortcut_tooltip(self._extras_button, key_config, EXTRAS_TOOLTIP,
+                                 KeyConfig.TOGGLE_CANVAS_EXTRAS_SHORTCUT, EXTRAS_DESCRIPTION)
             assert isinstance(self._extras_button.toggled, SignalInstance)
-            self._extras_button.toggled.connect(partial(_set_cache, Cache.SHOW_CANVAS_EXTRAS))
-            Cache().connect(self, Cache.SHOW_CANVAS_EXTRAS, self._extras_shown_changed)
+            self._extras_button.toggled.connect(partial(_set_cache, cache, Cache.SHOW_CANVAS_EXTRAS))
+            cache.connect(self, Cache.SHOW_CANVAS_EXTRAS, self._extras_shown_changed)
             row_layout.addWidget(self._extras_button)
 
         self._navigation_button: Optional[QToolButton] = None
@@ -216,7 +229,8 @@ class CanvasBar(QWidget):
             self._navigation_button.setIconSize(QSize(ICON_SIZE, ICON_SIZE))
             self._navigation_button.setAutoRaise(True)
             self._navigation_button.setAccessibleName(NAVIGATION_TOOLTIP)
-            set_shortcut_tooltip(self._navigation_button, NAVIGATION_TOOLTIP, KeyConfig.NAVIGATION_WINDOW_SHORTCUT)
+            set_shortcut_tooltip(self._navigation_button, key_config, NAVIGATION_TOOLTIP,
+                                 KeyConfig.NAVIGATION_WINDOW_SHORTCUT)
             self._navigation_button.clicked.connect(self.navigation_requested)
             row_layout.addWidget(self._navigation_button)
 
@@ -250,8 +264,8 @@ class CanvasBar(QWidget):
         self._planner = FitPlanner(self._fit_items(), self._apply_fit, self._measure_fit)
         image_viewer.scale_changed.connect(self._view_changed)
         image_viewer.offset_changed.connect(self._view_changed)
-        AppConfig().connect(self, AppConfig.SHOW_TOOL_CONTROL_HINTS, self._hints_shown_changed)
-        self._hints_shown_changed(AppConfig().get(AppConfig.SHOW_TOOL_CONTROL_HINTS))
+        app_config.connect(self, AppConfig.SHOW_TOOL_CONTROL_HINTS, self._hints_shown_changed)
+        self._hints_shown_changed(app_config.get(AppConfig.SHOW_TOOL_CONTROL_HINTS))
         self._view_changed()
 
     def _tool_button(self, text: str, tooltip: str, config_key: Optional[str] = None) -> QToolButton:
@@ -263,7 +277,7 @@ class CanvasBar(QWidget):
         if config_key is None:
             button.setToolTip(tooltip)
         else:
-            set_shortcut_tooltip(button, tooltip, config_key)
+            set_shortcut_tooltip(button, self._key_config(), tooltip, config_key)
         return button
 
     # -----------------------------------------------------------------------------------------------------------------
@@ -387,7 +401,8 @@ class CanvasBar(QWidget):
         content = QWidget()
         layout = QVBoxLayout(content)
         layout.setContentsMargins(0, 0, 0, 0)
-        app_config = AppConfig()
+        app_config = self._app_config()
+        cache = self._cache()
         options = [(HINTS_LABEL, AppConfig.SHOW_TOOL_CONTROL_HINTS)]
         if self._rulers_button is not None:
             options = [(SELECTION_OVERLAY_LABEL, AppConfig.SHOW_SELECTION_OVERLAY),
@@ -395,18 +410,19 @@ class CanvasBar(QWidget):
                        (RULER_HIGHLIGHTS_LABEL, AppConfig.SHOW_RULER_HIGHLIGHTS), *options]
         if self._extras_button is not None:
             extras_box = QCheckBox(EXTRAS_TOOLTIP, content)
-            extras_box.setChecked(Cache().get(Cache.SHOW_CANVAS_EXTRAS))
-            extras_box.toggled.connect(partial(_set_cache, Cache.SHOW_CANVAS_EXTRAS))
+            extras_box.setChecked(cache.get(Cache.SHOW_CANVAS_EXTRAS))
+            extras_box.toggled.connect(partial(_set_cache, cache, Cache.SHOW_CANVAS_EXTRAS))
             layout.addWidget(extras_box)
         for label, key in options:
             check_box = QCheckBox(label, content)
             check_box.setChecked(app_config.get(key))
-            check_box.toggled.connect(partial(_set_app_config, key))
+            check_box.toggled.connect(partial(_set_app_config, app_config, key))
             layout.addWidget(check_box)
         if self._navigation_button is not None:
             navigation_button = QPushButton(QIcon(ICON_PATH_NAVIGATION), NAVIGATION_TOOLTIP, content)
             set_button_weight(navigation_button, ButtonWeight.FLAT)
-            set_shortcut_tooltip(navigation_button, NAVIGATION_TOOLTIP, KeyConfig.NAVIGATION_WINDOW_SHORTCUT)
+            set_shortcut_tooltip(navigation_button, self._key_config(), NAVIGATION_TOOLTIP,
+                                 KeyConfig.NAVIGATION_WINDOW_SHORTCUT)
             assert isinstance(navigation_button.clicked, SignalInstance)
             navigation_button.clicked.connect(self._navigation_from_popover)
             layout.addWidget(navigation_button)
@@ -429,7 +445,7 @@ class CanvasBar(QWidget):
         the bar gives up hints, then labels, then toggles, and never shows an earlier one again as room frees up."""
         toggles_shown = placement[TOGGLES_ITEM] is not None
         labels_shown = toggles_shown and placement[LABELS_ITEM] is not None
-        hints_on = AppConfig().get(AppConfig.SHOW_TOOL_CONTROL_HINTS)
+        hints_on = self._app_config().get(AppConfig.SHOW_TOOL_CONTROL_HINTS)
         hint_form = placement[HINTS_ITEM]
         shown_hints = 0 if hint_form is None or not hints_on or not labels_shown \
             else len(self._hint_pairs) - hint_form

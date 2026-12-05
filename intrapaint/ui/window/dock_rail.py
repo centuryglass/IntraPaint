@@ -128,8 +128,8 @@ class RailButton(QToolButton):
         self.setIcon(dock.windowIcon())
         self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         self.setToolTip('')
-        self._refresh_tooltip = set_shortcut_tooltip(self, dock.windowTitle(), dock.shortcut_config_key,
-                                                     held_weakly(self._tooltip_description))
+        self._refresh_tooltip = set_shortcut_tooltip(self, KeyConfig(), dock.windowTitle(),
+                                                     dock.shortcut_config_key, held_weakly(self._tooltip_description))
         dock.visibilityChanged.connect(self.setChecked)
         dock.visibilityChanged.connect(self._badge_changed)
         dock.badge_changed.connect(self._badge_changed)
@@ -376,7 +376,7 @@ class RecentToolStrip(QWidget):
     def _add_tool(self, tool: BaseTool) -> None:
         if tool in self._buttons:
             return
-        button = ToolButton(tool)
+        button = ToolButton(tool, AppConfig(), KeyConfig())
         button.setParent(self)
         button.set_edge_length(self._button_extent())
         button.tool_selected.connect(self._tool_controller.set_active_tool)
@@ -764,7 +764,7 @@ class DockRails(QObject):
         self._generate_button.setIcon(QIcon(ICON_PATH_GENERATE))
         self._generate_button.setIconSize(QSize(SIDE_ICON_SIZE, SIDE_ICON_SIZE))
         set_primary_button(self._generate_button)
-        set_shortcut_tooltip(self._generate_button, GENERATE_BUTTON_TOOLTIP, KeyConfig.GENERATE_SHORTCUT)
+        set_shortcut_tooltip(self._generate_button, KeyConfig(), GENERATE_BUTTON_TOOLTIP, KeyConfig.GENERATE_SHORTCUT)
         self._generate_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self._generate_button.hide()
         app_state.set_enabled_states(self._generate_button, [APP_STATE_EDITING])
