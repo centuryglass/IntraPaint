@@ -30,6 +30,8 @@ prepare the environment that the Qt-based tests rely on:
   NULL without setting an exception" gets a report section listing them and the test that ran before it, since
   PySide lost the exception that caused it (issue #283).
 - Fail any test that leaves PySide wrappers in a reference cycle (`test/qt_cycles.py`).
+- Deselect tests marked `release_suite` unless pytest is given `--release-suite` (AGENTS.md, "Testing", "Integration
+  tests come in two tiers").
 - Report GC state when a test runs for two minutes, ahead of pytest's thread dump
   (`test/hang_diagnostics.py`, issue #390).
 """
@@ -335,6 +337,27 @@ def _record_raise(code: CodeType, offset: int, exception: BaseException) -> None
     if _LOST_EXCEPTION_TEXT in message and _raises_before_lost_exception is None:
         _raises_before_lost_exception = [_describe_raise(*entry) for entry in _recent_raises]
     _recent_raises.append((code, offset, message[:_MAX_RAISE_MESSAGE_LENGTH]))
+
+
+RELEASE_SUITE_MARKER = 'release_suite'
+RELEASE_SUITE_OPTION = '--release-suite'
+
+
+def pytest_addoption(parser: pytest.Parser) -> None:
+    """Adds the option that runs the release-tier tests."""
+    parser.addoption(RELEASE_SUITE_OPTION, action='store_true', default=False,
+                     help=f'also run the tests marked {RELEASE_SUITE_MARKER}, which drive the real UI and may run the '
+                          'event loop')
+
+
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    """Deselects tests marked `release_suite` unless the release suite was requested."""
+    if config.getoption(RELEASE_SUITE_OPTION):
+        return
+    deselected = [item for item in items if item.get_closest_marker(RELEASE_SUITE_MARKER) is not None]
+    if deselected:
+        config.hook.pytest_deselected(items=deselected)
+        items[:] = [item for item in items if item.get_closest_marker(RELEASE_SUITE_MARKER) is None]
 
 
 def pytest_configure(config: pytest.Config) -> None:
