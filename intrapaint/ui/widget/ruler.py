@@ -107,8 +107,8 @@ class Ruler(GuideHandleBar):
 
     thickness_changed = Signal(int)
 
-    def __init__(self, view: ImageGraphicsView, orientation: Qt.Orientation, parent: Optional[QWidget] = None,
-                 guides: Optional[RulerGuides] = None) -> None:
+    def __init__(self, view: ImageGraphicsView, orientation: Qt.Orientation, app_config: AppConfig,
+                 parent: Optional[QWidget] = None, guides: Optional[RulerGuides] = None) -> None:
         super().__init__(view, orientation, guides, parent)
         self._highlights: list[RulerHighlight] = []
         self._cursor_position: Optional[float] = None
@@ -119,8 +119,8 @@ class Ruler(GuideHandleBar):
             self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         else:
             self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Expanding)
-        AppConfig().connect(self, AppConfig.RULER_FONT_SIZE, self._set_font_size)
-        self._set_font_size(AppConfig().get(AppConfig.RULER_FONT_SIZE))
+        app_config.connect(self, AppConfig.RULER_FONT_SIZE, self._set_font_size)
+        self._set_font_size(app_config.get(AppConfig.RULER_FONT_SIZE))
         view.cursor_moved.connect(self._cursor_moved_slot)
 
     def _set_font_size(self, point_size: int) -> None:

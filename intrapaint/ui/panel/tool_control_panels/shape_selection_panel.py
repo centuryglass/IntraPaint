@@ -4,6 +4,7 @@ from typing import Optional
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QApplication, QCheckBox
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.hotkey_filter import HotkeyFilter
@@ -45,8 +46,10 @@ class ShapeSelectionPanel(SelectionPanel):
     tool_mode_changed = Signal(str)
 
     def __init__(self, selection_layer: SelectionLayer, context_pins: ContextPins, selection_tool: BaseTool,
-                 hotkey_filter: HotkeyFilter, cache: Cache, key_config: KeyConfig) -> None:
-        super().__init__(selection_layer, context_pins, selection_tool, hotkey_filter, cache, key_config)
+                 hotkey_filter: HotkeyFilter, app_config: AppConfig, cache: Cache,
+                 key_config: KeyConfig) -> None:
+        super().__init__(selection_layer, context_pins, selection_tool, hotkey_filter, app_config, cache,
+                         key_config)
         # Segment values are the `ShapeMode` names, so they never change with translation:
         self._shape_control = SegmentedControl(
             [Segment(mode.name, mode.display_text(), ICON_PATH_RECT if mode == ShapeMode.RECTANGLE
@@ -62,7 +65,7 @@ class ShapeSelectionPanel(SelectionPanel):
 
         def _update_ratio_tooltip(_=None) -> None:
             description = cache.get_tooltip(Cache.SHAPE_SELECTION_FIXED_ASPECT)
-            keys = modifier_keys_text((KeyConfig.FIXED_ASPECT_MODIFIER,))
+            keys = modifier_keys_text(self._key_config(), (KeyConfig.FIXED_ASPECT_MODIFIER,))
             fixed_ratio.setToolTip(FIXED_RATIO_TOOLTIP.format(description=description, keys=keys) if keys != ''
                                    else description)
         key_config.connect(fixed_ratio, KeyConfig.FIXED_ASPECT_MODIFIER, _update_ratio_tooltip)

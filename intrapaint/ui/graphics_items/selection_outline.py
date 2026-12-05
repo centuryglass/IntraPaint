@@ -5,6 +5,7 @@ from PySide6.QtGui import QPolygonF, QColor, Qt
 from PySide6.QtWidgets import QGraphicsView, QGraphicsItem
 
 from intrapaint.config.application_config import AppConfig
+from intrapaint.config.config import ConfigRef
 from intrapaint.ui.graphics_items.polygon_outline import PolygonOutline
 
 
@@ -17,34 +18,35 @@ class SelectionOutline(PolygonOutline):
 
     def __init__(self,
                  view: QGraphicsView,
+                 app_config: AppConfig,
                  polygons: Optional[list[QPolygonF]] = None,
                  parent: Optional[QGraphicsItem] = None):
         super().__init__(view, polygons, parent)
 
-        config = AppConfig()
+        self._app_config = ConfigRef(app_config)
         self._show_overlay = True
-        self._overlay_enabled = config.get(AppConfig.SHOW_SELECTION_OVERLAY)
-        self._animate_fill_setting = config.get(AppConfig.ANIMATE_SELECTION_FILL)
+        self._overlay_enabled = app_config.get(AppConfig.SHOW_SELECTION_OVERLAY)
+        self._animate_fill_setting = app_config.get(AppConfig.ANIMATE_SELECTION_FILL)
 
-        config.connect(self, AppConfig.SELECTION_COLOR, lambda _: self._update_fill())
+        app_config.connect(self, AppConfig.SELECTION_COLOR, lambda _: self._update_fill())
 
         def _update_outline_animate(should_animate: bool) -> None:
             self.animated_outline = should_animate
 
-        config.connect(self, AppConfig.ANIMATE_SELECTION_OUTLINE, _update_outline_animate)
-        _update_outline_animate(config.get(AppConfig.ANIMATE_SELECTION_OUTLINE))
+        app_config.connect(self, AppConfig.ANIMATE_SELECTION_OUTLINE, _update_outline_animate)
+        _update_outline_animate(app_config.get(AppConfig.ANIMATE_SELECTION_OUTLINE))
 
         def _update_fill_animate(should_animate: bool) -> None:
             self._animate_fill_setting = should_animate
             self._update_fill()
 
-        config.connect(self, AppConfig.ANIMATE_SELECTION_FILL, _update_fill_animate)
+        app_config.connect(self, AppConfig.ANIMATE_SELECTION_FILL, _update_fill_animate)
 
         def _update_overlay_enabled(enabled: bool) -> None:
             self._overlay_enabled = enabled
             self._update_fill()
 
-        config.connect(self, AppConfig.SHOW_SELECTION_OVERLAY, _update_overlay_enabled)
+        app_config.connect(self, AppConfig.SHOW_SELECTION_OVERLAY, _update_overlay_enabled)
         self._update_fill()
 
     @property
@@ -67,7 +69,7 @@ class SelectionOutline(PolygonOutline):
         """
         fill_visible = self._show_overlay and self._overlay_enabled
         if fill_visible:
-            color = AppConfig().get_color(AppConfig.SELECTION_COLOR, Qt.GlobalColor.red)
+            color = self._app_config().get_color(AppConfig.SELECTION_COLOR, Qt.GlobalColor.red)
         else:
             color = QColor(Qt.GlobalColor.transparent)
         self.fill_color = color

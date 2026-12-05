@@ -27,7 +27,7 @@ class ColorPickerPartsTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.picker = ColorPickerParts()
+        self.picker = ColorPickerParts(AppConfig(), Cache())
         self.picker.set_current_color(QColor('#336699'))
         self.picker.ring_square.resize(WIDGET_SIZE, WIDGET_SIZE)
         self.selected = SignalRecorder(self.picker.color_selected)

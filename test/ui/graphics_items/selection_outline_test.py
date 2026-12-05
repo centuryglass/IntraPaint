@@ -39,7 +39,7 @@ class SelectionOutlineTest(IntraPaintTestCase):
         super().tearDown()
 
     def _make_outline(self) -> SelectionOutline:
-        outline = SelectionOutline(self.view, [POLYGON])
+        outline = SelectionOutline(self.view, AppConfig(), [POLYGON])
         self._outlines.append(outline)
         return outline
 

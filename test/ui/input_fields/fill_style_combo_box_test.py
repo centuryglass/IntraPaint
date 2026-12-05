@@ -3,6 +3,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QImage
 
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller import color_controller
 from intrapaint.ui.input_fields.fill_style_combo_box import (BRUSH_PATTERN_DENSE_4, BRUSH_PATTERN_NONE,
                                                              BRUSH_PATTERN_SOLID, KEY_ROLE, FillStyleComboBox)
@@ -57,7 +58,7 @@ class FillStyleComboBoxGradientTest(IntraPaintTestCase):
     def test_fill_panel_icons_follow_gradient_toggle(self) -> None:
         """The fill tool's Pattern icons show the gradient while Gradient is on, and the brush color while it's off."""
         Cache().set(Cache.FILL_TOOL_USE_GRADIENT, False)
-        panel = FillToolPanel(Cache())
+        panel = FillToolPanel(Cache(), KeyConfig())
         box = panel.findChild(FillStyleComboBox)
         assert isinstance(box, FillStyleComboBox)
         solid_color_icon = _icon_image(box, BRUSH_PATTERN_SOLID)

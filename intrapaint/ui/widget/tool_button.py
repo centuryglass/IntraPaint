@@ -8,6 +8,8 @@ from PySide6.QtCore import Signal, QObject, Qt, QRect, QRectF, QSize, QPoint
 from PySide6.QtGui import QColor, QResizeEvent, QPaintEvent, QPainter, QPalette, QPen
 from PySide6.QtWidgets import QToolButton, QSizePolicy
 
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.tools.base_tool import BaseTool
 from intrapaint.ui.widget.key_hint_label import KeyHintLabel
 from intrapaint.ui.widget.shortcut_tooltip import set_shortcut_tooltip
@@ -56,7 +58,7 @@ class ToolButton(QToolButton):
 
     tool_selected = Signal(QObject)
 
-    def __init__(self, connected_tool: BaseTool) -> None:
+    def __init__(self, connected_tool: BaseTool, app_config: AppConfig, key_config: KeyConfig) -> None:
         super().__init__()
         self.setAutoRaise(True)
         self._tool = connected_tool
@@ -64,9 +66,10 @@ class ToolButton(QToolButton):
         self.setSizePolicy(QSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed))
         self.setContentsMargins(2, 2, 2, 2)
         label_text = connected_tool.label
-        self._key_hint = KeyHintLabel(None, connected_tool.get_activation_config_key(), parent=self)
+        self._key_hint = KeyHintLabel(app_config, key_config, None, connected_tool.get_activation_config_key(),
+                                      parent=self)
         self._key_hint.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        set_shortcut_tooltip(self, label_text, connected_tool.get_activation_config_key(),
+        set_shortcut_tooltip(self, key_config, label_text, connected_tool.get_activation_config_key(),
                              description=connected_tool.get_tooltip_text())
         self._icon_bounds = QRect()
         self._plate_margin = PLATE_MARGIN

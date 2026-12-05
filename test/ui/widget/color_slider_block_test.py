@@ -122,7 +122,7 @@ class ColorSliderBlockTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.block = ColorSliderBlock()
+        self.block = ColorSliderBlock(Cache())
         self.block.resize(SLIDER_WIDTH, self.block.sizeHint().height())
         self.block.set_color(QColor('#80cc3366'))
         self.changed = SignalRecorder(self.block.color_changed)
@@ -155,7 +155,7 @@ class ColorSliderBlockTest(IntraPaintTestCase):
         """Switching modes saves the mode, and a new block starts in the saved mode."""
         self.block.set_mode(MODE_OKLCH)
         self.assertEqual(Cache().get(Cache.COLOR_SLIDER_MODE), MODE_OKLCH)
-        self.assertEqual(ColorSliderBlock().mode(), MODE_OKLCH)
+        self.assertEqual(ColorSliderBlock(Cache()).mode(), MODE_OKLCH)
 
     def test_slider_drag_changes_then_release_commits(self) -> None:
         """Dragging a slider changes that component without committing; releasing commits the color."""

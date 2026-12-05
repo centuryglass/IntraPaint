@@ -54,15 +54,16 @@ class ColorPairRegion(Enum):
 class ColorPairWidget(QWidget):
     """Shows the foreground and background colors as overlapping swatches, with swap and reset controls."""
 
-    def __init__(self, parent: Optional[QWidget] = None, size: int = DEFAULT_SIZE) -> None:
+    def __init__(self, cache: Cache, key_config: KeyConfig, parent: Optional[QWidget] = None,
+                 size: int = DEFAULT_SIZE) -> None:
         super().__init__(parent)
+        self._key_config = key_config
         self.setFixedSize(size, size)
         self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         self._pressed_region: Optional[ColorPairRegion] = None
         self._press_pos = QPoint()
         self._drop_region: Optional[ColorPairRegion] = None
         self.setAcceptDrops(True)
-        cache = Cache()
         for key in (Cache.LAST_BRUSH_COLOR, Cache.BACKGROUND_COLOR):
             cache.connect(self, key, self._color_changed)
 
@@ -218,8 +219,7 @@ class ColorPairWidget(QWidget):
             return True
         return super().event(event)
 
-    @staticmethod
-    def region_tooltip(region: ColorPairRegion) -> str:
+    def region_tooltip(self, region: ColorPairRegion) -> str:
         """Returns a region's tooltip, naming its keyboard shortcut if it has one."""
         if region == ColorPairRegion.FOREGROUND:
             return FOREGROUND_TOOLTIP
@@ -229,7 +229,7 @@ class ColorPairWidget(QWidget):
             tooltip, shortcut_key = SWAP_TOOLTIP, KeyConfig.SWAP_COLORS_SHORTCUT
         else:
             tooltip, shortcut_key = RESET_TOOLTIP, KeyConfig.RESET_COLORS_SHORTCUT
-        shortcut = key_hint_text(KeyConfig().get(shortcut_key))
+        shortcut = key_hint_text(self._key_config.get(shortcut_key))
         if not shortcut:
             return tooltip
         return SHORTCUT_TOOLTIP_FORMAT.format(tooltip=tooltip, shortcut=shortcut)

@@ -65,8 +65,9 @@ class _PaletteWatcher(QObject):
         return False
 
 
-def set_shortcut_tooltip(widget: QWidget, text: Union[str, Callable[[], str]], config_key: Optional[str],
-                         description: Union[str, Callable[[], str]] = '', rich_text: bool = True) -> Callable[[], None]:
+def set_shortcut_tooltip(widget: QWidget, key_config: KeyConfig, text: Union[str, Callable[[], str]],
+                         config_key: Optional[str], description: Union[str, Callable[[], str]] = '',
+                         rich_text: bool = True) -> Callable[[], None]:
     """Sets a widget's tooltip to `text` plus the key binding stored at `config_key`, updating it if the binding
        or the application palette changes.
 
@@ -74,6 +75,8 @@ def set_shortcut_tooltip(widget: QWidget, text: Union[str, Callable[[], str]], c
     ----------
     widget: QWidget
         The widget to set the tooltip on.
+    key_config: KeyConfig
+        The config holding the binding.
     text: str or function returning str
         The tooltip title. A function is called on each refresh, so the title can change.
     config_key: Optional[str]
@@ -89,7 +92,6 @@ def set_shortcut_tooltip(widget: QWidget, text: Union[str, Callable[[], str]], c
     function
         Rebuilds the tooltip, for callers whose `text` or `description` function now returns something else.
     """
-    key_config = KeyConfig()
 
     def _keys() -> list[str]:
         return [] if config_key is None else key_config.get(config_key)
@@ -118,11 +120,10 @@ def set_shortcut_tooltip(widget: QWidget, text: Union[str, Callable[[], str]], c
     return _refresh
 
 
-def set_step_shortcut_tooltip(widget: QWidget, text: str, decrease_config_key: Optional[str],
+def set_step_shortcut_tooltip(widget: QWidget, key_config: KeyConfig, text: str, decrease_config_key: Optional[str],
                               increase_config_key: Optional[str], description: str = '') -> None:
     """Sets a stepped input's tooltip to `text` plus keycaps for the keys that step its value down and up, updating it
        if either binding or the application palette changes. A missing or empty binding is left out."""
-    key_config = KeyConfig()
     config_keys = (decrease_config_key, increase_config_key)
 
     def _refresh(_keys: Optional[list[str]] = None) -> None:

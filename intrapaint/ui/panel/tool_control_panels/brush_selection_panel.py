@@ -3,6 +3,7 @@ from typing import Optional
 
 from PySide6.QtWidgets import QApplication
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.hotkey_filter import HotkeyFilter
@@ -38,8 +39,10 @@ class BrushSelectionPanel(SelectionPanel):
     Selection."""
 
     def __init__(self, selection_layer: SelectionLayer, context_pins: ContextPins, selection_tool: BaseTool,
-                 hotkey_filter: HotkeyFilter, cache: Cache, key_config: KeyConfig) -> None:
-        super().__init__(selection_layer, context_pins, selection_tool, hotkey_filter, cache, key_config,
+                 hotkey_filter: HotkeyFilter, app_config: AppConfig, cache: Cache,
+                 key_config: KeyConfig) -> None:
+        super().__init__(selection_layer, context_pins, selection_tool, hotkey_filter, app_config, cache,
+                         key_config,
                          modifiers=SelectionModifiers.BRUSH)
         minimum, maximum, step = cache.get_range(Cache.SELECTION_BRUSH_SIZE)
         assert minimum is not None and maximum is not None and step is not None
@@ -60,8 +63,8 @@ class BrushSelectionPanel(SelectionPanel):
         self.insert_into_layout(tool_section(BRUSH_SECTION_TITLE, size_field))
 
         def _update_hint(_=None) -> None:
-            subtract_keys = modifier_keys_text((KeyConfig.SELECTION_SUBTRACT_MODIFIER,))
-            line_keys = modifier_keys_text((KeyConfig.LINE_MODIFIER,))
+            subtract_keys = modifier_keys_text(self._key_config(), (KeyConfig.SELECTION_SUBTRACT_MODIFIER,))
+            line_keys = modifier_keys_text(self._key_config(), (KeyConfig.LINE_MODIFIER,))
             sentences = [HINT_SUBTRACT.format(keys=subtract_keys) if subtract_keys != '' else '',
                          HINT_LINE.format(keys=line_keys) if line_keys != '' else '',
                          HINT_PINS if cache.get(Cache.IMAGE_GENERATION_AVAILABLE) else '']

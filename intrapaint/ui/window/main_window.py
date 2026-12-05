@@ -170,7 +170,7 @@ class MainWindow(QMainWindow):
 
         # Loading indicator:
         self._is_loading = False
-        self._loading_widget = LoadingWidget()
+        self._loading_widget = LoadingWidget(AppConfig())
         screen_size = get_screen_size(self)
         if TIMELAPSE_MODE_FLAG in sys.argv:
             # Show spinner in a new window so timelapse footage isn't mostly loading screens:

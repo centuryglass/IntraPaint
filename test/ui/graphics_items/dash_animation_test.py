@@ -30,7 +30,7 @@ class DashAnimationTest(IntraPaintTestCase):
         self.view = QGraphicsView(self.scene)
 
     def test_preview_line_animates_only_while_shown_with_a_line(self) -> None:
-        line_item = TempDashedLineItem(self.scene)
+        line_item = TempDashedLineItem(self.scene, AppConfig())
         timer = line_item._animation_timer
         self.assertFalse(timer.isActive(), 'an empty preview line has nothing to animate')
         line_item.set_line(LINE)
@@ -46,7 +46,7 @@ class DashAnimationTest(IntraPaintTestCase):
         self.assertFalse(timer.isActive())
 
     def test_path_animates_only_with_a_segment(self) -> None:
-        path_item = PathCreationItem(self.scene, UndoStack())
+        path_item = PathCreationItem(self.scene, UndoStack(), AppConfig())
         timer = path_item._animation_timer
         path_item.add_point(QPointF(0, 0))
         self.assertFalse(timer.isActive(), 'a single point has no line to animate')
@@ -61,9 +61,9 @@ class DashAnimationTest(IntraPaintTestCase):
     def test_previews_built_with_animation_off_stay_still(self) -> None:
         """Line and path previews built while the animation setting is off don't animate, and start once it's on."""
         AppConfig().set(AppConfig.ANIMATE_OUTLINES_AND_PREVIEWS, False)
-        line_item = TempDashedLineItem(self.scene)
+        line_item = TempDashedLineItem(self.scene, AppConfig())
         line_item.set_line(LINE)
-        path_item = PathCreationItem(self.scene, UndoStack())
+        path_item = PathCreationItem(self.scene, UndoStack(), AppConfig())
         path_item.add_point(QPointF(0, 0))
         path_item.add_point(QPointF(20, 20))
         timers = (line_item._animation_timer, path_item._animation_timer)  # pylint: disable=protected-access

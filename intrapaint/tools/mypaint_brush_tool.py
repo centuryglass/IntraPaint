@@ -97,7 +97,8 @@ class MyPaintBrushTool(BrushTool):
            once."""
         panel = self.get_control_panel()
         assert isinstance(panel, MyPaintBrushToolPanel)
-        return QuickStrokeCard(self._image_viewer, keys, self.get_icon(), self.label, panel.brush_panel.library)
+        return QuickStrokeCard(self._image_viewer, keys, self.get_icon(), self.label, self.app_config, self.cache,
+                               self.key_config, panel.brush_panel.library)
 
     def get_control_panel(self) -> Optional[QWidget]:
         """Returns the brush control panel."""

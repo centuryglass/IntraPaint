@@ -153,7 +153,7 @@ class ToolPanelConfigTest(ToolTestCase):
         cache.set(Cache.SAMPLE_MERGED, True)
         cache.set(Cache.FILL_TOOL_USE_GRADIENT, True)
         cache.set(Cache.PAINT_SELECTION_ONLY, True)
-        panel = FillToolPanel(Cache())
+        panel = FillToolPanel(Cache(), KeyConfig())
         self.assertAlmostEqual(panel.threshold_field.value(), 12.5)
         self.assertTrue(panel.gradient_checkbox.isChecked())
         self.assertFalse(panel.gradient_editor.isHidden())

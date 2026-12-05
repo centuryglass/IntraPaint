@@ -27,7 +27,7 @@ class CanvasChangePreviewWidget(QWidget):
     offsetDragged = Signal(QPoint)
     PREFERRED_SIZE = QSize(320, 320)
 
-    def __init__(self, image_stack: ImageStack) -> None:
+    def __init__(self, image_stack: ImageStack, cache: Cache) -> None:
         super().__init__()
         self.setMinimumSize(0, 0)
         self.setCursor(Qt.CursorShape.OpenHandCursor)
@@ -38,12 +38,12 @@ class CanvasChangePreviewWidget(QWidget):
         self._image_bounds = image_stack.bounds
         self._new_bounds = QRect(self._image_bounds)
         self._layer_mask = image_stack_outline_path(image_stack)
-        self._cropping_layers = Cache().get(Cache.CANVAS_RESIZE_CROP_LAYERS)
+        self._cropping_layers = cache.get(Cache.CANVAS_RESIZE_CROP_LAYERS)
 
         def _update_crop_layers(should_crop: bool) -> None:
             self._cropping_layers = should_crop
             self.update()
-        Cache().connect(self, Cache.CANVAS_RESIZE_CROP_LAYERS, _update_crop_layers)
+        cache.connect(self, Cache.CANVAS_RESIZE_CROP_LAYERS, _update_crop_layers)
 
         self._paint_transform = QTransform()
         self._transparency_background = get_transparency_tile_pixmap(QSize(320, 320))

@@ -228,7 +228,7 @@ class LayerPanel(DockPanel):
                        tooltip: Union[str, Callable[[], str]], action: Callable[..., Any], shortcut_key: str,
                        signal: bool = False) -> QToolButton:
         button = QToolButton()
-        refresh_tooltip = set_shortcut_tooltip(button, title, shortcut_key, description=tooltip)
+        refresh_tooltip = set_shortcut_tooltip(button, KeyConfig(), title, shortcut_key, description=tooltip)
         if not isinstance(title, str):
             self._tooltip_refreshers.append((button, title, refresh_tooltip))
         button.setContentsMargins(2, 2, 2, 2)

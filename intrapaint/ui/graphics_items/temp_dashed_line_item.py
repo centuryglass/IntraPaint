@@ -5,6 +5,7 @@ from PySide6.QtCore import QPointF, QRectF, QLineF
 from PySide6.QtGui import QPainterPath, QPolygonF, QPainter
 from PySide6.QtWidgets import QGraphicsScene, QStyleOptionGraphicsItem, QWidget
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.ui.graphics_items.animated_dash_item import AnimatedDashItem
 
 PEN_WIDTH = 3
@@ -13,8 +14,8 @@ PEN_WIDTH = 3
 class TempDashedLineItem(AnimatedDashItem):
     """Editable path item used to create a polygon."""
 
-    def __init__(self, scene: QGraphicsScene) -> None:
-        super().__init__()
+    def __init__(self, scene: QGraphicsScene, app_config: AppConfig) -> None:
+        super().__init__(app_config)
         self._line = QLineF()
         scene.addItem(self)
 
