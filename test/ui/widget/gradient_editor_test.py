@@ -101,13 +101,14 @@ class GradientEditorTest(IntraPaintTestCase):
             self.editor.stop_color_button.click()
         mock_dialog.assert_called_once()
         self.assertEqual(mock_dialog.call_args.args[0], BACKGROUND)
+        mock_dialog.reset_mock()  # Its recorded call holds the configs, which test/qt_cycles.py would count.
         gradient = _cached()
         self.assertFalse(gradient.follows_color_pair)
         self.assertEqual(list(gradient.stops), [(0.0, FOREGROUND), (1.0, chosen)])
 
     def test_cancelled_color_dialog_changes_nothing(self) -> None:
         """Cancelling the color dialog leaves the gradient following the color pair."""
-        with patch(DIALOG_PATH, return_value=None):
+        with patch(DIALOG_PATH, new=lambda *_args: None):
             self.editor.stop_color_button.click()
         self.assertEqual(Cache().get(Cache.GRADIENT), '')
 

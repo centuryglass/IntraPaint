@@ -248,7 +248,7 @@ class ImageStackTest(IntraPaintTestCase):
         self.image_stack.create_layer(None, create_transparent_image(QSize(10, 10)))
         emitted: list[bool] = []
         self.image_stack.has_layers_changed.connect(emitted.append)
-        with patch('intrapaint.image.layers.canvas_ops.show_warning_dialog'):
+        with patch('intrapaint.image.layers.canvas_ops.show_warning_dialog', new=lambda *_args: None):
             resize_canvas(self.image_stack, QSize(10, 10), -50, -50, crop_layers=True)
         self.assertEqual(0, self.image_stack.count)
         self.assertEqual([False], emitted)

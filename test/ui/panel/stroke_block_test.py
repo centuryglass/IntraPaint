@@ -95,7 +95,7 @@ class StrokeBlockTest(IntraPaintTestCase):
     def test_every_panel_reveals_links_when_a_tablet_is_seen(self) -> None:
         """A tablet seen through one tool reveals the links on the other panels, built before it was seen."""
         Cache().set(Cache.EXPECT_TABLET_INPUT, False)
-        panels = [panel_class(Cache(), KeyConfig())
+        panels = [panel_class(AppConfig(), Cache(), KeyConfig())
                   for panel_class in (DrawToolPanel, EraserToolPanel, SmudgeToolPanel)]
         for panel in panels:
             self.assertFalse(any(f.pressure_link_available() for f in panel.stroke_block.fields()))
@@ -488,7 +488,7 @@ class ToolPanelsOnStrokeBlockTest(ToolTestCase):
 
     def test_size_field_keeps_its_position_between_tools(self) -> None:
         """Draw, Eraser, Smudge, Clone stamp and Filter put Size first with the same label and geometry."""
-        panels: list[StrokeToolPanel] = [panel_class(Cache(), KeyConfig()) for panel_class in
+        panels: list[StrokeToolPanel] = [panel_class(AppConfig(), Cache(), KeyConfig()) for panel_class in
                                          (DrawToolPanel, EraserToolPanel, SmudgeToolPanel, CloneStampToolPanel)]
         panels.append(self._filter_panel())
         positions = []

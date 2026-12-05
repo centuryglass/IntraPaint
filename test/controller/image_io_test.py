@@ -114,7 +114,7 @@ class TestImageIO(ImageIOTestCase):
         Cache().set(Cache.LAST_FILE_PATH, '')
         dialog_threads = []
         with tempfile.TemporaryDirectory() as save_dir, \
-                patch('intrapaint.controller.image_io.request_save_loss_choice', return_value=SAVE_ANYWAY), \
+                patch('intrapaint.controller.image_io.request_save_loss_choice', new=lambda *_args: SAVE_ANYWAY), \
                 patch('intrapaint.controller.image_io.show_error_dialog',
                       side_effect=lambda *_: dialog_threads.append(is_main_thread())) as error_dialog:
             for extension in ('png', 'ora'):
@@ -315,7 +315,7 @@ class TestSaveLossWarning(ImageIOTestCase):
         """Saves to a .png with the dialog answering `choice`, returning the path and the dialog's loss lists."""
         calls: list = []
 
-        def _answer(_parent, losses, offer_ora):
+        def _answer(_parent, losses, offer_ora, _app_config):
             calls.append((losses, offer_ora))
             return choice
 
@@ -392,7 +392,7 @@ class TestMetadataLossWarning(ImageIOTestCase):
     def _losses_for(self, extension: str) -> list:
         calls: list = []
 
-        def _answer(_parent, losses, offer_ora):
+        def _answer(_parent, losses, offer_ora, _app_config):
             calls.append(losses)
             return SAVE_ANYWAY
 

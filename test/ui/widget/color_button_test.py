@@ -28,7 +28,7 @@ class ColorButtonTest(IntraPaintTestCase):
         button = ColorButton(AppConfig(), Cache(), config_key=None)
         icon_before = button.icon().pixmap(button.iconSize()).toImage()
         selection = QColor('#ff0000ff')
-        with patch(DIALOG_PATH, return_value=selection):
+        with patch(DIALOG_PATH, new=lambda *_args: selection):
             button.select_color()
         self.assertEqual(button.color, selection)
         self.assertEqual(button.icon().pixmap(button.iconSize()).toImage().pixelColor(2, 2), selection)
@@ -38,7 +38,7 @@ class ColorButtonTest(IntraPaintTestCase):
     def test_bound_select_color_writes_config(self) -> None:
         """Choosing a color in a bound button's dialog writes the config value."""
         button = ColorButton(AppConfig(), Cache())
-        with patch(DIALOG_PATH, return_value=QColor('#ff0000ff')):
+        with patch(DIALOG_PATH, new=lambda *_args: QColor('#ff0000ff')):
             button.select_color()
         self.assertEqual(Cache().get(Cache.LAST_BRUSH_COLOR), '#ff0000ff')
         self.assertEqual(button.color, QColor('#ff0000ff'))

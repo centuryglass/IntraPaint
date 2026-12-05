@@ -48,11 +48,11 @@ class NewImageModalTest(IntraPaintTestCase):
         """The custom swatch takes the color dialog's result, and keeps the old selection if the dialog is canceled."""
         modal = NewImageModal(512, 512, AppConfig(), Cache())
         with patch('intrapaint.ui.modal.new_image_modal.ColorDialog.show_color_dialog',
-                   return_value=QColor('#ff102030')):
+                   new=lambda *_args: QColor('#ff102030')):
             modal._swatches[BACKGROUND_COLOR_OPTION_CUSTOM].click()
         self.assertEqual(modal.background_color(), QColor('#ff102030'))
         modal._swatches[BACKGROUND_COLOR_OPTION_BLACK].click()
-        with patch('intrapaint.ui.modal.new_image_modal.ColorDialog.show_color_dialog', return_value=None):
+        with patch('intrapaint.ui.modal.new_image_modal.ColorDialog.show_color_dialog', new=lambda *_args: None):
             modal._swatches[BACKGROUND_COLOR_OPTION_CUSTOM].click()
         self.assertEqual(modal.background_color(), QColor('black'))
         self.assertTrue(modal._swatches[BACKGROUND_COLOR_OPTION_BLACK].isChecked())
