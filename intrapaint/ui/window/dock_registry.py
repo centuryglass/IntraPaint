@@ -73,6 +73,9 @@ class PanelContext:
     image_viewer: 'ImageViewer'
     tool_controller: 'ToolController'
     show_settings: Callable[[Optional[str]], None]
+    app_config: AppConfig
+    cache: Cache
+    key_config: KeyConfig
 
 
 @dataclass(frozen=True)
@@ -93,7 +96,7 @@ class DockSpec:
 def _build_tools_panel(context: PanelContext) -> QWidget:
     """Returns a Tools panel with a button for each of the controller's tools, kept in sync with it."""
     tool_controller = context.tool_controller
-    panel = ToolPanel(AppConfig(), Cache(), KeyConfig())
+    panel = ToolPanel(context.app_config, context.cache, context.key_config)
     for tool in tool_controller.tools:
         panel.add_tool_button(tool)
     panel.tool_selected.connect(tool_controller.set_active_tool)
@@ -106,17 +109,17 @@ def _build_tools_panel(context: PanelContext) -> QWidget:
 
 
 def _build_layers_panel(context: PanelContext) -> QWidget:
-    return LayerPanel(context.image_stack, Cache(), KeyConfig())
+    return LayerPanel(context.image_stack, context.cache, context.key_config)
 
 
-def _build_color_panel(_context: PanelContext) -> QWidget:
-    return ColorControlPanel(AppConfig(), Cache(), KeyConfig(), standalone=True)
+def _build_color_panel(context: PanelContext) -> QWidget:
+    return ColorControlPanel(context.app_config, context.cache, context.key_config, standalone=True)
 
 
 def _build_navigation_panel(context: PanelContext) -> QWidget:
     """Returns a navigation panel that leaves zooming and panning its own view to its controls."""
-    panel = NavigationWindow(context.image_stack, context.image_viewer, include_zoom_controls=False,
-                             use_keybindings=False)
+    panel = NavigationWindow(context.image_stack, context.image_viewer, context.app_config, context.cache,
+                             context.key_config, include_zoom_controls=False, use_keybindings=False)
     panel.mouse_navigation_enabled = False
     return panel
 

@@ -154,7 +154,7 @@ class ImageMenu(MenuBuilder):
             undo_stack = UndoStackRef(self._image_stack.undo_stack)  # The window is this menu's, so not `self`.
             file_hooks = EditorFileHooks(has_unsaved_edits=lambda: not undo_stack().is_clean(),
                                          wait_for_save=held_weakly(self._image_io.wait_for_pending_save))
-            self._metadata_window = MetadataWindow(metadata, lambda: Cache().get(Cache.LAST_FILE_PATH),
+            self._metadata_window = MetadataWindow(metadata, Cache(), lambda: Cache().get(Cache.LAST_FILE_PATH),
                                                    file_hooks=file_hooks)
             self._metadata_window.metadata_applied.connect(self._apply_edited_metadata)
             self._image_io.on_metadata_replaced = self._metadata_window.set_metadata

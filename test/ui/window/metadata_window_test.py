@@ -33,7 +33,7 @@ class MetadataWindowTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.source = ImageMetadata({'parameters': PARAMETERS, 'other': 'value'})
-        self.window = MetadataWindow(self.source)
+        self.window = MetadataWindow(self.source, Cache())
         self.applied: list[ImageMetadata] = []
         self.window.metadata_applied.connect(self.applied.append)
 
@@ -110,7 +110,7 @@ class MetadataWindowTest(IntraPaintTestCase):
 
     def test_update_all_on_empty_metadata_then_reopen(self) -> None:
         """Update all on an image with no metadata, then showing it again, refreshes without error."""
-        window = MetadataWindow(ImageMetadata())
+        window = MetadataWindow(ImageMetadata(), Cache())
         window._update_all()
         _delete_removed_widgets()
         window.set_metadata(ImageMetadata())
@@ -136,13 +136,13 @@ class MetadataWindowTest(IntraPaintTestCase):
 
     def test_field_buttons_follow_what_a1111_can_read(self) -> None:
         """Add field needs a settings line, and Remove field needs a selection and leaves at least three fields."""
-        window = MetadataWindow(ImageMetadata({'parameters': 'just a prompt'}))
+        window = MetadataWindow(ImageMetadata({'parameters': 'just a prompt'}), Cache())
         self.assertFalse(window._add_field_button.isEnabled())
         window._add_field()
         self.assertEqual('just a prompt', window._metadata.parameters)
         self.window._field_table.clearSelection()
         self.assertFalse(self.window._remove_field_button.isEnabled())
-        short = MetadataWindow(ImageMetadata({'parameters': 'p\nSteps: 1, Sampler: Euler, Seed: 2'}))
+        short = MetadataWindow(ImageMetadata({'parameters': 'p\nSteps: 1, Sampler: Euler, Seed: 2'}), Cache())
         short._field_table.selectRow(0)
         self.assertFalse(short._remove_field_button.isEnabled())
 
@@ -180,7 +180,8 @@ class MetadataWindowTest(IntraPaintTestCase):
 
     def test_apply_all_reports_rejected_field(self) -> None:
         """A value the editor can't take is reported and not applied, and the other fields still apply."""
-        window = MetadataWindow(ImageMetadata({'parameters': PARAMETERS.replace('Steps: 20', 'Steps: many')}))
+        window = MetadataWindow(ImageMetadata({'parameters': PARAMETERS.replace('Steps: 20', 'Steps: many')}),
+                                Cache())
         before = Cache().get(Cache.SAMPLING_STEPS)
         window._apply_all()
         self.assertEqual(before, Cache().get(Cache.SAMPLING_STEPS))
@@ -200,7 +201,7 @@ class MetadataWindowTest(IntraPaintTestCase):
 
     def test_hidden_editor_buttons(self) -> None:
         """Without editor buttons, no Apply or Update button or editor column is visible."""
-        window = MetadataWindow(self.source, show_editor_buttons=False)
+        window = MetadataWindow(self.source, Cache(), show_editor_buttons=False)
         window.show()
         self.assertFalse(window._apply_all_button.isVisible())
         self.assertFalse(window._update_all_button.isVisible())
@@ -254,7 +255,7 @@ class MetadataWindowTest(IntraPaintTestCase):
         """Remove location data is available for IPTC and XMP place fields alone, and clears them."""
         iptc = _iptc_dataset(90, b'Anytown') + _iptc_dataset(25, b'tag')
         xmp = b'<x xmlns:ps="http://ns.adobe.com/photoshop/1.0/"><ps:Country>USA</ps:Country></x>'
-        window = MetadataWindow(ImageMetadata(format_info={'photoshop': {0x0404: iptc}, 'xmp': xmp}))
+        window = MetadataWindow(ImageMetadata(format_info={'photoshop': {0x0404: iptc}, 'xmp': xmp}), Cache())
         self.assertTrue(window._remove_location_button.isEnabled())
         window._remove_location()
         self.assertFalse(window._remove_location_button.isEnabled())
@@ -266,7 +267,8 @@ class MetadataWindowTest(IntraPaintTestCase):
     def test_iptc_and_xmp_rows_are_read_only(self) -> None:
         """IPTC datasets and the XMP packet are listed, and can't be edited or removed."""
         iptc = _iptc_dataset(90, b'Anytown') + _iptc_dataset(101, b'United States')
-        window = MetadataWindow(ImageMetadata(format_info={'photoshop': {0x0404: iptc}, 'xmp': b'<x:xmpmeta/>'}))
+        window = MetadataWindow(ImageMetadata(format_info={'photoshop': {0x0404: iptc}, 'xmp': b'<x:xmpmeta/>'}),
+                                Cache())
         sources = [(row.source, row.name, row.value) for row in window._metadata_rows]
         self.assertIn((SOURCE_IPTC, 'City', 'Anytown'), sources)
         self.assertIn((SOURCE_XMP, 'XMP packet', '<x:xmpmeta/>'), sources)
@@ -281,7 +283,7 @@ class MetadataWindowTest(IntraPaintTestCase):
         """Remove needs a selected row, and Remove all metadata needs metadata."""
         self.assertFalse(self.window._remove_row_button.isEnabled())
         self.assertTrue(self.window._remove_all_button.isEnabled())
-        window = MetadataWindow(ImageMetadata(format_info={'dpi': (72, 72)}))
+        window = MetadataWindow(ImageMetadata(format_info={'dpi': (72, 72)}), Cache())
         self.assertFalse(window._remove_all_button.isEnabled())
 
     def test_other_views(self) -> None:

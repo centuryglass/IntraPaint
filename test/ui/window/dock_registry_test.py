@@ -56,7 +56,7 @@ class RegistryWindowTest(IntraPaintTestCase):
         self.image_stack = ImageStack(test_size, test_size, test_size, test_size, UndoStack(), AppConfig(), Cache())
 
     def _new_window(self) -> MainWindow:
-        window = MainWindow(self.image_stack, AppStateTracker(), HotkeyFilter())
+        window = MainWindow(self.image_stack, AppStateTracker(), HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
         for dock in window.docks:
             dock.set_content(QLabel(dock.windowTitle()))
         return window

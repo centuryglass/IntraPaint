@@ -5,6 +5,7 @@ from PySide6.QtCore import Qt, QSize
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.menus.view_menu import ViewMenu, MENU_VIEW
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
@@ -22,7 +23,7 @@ class ViewMenuTest(IntraPaintTestCase):
         self.app_state = AppStateTracker()
         size = QSize(512, 512)
         image_stack = ImageStack(size, size, size, size, UndoStack(), AppConfig(), Cache())
-        self.window = MainWindow(image_stack, self.app_state, HotkeyFilter())
+        self.window = MainWindow(image_stack, self.app_state, HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
         self.viewer = MagicMock()
         self.menu = ViewMenu(self.app_state, self.window, self.viewer)
         self.menu.build_menus()

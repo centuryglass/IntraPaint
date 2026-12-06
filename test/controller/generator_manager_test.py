@@ -8,6 +8,7 @@ from PySide6.QtWidgets import QWidget
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.generator_manager import GeneratorManager, GeneratorSet, choose_initial_generator, \
     GENERATION_MODE_AUTO, GENERATION_MODE_COMFYUI, GENERATION_MODE_LOCAL_GLID, GENERATION_MODE_NONE, \
     GENERATION_MODE_SD_WEBUI, GENERATION_MODE_TEST, GENERATION_MODE_WEB_GLID
@@ -185,7 +186,7 @@ class GeneratorManagerTest(IntraPaintTestCase):
         image = QImage(size, QImage.Format.Format_ARGB32_Premultiplied)
         image.fill(QColor('blue'))
         image_stack.load_image(image)
-        self.window = MainWindow(image_stack, self.app_state, HotkeyFilter())
+        self.window = MainWindow(image_stack, self.app_state, HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
         self.app_state.set_app_state(APP_STATE_EDITING)
         args = build_arg_parser(include_edit_params=False).parse_args(['--mode', 'mock'])
         args.mode = GENERATION_MODE_TEST

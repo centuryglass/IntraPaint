@@ -6,6 +6,7 @@ from PySide6.QtGui import QColor, QImage
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.menu_requirements import met_requirements
 from intrapaint.controller.menus.edit_menu import EditMenu, MENU_EDIT, KEYBINDINGS_CATEGORY
 from intrapaint.hotkey_filter import HotkeyFilter
@@ -27,7 +28,7 @@ class EditMenuTest(IntraPaintTestCase):
         image = QImage(size, QImage.Format.Format_ARGB32_Premultiplied)
         image.fill(QColor('blue'))
         self.image_stack.load_image(image)
-        self.window = MainWindow(self.image_stack, self.app_state, HotkeyFilter())
+        self.window = MainWindow(self.image_stack, self.app_state, HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
         self.show_settings = MagicMock()
         self.menu = EditMenu(self.app_state, self.window, self.image_stack, self.window.image_panel.image_viewer,
                              HotkeyFilter(), self.show_settings, lambda _widget: None)

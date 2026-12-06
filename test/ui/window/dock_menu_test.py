@@ -8,6 +8,7 @@ from PySide6.QtWidgets import QApplication, QLabel, QMenu, QTabBar
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.window.dock_menu import MENU_DOCK, MENU_FLOAT, MENU_HIDE_PANEL, MENU_MOVE_ALL_TO_EDGE, \
@@ -39,7 +40,7 @@ class DockMenuTest(IntraPaintTestCase):
         test_size = QSize(64, 64)
         self.window = MainWindow(ImageStack(test_size, test_size, test_size, test_size,
                                             UndoStack(), AppConfig(), Cache()), AppStateTracker(),
-                                 HotkeyFilter())
+                                 HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
         for dock in self.window.docks:
             if dock is not self.window.dock(DockID.CONTROLNET):
                 dock.set_content(QLabel(dock.windowTitle()))
@@ -392,7 +393,7 @@ class BundledLayoutPlacementTest(IntraPaintTestCase):
         test_size = QSize(64, 64)
         self.window = MainWindow(ImageStack(test_size, test_size, test_size, test_size,
                                             UndoStack(), AppConfig(), Cache()), AppStateTracker(),
-                                 HotkeyFilter())
+                                 HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
         for dock in self.window.docks:
             dock.set_content(QLabel(dock.windowTitle()))
         self.window.resize(1600, 1000)

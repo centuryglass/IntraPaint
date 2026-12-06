@@ -12,6 +12,7 @@ from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QPushButton, QVBoxLa
     QApplication, QSizePolicy
 
 from intrapaint.config.cache import Cache
+from intrapaint.config.config import ConfigRef
 from intrapaint.ui.input_fields.line_edit import LineEdit
 from intrapaint.ui.input_fields.slider_field import SliderField
 from intrapaint.ui.layout.bordered_widget import BorderedWidget
@@ -63,17 +64,17 @@ def _tag_pattern(lora: dict[str, str]) -> re.Pattern[str]:
     return re.compile('<' + _TAG_TYPE + ':' + re.escape(lora[LORA_KEY_NAME]) + r':(-?[\d.]+)>')
 
 
-def _prompt_lora_match(lora: dict[str, str]) -> Optional[re.Match[str]]:
+def _prompt_lora_match(cache: Cache, lora: dict[str, str]) -> Optional[re.Match[str]]:
     """Returns the match for the LoRA's tag in the prompt, or None if the prompt doesn't contain it."""
-    return _tag_pattern(lora).search(Cache().get(Cache.PROMPT))
+    return _tag_pattern(lora).search(cache.get(Cache.PROMPT))
 
 
 def _format_weight(weight: float) -> str:
     return str(round(weight, 2))
 
 
-def _prompt_lora_weight(lora: dict[str, str]) -> Optional[float]:
-    match = _prompt_lora_match(lora)
+def _prompt_lora_weight(cache: Cache, lora: dict[str, str]) -> Optional[float]:
+    match = _prompt_lora_match(cache, lora)
     if match is None:
         return None
     try:
@@ -101,10 +102,11 @@ class ExtraNetworkWindow(QDialog):
     The window is not modal. It follows prompt edits made in the main window while it is shown.
     """
 
-    def __init__(self, loras: list[dict[str, str]], images: dict[str, Optional[QImage]]) -> None:
+    def __init__(self, loras: list[dict[str, str]], images: dict[str, Optional[QImage]], cache: Cache) -> None:
         super().__init__()
         self.setWindowIcon(QIcon(APP_ICON_PATH))
         self.setWindowTitle(PAGE_TITLE)
+        self._cache = ConfigRef(cache)
         self._loras: list[dict[str, str]] = [lora.copy() for lora in loras]
         self._cards: list[_LoraCard] = []
         self._selected: Optional[_LoraCard] = None
@@ -151,13 +153,13 @@ class ExtraNetworkWindow(QDialog):
 
     def showEvent(self, event: Optional[QShowEvent]) -> None:  # pylint: disable=invalid-name
         """Starts following prompt edits made elsewhere while the window is open."""
-        Cache().connect(self, Cache.PROMPT, self._prompt_changed)
+        self._cache().connect(self, Cache.PROMPT, self._prompt_changed)
         self._refresh_marks()
         super().showEvent(event)
 
     def hideEvent(self, event: Optional[QHideEvent]) -> None:  # pylint: disable=invalid-name
         """Stops following prompt edits, so the Cache doesn't keep the hidden window alive."""
-        Cache().disconnect(self, Cache.PROMPT)
+        self._cache().disconnect(self, Cache.PROMPT)
         super().hideEvent(event)
 
     def _prompt_changed(self, _prompt: str) -> None:
@@ -181,11 +183,11 @@ class ExtraNetworkWindow(QDialog):
 
     def _refresh_marks(self) -> None:
         for card in self._cards:
-            card.in_prompt = _prompt_lora_match(card.lora) is not None
+            card.in_prompt = _prompt_lora_match(self._cache(), card.lora) is not None
         self._sync_weight_field()
 
     def _sync_weight_field(self) -> None:
-        weight = None if self._selected is None else _prompt_lora_weight(self._selected.lora)
+        weight = None if self._selected is None else _prompt_lora_weight(self._cache(), self._selected.lora)
         self._weight.setEnabled(weight is not None)
         if weight is not None:
             self._weight.blockSignals(True)
@@ -199,26 +201,26 @@ class ExtraNetworkWindow(QDialog):
             self._selected.is_selected = False
         self._selected = card
         card.is_selected = True
-        prompt = Cache().get(Cache.PROMPT)
-        match = _prompt_lora_match(card.lora)
+        prompt = self._cache().get(Cache.PROMPT)
+        match = _prompt_lora_match(self._cache(), card.lora)
         if match is not None:
             prompt = prompt[:match.start()] + prompt[match.end():]
         else:
             tag = f'<{_TAG_TYPE}:{card.lora[LORA_KEY_NAME]}:{_format_weight(DEFAULT_WEIGHT)}>'
             prompt = f'{prompt} {tag}' if prompt else tag
-        Cache().set(Cache.PROMPT, prompt)
+        self._cache().set(Cache.PROMPT, prompt)
         self._refresh_marks()
 
     def _set_selected_weight(self, weight: float) -> None:
         """Rewrites the selected LoRA's tag with the new weight."""
         if self._selected is None:
             return
-        match = _prompt_lora_match(self._selected.lora)
+        match = _prompt_lora_match(self._cache(), self._selected.lora)
         if match is None:
             return
-        prompt = Cache().get(Cache.PROMPT)
+        prompt = self._cache().get(Cache.PROMPT)
         tag = f'<{_TAG_TYPE}:{self._selected.lora[LORA_KEY_NAME]}:{_format_weight(weight)}>'
-        Cache().set(Cache.PROMPT, prompt[:match.start()] + tag + prompt[match.end():])
+        self._cache().set(Cache.PROMPT, prompt[:match.start()] + tag + prompt[match.end():])
 
 
 class _LoraCard(BorderedWidget):

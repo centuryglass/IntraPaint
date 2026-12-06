@@ -6,6 +6,7 @@ from PySide6.QtGui import QColor, QImage
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.image_io import ImageIO
 from intrapaint.controller.menus.image_menu import ImageMenu, MENU_IMAGE, MENU_IMAGE_TRANSFORM
 from intrapaint.hotkey_filter import HotkeyFilter
@@ -28,7 +29,7 @@ class ImageMenuTest(IntraPaintTestCase):
         image.fill(QColor('blue'))
         image.setPixelColor(0, 0, QColor('red'))
         self.image_stack.load_image(image)
-        self.window = MainWindow(self.image_stack, self.app_state, HotkeyFilter())
+        self.window = MainWindow(self.image_stack, self.app_state, HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
         self.image_io = ImageIO(self.window, self.image_stack, self.app_state, lambda: None)
         self.generator = None
         self.menu = ImageMenu(self.app_state, self.window, self.image_stack, self.image_io, lambda: self.generator,

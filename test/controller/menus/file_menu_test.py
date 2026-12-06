@@ -6,6 +6,7 @@ from PySide6.QtGui import QColor, QImage
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.menus.file_menu import FileMenu, MENU_FILE, SUBMENU_RECENT_FILES
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
@@ -26,7 +27,7 @@ class FileMenuTest(IntraPaintTestCase):
         image = QImage(size, QImage.Format.Format_ARGB32_Premultiplied)
         image.fill(QColor('blue'))
         self.image_stack.load_image(image)
-        self.window = MainWindow(self.image_stack, self.app_state, HotkeyFilter())
+        self.window = MainWindow(self.image_stack, self.app_state, HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
         self.image_io = MagicMock()
         self.menu = FileMenu(self.app_state, self.window, self.image_stack, self.image_io)
         self.menu.build_menus()

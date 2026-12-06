@@ -11,6 +11,7 @@ from PIL import UnidentifiedImageError
 from PySide6.QtWidgets import QApplication, QWidget
 
 from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
 from intrapaint.image.metadata_file import read_file_metadata
 from intrapaint.ui.modal.modal_utils import open_image_file, show_error_dialog
 from intrapaint.ui.theme import apply_appearance_config
@@ -48,12 +49,13 @@ def _escaped(text: str) -> str:
     return text.replace('\\', '\\\\').replace('\t', '\\t').replace('\r', '\\r').replace('\n', '\\n')
 
 
-def run_metadata_mode(app: QApplication, image_path: str, print_only: bool) -> int:
+def run_metadata_mode(app: QApplication, image_path: str, print_only: bool, app_config: AppConfig,
+                      cache: Cache) -> int:
     """Runs the metadata mode, and returns the process exit code.
 
     With `print_only`, prints the metadata of `image_path` and returns without showing a window. Otherwise it applies
-    the configured theme, opens the metadata window on `image_path` (asking for a file if it is empty), and runs the
-    event loop until the window closes.
+    the theme `app_config` sets, opens the metadata window on `image_path` (asking for a file if it is empty), and runs
+    the event loop until the window closes.
     """
     if print_only:
         if image_path == '':
@@ -65,7 +67,7 @@ def run_metadata_mode(app: QApplication, image_path: str, print_only: bool) -> i
             print(f'{OPEN_FAILED_TITLE}: {err}', file=sys.stderr)
             return 1
         return 0
-    apply_appearance_config(AppConfig())
+    apply_appearance_config(app_config)
     if image_path == '':
         dialog_parent = QWidget()
         selected_path = open_image_file(dialog_parent)
@@ -74,7 +76,7 @@ def run_metadata_mode(app: QApplication, image_path: str, print_only: bool) -> i
             return 0
         image_path = selected_path
     try:
-        window = StandaloneMetadataWindow(image_path)
+        window = StandaloneMetadataWindow(image_path, cache)
     except (OSError, ValueError, UnidentifiedImageError) as err:
         show_error_dialog(None, OPEN_FAILED_TITLE, err)
         return 1

@@ -11,6 +11,7 @@ from PIL import UnidentifiedImageError
 from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import QApplication
 
+from intrapaint.config.cache import Cache
 from intrapaint.image.metadata_file import MetadataWriteMethod, metadata_write_method, read_file_metadata, \
     save_metadata_copy, file_format, METADATA_WRITE_FORMATS
 from intrapaint.image.metadata_save_rules import format_name
@@ -52,11 +53,11 @@ class StandaloneMetadataWindow(MetadataWindow):
     _unapplied_message = UNSAVED_MESSAGE
     _icc_row_value = ICC_KEPT_ROW_VALUE
 
-    def __init__(self, file_path: str) -> None:
+    def __init__(self, file_path: str, cache: Cache) -> None:
         """Reads the file's metadata and shows it. Raises OSError or ValueError if the file can't be read."""
         self._file_path = file_path
         self._in_close_event = False
-        super().__init__(read_file_metadata(file_path), show_editor_buttons=False)
+        super().__init__(read_file_metadata(file_path), cache, show_editor_buttons=False)
         self._save_as_button = self._footer.add_secondary_button(SAVE_AS_LABEL)
         self._save_as_button.setToolTip(SAVE_AS_TOOLTIP)
         self._save_as_button.clicked.connect(self.save_as)

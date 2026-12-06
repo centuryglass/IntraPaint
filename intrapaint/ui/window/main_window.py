@@ -32,6 +32,7 @@ from PySide6.QtWidgets import QMainWindow, QStackedWidget, QApplication, QSizePo
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.config import ConfigRef
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
@@ -107,7 +108,8 @@ class MainWindow(QMainWindow):
     full_screen_changed = Signal(bool)  # Emitted when the window enters or leaves full screen, however it happened.
     """Emitted when `can_restore_previous_options` changes."""
 
-    def __init__(self, image_stack: ImageStack, app_state: AppStateTracker, hotkey_filter: HotkeyFilter):
+    def __init__(self, image_stack: ImageStack, app_state: AppStateTracker, hotkey_filter: HotkeyFilter,
+                 app_config: AppConfig, cache: Cache, key_config: KeyConfig):
         """Builds the window around the canvas, with empty docks in the first-run layout.
 
         image_stack : ImageStack
@@ -116,8 +118,13 @@ class MainWindow(QMainWindow):
             Enables the canvas and docks by application state. The window sets it while generated images are shown.
         hotkey_filter : HotkeyFilter
             Handles the canvas, dock and generated image selector keys.
+        app_config, cache, key_config : AppConfig, Cache, KeyConfig
+            The configs the window and the widgets it builds read.
         """
         super().__init__()
+        self._app_config = ConfigRef(app_config)
+        self._cache = ConfigRef(cache)
+        self._key_config = ConfigRef(key_config)
         self._app_state = app_state
         self._hotkey_filter = hotkey_filter
         self._was_full_screen = False
@@ -143,7 +150,7 @@ class MainWindow(QMainWindow):
 
         # Initialize UI/editing data model:
         self._image_stack = image_stack
-        self._generation_session = GenerationSession(image_stack, app_state, Cache(), AppConfig())
+        self._generation_session = GenerationSession(image_stack, app_state, cache, app_config)
         self._generation_session.generation_started.connect(self.show_generated_options)
         self._generation_session.image_ready.connect(self.load_sample_preview)
         self._generation_session.progress_changed.connect(self.set_loading_message)
@@ -156,7 +163,7 @@ class MainWindow(QMainWindow):
         self._previous_options_available = False
 
         # The central widget shows the canvas, or the generated image selector in its place:
-        self._image_panel = ImagePanel(image_stack, hotkey_filter, AppConfig(), Cache(), KeyConfig(),
+        self._image_panel = ImagePanel(image_stack, hotkey_filter, app_config, cache, key_config,
                                        include_rulers=True, include_navigation_button=True)
         self._image_panel.setContentsMargins(1, 1, 1, 1)
         self._main_widget = self._image_panel
@@ -171,7 +178,7 @@ class MainWindow(QMainWindow):
 
         # Loading indicator:
         self._is_loading = False
-        self._loading_widget = LoadingWidget(AppConfig())
+        self._loading_widget = LoadingWidget(app_config)
         screen_size = get_screen_size(self)
         if TIMELAPSE_MODE_FLAG in sys.argv:
             # Show spinner in a new window so timelapse footage isn't mostly loading screens:
@@ -201,14 +208,14 @@ class MainWindow(QMainWindow):
             self._docks[spec.dock_id] = PanelDock(spec.title, spec.dock_id, self, app_state, QIcon(spec.icon_path),
                                                   spec.toggle_key,
                                                   hotkey_filter if spec.toggle_key is not None else None)
-        self._rails = DockRails(self, app_state)
+        self._rails = DockRails(self, app_state, app_config, cache, key_config)
         self._rail_drag = RailDrag(self, self._rails, self._rails.sync)
         for dock in self.docks:
             button = self._rails.add_dock(dock)
             self._rail_drag.watch(button)
             # Looked up on each call, as the rail button's menu below is:
             show_menu = lambda menu_dock, pos: self._show_dock_menu(menu_dock, pos)  # pylint: disable=unnecessary-lambda,unnecessary-lambda-assignment
-            dock.set_floating_title_bar(FloatingTitleBar(dock, show_menu))
+            dock.set_floating_title_bar(FloatingTitleBar(dock, show_menu, app_config, key_config))
             # The rail blocks context menus, so each button opens the dock menu itself:
             button.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
             button.customContextMenuRequested.connect(
@@ -499,7 +506,7 @@ class MainWindow(QMainWindow):
                                                           self._generation_session,
                                                           self._hotkey_filter,
                                                           held_weakly(partial(self.set_image_selector_visible, False)),
-                                                          Cache(), AppConfig(), KeyConfig())
+                                                          self._cache(), self._app_config(), self._key_config())
             self._image_selector.previous_options_available.connect(self._report_previous_options_available)
         return self._image_selector
 
@@ -717,8 +724,8 @@ class MainWindow(QMainWindow):
             if event is not None:
                 event.ignore()
             return
-        Cache().set(Cache.SAVED_MAIN_WINDOW_GEOMETRY, capture_geometry(self).to_json())
-        Cache().set(Cache.SAVED_MAIN_WINDOW_STATE, self.save_dock_state())
+        self._cache().set(Cache.SAVED_MAIN_WINDOW_GEOMETRY, capture_geometry(self).to_json())
+        self._cache().set(Cache.SAVED_MAIN_WINDOW_STATE, self.save_dock_state())
         QApplication.exit()
 
     def close_without_confirmation(self) -> None:

@@ -98,7 +98,7 @@ class ViewMenuConfigTest(IntraPaintTestCase):
         size = QSize(512, 512)
         image_stack = ImageStack(size, size, size, size, UndoStack(), AppConfig(), Cache())
         app_state = AppStateTracker()
-        window = MainWindow(image_stack, app_state, HotkeyFilter())
+        window = MainWindow(image_stack, app_state, HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
         viewer = MagicMock()
         viewer.canvas_extras.hide_mode = False
         menu = ViewMenu(app_state, window, viewer)

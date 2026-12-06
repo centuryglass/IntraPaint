@@ -4,6 +4,7 @@ from typing import Callable, Optional
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (QApplication, QDialog, QListWidget, QListWidgetItem, QVBoxLayout, QWidget)
 
+from intrapaint.config.cache import Cache
 from intrapaint.ui.modal.dialog_footer import DialogFooter
 from intrapaint.ui.modal.layout_name_modal import TITLE_RENAME, prompt_layout_name
 from intrapaint.ui.modal.modal_utils import request_confirmation
@@ -32,8 +33,9 @@ MESSAGE_CONFIRM_DELETE = _tr('Delete the layout "{layout_name}"?')
 class ManageLayoutsModal(QDialog):
     """Lists the saved layouts, with buttons to apply, rename and delete the selected one."""
 
-    def __init__(self, apply_layout: Callable[[str], None], parent: Optional[QWidget] = None) -> None:
+    def __init__(self, apply_layout: Callable[[str], None], cache: Cache, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
+        self._cache = cache
         self.setWindowIcon(QIcon(APP_ICON_PATH))
         self.setWindowTitle(TITLE_MANAGE)
         self.setModal(True)
@@ -60,8 +62,8 @@ class ManageLayoutsModal(QDialog):
         """Reloads the list from the saved layouts, keeping the selection where it still exists."""
         selected = self.selected_name()
         self._list.clear()
-        self._list.addItems(saved_layouts.layout_names())
-        names = saved_layouts.layout_names()
+        self._list.addItems(saved_layouts.layout_names(self._cache))
+        names = saved_layouts.layout_names(self._cache)
         if selected in names:
             self._list.setCurrentRow(names.index(selected))
         elif names:
@@ -97,10 +99,10 @@ class ManageLayoutsModal(QDialog):
         name = self.selected_name()
         if name is None:
             return
-        new_name = prompt_layout_name(self, TITLE_RENAME, name, set(saved_layouts.layout_names()),
+        new_name = prompt_layout_name(self, TITLE_RENAME, name, set(saved_layouts.layout_names(self._cache)),
                                       allowed_existing=name)
         if new_name is not None and new_name != name:
-            saved_layouts.rename_layout(name, new_name)
+            saved_layouts.rename_layout(self._cache, name, new_name)
             self.refresh()
 
     def delete_selected(self) -> None:
@@ -110,5 +112,5 @@ class ManageLayoutsModal(QDialog):
             return
         if request_confirmation(self, TITLE_CONFIRM_DELETE, rich_text_format(MESSAGE_CONFIRM_DELETE, layout_name=name),
                                 discards_work=True):
-            saved_layouts.delete_layout(name)
+            saved_layouts.delete_layout(self._cache, name)
             self.refresh()
