@@ -7,7 +7,8 @@ from PySide6.QtTest import QTest
 
 from intrapaint.config.cache import Cache
 from intrapaint.controller import color_controller
-from intrapaint.ui.widget.gradient_editor import GradientEditor
+from intrapaint.ui.input_fields.geometry_block import DEGREE_SUFFIX
+from intrapaint.ui.widget.gradient_editor import GradientEditor, GradientSwatch, gradient_summary
 from intrapaint.util.visual.gradient import MIN_STOPS, Gradient, GradientKind, GradientSpread
 from test.base_test_case import IntraPaintTestCase
 
@@ -176,3 +177,27 @@ class GradientEditorTest(IntraPaintTestCase):
         assert menu is not None
         self.assertFalse(menu.actions()[0].isEnabled())
         menu.deleteLater()
+
+
+class GradientSummaryTest(IntraPaintTestCase):
+    """Tests gradient_summary and GradientSwatch."""
+
+    def test_summary_names_the_type_and_angle(self) -> None:
+        """The summary gives the type and angle, and leaves the angle out for a radial gradient."""
+        self.assertEqual(gradient_summary(Gradient(angle=45.0)), f'Linear, 45{DEGREE_SUFFIX}')
+        self.assertEqual(gradient_summary(Gradient(kind=GradientKind.CONICAL, angle=450.0)),
+                         f'Conical, 90{DEGREE_SUFFIX}')
+        self.assertEqual(gradient_summary(Gradient(kind=GradientKind.RADIAL, angle=45.0)), 'Radial')
+
+    def test_swatch_paints_the_cached_gradient(self) -> None:
+        """The swatch's left edge shows the gradient's first color, and its right edge the last."""
+        color_controller.set_foreground(self.cache, FOREGROUND, commit=False)
+        color_controller.set_background(self.cache, BACKGROUND, commit=False)
+        self.cache.set(Cache.GRADIENT, '')
+        swatch = GradientSwatch(self.cache)
+        image = swatch.grab().toImage()
+        middle = image.height() // 2
+        left = image.pixelColor(2, middle)
+        right = image.pixelColor(image.width() - 3, middle)
+        self.assertGreater(left.red(), left.blue())
+        self.assertGreater(right.blue(), right.red())

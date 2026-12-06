@@ -653,8 +653,19 @@ def _tool_control_scenes(controller: 'AppController') -> list[PanelScene]:
     return scenes
 
 
+def _tool_scene_cache_values() -> dict[str, dict[str, object]]:
+    """Returns the cache values a tool's Tools panel scene sets before showing the tool, by tool class name. A scene
+    turns on optional content so the sweep checks the panel's larger layout."""
+    # pylint: disable=import-outside-toplevel
+    from intrapaint.config.cache import Cache
+    return {'FillTool': {Cache.FILL_TOOL_USE_GRADIENT: True}}
+
+
 def _show_tool(controller: 'AppController', tool) -> QWidget:
     # pylint: disable=protected-access
+    cache = controller._cache()
+    for key, value in _tool_scene_cache_values().get(type(tool).__name__, {}).items():
+        cache.set(key, value)
     controller._tool_controller.active_tool = tool
     return controller._window.dock(DockID.TOOLS).content
 
@@ -662,7 +673,8 @@ def _show_tool(controller: 'AppController', tool) -> QWidget:
 def tools_panel_scenes(controller: 'AppController') -> list[PanelScene]:
     """Returns a scene for the Tools panel with each tool that has a control panel active, for sweep sheets.
 
-    Each scene makes its tool the active tool when built.
+    Each scene makes its tool the active tool when built, after setting the cache values `_tool_scene_cache_values`
+    gives for it.
     """
     # pylint: disable=protected-access
     return [PanelScene('tools_panel_' + _snake_case(type(tool).__name__),
