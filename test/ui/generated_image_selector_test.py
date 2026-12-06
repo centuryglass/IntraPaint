@@ -586,7 +586,8 @@ class GeneratedImageSelectorGenerationTest(IntraPaintTestCase):
                                       UndoStack(), AppConfig(), Cache())
         self.image_stack.load_image(_solid(QColor(10, 20, 30)))
         self.window = MainWindow(self.image_stack, AppStateTracker(), HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
-        self.generator = TestGenerator(self.window, self.image_stack, AppStateTracker(), Cache(), AppConfig())
+        self.generator = TestGenerator(self.window, self.image_stack, AppStateTracker(), Cache(), AppConfig(),
+                                       KeyConfig())
         # Results reach the window through a main-thread timer, which these tests bypass:
         self.generator._cache_generated_image = self.window.generation_session.store_result  # type: ignore
         start_patch = patch.object(AsyncTask, 'start', AsyncTask.run)

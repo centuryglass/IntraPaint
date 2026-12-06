@@ -17,6 +17,7 @@ from sd_backend_client import AuthError, BackendCapabilities, CONTROLNET_MODEL_N
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.image_generation.image_generator import ImageGenerator, GENERATION_BACKDROP_COLOR
 from intrapaint.config.saved_backends import BackendTarget, load_backends
 from intrapaint.controller.image_generation.mask_blur import blur_extent_in_image, blurred_mask_estimate, grow_mask
@@ -100,11 +101,12 @@ class SDGenerator(ImageGenerator, ABC):
        support."""
 
     def __init__(self, window: MainWindow, image_stack: ImageStack, app_state: AppStateTracker, cache: Cache,
-                 app_config: AppConfig, args: Namespace, backend_kind: str, scaling_mode_cache_key: str,
+                 app_config: AppConfig, key_config: KeyConfig, args: Namespace, backend_kind: str,
+                 scaling_mode_cache_key: str,
                  show_extended_controlnet_options=False) -> None:
         """Starts with the `--server_url` URL for this session if `args` has one, or else the kind's local default
         server. `set_backend_target` changes it."""
-        super().__init__(window, image_stack, app_state, cache, app_config)
+        super().__init__(window, image_stack, app_state, cache, app_config, key_config)
         self._image_stack = image_stack
         self._backend_kind = backend_kind
         server_url = getattr(args, 'server_url', '')
@@ -387,7 +389,7 @@ class SDGenerator(ImageGenerator, ABC):
             image = image.copy(crop_bounds)
         gen_resolution = self._cache().get(Cache.GENERATION_SIZE)
         if image.size() != gen_resolution:
-            return pil_image_scaling(image, gen_resolution)
+            return pil_image_scaling(self._app_config(), image, gen_resolution)
         return image
 
     def _restore_cropped_inpainting_images(self, initial_image: QImage, crop_bounds: QRect,
@@ -404,7 +406,7 @@ class SDGenerator(ImageGenerator, ABC):
         restored_images: list[QImage] = []
         for cropped_image in cropped_images:
             if cropped_image.size() != crop_bounds.size():
-                cropped_image = pil_image_scaling(cropped_image, crop_bounds.size())
+                cropped_image = pil_image_scaling(self._app_config(), cropped_image, crop_bounds.size())
             final_image = initial_image.copy()
             painter = QPainter(final_image)
             painter.drawImage(crop_bounds, cropped_image)

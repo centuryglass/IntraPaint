@@ -157,7 +157,7 @@ class FillTool(BaseTool):
                         float(rows.max() - rows.min() + 1))
         gradient = Gradient.deserialize(self.cache.get(Cache.GRADIENT))
         painter = QPainter(fill_layer)
-        painter.fillRect(bounds, gradient.brush(bounds, self._color, color_controller.background()))
+        painter.fillRect(bounds, gradient.brush(bounds, self._color, color_controller.background(self.cache)))
         painter.end()
         image_data_as_numpy_8bit(fill_layer)[~covered] = 0
 

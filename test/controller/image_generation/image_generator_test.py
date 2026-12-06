@@ -11,6 +11,7 @@ from PySide6.QtWidgets import QWidget
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.image_generation.generation_session import GenerationSession
 from intrapaint.controller.image_generation.image_generator import ImageGenerator, GENERATION_BACKDROP_COLOR
 from intrapaint.controller.image_generation.test_generator import TestGenerator
@@ -42,7 +43,7 @@ class _ScriptedGenerator(TestGenerator):
     """Returns canned images, or raises a canned error, from `generate`."""
 
     def __init__(self, window, image_stack: ImageStack, app_state: AppStateTracker) -> None:
-        super().__init__(window, image_stack, app_state, Cache(), AppConfig())
+        super().__init__(window, image_stack, app_state, Cache(), AppConfig(), KeyConfig())
         self.results: list[QImage] = []
         self.error: Optional[BaseException] = None
         self.generate_calls: list[tuple[QImage, Optional[QImage]]] = []
@@ -222,7 +223,7 @@ class ImageGeneratorTest(IntraPaintTestCase):
 
     def test_cache_generated_image_keeps_order_and_replaces(self) -> None:
         """Images are stored at their index, padding skipped slots with null images, and replaced on repeat."""
-        generator = TestGenerator(self.window, self.image_stack, AppStateTracker(), Cache(), AppConfig())
+        generator = TestGenerator(self.window, self.image_stack, AppStateTracker(), Cache(), AppConfig(), KeyConfig())
         first, second, replacement = (_solid(QSize(4, 4), QColor(color))
                                       for color in (Qt.GlobalColor.red, Qt.GlobalColor.green, Qt.GlobalColor.blue))
         with mock.patch('intrapaint.controller.image_generation.image_generator.QTimer.singleShot') as single_shot:
@@ -239,7 +240,7 @@ class ImageGeneratorTest(IntraPaintTestCase):
 
     def test_load_generated_image_skips_null(self) -> None:
         """Only non-null cached images are delivered."""
-        generator = TestGenerator(self.window, self.image_stack, AppStateTracker(), Cache(), AppConfig())
+        generator = TestGenerator(self.window, self.image_stack, AppStateTracker(), Cache(), AppConfig(), KeyConfig())
         self.session._results = [QImage(), _solid(QSize(4, 4), QColor(Qt.GlobalColor.red))]  # pylint: disable=protected-access
         generator._load_generated_image_for_selection(0)  # pylint: disable=protected-access
         self.assertEqual(self.previews, {})

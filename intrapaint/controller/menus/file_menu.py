@@ -8,6 +8,7 @@ from PySide6.QtWidgets import QApplication, QMenu
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller import color_controller
 from intrapaint.controller.image_io import ImageIO
 from intrapaint.image.layers.image_stack import ImageStack
@@ -54,7 +55,7 @@ class FileMenu(MenuBuilder):
         image_io: ImageIO
             Loads, saves and reloads the image, and asks about unsaved changes.
         """
-        super().__init__(app_state)
+        super().__init__(app_state, KeyConfig())
         self.menu_window = window
         self._window = window
         self._image_stack = image_stack
@@ -84,7 +85,7 @@ class FileMenu(MenuBuilder):
         image_size = image_modal.show_image_modal()
         if image_size and self._image_io.confirm_unsaved_changes(NEW_IMAGE_CONFIRMATION_BUTTON):
             new_image = QImage(image_size, QImage.Format.Format_ARGB32_Premultiplied)
-            new_image.fill(color_controller.new_image_color())
+            new_image.fill(color_controller.new_image_color(Cache()))
             Cache().set(Cache.LAST_FILE_PATH, '')
             self._image_stack.load_image(new_image)
             self._image_io.clear_metadata()
@@ -152,7 +153,7 @@ class FileMenu(MenuBuilder):
         menu = self._recent_files_menu
         assert menu is not None
         menu.clear()
-        paths = recent_files()
+        paths = recent_files(Cache())
         can_open = self._app_state.app_state() in (APP_STATE_EDITING, APP_STATE_NO_IMAGE)
         for path in paths:
             action = menu.addAction(os.path.basename(path).replace('&', '&&'))
@@ -165,4 +166,4 @@ class FileMenu(MenuBuilder):
         clear_action = menu.addAction(MENU_ACTION_CLEAR_RECENT)
         assert clear_action is not None
         clear_action.setEnabled(len(paths) > 0)
-        clear_action.triggered.connect(clear_recent_files)
+        clear_action.triggered.connect(lambda: clear_recent_files(Cache()))

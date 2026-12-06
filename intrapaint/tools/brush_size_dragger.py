@@ -10,6 +10,7 @@ from typing import Optional
 from PySide6.QtCore import Qt, QPointF
 from PySide6.QtGui import QMouseEvent
 
+from intrapaint.config.config import ConfigRef
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.ui.image_viewer import ImageViewer
 
@@ -23,8 +24,10 @@ class BrushSizeDragger:
     applies the size `cancel` returns.
     """
 
-    def __init__(self, image_viewer: ImageViewer) -> None:
+    def __init__(self, image_viewer: ImageViewer, key_config: KeyConfig) -> None:
         self._image_viewer = image_viewer
+        # The tool that owns this object connects to key_config, so a strong reference would form a cycle:
+        self._key_config = ConfigRef(key_config)
         self._anchor: Optional[QPointF] = None  # Press point in scene coordinates, set while a drag is in progress.
         self._initial_size = 0
         self._size: Optional[int] = None
@@ -56,7 +59,8 @@ class BrushSizeDragger:
         if self._anchor is not None:
             return True
         if event.button() != Qt.MouseButton.RightButton \
-                or not KeyConfig.modifier_held(KeyConfig.BRUSH_SIZE_DRAG_MODIFIER, held_modifiers=event.modifiers()):
+                or not self._key_config().modifier_held(KeyConfig.BRUSH_SIZE_DRAG_MODIFIER,
+                                                        held_modifiers=event.modifiers()):
             return False
         self._anchor = self._image_viewer.widget_point_to_scene(event.position().toPoint())
         self._initial_size = current_size

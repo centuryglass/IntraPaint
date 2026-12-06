@@ -181,7 +181,7 @@ class ImageOption(QGraphicsPixmapItem):
     def set_image(self, new_image: QImage, base: Optional[QPixmap] = None,
                   overlay: Optional[OptionOverlay] = None) -> None:
         """Replaces the option's image, base and overlay. See `ImageOption`."""
-        self._scaled_image = generation_area_size_image(self._cache, new_image)
+        self._scaled_image = generation_area_size_image(self._cache, self._app_config, new_image)
         self.setPixmap(base if base is not None else QPixmap.fromImage(self._scaled_image))
         if self._transparency_pixmap.size() != self.size:
             self._transparency_pixmap = get_transparency_tile_pixmap(self.size)

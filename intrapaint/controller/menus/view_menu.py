@@ -8,6 +8,7 @@ from PySide6.QtWidgets import QApplication
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.config import Config
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.ui.image_viewer import ImageViewer
 from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_NO_IMAGE
@@ -30,7 +31,7 @@ class ViewMenu(MenuBuilder):
 
     def __init__(self, app_state: AppStateTracker, window: MainWindow, image_viewer: ImageViewer) -> None:
         """Prepares the menu for `window`, whose view settings and `image_viewer` its actions change."""
-        super().__init__(app_state)
+        super().__init__(app_state, KeyConfig())
         self.menu_window = window
         self._window = window
         self._image_viewer = image_viewer

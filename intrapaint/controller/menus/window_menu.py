@@ -5,6 +5,7 @@ from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QApplication
 
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.ui.modal.layout_name_modal import prompt_layout_name, TITLE_SAVE
 from intrapaint.ui.modal.manage_layouts_modal import ManageLayoutsModal
 from intrapaint.ui.modal.modal_utils import show_error_dialog
@@ -40,7 +41,7 @@ class WindowMenu(MenuBuilder):
 
     def __init__(self, app_state: AppStateTracker, window: MainWindow) -> None:
         """Prepares the menu for `window`, whose panels and layouts it controls."""
-        super().__init__(app_state)
+        super().__init__(app_state, KeyConfig())
         self.menu_window = window
         self._window = window
 

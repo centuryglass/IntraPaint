@@ -18,6 +18,7 @@ from intrapaint.config.a1111_config import A1111Config
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.config import ConfigRef
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.image_generation.sd_adapters.credentials_adapter import (create_webservice,
                                                                                     login_without_prompt)
 from intrapaint.controller.image_generation.sd_adapters.image_adapter import pil_to_qimage, qimage_to_pil
@@ -70,8 +71,8 @@ class SDWebUIGenerator(SDGenerator):
     """Interface for providing image generation capabilities."""
 
     def __init__(self, window: MainWindow, image_stack: ImageStack, app_state: AppStateTracker, cache: Cache,
-                 app_config: AppConfig, a1111_config: A1111Config, args: Namespace) -> None:
-        super().__init__(window, image_stack, app_state, cache, app_config, args, KIND_WEBUI,
+                 app_config: AppConfig, key_config: KeyConfig, a1111_config: A1111Config, args: Namespace) -> None:
+        super().__init__(window, image_stack, app_state, cache, app_config, key_config, args, KIND_WEBUI,
                          Cache.WEBUI_CACHED_SCALING_MODE, True)
         # `cache_generator_specific_data` connects the generator to this config, so it is held weakly:
         self._a1111_config = ConfigRef(a1111_config)

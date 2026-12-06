@@ -84,8 +84,11 @@ class GradientStopBar(QWidget):
     gradient_changed = Signal()
     selection_changed = Signal(int)
 
-    def __init__(self, parent: Optional[QWidget] = None) -> None:
+    def __init__(self, cache: Cache, parent: Optional[QWidget] = None) -> None:
+        """Reads the foreground and background colors from `cache` to show stops that follow them."""
         super().__init__(parent)
+        # The editor that owns this bar connects to cache, so a strong reference would form a cycle:
+        self._cache = ConfigRef(cache)
         self._gradient = Gradient()
         self._selected = 0
         self._dragging = False
@@ -149,7 +152,8 @@ class GradientStopBar(QWidget):
         return self._selected if self._selected in hits else hits[-1]
 
     def _colors(self) -> tuple[QColor, QColor]:
-        return color_controller.foreground(), color_controller.background()
+        cache = self._cache()
+        return color_controller.foreground(cache), color_controller.background(cache)
 
     def _edit_stops(self, stops: list[tuple[float, QColor]]) -> None:
         self._gradient = replace(self._gradient, stops=tuple(stops), follows_color_pair=False)
@@ -303,7 +307,7 @@ class GradientEditor(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
 
-        self._stop_bar = GradientStopBar(self)
+        self._stop_bar = GradientStopBar(cache, self)
         self._stop_bar.gradient_changed.connect(self._stop_bar_changed)
         self._stop_bar.selection_changed.connect(self._selection_changed)
         layout.addWidget(self._stop_bar)
@@ -393,11 +397,12 @@ class GradientEditor(QWidget):
 
     def choose_stop_color(self) -> None:
         """Opens the color dialog for the selected stop, and applies the color chosen."""
-        foreground, background = color_controller.foreground(), color_controller.background()
+        cache = self._cache()
+        foreground, background = color_controller.foreground(cache), color_controller.background(cache)
         gradient = self.gradient.frozen(foreground, background)
         index = self._stop_bar.selected
         position, color = gradient.stops[index]
-        selection = ColorDialog.show_color_dialog(color, self._app_config, self._cache())
+        selection = ColorDialog.show_color_dialog(color, self._app_config, cache)
         if selection is None or selection == color:
             return
         stops = list(gradient.stops)
@@ -443,7 +448,8 @@ class GradientEditor(QWidget):
         self._update_stop_color_button()
 
     def _update_stop_color_button(self) -> None:
-        stops = self.gradient.frozen(color_controller.foreground(), color_controller.background()).stops
+        stops = self.gradient.frozen(color_controller.foreground(self._cache()),
+                                     color_controller.background(self._cache())).stops
         self._stop_color_button.setIcon(QIcon(get_color_icon(stops[self._stop_bar.selected][1])))
 
     def _delete_stop_clicked(self, _checked: bool = False) -> None:

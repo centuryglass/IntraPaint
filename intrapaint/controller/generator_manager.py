@@ -16,6 +16,7 @@ from PySide6.QtWidgets import QApplication, QWidget
 from intrapaint.config.a1111_config import A1111Config
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.image_generation.glid3_webservice_generator import Glid3WebserviceGenerator
 from intrapaint.controller.image_generation.glid3_xl_generator import Glid3XLGenerator
 from intrapaint.controller.image_generation.image_generator import ImageGenerator
@@ -202,15 +203,16 @@ class GeneratorManager(QObject):
         self._wired_panels: WeakSet[QWidget] = WeakSet()
         self._setup_window: Optional[GeneratorSetupWindow] = None
         self._window_task_runner = window_task_runner
-        cache, app_config = Cache(), AppConfig()
+        cache, app_config, key_config = Cache(), AppConfig(), KeyConfig()
         self._generators = GeneratorSet(
-            null=NullGenerator(window, image_stack, app_state, cache, app_config),
-            sd_webui=SDWebUIGenerator(window, image_stack, app_state, cache, app_config, A1111Config(), args),
-            sd_comfyui=SDComfyUIGenerator(window, image_stack, app_state, cache, app_config, args),
-            glid_web=Glid3WebserviceGenerator(window, image_stack, app_state, cache, app_config, args),
+            null=NullGenerator(window, image_stack, app_state, cache, app_config, key_config),
+            sd_webui=SDWebUIGenerator(window, image_stack, app_state, cache, app_config, key_config, A1111Config(),
+                                      args),
+            sd_comfyui=SDComfyUIGenerator(window, image_stack, app_state, cache, app_config, key_config, args),
+            glid_web=Glid3WebserviceGenerator(window, image_stack, app_state, cache, app_config, key_config, args),
             glid_local=None if is_pyinstaller_bundle() else Glid3XLGenerator(window, image_stack, app_state, cache,
-                                                                             app_config, args),
-            test=TestGenerator(window, image_stack, app_state, cache, app_config))
+                                                                             app_config, key_config, args),
+            test=TestGenerator(window, image_stack, app_state, cache, app_config, key_config))
         self._generation_menu = GenerationMenu(app_state, window, held_weakly(self.start_and_manage_inpainting),
                                                held_weakly(self.show_generator_window),
                                                held_weakly(self.current_generator))

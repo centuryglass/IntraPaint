@@ -115,7 +115,7 @@ class BrushTool(BaseTool):
 
         self._crosshair_variant = CrosshairVariant.PLAIN
         self._outline = BrushOutline(scene)
-        self._size_dragger = BrushSizeDragger(image_viewer)
+        self._size_dragger = BrushSizeDragger(image_viewer, key_config)
         self._quick_card: Optional[QuickStrokeCard] = None
         # Set between a right press and its release, to the press position in viewer coordinates:
         self._right_press_pos: Optional[QPoint] = None
@@ -462,7 +462,7 @@ class BrushTool(BaseTool):
                 closest_point = closest_point_keeping_angle(last_pos, current_pos, self._fixed_angle).toPoint()
             image_coordinates = closest_point
             layer_coordinates = self._layer.map_from_image(image_coordinates)
-        if KeyConfig.modifier_held(KeyConfig.LINE_MODIFIER) and self._last_pos is not None:
+        if self.key_config.modifier_held(KeyConfig.LINE_MODIFIER) and self._last_pos is not None:
             last_layer_coordinates = self._layer.map_from_image(self._last_pos)
             pressure = self._last_pressure if self._tablet_pressure is None else self._tablet_pressure
             if pressure is not None:
@@ -496,7 +496,7 @@ class BrushTool(BaseTool):
         self._fixed_angle = None
         self._last_pressure = None
         self._fixed_angle_suppressed = self._press_claims_fixed_angle_modifier()
-        if self._fixed_angle_active() and not KeyConfig.modifier_held(KeyConfig.LINE_MODIFIER):
+        if self._fixed_angle_active() and not self.key_config.modifier_held(KeyConfig.LINE_MODIFIER):
             self._last_pos = image_coordinates  # Update so previous clicks don't constrain the angle
         self._image_stack.undo_stack.begin_gesture(STROKE_UNDO_GESTURE)
         self._before_stroke_start()
@@ -515,10 +515,10 @@ class BrushTool(BaseTool):
         if self._layer is None or event is None or not self._image_stack.has_image:
             return False
 
-        if KeyConfig.modifier_held(KeyConfig.LINE_MODIFIER) and self._last_pos is not None:
+        if self.key_config.modifier_held(KeyConfig.LINE_MODIFIER) and self._last_pos is not None:
             self._preview_line.setVisible(True)
             line_end = QPointF(image_coordinates)
-            if KeyConfig.modifier_held(KeyConfig.FIXED_ANGLE_MODIFIER):
+            if self.key_config.modifier_held(KeyConfig.FIXED_ANGLE_MODIFIER):
 
                 line_end, _ = closest_point_at_angle_option(QPointF(self._last_pos), line_end,
                                                             list(range(0, 360, 45)))
@@ -554,7 +554,7 @@ class BrushTool(BaseTool):
     def _fixed_angle_active(self) -> bool:
         """Returns whether the fixed angle modifier constrains the stroke: it is held, and if it was held at the press
            with another meaning, it has been released and pressed again since."""
-        if not KeyConfig.modifier_held(KeyConfig.FIXED_ANGLE_MODIFIER):
+        if not self.key_config.modifier_held(KeyConfig.FIXED_ANGLE_MODIFIER):
             self._fixed_angle_suppressed = False
             return False
         return not self._fixed_angle_suppressed
@@ -575,7 +575,7 @@ class BrushTool(BaseTool):
 
     def mouse_enter(self, _event: Optional[QEvent], _image_coordinates: QPoint) -> bool:
         """Show the line preview on enter if in line mode."""
-        if KeyConfig.modifier_held(KeyConfig.LINE_MODIFIER):
+        if self.key_config.modifier_held(KeyConfig.LINE_MODIFIER):
             self._preview_line.setVisible(True)
             return True
         return False
@@ -677,7 +677,7 @@ class BrushTool(BaseTool):
     def _modifier_change_slot(self, modifiers: Qt.KeyboardModifier) -> None:
         if not self.is_active:
             return
-        if KeyConfig.modifier_held(KeyConfig.LINE_MODIFIER, exclusive=True, held_modifiers=modifiers) \
+        if self.key_config.modifier_held(KeyConfig.LINE_MODIFIER, exclusive=True, held_modifiers=modifiers) \
                 and self._last_pos is not None:
             cursor_pos = self._image_viewer.mapFromGlobal(QCursor.pos())
             if QRect(QPoint(), self._image_viewer.size()).contains(cursor_pos):

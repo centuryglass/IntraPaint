@@ -54,7 +54,7 @@ class LayerMenu(MenuBuilder):
         image_stack: ImageStack
             The image whose layers the actions edit.
         """
-        super().__init__(app_state)
+        super().__init__(app_state, KeyConfig())
         self.menu_window = window
         self._image_stack = image_stack
 

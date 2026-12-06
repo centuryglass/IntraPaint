@@ -140,7 +140,6 @@ class KeyConfig(KeyConfigKeys, Config, metaclass=AppService):
         """
         super().__init__(CONFIG_DEFINITIONS, json_path)
         self._remove_reserved_bindings()
-        self.validate_keybindings()
 
     def set(self, key: str, value: Any, save_change: bool = True, add_missing_options: bool = False) -> None:
         """Updates a saved value, dropping any alternative in a binding list that uses a reserved key.
@@ -196,8 +195,7 @@ class KeyConfig(KeyConfigKeys, Config, metaclass=AppService):
                 json_data[key] = [alternative.strip() for alternative in json_data[key].split(',')
                                   if alternative.strip() != '']
 
-    @staticmethod
-    def modifier_held(modifier_key: str, exclusive=False,
+    def modifier_held(self, modifier_key: str, exclusive=False,
                       held_modifiers: Optional[Qt.KeyboardModifier] = None) -> bool:
         """Returns whether a KeyConfig modifier is held, or False if the modifier binding is invalid or empty."""
         try:
@@ -205,7 +203,7 @@ class KeyConfig(KeyConfigKeys, Config, metaclass=AppService):
                 held_modifiers = QApplication.keyboardModifiers()
             if held_modifiers == Qt.KeyboardModifier.NoModifier:
                 return False
-            keys = KeyConfig().get_modifier(modifier_key)
+            keys = self.get_modifier(modifier_key)
             if not isinstance(keys, list):
                 keys = [keys]
             for modifier in keys:
@@ -218,11 +216,10 @@ class KeyConfig(KeyConfigKeys, Config, metaclass=AppService):
         except (RuntimeError, KeyError, ValueError):
             return False
 
-    @staticmethod
-    def event_matches(event: QKeyEvent, config_key: str) -> bool:
+    def event_matches(self, event: QKeyEvent, config_key: str) -> bool:
         """Returns whether a key event is the key and exact modifiers of any alternative bound to a config key."""
         event_modifiers = event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier
-        for alternative in KeyConfig().get(config_key):
+        for alternative in self.get(config_key):
             try:
                 key, modifiers = get_key_with_modifiers(alternative)
             except ValueError:
@@ -273,17 +270,16 @@ class KeyConfig(KeyConfigKeys, Config, metaclass=AppService):
             logger.error(f'get_modifier error: key={key} value={str_value} err={err}')
             return Qt.KeyboardModifier.NoModifier
 
-    def validate_keybindings(self) -> None:
+    def validate_keybindings(self, app_config: AppConfig) -> None:
         """Checks all keybindings for conflicts, and shows a warning message if any are found.
 
         Any binding may be empty, which leaves its action unbound. Empty values are skipped, so they never conflict.
+        The warning offers to stop showing it through `AppConfig.WARN_ON_KEY_ERROR` in `app_config`. `startup.main`
+        runs this check once before building the editor.
         """
         errors = [message for _keys, message, _shared in self._check_bindings(self.current_bindings())]
         if len(errors) > 0 and QApplication.instance() is not None:
             # Error messages can be fairly long, apply HTML to make them a bit more readable.
-            # AppConfig explicit initialization is required if running the dynamic import script, otherwise
-            # WARN_ON_KEY_ERROR won't be present and any key errors will cause an unexplained failure.
-            app_config = AppConfig()
             error_message = (f'<b>{escape_rich_text(KEY_CONFIG_ERROR_MESSAGE.strip())}</b>'
                              + rich_text_list(errors))
             show_warning_dialog(None, KEY_CONFIG_ERROR_TITLE, error_message, AppConfig.WARN_ON_KEY_ERROR, app_config)

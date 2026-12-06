@@ -93,7 +93,7 @@ class ZoomTool(BaseTool):
         super().__init__('', ZOOM_LABEL, ZOOM_TOOLTIP, QIcon(ICON_PATH_ZOOM_TOOL), cache, key_config)
         self._main_view = main_view
         scene = controller_view.scene()
-        self._selection_handler = ClickAndDragSelection(scene)
+        self._selection_handler = ClickAndDragSelection(scene, key_config)
         self._dragging = False
         self._pin_dragger = ContextPinDragger(image_stack, controller_view, self.cache)
         self.cursor = QCursor(Qt.CursorShape.OpenHandCursor)

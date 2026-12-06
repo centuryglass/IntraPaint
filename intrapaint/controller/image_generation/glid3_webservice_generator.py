@@ -9,6 +9,7 @@ from PySide6.QtWidgets import QApplication, QInputDialog, QWidget
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.image_generation.image_generator import ImageGenerator
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.modal.settings_modal import SettingsModal
@@ -40,8 +41,8 @@ class Glid3WebserviceGenerator(ImageGenerator):
     """Interface for providing image generation capabilities."""
 
     def __init__(self, window: MainWindow, image_stack: ImageStack, app_state: AppStateTracker, cache: Cache,
-                 app_config: AppConfig, args: Namespace) -> None:
-        super().__init__(window, image_stack, app_state, cache, app_config)
+                 app_config: AppConfig, key_config: KeyConfig, args: Namespace) -> None:
+        super().__init__(window, image_stack, app_state, cache, app_config, key_config)
         self._server_url = args.server_url if args.server_url != '' else Cache().get(Cache.GLID_SERVER_URL)
         self._fast_ngrok_connection = args.fast_ngrok_connection
         self._control_panel: Optional[GlidPanel] = None

@@ -64,7 +64,7 @@ class TextTool(BaseTool):
         image_viewer.canvas_extras.register(self._placement_outline, CanvasExtraCategory.TOOL)
         self._placement_outline.setVisible(False)
         self._text_layer: Optional[TextLayer] = None
-        self._selection_handler = ClickAndDragSelection(scene)
+        self._selection_handler = ClickAndDragSelection(scene, key_config)
         self._dragging = False
         self._image_stack.active_layer_changed.connect(self._active_layer_change_slot)
         self._control_panel.set_image_size(image_stack.size)
@@ -72,8 +72,8 @@ class TextTool(BaseTool):
         self._last_brush_color = cache.get_color(Cache.LAST_BRUSH_COLOR, QColor(Qt.GlobalColor.black))
 
         def _use_fixed_aspect_ratio(modifiers: Qt.KeyboardModifier) -> None:
-            self._placement_outline.preserve_aspect_ratio = KeyConfig.modifier_held(KeyConfig.FIXED_ASPECT_MODIFIER,
-                                                                                    held_modifiers=modifiers)
+            self._placement_outline.preserve_aspect_ratio = self.key_config.modifier_held(
+                KeyConfig.FIXED_ASPECT_MODIFIER, held_modifiers=modifiers)
         image_viewer.hotkey_filter.modifiers_changed.connect(_use_fixed_aspect_ratio)
 
     def get_input_hint(self) -> str:

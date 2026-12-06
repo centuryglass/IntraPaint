@@ -44,13 +44,13 @@ class MagicWandPanel(SelectionPanel):
         self._area_control = SegmentedControl(
             [Segment(area.value, area.label, tooltip=area.tooltip) for area in FillArea], DisplayMode.LABEL,
             parent=self)
-        self._area_control.set_value(stored_fill_area().value)
+        self._area_control.set_value(stored_fill_area(cache).value)
         self._area_control.valueChanged.connect(lambda value: cache.set(Cache.SELECTION_FILL_AREA, value))
         self._threshold_field = build_threshold_field(cache, self)
         self._sample_merged_checkbox = build_sample_merged_checkbox(cache)
 
         def _area_changed(_=None) -> None:
-            area = stored_fill_area()
+            area = stored_fill_area(self._cache())
             self._area_control.set_value(area.value)
             for widget in (self._threshold_field, self._sample_merged_checkbox):
                 widget.setEnabled(area != FillArea.HOLES)
@@ -69,7 +69,7 @@ class MagicWandPanel(SelectionPanel):
     @property
     def fill_area(self) -> FillArea:
         """Returns the area the tool should select."""
-        return stored_fill_area()
+        return stored_fill_area(self._cache())
 
     @property
     def area_control(self) -> SegmentedControl:

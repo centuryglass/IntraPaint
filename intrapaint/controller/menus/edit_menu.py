@@ -68,7 +68,7 @@ class EditMenu(MenuBuilder):
         center_alt_window: Callable[[QWidget], None]
             Sizes and centers a window opened from the menu.
         """
-        super().__init__(app_state)
+        super().__init__(app_state, KeyConfig())
         self.menu_window = window
         self._window = window
         self._image_stack = image_stack
@@ -229,13 +229,13 @@ class EditMenu(MenuBuilder):
                  separator_before=True, requires={SELECTION, UNLOCKED_LAYER, PAINTABLE_LAYER})
     def fill_with_foreground(self) -> None:
         """Fill the selected area of the active layer with the foreground color."""
-        layer_content_ops.fill_selected(self._image_stack, color_controller.foreground())
+        layer_content_ops.fill_selected(self._image_stack, color_controller.foreground(Cache()))
 
     @menu_action(MENU_EDIT, 'fill_background_shortcut', valid_app_states=[APP_STATE_EDITING],
                  requires={SELECTION, UNLOCKED_LAYER, PAINTABLE_LAYER})
     def fill_with_background(self) -> None:
         """Fill the selected area of the active layer with the background color."""
-        layer_content_ops.fill_selected(self._image_stack, color_controller.background())
+        layer_content_ops.fill_selected(self._image_stack, color_controller.background(Cache()))
 
     @menu_action(MENU_EDIT, 'stroke_selection_shortcut', valid_app_states=[APP_STATE_EDITING],
                  requires={SELECTION, UNLOCKED_LAYER, PAINTABLE_LAYER})
@@ -250,11 +250,11 @@ class EditMenu(MenuBuilder):
 
     def swap_colors(self) -> None:
         """Swap the foreground and background colors."""
-        color_controller.swap()
+        color_controller.swap(Cache())
 
     def reset_colors(self) -> None:
         """Set the foreground color to black and the background color to white."""
-        color_controller.reset()
+        color_controller.reset(Cache())
 
     @menu_action(MENU_EDIT, 'keyboard_shortcuts_shortcut', separator_before=True)
     def show_keyboard_shortcuts(self) -> None:

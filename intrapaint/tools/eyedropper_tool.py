@@ -65,9 +65,11 @@ class EyedropperTool(BaseTool):
         """Copy the color under the mouse to the foreground on left-click, or the background on right-click."""
         assert event is not None
         if event.buttons() == Qt.MouseButton.LeftButton:
-            color_controller.set_foreground(image_stack_color_at_point(self._image_stack, image_coordinates))
+            color_controller.set_foreground(self.cache,
+                                            image_stack_color_at_point(self._image_stack, image_coordinates))
             return True
         if event.buttons() == Qt.MouseButton.RightButton:
-            color_controller.set_background(image_stack_color_at_point(self._image_stack, image_coordinates))
+            color_controller.set_background(self.cache,
+                                            image_stack_color_at_point(self._image_stack, image_coordinates))
             return True
         return False

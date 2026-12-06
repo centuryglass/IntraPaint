@@ -19,7 +19,7 @@ from intrapaint.util.shared_constants import RESOURCES_DIR
 from intrapaint.util.visual.image_fill import flood_fill, color_fill
 from intrapaint.util.visual.image_utils import create_transparent_image, image_content_bounds
 from intrapaint.util.visual.magic_wand_area import FillArea
-from intrapaint.util.visual.selection_mode import selection_mode_for_gesture
+from intrapaint.util.visual.selection_mode import selection_mode_for_gesture, stored_selection_mode
 from intrapaint.util.visual.text_drawing_utils import left_button_hint_text
 
 # The `QCoreApplication.translate` context for strings in this file
@@ -45,7 +45,7 @@ def _only_selection_modifiers(key_config: KeyConfig, held_modifiers: Qt.Keyboard
     remaining = held_modifiers
     for modifier_key in (KeyConfig.SELECTION_ADD_MODIFIER, KeyConfig.SELECTION_SUBTRACT_MODIFIER,
                          KeyConfig.SELECTION_REPLACE_MODIFIER):
-        if KeyConfig.modifier_held(modifier_key, held_modifiers=held_modifiers):
+        if key_config.modifier_held(modifier_key, held_modifiers=held_modifiers):
             remaining &= ~key_config.get_modifier(modifier_key)
     return remaining == Qt.KeyboardModifier.NoModifier
 
@@ -98,7 +98,7 @@ class MagicWandTool(BaseTool):
                 and not _only_selection_modifiers(self.key_config, held_modifiers)):
             return True
         if event.buttons() == Qt.MouseButton.LeftButton:
-            mode = selection_mode_for_gesture(held_modifiers=held_modifiers)
+            mode = selection_mode_for_gesture(self.key_config, stored_selection_mode(self.cache), held_modifiers)
             layer = self._image_stack.active_layer
             layer_bounds = layer.bounds
             mask_pos = self._image_stack.selection_layer.position

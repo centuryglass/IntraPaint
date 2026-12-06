@@ -104,7 +104,7 @@ class AppController(MenuBuilder):
     """AppController coordinates IntraPaint application behavior."""
 
     def __init__(self, args: Namespace) -> None:
-        super().__init__(AppStateTracker())
+        super().__init__(AppStateTracker(), KeyConfig())
         app = QApplication.instance() or QApplication(sys.argv)
         app.setApplicationName(APP_NAME)
         app.setApplicationDisplayName(APP_NAME)
@@ -159,7 +159,7 @@ class AppController(MenuBuilder):
             self._image_io.load(args.init_image)
         if not self._image_stack.has_image:
             image = QImage(config.get(AppConfig.DEFAULT_IMAGE_SIZE), QImage.Format.Format_ARGB32_Premultiplied)
-            image.fill(color_controller.new_image_color())
+            image.fill(color_controller.new_image_color(Cache()))
             self._image_stack.load_image(image)
 
         # Set up menus in the expected order, so menus don't need to be shown in the order they're initialized:

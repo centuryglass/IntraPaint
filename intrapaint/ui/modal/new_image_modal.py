@@ -165,7 +165,8 @@ class NewImageModal(QDialog):
         self._swatches[BACKGROUND_COLOR_OPTION_TRANSPARENT].setIcon(get_color_icon(Qt.GlobalColor.transparent))
         self._swatches[BACKGROUND_COLOR_OPTION_WHITE].setIcon(get_color_icon(Qt.GlobalColor.white))
         self._swatches[BACKGROUND_COLOR_OPTION_BLACK].setIcon(get_color_icon(Qt.GlobalColor.black))
-        self._swatches[BACKGROUND_COLOR_OPTION_BACKGROUND].setIcon(get_color_icon(color_controller.background()))
+        self._swatches[BACKGROUND_COLOR_OPTION_BACKGROUND].setIcon(
+            get_color_icon(color_controller.background(self._cache)))
         self._selected_swatch = BACKGROUND_COLOR_OPTION_WHITE
         if cache.get(Cache.NEW_IMAGE_USES_BACKGROUND_COLOR):
             self._select_swatch_for_color(self._color)
@@ -247,7 +248,7 @@ class NewImageModal(QDialog):
         if self._selected_swatch == BACKGROUND_COLOR_OPTION_BLACK:
             return QColor(Qt.GlobalColor.black)
         if self._selected_swatch == BACKGROUND_COLOR_OPTION_BACKGROUND:
-            return color_controller.background()
+            return color_controller.background(self._cache)
         return QColor(self._custom_color)
 
     def _confirm(self) -> None:

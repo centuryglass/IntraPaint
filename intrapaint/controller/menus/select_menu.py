@@ -2,6 +2,7 @@
 from PySide6.QtWidgets import QApplication
 
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.menu_requirements import SELECTION
 from intrapaint.image.layers import layer_content_ops, layer_selection_ops
 from intrapaint.image.layers.image_stack import ImageStack
@@ -36,7 +37,7 @@ class SelectMenu(MenuBuilder):
         image_stack: ImageStack
             The image whose selection the actions edit.
         """
-        super().__init__(app_state)
+        super().__init__(app_state, KeyConfig())
         self.menu_window = window
         self._image_stack = image_stack
 

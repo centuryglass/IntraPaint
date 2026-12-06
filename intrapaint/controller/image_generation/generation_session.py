@@ -178,7 +178,7 @@ class GenerationSession(QObject):
         if mask is not None and paste_mask is not None:
             preview_base = self._image_stack.qimage_generation_area_content()
             if preview_base.size() != image.size():
-                preview_base = pil_image_scaling(preview_base, image.size())
+                preview_base = pil_image_scaling(self._app_config, preview_base, image.size())
             preview_base = preview_base.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
             clip_mask = paste_mask
 
@@ -294,7 +294,8 @@ class GenerationSession(QObject):
         """
         self._accepting_results = True
         self._current_archived = False
-        self._current = GeneratedImageBatch(self._image_stack, self._cache, paste_mask, self._variation)
+        self._current = GeneratedImageBatch(self._image_stack, self._cache, self._app_config, paste_mask,
+                                            self._variation)
         return self._current
 
     def add_image(self, image: QImage, idx: int) -> bool:

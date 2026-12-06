@@ -28,8 +28,8 @@ class GradientEditorTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         Cache().set(Cache.GRADIENT, '')
-        color_controller.set_foreground(FOREGROUND, commit=False)
-        color_controller.set_background(BACKGROUND, commit=False)
+        color_controller.set_foreground(Cache(), FOREGROUND, commit=False)
+        color_controller.set_background(Cache(), BACKGROUND, commit=False)
         self.editor = GradientEditor(AppConfig(), Cache())
         self.editor.resize(EDITOR_WIDTH, self.editor.sizeHint().height())
         self.bar = self.editor.stop_bar

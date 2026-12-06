@@ -40,7 +40,7 @@ class SelectionModeTest(IntraPaintTestCase):
 
     def test_stored_mode_defaults_to_add(self) -> None:
         """Add is the default mode."""
-        self.assertEqual(stored_selection_mode(), SelectionMode.ADD)
+        self.assertEqual(stored_selection_mode(Cache()), SelectionMode.ADD)
         self.assertEqual(Cache().get(Cache.SELECTION_MODE), SelectionMode.ADD.value)
 
     def test_stored_mode_matches_cache_options(self) -> None:
@@ -50,29 +50,29 @@ class SelectionModeTest(IntraPaintTestCase):
     def test_modifiers_override_stored_mode(self) -> None:
         """Shift adds, Alt subtracts, both intersect, and no modifier keeps the stored mode."""
         for stored in SelectionMode:
-            self.assertEqual(selection_mode_for_gesture(stored, Qt.KeyboardModifier.NoModifier), stored)
-            self.assertEqual(selection_mode_for_gesture(stored, SHIFT), SelectionMode.ADD)
-            self.assertEqual(selection_mode_for_gesture(stored, ALT), SelectionMode.SUBTRACT)
-            self.assertEqual(selection_mode_for_gesture(stored, SHIFT | ALT), SelectionMode.INTERSECT)
+            self.assertEqual(selection_mode_for_gesture(KeyConfig(), stored, Qt.KeyboardModifier.NoModifier), stored)
+            self.assertEqual(selection_mode_for_gesture(KeyConfig(), stored, SHIFT), SelectionMode.ADD)
+            self.assertEqual(selection_mode_for_gesture(KeyConfig(), stored, ALT), SelectionMode.SUBTRACT)
+            self.assertEqual(selection_mode_for_gesture(KeyConfig(), stored, SHIFT | ALT), SelectionMode.INTERSECT)
 
     def test_replace_modifier_takes_priority(self) -> None:
         """Ctrl+Shift replaces, also with Alt held, and Ctrl alone or Ctrl+Alt don't."""
         for stored in SelectionMode:
-            self.assertEqual(selection_mode_for_gesture(stored, CTRL | SHIFT), SelectionMode.REPLACE)
-            self.assertEqual(selection_mode_for_gesture(stored, CTRL | SHIFT | ALT), SelectionMode.REPLACE)
-        self.assertEqual(selection_mode_for_gesture(SelectionMode.ADD, CTRL), SelectionMode.ADD)
-        self.assertEqual(selection_mode_for_gesture(SelectionMode.ADD, CTRL | ALT), SelectionMode.SUBTRACT)
+            self.assertEqual(selection_mode_for_gesture(KeyConfig(), stored, CTRL | SHIFT), SelectionMode.REPLACE)
+            self.assertEqual(selection_mode_for_gesture(KeyConfig(), stored, CTRL | SHIFT | ALT), SelectionMode.REPLACE)
+        self.assertEqual(selection_mode_for_gesture(KeyConfig(), SelectionMode.ADD, CTRL), SelectionMode.ADD)
+        self.assertEqual(selection_mode_for_gesture(KeyConfig(), SelectionMode.ADD, CTRL | ALT), SelectionMode.SUBTRACT)
 
     def test_unrelated_modifiers_keep_stored_mode(self) -> None:
         """A modifier bound to neither selection modifier doesn't change the mode."""
-        self.assertEqual(selection_mode_for_gesture(SelectionMode.REPLACE, CTRL), SelectionMode.REPLACE)
+        self.assertEqual(selection_mode_for_gesture(KeyConfig(), SelectionMode.REPLACE, CTRL), SelectionMode.REPLACE)
 
     def test_modifiers_follow_key_config(self) -> None:
         """Rebinding the subtract modifier moves the override to the new key, so Alt can be freed from the window
            manager."""
         KeyConfig().set(KeyConfig.SELECTION_SUBTRACT_MODIFIER, 'Meta')
-        self.assertEqual(selection_mode_for_gesture(SelectionMode.ADD, META), SelectionMode.SUBTRACT)
-        self.assertEqual(selection_mode_for_gesture(SelectionMode.ADD, ALT), SelectionMode.ADD)
+        self.assertEqual(selection_mode_for_gesture(KeyConfig(), SelectionMode.ADD, META), SelectionMode.SUBTRACT)
+        self.assertEqual(selection_mode_for_gesture(KeyConfig(), SelectionMode.ADD, ALT), SelectionMode.ADD)
 
     def test_compose_path(self) -> None:
         """Each mode combines a path with the selection, changing pixels outside the path only for replace and

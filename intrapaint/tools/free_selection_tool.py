@@ -17,7 +17,7 @@ from intrapaint.ui.graphics_items.temp_dashed_line_item import TempDashedLineIte
 from intrapaint.ui.image_viewer import ImageViewer
 from intrapaint.ui.panel.tool_control_panels.free_selection_panel import FreeSelectionPanel
 from intrapaint.util.shared_constants import RESOURCES_DIR
-from intrapaint.util.visual.selection_mode import selection_mode_for_gesture
+from intrapaint.util.visual.selection_mode import selection_mode_for_gesture, stored_selection_mode
 from intrapaint.util.visual.key_hint_text import rich_text_key_hints
 from intrapaint.util.visual.text_drawing_utils import left_button_hint_text
 
@@ -106,7 +106,7 @@ class FreeSelectionTool(BaseTool):
             return
         self._preview_line.set_line(QLineF())
         self._preview_line.setVisible(False)
-        mode = selection_mode_for_gesture()
+        mode = selection_mode_for_gesture(self.key_config, stored_selection_mode(self.cache))
         layer = self._image_stack.selection_layer
         layer_pos = layer.transformed_bounds.topLeft()
         bounds = polygon.boundingRect().toAlignedRect()

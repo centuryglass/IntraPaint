@@ -65,8 +65,8 @@ class ShapeToolTest(ToolTestCase):
     def test_color_changes_follow_sources(self) -> None:
         """Changing the foreground or background color updates the shape colors that use them."""
         self.activate_tool(self.shape_tool)
-        color_controller.set_foreground(QColor('#ff010203'), commit=False)
-        color_controller.set_background(QColor('#ff040506'), commit=False)
+        color_controller.set_foreground(Cache(), QColor('#ff010203'), commit=False)
+        color_controller.set_background(Cache(), QColor('#ff040506'), commit=False)
         line, fill = self._draw_shape()
         self.assertEqual(line, QColor('#ff010203'))
         self.assertEqual(fill, QColor('#ff040506'))

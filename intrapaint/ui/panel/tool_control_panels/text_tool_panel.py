@@ -394,7 +394,7 @@ class TextToolPanel(FitToolPanel):
         self._cache().connect(self, Cache.BACKGROUND_COLOR, lambda *_: self._update_use_background_icon())
         cache_ref = self._cache
         self._use_background_button.clicked.connect(
-            lambda: cache_ref().set_color(Cache.TEXT_BACKGROUND_COLOR, color_controller.background()))
+            lambda: cache_ref().set_color(Cache.TEXT_BACKGROUND_COLOR, color_controller.background(cache_ref())))
         self._fill_checkbox = CheckBox(self)
         self._fill_checkbox.setText(FILL_BACKGROUND_LABEL)
         self._fill_checkbox.setToolTip(FILL_BACKGROUND_TOOLTIP)
@@ -427,7 +427,7 @@ class TextToolPanel(FitToolPanel):
         self._style_section.bind_summary(self._style_summary, self._values_shown)
 
     def _update_use_background_icon(self) -> None:
-        self._use_background_button.setIcon(get_color_icon(color_controller.background()))
+        self._use_background_button.setIcon(get_color_icon(color_controller.background(self._cache())))
 
     def _swatch(self, key: str, tooltip: str) -> ColorButton:
         button = ColorButton(self._app_config(), self._cache(), key, self)

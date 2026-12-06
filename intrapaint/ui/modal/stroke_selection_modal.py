@@ -58,7 +58,7 @@ class StrokeSelectionModal(QDialog):
         self._color_button = ColorButton(app_config, cache, config_key=None, parent=self)
         self._color_button.setText(COLOR_BUTTON_TEXT)
         self._color_button.setToolTip(COLOR_BUTTON_TOOLTIP)
-        self._color_button.color = color_controller.foreground()
+        self._color_button.color = color_controller.foreground(cache)
 
         self._position_control = SegmentedControl.from_enum(
             StrokePosition,

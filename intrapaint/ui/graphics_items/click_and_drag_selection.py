@@ -6,6 +6,7 @@ from PySide6.QtCore import Qt, QRectF
 from PySide6.QtGui import QPen, QBrush, QColor, QTransform, QPolygonF, QPainterPath, QPainter
 from PySide6.QtWidgets import QGraphicsScene, QGraphicsItem, QStyleOptionGraphicsItem, QWidget
 
+from intrapaint.config.config import ConfigRef
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.util.math_utils import clamp
 from intrapaint.util.visual.geometry_utils import closest_point_keeping_aspect_ratio
@@ -156,9 +157,12 @@ class _ShapeItem(QGraphicsItem):
 class ClickAndDragSelection(QObject):
     """An object that creates a temporary graphics item used to visualize clicking and dragging to select a region."""
 
-    def __init__(self, scene: QGraphicsScene) -> None:
+    def __init__(self, scene: QGraphicsScene, key_config: KeyConfig) -> None:
+        """Adds the selection shape to `scene`. `KeyConfig.FIXED_ASPECT_MODIFIER` in `key_config` keeps a square."""
         super().__init__()
         self._scene = scene
+        # The tools that own this object connect to key_config, so a strong reference would form a cycle:
+        self._key_config = ConfigRef(key_config)
         self._selection_shape = _ShapeItem()
         self._scene.addItem(self._selection_shape)
         self._mode = ShapeMode.RECTANGLE
@@ -266,7 +270,7 @@ class ClickAndDragSelection(QObject):
         self._selection_shape.set_start_point(QPointF(start_point))
         self._selection_shape.set_end_point(QPointF(start_point))
         self._aspect_modifier_suppressed = self._aspect_modifier_needs_fresh_press \
-            and KeyConfig.modifier_held(KeyConfig.FIXED_ASPECT_MODIFIER)
+            and self._key_config().modifier_held(KeyConfig.FIXED_ASPECT_MODIFIER)
         self._selecting = True
 
     def drag_to(self, drag_point: QPoint) -> None:
@@ -283,7 +287,7 @@ class ClickAndDragSelection(QObject):
             return
         assert self._selection_shape is not None
         rect = self._selection_shape.point_rect()
-        aspect_modifier_held = KeyConfig.modifier_held(KeyConfig.FIXED_ASPECT_MODIFIER)
+        aspect_modifier_held = self._key_config().modifier_held(KeyConfig.FIXED_ASPECT_MODIFIER)
         if not aspect_modifier_held:
             self._aspect_modifier_suppressed = False
         if self._aspect_ratio is not None:

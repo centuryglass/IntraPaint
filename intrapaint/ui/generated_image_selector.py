@@ -329,10 +329,10 @@ class GeneratedImageSelector(QWidget):
         if patch is not None:
             base = self._patch_base_pixmap()
         if full_crop is not None and frame is not None:
-            scaled = None if patch is None else generation_area_size_image(self._cache(), patch)
+            scaled = None if patch is None else generation_area_size_image(self._cache(), self._app_config(), patch)
             return base, OptionOverlay(scaled, full_crop, frame.bounds)
         if patch is not None:
-            return base, OptionOverlay(generation_area_size_image(self._cache(), patch),
+            return base, OptionOverlay(generation_area_size_image(self._cache(), self._app_config(), patch),
                                        None if patch.size() == area.size() else patch, area)
         if image.size() != area.size():
             return None, OptionOverlay(None, image, area)
@@ -342,7 +342,7 @@ class GeneratedImageSelector(QWidget):
         """Returns the current batch's `original_image` as a pixmap, shared by every option with a patch."""
         batch = self._session.current
         if self._patch_base is None or self._patch_base[0] is not batch:
-            base = generation_area_size_image(self._cache(), batch.original_image)
+            base = generation_area_size_image(self._cache(), self._app_config(), batch.original_image)
             self._patch_base = (batch, QPixmap.fromImage(base))
         return self._patch_base[1]
 
@@ -726,8 +726,8 @@ class GeneratedImageSelector(QWidget):
         if event.key() in keys:
             self._set_comparing(event.type() == QEvent.Type.KeyPress)
         elif event.type() == QEvent.Type.KeyPress:
-            self._set_comparing(KeyConfig.modifier_held(KeyConfig.COMPARE_ORIGINAL_MODIFIER,
-                                                        held_modifiers=event.modifiers()))
+            self._set_comparing(self._key_config().modifier_held(KeyConfig.COMPARE_ORIGINAL_MODIFIER,
+                                                                 held_modifiers=event.modifiers()))
 
     def _type_digit(self, digit: int) -> bool:
         """Focuses the option numbered by the digits typed so far, and returns whether the digit was used.
@@ -932,7 +932,7 @@ class GeneratedImageSelector(QWidget):
         for i, option in enumerate(self._option_items):
             option.setOpacity(1.0 if not self._zoomed_in or i == self._zoom_index else 0.5)
         # A held compare modifier keeps comparing on the newly focused option:
-        self._set_comparing(KeyConfig.modifier_held(KeyConfig.COMPARE_ORIGINAL_MODIFIER))
+        self._set_comparing(self._key_config().modifier_held(KeyConfig.COMPARE_ORIGINAL_MODIFIER))
         self._update_controls()
 
     def _zoom_prev(self):

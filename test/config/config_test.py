@@ -23,7 +23,7 @@ from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.config import Config, CONFIG_VERSION_KEY
 from intrapaint.config.config_entry import RangeKey
-from intrapaint.config.config_from_key import get_config_from_key
+from intrapaint.config.config_from_key import config_for_key
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.ui.theme import THEME_INK, THEME_SYSTEM
 from test.base_test_case import IntraPaintTestCase, PROJECT_ROOT
@@ -466,7 +466,7 @@ class ConfigTest(IntraPaintTestCase):
                 with self.assertRaises(KeyError):
                     config.get('not_a_config_key')
         with self.assertRaises(KeyError):
-            get_config_from_key('not_a_config_key')
+            config_for_key('not_a_config_key', AppConfig(), Cache(), KeyConfig())
 
     def test_new_config_writes_defaults(self) -> None:
         """A config with no saved file creates one holding only its version, since nothing differs from the
@@ -842,7 +842,7 @@ class ConfigMigrationTest(IntraPaintTestCase):
 
 class ConfigKeyOwnershipTest(IntraPaintTestCase):
     """Checks the real definition files in `intrapaint/resources/config/` against the config classes and
-    `get_config_from_key`."""
+    `config_for_key`."""
 
     def setUp(self) -> None:
         super().setUp()
@@ -867,7 +867,7 @@ class ConfigKeyOwnershipTest(IntraPaintTestCase):
                 self.assertEqual(sorted(config_class().get_keys()), sorted(keys))
 
     def test_keys_are_unique_across_definition_files(self) -> None:
-        """No key is defined in more than one definition file, so `get_config_from_key` can't shadow one."""
+        """No key is defined in more than one definition file, so `config_for_key` can't shadow one."""
         owners: dict[str, list[str]] = {}
         for file_name, keys in self._definition_keys().items():
             for key in keys:
@@ -875,10 +875,11 @@ class ConfigKeyOwnershipTest(IntraPaintTestCase):
         self.assertEqual({key: files for key, files in owners.items() if len(files) > 1}, {})
 
     def test_every_key_resolves_to_its_config(self) -> None:
-        """`get_config_from_key` returns the config whose definition file defines the key."""
+        """`config_for_key`, given every config, returns the one whose definition file defines the key."""
+        configs = [config_class() for config_class in DEFINITION_FILE_CLASSES.values()]
         for file_name, keys in self._definition_keys().items():
             config_class = DEFINITION_FILE_CLASSES[file_name]
             with self.subTest(config=config_class.__name__):
-                wrong_owners = {key: type(get_config_from_key(key)).__name__ for key in keys
-                                if get_config_from_key(key) is not config_class()}
+                wrong_owners = {key: type(config_for_key(key, *configs)).__name__ for key in keys
+                                if config_for_key(key, *configs) is not config_class()}
                 self.assertEqual(wrong_owners, {})

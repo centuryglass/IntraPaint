@@ -10,6 +10,7 @@ from PySide6.QtWidgets import QWidget
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.config import ConfigRef
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.image_generation.generation_session import GenerateAction, GenerationSession
 from intrapaint.controller.image_generation.result_patch import ResultLayers
 from intrapaint.controller.image_generation.variation_sweep import VariationSweep
@@ -38,8 +39,8 @@ class ImageGenerator(MenuBuilder, ABC):
     # Used to emit additional information when anything goes wrong with an active generator.
 
     def __init__(self, window: MainWindow, image_stack: ImageStack, app_state: AppStateTracker, cache: Cache,
-                 app_config: AppConfig) -> None:
-        super().__init__(app_state)
+                 app_config: AppConfig, key_config: KeyConfig) -> None:
+        super().__init__(app_state, key_config)
         # Held weakly, since a subclass can connect to these configs:
         self._cache = ConfigRef(cache)
         self._app_config = ConfigRef(app_config)
@@ -152,12 +153,12 @@ class ImageGenerator(MenuBuilder, ABC):
         generation_resolution = cache.get(Cache.GENERATION_SIZE)
         image = flatten_onto_color(self._image_stack.qimage_generation_area_content(), GENERATION_BACKDROP_COLOR)
         if image.size() != generation_resolution:
-            image = pil_image_scaling(image, generation_resolution)
+            image = pil_image_scaling(self._app_config(), image, generation_resolution)
         if cache.get(Cache.EDIT_MODE) != EDIT_MODE_INPAINT:
             return image, None
         mask = self._image_stack.selection_layer.mask_image
         if mask.size() != generation_resolution:
-            mask = pil_image_scaling(mask, generation_resolution)
+            mask = pil_image_scaling(self._app_config(), mask, generation_resolution)
         return image, mask
 
     def start_and_manage_image_generation(self) -> None:
@@ -179,7 +180,7 @@ class ImageGenerator(MenuBuilder, ABC):
     def _source_alpha(self, size: QSize) -> QImage:
         """Returns the generation area content's transparency, scaled to `size`, before it was flattened."""
         content = self._image_stack.qimage_generation_area_content()
-        return pil_image_scaling(content, size) if content.size() != size else content
+        return pil_image_scaling(self._app_config(), content, size) if content.size() != size else content
 
     def get_blend_estimate(self, mask: QImage) -> Optional[QImage]:  # pylint: disable=unused-argument,useless-return
         """Returns an estimate of the weight the backend gives generated content in its result, as the alpha of an

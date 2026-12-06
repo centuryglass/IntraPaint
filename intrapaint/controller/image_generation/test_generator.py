@@ -7,6 +7,7 @@ from PySide6.QtWidgets import QApplication, QWidget
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.image_generation.image_generator import ImageGenerator
 from intrapaint.image.filter.blur import BlurFilter, MODE_GAUSSIAN
 from intrapaint.image.filter.brightness_contrast import BrightnessContrastFilter
@@ -39,8 +40,8 @@ class TestGenerator(ImageGenerator):
     __test__ = False  # Prevent pytest from trying to collect this as a test class (its name matches Test*).
 
     def __init__(self, window: MainWindow, image_stack: ImageStack, app_state: AppStateTracker, cache: Cache,
-                 app_config: AppConfig) -> None:
-        super().__init__(window, image_stack, app_state, cache, app_config)
+                 app_config: AppConfig, key_config: KeyConfig) -> None:
+        super().__init__(window, image_stack, app_state, cache, app_config, key_config)
         self._control_panel: Optional[TestControlPanel] = None
         self._test_image = QImage(f'{RESOURCES_DIR}/icons/app_icon.png').convertToFormat(
             QImage.Format.Format_ARGB32_Premultiplied)

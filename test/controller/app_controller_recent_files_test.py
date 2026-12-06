@@ -8,6 +8,7 @@ from PySide6.QtCore import QMimeData, QPoint, QSize, QUrl, Qt
 from PySide6.QtGui import QColor, QDragEnterEvent, QDropEvent, QImage
 from PySide6.QtWidgets import QApplication
 
+from intrapaint.config.cache import Cache
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.controller.app_controller import AppController
 from intrapaint.controller.menus.file_menu import MENU_FILE, SUBMENU_RECENT_FILES
@@ -32,7 +33,7 @@ class TestRecentFilesAndDrops(IntraPaintTestCase):
         self.window = self.controller._window
         self.temp_dir = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp_dir.cleanup)
-        clear_recent_files()
+        clear_recent_files(Cache())
         self.red_path = self._write_image('red.png', QColor('red'))
         self.blue_path = self._write_image('blue.png', QColor('blue'))
 
@@ -72,25 +73,25 @@ class TestRecentFilesAndDrops(IntraPaintTestCase):
 
     def test_loading_records_recent_file(self) -> None:
         self.controller._file_menu.load_image(self.red_path)
-        self.assertEqual(recent_files(), [self.red_path])
+        self.assertEqual(recent_files(Cache()), [self.red_path])
 
     def test_menu_lists_files_and_disables_missing_ones(self) -> None:
-        add_recent_file(self.red_path)
-        add_recent_file(self.blue_path)
+        add_recent_file(Cache(), self.red_path)
+        add_recent_file(Cache(), self.blue_path)
         os.remove(self.red_path)
         actions = self._recent_actions()
         self.assertEqual([action.text() for action in actions[:2]], ['blue.png', 'red.png'])
         self.assertEqual([action.isEnabled() for action in actions[:2]], [True, False])
 
     def test_menu_entry_opens_file(self) -> None:
-        add_recent_file(self.blue_path)
+        add_recent_file(Cache(), self.blue_path)
         self._recent_actions()[0].trigger()
-        self.assertEqual(recent_files(), [self.blue_path])
+        self.assertEqual(recent_files(Cache()), [self.blue_path])
 
     def test_clear_entry_empties_list(self) -> None:
-        add_recent_file(self.blue_path)
+        add_recent_file(Cache(), self.blue_path)
         self._recent_actions()[-1].trigger()
-        self.assertEqual(recent_files(), [])
+        self.assertEqual(recent_files(Cache()), [])
         self.assertFalse(self._recent_actions()[-1].isEnabled())
 
     def test_drop_rejects_unsupported_files(self) -> None:

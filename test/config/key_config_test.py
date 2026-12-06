@@ -9,6 +9,7 @@ from unittest.mock import patch
 from PySide6.QtCore import Qt, QEvent
 from PySide6.QtGui import QKeyEvent
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.config import Config
 from intrapaint.config.key_config import CONFIG_DEFINITIONS, DIGIT_KEY_USE, KeyConfig, MODIFIED_ENTER_KEY_USE, \
     NAVIGATION_KEY_USE, NUMBER_FIELD_KEY_USE, RESERVED_KEY_ERROR, SPIN_BOX_EDIT_KEY_USE, TEXT_EDIT_SHORTCUT_USE
@@ -20,7 +21,7 @@ from test.base_test_case import IntraPaintTestCase
 def _validation_errors() -> list[str]:
     """Runs keybinding validation and returns the reported messages."""
     with patch('intrapaint.config.key_config.show_warning_dialog') as warning:
-        KeyConfig().validate_keybindings()
+        KeyConfig().validate_keybindings(AppConfig())
     if not warning.called:
         return []
     message = str(warning.call_args.args[2])
@@ -83,8 +84,8 @@ class KeyConfigValidationTest(IntraPaintTestCase):
         for held in (Qt.KeyboardModifier.NoModifier, Qt.KeyboardModifier.ControlModifier,
                      Qt.KeyboardModifier.ShiftModifier | Qt.KeyboardModifier.AltModifier):
             with self.subTest(held=held):
-                self.assertFalse(KeyConfig.modifier_held(KeyConfig.EYEDROPPER_OVERRIDE_MODIFIER, held_modifiers=held))
-                self.assertFalse(KeyConfig.modifier_held(KeyConfig.EYEDROPPER_OVERRIDE_MODIFIER, exclusive=True,
+                self.assertFalse(KeyConfig().modifier_held(KeyConfig.EYEDROPPER_OVERRIDE_MODIFIER, held_modifiers=held))
+                self.assertFalse(KeyConfig().modifier_held(KeyConfig.EYEDROPPER_OVERRIDE_MODIFIER, exclusive=True,
                                                          held_modifiers=held))
 
 
@@ -212,13 +213,13 @@ class KeyConfigDefaultsTest(IntraPaintTestCase):
         """A key event matches a binding with the same key and modifiers, and any alternative of it counts."""
         def _event(key: Qt.Key, modifiers: Qt.KeyboardModifier) -> QKeyEvent:
             return QKeyEvent(QEvent.Type.KeyPress, key, modifiers)
-        self.assertTrue(KeyConfig.event_matches(_event(Qt.Key.Key_Left, Qt.KeyboardModifier.ShiftModifier),
+        self.assertTrue(KeyConfig().event_matches(_event(Qt.Key.Key_Left, Qt.KeyboardModifier.ShiftModifier),
                                                 KeyConfig.MOVE_LEFT_MORE))
-        self.assertFalse(KeyConfig.event_matches(_event(Qt.Key.Key_Left, Qt.KeyboardModifier.NoModifier),
+        self.assertFalse(KeyConfig().event_matches(_event(Qt.Key.Key_Left, Qt.KeyboardModifier.NoModifier),
                                                  KeyConfig.MOVE_LEFT_MORE))
-        self.assertTrue(KeyConfig.event_matches(_event(Qt.Key.Key_Equal, Qt.KeyboardModifier.NoModifier),
+        self.assertTrue(KeyConfig().event_matches(_event(Qt.Key.Key_Equal, Qt.KeyboardModifier.NoModifier),
                                                 KeyConfig.ZOOM_IN))
-        self.assertTrue(KeyConfig.event_matches(_event(Qt.Key.Key_Plus, Qt.KeyboardModifier.ShiftModifier),
+        self.assertTrue(KeyConfig().event_matches(_event(Qt.Key.Key_Plus, Qt.KeyboardModifier.ShiftModifier),
                                                 KeyConfig.ZOOM_IN))
 
 
@@ -280,10 +281,10 @@ class KeyConfigBindingListTest(IntraPaintTestCase):
         """A bare comma and Ctrl+comma match key events for the comma key."""
         KeyConfig().set(KeyConfig.ZOOM_IN, [','])
         KeyConfig().set(KeyConfig.ZOOM_OUT, ['Ctrl+,'])
-        self.assertTrue(KeyConfig.event_matches(self._comma_event(Qt.KeyboardModifier.NoModifier), KeyConfig.ZOOM_IN))
-        self.assertFalse(KeyConfig.event_matches(self._comma_event(Qt.KeyboardModifier.ControlModifier),
+        self.assertTrue(KeyConfig().event_matches(self._comma_event(Qt.KeyboardModifier.NoModifier), KeyConfig.ZOOM_IN))
+        self.assertFalse(KeyConfig().event_matches(self._comma_event(Qt.KeyboardModifier.ControlModifier),
                                                  KeyConfig.ZOOM_IN))
-        self.assertTrue(KeyConfig.event_matches(self._comma_event(Qt.KeyboardModifier.ControlModifier),
+        self.assertTrue(KeyConfig().event_matches(self._comma_event(Qt.KeyboardModifier.ControlModifier),
                                                 KeyConfig.ZOOM_OUT))
 
     def test_comma_conflict_reported(self) -> None:
