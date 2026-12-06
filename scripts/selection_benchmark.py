@@ -104,8 +104,12 @@ class Recorder:
 
 # ---- Scenario environment ----
 
+# The `AppServices` that `_setup_environment` creates for `_image_stack`:
+_services: list[Any] = []
+
+
 def _setup_environment() -> None:
-    """Prepares Qt and an AppContext the way conftest.py does, without pytest."""
+    """Prepares Qt and an `AppServices` the way conftest.py does, without pytest."""
     os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
     user_dirs = tempfile.mkdtemp(prefix='intrapaint-benchmark-')
     os.environ['INTRAPAINT_DATA_DIR'] = os.path.join(user_dirs, 'data')
@@ -113,20 +117,18 @@ def _setup_environment() -> None:
     from PySide6.QtWidgets import QApplication  # pylint: disable=import-outside-toplevel
     if QApplication.instance() is None:
         QApplication([])
-    from test.base_test_case import install_test_context  # pylint: disable=import-outside-toplevel
-    install_test_context()
+    from test.base_test_case import create_test_services  # pylint: disable=import-outside-toplevel
+    _services.append(create_test_services())
 
 
 def _image_stack(size: int) -> Any:
-    """Returns an empty square ImageStack that reads the installed context's configs."""
+    """Returns an empty square ImageStack that uses the configs and undo stack `_setup_environment` created."""
     from PySide6.QtCore import QSize  # pylint: disable=import-outside-toplevel
     from intrapaint.image.layers.image_stack import ImageStack  # pylint: disable=import-outside-toplevel
-    from intrapaint.undo_stack import UndoStack  # pylint: disable=import-outside-toplevel
-    from intrapaint.app_context import current_context  # pylint: disable=import-outside-toplevel
-    context = current_context()
+    services = _services[0]
     canvas = QSize(size, size)
     return ImageStack(canvas, QSize(min(size, 1024), min(size, 1024)), QSize(8, 8), canvas,
-                      context.service(UndoStack), context.app_config, context.cache)
+                      services.undo_stack, services.app_config, services.cache)
 
 
 def _selection_image(size: int, rects: list[tuple[int, int, int, int]]) -> Any:

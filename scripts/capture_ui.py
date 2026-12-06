@@ -84,12 +84,20 @@ _APP = QApplication.instance() or QApplication(sys.argv)
 _LANGUAGE = _requested_language()
 _TRANSLATORS = install_translation(_APP, _LANGUAGE if _LANGUAGE in available_languages() else ENGLISH)
 
-from test.base_test_case import install_test_context, remove_test_config_copies
-from intrapaint.app_context import AppContext
+from test.base_test_case import create_test_services, remove_test_config_copies
+from intrapaint.app_services import AppServices
 from intrapaint.image.mypaint.libmypaint import init_libmypaint
 
+
+def _load_libmypaint() -> None:
+    """Loads libmypaint with the test fixture's app config."""
+    services = create_test_services()
+    init_libmypaint(services.app_config)
+    services.close()
+
+
 # libmypaint loads before the panel imports below, since importing the MyPaint brush tool reads its setting table:
-init_libmypaint(install_test_context().app_config)
+_load_libmypaint()
 
 from intrapaint.ui.layout.dock_panel import DockPanel
 from intrapaint.ui.layout.panel_fit import Orientation
@@ -180,31 +188,25 @@ def _wanted(name: str, filters: list[str]) -> bool:
     return len(filters) == 0 or any(part in name for part in filters)
 
 
-def _set_up_config(edit_mode: Optional[str]) -> AppContext:
-    """Installs and returns the test `AppContext` the panel layout test uses, storing a non-None edit_mode as
+def _set_up_config(edit_mode: Optional[str]) -> AppServices:
+    """Returns the test `AppServices` the panel layout test uses, storing a non-None edit_mode as
     `Cache.EDIT_MODE`."""
-    context = install_test_context()
+    services = create_test_services()
     if edit_mode is not None:
-        context.cache.set(Cache.EDIT_MODE, edit_mode)
-    return context
-
-
-def _mock_controller(context: AppContext) -> 'AppController':
-    """Returns a mock-mode AppController built with the context's configs."""
-    return mock_app_controller(context.app_config, context.cache, context.key_config,
-                               context.a1111_config)
+        services.cache.set(Cache.EDIT_MODE, edit_mode)
+    return services
 
 
 def capture_all(output_dir: str, filters: list[str], edit_mode: Optional[str]) -> None:
     """Captures everything into output_dir. See the module docstring for its layout."""
     try:
-        context = _set_up_config(edit_mode)
-        controller = _mock_controller(context)
+        services = _set_up_config(edit_mode)
+        controller = mock_app_controller(services)
 
         gallery_paths = [_save(labeled_gallery_image(control), output_dir, f'gallery/{control.name}.png')
                          for control in GALLERY_CONTROLS if _wanted(control.name, filters)]
         report: dict[str, dict[str, dict]] = {}
-        for scene in panel_scenes(controller, context.app_config, context.cache):
+        for scene in panel_scenes(controller, services.app_config, services.cache):
             if not _wanted(scene.name, filters):
                 continue
             panel = scene.build(controller)
@@ -229,11 +231,11 @@ def capture_all(output_dir: str, filters: list[str], edit_mode: Optional[str]) -
 def capture_windows(output_dir: str, filters: list[str]) -> None:
     """Captures every secondary window into output_dir. See the module docstring for its layout."""
     try:
-        context = _set_up_config(None)
-        controller = _mock_controller(context)
+        services = _set_up_config(None)
+        controller = mock_app_controller(services)
         report: dict[str, dict[str, dict]] = {}
-        for scene in window_scenes(controller, context.app_config, context.cache,
-                                   context.key_config):
+        for scene in window_scenes(controller, services.app_config, services.cache,
+                                   services.key_config):
             if not _wanted(scene.name, filters):
                 continue
             with scene.context():
@@ -365,9 +367,9 @@ def capture_sheets(output_dir: str, filters: list[str], widths: list[int], heigh
     """Saves sweep sheets into output_dir and returns their paths. See the module docstring for its layout."""
     sheet_paths: list[str] = []
     try:
-        context = _set_up_config(edit_mode)
-        controller = _mock_controller(context)
-        all_scenes = panel_scenes(controller, context.app_config, context.cache) \
+        services = _set_up_config(edit_mode)
+        controller = mock_app_controller(services)
+        all_scenes = panel_scenes(controller, services.app_config, services.cache) \
             + tools_panel_scenes(controller)
         scenes: list[PanelScene] = [scene for scene in all_scenes
                                     if scene.fixed_sizes is None and _wanted(scene.name, filters)]

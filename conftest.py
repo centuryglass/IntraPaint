@@ -13,8 +13,8 @@ prepare the environment that the Qt-based tests rely on:
   Text then lays out the same whatever fonts a machine has installed. A developer's own `FONTCONFIG_FILE` wins.
 - Ensure the project root is importable, so `from intrapaint... import ...` works regardless of the
   directory pytest is invoked from.
-- Install an `AppContext` whose configs load temporary copies of the `test/resources/*_test.json` fixtures
-  (`test.base_test_case.install_test_context`), so tests that change settings can't rewrite the committed files.
+- Load the configs from temporary copies of the `test/resources/*_test.json` fixtures
+  (`test.base_test_case.create_test_services`), so tests that change settings can't rewrite the committed files.
 - Load libmypaint (`init_libmypaint`) before collection, which imports the modules that read its setting table.
 - Install the English plural forms (`intrapaint.util.translation.install_translation`) before any `intrapaint` module
   with `_tr` constants is imported, as `IntraPaint.py` does, so counted text reads "1 layer" and "6 layers".
@@ -83,13 +83,11 @@ _translators: list[QTranslator] = []
 
 
 def pytest_sessionstart(session: pytest.Session) -> None:
-    """Install the test `AppContext`, whose configs load temporary copies of the committed fixtures, then apply their
-    appearance.
+    """Apply the app config fixture's appearance and load libmypaint with it, from an `AppServices` closed afterwards.
 
-    This runs before test collection, so the configs modules read at import time are the test context's.
-    `IntraPaintTestCase` installs a fresh context for every test. The modal dialog guard goes up first, so a config
-    that opens a warning dialog, such as `KeyConfig` finding a key error, aborts the run with the dialog's text instead
-    of hanging before any test starts.
+    This runs before test collection. `IntraPaintTestCase` creates a fresh `AppServices` for every test. The modal
+    dialog guard goes up first, so a config that opens a warning dialog, such as `KeyConfig` finding a key error,
+    aborts the run with the dialog's text instead of hanging before any test starts.
     """
     _block_modal_dialogs(_modal_guard_patch)
     app = QApplication.instance() or QApplication(sys.argv)
@@ -97,16 +95,15 @@ def pytest_sessionstart(session: pytest.Session) -> None:
     # pylint: disable=import-outside-toplevel
     from intrapaint.util.translation import ENGLISH, install_translation
     _translators.extend(install_translation(app, ENGLISH))
-    from intrapaint.app_context import installed_context
     from intrapaint.util import shared_constants
     assert shared_constants.DATA_DIR == os.environ['INTRAPAINT_DATA_DIR'], \
         'intrapaint.util.shared_constants was imported before conftest.py set INTRAPAINT_DATA_DIR'
-    assert installed_context() is None, 'A global service was created before pytest_sessionstart'
-    from test.base_test_case import apply_fixture_appearance, install_test_context
-    app_config = install_test_context().app_config
-    apply_fixture_appearance(app_config)
+    from test.base_test_case import apply_fixture_appearance, create_test_services
+    services = create_test_services()
+    apply_fixture_appearance(services.app_config)
     from intrapaint.image.mypaint.libmypaint import init_libmypaint
-    init_libmypaint(app_config)
+    init_libmypaint(services.app_config)
+    services.close()
 
 
 def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:

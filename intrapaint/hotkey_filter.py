@@ -8,7 +8,6 @@ from PySide6.QtGui import QKeyEvent, QKeySequence, QGuiApplication, QWindow
 from PySide6.QtWidgets import (QApplication, QWidget, QTextEdit, QLineEdit, QPlainTextEdit, QAbstractSpinBox, QComboBox,
                                QAbstractButton, QAbstractSlider, QAbstractItemView, QKeySequenceEdit)
 
-from intrapaint.app_context import AppContext, QObjectService
 from intrapaint.config.config import ConfigRef
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.ui.input_fields.number_field import NumberField
@@ -27,10 +26,10 @@ NUMBER_FIELD_KEYS = frozenset({
 KeybindingAction: TypeAlias = Callable[[], bool] | Callable[[], None] | Callable[[], bool | None]
 
 
-class HotkeyFilter(QObject, metaclass=QObjectService):
+class HotkeyFilter(QObject):
     """Registers and handles window-level hotkeys.
 
-    `AppController` reads the `HotkeyFilter()` accessor once and passes the instance on. Image views take it in their
+    `AppController` receives the application's instance and passes it on. Image views take it in their
     constructors and expose it as `ImageGraphicsView.hotkey_filter`, tools and `ToolController` read it from their
     viewer, and tool panels receive it from their tool.
 
@@ -106,15 +105,10 @@ class HotkeyFilter(QObject, metaclass=QObjectService):
         self.watch_window(QGuiApplication.focusWindow())
         self._stale_source_types: set[str] = set()
 
-    @classmethod
-    def context_arguments(cls, context: AppContext) -> tuple[KeyConfig]:
-        """Returns the constructor arguments for `context`'s instance: its `key_config`."""
-        return (context.key_config,)
-
     def close(self) -> None:
-        """Stops filtering every window's events and drops all bindings and connections. `AppContext.close` calls this.
+        """Stops filtering every window's events and drops all bindings and connections. `AppServices.close` calls this.
 
-        A replaced filter left installed would still run the earlier context's bindings.
+        A closed filter left installed would still run its bindings.
         """
         self._closed = True
         self._hotkey_timer.stop()
@@ -203,8 +197,8 @@ class HotkeyFilter(QObject, metaclass=QObjectService):
         """Removes all keybindings and key claims with the given ID string, releasing held keys among them.
 
         Also ends the ID's `KeyConfig` connections, so a later change to the config key doesn't re-register them.
-        Does nothing after `close`, which already dropped them, and whose context's `KeyConfig` may be gone. Widgets
-        remove their bindings when destroyed, which can be after the context closes.
+        Does nothing after `close`, which already dropped them, and after which the `KeyConfig` may be gone. Widgets
+        remove their bindings when destroyed, which can be after the filter closes.
         """
         if self._closed:
             return

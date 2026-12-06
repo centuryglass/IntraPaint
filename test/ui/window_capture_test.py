@@ -21,7 +21,7 @@ class WindowCaptureTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.controller = mock_app_controller(self.app_config, self.cache, self.key_config, self.a1111_config)
+        self.controller = mock_app_controller(self.services)
 
     def test_every_window_scene_renders(self) -> None:
         """Each scene builds a window that renders a non-empty image at every size it lists."""

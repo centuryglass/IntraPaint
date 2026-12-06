@@ -27,7 +27,8 @@ class TestRepeatLastFilter(IntraPaintTestCase):
         args.mode = 'mock'
         args.server_url = ''
         args.fast_ngrok_connection = False
-        self.controller = AppController(args, self.app_config, self.cache, self.key_config, self.a1111_config)
+        self.controller = AppController(args, self.app_config, self.cache, self.key_config, self.a1111_config,
+                                        self.undo_stack, self.app_state, self.hotkey_filter)
         self.image_stack = self.controller._image_stack
         layer = self.image_stack.active_layer
         image = QImage(layer.size, QImage.Format.Format_ARGB32_Premultiplied)

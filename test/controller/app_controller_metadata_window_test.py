@@ -23,7 +23,8 @@ class AppControllerMetadataWindowTest(IntraPaintTestCase):
         args.mode = 'mock'
         args.server_url = ''
         args.fast_ngrok_connection = False
-        self.controller = AppController(args, self.app_config, self.cache, self.key_config, self.a1111_config)
+        self.controller = AppController(args, self.app_config, self.cache, self.key_config, self.a1111_config,
+                                        self.undo_stack, self.app_state, self.hotkey_filter)
         self.temp_dir = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp_dir.cleanup)
 

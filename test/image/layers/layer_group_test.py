@@ -56,7 +56,7 @@ class LayerGroupTest(IntraPaintTestCase):
 
     def test_insert_rejects_layer_from_another_undo_stack(self) -> None:
         """A layer that records into a different history can't join the group."""
-        other_stack = UndoStack.create(self.app_config)
+        other_stack = UndoStack(self.app_config)
         stray = ImageLayer(IMG_SIZE, 'stray', other_stack)
         with self.assertRaises(AssertionError):
             self.group.insert_layer(stray, 0)

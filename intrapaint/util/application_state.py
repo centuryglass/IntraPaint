@@ -9,8 +9,6 @@ from PySide6.QtCore import QObject, Signal, SignalInstance, SIGNAL
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QWidget
 
-from intrapaint.app_context import AppService
-
 # Valid tracked application states:
 
 # Initial loading, login, server connection, etc.:
@@ -32,11 +30,11 @@ APP_STATE_ALL = [APP_STATE_INIT, APP_STATE_NO_IMAGE, APP_STATE_EDITING, APP_STAT
 
 logger = logging.getLogger(__name__)
 
-class AppStateTracker(metaclass=AppService):
-    """Global service that tracks the current application state and sends signals on state change.
+class AppStateTracker:
+    """Tracks the current application state and sends signals on state change.
 
-    `AppController` reads the `AppStateTracker()` accessor once, and every other class under `intrapaint/` that sets or
-    follows the state receives the instance. The image model holds no tracker: `AppController` sets the editing and
+    `AppController` receives the application's instance, and every other class under `intrapaint/` that sets or
+    follows the state receives it from there. The image model holds no tracker: `AppController` sets the editing and
     no-image states from `ImageStack.has_layers_changed`.
     """
 
@@ -84,7 +82,7 @@ class AppStateTracker(metaclass=AppService):
         return self._state_changed
 
     def close(self) -> None:
-        """Disconnects every widget, action and slot connected to state changes. `AppContext.close` calls this.
+        """Disconnects every widget, action and slot connected to state changes. `AppServices.close` calls this.
 
         Connections keep their widgets alive for as long as anything still holds this tracker.
         """

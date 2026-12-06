@@ -1,8 +1,8 @@
-"""Fails on `AppConfig()`, `Cache()`, `KeyConfig()` and `A1111Config()` calls: the configs have no shared instance.
+"""Fails on zero-argument calls of the config classes and `AppStateTracker`, which have no shared instance.
 
-Code receives the configs it reads as arguments, and the installed `AppContext` holds the application's instances
-(`intrapaint/app_context.py`). A zero-argument call raises for the configs that need a file path, and builds a
-separate, unsaved `A1111Config`. Reading the source catches calls that no test runs.
+Code receives the configs and services it uses as arguments, and `AppServices` holds the application's instances
+(`intrapaint/app_services.py`). A zero-argument call raises for the configs that need a file path, and builds a
+separate, unconnected `A1111Config` or `AppStateTracker`. Reading the source catches calls that no test runs.
 """
 import ast
 from pathlib import Path
@@ -11,14 +11,14 @@ from test.base_test_case import IntraPaintTestCase
 
 ROOT = Path(__file__).resolve().parent.parent
 CHECKED_PATHS = ('intrapaint', 'test', 'scripts', 'conftest.py', 'IntraPaint.py')
-CONFIG_CLASSES = ('AppConfig', 'Cache', 'KeyConfig', 'A1111Config')
+SERVICE_CLASSES = ('AppConfig', 'Cache', 'KeyConfig', 'A1111Config', 'AppStateTracker')
 
 
-class ConfigAccessorCallsTest(IntraPaintTestCase):
-    """Keeps config accessor calls out of the codebase."""
+class ServiceAccessorCallsTest(IntraPaintTestCase):
+    """Keeps accessor-style calls of the configs and services out of the codebase."""
 
-    def test_no_config_accessor_calls(self) -> None:
-        """No source, test or script file calls a config class with no arguments."""
+    def test_no_accessor_calls(self) -> None:
+        """No source, test or script file calls a config class or `AppStateTracker` with no arguments."""
         found = []
         for checked in CHECKED_PATHS:
             path = ROOT / checked
@@ -31,6 +31,6 @@ class ConfigAccessorCallsTest(IntraPaintTestCase):
                     func = node.func
                     name = func.id if isinstance(func, ast.Name) else func.attr if isinstance(func, ast.Attribute) \
                         else None
-                    if name in CONFIG_CLASSES:
+                    if name in SERVICE_CLASSES:
                         found.append(f'{relative}:{node.lineno}: {ast.unparse(func)}()')
-        self.assertEqual([], found, 'Pass the config as an argument, or read it from the installed AppContext')
+        self.assertEqual([], found, 'Pass the config or service as an argument')
