@@ -101,6 +101,7 @@ class CacheKeys:
     CLONE_STAMP_TOOL_PRESSURE_HARDNESS: Final = 'clone_stamp_tool_pressure_hardness'
     CLONE_STAMP_TOOL_PRESSURE_OPACITY: Final = 'clone_stamp_tool_pressure_opacity'
     CLONE_STAMP_TOOL_PRESSURE_SIZE: Final = 'clone_stamp_tool_pressure_size'
+    CLONE_STAMP_TOOL_SAMPLE_MERGED: Final = 'clone_stamp_tool_sample_merged'
     CLONE_STAMP_TOOL_SOURCE_MODE: Final = 'clone_stamp_tool_source_mode'
     COLOR_PANEL_TAB: Final = 'color_panel_tab'
     COLOR_SLIDER_MODE: Final = 'color_slider_mode'

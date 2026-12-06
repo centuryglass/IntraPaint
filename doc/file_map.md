@@ -192,6 +192,8 @@ Brushes that paint strokes into an image layer: Qt, MyPaint, smudge, clone stamp
   engine.
 - `intrapaint/image/brush/qt_paint_brush.py`: Performs drawing operations on an image layer using basic Qt drawing
   operations.
+- `intrapaint/image/brush/sample_source.py`: Sources a brush reads image content from: its own layer, or every visible
+  layer combined.
 - `intrapaint/image/brush/smudge_brush.py`: Brush implementing smudge tool operations.
 
 ## `intrapaint/image/filter`

@@ -9,6 +9,7 @@ from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.image.brush.clone_stamp_brush import CloneStampBrush
+from intrapaint.image.brush.sample_source import MergedSampleSource
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.tools.brush_tool import MIN_OUTLINE_DIAMETER, BrushTool
 from intrapaint.tools.qt_paint_brush_tool import QtPaintBrushTool
@@ -72,7 +73,21 @@ class CloneStampTool(QtPaintBrushTool):
                          pressure_hardness_key=Cache.CLONE_STAMP_TOOL_PRESSURE_HARDNESS,
                          antialias_key=Cache.CLONE_STAMP_TOOL_ANTIALIAS, brush=CloneStampBrush())
         cache.connect(self, Cache.CLONE_STAMP_TOOL_SOURCE_MODE, self._update_source_mode)
+        self._merged_source = MergedSampleSource(image_stack)
+        cache.connect(self, Cache.CLONE_STAMP_TOOL_SAMPLE_MERGED, self._update_sample_merged)
+        self._update_sample_merged(cache.get(Cache.CLONE_STAMP_TOOL_SAMPLE_MERGED))
         self.crosshair_variant = CrosshairVariant.CLONE
+
+        def _toggle_sample_merged() -> bool:
+            control_panel = self.get_control_panel()
+            if not self.is_active or control_panel is None or not control_panel.isEnabled():
+                return False
+            self.cache.set(Cache.CLONE_STAMP_TOOL_SAMPLE_MERGED,
+                           not self.cache.get(Cache.CLONE_STAMP_TOOL_SAMPLE_MERGED))
+            return True
+        image_viewer.hotkey_filter.register_config_keybinding(f'CloneStampTool_{id(self)}_toggle_sample_merged',
+                                                              _toggle_sample_merged,
+                                                              KeyConfig.TOGGLE_SAMPLE_MERGED_HOTKEY)
 
     def get_input_hint(self) -> str:
         """Return text describing different input functionality."""
@@ -90,8 +105,13 @@ class CloneStampTool(QtPaintBrushTool):
         return self._control_panel
 
     def get_reset_config_keys(self) -> list[str]:
-        """Returns the brush keys and the source mode."""
-        return [*super().get_reset_config_keys(), Cache.CLONE_STAMP_TOOL_SOURCE_MODE]
+        """Returns the brush keys, the source mode and the Sample merged option."""
+        return [*super().get_reset_config_keys(), Cache.CLONE_STAMP_TOOL_SOURCE_MODE,
+                Cache.CLONE_STAMP_TOOL_SAMPLE_MERGED]
+
+    def _update_sample_merged(self, sample_merged: bool) -> None:
+        """Has the brush clone from every visible layer, or from its own layer."""
+        self.brush.sample_source = self._merged_source if sample_merged else None
 
     def _update_source_mode(self, new_mode: str) -> None:
         if self._source_mode == new_mode:

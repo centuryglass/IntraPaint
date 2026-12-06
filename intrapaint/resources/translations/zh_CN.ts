@@ -1419,6 +1419,11 @@
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
+        <source>If checked, the clone stamp copies from every visible layer combined, not just the current layer.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/cache_value_definitions.json"/>
         <source>Source mode:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3071,7 +3076,7 @@
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
-        <source>Toggles the Sample merged option while the magic wand tool is active. Unbound by default.</source>
+        <source>Toggles the Sample merged option while the magic wand or clone stamp tool is active. Unbound by default.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -9737,6 +9742,11 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
         <location filename="../../ui/panel/tool_control_panels/clone_stamp_tool_panel.py"/>
         <source>Source Y</source>
         <translation>源 Y</translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/clone_stamp_tool_panel.py"/>
+        <source>Clone from all visible layers. Paint on an empty layer to retouch without changing the original. On a layer with content, the stroke copies other layers' content into it. The result matches the image only on a full-opacity layer with normal blending.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>

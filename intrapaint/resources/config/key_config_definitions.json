@@ -722,7 +722,7 @@
         "label": "Toggle sample merged",
         "category": "Keybindings",
         "subcategory": "Tool Shortcuts",
-        "description": "Toggles the Sample merged option while the magic wand tool is active. Unbound by default.",
+        "description": "Toggles the Sample merged option while the magic wand or clone stamp tool is active. Unbound by default.",
         "type": "list",
         "default": [],
         "saved": true
