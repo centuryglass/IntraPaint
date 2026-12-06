@@ -802,13 +802,13 @@ class ConfigMigrationTest(IntraPaintTestCase):
     """Loads unversioned files into the real `AppConfig` and `Cache`, to check the version 0 to 1 migration."""
 
     def _load(self, config_class: type[AppConfig] | type[Cache], saved: dict[str, Any]) -> tuple[Config, dict[str, Any]]:
-        """Creates a temporary instance of a shared config from a saved file, returning it and the rewritten file."""
+        """Creates a config from a saved file, returning it and the rewritten file."""
         temp_dir = tempfile.mkdtemp(prefix='intrapaint-config-migration-test-')
         self.addCleanup(shutil.rmtree, temp_dir, ignore_errors=True)
         path = os.path.join(temp_dir, 'saved.json')
         with open(path, 'w', encoding='utf-8') as file:
             json.dump(saved, file)
-        config = config_class.create(path)
+        config = config_class(path)
         self.addCleanup(config.close)
         with open(path, encoding='utf-8') as file:
             return config, json.load(file)
@@ -856,15 +856,20 @@ class ConfigKeyOwnershipTest(IntraPaintTestCase):
                 keys[file_name] = list(json.load(file).keys())
         return keys
 
+    def _configs(self) -> dict[type[Config], Config]:
+        """Returns the test context's configs, by class."""
+        return {type(config): config for config in (self.app_config, self.cache, self.key_config, self.a1111_config)}
+
     def test_definition_files_match_config_classes(self) -> None:
         """Every definition file in `intrapaint/resources/config/` belongs to a config class, which defines exactly its
         keys."""
         self.assertEqual(sorted(name for name in os.listdir(CONFIG_DEFINITION_DIR) if name.endswith('.json')),
                          sorted(DEFINITION_FILE_CLASSES))
+        configs = self._configs()
         for file_name, keys in self._definition_keys().items():
             config_class = DEFINITION_FILE_CLASSES[file_name]
             with self.subTest(config=config_class.__name__):
-                self.assertEqual(sorted(config_class().get_keys()), sorted(keys))
+                self.assertEqual(sorted(configs[config_class].get_keys()), sorted(keys))
 
     def test_keys_are_unique_across_definition_files(self) -> None:
         """No key is defined in more than one definition file, so `config_for_key` can't shadow one."""
@@ -876,10 +881,10 @@ class ConfigKeyOwnershipTest(IntraPaintTestCase):
 
     def test_every_key_resolves_to_its_config(self) -> None:
         """`config_for_key`, given every config, returns the one whose definition file defines the key."""
-        configs = [config_class() for config_class in DEFINITION_FILE_CLASSES.values()]
+        configs = list(self._configs().values())
         for file_name, keys in self._definition_keys().items():
             config_class = DEFINITION_FILE_CLASSES[file_name]
             with self.subTest(config=config_class.__name__):
                 wrong_owners = {key: type(config_for_key(key, *configs)).__name__ for key in keys
-                                if config_for_key(key, *configs) is not config_class()}
+                                if not isinstance(config_for_key(key, *configs), config_class)}
                 self.assertEqual(wrong_owners, {})

@@ -6,7 +6,6 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QKeySequence, QKeyEvent
 from PySide6.QtWidgets import QApplication
 
-from intrapaint.app_context import AppService
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.config import Config
 from intrapaint.config.generated_keys import KeyConfigKeys
@@ -14,7 +13,7 @@ from intrapaint.ui.modal.modal_utils import show_warning_dialog
 from intrapaint.util.key_code_utils import get_modifiers, get_key_with_modifiers, is_reserved_binding
 from intrapaint.util.parameter import TYPE_LIST
 from intrapaint.util.rich_text import escape_rich_text, rich_text_list
-from intrapaint.util.shared_constants import RESOURCES_DIR, DATA_DIR
+from intrapaint.util.shared_constants import RESOURCES_DIR
 
 logger = logging.getLogger(__name__)
 
@@ -28,7 +27,6 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
     return QApplication.translate(TR_ID, key, disambiguation, n)
 
 
-DEFAULT_CONFIG_PATH = f'{DATA_DIR}/key_config.json'
 CONFIG_DEFINITIONS = f'{RESOURCES_DIR}/config/key_config_definitions.json'
 
 KEY_CONFIG_ERROR_TITLE = _tr('Warning')
@@ -65,7 +63,7 @@ _TEXT_EDIT_SHORTCUT_KEYS = frozenset((Qt.Key.Key_A, Qt.Key.Key_C, Qt.Key.Key_V, 
 BRUSH_OPACITY_PRESETS = {f'brush_opacity_{percent}': percent / 100 for percent in range(10, 101, 10)}
 
 
-class KeyConfig(KeyConfigKeys, Config, metaclass=AppService):
+class KeyConfig(KeyConfigKeys, Config):
     """Provides access to the user-editable application keybinding config."""
 
     # Defaults from released versions, so installs that never changed them follow the current default. These are
@@ -128,7 +126,7 @@ class KeyConfig(KeyConfigKeys, Config, metaclass=AppService):
         'invert_shortcut': ['Ctrl+7'],
     }
 
-    def __init__(self, json_path: Optional[str] = DEFAULT_CONFIG_PATH) -> None:
+    def __init__(self, json_path: Optional[str]) -> None:
         """Load existing config, or initialize from defaults.
 
         Parameters

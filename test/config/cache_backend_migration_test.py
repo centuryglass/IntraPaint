@@ -22,7 +22,7 @@ class CacheBackendMigrationTest(IntraPaintTestCase):
             path = os.path.join(temp_dir, 'cache.json')
             with open(path, 'w', encoding='utf-8') as file:
                 json.dump(saved, file)
-            cache = Cache.create(path)
+            cache = Cache(path)
             try:
                 backends = [(backend.kind, backend.name, backend.url) for backend in load_backends(cache)]
                 with open(path, encoding='utf-8') as file:

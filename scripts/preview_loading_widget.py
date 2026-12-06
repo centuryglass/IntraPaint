@@ -29,6 +29,7 @@ from intrapaint.ui.loading.loading_design import LoadingDesign
 from intrapaint.ui.loading.loading_designs import load_loading_designs
 from intrapaint.ui.widget.loading_widget import LoadingWidget
 from intrapaint.util.layout import add_layout
+from intrapaint.util.shared_constants import APP_CONFIG_PATH, CACHE_PATH, KEY_CONFIG_PATH
 
 BACKDROPS = {'Dark': QColor('#1e2128'), 'Light': QColor('#eef0f3')}
 SLIDER_STEPS = 1000
@@ -227,9 +228,9 @@ class LoadingPreviewWindow(QWidget):
 def main() -> None:
     """Opens the preview window."""
     app = QApplication.instance() or QApplication(sys.argv)
-    context = AppContext()
+    context = AppContext(APP_CONFIG_PATH, CACHE_PATH, KEY_CONFIG_PATH)
     install_context(context)
-    window = LoadingPreviewWindow(context.service(AppConfig))
+    window = LoadingPreviewWindow(context.app_config)
     window.show()
     sys.exit(app.exec())
 

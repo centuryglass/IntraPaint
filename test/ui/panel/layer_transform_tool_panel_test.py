@@ -26,7 +26,7 @@ class LayerTransformToolPanelTest(IntraPaintTestCase):
         super().setUp()
         self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, IMAGE_SIZE, IMAGE_SIZE, UndoStack(), self.app_config,
                                       self.cache)
-        self.panel = LayerTransformToolPanel(self.image_stack, HotkeyFilter())
+        self.panel = LayerTransformToolPanel(self.image_stack, HotkeyFilter(), self.key_config)
         self.lock_changes: list[bool] = []
         self.panel.preserve_aspect_ratio_changed.connect(self.lock_changes.append)
 

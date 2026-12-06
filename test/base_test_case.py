@@ -38,6 +38,7 @@ from intrapaint.app_context import AppContext, AppService, current_context, inst
 from intrapaint.config.a1111_config import A1111Config
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.config import Config
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.ui.theme import apply_appearance_config
@@ -104,12 +105,8 @@ def release_held_input() -> None:
         widget.deleteLater()
 
 
-# The committed config fixture each test context's configs load a copy of:
-CONFIG_FIXTURES: dict[type, str] = {
-    AppConfig: 'app_config_test.json',
-    KeyConfig: 'key_config_test.json',
-    Cache: 'cache_test.json'
-}
+# The committed config fixtures each test context's configs load copies of, in `AppContext`'s argument order:
+CONFIG_FIXTURES = ('app_config_test.json', 'cache_test.json', 'key_config_test.json')
 _config_copy_dir: Optional[str] = None
 
 
@@ -122,12 +119,12 @@ def install_test_context() -> AppContext:
     global _config_copy_dir  # pylint: disable=global-statement
     if _config_copy_dir is None:
         _config_copy_dir = tempfile.mkdtemp(prefix='intrapaint-test-config-')
-    arguments: dict[type, tuple[str]] = {}
-    for config_class, file_name in CONFIG_FIXTURES.items():
+    copy_paths: list[str] = []
+    for file_name in CONFIG_FIXTURES:
         copy_path = os.path.join(_config_copy_dir, file_name)
         shutil.copyfile(os.path.join(TEST_RESOURCE_DIR, file_name), copy_path)
-        arguments[config_class] = (copy_path,)
-    context = AppContext(arguments)
+        copy_paths.append(copy_path)
+    context = AppContext(*copy_paths)
     install_context(context)
     return context
 
@@ -151,8 +148,8 @@ def import_src_modules() -> None:
 
 
 def stored_service_instances() -> list[str]:
-    """Returns the module-level and class-level attributes under `intrapaint/` that hold a global service instance, by
-    name.
+    """Returns the module-level and class-level attributes under `intrapaint/` that hold a config or global service
+    instance, by name.
 
     Such an attribute keeps the instance of the context that was installed when it was set, after a new context
     replaces it."""
@@ -162,13 +159,18 @@ def stored_service_instances() -> list[str]:
         if not module_name.startswith('intrapaint.'):
             continue
         for name, member in list(vars(module).items()):
-            if isinstance(type(member), AppService):
+            if _is_context_instance(member):
                 found.append(f'{module_name}.{name}')
             elif isinstance(member, type) and member.__module__ == module_name:
                 found.extend(f'{module_name}.{member.__qualname__}.{attribute}'
                              for attribute, value in list(vars(member).items())
-                             if isinstance(type(value), AppService))
+                             if _is_context_instance(value))
     return sorted(found)
+
+
+def _is_context_instance(value: object) -> bool:
+    """Returns whether `value` is a config or global service instance, which only an `AppContext` may hold."""
+    return isinstance(value, Config) or isinstance(type(value), AppService)
 
 
 def parentless_widgets() -> set[QWidget]:
@@ -347,8 +349,7 @@ class IntraPaintTestCase(unittest.TestCase):
     no parent that the test created are deleted after it, with their children, and the system clipboard is cleared. The working directory is the project
     root during every test, since resources and the config definitions load from paths relative to it.
 
-    `app_config`, `cache`, `key_config` and `a1111_config` return the installed context's configs. Tests read the
-    configs through them, never through the config classes' accessors.
+    `app_config`, `cache`, `key_config` and `a1111_config` return the installed context's configs.
 
     A test fails if it changes the application's font, style, stylesheet or palette without restoring them, since every
     later test's layout depends on them. The fixture appearance is reapplied after such a test.
@@ -393,22 +394,22 @@ class IntraPaintTestCase(unittest.TestCase):
     @property
     def app_config(self) -> AppConfig:
         """The installed context's `AppConfig`, loaded from a copy of the fixture."""
-        return current_context().service(AppConfig)
+        return current_context().app_config
 
     @property
     def cache(self) -> Cache:
         """The installed context's `Cache`, loaded from a copy of the fixture."""
-        return current_context().service(Cache)
+        return current_context().cache
 
     @property
     def key_config(self) -> KeyConfig:
         """The installed context's `KeyConfig`, loaded from a copy of the fixture."""
-        return current_context().service(KeyConfig)
+        return current_context().key_config
 
     @property
     def a1111_config(self) -> A1111Config:
         """The installed context's `A1111Config`."""
-        return current_context().service(A1111Config)
+        return current_context().a1111_config
 
     def connect_mock(self, signal: SignalInstance) -> MagicMock:
         """Returns a MagicMock connected to `signal`, disconnected and cleared when the test ends.
