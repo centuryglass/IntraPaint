@@ -227,7 +227,7 @@ Layer types, the `LayerStack` that holds a layer tree, and the `ImageStack` buil
   limited ways.
 - `intrapaint/image/layers/layer_resize_mode.py`: Options for resizing image layers when scaling the image canvas.
 - `intrapaint/image/layers/layer_selection_ops.py`: Commands that act on every selected layer: duplicate, delete, group,
-  merge, move, and selection changes.
+  merge, move, opacity, mode and selection.
 - `intrapaint/image/layers/layer_stack.py`: The layer tree: a root group, its active and selected layers, and the
   undoable edits that change the tree.
 - `intrapaint/image/layers/merge_ops.py`: Operations that flatten and merge layers, and resize a layer to the image.
@@ -514,7 +514,7 @@ The layer panel: the layer list, its rows and context menus, and the active laye
 - `intrapaint/ui/panel/layer_ui/layer_panel.py`: The Layers panel: the selected-layer header (`LayerProperties`), the
   layer list (`LayerList`) and the action bar.
 - `intrapaint/ui/panel/layer_ui/layer_properties.py`: The selected-layer header: one block above the layer list that
-  edits the active layer.
+  edits the active layer and the selection.
 - `intrapaint/ui/panel/layer_ui/layer_row.py`: One layer's row in the layer list, and the thumbnail and name editor it
   shares with the selected-layer header.
 - `intrapaint/ui/panel/layer_ui/layer_toggle_button.py`: Icon button used to toggle a boolean layer attribute.

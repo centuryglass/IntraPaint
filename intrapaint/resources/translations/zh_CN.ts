@@ -9459,6 +9459,11 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
         <source>Unlock</source>
         <translation>解锁</translation>
     </message>
+    <message numerus="yes">
+        <location filename="../../ui/panel/layer_ui/layer_properties.py"/>
+        <source>%n selected layer(s) are locked</source>
+        <translation type="unfinished"><numerusform></numerusform></translation>
+    </message>
 </context>
 <context>
     <name>ui.panel.layer_ui.layer_row</name>

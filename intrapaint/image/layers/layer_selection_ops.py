@@ -1,16 +1,18 @@
-"""Commands that act on every selected layer: duplicate, delete, group, merge, move, and selection changes.
+"""Commands that act on every selected layer: duplicate, delete, group, merge, move, opacity, mode and selection.
 
-The selection is `LayerStack.selected_layers`. Each bulk command acts on `LayerStack.effective_selected_layers` and is
-one undo step. Undoing it restores the selection it acted on, although changing the selection is not an undo step by
-itself. With one layer selected, each command calls the single-layer operation (a `LayerStack` method or a `merge_ops`
-function), so it behaves as that operation does. `merge_selected_layers` creates an image layer, so it alone takes an
-`ImageStack`.
+The selection is `LayerStack.selected_layers`. Each bulk command is one undo step. Undoing it restores the selection it
+acted on, although changing the selection is not an undo step by itself. Most commands act on
+`LayerStack.effective_selected_layers`. Opacity and mode act on every selected layer, so a selected group and a
+selected layer inside it both change. With one layer selected, each command calls the single-layer operation (a
+`LayerStack` method, a `Layer` property or a `merge_ops` function), so it behaves as that operation does.
+`merge_selected_layers` creates an image layer, so it alone takes an `ImageStack`.
 """
-from typing import Optional
+from typing import Any, Callable, Optional
 
 from PySide6.QtCore import QRect
 from PySide6.QtGui import QTransform
 
+from intrapaint.image.composite_mode import CompositeMode
 from intrapaint.image.layers.image_layer import ImageLayer
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.image.layers.layer import Layer
@@ -60,6 +62,36 @@ def duplicate_selected_layers(image_stack: LayerStack) -> None:
             assert copy is not layer
             copies.append(copy)
         _apply_selection(image_stack, copies, copies[0], action_type)
+
+
+def set_selected_layers_opacity(image_stack: LayerStack, opacity: float) -> None:
+    """Sets every selected layer's opacity, leaving their other properties alone. No selected layer may be locked."""
+    _set_selected_layers_property(image_stack, opacity, lambda layer: layer.opacity,
+                                  lambda layer, value: setattr(layer, 'opacity', value),
+                                  'layer_selection_ops.set_selected_layers_opacity')
+
+
+def set_selected_layers_composition_mode(image_stack: LayerStack, mode: CompositeMode) -> None:
+    """Sets every selected layer's blend mode, leaving their other properties alone. No selected layer may be
+    locked."""
+    _set_selected_layers_property(image_stack, mode, lambda layer: layer.composition_mode,
+                                  lambda layer, value: setattr(layer, 'composition_mode', value),
+                                  'layer_selection_ops.set_selected_layers_composition_mode')
+
+
+def _set_selected_layers_property(image_stack: LayerStack, value: Any, getter: Callable[[Layer], Any],
+                                  setter: Callable[[Layer, Any], None], action_type: str) -> None:
+    """Sets one property on every selected layer that doesn't already hold the value, as one undo step."""
+    layers = [layer for layer in image_stack.selected_layers_in_order() if getter(layer) != value]
+    if len(layers) == 0:
+        return
+    if image_stack.selected_layer_count == 1:
+        setter(layers[0], value)
+        return
+    with image_stack.undo_stack.combining_actions(action_type):
+        _restore_selection_on_undo(image_stack, action_type)
+        for layer in layers:
+            setter(layer, value)
 
 
 def group_selected_layers(image_stack: LayerStack) -> Optional[LayerGroup]:
