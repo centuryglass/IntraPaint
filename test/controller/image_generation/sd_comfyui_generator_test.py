@@ -18,7 +18,7 @@ from intrapaint.config.cache import Cache
 from intrapaint.controller.image_generation.sd_adapters.soft_inpainting_adapter import save_parameter_defs, save_value
 from intrapaint.controller.image_generation.sd_comfyui_generator import SDComfyUIGenerator
 from intrapaint.controller.image_generation.variation_sweep import VariationSweep
-from intrapaint.util.application_state import AppStateTracker, APP_STATE_LOADING, APP_STATE_EDITING
+from intrapaint.util.application_state import APP_STATE_LOADING, APP_STATE_EDITING
 from intrapaint.util.shared_constants import EDIT_MODE_TXT2IMG, EDIT_MODE_IMG2IMG, EDIT_MODE_INPAINT
 from test.controller.image_generation.fake_sd_backend import FakeResponse, image_to_png_bytes
 from test.controller.image_generation.sd_generator_test_case import SdGeneratorTestCase, TEST_SEED, UPSCALE_SIZE, \
@@ -146,7 +146,7 @@ class SDComfyUIGeneratorTest(SdGeneratorTestCase):
         backend.route('GET', ComfyEndpoints.OBJECT_INFO, OBJECT_INFO)
         backend.route('GET', f'{ComfyEndpoints.OBJECT_INFO}/{ULTIMATE_UPSCALE_NODE}', {ULTIMATE_UPSCALE_NODE: {}})
 
-        generator = SDComfyUIGenerator(None, self.image_stack, AppStateTracker(),  # type: ignore
+        generator = SDComfyUIGenerator(None, self.image_stack, self.app_state,  # type: ignore
                                        self.cache, self.app_config, self.key_config, self.server_args())
         self.capture_generated_images(generator)
         self.generator = generator
@@ -349,8 +349,8 @@ class SDComfyUIGeneratorTest(SdGeneratorTestCase):
         assert webservice is not None
         self.cache.set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)
         handle = _CancelledWhileWaitingHandle(self.generator)
-        AppStateTracker().set_app_state(APP_STATE_LOADING)
-        self.addCleanup(AppStateTracker().set_app_state, APP_STATE_EDITING)
+        self.app_state.set_app_state(APP_STATE_LOADING)
+        self.addCleanup(self.app_state.set_app_state, APP_STATE_EDITING)
         with mock.patch.object(webservice, 'submit_txt2img', return_value=handle) as submit:
             self.run_generate()
         submit.assert_called_once()

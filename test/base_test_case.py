@@ -42,6 +42,8 @@ from intrapaint.config.config import Config
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.ui.theme import apply_appearance_config
+from intrapaint.undo_stack import UndoStack
+from intrapaint.util.application_state import AppStateTracker
 from test import qt_cycles
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -193,17 +195,18 @@ def delete_widgets_created_since(existing: set[QWidget]) -> None:
     QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
 
-def press_key(widget: QWidget, key: Qt.Key, modifiers: Qt.KeyboardModifier = Qt.KeyboardModifier.NoModifier) -> None:
+def press_key(hotkey_filter: HotkeyFilter, widget: QWidget, key: Qt.Key,
+              modifiers: Qt.KeyboardModifier = Qt.KeyboardModifier.NoModifier) -> None:
     """Sends a key press to the QWindow of a widget's window, which forwards it to that window's focus widget.
 
-    `HotkeyFilter` only sees key presses sent to a QWindow, so this watches the window first. The window doesn't need
+    `hotkey_filter` only sees key presses sent to a QWindow, so this watches the window first. The window doesn't need
     to be shown or focused.
     """
     window = widget.window()
     window.winId()  # Creates the QWindow.
     handle = window.windowHandle()
     assert handle is not None
-    HotkeyFilter().watch_window(handle)
+    hotkey_filter.watch_window(handle)
     QApplication.sendEvent(handle, QKeyEvent(QEvent.Type.KeyPress, key, modifiers))
 
 
@@ -349,7 +352,8 @@ class IntraPaintTestCase(unittest.TestCase):
     no parent that the test created are deleted after it, with their children, and the system clipboard is cleared. The working directory is the project
     root during every test, since resources and the config definitions load from paths relative to it.
 
-    `app_config`, `cache`, `key_config` and `a1111_config` return the installed context's configs.
+    `app_config`, `cache`, `key_config` and `a1111_config` return the installed context's configs, and `undo_stack`,
+    `app_state` and `hotkey_filter` its services.
 
     A test fails if it changes the application's font, style, stylesheet or palette without restoring them, since every
     later test's layout depends on them. The fixture appearance is reapplied after such a test.
@@ -410,6 +414,21 @@ class IntraPaintTestCase(unittest.TestCase):
     def a1111_config(self) -> A1111Config:
         """The installed context's `A1111Config`."""
         return current_context().a1111_config
+
+    @property
+    def undo_stack(self) -> UndoStack:
+        """The installed context's `UndoStack`, empty when the test starts."""
+        return current_context().service(UndoStack)
+
+    @property
+    def app_state(self) -> AppStateTracker:
+        """The installed context's `AppStateTracker`."""
+        return current_context().service(AppStateTracker)
+
+    @property
+    def hotkey_filter(self) -> HotkeyFilter:
+        """The installed context's `HotkeyFilter`."""
+        return current_context().service(HotkeyFilter)
 
     def connect_mock(self, signal: SignalInstance) -> MagicMock:
         """Returns a MagicMock connected to `signal`, disconnected and cleared when the test ends.

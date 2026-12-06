@@ -7,7 +7,6 @@ from PySide6.QtGui import QColor, QKeyEvent, QKeySequence, QPalette
 from PySide6.QtWidgets import QApplication
 
 from intrapaint.config.cache import Cache
-from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.ui.panel.color_panel import ColorControlPanel
 from intrapaint.ui.widget.color_picker.color_slider_block import ColorSliderBlock, MODE_RGB, MODE_HSV, MODE_OKLCH, MODES
 from intrapaint.ui.widget.color_picker.gradient_slider import GradientSlider
@@ -65,15 +64,15 @@ class GradientSliderTest(IntraPaintTestCase):
         """A focused slider receives arrow keys even when an application hotkey is bound to them."""
         hotkey = MagicMock(return_value=True)
         binding_id = 'gradient_slider_test_left'
-        HotkeyFilter().register_keybinding(binding_id, hotkey, QKeySequence(Qt.Key.Key_Left))
+        self.hotkey_filter.register_keybinding(binding_id, hotkey, QKeySequence(Qt.Key.Key_Left))
         try:
             self.slider.show()
             self.slider.setFocus()
             self.slider.set_value(50)
             with patch.object(QApplication, 'focusWidget', return_value=self.slider):
-                press_key(self.slider, Qt.Key.Key_Left)
+                press_key(self.hotkey_filter, self.slider, Qt.Key.Key_Left)
         finally:
-            HotkeyFilter().remove_keybinding(binding_id)
+            self.hotkey_filter.remove_keybinding(binding_id)
         self.assertEqual(self.slider.value(), 49.0)
         hotkey.assert_not_called()
 

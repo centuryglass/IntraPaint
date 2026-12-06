@@ -15,7 +15,6 @@ from intrapaint.image.layers.layer_resize_mode import LayerResizeMode
 from intrapaint.image.layers.merge_ops import layer_to_image_size
 from intrapaint.image.layers.text_layer import TextLayer
 from intrapaint.image.text_rect import TextRect
-from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.image_utils import create_transparent_image, image_data_as_numpy_8bit
 
 
@@ -122,7 +121,7 @@ class ResizeCanvasTest(ImageStackOpTestCase):
         before, _ = self.assert_undo_redo(lambda: resize_canvas(self.image_stack,
             CROP_RECT.size(), -CROP_RECT.x(), -CROP_RECT.y(), LayerResizeMode.RESIZE_NONE, True))
         self.assertFalse(self.image_stack.layer_stack.contains_recursive(outside))
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.capture().assert_matches(before, 'undo')
         # The restored layer's edits must still reach the composite:
         with outside.borrow_image() as image:
@@ -135,13 +134,13 @@ class ResizeCanvasTest(ImageStackOpTestCase):
     def test_crop_blocked_by_locked_layer(self, error_dialog) -> None:
         """Cropping a locked layer shows an error and changes nothing."""
         self.small.set_locked(True)
-        UndoStack().clear()
+        self.undo_stack.clear()
         before = self.capture()
         resize_canvas(self.image_stack, CROP_RECT.size(), -CROP_RECT.x(), -CROP_RECT.y(),
                       LayerResizeMode.RESIZE_NONE, True)
         error_dialog.assert_called_once()
         self.capture().assert_matches(before, 'blocked crop')
-        self.assertEqual(0, UndoStack().undo_count())
+        self.assertEqual(0, self.undo_stack.undo_count())
 
     @patch(CONFIRM_RENDER_TEXT, return_value=True)
     def test_crop_converts_text_layer(self, _) -> None:
@@ -151,7 +150,7 @@ class ResizeCanvasTest(ImageStackOpTestCase):
             CROP_RECT.size(), -CROP_RECT.x(), -CROP_RECT.y(), LayerResizeMode.RESIZE_NONE, True))
         self.assertFalse(self.image_stack.layer_stack.contains_recursive(text_layer))
         self.assertEqual([], self.image_stack.text_layers)
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assertIsInstance(self.image_stack.layer_stack.child_layers[0], TextLayer)
         self.assertIs(text_layer, self.image_stack.layer_stack.child_layers[0])
 
@@ -226,7 +225,7 @@ class ResizeCanvasTest(ImageStackOpTestCase):
             CROP_RECT.size(), -CROP_RECT.x(), -CROP_RECT.y(), LayerResizeMode.RESIZE_NONE, True))
         self.assert_images_equal(selection_layer.image, old_selection)
         self.assertEqual([QPoint(2, 4)], self.image_stack.context_pins.points)
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assertEqual([QPoint(8, 8), QPoint(30, 20)], self.image_stack.context_pins.points)
 
 
@@ -236,12 +235,12 @@ class ScaleAllLayersTest(ImageStackOpTestCase):
     def test_scale_all_layers_is_one_undo_step(self) -> None:
         """Scaling the image is undone in one step, restoring the image size and every layer's content."""
         layers = [self.add_layer(f'layer {i}', i) for i in range(2)]
-        UndoStack().clear()
+        self.undo_stack.clear()
         initial_images = [layer.image for layer in layers]
         scale_all_layers(self.image_stack, 20, 10, Image.Resampling.NEAREST)
         self.assertEqual(self.image_stack.size, QSize(20, 10))
-        self.assertEqual(UndoStack().undo_count(), 1)
-        UndoStack().undo()
+        self.assertEqual(self.undo_stack.undo_count(), 1)
+        self.undo_stack.undo()
         self.assertEqual(self.image_stack.size, CANVAS_SIZE)
         for layer, initial_image in zip(layers, initial_images):
             self.assert_images_equal(layer.image, initial_image)
@@ -294,11 +293,11 @@ class LayerToImageSizeTest(ImageStackOpTestCase):
 
     def assert_no_change(self, operation) -> None:
         """Checks that operation adds no undo step and changes nothing."""
-        UndoStack().clear()
+        self.undo_stack.clear()
         before = self.capture()
         operation()
         self.capture().assert_matches(before, 'unchanged')
-        self.assertEqual(0, UndoStack().undo_count())
+        self.assertEqual(0, self.undo_stack.undo_count())
 
     def test_grow_layer(self) -> None:
         """A small offset layer grows to the canvas, keeping its pixels in place."""
@@ -349,7 +348,7 @@ class LayerToImageSizeTest(ImageStackOpTestCase):
         converted = self.image_stack.layer_stack.child_layers[0]
         self.assertIsInstance(converted, ImageLayer)
         self.assertEqual(QRect(QPoint(), CANVAS_SIZE), converted.transformed_bounds)
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assertIs(text_layer, self.image_stack.layer_stack.child_layers[0])
 
     @patch(CONFIRM_RENDER_TEXT, return_value=False)

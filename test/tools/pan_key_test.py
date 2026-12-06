@@ -8,7 +8,6 @@ from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import QApplication
 
 from intrapaint.tools.shape_selection_tool import ShapeSelectionTool
-from intrapaint.undo_stack import UndoStack
 from test.base_test_case import press_key
 from test.tools.selection_tool_test_case import SelectionToolTestCase
 
@@ -39,7 +38,7 @@ class PanKeyTest(SelectionToolTestCase):
         self.mouse_drag(DRAG)
         self.assertNotEqual(before, self.image_viewer.offset)
         self.assert_selection(self.empty)
-        self.assertEqual(UndoStack().undo_count(), 0)
+        self.assertEqual(self.undo_stack.undo_count(), 0)
 
     def test_pan_direction_follows_the_mouse(self) -> None:
         """Dragging right and down moves the content with the mouse, so the view offset decreases."""
@@ -96,7 +95,7 @@ class PanKeyTest(SelectionToolTestCase):
 
     def test_space_key_events_hold_the_pan_key(self) -> None:
         """Pressing and releasing Space holds the pan key, even in a view without keybindings like this one."""
-        press_key(self.image_viewer, Qt.Key.Key_Space)
+        press_key(self.hotkey_filter, self.image_viewer, Qt.Key.Key_Space)
         self.assertTrue(self.image_viewer.pan_key_held)
         handle = self.image_viewer.window().windowHandle()
         QApplication.sendEvent(handle, QKeyEvent(QEvent.Type.KeyRelease, Qt.Key.Key_Space,

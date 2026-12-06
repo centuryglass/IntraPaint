@@ -10,7 +10,6 @@ from intrapaint.ui.modal.image_scale_modal import ImageScaleModal
 from intrapaint.ui.modal.new_image_modal import BACKGROUND_COLOR_OPTION_BACKGROUND, NewImageModal
 from intrapaint.ui.modal.resize_canvas_modal import ResizeCanvasModal
 from intrapaint.ui.modal.save_loss_modal import SAVE_ANYWAY, SaveLoss, SaveLossModal, request_save_loss_choice
-from intrapaint.undo_stack import UndoStack
 from test.base_test_case import IntraPaintTestCase
 
 MAX_SIZE = QSize(3000, 2000)
@@ -31,7 +30,7 @@ class ModalConfigTest(IntraPaintTestCase):
         """The canvas size fields stop at the stored maximum image size, and crop-layers starts at the stored value."""
         self.cache.set(Cache.CANVAS_RESIZE_CROP_LAYERS, False)
         size = QSize(100, 80)
-        modal = ResizeCanvasModal(ImageStack(size, size, size, size, UndoStack(), self.app_config, self.cache),
+        modal = ResizeCanvasModal(ImageStack(size, size, size, size, self.undo_stack, self.app_config, self.cache),
                                   self.app_config,
                                   self.cache)
         # pylint: disable=protected-access

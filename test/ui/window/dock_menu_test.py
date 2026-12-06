@@ -6,7 +6,6 @@ from PySide6.QtCore import QPoint, QSize, Qt
 from PySide6.QtGui import QAction, QContextMenuEvent
 from PySide6.QtWidgets import QApplication, QLabel, QMenu, QTabBar
 
-from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.window.dock_menu import MENU_DOCK, MENU_FLOAT, MENU_HIDE_PANEL, MENU_MOVE_ALL_TO_EDGE, \
     MENU_MOVE_TO_EDGE, MENU_SPLIT_BESIDE, MENU_TAB_WITH, edge_title, group_label, side_title
@@ -15,8 +14,6 @@ from intrapaint.ui.window.dock_registry import DockID
 from intrapaint.ui.window.dock_state import read_dock_groups
 from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.ui.window.panel_dock import PanelDock
-from intrapaint.undo_stack import UndoStack
-from intrapaint.util.application_state import AppStateTracker
 from test.base_test_case import IntraPaintTestCase
 from test.ui.window.procedural_layout import use_procedural_layout
 
@@ -36,8 +33,8 @@ class DockMenuTest(IntraPaintTestCase):
         use_procedural_layout(self)
         test_size = QSize(64, 64)
         self.window = MainWindow(ImageStack(test_size, test_size, test_size, test_size,
-                                            UndoStack(), self.app_config, self.cache), AppStateTracker(),
-                                 HotkeyFilter(), self.app_config, self.cache, self.key_config)
+                                            self.undo_stack, self.app_config, self.cache), self.app_state,
+                                 self.hotkey_filter, self.app_config, self.cache, self.key_config)
         for dock in self.window.docks:
             if dock is not self.window.dock(DockID.CONTROLNET):
                 dock.set_content(QLabel(dock.windowTitle()))
@@ -389,8 +386,8 @@ class BundledLayoutPlacementTest(IntraPaintTestCase):
         self.addCleanup(screen_patch.stop)
         test_size = QSize(64, 64)
         self.window = MainWindow(ImageStack(test_size, test_size, test_size, test_size,
-                                            UndoStack(), self.app_config, self.cache), AppStateTracker(),
-                                 HotkeyFilter(), self.app_config, self.cache, self.key_config)
+                                            self.undo_stack, self.app_config, self.cache), self.app_state,
+                                 self.hotkey_filter, self.app_config, self.cache, self.key_config)
         for dock in self.window.docks:
             dock.set_content(QLabel(dock.windowTitle()))
         self.window.resize(1600, 1000)

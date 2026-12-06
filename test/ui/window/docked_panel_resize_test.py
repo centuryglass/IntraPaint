@@ -13,7 +13,6 @@ from PySide6.QtWidgets import QApplication, QLabel, QMainWindow, QSizePolicy, QW
 
 from intrapaint.ui.layout.panel_fit import Orientation
 from intrapaint.ui.window.panel_dock import PanelDock
-from intrapaint.util.application_state import AppStateTracker
 from test.base_test_case import IntraPaintTestCase
 from test.ui.panel_capture import stable_diffusion_panel
 
@@ -35,15 +34,15 @@ class DockedPanelResizeTest(IntraPaintTestCase):
         canvas = QWidget()
         canvas.setMinimumSize(100, 100)
         self.window.setCentralWidget(canvas)
-        self.dock = PanelDock('Generation', 'generation', self.window, AppStateTracker())
-        self.below = PanelDock('Below', 'below', self.window, AppStateTracker())
+        self.dock = PanelDock('Generation', 'generation', self.window, self.app_state)
+        self.below = PanelDock('Below', 'below', self.window, self.app_state)
         for dock in (self.dock, self.below):
             self.window.addDockWidget(Qt.DockWidgetArea.LeftDockWidgetArea, dock, Qt.Orientation.Vertical)
         # Expanding like the panel, so the area splits its height as `resizeDocks` asks:
         below = QLabel('below')
         below.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Expanding)
         self.below.set_content(below)
-        self.panel = stable_diffusion_panel(True, self.app_config, self.cache)
+        self.panel = stable_diffusion_panel(True, self.app_state, self.app_config, self.cache)
         self.dock.set_content(self.panel)
         self.window.resize(WINDOW_SIZE)
         self.window.show()

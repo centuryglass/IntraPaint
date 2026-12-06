@@ -24,7 +24,7 @@ from intrapaint.ui.panel.generators.variation_hook import MENU_TEXT_TEST_VARIATI
 from intrapaint.ui.panel.generators.webui_advanced_controls import (SUMMARY_RESTORE_FACES, SUMMARY_TILING,
                                                                     VARIATION_OFF, WebUIAdvancedControls)
 from intrapaint.ui.widget.panel_section import PanelSection
-from intrapaint.util.application_state import APP_STATE_EDITING, AppStateTracker
+from intrapaint.util.application_state import APP_STATE_EDITING
 from intrapaint.util.generation_area_utils import RESOLUTION_RULE_MANUAL, RESOLUTION_RULE_MATCH_AREA
 from intrapaint.util.shared_constants import EDIT_MODE_IMG2IMG, EDIT_MODE_INPAINT, EDIT_MODE_TXT2IMG
 from intrapaint.util.translation import TRANSLATION_DIR
@@ -52,8 +52,8 @@ class StableDiffusionPanelTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.cache.set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
-        AppStateTracker().set_app_state(APP_STATE_EDITING)
-        self.panel = StableDiffusionPanel(True, AppStateTracker(), self.cache, self.app_config)
+        self.app_state.set_app_state(APP_STATE_EDITING)
+        self.panel = StableDiffusionPanel(True, self.app_state, self.cache, self.app_config)
         self.panel.set_advanced_content(WebUIAdvancedControls(self.cache))
 
     def _visible(self, widget) -> bool:
@@ -273,7 +273,7 @@ class StableDiffusionPanelTest(IntraPaintTestCase):
         cache = self.cache
         cache.set(Cache.WEBUI_TILING_AVAILABLE, True)
         cache.set(Cache.WEBUI_TILING, True)
-        panel = StableDiffusionPanel(False, AppStateTracker(), self.cache, self.app_config)
+        panel = StableDiffusionPanel(False, self.app_state, self.cache, self.app_config)
         self.assertFalse(self._visible(panel.tiling_button))
 
     def test_moved_controls_are_reachable_in_their_new_places(self) -> None:
@@ -388,7 +388,7 @@ class StableDiffusionPanelTest(IntraPaintTestCase):
 
     def test_comfyui_panel_has_only_the_lora_tool(self) -> None:
         """ComfyUI has no styles or describe, and offers Clear GPU memory in the More menu."""
-        panel = StableDiffusionPanel(False, AppStateTracker(), self.cache, self.app_config)
+        panel = StableDiffusionPanel(False, self.app_state, self.cache, self.app_config)
         self.assertEqual(len(panel.prompt_tool_buttons), 1)
         describe, _, _, _, clear = panel.more_menu_buttons
         self.assertTrue(describe.isHidden())
@@ -500,7 +500,7 @@ class StableDiffusionPanelTest(IntraPaintTestCase):
 
     def test_comfyui_tile_size_is_dimmed_until_tiled_vae_is_on(self) -> None:
         """Tile size is enabled only while tiled VAE encoding is on, and the summary names it."""
-        panel = StableDiffusionPanel(False, AppStateTracker(), self.cache, self.app_config)
+        panel = StableDiffusionPanel(False, self.app_state, self.cache, self.app_config)
         panel.set_advanced_content(ComfyUIAdvancedControls(self.cache))
         controls = panel.advanced_controls
         assert isinstance(controls, ComfyUIAdvancedControls)

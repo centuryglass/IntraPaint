@@ -19,7 +19,6 @@ from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.image.layers.layer import Layer
 from intrapaint.image.layers.layer_group import LayerGroup
 from intrapaint.image.layers.transform_layer import TransformLayer
-from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.image_utils import image_data_as_numpy_8bit
 from test.base_test_case import IntraPaintTestCase, assert_images_equal
 from test.render_assertions import full_render
@@ -152,7 +151,7 @@ class ImageStackOpTestCase(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.image_stack = ImageStack(CANVAS_SIZE, CANVAS_SIZE, MIN_GEN_AREA, MAX_GEN_AREA,
-                                      UndoStack(), self.app_config, self.cache)
+                                      self.undo_stack, self.app_config, self.cache)
 
     def add_layer(self, name: str, seed: int, size: Optional[QSize] = None, offset: QPoint = QPoint(),
                   parent: Optional[LayerGroup] = None, min_alpha: int = 255) -> ImageLayer:
@@ -186,14 +185,14 @@ class ImageStackOpTestCase(IntraPaintTestCase):
     def assert_undo_redo(self, operation: Callable[[], None]) -> tuple[StackState, StackState]:
         """Runs operation as one new undo step, then checks that undo and redo restore the state before and after it,
         twice over. Returns the before and after states."""
-        UndoStack().clear()
+        self.undo_stack.clear()
         before = self.capture()
         operation()
         after = self.capture()
-        self.assertEqual(1, UndoStack().undo_count(), 'operation should be one undo step')
+        self.assertEqual(1, self.undo_stack.undo_count(), 'operation should be one undo step')
         for cycle in range(2):
-            UndoStack().undo()
+            self.undo_stack.undo()
             self.capture().assert_matches(before, f'undo {cycle + 1}')
-            UndoStack().redo()
+            self.undo_stack.redo()
             self.capture().assert_matches(after, f'redo {cycle + 1}')
         return before, after

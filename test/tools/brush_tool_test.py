@@ -5,11 +5,9 @@ from PySide6.QtCore import QPoint, QRectF, Qt
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.key_config import KeyConfig
-from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.tools.brush_tool import MIN_OUTLINE_DIAMETER
 from intrapaint.tools.mypaint_brush_tool import MyPaintBrushTool
 from intrapaint.ui.brush_crosshair import CrosshairVariant, crosshair_cursor
-from intrapaint.undo_stack import UndoStack
 from test.tools.tool_test_case import ToolTestCase
 
 BRUSH_STROKE_IMAGE_PATH = 'test/resources/test_images/brush_test.png'
@@ -61,8 +59,8 @@ class BrushToolTest(ToolTestCase):
         self.brush_tool.brush_size = 50
         self.surface.brush.load_file(BRUSH_PATH)
 
-        UndoStack().clear()
-        self.assertEqual(0, UndoStack().undo_count())
+        self.undo_stack.clear()
+        self.assertEqual(0, self.undo_stack.undo_count())
 
         self.mouse_press(QPoint(50, 50))
         for xy in range(50, 150, 5):
@@ -75,7 +73,7 @@ class BrushToolTest(ToolTestCase):
         self.mouse_release(QPoint(150, 150))
         self.assertEqual(len(self.pending_tiles), 0)
         self.assertGreater(len(self.tiles), 0)
-        self.assertEqual(1, UndoStack().undo_count())
+        self.assertEqual(1, self.undo_stack.undo_count())
 
         final_image = layer.image
         self.assertNotEqual(initial_image, final_image)
@@ -90,7 +88,7 @@ class BrushToolTest(ToolTestCase):
         self.brush_tool.brush_size = 50
         self.surface.brush.load_file(BRUSH_PATH)
         initial_image = layer.image
-        UndoStack().clear()
+        self.undo_stack.clear()
         self.mouse_press(QPoint(50, 50))
         for xy in range(55, 150, 5):
             self.mouse_move(QPoint(xy, xy))
@@ -98,8 +96,8 @@ class BrushToolTest(ToolTestCase):
                 self.surface.apply_pending_tile_updates()
         self.mouse_release(QPoint(150, 150))
         self.assertNotEqual(layer.image, initial_image)
-        self.assertEqual(1, UndoStack().undo_count())
-        UndoStack().undo()
+        self.assertEqual(1, self.undo_stack.undo_count())
+        self.undo_stack.undo()
         self.assert_images_equal(layer.image, initial_image)
 
     def test_activation_two_layer(self) -> None:
@@ -128,10 +126,10 @@ class BrushToolTest(ToolTestCase):
         self.activate_tool(self.brush_tool)
         self.brush_tool.brush_size = 20
         initial_image = layer.image
-        UndoStack().clear()
+        self.undo_stack.clear()
         self.mouse_drag([QPoint(50, 50), QPoint(100, 100), QPoint(150, 150)], Qt.MouseButton.RightButton)
         self.assertEqual(layer.image, initial_image)
-        self.assertEqual(UndoStack().undo_count(), 0)
+        self.assertEqual(self.undo_stack.undo_count(), 0)
         self.assertEqual(self.brush_tool.brush_size, 20)
 
     def _hover_with_layer(self, point: QPoint, brush_size: int = 40):
@@ -246,7 +244,7 @@ class BrushToolTest(ToolTestCase):
         self.mouse_release(QPoint(50, 50))
         cursor = self.image_viewer.mapToGlobal(self.image_point_to_widget(QPoint(150, 150)))
         with patch('intrapaint.tools.brush_tool.QCursor.pos', return_value=cursor):
-            HotkeyFilter().modifiers_changed.emit(modifiers)
+            self.hotkey_filter.modifiers_changed.emit(modifiers)
         return self.brush_tool._preview_line.isVisible()
 
     def test_line_modifier_press_shows_line_preview(self) -> None:

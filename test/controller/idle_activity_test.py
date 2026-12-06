@@ -16,7 +16,7 @@ from intrapaint.controller.app_controller import AppController
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.ui.graphics_items.outline import Outline
 from intrapaint.ui.window.dock_groups import docked_groups
-from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING
+from intrapaint.util.application_state import APP_STATE_EDITING
 from intrapaint.util.arg_parser import build_arg_parser
 from test.base_test_case import IntraPaintTestCase
 from test.qt_settle import app_timers_and_animations, fire_pending_single_shot_timers, owner_chain
@@ -74,7 +74,7 @@ class IdleActivityTest(IntraPaintTestCase):
         self.controller = AppController(args, self.app_config, self.cache, self.key_config, self.a1111_config)
         self.window = self.controller._window
         self.window.show()
-        AppStateTracker().set_app_state(APP_STATE_EDITING)
+        self.app_state.set_app_state(APP_STATE_EDITING)
 
     def tearDown(self) -> None:
         self.window.hide()

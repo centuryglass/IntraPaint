@@ -125,8 +125,8 @@ def _image_stack(size: int) -> Any:
     from intrapaint.app_context import current_context  # pylint: disable=import-outside-toplevel
     context = current_context()
     canvas = QSize(size, size)
-    return ImageStack(canvas, QSize(min(size, 1024), min(size, 1024)), QSize(8, 8), canvas, UndoStack(),
-                      context.app_config, context.cache)
+    return ImageStack(canvas, QSize(min(size, 1024), min(size, 1024)), QSize(8, 8), canvas,
+                      context.service(UndoStack), context.app_config, context.cache)
 
 
 def _selection_image(size: int, rects: list[tuple[int, int, int, int]]) -> Any:
@@ -159,9 +159,8 @@ def _region_image(size: int) -> Any:
 
 
 def _set_selection(image_stack: Any, image: Any) -> None:
-    from intrapaint.undo_stack import UndoStack  # pylint: disable=import-outside-toplevel
     image_stack.selection_layer.image = image
-    UndoStack().clear()
+    image_stack.selection_layer.undo_stack.clear()
 
 
 def _dab(selection_layer: Any, x: int, y: int) -> None:
@@ -223,7 +222,6 @@ def scenario_whole_selection(rec: Recorder) -> None:
 
 def scenario_undo_memory(rec: Recorder) -> None:
     """RSS that 20 select-all/clear undo steps hold on the large canvas, and undo time."""
-    from intrapaint.undo_stack import UndoStack  # pylint: disable=import-outside-toplevel
     stack = _image_stack(LARGE)
     selection = stack.selection_layer
     _set_selection(stack, _selection_image(LARGE, [RECT_SELECTION]))
@@ -233,7 +231,7 @@ def scenario_undo_memory(rec: Recorder) -> None:
             selection.select_all()
             selection.clear()
     rec.measure('10x (select all + clear), undo kept', _steps, repeat=1, warmup=False)
-    rec.measure('undo one step (clear -> select all)', UndoStack().undo, repeat=1, warmup=False)
+    rec.measure('undo one step (clear -> select all)', selection.undo_stack.undo, repeat=1, warmup=False)
 
 
 def scenario_small_edit(rec: Recorder) -> None:
@@ -267,7 +265,6 @@ def scenario_set_image(rec: Recorder) -> None:
 def _reads(rec: Recorder, small_layer: bool) -> None:
     # pylint: disable=import-outside-toplevel
     from PySide6.QtGui import QColor, QImage, QTransform
-    from intrapaint.undo_stack import UndoStack
     stack = _image_stack(LARGE)
     if small_layer:
         image = QImage(1000, 1000, QImage.Format.Format_ARGB32_Premultiplied)
@@ -280,7 +277,7 @@ def _reads(rec: Recorder, small_layer: bool) -> None:
     _set_selection(stack, _selection_image(LARGE, [RECT_SELECTION]))
     stack.active_layer = layer
     ops = _content_ops(stack)
-    undo = UndoStack()
+    undo = stack.selection_layer.undo_stack
 
     def _undo_all() -> None:
         while undo.undo_count() > 0:
@@ -328,7 +325,6 @@ def _tool_scenario(rec: Recorder, tool_name: str) -> None:
     from PySide6.QtCore import QPoint
     from PySide6.QtGui import QColor
     from intrapaint.config.cache import Cache
-    from intrapaint.undo_stack import UndoStack
     from intrapaint.util.visual.selection_mode import SelectionMode
     harness = _ToolHarness(LARGE)
     case = harness.case
@@ -368,7 +364,7 @@ def _tool_scenario(rec: Recorder, tool_name: str) -> None:
         case.set_selection_mode(SelectionMode.ADD)
         rec.measure('magic wand click (300x300 area), ADD', lambda: case.mouse_drag([QPoint(4100, 4100)]),
                     reset=_reset)
-    UndoStack().clear()
+    case.undo_stack.clear()
 
 
 def scenario_shape_tool(rec: Recorder) -> None:

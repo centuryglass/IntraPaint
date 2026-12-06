@@ -6,7 +6,6 @@ from PySide6.QtGui import QColor, QBrush, QImage
 
 from intrapaint.image.brush.qt_paint_brush import QtPaintBrush
 from intrapaint.image.layers.image_layer import ImageLayer
-from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.image_utils import image_data_as_numpy_8bit, create_transparent_image
 from test.image.brush.brush_test_case import BrushTestCase, LAYER_SIZE, StrokePoint, brush_test_pattern, \
     opacity_gradient_image, line_points, rect_mask
@@ -29,7 +28,7 @@ class QtPaintBrushTest(BrushTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.layer = ImageLayer(brush_test_pattern(), 'draw test layer', UndoStack())
+        self.layer = ImageLayer(brush_test_pattern(), 'draw test layer', self.undo_stack)
         self.brush = QtPaintBrush(self.layer)
         self.brush.brush_size = 16
         self.brush.brush_color = BRUSH_COLOR
@@ -104,7 +103,7 @@ class QtPaintBrushTest(BrushTestCase):
         self.brush.hardness = 0.5
         line = line_points(QPoint(15, 90), QPoint(175, 30), 8)
         expected_image = self.stroke(line)
-        UndoStack().undo()
+        self.undo_stack.undo()
         points: list[StrokePoint] = [(x, y, 0.1 + 0.9 * (i % 2)) for i, (x, y, *_) in enumerate(line)]
         self.assert_images_equal(self.stroke(points), expected_image)
 
@@ -143,10 +142,10 @@ class QtPaintBrushTest(BrushTestCase):
 
     def test_stroke_entirely_outside_layer_changes_nothing(self) -> None:
         """A stroke that never touches the layer leaves it unchanged, and adds no undo step."""
-        UndoStack().clear()
+        self.undo_stack.clear()
         image = self.stroke(line_points(QPoint(-100, -50), QPoint(-30, -40), 10))
         self.assert_images_equal(image, brush_test_pattern())
-        self.assertEqual(UndoStack().undo_count(), 0)
+        self.assertEqual(self.undo_stack.undo_count(), 0)
 
     def test_click_draws_one_point(self) -> None:
         """A single input point draws a dot."""
@@ -189,7 +188,7 @@ class QtPaintBrushTest(BrushTestCase):
         points: list[StrokePoint] = [(x, y, 0.3 + 0.7 * ((i % 5) / 4))
                                      for i, (x, y, *_) in enumerate(zigzag_points())]
         buffered_image = self.stroke(points)
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assert_images_equal(self.layer.image, brush_test_pattern())
         flushed_image = self.stroke(points, flush_after_each_point=True)
         self.assert_images_equal(flushed_image, buffered_image)
@@ -201,7 +200,7 @@ class QtPaintBrushTest(BrushTestCase):
         self.brush.hardness = 0.5
         points = zigzag_points()
         expected_image = self.stroke(points)
-        UndoStack().undo()
+        self.undo_stack.undo()
         with patch('intrapaint.image.brush.layer_brush.MAX_DRAW_SECONDS', 0.0):
             self.brush.start_stroke()
             for x, y, *_ in points:
@@ -220,11 +219,11 @@ class QtPaintBrushTest(BrushTestCase):
 
     def test_undo_restores_layer(self) -> None:
         """Undoing a stroke restores the layer."""
-        UndoStack().clear()
+        self.undo_stack.clear()
         image = self.stroke(zigzag_points())
         self.assertNotEqual(image, brush_test_pattern())
-        self.assertEqual(UndoStack().undo_count(), 1)
-        UndoStack().undo()
+        self.assertEqual(self.undo_stack.undo_count(), 1)
+        self.undo_stack.undo()
         self.assert_images_equal(self.layer.image, brush_test_pattern())
 
     def test_second_stroke_blends_over_first(self) -> None:

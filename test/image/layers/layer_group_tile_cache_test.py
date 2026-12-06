@@ -17,7 +17,6 @@ from intrapaint.image.composite_mode import CompositeMode
 from intrapaint.image.layers.image_layer import ImageLayer
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.image.layers.layer_group import LayerGroup
-from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.image_utils import (create_transparent_image, image_data_as_numpy_8bit,
                                                 image_is_fully_transparent)
 from intrapaint.util.visual.tile_cache import TILE_SIZE
@@ -60,7 +59,7 @@ class TileCacheFixture(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.image_stack = ImageStack(CANVAS_SIZE, CANVAS_SIZE, QSize(8, 8), CANVAS_SIZE,
-                                      UndoStack(), self.app_config, self.cache)
+                                      self.undo_stack, self.app_config, self.cache)
         self.background = self.image_stack.create_layer('background', _noise_image(CANVAS_SIZE, 0))
         self.pass_through = self.image_stack.create_layer_group('pass-through')
         self.passed = self.add_layer('passed', QPoint(30, 20), self.pass_through, CompositeMode.MULTIPLY, 0.8)
@@ -145,8 +144,7 @@ class LayerGroupTileCacheTest(TileCacheFixture):
             ('isolate', lambda: setattr(self.pass_through, 'isolate', True)),
             ('dab after isolating', lambda: _dab(self.passed, QRect(10, 10, 30, 30), QColor(0, 90, 200, 90))),
             ('un-isolate', lambda: setattr(self.pass_through, 'isolate', False)),
-            ('undo', UndoStack().undo),
-            ('redo', UndoStack().redo),
+            ('undo', self.undo_stack.undo), ('redo', self.undo_stack.redo),
         ])
 
     def test_structure_changes(self) -> None:
@@ -168,9 +166,9 @@ class LayerGroupTileCacheTest(TileCacheFixture):
             ('move between groups', lambda: self.image_stack.move_layer(self.lower, self.pass_through, 0)),
             ('reorder groups', lambda: self.image_stack.move_layer(self.isolated, self.image_stack.layer_stack, 0)),
             ('remove layer', lambda: self.image_stack.remove_layer(self.passed)),
-            ('undo remove', UndoStack().undo),
+            ('undo remove', self.undo_stack.undo),
             ('remove group', lambda: self.image_stack.remove_layer(self.pass_through)),
-            ('undo remove group', UndoStack().undo),
+            ('undo remove group', self.undo_stack.undo),
         ])
 
     def test_transforms(self) -> None:

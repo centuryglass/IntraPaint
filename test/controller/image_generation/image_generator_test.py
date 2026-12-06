@@ -17,7 +17,6 @@ from intrapaint.controller.image_generation.image_generator import ImageGenerato
 from intrapaint.controller.image_generation.test_generator import TestGenerator
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.modal.settings_modal import SettingsModal
-from intrapaint.undo_stack import UndoStack
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING
 from intrapaint.util.async_task import AsyncTask
 from intrapaint.util.shared_constants import EDIT_MODE_INPAINT, EDIT_MODE_TXT2IMG
@@ -67,8 +66,8 @@ class ImageGeneratorTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.window = MagicMock()
-        self.image_stack = ImageStack(IMAGE_SIZE, GENERATION_AREA.size(), QSize(8, 8), QSize(10240, 10240), UndoStack(),
-                                      self.app_config, self.cache)
+        self.image_stack = ImageStack(IMAGE_SIZE, GENERATION_AREA.size(), QSize(8, 8), QSize(10240, 10240),
+                                      self.undo_stack, self.app_config, self.cache)
         self.image_stack.create_layer('source', _solid(IMAGE_SIZE, SOURCE_COLOR))
         self.image_stack.generation_area = GENERATION_AREA
         with self.image_stack.selection_layer.borrow_image() as mask_image:
@@ -81,9 +80,9 @@ class ImageGeneratorTest(IntraPaintTestCase):
         cache.set(Cache.BATCH_COUNT, BATCH_COUNT)
         cache.set(Cache.BATCH_SIZE, BATCH_SIZE)
         cache.set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)
-        self.generator = _ScriptedGenerator(self.window, self.image_stack, AppStateTracker(), self.cache,
+        self.generator = _ScriptedGenerator(self.window, self.image_stack, self.app_state, self.cache,
                                             self.app_config, self.key_config)
-        self.session = GenerationSession(self.image_stack, AppStateTracker(), self.cache, self.app_config)
+        self.session = GenerationSession(self.image_stack, self.app_state, self.cache, self.app_config)
         self.window.generation_session = self.session
         self.started: list[Optional[QImage]] = []
         self.failures: list[BaseException] = []
@@ -225,7 +224,7 @@ class ImageGeneratorTest(IntraPaintTestCase):
 
     def test_cache_generated_image_keeps_order_and_replaces(self) -> None:
         """Images are stored at their index, padding skipped slots with null images, and replaced on repeat."""
-        generator = TestGenerator(self.window, self.image_stack, AppStateTracker(), self.cache, self.app_config,
+        generator = TestGenerator(self.window, self.image_stack, self.app_state, self.cache, self.app_config,
                                   self.key_config)
         first, second, replacement = (_solid(QSize(4, 4), QColor(color))
                                       for color in (Qt.GlobalColor.red, Qt.GlobalColor.green, Qt.GlobalColor.blue))
@@ -243,7 +242,7 @@ class ImageGeneratorTest(IntraPaintTestCase):
 
     def test_load_generated_image_skips_null(self) -> None:
         """Only non-null cached images are delivered."""
-        generator = TestGenerator(self.window, self.image_stack, AppStateTracker(), self.cache, self.app_config,
+        generator = TestGenerator(self.window, self.image_stack, self.app_state, self.cache, self.app_config,
                                   self.key_config)
         self.session._results = [QImage(), _solid(QSize(4, 4), QColor(Qt.GlobalColor.red))]  # pylint: disable=protected-access
         generator._load_generated_image_for_selection(0)  # pylint: disable=protected-access

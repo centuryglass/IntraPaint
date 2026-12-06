@@ -9,7 +9,6 @@ from PySide6.QtWidgets import QCheckBox, QWidget
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
-from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.mypaint.mypaint_brush import MyPaintBrush
 from intrapaint.tools.filter_tool import FilterTool
 from intrapaint.ui.input_fields.number_field import NumberField
@@ -161,7 +160,7 @@ class ToolPanelConfigTest(ToolTestCase):
         self.assertTrue(_checkbox(panel, ONLY_INSIDE_SELECTION_LABEL).isChecked())
 
     def _selection_panel(self, panel_class: type, tool: MagicMock):
-        return panel_class(self.image_stack.selection_layer, self.image_stack.context_pins, tool, HotkeyFilter(),
+        return panel_class(self.image_stack.selection_layer, self.image_stack.context_pins, tool, self.hotkey_filter,
                            self.app_config, self.cache, self.key_config)
 
     def test_selection_panels(self) -> None:

@@ -12,7 +12,6 @@ from intrapaint.config.cache import Cache
 from intrapaint.config.config_entry import RangeKey
 from intrapaint.controller import tool_controller
 from intrapaint.controller.tool_controller import ToolController, WHEEL_NOTCH_DELTA
-from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.tools.base_tool import BaseTool
 from intrapaint.tools.draw_tool import DrawTool
 from intrapaint.tools.eraser_tool import EraserTool
@@ -85,7 +84,7 @@ class ModifierDelegationTest(ToolTestCase):
         self.tool_controller.active_tool_changed.connect(self.tool_changes.append)
 
     def _set_modifiers(self, modifiers: Qt.KeyboardModifier) -> None:
-        HotkeyFilter().modifiers_changed.emit(modifiers)
+        self.hotkey_filter.modifiers_changed.emit(modifiers)
 
     def test_modifier_activates_delegate_and_release_restores_tool(self) -> None:
         """Holding a registered modifier activates its delegate, and releasing it restores the original tool."""

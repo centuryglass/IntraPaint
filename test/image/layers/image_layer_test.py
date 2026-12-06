@@ -7,7 +7,6 @@ from PySide6.QtWidgets import QApplication
 
 from intrapaint.image.composite_mode import CompositeMode
 from intrapaint.image.layers.image_layer import ImageLayer
-from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.geometry_utils import map_rect_precise
 from intrapaint.util.visual.image_utils import image_is_fully_transparent, create_transparent_image, \
     image_data_as_numpy_8bit, ARGB32_ALPHA
@@ -24,7 +23,7 @@ class ImageLayerTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.image_layer = ImageLayer(IMG_SIZE, LAYER_NAME, UndoStack())
+        self.image_layer = ImageLayer(IMG_SIZE, LAYER_NAME, self.undo_stack)
 
         self.name_changed_mock = self.connect_mock(self.image_layer.name_changed)
         self.visibility_changed_mock = self.connect_mock(self.image_layer.visibility_changed)
@@ -67,12 +66,12 @@ class ImageLayerTest(IntraPaintTestCase):
         self.assertNotEqual(new_image, init_image)
         self.assertTrue(image_is_fully_transparent(init_image))
         self.assert_no_signals()
-        undo_count = UndoStack().undo_count()
+        undo_count = self.undo_stack.undo_count()
 
         self.image_layer.image = new_image
         self.content_changed_mock.assert_called()
         self.size_changed_mock.assert_called_once()
-        self.assertEqual(UndoStack().undo_count(), undo_count + 1)
+        self.assertEqual(self.undo_stack.undo_count(), undo_count + 1)
         final_image = self.image_layer.image
         self.assertNotEqual(final_image, init_image)
         self.assertEqual(final_image, new_image)
@@ -86,7 +85,7 @@ class ImageLayerTest(IntraPaintTestCase):
 
     def test_alpha_lock_after_empty_undo(self) -> None:
         """Undo with nothing to undo doesn't switch off alpha lock enforcement."""
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.image_layer.set_alpha_locked(True)
         with self.image_layer.borrow_image() as image:
             image.fill(Qt.GlobalColor.red)
@@ -103,7 +102,7 @@ class ImageLayerTest(IntraPaintTestCase):
         painter.end()
         self.image_layer.set_image(image)
         self.image_layer.set_alpha_locked(True)
-        UndoStack().clear()
+        self.undo_stack.clear()
         return self.image_layer.image
 
     def _assert_alpha_matches(self, expected: QImage, offset: QPoint = QPoint()) -> None:
@@ -127,9 +126,9 @@ class ImageLayerTest(IntraPaintTestCase):
         self.assertEqual(self.image_layer.size, IMG_SIZE)
         changed_point = insert_bounds.intersected(QRect(200, 200, 100, 100)).center()
         self.assertEqual(QColor(0, 0, 255), self.image_layer.image.pixelColor(changed_point))
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assertEqual(before, self.image_layer.image)
-        UndoStack().redo()
+        self.undo_stack.redo()
         self.assertEqual(after, self.image_layer.image)
 
     def test_alpha_lock_insert_inside_bounds(self) -> None:
@@ -171,7 +170,7 @@ class ImageLayerTest(IntraPaintTestCase):
         self.image_layer.insert_image_content(patch, QRect(QPoint(150, 150), patch.size()),
                                               register_to_undo_history=False)
         self._assert_alpha_matches(before)
-        self.assertEqual(0, UndoStack().undo_count())
+        self.assertEqual(0, self.undo_stack.undo_count())
 
     def test_alpha_lock_set_image(self) -> None:
         """Replacing an alpha-locked layer's image keeps the layer's alpha, and undo puts back the old image."""
@@ -180,7 +179,7 @@ class ImageLayerTest(IntraPaintTestCase):
         replacement.fill(Qt.GlobalColor.blue)
         self.image_layer.image = replacement
         self._assert_alpha_matches(before)
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assertEqual(before, self.image_layer.image)
 
     def test_locked_layer_visibility_toggles(self) -> None:
@@ -188,7 +187,7 @@ class ImageLayerTest(IntraPaintTestCase):
         self.image_layer.set_locked(True)
         self.image_layer.visible = False
         self.assertFalse(self.image_layer.visible)
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assertTrue(self.image_layer.visible)
         self.image_layer.visible = True
         self.assertTrue(self.image_layer.visible)
@@ -199,7 +198,7 @@ class ImageLayerTest(IntraPaintTestCase):
         painter.fillRect(QRect(40, 60, 100, 80), Qt.GlobalColor.red)
         painter.end()
         self.image_layer.set_image(image)
-        UndoStack().clear()
+        self.undo_stack.clear()
         return image
 
     def test_crop_to_bounds_undo(self) -> None:
@@ -210,7 +209,7 @@ class ImageLayerTest(IntraPaintTestCase):
         self.assertEqual(self.image_layer.size, bounds.size())
         self.assertEqual(self.image_layer.image, image.copy(bounds))
         self.assertEqual(self.image_layer.transformed_bounds, bounds)
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assertEqual(self.image_layer.image, image)
         self.assertTrue(self.image_layer.transform.isIdentity())
 
@@ -232,7 +231,7 @@ class ImageLayerTest(IntraPaintTestCase):
         self.assertNotEqual(new_image, init_image)
         self.assertTrue(image_is_fully_transparent(init_image))
         self.assert_no_signals()
-        self.assertEqual(0, UndoStack().undo_count())
+        self.assertEqual(0, self.undo_stack.undo_count())
 
         with self.image_layer.borrow_image() as edited_image:
             painter = QPainter(edited_image)
@@ -241,7 +240,7 @@ class ImageLayerTest(IntraPaintTestCase):
 
         self.size_changed_mock.assert_not_called()
         self.content_changed_mock.assert_called_once()
-        self.assertEqual(1, UndoStack().undo_count())
+        self.assertEqual(1, self.undo_stack.undo_count())
         expected_image = new_image.copy(QRect(QPoint(), IMG_SIZE))
         final_image = self.image_layer.image
         self.assertNotEqual(final_image, init_image)

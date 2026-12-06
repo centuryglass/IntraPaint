@@ -23,7 +23,6 @@ from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.image.layers.layer import Layer
 from intrapaint.image.layers.layer_content_ops import clear_selected, set_generation_area_content
 from intrapaint.image.text_rect import TextRect
-from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.image_utils import image_data_as_numpy_8bit, image_data_as_numpy_8bit_readonly
 from test.base_test_case import IntraPaintTestCase
 from test.image.layers.image_stack_state import select_rect
@@ -65,7 +64,7 @@ class ChangedAreaTestCase(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.image_stack = ImageStack(CANVAS_SIZE, CANVAS_SIZE, QSize(8, 8), CANVAS_SIZE,
-                                      UndoStack(), self.app_config, self.cache)
+                                      self.undo_stack, self.app_config, self.cache)
         self.background = self.image_stack.create_layer('background', _noise_image(CANVAS_SIZE, 0))
         self.translated = self.image_stack.create_layer('translated', _noise_image(LAYER_SIZE, 1),
                                                         transform=QTransform.fromTranslate(10, 8))
@@ -127,14 +126,14 @@ class ChangedAreaTestCase(IntraPaintTestCase):
     def assert_undo_redo_within(self, change: Callable[[], None], area: QRect) -> None:
         """Asserts that a change, its undo and its redo each report only areas inside `area`."""
         self.assert_reported_within(change, area, 'change')
-        self.assert_reported_within(UndoStack().undo, area, 'undo')
-        self.assert_reported_within(UndoStack().redo, area, 'redo')
+        self.assert_reported_within(self.undo_stack.undo, area, 'undo')
+        self.assert_reported_within(self.undo_stack.redo, area, 'redo')
 
     def assert_undo_redo_covered(self, change: Callable[[], None]) -> None:
         """Asserts that a change, its undo and its redo each report every pixel they change."""
         self.assert_change_covered(change, 'change')
-        self.assert_change_covered(UndoStack().undo, 'undo')
-        self.assert_change_covered(UndoStack().redo, 'redo')
+        self.assert_change_covered(self.undo_stack.undo, 'undo')
+        self.assert_change_covered(self.undo_stack.redo, 'redo')
 
 
 class ImageEditTest(ChangedAreaTestCase):

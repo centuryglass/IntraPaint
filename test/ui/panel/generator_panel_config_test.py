@@ -12,7 +12,7 @@ from intrapaint.ui.panel.generators.soft_inpainting_controls import SoftInpainti
 from intrapaint.ui.panel.generators.stable_diffusion_panel import NOTE_IMG2IMG, StableDiffusionPanel
 from intrapaint.ui.panel.generators.testing_panel import TestControlPanel
 from intrapaint.ui.panel.generators.webui_advanced_controls import WebUIAdvancedControls
-from intrapaint.util.application_state import APP_STATE_EDITING, AppStateTracker
+from intrapaint.util.application_state import APP_STATE_EDITING
 from intrapaint.util.generation_area_utils import RESOLUTION_RULE_MANUAL
 from intrapaint.util.shared_constants import EDIT_MODE_IMG2IMG, EDIT_MODE_TXT2IMG
 from test.base_test_case import IntraPaintTestCase
@@ -34,7 +34,7 @@ class GeneratorPanelConfigTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        AppStateTracker().set_app_state(APP_STATE_EDITING)
+        self.app_state.set_app_state(APP_STATE_EDITING)
 
     def _set_shared_panel_values(self) -> Cache:
         """Sets the non-default values both forms of `StableDiffusionPanel` read, and returns the cache."""
@@ -102,7 +102,7 @@ class GeneratorPanelConfigTest(IntraPaintTestCase):
         cache.set(Cache.INPAINT_FULL_RES, True)
         cache.set(Cache.WEBUI_TILING_AVAILABLE, True)
         cache.set(Cache.WEBUI_TILING, True)
-        panel = StableDiffusionPanel(True, AppStateTracker(), self.cache, self.app_config)
+        panel = StableDiffusionPanel(True, self.app_state, self.cache, self.app_config)
         self._assert_shared_panel_values(panel)
         self.assertFalse(panel.prompt_tool_buttons[1].isHidden())
         self.assertEqual(panel._masked_content_combobox.currentText(), 'fill')
@@ -113,7 +113,7 @@ class GeneratorPanelConfigTest(IntraPaintTestCase):
         """The ComfyUI panel shows the stored values, and the context limit's stored state."""
         cache = self._set_shared_panel_values()
         cache.set(Cache.INPAINT_FULL_RES, False)
-        panel = StableDiffusionPanel(False, AppStateTracker(), self.cache, self.app_config)
+        panel = StableDiffusionPanel(False, self.app_state, self.cache, self.app_config)
         self._assert_shared_panel_values(panel)
         self.assertTrue(panel.tiling_button.isHidden())
         self.assertTrue(panel.context_field.is_off())

@@ -6,7 +6,6 @@ from PySide6.QtCore import QPoint, QRect, QSize, Qt
 from PySide6.QtGui import QImage, QTransform
 from PySide6.QtWidgets import QApplication
 
-from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.canvas_ops import resize_canvas
 from intrapaint.image.layers.image_layer import ImageLayer
 from intrapaint.image.layers.image_stack import ImageStack
@@ -14,7 +13,6 @@ from intrapaint.image.layers.layer_resize_mode import LayerResizeMode
 from intrapaint.image.composite_mode import CompositeMode
 from intrapaint.ui.graphics_items.layer_graphics_item import LayerGraphicsItem
 from intrapaint.ui.image_viewer import ImageViewer
-from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.image_utils import image_data_as_numpy_8bit
 from intrapaint.util.visual.tile_cache import TILE_SIZE
 from test.base_test_case import IntraPaintTestCase
@@ -55,12 +53,12 @@ class LayerGraphicsItemTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.image_stack = ImageStack(CANVAS_SIZE, CANVAS_SIZE, QSize(8, 8), CANVAS_SIZE,
-                                      UndoStack(), self.app_config, self.cache)
+                                      self.undo_stack, self.app_config, self.cache)
         self.background = self.image_stack.create_layer('background', _noise_image(CANVAS_SIZE, 0))
         self.top = self.image_stack.create_layer('top', _noise_image(LAYER_SIZE, 1))
         self.top.transform = QTransform.fromTranslate(TILE_SIZE - 60, TILE_SIZE - 40)
         self.top.composition_mode = CompositeMode.MULTIPLY
-        self.viewer = ImageViewer(None, self.image_stack, HotkeyFilter(), self.app_config, self.cache,
+        self.viewer = ImageViewer(None, self.image_stack, self.hotkey_filter, self.app_config, self.cache,
                                   use_keybindings=False)
         scene = self.viewer.scene()
         assert scene is not None
@@ -158,12 +156,12 @@ class OpaqueContentTest(IntraPaintTestCase):
     def test_hiding_opaque_content_shows_transparency(self) -> None:
         """The item's pixmap keeps an alpha channel for opaque content, so hiding the layer shows what is behind."""
         image_stack = ImageStack(QSize(64, 64), QSize(64, 64), QSize(8, 8), QSize(64, 64),
-                                 UndoStack(), self.app_config, self.cache)
+                                 self.undo_stack, self.app_config, self.cache)
         opaque = QImage(QSize(64, 64), QImage.Format.Format_ARGB32_Premultiplied)
         opaque.fill(Qt.GlobalColor.red)
         image_stack.load_image(opaque)
         image_stack.flush_render()
-        viewer = ImageViewer(None, image_stack, HotkeyFilter(), self.app_config, self.cache, use_keybindings=False)
+        viewer = ImageViewer(None, image_stack, self.hotkey_filter, self.app_config, self.cache, use_keybindings=False)
         item = next(scene_item for scene_item in viewer.scene().items()
                     if isinstance(scene_item, LayerGraphicsItem) and scene_item.layer is image_stack.layer_stack)
         self.assertTrue(item.pixmap().hasAlphaChannel())

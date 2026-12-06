@@ -7,15 +7,12 @@ from PySide6.QtCore import QEvent, QPoint, QPointF, QSize, Qt
 from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import QApplication, QLabel, QWidget
 
-from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.layout.dock_panel import DockPanel
 from intrapaint.ui.window.floating_title_bar import FloatingTitleBar
 from intrapaint.ui.window.dock_registry import DockID
 from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.ui.window.panel_dock import PanelDock
-from intrapaint.undo_stack import UndoStack
-from intrapaint.util.application_state import AppStateTracker
 from test.base_test_case import IntraPaintTestCase
 from test.ui.window.procedural_layout import use_procedural_layout
 
@@ -42,8 +39,8 @@ class FloatingTitleBarTest(IntraPaintTestCase):
         use_procedural_layout(self)
         size = QSize(64, 64)
         self.window = MainWindow(ImageStack(size, size, size, size,
-                                            UndoStack(), self.app_config, self.cache), AppStateTracker(),
-                                            HotkeyFilter(),
+                                            self.undo_stack, self.app_config, self.cache), self.app_state,
+                                            self.hotkey_filter,
                                  self.app_config, self.cache, self.key_config)
         for dock in self.window.docks:
             if dock is not self.window.dock(DockID.CONTROLNET):

@@ -8,7 +8,6 @@ from PySide6.QtWidgets import QApplication, QCheckBox, QLabel, QSpinBox
 
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
-from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.layout.panel_fit import Orientation
 from intrapaint.ui.panel.tool_control_panels.brush_selection_panel import BrushSelectionPanel
@@ -17,7 +16,6 @@ from intrapaint.ui.panel.tool_control_panels.free_selection_panel import FreeSel
 from intrapaint.ui.panel.tool_control_panels.selection_panel import SelectionPanel
 from intrapaint.ui.panel.tool_control_panels.shape_selection_panel import ShapeSelectionPanel
 from intrapaint.ui.widget.panel_section import PanelSection
-from intrapaint.undo_stack import UndoStack
 from intrapaint.util.layout import layout_contents
 from intrapaint.util.visual.magic_wand_area import FillArea
 from intrapaint.util.visual.selection_mode import SelectionMode
@@ -36,10 +34,10 @@ class SelectionPanelTest(IntraPaintTestCase):
         cache.set(Cache.IMAGE_GENERATION_AVAILABLE, True)
         cache.set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
         self.image_stack = ImageStack(QSize(256, 256), QSize(128, 128), QSize(8, 8), QSize(1024, 1024),
-                                      UndoStack(), self.app_config, self.cache)
+                                      self.undo_stack, self.app_config, self.cache)
         self.selection_layer = self.image_stack.selection_layer
-        self.panel = SelectionPanel(self.selection_layer, self.image_stack.context_pins, MagicMock(), HotkeyFilter(),
-                                    self.app_config, self.cache, self.key_config)
+        self.panel = SelectionPanel(self.selection_layer, self.image_stack.context_pins, MagicMock(),
+                                    self.hotkey_filter, self.app_config, self.cache, self.key_config)
         self.button = self.panel._clear_pins_button  # pylint: disable=protected-access
 
     def test_shown_only_while_inpainting(self) -> None:
@@ -151,24 +149,24 @@ class SelectionPanelsTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.image_stack = ImageStack(QSize(256, 256), QSize(128, 128), QSize(8, 8), QSize(1024, 1024),
-                                      UndoStack(), self.app_config, self.cache)
+                                      self.undo_stack, self.app_config, self.cache)
         self.layer = self.image_stack.selection_layer
         self.tools = {name: MagicMock(is_active=False) for name in ('brush', 'fill', 'free', 'shape')}
         self.tools['shape'].get_activation_config_key.return_value = KeyConfig.SHAPE_SELECTION_TOOL_KEY
         self.panels = {
             'brush': BrushSelectionPanel(self.layer, self.image_stack.context_pins, self.tools['brush'],
-                                         HotkeyFilter(), self.app_config, self.cache, self.key_config),
-            'fill': MagicWandPanel(self.layer, self.image_stack.context_pins, self.tools['fill'], HotkeyFilter(),
+                                         self.hotkey_filter, self.app_config, self.cache, self.key_config),
+            'fill': MagicWandPanel(self.layer, self.image_stack.context_pins, self.tools['fill'], self.hotkey_filter,
                                    self.app_config, self.cache, self.key_config),
             'free': FreeSelectionPanel(self.layer, self.image_stack.context_pins, self.tools['free'],
-                                       HotkeyFilter(), self.app_config, self.cache, self.key_config),
+                                       self.hotkey_filter, self.app_config, self.cache, self.key_config),
             'shape': ShapeSelectionPanel(self.layer, self.image_stack.context_pins, self.tools['shape'],
-                                         HotkeyFilter(), self.app_config, self.cache, self.key_config)
+                                         self.hotkey_filter, self.app_config, self.cache, self.key_config)
         }
 
     def _press(self, key: Qt.Key, modifiers: Qt.KeyboardModifier = Qt.KeyboardModifier.NoModifier) -> None:
         with patch.object(QApplication, 'keyboardModifiers', return_value=modifiers):
-            press_key(self.panels['free'], key, modifiers)
+            press_key(self.hotkey_filter, self.panels['free'], key, modifiers)
 
     def test_strip_packs_sections_and_side_restacks_them(self) -> None:
         """A strip at its base height needs more than one column, a tall strip stacks every section in one, and a side

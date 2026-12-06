@@ -23,7 +23,6 @@ from intrapaint.image.layers.image_layer import ImageLayer
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.image.layers.layer import Layer
 from intrapaint.image.open_raster import read_ora_image, save_ora_image, XML_FILE_NAME
-from intrapaint.undo_stack import UndoStack
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)
@@ -87,10 +86,10 @@ class OpenRasterForeignDataTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self._temp_dir = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
-        self.image_stack = ImageStack(STACK_SIZE, STACK_SIZE, STACK_SIZE, STACK_SIZE, UndoStack(), self.app_config,
+        self.image_stack = ImageStack(STACK_SIZE, STACK_SIZE, STACK_SIZE, STACK_SIZE, self.undo_stack, self.app_config,
                                       self.cache)
         self.reloaded_stack = ImageStack(STACK_SIZE, STACK_SIZE, STACK_SIZE, STACK_SIZE,
-                                         UndoStack(), self.app_config, self.cache)
+                                         self.undo_stack, self.app_config, self.cache)
 
     def tearDown(self) -> None:
         self._temp_dir.cleanup()

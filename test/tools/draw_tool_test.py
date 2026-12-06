@@ -7,7 +7,6 @@ from intrapaint.config.config_entry import RangeKey
 from intrapaint.tools.brush_tool import brush_size_step
 from intrapaint.tools.draw_tool import DrawTool
 from intrapaint.ui.input_fields.fill_style_combo_box import BRUSH_PATTERN_DENSE_4, BRUSH_PATTERN_SOLID
-from intrapaint.undo_stack import UndoStack
 from test.base_test_case import press_key
 from test.image.brush.brush_test_case import brush_test_pattern
 from test.tools.tool_test_case import ToolTestCase
@@ -63,12 +62,12 @@ class DrawToolTest(ToolTestCase):
         """Brush size keys change small brushes by one pixel and larger brushes by a tenth of their size."""
         cache = self.cache
         cache.set(Cache.DRAW_TOOL_BRUSH_SIZE, 5)
-        press_key(self.image_viewer, Qt.Key.Key_BracketRight)
+        press_key(self.hotkey_filter, self.image_viewer, Qt.Key.Key_BracketRight)
         self.assertEqual(cache.get(Cache.DRAW_TOOL_BRUSH_SIZE), 6)
         cache.set(Cache.DRAW_TOOL_BRUSH_SIZE, 100)
-        press_key(self.image_viewer, Qt.Key.Key_BracketRight)
+        press_key(self.hotkey_filter, self.image_viewer, Qt.Key.Key_BracketRight)
         self.assertEqual(cache.get(Cache.DRAW_TOOL_BRUSH_SIZE), 110)
-        press_key(self.image_viewer, Qt.Key.Key_BracketLeft)
+        press_key(self.hotkey_filter, self.image_viewer, Qt.Key.Key_BracketLeft)
         self.assertEqual(cache.get(Cache.DRAW_TOOL_BRUSH_SIZE), 99)
 
     def test_brush_size_step(self) -> None:
@@ -80,7 +79,7 @@ class DrawToolTest(ToolTestCase):
         cache = self.cache
         for key, expected in ((Qt.Key.Key_3, 0.3), (Qt.Key.Key_7, 0.7), (Qt.Key.Key_0, 1.0), (Qt.Key.Key_1, 0.1)):
             with self.subTest(key=key):
-                press_key(self.image_viewer, key)
+                press_key(self.hotkey_filter, self.image_viewer, key)
                 self.assertAlmostEqual(cache.get(Cache.DRAW_TOOL_OPACITY), expected)
                 self.assertAlmostEqual(self.draw_tool.brush.opacity, expected)
 
@@ -89,7 +88,7 @@ class DrawToolTest(ToolTestCase):
         cache = self.cache
         cache.set(Cache.DRAW_TOOL_OPACITY, 0.55)
         self.image_viewer.hide()
-        press_key(self.image_panel, Qt.Key.Key_5)
+        press_key(self.hotkey_filter, self.image_panel, Qt.Key.Key_5)
         self.assertAlmostEqual(cache.get(Cache.DRAW_TOOL_OPACITY), 0.55)
 
     def test_drag_draws_on_layer_as_one_undo_step(self) -> None:
@@ -100,10 +99,10 @@ class DrawToolTest(ToolTestCase):
         cache.set(Cache.DRAW_TOOL_HARDNESS, 0.5)
         cache.set(Cache.LAST_BRUSH_COLOR, '#ff1e5ac8')
         initial_image = self.layer.image
-        UndoStack().clear()
+        self.undo_stack.clear()
         self.mouse_drag([QPoint(60 + i * 12, 100 + i * 9) for i in range(30)])
         self.assertNotEqual(self.layer.image, initial_image)
         self.assert_image_matches_golden(self.layer.image, DRAW_TOOL_IMAGE_PATH)
-        self.assertEqual(UndoStack().undo_count(), 1)
-        UndoStack().undo()
+        self.assertEqual(self.undo_stack.undo_count(), 1)
+        self.undo_stack.undo()
         self.assert_images_equal(self.layer.image, initial_image)

@@ -29,8 +29,6 @@ from intrapaint.controller.image_generation.variation_sweep import VariationSwee
 from intrapaint.controller.image_generation.sd_adapters.controlnet_adapter import CONTROLNET_REUSE_IMAGE_CODE, \
     SavedControlNetUnit
 from intrapaint.image.layers.image_stack import ImageStack
-from intrapaint.undo_stack import UndoStack
-from intrapaint.util.application_state import AppStateTracker
 from intrapaint.util.async_task import AsyncTask
 from intrapaint.util.shared_constants import EDIT_MODE_INPAINT
 from intrapaint.util.shared_text import UPSCALED_LAYER_NAME
@@ -81,7 +79,7 @@ class SdGeneratorTestCase(IntraPaintTestCase):
         self.addCleanup(self.backend.stop)
 
         self.image_stack = ImageStack(QSize(600, 400), GENERATION_AREA.size(), QSize(8, 8), QSize(10240, 10240),
-                                      UndoStack(), self.app_config, self.cache)
+                                      self.undo_stack, self.app_config, self.cache)
         source_image = QImage(SOURCE_IMAGE).convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
         assert not source_image.isNull(), f'failed to load {SOURCE_IMAGE}'
         self.image_stack.create_layer('source', source_image)
@@ -205,20 +203,20 @@ class SdGeneratorTestCase(IntraPaintTestCase):
         initial_layers = self.image_stack.all_layers()
         source_layer = self.image_stack.active_layer
         initial_transform = source_layer.transform
-        UndoStack().clear()
+        self.undo_stack.clear()
         self.run_upscale(UPSCALE_SIZE)
         self.assertEqual(self.image_stack.size, UPSCALE_SIZE)
         active_layer = self.image_stack.active_layer
         self.assertEqual(active_layer.name, UPSCALED_LAYER_NAME)
         self.assertEqual(active_layer.size, UPSCALE_SIZE)
         self.assertEqual(source_layer.transform.m11(), UPSCALE_SIZE.width() / initial_size.width())
-        self.assertEqual(UndoStack().undo_count(), 1)
-        UndoStack().undo()
+        self.assertEqual(self.undo_stack.undo_count(), 1)
+        self.undo_stack.undo()
         self.assertEqual(self.image_stack.size, initial_size)
         self.assertEqual(self.image_stack.all_layers(), initial_layers)
         self.assertEqual(source_layer.transform, initial_transform)
         self.assertIs(self.image_stack.active_layer, source_layer)
-        UndoStack().redo()
+        self.undo_stack.redo()
         self.assertEqual(self.image_stack.size, UPSCALE_SIZE)
         self.assertEqual(len(self.image_stack.all_layers()), len(initial_layers) + 1)
 

@@ -4,7 +4,6 @@ from PySide6.QtGui import QColor
 
 from intrapaint.config.cache import Cache
 from intrapaint.tools.eraser_tool import EraserTool
-from intrapaint.undo_stack import UndoStack
 from test.image.brush.brush_test_case import brush_test_pattern
 from test.tools.tool_test_case import ToolTestCase
 
@@ -50,12 +49,12 @@ class EraserToolTest(ToolTestCase):
         cache.set(Cache.ERASER_TOOL_OPACITY, 0.7)
         cache.set(Cache.ERASER_TOOL_HARDNESS, 0.5)
         initial_image = self.layer.image
-        UndoStack().clear()
+        self.undo_stack.clear()
         self.mouse_drag([QPoint(60 + i * 12, 100 + i * 9) for i in range(30)])
         self.assertNotEqual(self.layer.image, initial_image)
         self.assert_image_matches_golden(self.layer.image, ERASER_TOOL_IMAGE_PATH)
-        self.assertEqual(UndoStack().undo_count(), 1)
-        UndoStack().undo()
+        self.assertEqual(self.undo_stack.undo_count(), 1)
+        self.undo_stack.undo()
         self.assert_images_equal(self.layer.image, initial_image)
 
     def test_stroke_drawn_in_parts_is_one_undo_step(self) -> None:
@@ -63,7 +62,7 @@ class EraserToolTest(ToolTestCase):
            during a long stroke, is still one undo step that restores the layer."""
         self.cache.set(Cache.ERASER_TOOL_SIZE, 40)
         initial_image = self.layer.image
-        UndoStack().clear()
+        self.undo_stack.clear()
         self.mouse_press(QPoint(60, 100))
         for i in range(1, 30):
             self.mouse_move(QPoint(60 + i * 12, 100 + i * 9))
@@ -71,6 +70,6 @@ class EraserToolTest(ToolTestCase):
                 self.eraser_tool.brush._draw_buffered_events()  # pylint: disable=protected-access
         self.mouse_release(QPoint(60 + 30 * 12, 100 + 30 * 9))
         self.assertNotEqual(self.layer.image, initial_image)
-        self.assertEqual(UndoStack().undo_count(), 1)
-        UndoStack().undo()
+        self.assertEqual(self.undo_stack.undo_count(), 1)
+        self.undo_stack.undo()
         self.assert_images_equal(self.layer.image, initial_image)

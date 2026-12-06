@@ -10,7 +10,6 @@ from intrapaint.ui.graphics_items.outline import Outline
 from intrapaint.ui.graphics_items.path_creation_item import PathCreationItem
 from intrapaint.ui.graphics_items.polygon_outline import PolygonOutline
 from intrapaint.ui.graphics_items.temp_dashed_line_item import TempDashedLineItem
-from intrapaint.undo_stack import UndoStack
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)
@@ -46,7 +45,7 @@ class DashAnimationTest(IntraPaintTestCase):
         self.assertFalse(timer.isActive())
 
     def test_path_animates_only_with_a_segment(self) -> None:
-        path_item = PathCreationItem(self.scene, UndoStack(), self.app_config)
+        path_item = PathCreationItem(self.scene, self.undo_stack, self.app_config)
         timer = path_item._animation_timer
         path_item.add_point(QPointF(0, 0))
         self.assertFalse(timer.isActive(), 'a single point has no line to animate')
@@ -63,7 +62,7 @@ class DashAnimationTest(IntraPaintTestCase):
         self.app_config.set(AppConfig.ANIMATE_OUTLINES_AND_PREVIEWS, False)
         line_item = TempDashedLineItem(self.scene, self.app_config)
         line_item.set_line(LINE)
-        path_item = PathCreationItem(self.scene, UndoStack(), self.app_config)
+        path_item = PathCreationItem(self.scene, self.undo_stack, self.app_config)
         path_item.add_point(QPointF(0, 0))
         path_item.add_point(QPointF(20, 20))
         timers = (line_item._animation_timer, path_item._animation_timer)  # pylint: disable=protected-access

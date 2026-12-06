@@ -7,7 +7,6 @@ from PySide6.QtGui import QImage
 
 from intrapaint.image.brush.layer_brush import LayerBrush
 from intrapaint.image.layers.image_layer import ImageLayer
-from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.image_utils import image_data_as_numpy_8bit, create_transparent_image
 from test.base_test_case import IntraPaintTestCase
 
@@ -83,7 +82,7 @@ class BrushTestCase(IntraPaintTestCase):
 
     def use_layer(self, image: QImage) -> None:
         """Replaces the test layer with a new layer holding `image`, and connects the brush to it."""
-        self.layer = ImageLayer(image, 'brush test layer', UndoStack())
+        self.layer = ImageLayer(image, 'brush test layer', self.undo_stack)
         self.brush.connect_to_layer(self.layer)
 
     def stroke(self, points: Sequence[StrokePoint], flush_after_each_point: bool = False) -> QImage:

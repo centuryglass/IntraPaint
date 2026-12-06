@@ -11,7 +11,6 @@ from PySide6.QtGui import QTransform, QImage, QColor, QPainter, Qt
 from PySide6.QtWidgets import QApplication
 
 from intrapaint.image.layers.image_layer import ImageLayer
-from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.geometry_utils import (extract_transform_parameters, combine_transform_parameters,
                                             transforms_approx_equal, transform_str)
 from test.base_test_case import IntraPaintTestCase
@@ -69,7 +68,7 @@ class TransformLayerTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.layer = ImageLayer(LAYER_SIZE, 'transform test layer', UndoStack())
+        self.layer = ImageLayer(LAYER_SIZE, 'transform test layer', self.undo_stack)
 
     def assert_transforms_equal(self, actual: QTransform, expected: QTransform, msg: str = '') -> None:
         """Asserts that two matrices match to PRECISION decimal places."""
@@ -343,7 +342,7 @@ class TransformLayerTest(IntraPaintTestCase):
     def test_set_transform_skips_undo(self) -> None:
         """set_transform changes the layer without adding an undo entry."""
         self.layer.set_transform(QTransform.fromTranslate(4, 2))
-        self.assertEqual(UndoStack().undo_count(), 0)
+        self.assertEqual(self.undo_stack.undo_count(), 0)
 
     def test_transform_undo_redo(self) -> None:
         """Each transform property change is one undo entry that undo and redo reverse and reapply."""
@@ -351,14 +350,14 @@ class TransformLayerTest(IntraPaintTestCase):
         second = first * _about_center(QTransform().rotate(45.0))
         self.layer.transform = first
         self.layer.transform = second
-        self.assertEqual(UndoStack().undo_count(), 2)
-        UndoStack().undo()
+        self.assertEqual(self.undo_stack.undo_count(), 2)
+        self.undo_stack.undo()
         self.assertEqual(self.layer.transform, first)
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assertEqual(self.layer.transform, QTransform())
-        UndoStack().redo()
+        self.undo_stack.redo()
         self.assertEqual(self.layer.transform, first)
-        UndoStack().redo()
+        self.undo_stack.redo()
         self.assertEqual(self.layer.transform, second)
 
     def test_menu_actions_undo(self) -> None:
@@ -366,23 +365,23 @@ class TransformLayerTest(IntraPaintTestCase):
         self.layer.rotate(90)
         rotated = self.layer.transform
         self.layer.flip_horizontal()
-        self.assertEqual(UndoStack().undo_count(), 2)
-        UndoStack().undo()
+        self.assertEqual(self.undo_stack.undo_count(), 2)
+        self.undo_stack.undo()
         self.assertEqual(self.layer.transform, rotated)
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assertEqual(self.layer.transform, QTransform())
 
     def test_transform_changes_merge_inside_gesture(self) -> None:
         """Transform changes inside one gesture merge into one entry that restores the transform from before the
         first."""
-        UndoStack().begin_gesture('test.drag')
+        self.undo_stack.begin_gesture('test.drag')
         for x in range(1, 4):
             self.layer.transform = QTransform.fromTranslate(x, 0)
-        UndoStack().end_gesture()
-        self.assertEqual(UndoStack().undo_count(), 1)
-        UndoStack().undo()
+        self.undo_stack.end_gesture()
+        self.assertEqual(self.undo_stack.undo_count(), 1)
+        self.undo_stack.undo()
         self.assertEqual(self.layer.transform, QTransform())
-        UndoStack().redo()
+        self.undo_stack.redo()
         self.assertEqual(self.layer.transform, QTransform.fromTranslate(3, 0))
 
     def test_locked_layer_rejects_transform(self) -> None:
@@ -393,7 +392,7 @@ class TransformLayerTest(IntraPaintTestCase):
         with self.assertRaises(AssertionError):
             self.layer.rotate(90)
         self.assertEqual(self.layer.transform, QTransform())
-        self.assertEqual(UndoStack().undo_count(), 0)
+        self.assertEqual(self.undo_stack.undo_count(), 0)
 
 
 if __name__ == '__main__':

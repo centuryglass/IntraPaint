@@ -7,8 +7,6 @@ from unittest.mock import patch
 
 from intrapaint import app_context
 from intrapaint.app_context import AppContext, AppService, current_context, install_context, installed_context
-from intrapaint.hotkey_filter import HotkeyFilter
-from intrapaint.undo_stack import UndoStack
 from test.base_test_case import CONFIG_FIXTURES, IntraPaintTestCase, TEST_RESOURCE_DIR
 
 # Each `_RecordingService` close, by the instance's `name`, in the order they happened:
@@ -123,8 +121,8 @@ class AppContextTest(IntraPaintTestCase):
         """`UndoStack` and `HotkeyFilter` are constructed with their context's `app_config` and `key_config`."""
         context = self._context()
         install_context(context)
-        self.assertIs(UndoStack()._app_config, context.app_config)  # pylint: disable=protected-access
-        self.assertIs(HotkeyFilter()._key_config(), context.key_config)  # pylint: disable=protected-access
+        self.assertIs(self.undo_stack._app_config, context.app_config)  # pylint: disable=protected-access
+        self.assertIs(self.hotkey_filter._key_config(), context.key_config)  # pylint: disable=protected-access
 
     def test_create_makes_an_instance_no_context_owns(self) -> None:
         """`create` constructs a separate instance, which the installed context never returns."""

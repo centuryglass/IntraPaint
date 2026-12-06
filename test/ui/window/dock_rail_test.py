@@ -10,7 +10,6 @@ from shiboken6 import delete
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.tool_controller import ToolController
-from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.ink_style import PRIMARY_BUTTON_PROPERTY, caution_color
 from intrapaint.ui.widget.key_hint_label import KeyHintLabel
@@ -18,8 +17,7 @@ from intrapaint.ui.widget.tool_button import ToolButton
 from intrapaint.ui.window.dock_rail import RAIL_SPACING, RULE_SPACE, SIDE_RAIL_WIDTH
 from intrapaint.ui.window.dock_registry import DockID
 from intrapaint.ui.window.main_window import MainWindow
-from intrapaint.undo_stack import UndoStack
-from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING
+from intrapaint.util.application_state import APP_STATE_EDITING
 from test.base_test_case import IntraPaintTestCase
 from test.ui.window.procedural_layout import use_procedural_layout
 
@@ -39,8 +37,8 @@ class DockRailTest(IntraPaintTestCase):
         self.addCleanup(screen_patch.stop)
         use_procedural_layout(self)
         size = QSize(64, 64)
-        image_stack = ImageStack(size, size, size, size, UndoStack(), self.app_config, self.cache)
-        self.window = MainWindow(image_stack, AppStateTracker(), HotkeyFilter(), self.app_config, self.cache,
+        image_stack = ImageStack(size, size, size, size, self.undo_stack, self.app_config, self.cache)
+        self.window = MainWindow(image_stack, self.app_state, self.hotkey_filter, self.app_config, self.cache,
                                  self.key_config)
         self.window.dock(DockID.TOOLS).set_content(QLabel('tools'))
         self.window.dock(DockID.GENERATION).set_content(QLabel('generation'))
@@ -236,7 +234,7 @@ class DockRailTest(IntraPaintTestCase):
         self.assertIn('<img', generate.toolTip(), 'the tooltip shows the key as a keycap')
         self.assertFalse(self.window.dock(DockID.GENERATION).is_showing)
         self.assertFalse(generate.isHidden())
-        AppStateTracker().set_app_state(APP_STATE_EDITING)
+        self.app_state.set_app_state(APP_STATE_EDITING)
         emitted = []
         self.window.generate_signal.connect(lambda: emitted.append(True))
         generate.click()

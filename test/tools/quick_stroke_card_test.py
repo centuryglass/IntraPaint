@@ -20,7 +20,6 @@ from intrapaint.tools.smudge_tool import SmudgeTool
 from intrapaint.ui.image_viewer import ImageViewer
 from intrapaint.ui.panel.mypaint_brush_panel import FAV_CONFIG_KEY
 from intrapaint.ui.widget.quick_stroke_card import EDGE_MARGIN
-from intrapaint.undo_stack import UndoStack
 from test.base_test_case import press_key
 from test.image.brush.brush_test_case import brush_test_pattern
 from test.tools.tool_test_case import ToolTestCase
@@ -47,7 +46,7 @@ class _QuickStrokeCardTestBase(ToolTestCase):
         self.image_stack.active_layer = self.layer
         self.tool = self.activate_tool(tool_class(self.image_stack, self.image_viewer, self.app_config, self.cache,
                                                   self.key_config))
-        UndoStack().clear()
+        self.undo_stack.clear()
 
     def open_card(self, point: QPoint = CENTER):
         """Right-clicks at an image point and returns the opened card."""
@@ -63,7 +62,7 @@ class _QuickStrokeCardTestBase(ToolTestCase):
         initial_image = self.layer.image
         self.open_card()
         self.assertEqual(self.layer.image, initial_image)
-        self.assertEqual(UndoStack().undo_count(), 0)
+        self.assertEqual(self.undo_stack.undo_count(), 0)
 
     def test_right_click_with_small_movement_opens_card(self) -> None:
         """A right press and release within the click slop still opens the card."""
@@ -141,7 +140,7 @@ class _QuickStrokeCardTestBase(ToolTestCase):
     def test_escape_closes_card(self) -> None:
         """Escape closes the focused card."""
         card = self.open_card()
-        press_key(card, Qt.Key.Key_Escape)
+        press_key(self.hotkey_filter, card, Qt.Key.Key_Escape)
         self.assertFalse(card.isVisible())
 
     def test_press_outside_closes_card_without_painting(self) -> None:
@@ -153,7 +152,7 @@ class _QuickStrokeCardTestBase(ToolTestCase):
         self.mouse_drag([far_point], LEFT)
         self.assertFalse(card.isVisible())
         self.assertEqual(self.layer.image, initial_image)
-        self.assertEqual(UndoStack().undo_count(), 0)
+        self.assertEqual(self.undo_stack.undo_count(), 0)
         card = self.open_card()
         self.mouse_drag([far_point], RIGHT)
         self.assertFalse(card.isVisible())
@@ -192,7 +191,7 @@ class _QuickStrokeCardTestBase(ToolTestCase):
                                 Qt.KeyboardModifier.NoModifier)
             QApplication.sendEvent(card, event)
         self.assertEqual(self.layer.image, initial_image)
-        self.assertEqual(UndoStack().undo_count(), 0)
+        self.assertEqual(self.undo_stack.undo_count(), 0)
         self.assertTrue(card.isVisible())
 
     def test_canvas_has_no_context_menu(self) -> None:

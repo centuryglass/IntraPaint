@@ -19,7 +19,6 @@ from intrapaint.image.layers.layer import Layer
 from intrapaint.image.layers.layer_group import LayerGroup
 from intrapaint.image.layers.transform_layer import TransformLayer
 from intrapaint.image.open_raster import MERGED_IMAGE_FILE_NAME, read_ora_image, save_ora_image
-from intrapaint.undo_stack import UndoStack
 from test.image.layers.layer_group_render_test import CANVAS_SIZE, OPAQUE, GroupRenderTestCase
 from test.render_assertions import full_render
 
@@ -34,7 +33,7 @@ class OpenRasterGroupTest(GroupRenderTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.loaded_stack = ImageStack(CANVAS_SIZE, CANVAS_SIZE, CANVAS_SIZE, CANVAS_SIZE,
-                                       UndoStack(), self.app_config, self.cache)
+                                       self.undo_stack, self.app_config, self.cache)
         self.background = self.add_background()
 
     def round_trip(self) -> None:

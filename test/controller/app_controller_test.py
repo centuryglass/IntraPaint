@@ -15,11 +15,10 @@ from intrapaint.config.cache import Cache
 from intrapaint.controller.app_controller import AppController
 from intrapaint.controller.image_io import UNTITLED_FILE_NAME
 from intrapaint.ui.modal.modal_utils import UNSAVED_DISCARD, UNSAVED_CANCEL
-from intrapaint.undo_stack import UndoStack
 from intrapaint.controller.image_generation.test_generator import TestGenerator
 from intrapaint.ui.modal.settings_modal import SettingsModal
 from intrapaint.ui.window.main_window import MainWindow
-from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_LOADING, APP_STATE_NO_IMAGE
+from intrapaint.util.application_state import APP_STATE_EDITING, APP_STATE_LOADING, APP_STATE_NO_IMAGE
 from intrapaint.util.arg_parser import build_arg_parser
 from intrapaint.util.visual.display_size import get_screen_size
 from test.base_test_case import IntraPaintTestCase, delete_widgets_created_since, install_test_context
@@ -112,11 +111,11 @@ class TestAppController(IntraPaintTestCase):
         """Removing the image's last layer leaves no image to edit, and adding one moves back to editing."""
         image_stack = self.controller._image_stack
         image_stack.load_image(QImage(QSize(8, 8), QImage.Format.Format_ARGB32_Premultiplied))
-        self.assertEqual(APP_STATE_EDITING, AppStateTracker().app_state())
+        self.assertEqual(APP_STATE_EDITING, self.app_state.app_state())
         image_stack.remove_layer(image_stack.layer_stack.child_layers[0])
-        self.assertEqual(APP_STATE_NO_IMAGE, AppStateTracker().app_state())
+        self.assertEqual(APP_STATE_NO_IMAGE, self.app_state.app_state())
         image_stack.create_layer()
-        self.assertEqual(APP_STATE_EDITING, AppStateTracker().app_state())
+        self.assertEqual(APP_STATE_EDITING, self.app_state.app_state())
 
     def test_context_pins_follow_generator(self):
         """Unloading the generator clears context pins and hides their menu action, and loading one restores it."""
@@ -233,7 +232,7 @@ class TestAppController(IntraPaintTestCase):
         self.assertFalse(self.controller.menu_window.isVisible())
 
     def _make_modified(self) -> None:
-        UndoStack().commit_action(lambda: None, lambda: None, 'test.edit')
+        self.undo_stack.commit_action(lambda: None, lambda: None, 'test.edit')
 
     @patch('intrapaint.ui.window.main_window.QApplication.exit')
     @patch(UNSAVED_CHOICE, return_value=UNSAVED_DISCARD)
@@ -247,7 +246,7 @@ class TestAppController(IntraPaintTestCase):
     @patch('intrapaint.ui.window.main_window.QApplication.exit')
     @patch(UNSAVED_CHOICE, return_value=UNSAVED_DISCARD)
     def test_quit_clean_does_not_ask(self, mock_choice, mock_exit):
-        UndoStack().clear()
+        self.undo_stack.clear()
         self.controller._file_menu.quit()
         mock_choice.assert_not_called()
         mock_exit.assert_called_once()
@@ -295,14 +294,14 @@ class TestAppController(IntraPaintTestCase):
         """The title names the open file, or Untitled, and marks unsaved changes."""
         window = self.controller._window
         self.cache.set(Cache.LAST_FILE_PATH, '')
-        UndoStack().clear()
+        self.undo_stack.clear()
         self.assertEqual(window.windowFilePath(), UNTITLED_FILE_NAME)
         self.assertFalse(window.isWindowModified())
         self._make_modified()
         self.assertTrue(window.isWindowModified())
         self.cache.set(Cache.LAST_FILE_PATH, '/images/portrait.ora')
         self.assertEqual(window.windowFilePath(), '/images/portrait.ora')
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assertFalse(window.isWindowModified())
 
     @patch(UNSAVED_CHOICE, return_value=UNSAVED_CANCEL)
@@ -310,7 +309,7 @@ class TestAppController(IntraPaintTestCase):
     def test_new_image_asks_only_when_modified(self, mock_modal, mock_choice):
         """New Image replaces a clean document without asking, and a cancelled prompt keeps a modified one."""
         mock_modal.return_value.show_image_modal.return_value = QSize(32, 24)
-        UndoStack().clear()
+        self.undo_stack.clear()
         self.controller._file_menu.new_image()
         mock_choice.assert_not_called()
         self.assertEqual(self.controller._image_stack.size, QSize(32, 24))
@@ -339,7 +338,7 @@ class TestRestorePreviousChoicesAction(IntraPaintTestCase):
         self.window = self.controller._window
         self.image_stack = self.controller._image_stack
         self.image_stack.load_image(self._image(QColor(10, 20, 30)))
-        AppStateTracker().set_app_state(APP_STATE_EDITING)
+        self.app_state.set_app_state(APP_STATE_EDITING)
 
     def _image(self, color: QColor) -> QImage:
         image = QImage(self.IMAGE_SIZE, QImage.Format.Format_ARGB32_Premultiplied)
@@ -401,7 +400,7 @@ class TestRestorePreviousChoicesAction(IntraPaintTestCase):
         """A stored batch does not make the action available in another application state."""
         self._complete_a_generation()
         self.window.set_image_selector_visible(False)
-        AppStateTracker().set_app_state(APP_STATE_LOADING)
+        self.app_state.set_app_state(APP_STATE_LOADING)
         self.assertFalse(self._action().isEnabled())
 
 

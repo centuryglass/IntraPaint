@@ -39,7 +39,6 @@ from intrapaint.ui.panel.layer_ui.layer_row import (EMPTY_GROUP_TOOLTIP, INDENT,
                                              MEDIUM_THUMBNAIL_SIZE, SMALL_THUMBNAIL_SIZE, LayerRow, layer_meta_text,
                                              layer_size_text, refused_drop_color, selection_stripe_color)
 from intrapaint.ui.panel.layer_ui.layer_visibility_button import LayerVisibilityButton
-from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.image_utils import image_is_fully_transparent
 from test.base_test_case import IntraPaintTestCase
 
@@ -91,7 +90,7 @@ class LayerPanelTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, IMAGE_SIZE, IMAGE_SIZE, UndoStack(), self.app_config,
+        self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, IMAGE_SIZE, IMAGE_SIZE, self.undo_stack, self.app_config,
                                       self.cache)
         root = self.image_stack.layer_stack
         # Layer order, top to bottom: group [inner_top, nested [nested_child], inner_bottom], bottom
@@ -102,7 +101,7 @@ class LayerPanelTest(IntraPaintTestCase):
         self.nested_child = self.image_stack.create_layer('nested_child', layer_parent=self.nested, layer_index=0)
         self.inner_top = self.image_stack.create_layer('inner_top', layer_parent=self.group, layer_index=0)
         self.image_stack.active_layer = self.bottom
-        UndoStack().clear()
+        self.undo_stack.clear()
         self.panel = LayerPanel(self.image_stack, self.cache, self.key_config)
         self.panel.resize(PANEL_SIZE)
         self.panel.show()
@@ -141,9 +140,9 @@ class LayerPanelTest(IntraPaintTestCase):
         """Checks the panel after a change, its undo, and its redo."""
         change()
         self.assert_panel_matches_stack()
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assert_panel_matches_stack()
-        UndoStack().redo()
+        self.undo_stack.redo()
         self.assert_panel_matches_stack()
 
     # Action bar:
@@ -197,7 +196,7 @@ class LayerPanelTest(IntraPaintTestCase):
         """Removing a group also signals the removal of its children, which the panel expects."""
         with self.assertNoLogs('intrapaint.ui.panel.layer_ui', level='WARNING'):
             self.image_stack.remove_layer(self.group)
-            UndoStack().undo()
+            self.undo_stack.undo()
 
     def test_move_layers_tracked_with_undo(self) -> None:
         """Layers moved within, into and out of groups move to the matching row."""
@@ -218,7 +217,7 @@ class LayerPanelTest(IntraPaintTestCase):
             self.assertLess(move_count, 20)
             self.assert_panel_matches_stack()
         for _ in range(move_count):
-            UndoStack().undo()
+            self.undo_stack.undo()
             self.assert_panel_matches_stack()
         self.assertEqual(root.get_layer_index(self.bottom), 1)
 
@@ -370,7 +369,7 @@ class LayerPanelTest(IntraPaintTestCase):
         QApplication.sendEvent(row, QEvent(QEvent.Type.Leave))
         lock_icon.click()
         self.assertFalse(self.inner_top.locked)
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assertTrue(self.inner_top.locked)
 
     def test_name_is_left_aligned_and_ellipsized(self) -> None:
@@ -428,7 +427,7 @@ class LayerPanelTest(IntraPaintTestCase):
         eye = self.panel.layer_list.image_strip.eye_button
         QtTest.QTest.mouseClick(eye, Qt.MouseButton.LeftButton)
         self.assertFalse(self.image_stack.layer_stack.visible)
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assertTrue(self.image_stack.layer_stack.visible)
 
     def test_image_strip_menu(self) -> None:
@@ -457,7 +456,7 @@ class LayerPanelTest(IntraPaintTestCase):
         """A row created for the active layer starts highlighted, as when undo restores a deleted group."""
         self.image_stack.active_layer = self.nested_child
         self.image_stack.remove_layer(self.group)
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assertEqual(self.image_stack.active_layer, self.nested_child)
         self.assertTrue(self.row(self.nested_child).active)
 
@@ -525,14 +524,14 @@ class LayerPanelTest(IntraPaintTestCase):
             field.set_value(value)
         field.dragFinished.emit()
         self.assertAlmostEqual(self.bottom.opacity, 0.5)
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assertEqual(self.bottom.opacity, 1.0)
 
     def test_opacity_field_follows_layer(self) -> None:
         """Opacity changes from outside the panel, such as undo, update the field."""
         self.bottom.opacity = 0.5
         self.assertEqual(self.panel.properties.opacity_field.value(), 50)
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assertEqual(self.bottom.opacity, 1.0)
         self.assertEqual(self.panel.properties.opacity_field.value(), 100)
 
@@ -549,7 +548,7 @@ class LayerPanelTest(IntraPaintTestCase):
         mode_box = self.panel.properties.mode_box
         mode_box.setCurrentIndex(mode_box.findText(CompositeMode.MULTIPLY))
         self.assertEqual(self.bottom.composition_mode, CompositeMode.MULTIPLY)
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assertEqual(self.bottom.composition_mode, CompositeMode.NORMAL)
         self.assertEqual(mode_box.currentText(), CompositeMode.NORMAL)
         self.inner_top.composition_mode = CompositeMode.SCREEN
@@ -586,7 +585,7 @@ class LayerPanelTest(IntraPaintTestCase):
         self.assertEqual(self.bottom.composition_mode, CompositeMode.DIFFERENCE)
         mode_box.end_preview()
         self.assertEqual(self.bottom.composition_mode, CompositeMode.NORMAL)
-        self.assertEqual(UndoStack().undo_count(), 0)
+        self.assertEqual(self.undo_stack.undo_count(), 0)
 
     def test_mode_choice_after_preview_is_one_undo_step(self) -> None:
         """Choosing a mode while previewing applies it once, as a normal undoable change, in either signal order."""
@@ -599,11 +598,11 @@ class LayerPanelTest(IntraPaintTestCase):
             mode_box.setCurrentIndex(mode_box.findData(CompositeMode.MULTIPLY))
             mode_box.end_preview()
             self.assertEqual(self.bottom.composition_mode, CompositeMode.MULTIPLY)
-            self.assertEqual(UndoStack().undo_count(), 1)
-            UndoStack().undo()
+            self.assertEqual(self.undo_stack.undo_count(), 1)
+            self.undo_stack.undo()
             self.assertEqual(self.bottom.composition_mode, CompositeMode.NORMAL)
             self.assertEqual(mode_box.mode(), CompositeMode.NORMAL)
-            UndoStack().clear()
+            self.undo_stack.clear()
 
     def test_header_flags_follow_layer_type(self) -> None:
         """The header shows lock and alpha lock for image layers, lock and isolate for groups, and no toggle for the
@@ -630,7 +629,7 @@ class LayerPanelTest(IntraPaintTestCase):
             button.click()
             self.assertTrue(getter(), flag.label)
             self.assertTrue(button.isChecked(), flag.label)
-            UndoStack().undo()
+            self.undo_stack.undo()
             self.assertFalse(getter(), flag.label)
             self.assertFalse(button.isChecked(), flag.label)
 
@@ -754,12 +753,12 @@ class LayerPanelTest(IntraPaintTestCase):
         self.assertTrue(button.isEnabled())
         QtTest.QTest.mouseClick(button, Qt.MouseButton.LeftButton)
         self.assertFalse(self.nested_child.visible)
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assertTrue(self.nested_child.visible)
         self.group.locked = True
         QtTest.QTest.mouseClick(button, Qt.MouseButton.LeftButton)
         self.assertFalse(self.nested_child.visible)
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assertTrue(self.nested_child.visible)
 
     def test_visibility_button_in_hidden_group(self) -> None:
@@ -791,7 +790,7 @@ class LayerPanelTest(IntraPaintTestCase):
         label._field.setText('renamed')
         label.apply_changes()
         self.assertEqual(self.inner_top.name, 'renamed')
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assertEqual(label.text(), 'inner_top')
 
     def test_rename_escape_discards(self) -> None:
@@ -937,7 +936,7 @@ class LayerPanelTest(IntraPaintTestCase):
         with one layer doesn't scroll while that layer fits."""
         layer_list = self.panel.layer_list
         self.assertLess(layer_list.minimumSizeHint().height(), layer_list.sizeHint().height())
-        image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, IMAGE_SIZE, IMAGE_SIZE, UndoStack(), self.app_config,
+        image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, IMAGE_SIZE, IMAGE_SIZE, self.undo_stack, self.app_config,
                                  self.cache)
         image_stack.create_layer()
         panel = LayerPanel(image_stack, self.cache, self.key_config)
@@ -998,17 +997,17 @@ class LayerPanelTest(IntraPaintTestCase):
         """Dropping a group inside itself does nothing."""
         self._drop(self.group, self.nested_child, below=True)
         self.assertEqual(self.image_stack.layer_stack.get_layer_index(self.group), 0)
-        self.assertEqual(UndoStack().undo_count(), 0)
+        self.assertEqual(self.undo_stack.undo_count(), 0)
         self.assert_panel_matches_stack()
 
     def test_drop_into_locked_group_ignored(self) -> None:
         """A locked group accepts no drops, and shows no insert marker."""
         self.nested.locked = True
-        UndoStack().clear()
+        self.undo_stack.clear()
         self.panel.layer_list.set_expanded(self.nested, True)
         self._drop(self.bottom, self.nested_child, below=False)
         self.assertIs(self.bottom.layer_parent, self.image_stack.layer_stack)
-        self.assertEqual(UndoStack().undo_count(), 0)
+        self.assertEqual(self.undo_stack.undo_count(), 0)
 
     def test_drop_marker_names_the_landing_spot(self) -> None:
         """The marker's label says whether the layer lands above, below or into the layer under the pointer."""
@@ -1202,7 +1201,7 @@ class LayerPanelTest(IntraPaintTestCase):
                          [layer.name for layer in self.image_stack.layer_stack.child_layers])
         self.assertEqual(['inner_top', 'inner_bottom'], self.selected_names())
         self.assert_panel_matches_stack()
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assertEqual(['inner_top', 'inner_bottom'], self.selected_names())
         self.assertEqual(self.group.child_layers, [self.inner_top, self.nested, self.inner_bottom])
 

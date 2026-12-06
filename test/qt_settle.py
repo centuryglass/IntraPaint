@@ -10,8 +10,6 @@ from typing import Optional
 
 from PySide6.QtCore import QAbstractAnimation, QCoreApplication, QEvent, QObject, QTimer
 
-from intrapaint.hotkey_filter import HotkeyFilter
-
 # Rounds `settle` runs before it gives up on the queued work ever finishing.
 MAX_SETTLE_ROUNDS = 50
 
@@ -30,14 +28,11 @@ def app_timers_and_animations() -> tuple[list[QTimer], list[QAbstractAnimation]]
     """Returns every Python-wrapped timer that is active, and every animation that is running.
 
     `gc.get_objects` only finds objects the running test created, since the cycle check freezes older ones
-    (`qt_cycles.start_test`). Objects that outlive every test are added from their owners, so each test sees them.
+    (`qt_cycles.start_test`).
     """
     timers: list[QTimer] = []
     animations: list[QAbstractAnimation] = []
-    long_lived: list[QObject] = HotkeyFilter().findChildren(QObject)
-    found: dict[int, object] = {id(obj): obj for obj in gc.get_objects()}
-    found.update({id(obj): obj for obj in long_lived})
-    for obj in found.values():
+    for obj in gc.get_objects():
         try:
             if isinstance(obj, QTimer) and obj.isActive():
                 timers.append(obj)

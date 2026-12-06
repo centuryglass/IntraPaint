@@ -7,7 +7,6 @@ from PySide6.QtCore import QPoint, QSize, Qt
 from PySide6.QtWidgets import QApplication
 
 from intrapaint.config.cache import Cache
-from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.tools.generation_area_tool import GenerationAreaTool
 from intrapaint.ui.image_viewer import ImageViewer
@@ -16,7 +15,6 @@ from intrapaint.ui.layout.panel_fit import Orientation
 from intrapaint.ui.window.navigation_window import (ZoomTool, NavigationWindow, ZOOM_LABEL, GENERATION_AREA_LABEL,
                                              GENERATION_AREA_LABEL_SHORT, VIEW_HINT_LINES, GEN_AREA_HINT_LINES,
                                              CONTEXT_PIN_HINT)
-from intrapaint.undo_stack import UndoStack
 from test.base_test_case import IntraPaintTestCase
 from test.tools.tool_test_case import ToolTestCase
 
@@ -32,12 +30,12 @@ class ZoomToolTest(ToolTestCase):
         super().setUp()
         self.cache.set(Cache.IMAGE_GENERATION_AVAILABLE, True)
         self.image_stack.create_layer()
-        self.main_viewer = ImageViewer(None, self.image_stack, HotkeyFilter(), self.app_config, self.cache,
+        self.main_viewer = ImageViewer(None, self.image_stack, self.hotkey_filter, self.app_config, self.cache,
                                        use_keybindings=False)
         self.tool = self.activate_tool(ZoomTool(self.image_stack, self.main_viewer, self.image_viewer, self.cache,
                                                 self.key_config))
         self.selection_layer = self.image_stack.selection_layer
-        UndoStack().clear()
+        self.undo_stack.clear()
 
     def tearDown(self) -> None:
         self.main_viewer.deleteLater()
@@ -48,7 +46,7 @@ class ZoomToolTest(ToolTestCase):
         self.cache.set(Cache.IMAGE_GENERATION_AVAILABLE, False)
         self.mouse_drag([QPoint(40, 30)], RIGHT)
         self.assertEqual(self.image_stack.context_pins.points, [])
-        self.assertEqual(UndoStack().undo_count(), 0)
+        self.assertEqual(self.undo_stack.undo_count(), 0)
 
     def test_right_click_adds_and_removes_pin(self) -> None:
         """A right-click adds a pin, and a second right-click on it removes the pin, each as one undo step."""
@@ -56,7 +54,7 @@ class ZoomToolTest(ToolTestCase):
         self.assertEqual(self.image_stack.context_pins.points, [QPoint(40, 30)])
         self.mouse_drag([QPoint(40, 30)], RIGHT)
         self.assertEqual(self.image_stack.context_pins.points, [])
-        self.assertEqual(UndoStack().undo_count(), 2)
+        self.assertEqual(self.undo_stack.undo_count(), 2)
 
     def test_right_drag_moves_pin_and_dropping_outside_deletes_it(self) -> None:
         """A right-drag moves a pin, and releasing it outside the image deletes it."""
@@ -73,7 +71,7 @@ class ZoomToolTest(ToolTestCase):
             self.mouse_drag([QPoint(40, 30), QPoint(50, 40)])
         self.assertEqual(move_view.call_count, 2)
         self.assertEqual(self.image_stack.context_pins.points, [QPoint(40, 30)])
-        self.assertEqual(UndoStack().undo_count(), 0)
+        self.assertEqual(self.undo_stack.undo_count(), 0)
 
     def test_shift_left_drag_zooms_to_viewport(self) -> None:
         """A Shift + left-drag draws a viewport instead of panning, and zooms the main view to it."""
@@ -94,9 +92,9 @@ class NavigationPanelTest(IntraPaintTestCase):
         super().setUp()
         self.cache.set(Cache.IMAGE_GENERATION_AVAILABLE, True)
         self.image_stack = ImageStack(self.IMAGE_SIZE, QSize(256, 256), QSize(8, 8), QSize(2048, 2048),
-                                      UndoStack(), self.app_config, self.cache)
+                                      self.undo_stack, self.app_config, self.cache)
         self.image_stack.create_layer()
-        self.main_viewer = ImageViewer(None, self.image_stack, HotkeyFilter(), self.app_config, self.cache,
+        self.main_viewer = ImageViewer(None, self.image_stack, self.hotkey_filter, self.app_config, self.cache,
                                        use_keybindings=False)
         self.main_viewer.resize(600, 400)
         self.main_viewer.show()
@@ -213,8 +211,9 @@ class NavigationWindowResizeTest(IntraPaintTestCase):
         """Resizing the window plans its canvas bar: Reset view shows its label when wide and its glyph when
         narrow."""
         image_stack = ImageStack(QSize(128, 96), QSize(128, 96), QSize(8, 8), QSize(2048, 2048),
-                                 UndoStack(), self.app_config, self.cache)
-        main_viewer = ImageViewer(None, image_stack, HotkeyFilter(), self.app_config, self.cache, use_keybindings=False)
+                                 self.undo_stack, self.app_config, self.cache)
+        main_viewer = ImageViewer(None, image_stack, self.hotkey_filter, self.app_config, self.cache,
+                                  use_keybindings=False)
         window = NavigationWindow(image_stack, main_viewer, self.app_config, self.cache, self.key_config)
         window.show()
         try:
