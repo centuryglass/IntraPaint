@@ -602,7 +602,7 @@ class SDWebUIGenerator(SDGenerator):
                 self._style_window.activateWindow()
                 return
             self._style_window.deleteLater()
-        self._style_window = PromptStyleWindow()
+        self._style_window = PromptStyleWindow(self._cache())
         # TODO: update after the prompt style endpoint gets POST support
         # self._style_window.should_save_changes.connect(self._update_styles)
         self._style_window.show()

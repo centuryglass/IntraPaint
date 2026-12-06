@@ -9,6 +9,7 @@ from PySide6.QtWidgets import QApplication, QLabel, QWidget
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.layout.dock_panel import DockPanel
@@ -44,7 +45,8 @@ class FloatingTitleBarTest(IntraPaintTestCase):
         use_procedural_layout(self)
         size = QSize(64, 64)
         self.window = MainWindow(ImageStack(size, size, size, size,
-                                            UndoStack(), AppConfig(), Cache()), AppStateTracker(), HotkeyFilter())
+                                            UndoStack(), AppConfig(), Cache()), AppStateTracker(), HotkeyFilter(),
+                                 AppConfig(), Cache(), KeyConfig())
         for dock in self.window.docks:
             if dock is not self.window.dock(DockID.CONTROLNET):
                 dock.set_content(QLabel(dock.windowTitle()))

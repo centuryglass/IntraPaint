@@ -74,15 +74,15 @@ class PromptStyleWindow(QDialog):
 
     should_save_changes = Signal(list)
 
-    def __init__(self, save_enabled: bool = False) -> None:
+    def __init__(self, cache: Cache, save_enabled: bool = False) -> None:
         """View, apply, and update saved Stable Diffusion WebUI prompt info."""
         super().__init__()
+        self._cache = cache
         self.setWindowIcon(QIcon(APP_ICON_PATH))
         self.setWindowTitle(STYLE_TITLE)
         self._save_enabled = save_enabled
         self._layout = QVBoxLayout(self)
 
-        cache = Cache()
         self._style_options = []
         for style in cache.get(Cache.STYLES):
             assert isinstance(style, str)
@@ -159,7 +159,7 @@ class PromptStyleWindow(QDialog):
         selected = self._get_selected_style()
         if selected is None:
             return
-        cache = Cache()
+        cache = self._cache
         prompt = cache.get(Cache.PROMPT)
         cache.set(Cache.PROMPT, f'{prompt} {selected[PROMPT_KEY]}')
         negative = cache.get(Cache.NEGATIVE_PROMPT)
@@ -169,7 +169,7 @@ class PromptStyleWindow(QDialog):
         selected = self._get_selected_style()
         if selected is None:
             return
-        cache = Cache()
+        cache = self._cache
         cache.set(Cache.PROMPT, selected[PROMPT_KEY])
         cache.set(Cache.NEGATIVE_PROMPT, selected[NEGATIVE_KEY])
 

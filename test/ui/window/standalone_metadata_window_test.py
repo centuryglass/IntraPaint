@@ -9,6 +9,7 @@ import numpy as np
 from PIL import Image, ImageSequence, PngImagePlugin
 from PySide6.QtWidgets import QApplication
 
+from intrapaint.config.cache import Cache
 from intrapaint.image.metadata_file import read_file_metadata
 from intrapaint.util.visual.image_format_utils import IMAGE_WRITE_FORMATS
 from intrapaint.ui.modal.modal_utils import UNSAVED_CANCEL, UNSAVED_DISCARD, UNSAVED_SAVE
@@ -66,7 +67,7 @@ class StandaloneMetadataWindowTest(_FileTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.window = StandaloneMetadataWindow(self.path)
+        self.window = StandaloneMetadataWindow(self.path, Cache())
 
     def test_save_writes_the_file(self) -> None:
         """Save writes the edits into the file and keeps its pixels. The window then shows the saved metadata."""
@@ -120,7 +121,7 @@ class StandaloneMetadataWindowTest(_FileTestCase):
         _noise().save(bmp_path)
         with open(bmp_path, 'rb') as file:
             original = file.read()
-        window = StandaloneMetadataWindow(bmp_path)
+        window = StandaloneMetadataWindow(bmp_path, Cache())
         window._metadata.set_parameters(PARAMETERS)
         window._edited()
         png_path = os.path.join(self.dir, 'converted.png')
@@ -142,7 +143,7 @@ class StandaloneMetadataWindowTest(_FileTestCase):
         """A JPEG-compressed TIFF is only written after the user picks the re-encode."""
         tiff_path = os.path.join(self.dir, 'lossy.tiff')
         _noise().save(tiff_path, compression='jpeg')
-        window = StandaloneMetadataWindow(tiff_path)
+        window = StandaloneMetadataWindow(tiff_path, Cache())
         window._metadata.set_parameters(PARAMETERS)
         window._edited()
         with patch(f'{_BASE_MODULE}.request_choice', new=_returns(None)):
@@ -188,7 +189,7 @@ class SaveToFileTest(_FileTestCase):
         self.file_path = self.path
         self.unsaved_edits = False
         self.wait_for_save = MagicMock()
-        self.window = MetadataWindow(read_file_metadata(self.path), lambda: self.file_path,
+        self.window = MetadataWindow(read_file_metadata(self.path), Cache(), lambda: self.file_path,
                                      file_hooks=EditorFileHooks(lambda: self.unsaved_edits, self.wait_for_save))
         self.applied = []
         self.window.metadata_applied.connect(self.applied.append)
@@ -235,5 +236,5 @@ class SaveToFileTest(_FileTestCase):
         self.assertTrue(self.window.is_modified)
 
     def test_no_button_without_hooks(self) -> None:
-        window = MetadataWindow(read_file_metadata(self.path), lambda: self.path)
+        window = MetadataWindow(read_file_metadata(self.path), Cache(), lambda: self.path)
         self.assertIsNone(window._save_to_file_button)

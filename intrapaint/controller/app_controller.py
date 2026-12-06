@@ -132,7 +132,7 @@ class AppController(MenuBuilder):
                                                                     self._hotkey_filter, cache, config)
 
         # Initialize main window:
-        self._window = MainWindow(self._image_stack, self._app_state, self._hotkey_filter)
+        self._window = MainWindow(self._image_stack, self._app_state, self._hotkey_filter, config, cache, KeyConfig())
         self.menu_window = self._window
         self._settings = SettingsController(self._window, held_weakly(self._set_alt_window_fractional_bounds))
         self._generators = GeneratorManager(self._window, self._image_stack, self._app_state, args, self._settings,
@@ -241,7 +241,7 @@ class AppController(MenuBuilder):
         self._generators.load_initial_generator()
         # After the generator loads, so panels start with its tools and `Cache.IMAGE_GENERATION_AVAILABLE`:
         self._window.build_panels(PanelContext(self._image_stack, self._image_viewer, self._tool_controller,
-                                               held_weakly(self._settings.show)))
+                                               held_weakly(self._settings.show), config, cache, KeyConfig()))
 
         # Restore previous active tool, save future active tool changes
         last_active_tool_key = cache.get(Cache.LAST_ACTIVE_TOOL)

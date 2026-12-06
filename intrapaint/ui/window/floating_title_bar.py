@@ -13,6 +13,8 @@ from PySide6.QtCore import QPoint, QSize, Qt
 from PySide6.QtGui import QPalette
 from PySide6.QtWidgets import QApplication, QHBoxLayout, QLabel, QStyle, QToolButton, QWidget
 
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.ui.window.dock_rail import RailButton
 from intrapaint.ui.window.panel_dock import PanelDock
 
@@ -42,11 +44,12 @@ class FloatingTitleBar(QWidget):
         assert dock is not None, 'A floating title bar outlived its dock'
         return dock
 
-    def __init__(self, dock: PanelDock, show_menu: Callable[[PanelDock, QPoint], None]) -> None:
+    def __init__(self, dock: PanelDock, show_menu: Callable[[PanelDock, QPoint], None], app_config: AppConfig,
+                 key_config: KeyConfig) -> None:
         """`show_menu` opens the dock's menu at a screen position."""
         super().__init__()
         self._dock_ref = ref(dock)
-        self._button = RailButton(dock)
+        self._button = RailButton(dock, app_config, key_config)
         self._button.set_placement(False, Qt.Edge.BottomEdge)
         self._button.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self._note_label = QLabel()

@@ -21,6 +21,7 @@ from PySide6.QtWidgets import QApplication, QCheckBox, QComboBox, QDialog, QHBox
     QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget, QAbstractItemView, QHeaderView
 
 from intrapaint.config.cache import Cache
+from intrapaint.config.config import ConfigRef
 from intrapaint.image.image_metadata import A1111Parameters, ImageMetadata, ExifEntry, XMP_INFO_KEY
 from intrapaint.image.metadata_file import MetadataWriteMethod, format_writes_metadata, metadata_write_method, \
     write_file_metadata
@@ -279,7 +280,7 @@ class MetadataWindow(QDialog):
     _unapplied_message = UNAPPLIED_MESSAGE
     _icc_row_value = ICC_ROW_VALUE
 
-    def __init__(self, metadata: ImageMetadata, get_file_path: Callable[[], str] = lambda: '',
+    def __init__(self, metadata: ImageMetadata, cache: Cache, get_file_path: Callable[[], str] = lambda: '',
                  show_editor_buttons: bool = True, file_hooks: Optional[EditorFileHooks] = None) -> None:
         """Creates the window.
 
@@ -287,6 +288,8 @@ class MetadataWindow(QDialog):
         ----------
         metadata: ImageMetadata
             The image's metadata. The window edits a copy, and leaves this one unchanged.
+        cache: Cache
+            Holds the editor's generation settings, which the editor buttons read and write.
         get_file_path: Callable[[], str]
             Returns the path the next save writes to, which decides the note about what the save keeps.
         show_editor_buttons: bool
@@ -295,6 +298,7 @@ class MetadataWindow(QDialog):
             Adds "Save to file", which writes the metadata into the file `get_file_path` names.
         """
         super().__init__()
+        self._cache = ConfigRef(cache)
         self.setWindowIcon(QIcon(APP_ICON_PATH))
         self.setWindowTitle(WINDOW_TITLE)
         self.setModal(False)
@@ -342,7 +346,6 @@ class MetadataWindow(QDialog):
         self._footer.cancel_button.setMinimumWidth(self._footer.cancel_button.sizeHint().width())
         self._set_modified(False)
 
-        cache = Cache()
         for cache_key in set(cache_field_keys().values()):
             cache.connect(self, cache_key, lambda _: self._refresh_editor_state())
         self.refresh()
@@ -669,7 +672,7 @@ class MetadataWindow(QDialog):
             return
         params = self._metadata.a1111_parameters()
         shown = A1111Parameters() if params is None else params
-        cache = Cache()
+        cache = self._cache()
         bold = QFont(self._field_table.font())
         bold.setBold(True)
         table = self._field_table
@@ -770,14 +773,14 @@ class MetadataWindow(QDialog):
         params = self._metadata.a1111_parameters()
         if params is None:
             return
-        rejected = apply_to_cache(Cache(), params, fields)
+        rejected = apply_to_cache(self._cache(), params, fields)
         self._set_status('\n'.join(REJECTED_MESSAGE.format(field=item.field, value=item.value,
                                                                      reason=item.reason) for item in rejected))
         self._refresh_editor_state()
 
     def _update_fields(self, fields: tuple[str, ...]) -> None:
         params = self._parameters()
-        update_from_cache(Cache(), params, fields)
+        update_from_cache(self._cache(), params, fields)
         if params.serialize() != (self._metadata.parameters or ''):
             self._store_parameters(params)
 

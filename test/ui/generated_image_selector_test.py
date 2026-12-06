@@ -420,7 +420,7 @@ class GeneratedImageSelectorWindowTest(IntraPaintTestCase):
         self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, QSize(8, 8), IMAGE_SIZE,
                                       UndoStack(), AppConfig(), Cache())
         self.image_stack.load_image(_solid(QColor(200, 10, 10)))
-        self.window = MainWindow(self.image_stack, AppStateTracker(), HotkeyFilter())
+        self.window = MainWindow(self.image_stack, AppStateTracker(), HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
         self.selector: GeneratedImageSelector = self.window._ensure_image_selector()
 
     def _run_completed_generation(self) -> None:
@@ -585,7 +585,7 @@ class GeneratedImageSelectorGenerationTest(IntraPaintTestCase):
         self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, QSize(8, 8), IMAGE_SIZE,
                                       UndoStack(), AppConfig(), Cache())
         self.image_stack.load_image(_solid(QColor(10, 20, 30)))
-        self.window = MainWindow(self.image_stack, AppStateTracker(), HotkeyFilter())
+        self.window = MainWindow(self.image_stack, AppStateTracker(), HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
         self.generator = TestGenerator(self.window, self.image_stack, AppStateTracker(), Cache(), AppConfig())
         # Results reach the window through a main-thread timer, which these tests bypass:
         self.generator._cache_generated_image = self.window.generation_session.store_result  # type: ignore
@@ -669,7 +669,7 @@ class _RunScreenTestCase(IntraPaintTestCase):
         self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, QSize(8, 8), IMAGE_SIZE,
                                       UndoStack(), AppConfig(), Cache())
         self.image_stack.load_image(_solid(QColor(10, 20, 30)))
-        self.window = MainWindow(self.image_stack, AppStateTracker(), HotkeyFilter())
+        self.window = MainWindow(self.image_stack, AppStateTracker(), HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
         self.session = self.window.generation_session
         self.cancel_requests: list[bool] = []
         self.window.cancel_generation.connect(lambda: self.cancel_requests.append(True))

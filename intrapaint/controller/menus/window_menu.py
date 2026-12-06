@@ -4,6 +4,7 @@ from typing import Optional
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QApplication
 
+from intrapaint.config.cache import Cache
 from intrapaint.ui.modal.layout_name_modal import prompt_layout_name, TITLE_SAVE
 from intrapaint.ui.modal.manage_layouts_modal import ManageLayoutsModal
 from intrapaint.ui.modal.modal_utils import show_error_dialog
@@ -56,16 +57,16 @@ class WindowMenu(MenuBuilder):
                  valid_app_states=[APP_STATE_EDITING, APP_STATE_NO_IMAGE])
     def save_panel_layout(self) -> None:
         """Save the current panel arrangement under a name chosen by the user."""
-        name = prompt_layout_name(self._window, TITLE_SAVE, saved_layouts.default_layout_name(),
-                                  set(saved_layouts.layout_names()))
+        name = prompt_layout_name(self._window, TITLE_SAVE, saved_layouts.default_layout_name(Cache()),
+                                  set(saved_layouts.layout_names(Cache())))
         if name is not None:
-            saved_layouts.save_layout(name, self._window.save_dock_state())
+            saved_layouts.save_layout(Cache(), name, self._window.save_dock_state())
 
     @menu_action(MENU_WINDOW_LAYOUTS, 'manage_dock_layouts_shortcut',
                  valid_app_states=[APP_STATE_EDITING, APP_STATE_NO_IMAGE])
     def manage_panel_layouts(self) -> None:
         """Open the dialog for applying, renaming and deleting saved panel layouts."""
-        ManageLayoutsModal(self._apply_saved_layout, self._window).exec()
+        ManageLayoutsModal(self._apply_saved_layout, Cache(), self._window).exec()
 
     @menu_action(MENU_WINDOW, 'reset_dock_layout_shortcut',
                  valid_app_states=[APP_STATE_EDITING, APP_STATE_NO_IMAGE])
@@ -76,7 +77,7 @@ class WindowMenu(MenuBuilder):
     def _apply_saved_layout(self, name: str) -> None:
         """Applies a saved layout, showing an error if its text can't be restored."""
         try:
-            applied = self._window.apply_dock_state(saved_layouts.get_layout_state(name))
+            applied = self._window.apply_dock_state(saved_layouts.get_layout_state(Cache(), name))
         except KeyError:
             applied = False
         if not applied:
@@ -90,7 +91,7 @@ class WindowMenu(MenuBuilder):
             if action.property(LAYOUT_ACTION_PROPERTY):
                 menu.removeAction(action)
                 action.deleteLater()
-        names = saved_layouts.layout_names()
+        names = saved_layouts.layout_names(Cache())
         if len(names) == 0:
             return
         separator = menu.addSeparator()

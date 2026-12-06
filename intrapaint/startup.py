@@ -237,8 +237,10 @@ def main(argv: Optional[list[str]] = None) -> int:
     if args.metadata is not None or args.print_metadata:
         # The standalone metadata mode skips the splash screen, the editor and the generators. Its imports stay light,
         # see intrapaint/ui/metadata_mode.py:
+        from intrapaint.config.application_config import AppConfig
+        from intrapaint.config.cache import Cache
         from intrapaint.ui.metadata_mode import run_metadata_mode
-        return run_metadata_mode(app, args.metadata or '', args.print_metadata)
+        return run_metadata_mode(app, args.metadata or '', args.print_metadata, AppConfig(), Cache())
 
     splash_screen = _show_splash_screen(app)
     _add_glid_import_paths()

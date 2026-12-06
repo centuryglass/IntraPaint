@@ -360,7 +360,7 @@ def _lora_window(_controller: 'AppController') -> QWidget:
              for name in names]
     images: dict[str, Optional[QImage]] = {names[0]: _sample_image(QSize(150, 150)),
                                            names[2]: _sample_image(QSize(150, 100))}
-    return ExtraNetworkWindow(loras, images)
+    return ExtraNetworkWindow(loras, images, Cache())
 
 
 @contextmanager
@@ -384,7 +384,7 @@ def _prompt_styles_cache() -> Iterator[None]:
 def _prompt_styles(_controller: 'AppController') -> QWidget:
     # pylint: disable=import-outside-toplevel,protected-access
     from intrapaint.ui.window.prompt_style_window import PromptStyleWindow
-    window = PromptStyleWindow(save_enabled=True)
+    window = PromptStyleWindow(Cache(), save_enabled=True)
     window._style_list.setCurrentRow(0)
     return window
 
@@ -397,7 +397,7 @@ def _metadata_window(_controller: 'AppController') -> QWidget:
                   'Steps: 25, Sampler: Euler a, CFG scale: 7, Seed: 1234, Size: 512x512, Model: sample_model, '
                   'Lora hashes: "add_detail: 7c6bad76eb54"')
     metadata = ImageMetadata({'parameters': parameters})
-    return MetadataWindow(metadata, lambda: 'sample.png')
+    return MetadataWindow(metadata, Cache(), lambda: 'sample.png')
 
 
 def _login(_controller: 'AppController') -> QWidget:
@@ -445,22 +445,22 @@ def _saved_layouts() -> Iterator[None]:
     # pylint: disable=import-outside-toplevel
     from intrapaint.ui.window import saved_layouts
     names = ('Inpainting', 'Painting', 'Wide monitor')
-    existing = set(saved_layouts.layout_names())
+    existing = set(saved_layouts.layout_names(Cache()))
     for name in names:
         if name not in existing:
-            saved_layouts.save_layout(name, '')
+            saved_layouts.save_layout(Cache(), name, '')
     try:
         yield
     finally:
         for name in names:
             if name not in existing:
-                saved_layouts.delete_layout(name)
+                saved_layouts.delete_layout(Cache(), name)
 
 
 def _manage_layouts(_controller: 'AppController') -> QWidget:
     # pylint: disable=import-outside-toplevel
     from intrapaint.ui.modal.manage_layouts_modal import ManageLayoutsModal
-    return ManageLayoutsModal(lambda _name: None)
+    return ManageLayoutsModal(lambda _name: None, Cache())
 
 
 def window_scenes(controller: 'AppController') -> list[WindowScene]:

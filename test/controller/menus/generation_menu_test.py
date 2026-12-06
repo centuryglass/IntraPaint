@@ -8,6 +8,7 @@ from PySide6.QtGui import QColor, QImage
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.image_generation.image_generator import ImageGenerator
 from intrapaint.controller.image_generation.null_generator import NullGenerator
 from intrapaint.controller.image_generation.test_generator import TestGenerator
@@ -31,7 +32,7 @@ class GenerationMenuTest(IntraPaintTestCase):
         image = QImage(size, QImage.Format.Format_ARGB32_Premultiplied)
         image.fill(QColor('blue'))
         image_stack.load_image(image)
-        self.window = MainWindow(image_stack, self.app_state, HotkeyFilter())
+        self.window = MainWindow(image_stack, self.app_state, HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
         self.generate = MagicMock()
         self.select_generator = MagicMock()
         self.generator: Optional[ImageGenerator] = TestGenerator(self.window, image_stack, self.app_state, Cache(),

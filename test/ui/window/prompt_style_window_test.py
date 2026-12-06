@@ -24,7 +24,7 @@ class PromptStyleWindowTest(IntraPaintTestCase):
 
     def test_actions_need_selection(self) -> None:
         """Add and Replace are disabled until a style is selected."""
-        window = PromptStyleWindow(save_enabled=True)
+        window = PromptStyleWindow(Cache(), save_enabled=True)
         self.assertFalse(window._append_button.isEnabled())
         window._append_button.click()
         self.assertEqual(Cache().get(Cache.PROMPT), 'a cat')
@@ -34,7 +34,7 @@ class PromptStyleWindowTest(IntraPaintTestCase):
 
     def test_add_and_replace(self) -> None:
         """Add appends the selected style to the prompts, and Replace overwrites them."""
-        window = PromptStyleWindow(save_enabled=True)
+        window = PromptStyleWindow(Cache(), save_enabled=True)
         window._style_list.setCurrentRow(0)
         window._append_button.click()
         self.assertEqual(Cache().get(Cache.PROMPT), 'a cat {prompt}, film grain')
@@ -45,7 +45,7 @@ class PromptStyleWindowTest(IntraPaintTestCase):
 
     def test_save_footer(self) -> None:
         """Save changes starts disabled, enables on an edit, and emits the edited styles."""
-        window = PromptStyleWindow(save_enabled=True)
+        window = PromptStyleWindow(Cache(), save_enabled=True)
         assert window._save_button is not None
         self.assertFalse(window._save_button.isEnabled())
         window._style_list.setCurrentRow(0)
@@ -58,12 +58,12 @@ class PromptStyleWindowTest(IntraPaintTestCase):
 
     def test_read_only_has_no_save(self) -> None:
         """Without save support the footer offers only Close."""
-        window = PromptStyleWindow()
+        window = PromptStyleWindow(Cache())
         self.assertIsNone(window._save_button)
 
     def test_placeholder_highlighted(self) -> None:
         """Every `{prompt}` in an editor gets the highlight format, and other text doesn't."""
-        window = PromptStyleWindow(save_enabled=True)
+        window = PromptStyleWindow(Cache(), save_enabled=True)
         window._style_list.setCurrentRow(0)
         formats = window._prompt_box.document().firstBlock().layout().formats()
         self.assertEqual([(f.start, f.length) for f in formats], [(0, len(PLACEHOLDER))])

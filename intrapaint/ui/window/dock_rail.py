@@ -25,6 +25,7 @@ from shiboken6 import isValid
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.config import ConfigRef
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.tool_controller import ToolController
 from intrapaint.tools.base_tool import BaseTool
@@ -116,9 +117,11 @@ class RailButton(QToolButton):
     """Shows one dock's icon, and its keycap or name, with a plate and a stripe on the canvas side while the dock is
     showing."""
 
-    def __init__(self, dock: PanelDock) -> None:
+    def __init__(self, dock: PanelDock, app_config: AppConfig, key_config: KeyConfig) -> None:
         super().__init__()
         self._dock_ref = ref(dock)
+        self._app_config = ConfigRef(app_config)
+        self._key_config = ConfigRef(key_config)
         self._side = True
         self._edge = Qt.Edge.LeftEdge
         self.setAutoRaise(True)
@@ -128,16 +131,16 @@ class RailButton(QToolButton):
         self.setIcon(dock.windowIcon())
         self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         self.setToolTip('')
-        self._refresh_tooltip = set_shortcut_tooltip(self, KeyConfig(), dock.windowTitle(),
+        self._refresh_tooltip = set_shortcut_tooltip(self, key_config, dock.windowTitle(),
                                                      dock.shortcut_config_key, held_weakly(self._tooltip_description))
         dock.visibilityChanged.connect(self.setChecked)
         dock.visibilityChanged.connect(self._badge_changed)
         dock.badge_changed.connect(self._badge_changed)
         # A click only runs the dock's toggle, since the checked state follows the dock:
         self.clicked.connect(self._toggle_dock)
-        AppConfig().connect(self, AppConfig.TAB_FONT_POINT_SIZE, self._font_changed)
+        app_config.connect(self, AppConfig.TAB_FONT_POINT_SIZE, self._font_changed)
         if dock.shortcut_config_key is not None:
-            KeyConfig().connect(self, dock.shortcut_config_key, self._font_changed)
+            key_config.connect(self, dock.shortcut_config_key, self._font_changed)
         self.setFont(self._label_font())
 
     @property
@@ -181,10 +184,9 @@ class RailButton(QToolButton):
         self.updateGeometry()
         self.update()
 
-    @staticmethod
-    def _label_font() -> QFont:
+    def _label_font(self) -> QFont:
         font = QFont(QApplication.font())
-        font.setPointSize(AppConfig().get(AppConfig.TAB_FONT_POINT_SIZE))
+        font.setPointSize(self._app_config().get(AppConfig.TAB_FONT_POINT_SIZE))
         return font
 
     def _key_labels(self) -> list[str]:
@@ -194,9 +196,9 @@ class RailButton(QToolButton):
         if key is None:
             return []
         if not self._side:
-            return key_hint_labels(KeyConfig().get(key))
+            return key_hint_labels(self._key_config().get(key))
         font = keycap_font(QApplication.font())
-        labels = fitted_key_hint_labels(KeyConfig().get(key), font, SIDE_KEYCAP_MAX_WIDTH)
+        labels = fitted_key_hint_labels(self._key_config().get(key), font, SIDE_KEYCAP_MAX_WIDTH)
         return labels if keycap_row_size(labels, font).width() <= SIDE_KEYCAP_MAX_WIDTH else []
 
     def _keycap_size(self) -> QSize:
@@ -318,14 +320,18 @@ class RecentToolStrip(QWidget):
     are the strip's own.
     """
 
-    def __init__(self, tool_controller: ToolController) -> None:
+    def __init__(self, tool_controller: ToolController, app_config: AppConfig, cache: Cache,
+                 key_config: KeyConfig) -> None:
         super().__init__()
         self._tool_controller = tool_controller
+        self._app_config = ConfigRef(app_config)
+        self._cache = cache
+        self._key_config = key_config
         self._side = True
         self._buttons: dict[BaseTool, ToolButton] = {}
         self._recent: list[BaseTool] = []
-        self._max_count = AppConfig().get(AppConfig.TOOLBAR_TOOL_BUTTON_COUNT)
-        for tool_key in Cache().get(Cache.RECENT_TOOLS):
+        self._max_count = app_config.get(AppConfig.TOOLBAR_TOOL_BUTTON_COUNT)
+        for tool_key in cache.get(Cache.RECENT_TOOLS):
             tool = tool_controller.find_tool_by_key(tool_key)
             if tool is not None and tool not in self._recent:
                 self._recent.append(tool)
@@ -337,7 +343,7 @@ class RecentToolStrip(QWidget):
         tool_controller.tool_added.connect(self._add_tool)
         tool_controller.tool_removed.connect(self._remove_tool)
         tool_controller.active_tool_changed.connect(self._mark_active)
-        AppConfig().connect(self, AppConfig.TOOLBAR_TOOL_BUTTON_COUNT, self._set_max_count)
+        app_config.connect(self, AppConfig.TOOLBAR_TOOL_BUTTON_COUNT, self._set_max_count)
         self._apply_side(True)
 
     @property
@@ -376,7 +382,7 @@ class RecentToolStrip(QWidget):
     def _add_tool(self, tool: BaseTool) -> None:
         if tool in self._buttons:
             return
-        button = ToolButton(tool, AppConfig(), KeyConfig())
+        button = ToolButton(tool, self._app_config(), self._key_config)
         button.setParent(self)
         button.set_edge_length(self._button_extent())
         button.tool_selected.connect(self._tool_controller.set_active_tool)
@@ -402,7 +408,7 @@ class RecentToolStrip(QWidget):
             self._recent.remove(active_tool)
         self._recent.insert(0, active_tool)
         self._recent = self._recent[:max(self._max_count, 0)]
-        Cache().set(Cache.RECENT_TOOLS, [tool.get_activation_config_key() for tool in self._recent])
+        self._cache.set(Cache.RECENT_TOOLS, [tool.get_activation_config_key() for tool in self._recent])
         self._layout_buttons()
 
     def _set_max_count(self, count: int) -> None:
@@ -743,9 +749,13 @@ class DockRails(QObject):
         assert window is not None, 'The dock rails outlived its window'
         return window
 
-    def __init__(self, window: QMainWindow, app_state: AppStateTracker) -> None:
+    def __init__(self, window: QMainWindow, app_state: AppStateTracker, app_config: AppConfig, cache: Cache,
+                 key_config: KeyConfig) -> None:
         super().__init__(window)
         self._window_ref = ref(window)
+        self._app_config = app_config
+        self._cache = cache
+        self._key_config = key_config
         self._rails: dict[Qt.DockWidgetArea, DockRail] = {}
         for area, name in ((Qt.DockWidgetArea.LeftDockWidgetArea, 'left_rail'),
                            (Qt.DockWidgetArea.RightDockWidgetArea, 'right_rail'),
@@ -764,7 +774,7 @@ class DockRails(QObject):
         self._generate_button.setIcon(QIcon(ICON_PATH_GENERATE))
         self._generate_button.setIconSize(QSize(SIDE_ICON_SIZE, SIDE_ICON_SIZE))
         set_primary_button(self._generate_button)
-        set_shortcut_tooltip(self._generate_button, KeyConfig(), GENERATE_BUTTON_TOOLTIP, KeyConfig.GENERATE_SHORTCUT)
+        set_shortcut_tooltip(self._generate_button, key_config, GENERATE_BUTTON_TOOLTIP, KeyConfig.GENERATE_SHORTCUT)
         self._generate_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self._generate_button.hide()
         app_state.set_enabled_states(self._generate_button, [APP_STATE_EDITING])
@@ -790,7 +800,7 @@ class DockRails(QObject):
     def add_dock(self, dock: PanelDock,
                  default_area: Qt.DockWidgetArea = Qt.DockWidgetArea.RightDockWidgetArea) -> RailButton:
         """Adds a button for a dock, in the rail of the dock's area."""
-        button = RailButton(dock)
+        button = RailButton(dock, self._app_config, self._key_config)
         self._docks.append((dock, button))
         self._dock_areas[dock] = default_area
         dock.dockLocationChanged.connect(held_weakly(partial(self._dock_moved, dock)))
@@ -817,7 +827,7 @@ class DockRails(QObject):
         if self._recent_strip is not None:
             self._recent_strip.setParent(None)
             self._recent_strip.deleteLater()
-        self._recent_strip = RecentToolStrip(tool_controller)
+        self._recent_strip = RecentToolStrip(tool_controller, self._app_config, self._cache, self._key_config)
         self.sync()
 
     def eventFilter(self, _watched: QObject, event: QEvent) -> bool:  # pylint: disable=invalid-name

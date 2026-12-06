@@ -4,6 +4,7 @@ from PySide6.QtGui import QColor, QImage, QPainter
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.menus.select_menu import SelectMenu, MENU_SELECT
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
@@ -24,7 +25,7 @@ class SelectMenuTest(IntraPaintTestCase):
         image = QImage(size, QImage.Format.Format_ARGB32_Premultiplied)
         image.fill(QColor('blue'))
         self.image_stack.load_image(image)
-        self.window = MainWindow(self.image_stack, self.app_state, HotkeyFilter())
+        self.window = MainWindow(self.image_stack, self.app_state, HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
         self.menu = SelectMenu(self.app_state, self.window, self.image_stack)
         self.menu.build_menus()
         self.selection = self.image_stack.selection_layer

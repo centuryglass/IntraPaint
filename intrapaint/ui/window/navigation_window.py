@@ -20,6 +20,7 @@ from PySide6.QtWidgets import QWidget, QApplication, QBoxLayout, QGridLayout, QL
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.config import ConfigRef
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.tool_controller import ToolController
 from intrapaint.image.layers.image_stack import ImageStack
@@ -87,8 +88,9 @@ HINT_ONE_LINE = 1
 class ZoomTool(BaseTool):
     """Tool used to control the zoom level of the primary image view from within the navigation window."""
 
-    def __init__(self, image_stack: ImageStack, main_view: ImageViewer, controller_view: ImageViewer) -> None:
-        super().__init__('', ZOOM_LABEL, ZOOM_TOOLTIP, QIcon(ICON_PATH_ZOOM_TOOL), Cache(), KeyConfig())
+    def __init__(self, image_stack: ImageStack, main_view: ImageViewer, controller_view: ImageViewer, cache: Cache,
+                 key_config: KeyConfig) -> None:
+        super().__init__('', ZOOM_LABEL, ZOOM_TOOLTIP, QIcon(ICON_PATH_ZOOM_TOOL), cache, key_config)
         self._main_view = main_view
         scene = controller_view.scene()
         self._selection_handler = ClickAndDragSelection(scene)
@@ -184,19 +186,20 @@ class NavigationWindow(ImagePanel):
     """Shows the edited image in a small viewer, with controls for moving the main image view and the generation
     area."""
 
-    def __init__(self, image_stack: ImageStack, main_image_view: ImageViewer, include_zoom_controls=True,
-                 use_keybindings=False) -> None:
-        super().__init__(image_stack, main_image_view.hotkey_filter, AppConfig(), Cache(), KeyConfig(),
+    def __init__(self, image_stack: ImageStack, main_image_view: ImageViewer, app_config: AppConfig, cache: Cache,
+                 key_config: KeyConfig, include_zoom_controls=True, use_keybindings=False) -> None:
+        super().__init__(image_stack, main_image_view.hotkey_filter, app_config, cache, key_config,
                          include_zoom_controls=include_zoom_controls, use_keybindings=use_keybindings)
+        self._cache = ConfigRef(cache)
         self._main_image_viewer = main_image_view
         self.setWindowIcon(QIcon(APP_ICON_PATH))
         self.setWindowTitle(WINDOW_TITLE)
         self._image_stack = image_stack
         self._tool_controller = ToolController(image_stack, self.image_viewer, False, False)
         self._tool_controller.active_tool_changed.connect(self._update_tool_slot)
-        self._generation_area_tool = GenerationAreaTool(image_stack, self.image_viewer, AppConfig(), Cache(),
-                                                        KeyConfig(), show_handles=False)
-        self._zoom_tool = ZoomTool(image_stack, main_image_view, self.image_viewer)
+        self._generation_area_tool = GenerationAreaTool(image_stack, self.image_viewer, app_config, cache, key_config,
+                                                        show_handles=False)
+        self._zoom_tool = ZoomTool(image_stack, main_image_view, self.image_viewer, cache, key_config)
         self._tool_controller.active_tool = self._generation_area_tool
         self._tool_controller.active_tool = self._zoom_tool
         self.image_viewer.set_viewport_highlight(main_image_view.visible_scene_bounds)
@@ -228,7 +231,7 @@ class NavigationWindow(ImagePanel):
                                    GENERATION_AREA_LABEL)
         self._tool_toggle = SegmentedControl([zoom_segment, gen_area_segment], parent=self._controls)
         self._tool_toggle.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
-        initial_tool = Cache().get(Cache.LAST_NAV_PANEL_TOOL)
+        initial_tool = cache.get(Cache.LAST_NAV_PANEL_TOOL)
         if initial_tool == GENERATION_AREA_LABEL:
             self._tool_toggle.set_value(initial_tool)
             self._set_active_tool(initial_tool)
@@ -297,7 +300,7 @@ class NavigationWindow(ImagePanel):
             self._tool_controller.active_tool = self._generation_area_tool
         elif tool_name == ZOOM_LABEL:
             self._tool_controller.active_tool = self._zoom_tool
-        Cache().set(Cache.LAST_NAV_PANEL_TOOL, tool_name)
+        self._cache().set(Cache.LAST_NAV_PANEL_TOOL, tool_name)
 
     def _update_tool_slot(self, active_tool: Optional[BaseTool]) -> None:
         if active_tool is None:
@@ -312,7 +315,7 @@ class NavigationWindow(ImagePanel):
         moving_area = active_tool == self._generation_area_tool
         self._hint_lines = GEN_AREA_HINT_LINES if moving_area else VIEW_HINT_LINES
         tooltip_lines = self._hint_lines
-        if not moving_area and context_pins_available(Cache()):
+        if not moving_area and context_pins_available(self._cache()):
             tooltip_lines = (*tooltip_lines, CONTEXT_PIN_HINT)
         self.image_viewer.setToolTip('\n'.join(tooltip_lines))
         self._refit()

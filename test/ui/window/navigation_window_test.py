@@ -8,6 +8,7 @@ from PySide6.QtWidgets import QApplication
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.tools.generation_area_tool import GenerationAreaTool
@@ -35,7 +36,8 @@ class ZoomToolTest(ToolTestCase):
         self.image_stack.create_layer()
         self.main_viewer = ImageViewer(None, self.image_stack, HotkeyFilter(), AppConfig(), Cache(),
                                        use_keybindings=False)
-        self.tool = self.activate_tool(ZoomTool(self.image_stack, self.main_viewer, self.image_viewer))
+        self.tool = self.activate_tool(ZoomTool(self.image_stack, self.main_viewer, self.image_viewer, Cache(),
+                                                KeyConfig()))
         self.selection_layer = self.image_stack.selection_layer
         UndoStack().clear()
 
@@ -109,7 +111,8 @@ class NavigationPanelTest(IntraPaintTestCase):
         super().tearDown()
 
     def _new_panel(self) -> NavigationWindow:
-        panel = NavigationWindow(self.image_stack, self.main_viewer, include_zoom_controls=False)
+        panel = NavigationWindow(self.image_stack, self.main_viewer, AppConfig(), Cache(), KeyConfig(),
+                                 include_zoom_controls=False)
         panel.resize(300, 300)
         panel.show()
         return panel
@@ -214,7 +217,7 @@ class NavigationWindowResizeTest(IntraPaintTestCase):
         image_stack = ImageStack(QSize(128, 96), QSize(128, 96), QSize(8, 8), QSize(2048, 2048),
                                  UndoStack(), AppConfig(), Cache())
         main_viewer = ImageViewer(None, image_stack, HotkeyFilter(), AppConfig(), Cache(), use_keybindings=False)
-        window = NavigationWindow(image_stack, main_viewer)
+        window = NavigationWindow(image_stack, main_viewer, AppConfig(), Cache(), KeyConfig())
         window.show()
         try:
             bar = window.control_bar

@@ -9,6 +9,7 @@ from PySide6.QtWidgets import QApplication, QLabel
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.window import default_layouts
@@ -72,7 +73,7 @@ class DefaultLayoutWindowTest(IntraPaintTestCase):
         super().tearDown()
 
     def _new_window(self) -> MainWindow:
-        window = MainWindow(self.image_stack, AppStateTracker(), HotkeyFilter())
+        window = MainWindow(self.image_stack, AppStateTracker(), HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
         self.windows.append(window)
         for dock in window.docks:
             if dock is not window.dock(DockID.CONTROLNET):

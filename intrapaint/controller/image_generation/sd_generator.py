@@ -784,7 +784,7 @@ class SDGenerator(ImageGenerator, ABC):
                 self._lora_window.activateWindow()
                 return
             self._lora_window.deleteLater()
-        self._lora_window = ExtraNetworkWindow(loras, self._lora_images)
+        self._lora_window = ExtraNetworkWindow(loras, self._lora_images, self._cache())
         self._lora_window.show()
 
     def _lcm_mode_available(self) -> bool:

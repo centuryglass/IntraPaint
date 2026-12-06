@@ -1,6 +1,7 @@
 """Tests the saved panel layout dialogs' logic without opening them."""
 from unittest.mock import patch
 
+from intrapaint.config.cache import Cache
 from intrapaint.ui.modal.layout_name_modal import LayoutNameModal, prompt_layout_name
 from intrapaint.ui.modal.manage_layouts_modal import ManageLayoutsModal
 from intrapaint.ui.window import saved_layouts
@@ -50,10 +51,10 @@ class LayoutModalsTest(IntraPaintTestCase):
 
     def test_manage_lists_renames_deletes_applies(self) -> None:
         """The manage dialog lists saved names and its actions change them."""
-        saved_layouts.save_layout('b', 'state-b')
-        saved_layouts.save_layout('A', 'state-a')
+        saved_layouts.save_layout(Cache(), 'b', 'state-b')
+        saved_layouts.save_layout(Cache(), 'A', 'state-a')
         applied: list[str] = []
-        modal = ManageLayoutsModal(applied.append)
+        modal = ManageLayoutsModal(applied.append, Cache())
         self.assertEqual([modal._list.item(i).text() for i in range(modal._list.count())], ['A', 'b'])
         self.assertEqual(modal.selected_name(), 'A')
 
@@ -61,17 +62,17 @@ class LayoutModalsTest(IntraPaintTestCase):
         with patch(f'{MANAGE_MODAL}.prompt_layout_name', return_value='C') as prompt:
             modal.rename_selected()
             prompt.reset_mock()
-        self.assertEqual(saved_layouts.layout_names(), ['b', 'C'])
+        self.assertEqual(saved_layouts.layout_names(Cache()), ['b', 'C'])
 
         modal._list.setCurrentRow(0)
         with patch(f'{MANAGE_MODAL}.request_confirmation', return_value=False) as confirm:
             modal.delete_selected()
             confirm.reset_mock()
-        self.assertEqual(saved_layouts.layout_names(), ['b', 'C'])
+        self.assertEqual(saved_layouts.layout_names(Cache()), ['b', 'C'])
         with patch(f'{MANAGE_MODAL}.request_confirmation', return_value=True) as confirm:
             modal.delete_selected()
             confirm.reset_mock()
-        self.assertEqual(saved_layouts.layout_names(), ['C'])
+        self.assertEqual(saved_layouts.layout_names(Cache()), ['C'])
 
         modal.apply_selected()
         self.assertEqual(applied, ['C'])

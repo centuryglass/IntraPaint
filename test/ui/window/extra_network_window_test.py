@@ -27,7 +27,7 @@ class ExtraNetworkWindowTest(IntraPaintTestCase):
         image = QImage(QSize(200, 100), QImage.Format.Format_ARGB32)
         image.fill(Qt.GlobalColor.red)
         self.window = ExtraNetworkWindow([_lora('add_detail'), _lora('film_grain', 'Grain (v2)'), _lora('a.b+c')],
-                                         {'add_detail': image, 'film_grain': None})
+                                         {'add_detail': image, 'film_grain': None}, Cache())
         self.window.show()
 
     def _click(self, index: int) -> None:
@@ -45,7 +45,7 @@ class ExtraNetworkWindowTest(IntraPaintTestCase):
     def test_marks_existing_prompt_loras(self) -> None:
         """Cards for LoRAs already in the prompt start marked, including names with regex characters."""
         Cache().set(Cache.PROMPT, 'x <lora:a.b+c:0.5>')
-        window = ExtraNetworkWindow([_lora('a.b+c'), _lora('aXb+c')], {})
+        window = ExtraNetworkWindow([_lora('a.b+c'), _lora('aXb+c')], {}, Cache())
         self.assertEqual([card.in_prompt for card in window._cards], [True, False])
 
     def test_weight_slider_rewrites_tag(self) -> None:
@@ -63,7 +63,7 @@ class ExtraNetworkWindowTest(IntraPaintTestCase):
     def test_selecting_shows_prompt_weight(self) -> None:
         """Selecting a LoRA already in the prompt loads its weight without rewriting the prompt."""
         Cache().set(Cache.PROMPT, '<lora:add_detail:0.4> <lora:film_grain:1.5>')
-        window = ExtraNetworkWindow([_lora('add_detail'), _lora('film_grain')], {})
+        window = ExtraNetworkWindow([_lora('add_detail'), _lora('film_grain')], {}, Cache())
         window._selected = window._cards[1]
         window._sync_weight_field()
         self.assertEqual(window._weight.value(), 1.5)

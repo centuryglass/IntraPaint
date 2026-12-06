@@ -41,7 +41,7 @@ class DockRailTest(IntraPaintTestCase):
         use_procedural_layout(self)
         size = QSize(64, 64)
         image_stack = ImageStack(size, size, size, size, UndoStack(), AppConfig(), Cache())
-        self.window = MainWindow(image_stack, AppStateTracker(), HotkeyFilter())
+        self.window = MainWindow(image_stack, AppStateTracker(), HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
         self.window.dock(DockID.TOOLS).set_content(QLabel('tools'))
         self.window.dock(DockID.GENERATION).set_content(QLabel('generation'))
         self.tool_controller = ToolController(image_stack, self.window.image_panel.image_viewer, use_hotkeys=False)
