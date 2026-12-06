@@ -120,6 +120,14 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     </message>
 </context>
 <context>
+    <name>ui.panel.layer_ui.layer_properties</name>
+    <message numerus="yes">
+        <location filename="../../ui/panel/layer_ui/layer_properties.py"/>
+        <source>%n selected layer(s) are locked</source>
+        <translation><numerusform>%n selected layer is locked</numerusform><numerusform>%n selected layers are locked</numerusform></translation>
+    </message>
+</context>
+<context>
     <name>ui.panel.layer_ui.layer_row</name>
     <message numerus="yes">
         <location filename="../../ui/panel/layer_ui/layer_row.py"/>

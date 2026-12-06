@@ -8,7 +8,8 @@ from intrapaint.image.layers import layer_selection_ops
 from intrapaint.image.layers.image_layer import ImageLayer
 from intrapaint.image.layers.layer_content_ops import select_layers_content
 from intrapaint.image.layers.layer_selection_ops import delete_selected_layers, duplicate_selected_layers, \
-    extend_layer_selection, group_selected_layers, merge_selected_layers, move_selected_layers, select_all_layers
+    extend_layer_selection, group_selected_layers, merge_selected_layers, move_selected_layers, select_all_layers, \
+    set_selected_layers_composition_mode, set_selected_layers_opacity
 from intrapaint.undo_stack import UndoStack
 from test.image.layers.image_stack_state import ImageStackOpTestCase
 
@@ -400,6 +401,54 @@ class LayerSelectionTest(ImageStackOpTestCase):
         for target in (self.group, inner_group):
             self.assertFalse(layer_selection_ops.selected_layers_can_move_into(self.image_stack, self.top, target))
         self.assertTrue(layer_selection_ops.selected_layers_can_move_into(self.image_stack, self.top, self.stack))
+
+    # Opacity and mode:
+
+    def test_set_opacity_changes_every_selected_layer(self) -> None:
+        """Opacity reaches a selected group and its selected child alike, skips an unselected child, leaves mode
+        alone, and undoes in one step that restores the selection."""
+        self.inner_a.opacity = 0.25
+        self.group.composition_mode = CompositeMode.MULTIPLY
+        UndoStack().clear()
+        self.image_stack.select_layers([self.group, self.inner_a, self.bottom], self.bottom)
+        set_selected_layers_opacity(self.image_stack, 0.5)
+        for layer in (self.group, self.inner_a, self.bottom):
+            self.assertEqual(0.5, layer.opacity, layer.name)
+        self.assertEqual(1.0, self.inner_b.opacity)
+        self.assertEqual(1.0, self.top.opacity)
+        self.assertEqual(CompositeMode.MULTIPLY, self.group.composition_mode)
+        self.assertEqual(1, UndoStack().undo_count())
+        self.image_stack.active_layer = self.top
+        UndoStack().undo()
+        self.assertEqual([1.0, 0.25, 1.0], [self.group.opacity, self.inner_a.opacity, self.bottom.opacity])
+        self.assert_selection([self.group, self.inner_a, self.bottom], self.bottom)
+
+    def test_set_mode_changes_every_selected_layer(self) -> None:
+        """Blend mode reaches every selected layer, leaves opacity alone, and undoes in one step."""
+        self.top.opacity = 0.5
+        UndoStack().clear()
+        self.image_stack.select_layers([self.top, self.group, self.inner_b], self.top)
+        set_selected_layers_composition_mode(self.image_stack, CompositeMode.SCREEN)
+        for layer in (self.top, self.group, self.inner_b):
+            self.assertEqual(CompositeMode.SCREEN, layer.composition_mode, layer.name)
+        self.assertEqual(CompositeMode.NORMAL, self.inner_a.composition_mode)
+        self.assertEqual(0.5, self.top.opacity)
+        self.assertEqual(1, UndoStack().undo_count())
+        UndoStack().undo()
+        for layer in (self.top, self.group, self.inner_b):
+            self.assertEqual(CompositeMode.NORMAL, layer.composition_mode, layer.name)
+
+    def test_set_property_with_one_layer_selected(self) -> None:
+        """With one layer selected, opacity and mode act as the layer's own setters, and an unchanged value records
+        nothing."""
+        set_selected_layers_opacity(self.image_stack, 1.0)
+        set_selected_layers_composition_mode(self.image_stack, CompositeMode.NORMAL)
+        self.assertEqual(0, UndoStack().undo_count())
+        set_selected_layers_opacity(self.image_stack, 0.3)
+        set_selected_layers_composition_mode(self.image_stack, CompositeMode.DARKEN)
+        self.assertEqual(0.3, self.top.opacity)
+        self.assertEqual(CompositeMode.DARKEN, self.top.composition_mode)
+        self.assertEqual(2, UndoStack().undo_count())
 
     # Select all and extend:
 
