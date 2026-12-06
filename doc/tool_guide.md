@@ -388,15 +388,27 @@ Draws geometric shapes within the image.
 2. **Vertex count slider**: Sets the number of outer points that new shapes will have. This is only visible when the shape type is polygon or star.
 3. **Inner radius fraction**: Sets how far inner points extend outwards from the shape's center, as a fraction of the outer point radius.  This is only visible when the shape type is star.
 4. **Line width slider**: Controls the outline width when drawing new shapes. Set to zero to disable outline drawing.
-5. **Line color**: Set a custom color for the outline when drawing new shapes, or use the current foreground color.
+5. **Line color**: Set a custom color for the outline when drawing new shapes, use the current foreground color, or use a gradient (see [Gradient outlines and fills](#gradient-outlines-and-fills)).
 6. **Line style dropdown**: Select between drawing solid outlines, and drawing various types of dashed/dotted lines.
 7. **Custom dash pattern**: Only visible when the line style dropdown is set to "Custom pattern".  Patterns use the format "dash_length space_length ", repeated as many times as desired, where dash_length and space_length are both round numbers.
 8. **Line join style dropdown**: Controls how shape outline connections are drawn.
-9. **Fill color**: Set a custom fill color when drawing new shapes, or use the current background color.
+9. **Fill color**: Set a custom fill color when drawing new shapes, use the current background or foreground color, or use a gradient (see [Gradient outlines and fills](#gradient-outlines-and-fills)).
 10. **Fill pattern dropdown**: Select between basic patterns that can be used when filling new shapes.
 11. **Antialiasing checkbox**:  When checked, extra smoothing will be applied to smooth jagged pixels along shape edges.
 12. **Shape preview**: A preview showing how shapes will look when drawn with the current settings.
 13. Examples of different shape options, fill patterns, and line styles.
+
+#### Gradient outlines and fills
+
+Both color dropdowns, under Outline and Fill, have a **From gradient** option. Each one stretches its gradient over the shape's bounds as you drag. The fill uses the same gradient as the fill tool. The outline has its own second gradient, so the two can differ. Fill patterns still apply to a gradient fill. While the drag is in progress, a patterned gradient previews as the plain gradient.
+
+While either dropdown is set to **From gradient**, a **Gradient** section appears after the Fill section. It holds the same gradient editor as the fill tool (see [Gradient fills](#gradient-fills)), and when the panel is too small for it, it shrinks to its header, which opens the editor in a popup. The editor changes one gradient at a time:
+
+- With only one of the two set to **From gradient**, the editor changes that one.
+- With both set to **From gradient**, an **Outline | Fill** switch at the top of the section picks which one the editor changes. The section's header names it.
+- Each dropdown set to **From gradient** shows a small preview of its gradient beside it. Click it to edit that gradient. Choosing **From gradient** in a dropdown also switches the editor to it.
+
+While the fill uses a gradient, the Pattern dropdown's icons show the fill gradient. IntraPaint remembers both gradients, and which one the editor last changed, between sessions.
 
 ---
 

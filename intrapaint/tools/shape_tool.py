@@ -1,4 +1,9 @@
-"""Draws various geometric shapes."""
+"""Draws various geometric shapes, with solid, patterned or gradient fills and solid or gradient outlines.
+
+A gradient fill or outline is fitted to the shape's bounds (`Gradient.brush`), so the drag preview's brush and pen are
+rebuilt as the drag changes the shape. The drag preview shows a patterned gradient fill as the plain gradient. The drawn
+shape goes through `paint_shape`, which applies the pattern.
+"""
 from typing import Optional
 
 from PySide6.QtCore import Qt
@@ -20,7 +25,8 @@ from intrapaint.ui.image_viewer import ImageViewer
 from intrapaint.ui.input_fields.fill_style_combo_box import FillStyleComboBox
 from intrapaint.ui.input_fields.pen_join_style_combo_box import PenJoinStyleComboBox
 from intrapaint.ui.input_fields.pen_style_combo_box import PenStyleComboBox
-from intrapaint.ui.panel.tool_control_panels.shape_preview import parse_dash_pattern
+from intrapaint.ui.panel.tool_control_panels.shape_preview import (fitted_shape_brush, fitted_shape_pen,
+                                                                   paint_shape, parse_dash_pattern)
 from intrapaint.ui.panel.tool_control_panels.shape_tool_panel import ShapeToolPanel
 from intrapaint.util.shared_constants import RESOURCES_DIR
 from intrapaint.util.visual.shape_mode import ShapeMode
@@ -75,7 +81,6 @@ class ShapeTool(ShapeDragTool):
         except KeyError:
             self._brush.setStyle(Qt.BrushStyle.SolidPattern)
         self._brush.setColor(color_controller.shape_fill_color(self.cache))
-        self._selection_handler.set_brush(self._brush)
 
         # load pen:
         self._pen = QPen()
@@ -93,7 +98,7 @@ class ShapeTool(ShapeDragTool):
             self._pen.setJoinStyle(PenJoinStyleComboBox.get_join_style(cache.get(Cache.SHAPE_TOOL_LINE_JOIN_STYLE)))
         except KeyError:
             self._pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
-        self._selection_handler.set_pen(self._pen)
+        self._update_preview()
 
         for key, handler in ((Cache.SHAPE_TOOL_MODE, self._shape_mode_update_slot),
                              (Cache.SHAPE_TOOL_VERTEX_COUNT, self._shape_mode_vertex_count_update_slot),
@@ -109,7 +114,9 @@ class ShapeTool(ShapeDragTool):
                              (Cache.SHAPE_TOOL_LINE_WIDTH, self._line_width_update_slot),
                              (Cache.SHAPE_TOOL_FILL_PATTERN, self._fill_pattern_update_slot),
                              (Cache.SHAPE_TOOL_FILL_COLOR, self._fill_color_update_slot),
-                             (Cache.SHAPE_TOOL_FILL_SOURCE, self._fill_color_update_slot)):
+                             (Cache.SHAPE_TOOL_FILL_SOURCE, self._fill_color_update_slot),
+                             (Cache.GRADIENT, self._gradient_update_slot),
+                             (Cache.GRADIENT_SECONDARY, self._gradient_update_slot)):
             cache.connect(self, key, handler)
 
     def get_input_hint(self) -> str:
@@ -133,7 +140,19 @@ class ShapeTool(ShapeDragTool):
 
     def _prepare_drag(self) -> None:
         """Previews the drag with the fill brush."""
-        self._selection_handler.set_brush(self._brush)
+        self._update_preview()
+
+    def _drag_moved(self) -> None:
+        """Refits preview gradients to the changed shape."""
+        if color_controller.shape_fill_gradient(self.cache) is not None \
+                or color_controller.shape_line_gradient(self.cache) is not None:
+            self._update_preview()
+
+    def _update_preview(self) -> None:
+        """Gives the preview the current brush and pen, fitted to the dragged shape's bounds."""
+        bounds = self._selection_handler.shape_bounds()
+        self._selection_handler.set_brush(fitted_shape_brush(self.cache, self._brush, bounds))
+        self._selection_handler.set_pen(fitted_shape_pen(self.cache, self._pen, bounds))
 
     def _finish_drag(self, shape: QPolygonF) -> None:
         """Draws the finished shape onto the active layer."""
@@ -154,10 +173,7 @@ class ShapeTool(ShapeDragTool):
                 painter = QPainter(layer_image)
                 painter.setRenderHint(QPainter.RenderHint.Antialiasing, self.cache.get(Cache.SHAPE_TOOL_ANTIALIAS))
                 painter.setTransform(self._layer.transform.inverted()[0])
-                painter.fillPath(path, self._brush)
-                if self._pen.width() > 0:
-                    painter.setPen(self._pen)
-                    painter.drawPath(path)
+                paint_shape(painter, path, self.cache, self._pen, self._brush)
                 painter.end()
 
     def _on_activate(self, restoring_after_delegation=False) -> None:
@@ -179,20 +195,20 @@ class ShapeTool(ShapeDragTool):
         self._selection_handler.inner_radius_fraction = radius_fraction
 
     def _line_color_update_slot(self, _=None) -> None:
-        color = color_controller.shape_line_color(self.cache)
-        if self._pen.color() == color:
-            return
-        self._pen.setColor(color)
-        self._selection_handler.set_pen(self._pen)
+        self._pen.setColor(color_controller.shape_line_color(self.cache))
+        self._update_preview()
 
     def _foreground_update_slot(self, _=None) -> None:
         self._line_color_update_slot()
-        if self.cache.get(Cache.SHAPE_TOOL_FILL_SOURCE) == color_controller.SOURCE_FOREGROUND:
-            self._fill_color_update_slot()
+        self._fill_color_update_slot()
 
     def _background_update_slot(self, _=None) -> None:
-        if self.cache.get(Cache.SHAPE_TOOL_FILL_SOURCE) == color_controller.SOURCE_BACKGROUND:
-            self._fill_color_update_slot()
+        self._line_color_update_slot()
+        self._fill_color_update_slot()
+
+    def _gradient_update_slot(self, _=None) -> None:
+        self._line_color_update_slot()
+        self._fill_color_update_slot()
 
     def _line_style_update_slot(self, style_str: str) -> None:
         try:
@@ -206,7 +222,7 @@ class ShapeTool(ShapeDragTool):
             dash_pattern = parse_dash_pattern(self.cache.get(Cache.SHAPE_TOOL_DASH_PATTERN))
             if len(dash_pattern) > 0 and (len(dash_pattern) % 2) == 0:
                 self._pen.setDashPattern(dash_pattern)
-        self._selection_handler.set_pen(self._pen)
+        self._update_preview()
 
     def _line_join_style_update_slot(self, style_str: str) -> None:
         try:
@@ -216,7 +232,7 @@ class ShapeTool(ShapeDragTool):
         if join_style == self._pen.joinStyle():
             return
         self._pen.setJoinStyle(join_style)
-        self._selection_handler.set_pen(self._pen)
+        self._update_preview()
 
     def _dash_pattern_update_slot(self, pattern_str: str) -> None:
         if self._pen.style() != Qt.PenStyle.CustomDashLine:
@@ -224,13 +240,13 @@ class ShapeTool(ShapeDragTool):
         dash_pattern = parse_dash_pattern(pattern_str)
         if len(dash_pattern) > 0 and (len(dash_pattern) % 2) == 0 and dash_pattern != self._pen.dashPattern():
             self._pen.setDashPattern(dash_pattern)
-            self._selection_handler.set_pen(self._pen)
+            self._update_preview()
 
     def _line_width_update_slot(self, width: int) -> None:
         if width == self._pen.width():
             return
         self._pen.setWidth(width)
-        self._selection_handler.set_pen(self._pen)
+        self._update_preview()
 
     def _fill_pattern_update_slot(self, pattern_str: str) -> None:
         try:
@@ -240,14 +256,11 @@ class ShapeTool(ShapeDragTool):
         if fill_pattern == self._brush.style():
             return
         self._brush.setStyle(fill_pattern)
-        self._selection_handler.set_brush(self._brush)
+        self._update_preview()
 
     def _fill_color_update_slot(self, _=None) -> None:
-        color = color_controller.shape_fill_color(self.cache)
-        if color == self._brush.color():
-            return
-        self._brush.setColor(color)
-        self._selection_handler.set_brush(self._brush)
+        self._brush.setColor(color_controller.shape_fill_color(self.cache))
+        self._update_preview()
 
     def _active_layer_change_slot(self, active_layer: Optional[Layer]) -> None:
         if not isinstance(active_layer, ImageLayer):

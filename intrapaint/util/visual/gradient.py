@@ -1,4 +1,4 @@
-"""The shared gradient value type: kind, color stops, angle and spread, stored in `Cache.GRADIENT` as JSON.
+"""The shared gradient value type: kind, color stops, angle and spread, stored in `Cache` as JSON.
 
 A gradient has no geometry of its own. `Gradient.brush` fits it to a target's bounding rect, so a tool fills any shape
 with one click and the panel's angle sets the direction.
@@ -134,7 +134,7 @@ class Gradient:
         return brush
 
     def serialize(self) -> str:
-        """Returns the gradient as a JSON string, for `Cache.GRADIENT`."""
+        """Returns the gradient as a JSON string, for a gradient key in `Cache`."""
         return json.dumps({
             'kind': self.kind.value,
             'stops': [[position, color.name(QColor.NameFormat.HexArgb)] for position, color in self.stops],

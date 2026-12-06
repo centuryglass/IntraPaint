@@ -281,7 +281,8 @@ Editing tools driven by canvas input: brushes, selection, shapes, text, fill, tr
 - `intrapaint/tools/shape_drag_tool.py`: Base for tools that drag out a rectangle, ellipse or other shape, and act on it
   when the drag ends.
 - `intrapaint/tools/shape_selection_tool.py`: Select or deselect rectangular or ellipsoid areas.
-- `intrapaint/tools/shape_tool.py`: Draws various geometric shapes.
+- `intrapaint/tools/shape_tool.py`: Draws various geometric shapes, with solid, patterned or gradient fills and solid or
+  gradient outlines.
 - `intrapaint/tools/smudge_tool.py`: Implements image smudge operations.
 - `intrapaint/tools/text_tool.py`: Add text to an image.
 
@@ -552,7 +553,7 @@ Each editing tool's control panel, shown in the Tools dock, and the brush and sh
   drawn with the tool's current settings.
 - `intrapaint/ui/panel/tool_control_panels/shape_selection_panel.py`: Selection panel for the ShapeSelectionTool class.
 - `intrapaint/ui/panel/tool_control_panels/shape_tool_panel.py`: Shape tool control panel: a Shape section, an Outline
-  section, a Fill section, and Antialiasing.
+  section, a Fill section, a Gradient section, and Antialiasing.
 - `intrapaint/ui/panel/tool_control_panels/smudge_tool_panel.py`: Control panel widget for the smudge tool.
 - `intrapaint/ui/panel/tool_control_panels/stroke_block.py`: The stroke controls shared by the brush-like tool panels,
   and the panel that hosts them.
@@ -579,8 +580,8 @@ Widgets shared across panels and windows: panel parts, color controls, labels, r
 - `intrapaint/ui/widget/disabled_banner.py`: A banner saying why a panel is inert, with a button that offers the fix.
 - `intrapaint/ui/widget/elided_label.py`: A one-line label that elides its text to fit, for names and paths that must
   not widen a panel.
-- `intrapaint/ui/widget/gradient_editor.py`: Edits the shared gradient in `Cache.GRADIENT`: a stop bar, the selected
-  stop's color, type, angle and spread.
+- `intrapaint/ui/widget/gradient_editor.py`: Edits a shared gradient in `Cache`: a stop bar, the selected stop's color,
+  type, angle and spread.
 - `intrapaint/ui/widget/guide_handle_bar.py`: Widgets along an ImageGraphicsView's edge that draw ruler guide handles
   and take the gestures that move them.
 - `intrapaint/ui/widget/image_graphics_view.py`: A QGraphicsView meant for displaying image content without using
@@ -740,7 +741,7 @@ Rendering, image processing, color math and geometry helpers.
 - `intrapaint/util/visual/display_size.py`: Utility functions for display text management.
 - `intrapaint/util/visual/geometry_utils.py`: Provides a utility function for handling image or widget placement.
 - `intrapaint/util/visual/gradient.py`: The shared gradient value type: kind, color stops, angle and spread, stored in
-  `Cache.GRADIENT` as JSON.
+  `Cache` as JSON.
 - `intrapaint/util/visual/graphics_scene_utils.py`: Various utility functions for working with QGraphicsScene and
   QGraphicsView.
 - `intrapaint/util/visual/image_fill.py`: Handles flood fill and color fill algorithms using perceptual color spaces.

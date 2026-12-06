@@ -10,16 +10,20 @@ choice (dialog OK, eyedropper pick, swatch click) commits.
 Saved colors are `AppConfig.SAVED_COLORS`, a user-curated list kept in the order colors were saved, holding at most
 MAX_SAVED_COLORS. Entries past the cap in a hand-edited config are ignored, and the next change to the list drops them.
 """
+from typing import Optional
+
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.util.visual.gradient import Gradient
 
 # `Cache.SHAPE_TOOL_LINE_SOURCE` and `Cache.SHAPE_TOOL_FILL_SOURCE` option values.
 SOURCE_FOREGROUND = 'From foreground'
 SOURCE_BACKGROUND = 'From background'
 SOURCE_CUSTOM = 'Custom color'
+SOURCE_GRADIENT = 'From gradient'
 
 MAX_RECENT_COLORS = 16
 MAX_SAVED_COLORS = 64
@@ -37,20 +41,47 @@ def background(cache: Cache) -> QColor:
     return cache.get_color(Cache.BACKGROUND_COLOR, DEFAULT_BACKGROUND)
 
 
+def shape_line_gradient(cache: Cache) -> Optional[Gradient]:
+    """Returns the secondary gradient if the shape tool's outline uses it, or else None."""
+    if cache.get(Cache.SHAPE_TOOL_LINE_SOURCE) == SOURCE_GRADIENT:
+        return Gradient.deserialize(cache.get(Cache.GRADIENT_SECONDARY))
+    return None
+
+
+def shape_fill_gradient(cache: Cache) -> Optional[Gradient]:
+    """Returns the main gradient if the shape tool's fill uses it, or else None."""
+    if cache.get(Cache.SHAPE_TOOL_FILL_SOURCE) == SOURCE_GRADIENT:
+        return Gradient.deserialize(cache.get(Cache.GRADIENT))
+    return None
+
+
+def _first_stop_color(cache: Cache, gradient: Gradient) -> QColor:
+    return gradient.resolved_stops(foreground(cache), background(cache))[0][1]
+
+
 def shape_line_color(cache: Cache) -> QColor:
-    """Returns the shape tool's outline color: the foreground color, or the custom line color."""
-    if cache.get(Cache.SHAPE_TOOL_LINE_SOURCE) == SOURCE_CUSTOM:
+    """Returns the shape tool's outline color: the foreground color, the custom line color, or the first color of the
+    secondary gradient."""
+    source = cache.get(Cache.SHAPE_TOOL_LINE_SOURCE)
+    if source == SOURCE_CUSTOM:
         return cache.get_color(Cache.SHAPE_TOOL_LINE_COLOR, DEFAULT_FOREGROUND)
+    gradient = shape_line_gradient(cache)
+    if gradient is not None:
+        return _first_stop_color(cache, gradient)
     return foreground(cache)
 
 
 def shape_fill_color(cache: Cache) -> QColor:
-    """Returns the shape tool's fill color: the background color, the foreground color, or the custom fill color."""
+    """Returns the shape tool's fill color: the background color, the foreground color, the custom fill color, or the
+    first color of the main gradient."""
     source = cache.get(Cache.SHAPE_TOOL_FILL_SOURCE)
     if source == SOURCE_CUSTOM:
         return cache.get_color(Cache.SHAPE_TOOL_FILL_COLOR, DEFAULT_BACKGROUND)
     if source == SOURCE_FOREGROUND:
         return foreground(cache)
+    gradient = shape_fill_gradient(cache)
+    if gradient is not None:
+        return _first_stop_color(cache, gradient)
     return background(cache)
 
 

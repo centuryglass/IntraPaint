@@ -1,12 +1,17 @@
-"""Shape tool control panel: a Shape section, an Outline section, a Fill section, and Antialiasing.
+"""Shape tool control panel: a Shape section, an Outline section, a Fill section, a Gradient section, and Antialiasing.
 
 The panel is a view over the shape tool's `Cache` values:
 - Shape: the shape type as a `SegmentedControl`, with Vertices and Inner radius under it for the shapes that use them.
 - Outline: Width, the line color source, the line style, Dash pattern with its hint while the style is custom, then
   Join.
 - Fill: the fill color source, then the fill pattern.
-  A color source is a dropdown (foreground, background or custom) on a line of its own, wide enough for its longest
-  option, with the custom color's swatch beside it only while the source is custom.
+  A color source is a dropdown (foreground, background, custom or gradient) on a line of its own, wide enough for its
+  longest option. While the source is custom, the custom color's swatch is beside it. While it is Gradient, a preview of
+  that target's gradient is beside it, and clicking it points the Gradient section's editor at that target.
+- Gradient: shown while the outline or fill source is Gradient. It holds one `GradientEditor`, which edits
+  `Cache.GRADIENT` for the fill and `Cache.GRADIENT_SECONDARY` for the outline. While both sources are Gradient, an
+  Outline | Fill switch at its top picks the target, saved in `Cache.SHAPE_TOOL_GRADIENT_TARGET`. Choosing Gradient in
+  a source dropdown makes that source the target.
 - Antialiasing: at the bottom of a side panel, and in the Shape column of a strip.
 - A preview of the shape drawn with these settings (`ShapePreview`).
 
@@ -26,11 +31,15 @@ The panel is a `intrapaint.ui.layout.panel_fit.FitContent`, planned in the space
   room it hides.
 - Join is optional: a plan without room for it moves it to `overflow_content`, which the Tools panel shows in its More
   popover.
+- The Gradient section opens where the editor fits, after Join and section headers and before the preview. Otherwise it
+  collapses to its header, which opens the editor in a popover when clicked. Its header always shows, so the popover is
+  always reachable. The panel's minimum size counts only the collapsed header, so turning a gradient on never makes a
+  strip taller.
 """
 from typing import Optional
 
-from PySide6.QtCore import QEvent, QRegularExpression, Qt
-from PySide6.QtGui import QBrush, QColor, QIcon, QPalette, QPen, QRegularExpressionValidator
+from PySide6.QtCore import QEvent, QRegularExpression, Qt, Signal
+from PySide6.QtGui import QBrush, QColor, QIcon, QKeyEvent, QMouseEvent, QPalette, QPen, QRegularExpressionValidator
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
                                QSizePolicy, QWidget)
 
@@ -40,7 +49,7 @@ from intrapaint.config.config import ConfigRef
 from intrapaint.controller import color_controller
 from intrapaint.ui.ink_style import signal_color
 from intrapaint.ui.input_fields.fill_style_combo_box import FillStyleComboBox
-from intrapaint.ui.input_fields.number_field import NumberField
+from intrapaint.ui.input_fields.number_field import MAX_WIDTH as NUMBER_FIELD_MAX_WIDTH, NumberField
 from intrapaint.ui.input_fields.pen_join_style_combo_box import (JOIN_STYLE_BEVEL, JOIN_STYLE_LABELS, JOIN_STYLE_MITER,
                                                           JOIN_STYLE_ROUND,
                                                           PenJoinStyleComboBox)
@@ -52,9 +61,12 @@ from intrapaint.ui.layout.label_column_layout import normalize_row_label
 from intrapaint.ui.layout.panel_fit import REQUIRED, FitItem, FitPlanner, Orientation, Placement
 from intrapaint.ui.panel.tool_control_panels.fit_tool_panel import FitToolPanel
 from intrapaint.ui.panel.tool_control_panels.shape_preview import ShapePreview
+from intrapaint.ui.panel.tool_control_panels.stroke_block import tool_section
 from intrapaint.ui.widget.color_button import ColorButton
+from intrapaint.ui.widget.gradient_editor import GradientEditor, GradientSwatch, gradient_summary
 from intrapaint.ui.widget.panel_section import PanelSection
 from intrapaint.util.layout import clear_grid
+from intrapaint.util.visual.gradient import Gradient
 from intrapaint.util.visual.shape_mode import ShapeMode
 from intrapaint.ui.input_fields.field_factory import create_control_widget
 
@@ -70,6 +82,10 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
 SHAPE_SECTION_TITLE = _tr('Shape')
 OUTLINE_SECTION_TITLE = _tr('Outline')
 FILL_SECTION_TITLE = _tr('Fill')
+GRADIENT_SECTION_TITLE = _tr('Gradient')
+GRADIENT_SUMMARY = _tr('{target}: {gradient}')
+GRADIENT_TARGET_TOOLTIP = _tr('Which gradient the editor changes: the outline\'s or the fill\'s')
+GRADIENT_SWATCH_TOOLTIP = _tr('Edit this gradient in the Gradient section')
 VERTICES_LABEL = _tr('Vertices')
 INNER_RADIUS_LABEL = _tr('Inner radius')
 WIDTH_LABEL = _tr('Width')
@@ -99,12 +115,18 @@ _JOIN_STYLES = {
     'MITER': (JOIN_STYLE_MITER, Qt.PenJoinStyle.MiterJoin),
 }
 
+# `Cache.SHAPE_TOOL_GRADIENT_TARGET` options, and the target switch's segment values:
+GRADIENT_TARGET_OUTLINE = 'OUTLINE'
+GRADIENT_TARGET_FILL = 'FILL'
+
 # The planned items, in placement order:
 SHAPE_TYPE_ITEM = FitItem(REQUIRED, 2)
 ARRANGEMENT_ITEM = FitItem(REQUIRED, 2)
 JOIN_ITEM = FitItem(1, 2)
 HEADERS_ITEM = FitItem(2)
-PREVIEW_ITEM = FitItem(3, 2)
+# The Gradient section opens when its form is placed, and collapses to its header when the item is left out:
+GRADIENT_ITEM = FitItem(3)
+PREVIEW_ITEM = FitItem(4, 2)
 # Forms of the shape type and join items:
 LABELS = 0
 ICONS = 1
@@ -138,14 +160,50 @@ def build_dash_pattern_validator(parent: Optional[QWidget] = None) -> QRegularEx
     return QRegularExpressionValidator(QRegularExpression(DASH_PATTERN_REGEX), parent)
 
 
+def gradient_key(target: str) -> str:
+    """Returns the `Cache` key holding a gradient target's gradient."""
+    return Cache.GRADIENT_SECONDARY if target == GRADIENT_TARGET_OUTLINE else Cache.GRADIENT
+
+
+class _GradientSourceSwatch(GradientSwatch):
+    """A gradient source's preview of its gradient, which emits `clicked` on a click, or on Space or Enter."""
+
+    clicked = Signal()
+
+    def __init__(self, cache: Cache, key: str, parent: QWidget) -> None:
+        super().__init__(cache, parent, key)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.setToolTip(GRADIENT_SWATCH_TOOLTIP)
+        self.setAccessibleName(GRADIENT_SWATCH_TOOLTIP)
+
+    def mouseReleaseEvent(self, event: Optional[QMouseEvent]) -> None:  # pylint: disable=invalid-name
+        """Emits `clicked` when released over the swatch."""
+        if event is not None and event.button() == Qt.MouseButton.LeftButton and self.rect().contains(
+                event.position().toPoint()):
+            self.clicked.emit()
+            return
+        super().mouseReleaseEvent(event)
+
+    def keyPressEvent(self, event: Optional[QKeyEvent]) -> None:  # pylint: disable=invalid-name
+        """Emits `clicked` on Space or Enter."""
+        if event is not None and event.key() in (Qt.Key.Key_Space, Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            self.clicked.emit()
+            return
+        super().keyPressEvent(event)
+
+
 class _ColorSourceControl(QWidget):
     """A dropdown choosing where a shape color comes from, with the custom color's swatch beside it while the source
-    is custom."""
+    is custom, and the gradient's preview beside it while the source is Gradient."""
 
-    def __init__(self, cache: Cache, source_key: str, swatch: ColorButton, parent: QWidget) -> None:
+    def __init__(self, cache: Cache, source_key: str, swatch: ColorButton, gradient_swatch: _GradientSourceSwatch,
+                 parent: QWidget) -> None:
         super().__init__(parent)
         self.swatch = swatch
         self.swatch.setParent(self)
+        self.gradient_swatch = gradient_swatch
+        self.gradient_swatch.setParent(self)
         self.combo = QComboBox(self)
         self.combo.setToolTip(cache.get_tooltip(source_key))
         self.combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
@@ -158,12 +216,14 @@ class _ColorSourceControl(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self.combo)
         layout.addWidget(self.swatch)
+        layout.addWidget(self.gradient_swatch)
 
         def _source_changed(source: str) -> None:
             index = self.combo.findData(source)
             if index >= 0 and self.combo.currentIndex() != index:
                 self.combo.setCurrentIndex(index)
             self.swatch.setVisible(source == color_controller.SOURCE_CUSTOM)
+            self.gradient_swatch.setVisible(source == color_controller.SOURCE_GRADIENT)
 
         self.combo.activated.connect(lambda index: cache.set(source_key, self.combo.itemData(index)))
         cache.connect(self, source_key, _source_changed)
@@ -209,7 +269,8 @@ class ShapeToolPanel(FitToolPanel):
         self._width_field = self._bound_field(Cache.SHAPE_TOOL_LINE_WIDTH, WIDTH_LABEL, suffix=PIXEL_SUFFIX,
                                               zero_text=NO_LINE_TEXT)
         self._line_color_label = QLabel(COLOR_LABEL, self)
-        self._line_color_source = self._source_control(Cache.SHAPE_TOOL_LINE_SOURCE, Cache.SHAPE_TOOL_LINE_COLOR)
+        self._line_color_source = self._source_control(Cache.SHAPE_TOOL_LINE_SOURCE, Cache.SHAPE_TOOL_LINE_COLOR,
+                                                       GRADIENT_TARGET_OUTLINE)
         self._pen_style_dropdown = PenStyleComboBox(cache, Cache.SHAPE_TOOL_LINE_STYLE, self)
         self._fit_combo(self._pen_style_dropdown)
         self._line_color_label.setBuddy(self._line_color_source.combo)
@@ -241,7 +302,8 @@ class ShapeToolPanel(FitToolPanel):
 
         # Fill section:
         self._fill_color_label = QLabel(COLOR_LABEL, self)
-        self._fill_color_source = self._source_control(Cache.SHAPE_TOOL_FILL_SOURCE, Cache.SHAPE_TOOL_FILL_COLOR)
+        self._fill_color_source = self._source_control(Cache.SHAPE_TOOL_FILL_SOURCE, Cache.SHAPE_TOOL_FILL_COLOR,
+                                                       GRADIENT_TARGET_FILL)
         self._fill_color_label.setBuddy(self._fill_color_source.combo)
         self._fill_style_dropdown = FillStyleComboBox(cache, Cache.SHAPE_TOOL_FILL_PATTERN, True, self)
         self._fit_combo(self._fill_style_dropdown)
@@ -253,14 +315,33 @@ class ShapeToolPanel(FitToolPanel):
         self._fill_section.bind_summary(self._fill_style_dropdown.currentText,
                                         self._fill_style_dropdown.currentTextChanged)
 
+        # Gradient section:
+        self._gradient_target_control = SegmentedControl(
+            [Segment(GRADIENT_TARGET_OUTLINE, OUTLINE_SECTION_TITLE, None),
+             Segment(GRADIENT_TARGET_FILL, FILL_SECTION_TITLE, None)], DisplayMode.LABEL, parent=self)
+        self._gradient_target_control.setToolTip(GRADIENT_TARGET_TOOLTIP)
+        self._gradient_target_control.valueChanged.connect(self._gradient_target_chosen)
+        self._gradient_editor = GradientEditor(app_config, cache, self)
+        self._gradient_editor.setMaximumWidth(NUMBER_FIELD_MAX_WIDTH)
+        self._gradient_header_swatch = GradientSwatch(cache)
+        self._gradient_section = tool_section(GRADIENT_SECTION_TITLE, self._gradient_target_control,
+                                              self._gradient_editor)
+        self._gradient_section.setParent(self)
+        self._gradient_section.add_header_widget(self._gradient_header_swatch)
+        self._add_popover_section(self._gradient_section)
+
         self._preview = ShapePreview(cache, self)
         self._grid = QGridLayout(self)
         self._grid.setContentsMargins(0, 0, 0, 0)
         self._grid.setHorizontalSpacing(SECTION_SPACING)
         self._grid.setVerticalSpacing(STACK_SPACING)
-        self._sections = (self._shape_section, self._outline_section, self._fill_section)
+        self._sections = (self._shape_section, self._outline_section, self._fill_section, self._gradient_section)
         for section in self._sections:
             self._packer.watch(section)
+        for key in (Cache.SHAPE_TOOL_LINE_SOURCE, Cache.SHAPE_TOOL_FILL_SOURCE, Cache.SHAPE_TOOL_GRADIENT_TARGET,
+                    Cache.GRADIENT, Cache.GRADIENT_SECONDARY):
+            cache.connect(self._gradient_section, key, self._update_gradient_section)
+        self._update_gradient_section(refit=False)
 
         # The lambda drops `refit`, which the 2-argument rule would otherwise fill with the changed inner key.
         cache.connect(self, Cache.SHAPE_TOOL_MODE,
@@ -270,9 +351,10 @@ class ShapeToolPanel(FitToolPanel):
         for cache_key in (Cache.SHAPE_TOOL_VERTEX_COUNT, Cache.SHAPE_TOOL_STAR_INNER_POINT_FRACTION):
             cache.connect(self._shape_control, cache_key, self._update_shape_icons)
         for key in (Cache.SHAPE_TOOL_FILL_COLOR, Cache.SHAPE_TOOL_FILL_SOURCE, Cache.LAST_BRUSH_COLOR,
-                    Cache.BACKGROUND_COLOR):
+                    Cache.BACKGROUND_COLOR, Cache.GRADIENT):
             cache.connect(self._fill_style_dropdown, key, self._update_fill_icons)
-        for key in (Cache.SHAPE_TOOL_LINE_COLOR, Cache.SHAPE_TOOL_LINE_SOURCE, Cache.LAST_BRUSH_COLOR):
+        for key in (Cache.SHAPE_TOOL_LINE_COLOR, Cache.SHAPE_TOOL_LINE_SOURCE, Cache.LAST_BRUSH_COLOR,
+                    Cache.BACKGROUND_COLOR, Cache.GRADIENT_SECONDARY):
             cache.connect(self._pen_style_dropdown, key, self._update_line_icons)
         self._update_fill_icons()
         self._update_line_icons()
@@ -280,9 +362,9 @@ class ShapeToolPanel(FitToolPanel):
         self._shape_mode_changed(cache.get(Cache.SHAPE_TOOL_MODE), refit=False)
         self._line_style_changed(self._pen_style_dropdown.currentText(), refit=False)
 
-        self._planner = FitPlanner([SHAPE_TYPE_ITEM, ARRANGEMENT_ITEM, JOIN_ITEM, HEADERS_ITEM, PREVIEW_ITEM],
-                                   self._apply_fit, self._measure_fit)
-        self._apply_fit(Orientation.SIDE, (LABELS, ROOMY, LABELS, 0, None))
+        self._planner = FitPlanner([SHAPE_TYPE_ITEM, ARRANGEMENT_ITEM, JOIN_ITEM, HEADERS_ITEM, GRADIENT_ITEM,
+                                    PREVIEW_ITEM], self._apply_fit, self._measure_fit, finish=self._plan_finished)
+        self._apply_fit(Orientation.SIDE, (LABELS, ROOMY, LABELS, 0, 0, None))
 
     # -----------------------------------------------------------------------------------------------------------------
     # Controls
@@ -324,6 +406,26 @@ class ShapeToolPanel(FitToolPanel):
         """The outline Width field."""
         return self._width_field
 
+    @property
+    def gradient_section(self) -> PanelSection:
+        """The Gradient section, shown while the outline or fill source is Gradient."""
+        return self._gradient_section
+
+    @property
+    def gradient_editor(self) -> GradientEditor:
+        """The gradient editor, in the Gradient section."""
+        return self._gradient_editor
+
+    @property
+    def gradient_target_control(self) -> SegmentedControl:
+        """The Outline | Fill switch, shown while both sources are Gradient."""
+        return self._gradient_target_control
+
+    def gradient_source_swatch(self, target: str) -> GradientSwatch:
+        """The gradient preview beside a target's color source, shown while that source is Gradient."""
+        source = self._line_color_source if target == GRADIENT_TARGET_OUTLINE else self._fill_color_source
+        return source.gradient_swatch
+
     def _bound_field(self, key: str, label: str, **kwargs) -> SliderField:
         """Returns a slider field bound to a numeric Cache key."""
         cache = self._cache()
@@ -342,9 +444,73 @@ class ShapeToolPanel(FitToolPanel):
         cache.connect(field, key, field.set_value)
         return field
 
-    def _source_control(self, source_key: str, color_key: str) -> '_ColorSourceControl':
-        """Returns a color source dropdown with the custom color's swatch, shown while the source is custom."""
-        return _ColorSourceControl(self._cache(), source_key, self._swatch(color_key), self)
+    def _source_control(self, source_key: str, color_key: str, target: str) -> '_ColorSourceControl':
+        """Returns a color source dropdown with the custom color's swatch, shown while the source is custom, and the
+        target's gradient preview, shown while the source is Gradient. Choosing Gradient, or clicking the preview,
+        makes the target the Gradient section's."""
+        cache = self._cache()
+        gradient_swatch = _GradientSourceSwatch(cache, gradient_key(target), self)
+        gradient_swatch.clicked.connect(lambda: self._gradient_swatch_clicked(target))
+        control = _ColorSourceControl(cache, source_key, self._swatch(color_key), gradient_swatch, self)
+
+        def _source_chosen(index: int) -> None:
+            if control.combo.itemData(index) == color_controller.SOURCE_GRADIENT:
+                cache.set(Cache.SHAPE_TOOL_GRADIENT_TARGET, target)
+
+        control.combo.activated.connect(_source_chosen)
+        return control
+
+    def _gradient_swatch_clicked(self, target: str) -> None:
+        """Points the editor at a target, and shows the editor if its section is collapsed."""
+        self._cache().set(Cache.SHAPE_TOOL_GRADIENT_TARGET, target)
+        section = self._gradient_section
+        if not section.is_collapsed():
+            return
+        if section.is_expanded():
+            self._open_section_popover(section)
+        else:
+            section.set_expanded(True)
+
+    def _gradient_target_chosen(self, target: str) -> None:
+        cache = self._cache()
+        if cache.get(Cache.SHAPE_TOOL_GRADIENT_TARGET) != target:
+            cache.set(Cache.SHAPE_TOOL_GRADIENT_TARGET, target)
+
+    def _gradient_target(self) -> Optional[str]:
+        """Returns the target the editor edits: the saved target while both sources are Gradient, the one that is if
+        only one is, or None if neither is."""
+        cache = self._cache()
+        line = cache.get(Cache.SHAPE_TOOL_LINE_SOURCE) == color_controller.SOURCE_GRADIENT
+        fill = cache.get(Cache.SHAPE_TOOL_FILL_SOURCE) == color_controller.SOURCE_GRADIENT
+        if line and fill:
+            target = cache.get(Cache.SHAPE_TOOL_GRADIENT_TARGET)
+            return target if target in (GRADIENT_TARGET_OUTLINE, GRADIENT_TARGET_FILL) else GRADIENT_TARGET_FILL
+        if line:
+            return GRADIENT_TARGET_OUTLINE
+        return GRADIENT_TARGET_FILL if fill else None
+
+    def _update_gradient_section(self, _value=None, refit: bool = True) -> None:
+        """Shows the Gradient section while either source is Gradient, with the switch while both are, and points the
+        editor, header swatch and summary at the target."""
+        target = self._gradient_target()
+        cache = self._cache()
+        both = cache.get(Cache.SHAPE_TOOL_LINE_SOURCE) == cache.get(Cache.SHAPE_TOOL_FILL_SOURCE) \
+            == color_controller.SOURCE_GRADIENT
+        section = self._gradient_section
+        layout_changed = section.isHidden() != (target is None) or self._gradient_target_control.isHidden() == both
+        section.setVisible(target is not None)
+        self._gradient_target_control.setVisible(both)
+        if target is not None:
+            key = gradient_key(target)
+            self._gradient_target_control.set_value(target)
+            self._gradient_editor.set_key(key)
+            self._gradient_header_swatch.set_key(key)
+            target_name = OUTLINE_SECTION_TITLE if target == GRADIENT_TARGET_OUTLINE else FILL_SECTION_TITLE
+            section.set_summary(GRADIENT_SUMMARY.format(target=target_name,
+                                                        gradient=gradient_summary(Gradient.deserialize(
+                                                            cache.get(key)))))
+        if refit and layout_changed:
+            self._refit()
 
     def _swatch(self, key: str) -> ColorButton:
         button = ColorButton(self._app_config(), self._cache(), key, self)
@@ -379,7 +545,14 @@ class ShapeToolPanel(FitToolPanel):
             self._join_control.set_segment_icon(name, QIcon(icon))
 
     def _update_fill_icons(self, *_) -> None:
-        self._fill_style_dropdown.set_icon_colors(color_controller.shape_fill_color(self._cache()))
+        """Shows the fill gradient through each pattern while the fill source is Gradient, or else the fill color."""
+        cache = self._cache()
+        gradient = color_controller.shape_fill_gradient(cache)
+        if gradient is None:
+            self._fill_style_dropdown.set_icon_colors(color_controller.shape_fill_color(cache))
+        else:
+            self._fill_style_dropdown.set_icon_gradient(gradient, color_controller.foreground(cache),
+                                                        color_controller.background(cache))
 
     def _update_line_icons(self, *_) -> None:
         self._pen_style_dropdown.set_icon_colors(color_controller.shape_line_color(self._cache()))
@@ -465,7 +638,7 @@ class ShapeToolPanel(FitToolPanel):
         return self._preview
 
     def _apply_fit(self, orientation: Orientation, placement: Placement) -> None:
-        shape_form, arrangement, join_form, headers, preview_form = placement
+        shape_form, arrangement, join_form, headers, gradient_form, preview_form = placement
         self._orientation = orientation
         strip = orientation == Orientation.STRIP
         compact = arrangement == COMPACT
@@ -479,9 +652,11 @@ class ShapeToolPanel(FitToolPanel):
             self._join_control.set_display_mode(DisplayMode.ICON if join_form == ICONS else DisplayMode.LABEL)
         show_headers = not strip or headers is not None
         for section in self._sections:
-            section.set_header_visible(show_headers)
+            # The Gradient section's header opens its popover, so it always shows:
+            section.set_header_visible(show_headers or section is self._gradient_section)
             # A collapsed section in a packed column is too narrow for a one-line summary:
             section.set_summary_below(strip)
+        self._gradient_section.set_forced_collapsed(gradient_form is None)
         self._width_field.set_label(WIDTH_LABEL if show_headers else OUTLINE_SECTION_TITLE)
         self._fill_color_label.setText(COLOR_LABEL if show_headers else FILL_SECTION_TITLE)
         self._arrange_shape(strip, strip and compact)
@@ -612,8 +787,9 @@ class ShapeToolPanel(FitToolPanel):
             grid.addWidget(self._shape_section, 0, 0, 1, 2, top)
             grid.addWidget(self._outline_section, 1, 0, top)
             grid.addWidget(self._fill_section, 1, 1, top)
-            grid.addWidget(self._antialias_checkbox, 2, 0, 1, 2, top)
-            return 2, 3
+            grid.addWidget(self._gradient_section, 2, 0, 1, 2, top)
+            grid.addWidget(self._antialias_checkbox, 3, 0, 1, 2, top)
+            return 2, 4
         for row, widget in enumerate((*self._sections, self._antialias_checkbox)):
             grid.addWidget(widget, row, 0, top)
-        return 1, 4
+        return 1, len(self._sections) + 1

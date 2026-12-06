@@ -146,6 +146,24 @@ class GradientEditorTest(IntraPaintTestCase):
         self.assertEqual(self.editor.kind_combo.currentData(), GradientKind.CONICAL.value)
         self.assertEqual(self.editor.angle_field.value(), 120)
 
+    def test_set_key_loads_and_writes_that_key(self) -> None:
+        """Pointing the editor at another key loads that key's gradient, and edits and resets write only to it."""
+        main = Gradient(GradientKind.RADIAL)
+        secondary = Gradient(GradientKind.CONICAL, ((0.0, FOREGROUND), (1.0, BACKGROUND)), False, 30.0)
+        self.cache.set(Cache.GRADIENT, main.serialize())
+        self.cache.set(Cache.GRADIENT_SECONDARY, secondary.serialize())
+        self.editor.set_key(Cache.GRADIENT_SECONDARY)
+        self.assertEqual(self.editor.key, Cache.GRADIENT_SECONDARY)
+        self.assertEqual(self.editor.gradient, secondary)
+        self.editor.angle_field.set_value(60)
+        self.assertEqual(Gradient.deserialize(self.cache.get(Cache.GRADIENT_SECONDARY)).angle, 60.0)
+        self.editor.reset_to_color_pair()
+        self.assertTrue(Gradient.deserialize(self.cache.get(Cache.GRADIENT_SECONDARY)).follows_color_pair)
+        self.assertEqual(_cached(self.cache), main)
+        # A change to the key it left no longer reaches the editor:
+        self.cache.set(Cache.GRADIENT, Gradient(GradientKind.LINEAR, angle=10.0).serialize())
+        self.assertEqual(self.editor.gradient.kind, GradientKind.CONICAL)
+
     def test_delete_button_removes_selected_stop(self) -> None:
         """The delete button removes the selected stop, and disables once only the minimum remain."""
         self.assertFalse(self.editor.delete_stop_button.isEnabled())
@@ -201,3 +219,20 @@ class GradientSummaryTest(IntraPaintTestCase):
         right = image.pixelColor(image.width() - 3, middle)
         self.assertGreater(left.red(), left.blue())
         self.assertGreater(right.blue(), right.red())
+
+    def test_swatch_follows_its_key(self) -> None:
+        """A swatch given another key paints that key's gradient, and `set_key` switches it."""
+        red_to_blue = Gradient(stops=((0.0, FOREGROUND), (1.0, BACKGROUND)), follows_color_pair=False)
+        blue_to_red = Gradient(stops=((0.0, BACKGROUND), (1.0, FOREGROUND)), follows_color_pair=False)
+        self.cache.set(Cache.GRADIENT, red_to_blue.serialize())
+        self.cache.set(Cache.GRADIENT_SECONDARY, blue_to_red.serialize())
+        swatch = GradientSwatch(self.cache, key=Cache.GRADIENT_SECONDARY)
+
+        def _left_is_red() -> bool:
+            left = swatch.grab().toImage().pixelColor(2, swatch.height() // 2)
+            return left.red() > left.blue()
+
+        self.assertFalse(_left_is_red())
+        swatch.set_key(Cache.GRADIENT)
+        self.assertEqual(swatch.key, Cache.GRADIENT)
+        self.assertTrue(_left_is_red())

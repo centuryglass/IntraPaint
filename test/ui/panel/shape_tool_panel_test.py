@@ -1,9 +1,10 @@
 """Tests ShapeToolPanel: its Cache bindings, the rows each shape type and line style shows, the dash pattern field,
-the arrangements fit planning picks, and the shape preview."""
+the arrangements fit planning picks, the shape preview, and the Gradient section."""
 import sys
 
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QColor, QValidator
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QCheckBox, QGridLayout, QWidget
 
 from intrapaint.config.cache import Cache
@@ -12,7 +13,9 @@ from intrapaint.ui.input_fields.pen_join_style_combo_box import JOIN_STYLE_BEVEL
 from intrapaint.ui.input_fields.pen_style_combo_box import LINE_STYLE_CUSTOM, LINE_STYLE_SOLID
 from intrapaint.ui.input_fields.segmented_control import DisplayMode
 from intrapaint.ui.layout.panel_fit import Orientation
-from intrapaint.ui.panel.tool_control_panels.shape_tool_panel import ShapeToolPanel, build_dash_pattern_validator
+from intrapaint.ui.panel.tool_control_panels.shape_tool_panel import (GRADIENT_TARGET_FILL, GRADIENT_TARGET_OUTLINE,
+                                                                       ShapeToolPanel, build_dash_pattern_validator)
+from intrapaint.util.visual.gradient import Gradient
 from intrapaint.util.visual.shape_mode import ShapeMode
 from test.base_test_case import IntraPaintTestCase
 
@@ -155,11 +158,12 @@ class ShapeToolPanelTest(IntraPaintTestCase):
         self.assertEqual([len(column) for column in self.panel._packer.plan], [1, 1, 1])
         self._arrange(Orientation.STRIP, QSize(1200, 2000))
         self.assertLess(len(self.panel._packer.plan), 3)
-        self.assertEqual([section for column in self.panel._packer.plan for section in column],
-                         list(self.panel._sections))
+        # The Gradient section hides while neither source is Gradient:
+        shown_sections = [section for section in self.panel._sections if section is not self.panel.gradient_section]
+        self.assertEqual([section for column in self.panel._packer.plan for section in column], shown_sections)
         self._arrange(Orientation.SIDE, QSize(600, 900))
         self.assertEqual(self.panel._packer.columns[0].isHidden() if self.panel._packer.columns else True, True)
-        for section in self.panel._sections:
+        for section in shown_sections:
             self.assertFalse(section.isHidden())
 
     def test_base_size_ignores_earlier_plans(self) -> None:
@@ -213,3 +217,110 @@ class ShapeToolPanelTest(IntraPaintTestCase):
             gaps.append([after.geometry().top() - before.geometry().bottom()
                          for before, after in zip(sections, sections[1:])])
         self.assertEqual(gaps[0], gaps[1])
+
+
+class ShapeToolPanelGradientTest(IntraPaintTestCase):
+    """Tests ShapeToolPanel's Gradient section, its Outline | Fill switch and the gradient source swatches."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.cache.set(Cache.SHAPE_TOOL_MODE, ShapeMode.ELLIPSE.name)
+        self.cache.set(Cache.SHAPE_TOOL_LINE_STYLE, LINE_STYLE_SOLID)
+
+    def _panel(self, line: bool, fill: bool) -> ShapeToolPanel:
+        """Returns a panel with the named sources set to Gradient."""
+        if line:
+            self.cache.set(Cache.SHAPE_TOOL_LINE_SOURCE, color_controller.SOURCE_GRADIENT)
+        if fill:
+            self.cache.set(Cache.SHAPE_TOOL_FILL_SOURCE, color_controller.SOURCE_GRADIENT)
+        return ShapeToolPanel(self.app_config, self.cache)
+
+    def test_section_shows_while_a_source_is_gradient(self) -> None:
+        """The Gradient section shows while either source is Gradient, and hides while neither is."""
+        panel = self._panel(False, False)
+        self.assertTrue(panel.gradient_section.isHidden())
+        self.cache.set(Cache.SHAPE_TOOL_LINE_SOURCE, color_controller.SOURCE_GRADIENT)
+        self.assertFalse(panel.gradient_section.isHidden())
+        self.cache.set(Cache.SHAPE_TOOL_LINE_SOURCE, color_controller.SOURCE_FOREGROUND)
+        self.assertTrue(panel.gradient_section.isHidden())
+
+    def test_one_gradient_source_hides_the_switch(self) -> None:
+        """With one gradient source the switch hides and the editor edits that source's gradient, whatever the saved
+        target."""
+        for line, key in ((True, Cache.GRADIENT_SECONDARY), (False, Cache.GRADIENT)):
+            with self.subTest(line=line):
+                saved_target = GRADIENT_TARGET_FILL if line else GRADIENT_TARGET_OUTLINE
+                self.cache.set(Cache.SHAPE_TOOL_GRADIENT_TARGET, saved_target)
+                panel = self._panel(line, not line)
+                self.assertTrue(panel.gradient_target_control.isHidden())
+                self.assertEqual(panel.gradient_editor.key, key)
+                self.cache.set(Cache.SHAPE_TOOL_LINE_SOURCE, color_controller.SOURCE_FOREGROUND)
+                self.cache.set(Cache.SHAPE_TOOL_FILL_SOURCE, color_controller.SOURCE_BACKGROUND)
+
+    def test_switch_selects_the_edited_gradient(self) -> None:
+        """With both sources Gradient the switch shows and picks the key the editor writes, and a new panel opens on the
+        saved target."""
+        panel = self._panel(True, True)
+        self.assertFalse(panel.gradient_target_control.isHidden())
+        panel.gradient_target_control.set_value(GRADIENT_TARGET_OUTLINE)
+        self.assertEqual(self.cache.get(Cache.SHAPE_TOOL_GRADIENT_TARGET), GRADIENT_TARGET_OUTLINE)
+        self.assertEqual(panel.gradient_editor.key, Cache.GRADIENT_SECONDARY)
+        panel.gradient_editor.angle_field.set_value(45)
+        self.assertEqual(Gradient.deserialize(self.cache.get(Cache.GRADIENT_SECONDARY)).angle, 45.0)
+        self.assertEqual(self.cache.get(Cache.GRADIENT), '')
+        self.assertTrue(panel.gradient_section.summary().startswith('Outline'))
+        reopened = ShapeToolPanel(self.app_config, self.cache)
+        self.assertEqual(reopened.gradient_target_control.value(), GRADIENT_TARGET_OUTLINE)
+        self.assertEqual(reopened.gradient_editor.key, Cache.GRADIENT_SECONDARY)
+
+    def test_swatch_click_selects_its_target(self) -> None:
+        """Clicking a source's gradient preview points the editor at that source's gradient."""
+        panel = self._panel(True, True)
+        self.cache.set(Cache.SHAPE_TOOL_GRADIENT_TARGET, GRADIENT_TARGET_FILL)
+        swatch = panel.gradient_source_swatch(GRADIENT_TARGET_OUTLINE)
+        self.assertFalse(swatch.isHidden())
+        self.assertTrue(panel.gradient_source_swatch(GRADIENT_TARGET_FILL).isVisibleTo(panel))
+        QTest.mouseClick(swatch, Qt.MouseButton.LeftButton)
+        self.assertEqual(self.cache.get(Cache.SHAPE_TOOL_GRADIENT_TARGET), GRADIENT_TARGET_OUTLINE)
+        self.assertEqual(panel.gradient_editor.key, Cache.GRADIENT_SECONDARY)
+
+    def test_choosing_gradient_makes_the_source_the_target(self) -> None:
+        """Choosing Gradient in a source dropdown points the editor at that source."""
+        panel = self._panel(False, True)
+        self.cache.set(Cache.SHAPE_TOOL_GRADIENT_TARGET, GRADIENT_TARGET_FILL)
+        combo = panel._line_color_source.combo  # pylint: disable=protected-access
+        combo.activated.emit(combo.findData(color_controller.SOURCE_GRADIENT))
+        self.assertEqual(self.cache.get(Cache.SHAPE_TOOL_LINE_SOURCE), color_controller.SOURCE_GRADIENT)
+        self.assertEqual(self.cache.get(Cache.SHAPE_TOOL_GRADIENT_TARGET), GRADIENT_TARGET_OUTLINE)
+        self.assertEqual(panel.gradient_editor.key, Cache.GRADIENT_SECONDARY)
+
+    def test_gradient_leaves_the_strip_minimum_height_unchanged(self) -> None:
+        """Turning a gradient on doesn't make a strip's minimum taller, and a strip at that height collapses the
+        Gradient section, with its header shown."""
+        off_height = self._panel(False, False).fit_base_size(Orientation.STRIP).height()
+        panel = self._panel(True, True)
+        base = panel.fit_base_size(Orientation.STRIP)
+        self.assertEqual(base.height(), off_height)
+        panel.set_fit_space(Orientation.STRIP, QSize(1600, base.height()))
+        self.assertTrue(panel.gradient_section.is_collapsed())
+        self.assertTrue(panel.gradient_section.is_header_visible())
+
+    def test_preview_hides_before_the_editor_collapses(self) -> None:
+        """The preview never takes room the open editor needs: wherever a plan shows the preview with the Gradient
+        section collapsed, the section's open form doesn't fit even with the preview hidden. Each size is planned by a
+        fresh panel, since a plan keeps its placement until a better one fits with HYSTERESIS to spare."""
+        # pylint: disable=protected-access
+        sizes = [(Orientation.SIDE, QSize(width, height)) for width in (280, 600) for height in range(400, 1000, 100)]
+        sizes += [(Orientation.STRIP, QSize(1800, height)) for height in range(150, 400, 50)]
+        contested = 0
+        for orientation, size in sizes:
+            panel = self._panel(True, True)
+            panel.set_fit_space(orientation, size)
+            if panel.preview.isHidden() or not panel.gradient_section.is_collapsed():
+                continue
+            contested += 1
+            placement = panel._planner.placement
+            assert placement is not None
+            panel._apply_fit(orientation, (*placement[:4], 0, None))
+            self.assertGreater(panel._measure_fit().height(), size.height(), f'{orientation} {size}')
+        self.assertGreater(contested, 0)

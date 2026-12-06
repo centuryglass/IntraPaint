@@ -319,6 +319,11 @@ class ClickAndDragSelection(QObject):
         self._selecting = False
         return shape
 
+    def shape_bounds(self) -> QRectF:
+        """Returns the bounds of the shape being dragged, without its outline, in the item's coordinates, which pens
+        and brushes set with `set_pen` and `set_brush` paint in."""
+        return self._selection_shape.painter_path().boundingRect()
+
     def set_pen(self, pen: QPen) -> None:
         """Set the selection item's line drawing pen."""
         self._pen = QPen(pen)
