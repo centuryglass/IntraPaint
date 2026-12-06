@@ -32,8 +32,6 @@ from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QApplication
 
 from intrapaint.app_context import AppContext, install_context
-from intrapaint.config.application_config import AppConfig
-from intrapaint.config.cache import Cache
 from intrapaint.image.brush.clone_stamp_brush import CloneStampBrush
 from intrapaint.image.brush.layer_brush import LayerBrush
 from intrapaint.image.brush.filter_brush import FilterBrush
@@ -87,7 +85,7 @@ def _create_smudge_brush(layer: ImageLayer, _context: AppContext) -> LayerBrush:
 def _create_filter_brush(layer: ImageLayer, context: AppContext) -> LayerBrush:
     # Filters only use the image stack when applied from the menu:
     image_stack = ImageStack(layer.size, layer.size, QSize(8, 8), QSize(1024, 1024), layer.undo_stack,
-                             context.service(AppConfig), context.service(Cache))
+                             context.app_config, context.cache)
     return FilterBrush(BlurFilter(image_stack), layer)
 
 
@@ -249,11 +247,13 @@ def main() -> None:
     _ = QApplication.instance() or QApplication(sys.argv)
     config_dir = tempfile.mkdtemp(prefix='intrapaint-benchmark-config-')
     try:
-        config_path = os.path.join(config_dir, 'app_config.json')
-        shutil.copyfile(os.path.join(PROJECT_ROOT, 'test', 'resources', 'app_config_test.json'), config_path)
-        context = AppContext({AppConfig: (config_path,)})
+        config_paths = []
+        for file_name in ('app_config_test.json', 'cache_test.json', 'key_config_test.json'):
+            config_paths.append(os.path.join(config_dir, file_name))
+            shutil.copyfile(os.path.join(PROJECT_ROOT, 'test', 'resources', file_name), config_paths[-1])
+        context = AppContext(*config_paths)
         install_context(context)
-        init_libmypaint(context.service(AppConfig))
+        init_libmypaint(context.app_config)
         brush_names = list(BENCHMARKS) if args.brush == 'all' else [args.brush]
         print(f"{'case':<44}{'draw ms':>10}{'per unit us':>13}{'worst call ms':>15}")
         for brush_name in brush_names:

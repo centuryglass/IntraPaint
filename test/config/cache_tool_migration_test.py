@@ -18,7 +18,7 @@ class CacheToolMigrationTest(IntraPaintTestCase):
             with open(path, 'w', encoding='utf-8') as file:
                 json.dump({'config_version': 1, Cache.LAST_ACTIVE_TOOL: 'Magic wand',
                            Cache.RECENT_TOOLS: ['Text', '画笔', 'Brush']}, file)
-            cache = Cache.create(path)
+            cache = Cache(path)
             try:
                 self.assertEqual(cache.get(Cache.LAST_ACTIVE_TOOL), KeyConfigKeys.SELECTION_FILL_TOOL_KEY)
                 self.assertEqual(cache.get(Cache.RECENT_TOOLS),

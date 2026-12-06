@@ -349,8 +349,8 @@ class UndoStack(metaclass=AppService):
 
     @classmethod
     def context_arguments(cls, context: AppContext) -> tuple[AppConfig]:
-        """Returns the constructor arguments for `context`'s instance: its `AppConfig`."""
-        return (context.service(AppConfig),)
+        """Returns the constructor arguments for `context`'s instance: its `app_config`."""
+        return (context.app_config,)
 
     def _apply_undo_limit(self) -> None:
         # QUndoStack treats a limit of 0 as unlimited, so the smallest history is one entry.

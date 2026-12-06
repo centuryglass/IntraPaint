@@ -249,7 +249,7 @@ class TextToolPanel(FitToolPanel):
         def _key_predicate() -> bool:
             return self.isVisible() and self.isEnabled()
         key_filter = hotkey_filter
-        bind_step_keys(self._geometry, key_filter, KeyConfig, _key_predicate)
+        bind_step_keys(self._geometry, key_filter, key_config, _key_predicate)
         for key, sign in ((KeyConfig.ROTATE_CCW_KEY, -1), (KeyConfig.ROTATE_CW_KEY, 1)):
             def _step_size(direction=sign) -> bool:
                 if not _key_predicate():

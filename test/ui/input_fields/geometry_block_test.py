@@ -202,7 +202,7 @@ class GeometryBlockTest(IntraPaintTestCase):
         hotkey_filter = _FakeHotkeyFilter()
         registered = hotkey_filter.registered
         self.key_config
-        bind_step_keys(block, hotkey_filter, KeyConfig, lambda: True)
+        bind_step_keys(block, hotkey_filter, self.key_config, lambda: True)
         expectations = [(KeyConfig.MOVE_LEFT, X, -1), (KeyConfig.MOVE_RIGHT, X, 1), (KeyConfig.MOVE_UP, Y, -1),
                         (KeyConfig.MOVE_DOWN, Y, 1), (KeyConfig.PAN_LEFT, WIDTH, -1), (KeyConfig.PAN_RIGHT, WIDTH, 1),
                         (KeyConfig.PAN_DOWN, HEIGHT, -1), (KeyConfig.PAN_UP, HEIGHT, 1),
@@ -223,7 +223,7 @@ class GeometryBlockTest(IntraPaintTestCase):
         hotkey_filter = _FakeHotkeyFilter()
         registered = hotkey_filter.registered
         self.key_config
-        bind_step_keys(block, hotkey_filter, KeyConfig, lambda: False)
+        bind_step_keys(block, hotkey_filter, self.key_config, lambda: False)
         self.assertFalse(registered[KeyConfig.MOVE_RIGHT]())
         self.assertEqual(block.value(X), 0)
         self.assertIn(key_hint_text(self.key_config.get(KeyConfig.MOVE_RIGHT)), block.field(X).toolTip())
@@ -266,11 +266,11 @@ class GeometryBlockTest(IntraPaintTestCase):
         key_config.set(KeyConfig.MOVE_LEFT, [])
         key_config.set(KeyConfig.FIXED_ASPECT_MODIFIER, '')
         block = GeometryBlock()
-        bind_step_keys(block, _FakeHotkeyFilter(), KeyConfig, lambda: True)
+        bind_step_keys(block, _FakeHotkeyFilter(), self.key_config, lambda: True)
         tooltip = block.field(X).toolTip()
         self.assertIn(key_hint_text(key_config.get(KeyConfig.MOVE_RIGHT)), tooltip)
         self.assertNotIn(' / ', tooltip)
         self.assertEqual(block.lock_button().toolTip(), LOCK_TOOLTIP)
         key_config.set(KeyConfig.MOVE_RIGHT, [])
-        bind_step_keys(block, _FakeHotkeyFilter(), KeyConfig, lambda: True)
+        bind_step_keys(block, _FakeHotkeyFilter(), self.key_config, lambda: True)
         self.assertNotIn('Key', block.field(X).toolTip())

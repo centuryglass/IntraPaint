@@ -86,13 +86,10 @@ _TRANSLATORS = install_translation(_APP, _LANGUAGE if _LANGUAGE in available_lan
 
 from test.base_test_case import install_test_context, remove_test_config_copies
 from intrapaint.app_context import AppContext
-from intrapaint.config.a1111_config import A1111Config
-from intrapaint.config.application_config import AppConfig
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.image.mypaint.libmypaint import init_libmypaint
 
 # libmypaint loads before the panel imports below, since importing the MyPaint brush tool reads its setting table:
-init_libmypaint(install_test_context().service(AppConfig))
+init_libmypaint(install_test_context().app_config)
 
 from intrapaint.ui.layout.dock_panel import DockPanel
 from intrapaint.ui.layout.panel_fit import Orientation
@@ -188,14 +185,14 @@ def _set_up_config(edit_mode: Optional[str]) -> AppContext:
     `Cache.EDIT_MODE`."""
     context = install_test_context()
     if edit_mode is not None:
-        context.service(Cache).set(Cache.EDIT_MODE, edit_mode)
+        context.cache.set(Cache.EDIT_MODE, edit_mode)
     return context
 
 
 def _mock_controller(context: AppContext) -> 'AppController':
     """Returns a mock-mode AppController built with the context's configs."""
-    return mock_app_controller(context.service(AppConfig), context.service(Cache), context.service(KeyConfig),
-                               context.service(A1111Config))
+    return mock_app_controller(context.app_config, context.cache, context.key_config,
+                               context.a1111_config)
 
 
 def capture_all(output_dir: str, filters: list[str], edit_mode: Optional[str]) -> None:
@@ -207,7 +204,7 @@ def capture_all(output_dir: str, filters: list[str], edit_mode: Optional[str]) -
         gallery_paths = [_save(labeled_gallery_image(control), output_dir, f'gallery/{control.name}.png')
                          for control in GALLERY_CONTROLS if _wanted(control.name, filters)]
         report: dict[str, dict[str, dict]] = {}
-        for scene in panel_scenes(controller, context.service(AppConfig), context.service(Cache)):
+        for scene in panel_scenes(controller, context.app_config, context.cache):
             if not _wanted(scene.name, filters):
                 continue
             panel = scene.build(controller)
@@ -235,8 +232,8 @@ def capture_windows(output_dir: str, filters: list[str]) -> None:
         context = _set_up_config(None)
         controller = _mock_controller(context)
         report: dict[str, dict[str, dict]] = {}
-        for scene in window_scenes(controller, context.service(AppConfig), context.service(Cache),
-                                   context.service(KeyConfig)):
+        for scene in window_scenes(controller, context.app_config, context.cache,
+                                   context.key_config):
             if not _wanted(scene.name, filters):
                 continue
             with scene.context():
@@ -370,7 +367,7 @@ def capture_sheets(output_dir: str, filters: list[str], widths: list[int], heigh
     try:
         context = _set_up_config(edit_mode)
         controller = _mock_controller(context)
-        all_scenes = panel_scenes(controller, context.service(AppConfig), context.service(Cache)) \
+        all_scenes = panel_scenes(controller, context.app_config, context.cache) \
             + tools_panel_scenes(controller)
         scenes: list[PanelScene] = [scene for scene in all_scenes
                                     if scene.fixed_sizes is None and _wanted(scene.name, filters)]

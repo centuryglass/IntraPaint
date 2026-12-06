@@ -305,7 +305,7 @@ class BackendInstallDirConfigTest(IntraPaintTestCase):
 
     def test_default_is_in_data_dir(self) -> None:
         """A new config defaults to a folder in `DATA_DIR`, never under `PROJECT_DIR`, without creating it."""
-        config = AppConfig.create(self.json_path)
+        config = AppConfig(self.json_path)
         try:
             install_dir = config.get(AppConfig.BACKEND_INSTALL_DIR)
         finally:
@@ -316,12 +316,12 @@ class BackendInstallDirConfigTest(IntraPaintTestCase):
 
     def test_round_trip(self) -> None:
         """A chosen folder is saved and loads again."""
-        config = AppConfig.create(self.json_path)
+        config = AppConfig(self.json_path)
         chosen = os.path.join(self.temp_dir, 'backends')
         config.set(AppConfig.BACKEND_INSTALL_DIR, chosen)
         config.save_pending_changes()
         config.close()
-        reloaded = AppConfig.create(self.json_path)
+        reloaded = AppConfig(self.json_path)
         try:
             self.assertEqual(reloaded.get(AppConfig.BACKEND_INSTALL_DIR), chosen)
         finally:

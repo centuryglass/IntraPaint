@@ -2,9 +2,11 @@
 import json
 import os
 import shutil
+import sys
 import tempfile
 import unittest
-from unittest.mock import MagicMock
+from typing import Callable
+from unittest.mock import MagicMock, patch
 
 from PySide6.QtCore import QEvent, QSize, Qt
 from PySide6.QtGui import QColor, QImage, QKeyEvent, QKeySequence
@@ -16,8 +18,6 @@ from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.undo_stack import UndoStack
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_INIT, APP_STATE_LOADING
 from intrapaint.app_context import current_context
-from intrapaint.config.cache import Cache
-from intrapaint.config.key_config import KeyConfig
 from test.base_test_case import (IntraPaintTestCase, PROJECT_ROOT, assert_image_matches_golden, assert_images_equal,
                                  assert_json_matches_snapshot, install_test_context, press_key,
                                  stored_service_instances, tested_image_path)
@@ -154,7 +154,7 @@ class IntraPaintTestCaseTest(unittest.TestCase):
 
     def test_state_reset_before_and_after(self) -> None:
         """Config values and undo history changed outside a test, or inside one, don't outlive it."""
-        default_max_undo = current_context().service(AppConfig).get(AppConfig.MAX_UNDO)
+        default_max_undo = current_context().app_config.get(AppConfig.MAX_UNDO)
         observed: dict[str, object] = {}
 
         class _Case(IntraPaintTestCase):
@@ -166,13 +166,13 @@ class IntraPaintTestCaseTest(unittest.TestCase):
                 self.app_config.set(AppConfig.MAX_UNDO, default_max_undo + 2)
                 UndoStack().commit_action(lambda: None, lambda: None, 'test.inside')
 
-        current_context().service(AppConfig).set(AppConfig.MAX_UNDO, default_max_undo + 1)
+        current_context().app_config.set(AppConfig.MAX_UNDO, default_max_undo + 1)
         UndoStack().commit_action(lambda: None, lambda: None, 'test.outside')
         result = unittest.TestResult()
         _Case('test_body').run(result)
         self.assertTrue(result.wasSuccessful(), result.errors + result.failures)
         self.assertEqual(observed, {'max_undo': default_max_undo, 'undo_count': 0, 'cwd': PROJECT_ROOT})
-        self.assertEqual(current_context().service(AppConfig).get(AppConfig.MAX_UNDO), default_max_undo)
+        self.assertEqual(current_context().app_config.get(AppConfig.MAX_UNDO), default_max_undo)
         self.assertEqual(UndoStack().undo_count(), 0)
 
     def test_hotkeys_reset_before_and_after(self) -> None:
@@ -253,43 +253,60 @@ class IntraPaintTestCaseTest(unittest.TestCase):
         inside_listener.assert_not_called()
 
     def test_each_test_gets_fresh_services(self) -> None:
-        """A test's global services are new instances, which no service from outside it is."""
-        services = (AppConfig, Cache, KeyConfig, UndoStack, AppStateTracker, HotkeyFilter)
-        outside = {service: service() for service in services}
-        inside: dict[type, object] = {}
+        """A test's configs and global services are new instances, which none from outside it is."""
+        getters: dict[str, Callable[[], object]] = {
+            'app_config': lambda: current_context().app_config,
+            'cache': lambda: current_context().cache,
+            'key_config': lambda: current_context().key_config,
+            'a1111_config': lambda: current_context().a1111_config,
+            'UndoStack': UndoStack,
+            'AppStateTracker': AppStateTracker,
+            'HotkeyFilter': HotkeyFilter
+        }
+        outside = {name: getter() for name, getter in getters.items()}
+        inside: dict[str, object] = {}
 
         class _Case(IntraPaintTestCase):
             def test_body(self) -> None:
-                """Records the test's service instances."""
-                inside.update({service: service() for service in services})
+                """Records the test's config and service instances."""
+                inside.update({name: getter() for name, getter in getters.items()})
 
         result = unittest.TestResult()
         _Case('test_body').run(result)
         self.assertTrue(result.wasSuccessful(), result.errors + result.failures)
-        after = {service: service() for service in services}
-        for service in services:
-            with self.subTest(service=service.__name__):
-                self.assertIsNot(inside[service], outside[service])
-                self.assertIsNot(after[service], inside[service])
-                self.assertIsNot(after[service], outside[service])
+        after = {name: getter() for name, getter in getters.items()}
+        for name in getters:
+            with self.subTest(service=name):
+                self.assertIsNot(inside[name], outside[name])
+                self.assertIsNot(after[name], inside[name])
+                self.assertIsNot(after[name], outside[name])
         outside.clear()
         inside.clear()
 
     def test_test_context_loads_fresh_fixture_copies(self) -> None:
         """A config change saved in one test context doesn't reach the next one's file."""
-        default_max_undo = current_context().service(AppConfig).get(AppConfig.MAX_UNDO)
-        current_context().service(AppConfig).set(AppConfig.MAX_UNDO, default_max_undo + 1)
-        current_context().service(AppConfig)._write_to_json()  # pylint: disable=protected-access
+        default_max_undo = current_context().app_config.get(AppConfig.MAX_UNDO)
+        current_context().app_config.set(AppConfig.MAX_UNDO, default_max_undo + 1)
+        current_context().app_config._write_to_json()  # pylint: disable=protected-access
         install_test_context()
-        self.assertEqual(current_context().service(AppConfig).get(AppConfig.MAX_UNDO), default_max_undo)
+        self.assertEqual(current_context().app_config.get(AppConfig.MAX_UNDO), default_max_undo)
 
     def test_no_stored_service_instances(self) -> None:
-        """No module-level or class-level attribute under `intrapaint/` holds a global service instance.
+        """No module-level or class-level attribute under `intrapaint/` holds a config or global service instance.
 
         Such an attribute keeps the instance from the context installed when it was set, after `IntraPaintTestCase`
         installs the next test's context."""
         self.assertEqual(stored_service_instances(), [],
-                         'Look the service up when it is needed, e.g. AppConfig(), instead of storing it')
+                         'Pass configs as arguments and look services up when needed, e.g. UndoStack(), instead of '
+                         'storing them')
+
+    def test_stored_config_and_service_instances_found(self) -> None:
+        """`stored_service_instances` reports a config or service held by a module-level or class-level attribute."""
+        module = sys.modules['intrapaint.app_context']
+        with patch.object(module, 'stored_config', current_context().cache, create=True), \
+                patch.object(module.AppContext, 'stored_service', UndoStack(), create=True):
+            self.assertEqual(stored_service_instances(), ['intrapaint.app_context.AppContext.stored_service',
+                                                          'intrapaint.app_context.stored_config'])
 
     def test_app_state_widget_connections_dropped(self) -> None:
         """A widget registered through set_enabled_states is disconnected when the next context is installed, so later

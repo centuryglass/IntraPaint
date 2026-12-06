@@ -22,8 +22,11 @@ LOG_DIR = os.environ.get(LOG_DIR_ENV_VAR) or user_log_dir('IntraPaint', 'century
 for app_dir in [DATA_DIR, LOG_DIR]:
     os.makedirs(app_dir, exist_ok=True)
 LOG_FILE_PATH = os.path.join(LOG_DIR, 'IntraPaint.log')
-# AppConfig's saved file. intrapaint/util/translation.py reads it at startup, before AppConfig exists.
+# The configs' saved files, which `intrapaint/startup.py` passes to the `AppContext`. intrapaint/util/translation.py
+# reads APP_CONFIG_PATH at startup, before AppConfig exists.
 APP_CONFIG_PATH = f'{DATA_DIR}/config.json'
+KEY_CONFIG_PATH = f'{DATA_DIR}/key_config.json'
+CACHE_PATH = f'{DATA_DIR}/.cache.json'
 
 # Numeric:
 INT_MIN = -2147483647

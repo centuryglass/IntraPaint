@@ -84,13 +84,16 @@ pip install -r requirements-dev.txt   # for development: adds the test, lint and
   bindings), `filter/`, `brush/`.
 - **`intrapaint/tools/`:** the editing tools (brush, selection, text, shapes, fill, etc.).
 - **`intrapaint/ui/`:** Qt UI: `window/`, `panel/`, `modal/`, `widget/`, `input_fields/`, `layout/`, `graphics_items/`.
-- **Global services belong to the installed `AppContext`** (`intrapaint/app_context.py`): the config classes, `UndoStack`,
-  `AppStateTracker` and `HotkeyFilter`. `AppConfig()` and the other accessors return the installed context's
-  instance and take no arguments; constructor arguments go through `AppContext`. Every test installs a new context,
-  so a module-level or class-level attribute must not hold a service, and `test/base_test_case_test.py` fails on one.
-  Code under `intrapaint/` reaches the undo stack through the `ImageStack` or layer it works on, never `UndoStack()`
-  (`UndoStack`'s docstring). Only `AppController` calls `AppStateTracker()` and `HotkeyFilter()`, and other code
-  receives them (`AppStateTracker`'s and `HotkeyFilter`'s docstrings).
+- **The configs and global services belong to the installed `AppContext`** (`intrapaint/app_context.py`).
+  - It holds the configs as `app_config`, `cache`, `key_config` and `a1111_config`, which code receives as
+    arguments ("Config system (important)").
+  - The global services are `UndoStack`, `AppStateTracker` and `HotkeyFilter`. `UndoStack()` and the other accessors
+    return the installed context's instance and take no arguments.
+  - Every test installs a new context, so a module-level or class-level attribute must not hold a config or service,
+    and `test/base_test_case_test.py` fails on one.
+  - Code under `intrapaint/` reaches the undo stack through the `ImageStack` or layer it works on, never `UndoStack()`
+    (`UndoStack`'s docstring). Only `AppController` calls `AppStateTracker()` and `HotkeyFilter()`, and other code
+    receives them (`AppStateTracker`'s and `HotkeyFilter`'s docstrings).
 - **On-canvas markers register with `ImageViewer.canvas_extras`** (`intrapaint/ui/canvas_extras.py`), which groups them by
   category so each category can be hidden. A tool that adds a marker to the viewer's scene registers it there.
 - **`intrapaint/util/`:** helpers, including `visual/image_fill` (Cython-compiled).
@@ -107,8 +110,12 @@ Config is JSON-backed and typed, with `get()` / `set()` / `connect()` (signal on
   - `cache_value_definitions.json` → `Cache` (persisted state/values)
   - `key_config_definitions.json` → `KeyConfig` (keybindings)
   - `a1111_setting_definitions.json` → `A1111Config`
-- `intrapaint/config/config_from_key.py` maps a key to the config that owns it. Each config class is a global service
-  ("Architecture"), accessed like `AppConfig().get(key)`. A missing key raises `KeyError` at runtime.
+- **Code receives the configs it reads as arguments,** as in `app_config.get(AppConfig.MAX_UNDO)`. `startup.main` takes
+  them from the `AppContext` it installs and passes them to `AppController`, which passes them on; tests read them from
+  `IntraPaintTestCase`'s `app_config`, `cache`, `key_config` and `a1111_config`. The config classes have no shared
+  instance, and `test/config_accessor_calls_test.py` fails on a call like `AppConfig()`.
+- A missing key raises `KeyError` at runtime. `config_for_key` (`intrapaint/config/config_from_key.py`) returns which
+  of the given configs defines a key.
 - **Saved files are sparse and versioned.** A config file holds only entries that differ from their definition's
   default, plus an integer `config_version`. A changed default reaches every install that never customized the key.
   - `"pinned": true` in a definition keeps its saved entry even when it equals the default (`DefinitionKey.PINNED`).

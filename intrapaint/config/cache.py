@@ -5,14 +5,12 @@ from typing import Any, Callable, Optional
 from PySide6.QtCore import QRect, QTimer
 from PySide6.QtWidgets import QWidget, QApplication
 
-from intrapaint.app_context import AppService
 from intrapaint.config.config import Config
 from intrapaint.config.generated_keys import CacheKeys, KeyConfigKeys
 from intrapaint.config.saved_backends import KIND_COMFYUI, KIND_WEBUI, migrate_server_urls
-from intrapaint.util.shared_constants import RESOURCES_DIR, DATA_DIR
+from intrapaint.util.shared_constants import RESOURCES_DIR
 
 CONFIG_DEFINITIONS = f'{RESOURCES_DIR}/config/cache_value_definitions.json'
-DEFAULT_FILE_PATH = f'{DATA_DIR}/.cache.json'
 GEOMETRY_CHECK_INTERVAL = 100
 
 # The QCoreApplication.translate context for strings in this file
@@ -46,7 +44,7 @@ _LEGACY_TOOL_LABELS = {
 }
 
 
-class Cache(CacheKeys, Config, metaclass=AppService):
+class Cache(CacheKeys, Config):
     """Use the Config module's data sharing capabilities to cache temporary values."""
 
     # Defaults from released versions, so installs that never changed them follow the current default:
@@ -57,7 +55,7 @@ class Cache(CacheKeys, Config, metaclass=AppService):
         'shape_tool_fill_pattern': ['']
     }
 
-    def __init__(self, json_path: str = DEFAULT_FILE_PATH) -> None:
+    def __init__(self, json_path: str) -> None:
         """Initialize the cache, registering expected value types."""
         super().__init__(CONFIG_DEFINITIONS, json_path)
         self._geometry_timer = QTimer()
