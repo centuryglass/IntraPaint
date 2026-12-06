@@ -2,6 +2,8 @@
 from typing import Any, Optional
 from unittest.mock import patch
 
+from sd_backend_client import BackendLaunchError
+
 from PySide6.QtCore import QSize
 from PySide6.QtGui import QColor, QImage
 from PySide6.QtWidgets import QWidget
@@ -10,6 +12,8 @@ from intrapaint.config.cache import Cache
 from intrapaint.controller.generator_manager import GeneratorManager, GeneratorSet, choose_initial_generator, \
     GENERATION_MODE_AUTO, GENERATION_MODE_COMFYUI, GENERATION_MODE_LOCAL_GLID, GENERATION_MODE_NONE, \
     GENERATION_MODE_SD_WEBUI, GENERATION_MODE_TEST, GENERATION_MODE_WEB_GLID
+from intrapaint.controller.image_generation.backend_install.backend_launcher import BackendLauncher
+from intrapaint.controller.image_generation.backend_status import BackendState, BackendStatus
 from intrapaint.controller.image_generation.image_generator import ImageGenerator
 from intrapaint.controller.image_generation.sd_generator import SDGenerator
 from intrapaint.config.saved_backends import BackendTarget, DEFAULT_URLS, KIND_COMFYUI, \
@@ -22,6 +26,10 @@ from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.util.application_state import APP_STATE_EDITING
 from intrapaint.util.arg_parser import build_arg_parser
 from test.base_test_case import IntraPaintTestCase
+from test.controller.image_generation.backend_install.fake_managed_processes import FakeManagedProcesses, \
+    launchable_entry
+
+MANAGER_MODULE = 'intrapaint.controller.generator_manager'
 
 class _FakeGenerator:
     """Stands in for a generator in `choose_initial_generator`, which only checks availability and sets targets."""
@@ -191,11 +199,18 @@ class GeneratorManagerTest(IntraPaintTestCase):
         self.placed: list[QWidget] = []
         self.settings = SettingsController(self.window, self.app_config, self.cache, self.key_config,
                                            self.placed.append)
+        self.processes = FakeManagedProcesses()
+        self.processes.start()
         self.manager = GeneratorManager(self.window, image_stack, self.app_state, args, self.settings, self.app_config,
-                                        self.cache, self.key_config, self.a1111_config, self.placed.append)
+                                        self.cache, self.key_config, self.a1111_config, self.placed.append,
+                                        launcher=BackendLauncher(managed_factory=self.processes.factory))
         self.manager.generation_menu.build_menus()
         self.loaded: list[Optional[ImageGenerator]] = []
         self.manager.generator_changed.connect(self.loaded.append)
+
+    def tearDown(self) -> None:
+        self.processes.stop()
+        super().tearDown()
 
     def test_initial_generator_follows_mode(self) -> None:
         """`load_initial_generator` loads the generator the mode names, and reports it once."""
@@ -358,3 +373,133 @@ class GeneratorManagerTest(IntraPaintTestCase):
                 self.manager.load_image_generator(generators.null)
                 window = self._open_setup_window()
                 self.assertEqual(window.row_key_for_generator(generators.test) != '', dev)
+
+    # Launching saved installs:
+
+    def _start_in_mode(self, mode: str, backends: list[SavedBackend], answering: tuple[str, ...] = ()) -> None:
+        """Saves `backends` and loads the initial generator in `mode`, where only the URLs in `answering` answer."""
+        self.cache.set(Cache.BACKENDS, [backend.to_json() for backend in backends])
+        self.manager._args.mode = mode  # pylint: disable=protected-access
+        generators = self.manager.generators
+
+        def _probe(_kind: str, url: str) -> BackendStatus:
+            return BackendStatus(BackendState.REACHABLE if url in answering else BackendState.UNREACHABLE)
+
+        def _available(generator: SDGenerator) -> bool:
+            return generator.backend_target.url in answering
+        with patch(f'{MANAGER_MODULE}.probe_backend', _probe), \
+                patch.object(generators.sd_webui, 'is_available', lambda: _available(generators.sd_webui)), \
+                patch.object(generators.sd_comfyui, 'is_available', lambda: _available(generators.sd_comfyui)), \
+                patch.object(generators.glid_web, 'is_available', return_value=False), \
+                patch.object(generators.glid_local, 'is_available', return_value=False):
+            self.manager.load_initial_generator()
+
+    def test_auto_launches_unreachable_install(self) -> None:
+        """With nothing answering, auto mode loads the null generator, launches the saved install, and connects to
+        it once it serves."""
+        entry = launchable_entry('managed', 8189)
+        generators = self.manager.generators
+        with self._connect_offline(generators.sd_comfyui):
+            self._start_in_mode(GENERATION_MODE_AUTO, [entry])
+            self.assertIs(self.manager.generator, generators.null)
+            self.assertTrue(self.manager.launcher.is_starting(entry.id))
+            self.processes.run_tasks()
+            self.assertIs(self.manager.generator, generators.sd_comfyui)
+            self.assertEqual(generators.sd_comfyui.server_url, entry.url)
+            self.assertEqual(self.cache.get(Cache.ACTIVE_BACKEND), entry.id)
+            self.manager.load_image_generator(generators.null)
+
+    def test_auto_without_install_launches_nothing(self) -> None:
+        """With nothing answering and no install saved, auto mode loads the null generator and opens no dialog."""
+        with patch(f'{MANAGER_MODULE}.show_error_dialog') as error_dialog:
+            self._start_in_mode(GENERATION_MODE_AUTO, [SavedBackend.create(KIND_COMFYUI, 'http://box:8188')])
+        self.assertIs(self.manager.generator, self.manager.generators.null)
+        self.assertEqual(self.processes.queued_tasks, [])
+        error_dialog.assert_not_called()
+
+    def test_reachable_install_is_not_launched(self) -> None:
+        """A saved install whose server already answers is connected to without launching anything."""
+        entry = launchable_entry('managed', 8189)
+        generators = self.manager.generators
+        with self._connect_offline(generators.sd_comfyui):
+            self._start_in_mode(GENERATION_MODE_AUTO, [entry], answering=(entry.url,))
+            self.assertIs(self.manager.generator, generators.sd_comfyui)
+            self.manager.load_image_generator(generators.null)
+        self.assertEqual(self.processes.runners, {})
+
+    def test_start_with_app_off(self) -> None:
+        """An install with "Start with IntraPaint" off isn't launched at startup, but "Use" in the window launches
+        it."""
+        entry = launchable_entry('managed', 8189, start_with_app=False)
+        self._start_in_mode(GENERATION_MODE_AUTO, [entry])
+        self.assertIs(self.manager.generator, self.manager.generators.null)
+        self.assertFalse(self.manager.launcher.is_starting(entry.id))
+        window = self._open_setup_window()
+        with patch(f'{MANAGER_MODULE}.probe_backend', return_value=BackendStatus(BackendState.UNREACHABLE)):
+            window.use_backend_requested.emit(BackendTarget.for_entry(entry))
+        self.assertTrue(self.manager.launcher.is_starting(entry.id))
+        self.assertTrue(window.is_starting(entry.id))
+        window.select_row(entry.id)
+        window.strip_button().click()
+        self.processes.run_tasks()
+        self.assertFalse(self.manager.launcher.is_running(entry.id))
+        self.assertFalse(window.is_starting(entry.id))
+
+    def test_comfyui_mode_launches_without_dialog(self) -> None:
+        """`--mode comfyui` with an unreachable saved install launches it, with no error dialog."""
+        entry = launchable_entry('managed', 8189)
+        self.cache.set(Cache.ACTIVE_BACKEND, entry.id)
+        with patch(f'{MANAGER_MODULE}.show_error_dialog') as error_dialog:
+            self._start_in_mode(GENERATION_MODE_COMFYUI, [entry])
+        error_dialog.assert_not_called()
+        self.assertIs(self.manager.generator, self.manager.generators.null)
+        self.assertTrue(self.manager.launcher.is_starting(entry.id))
+
+    def test_failed_launch_shows_in_window(self) -> None:
+        """A launch that fails shows its message and output tail in the window opened later, with no dialog."""
+        entry = launchable_entry('managed', 8189)
+        with patch(f'{MANAGER_MODULE}.show_error_dialog') as error_dialog:
+            self._start_in_mode(GENERATION_MODE_AUTO, [entry])
+            runner = self.processes.runners['managed']
+            runner.output.append('Port 8189 is already in use')
+            runner.wait_error = lambda: BackendLaunchError('exited with code 1', 1, [])
+            self.processes.run_tasks()
+        error_dialog.assert_not_called()
+        self.assertIs(self.manager.generator, self.manager.generators.null)
+        window = self._open_setup_window()
+        window.select_row(entry.id)
+        self.assertEqual(window.status_text(), ('Not reachable', 'exited with code 1\nPort 8189 is already in use'))
+
+    def test_switching_stops_only_owned_process(self) -> None:
+        """Using another backend, or disconnecting, stops the install IntraPaint started, and never touches one it
+        didn't start."""
+        owned = launchable_entry('owned', 8189)
+        foreign = launchable_entry('foreign', 8190)
+        generators = self.manager.generators
+        with self._connect_offline(generators.sd_comfyui):
+            self._start_in_mode(GENERATION_MODE_AUTO, [owned, foreign])
+            self.processes.run_tasks()
+            self.assertIs(self.manager.generator, generators.sd_comfyui)
+            window = self._open_setup_window()
+            with patch(f'{MANAGER_MODULE}.probe_backend', return_value=BackendStatus(BackendState.REACHABLE)):
+                window.use_backend_requested.emit(BackendTarget.for_entry(foreign))
+            self.processes.run_tasks()
+            self.assertEqual(generators.sd_comfyui.server_url, foreign.url)
+            self.assertEqual(self.processes.runners['owned'].stopped, 1)
+            window.disconnect_requested.emit()
+            self.processes.run_tasks()
+        self.assertIs(self.manager.generator, generators.null)
+        runners = self.processes.runners
+        self.assertEqual((runners['owned'].started, runners['owned'].stopped), (1, 1))
+        self.assertEqual((runners['foreign'].started, runners['foreign'].stopped), (0, 0))
+
+    def test_shutdown_stops_owned_process(self) -> None:
+        """Quitting stops the install IntraPaint started."""
+        entry = launchable_entry('managed', 8189)
+        generators = self.manager.generators
+        with self._connect_offline(generators.sd_comfyui):
+            self._start_in_mode(GENERATION_MODE_AUTO, [entry])
+            self.processes.run_tasks()
+            self.manager.shutdown()
+            self.manager.load_image_generator(generators.null)
+        self.assertEqual(self.processes.runners['managed'].stopped, 1)

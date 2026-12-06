@@ -166,6 +166,37 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
         self.assertEqual(window.status_text(), ('Not reachable', 'Failed to connect: refused'))
         self.assertTrue(window._log_section.summary().endswith('Failed to connect: refused'))  # pylint: disable=W0212
 
+    def test_launch_states(self) -> None:
+        """A starting install shows in the row and strip, and survives polls. Its button stops it, and its output goes
+        to the Log."""
+        window = self._window((self.comfyui,))
+        stops: list[str] = []
+        window.stop_launch_requested.connect(stops.append)
+        window.show_launch_started(self.comfyui.id)
+        self._poll(window)
+        self.assertEqual(window.status_text(), ('Starting...', 'Starting ComfyUI at box:8188'))
+        self.assertIn('starting', window._row_widgets[self.comfyui.id].subtitle.full_text)  # pylint: disable=W0212
+        window.show_launch_output(self.comfyui.id, 'Starting server')
+        self.assertTrue(window._log_section.summary().endswith('Starting server'))  # pylint: disable=W0212
+        self.assertEqual(window.strip_button().text(), 'Stop')
+        window.strip_button().click()
+        self.assertEqual(stops, [self.comfyui.id])
+        window.show_launch_ended(self.comfyui.id, stopped=True)
+        self.assertFalse(window.is_starting(self.comfyui.id))
+        self.assertEqual(window.strip_button().text(), 'Use this backend')
+
+    def test_launch_failure_shows_message_and_tail(self) -> None:
+        """A failed launch shows its message and output tail in the strip until the backend answers."""
+        window = self._window((self.comfyui,))
+        window.show_launch_started(self.comfyui.id)
+        window.show_launch_failed(self.comfyui.id, 'exited with code 1', ['Port 8188 is already in use'])
+        self.assertEqual(window.status_text(), ('Not reachable', 'exited with code 1\nPort 8188 is already in use'))
+        self._poll(window)
+        self.assertEqual(window.status_text()[1], 'exited with code 1\nPort 8188 is already in use')
+        self.statuses[self.comfyui.url] = BackendStatus(BackendState.REACHABLE)
+        self._poll(window)
+        self.assertEqual(window.status_text(), ('Reachable', ''))
+
     def test_rename_edit_address_and_remove(self) -> None:
         """Renaming, editing the address and removing a backend update the saved list."""
         window = self._window((self.comfyui, self.webui))

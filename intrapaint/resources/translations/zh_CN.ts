@@ -11183,6 +11183,26 @@ Click to pick, or press Esc to cancel</source>
     </message>
     <message>
         <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Starting...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Starting ComfyUI at {url}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Starting failed: {message}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Start stopped</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
         <source>"Use this backend" asks for the login.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -11194,6 +11214,11 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/generator_setup_window.py"/>
         <source>Disconnect</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Stop</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

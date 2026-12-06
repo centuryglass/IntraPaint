@@ -327,6 +327,7 @@ class AppController(MenuBuilder):
         self._app_state.set_app_state(APP_STATE_EDITING if self._image_stack.has_image else APP_STATE_NO_IMAGE)
         app.exec()
         self._autosave.shutdown()
+        self._generators.shutdown()
         # Saves scheduled in the last moments before exit never got an event loop to run them:
         for config in (self._app_config(), self._cache(), self._key_config()):
             config.save_pending_changes()
