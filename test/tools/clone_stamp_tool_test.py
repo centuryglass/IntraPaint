@@ -3,7 +3,6 @@ from PySide6.QtCore import QPoint, QPointF, Qt
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.tools.brush_tool import MIN_OUTLINE_DIAMETER
 from intrapaint.tools.clone_stamp_tool import SOURCE_MODE_FIXED_OFFSET, SOURCE_MODE_STATIC, CloneStampTool
 from intrapaint.ui.brush_crosshair import CrosshairVariant
@@ -15,8 +14,8 @@ class CloneStampToolTest(ToolTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        Cache().set(Cache.CLONE_STAMP_TOOL_SOURCE_MODE, SOURCE_MODE_FIXED_OFFSET)
-        self.tool = CloneStampTool(self.image_stack, self.image_viewer, AppConfig(), Cache(), KeyConfig())
+        self.cache.set(Cache.CLONE_STAMP_TOOL_SOURCE_MODE, SOURCE_MODE_FIXED_OFFSET)
+        self.tool = CloneStampTool(self.image_stack, self.image_viewer, self.app_config, self.cache, self.key_config)
         self.tool_controller.add_tool(self.tool)
         self.image_stack.active_layer = self.image_stack.create_layer()
 
@@ -48,10 +47,10 @@ class CloneStampToolTest(ToolTestCase):
     def test_marker_stays_at_fixed_position(self) -> None:
         """In Fixed position mode the marker stays on the source pixel as the pointer moves."""
         self._hover(QPoint(100, 100))
-        Cache().set(Cache.CLONE_STAMP_TOOL_SOURCE_MODE, SOURCE_MODE_STATIC)
+        self.cache.set(Cache.CLONE_STAMP_TOOL_SOURCE_MODE, SOURCE_MODE_STATIC)
         self.tool.get_control_panel()
-        Cache().set(Cache.CLONE_STAMP_TOOL_SOURCE_MODE, SOURCE_MODE_FIXED_OFFSET)
-        Cache().set(Cache.CLONE_STAMP_TOOL_SOURCE_MODE, SOURCE_MODE_STATIC)
+        self.cache.set(Cache.CLONE_STAMP_TOOL_SOURCE_MODE, SOURCE_MODE_FIXED_OFFSET)
+        self.cache.set(Cache.CLONE_STAMP_TOOL_SOURCE_MODE, SOURCE_MODE_STATIC)
         self.tool.update_source_xy(QPoint(50, 60))
         for point in (QPoint(100, 100), QPoint(300, 200)):
             self.mouse_move(point, Qt.MouseButton.NoButton)
@@ -69,7 +68,7 @@ class CloneStampToolTest(ToolTestCase):
         """The marker's crosshair becomes the plain design when per-tool variants are off."""
         self._hover(QPoint(100, 100))
         self.assertEqual(self.tool._source_crosshair.variant, CrosshairVariant.CLONE_SOURCE)
-        AppConfig().set(AppConfig.BRUSH_CROSSHAIR_VARIANTS, False)
+        self.app_config.set(AppConfig.BRUSH_CROSSHAIR_VARIANTS, False)
         self.assertEqual(self.tool._source_crosshair.variant, CrosshairVariant.PLAIN)
-        AppConfig().set(AppConfig.BRUSH_CROSSHAIR_VARIANTS, True)
+        self.app_config.set(AppConfig.BRUSH_CROSSHAIR_VARIANTS, True)
         self.assertEqual(self.tool._source_crosshair.variant, CrosshairVariant.CLONE_SOURCE)

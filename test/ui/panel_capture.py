@@ -37,6 +37,10 @@ from intrapaint.ui.window.dock_registry import DOCK_SPECS, DockID
 from intrapaint.util.application_state import AppStateTracker
 
 if TYPE_CHECKING:
+    from intrapaint.config.a1111_config import A1111Config
+    from intrapaint.config.application_config import AppConfig
+    from intrapaint.config.cache import Cache
+    from intrapaint.config.key_config import KeyConfig
     from intrapaint.controller.app_controller import AppController
 
 SIZE_CASES = ('preferred', 'minimum', 'wide', 'tall', 'narrow', 'short')
@@ -666,20 +670,18 @@ def tools_panel_scenes(controller: 'AppController') -> list[PanelScene]:
             for tool in controller._tool_controller.tools if tool.get_control_panel() is not None]
 
 
-def stable_diffusion_panel(webui: bool) -> DockPanel:
+def stable_diffusion_panel(webui: bool, app_config: 'AppConfig', cache: 'Cache') -> DockPanel:
     """Returns a generation panel with a backend's Advanced section filled in, as its generator creates it."""
     # pylint: disable=import-outside-toplevel
-    from intrapaint.config.application_config import AppConfig
-    from intrapaint.config.cache import Cache
     from intrapaint.ui.panel.generators.comfyui_advanced_controls import ComfyUIAdvancedControls
     from intrapaint.ui.panel.generators.stable_diffusion_panel import StableDiffusionPanel
     from intrapaint.ui.panel.generators.webui_advanced_controls import WebUIAdvancedControls
-    panel = StableDiffusionPanel(webui, AppStateTracker(), Cache(), AppConfig())
-    panel.set_advanced_content(WebUIAdvancedControls(Cache()) if webui else ComfyUIAdvancedControls(Cache()))
+    panel = StableDiffusionPanel(webui, AppStateTracker(), cache, app_config)
+    panel.set_advanced_content(WebUIAdvancedControls(cache) if webui else ComfyUIAdvancedControls(cache))
     return panel
 
 
-def controlnet_panel(webui: bool, set_up_units: bool = False) -> DockPanel:
+def controlnet_panel(webui: bool, cache: 'Cache', set_up_units: bool = False) -> DockPanel:
     """Returns a ControlNet panel with sample preprocessors, models and control types, as its generator creates it for
     a backend.
 
@@ -712,7 +714,7 @@ def controlnet_panel(webui: bool, set_up_units: bool = False) -> DockPanel:
     keys = [Cache.CONTROLNET_ARGS_0_WEBUI, Cache.CONTROLNET_ARGS_1_WEBUI, Cache.CONTROLNET_ARGS_2_WEBUI] if webui \
         else [Cache.CONTROLNET_ARGS_0_COMFYUI, Cache.CONTROLNET_ARGS_1_COMFYUI, Cache.CONTROLNET_ARGS_2_COMFYUI]
     panel = ControlNetPanel([ControlNetPreprocessor(name=PREPROCESSOR_NONE), canny, depth], control_types, keys,
-                            webui, Cache())
+                            webui, cache)
     if set_up_units:
         panel.tab_bar.setCurrentIndex(1)
         panel._control_type_combobox.setCurrentText('Depth')
@@ -768,14 +770,12 @@ def dock_panel_scenes() -> list[PanelScene]:
             for spec in DOCK_SPECS if spec.factory is not None]
 
 
-def panel_scenes(controller: 'AppController') -> list[PanelScene]:
-    """Returns every panel scene for a mock-mode AppController, in capture order.
+def panel_scenes(controller: 'AppController', app_config: 'AppConfig', cache: 'Cache') -> list[PanelScene]:
+    """Returns every panel scene for a mock-mode AppController and the configs it was built with, in capture order.
 
     Later scenes take their panels out of the main window while they're captured, so the main window comes first.
     """
     # pylint: disable=import-outside-toplevel,protected-access
-    from intrapaint.config.application_config import AppConfig
-    from intrapaint.config.cache import Cache
     from intrapaint.ui.panel.generators.glid_panel import GlidPanel
     from intrapaint.ui.panel.generators.testing_panel import TestControlPanel
     # Panels that show the controller's ImageStack are the controller's own: a discarded copy would leave the stack
@@ -783,27 +783,24 @@ def panel_scenes(controller: 'AppController') -> list[PanelScene]:
     return [
         PanelScene('main_window', lambda c: c._window, WINDOW_SIZES, _large_screen),
         *dock_panel_scenes(),
-        PanelScene('sd_webui_panel', lambda _c: stable_diffusion_panel(True)),
-        PanelScene('sd_comfyui_panel', lambda _c: stable_diffusion_panel(False)),
-        PanelScene('glid_panel', lambda _c: GlidPanel(AppStateTracker(), Cache(), AppConfig())),
-        PanelScene('test_generator_panel', lambda _c: TestControlPanel(Cache(), AppConfig())),
-        PanelScene('controlnet_webui_panel', lambda _c: controlnet_panel(True, set_up_units=True)),
-        PanelScene('controlnet_comfyui_panel', lambda _c: controlnet_panel(False)),
+        PanelScene('sd_webui_panel', lambda _c: stable_diffusion_panel(True, app_config, cache)),
+        PanelScene('sd_comfyui_panel', lambda _c: stable_diffusion_panel(False, app_config, cache)),
+        PanelScene('glid_panel', lambda _c: GlidPanel(AppStateTracker(), cache, app_config)),
+        PanelScene('test_generator_panel', lambda _c: TestControlPanel(cache, app_config)),
+        PanelScene('controlnet_webui_panel', lambda _c: controlnet_panel(True, cache, set_up_units=True)),
+        PanelScene('controlnet_comfyui_panel', lambda _c: controlnet_panel(False, cache)),
         *_tool_control_scenes(controller),
     ]
 
 
-def mock_app_controller() -> 'AppController':
-    """Returns a new AppController in mock mode."""
+def mock_app_controller(app_config: 'AppConfig', cache: 'Cache', key_config: 'KeyConfig',
+                        a1111_config: 'A1111Config') -> 'AppController':
+    """Returns a new AppController in mock mode, built with the given configs."""
     # pylint: disable=import-outside-toplevel
-    from intrapaint.config.a1111_config import A1111Config
-    from intrapaint.config.application_config import AppConfig
-    from intrapaint.config.cache import Cache
-    from intrapaint.config.key_config import KeyConfig
     from intrapaint.controller.app_controller import AppController
     from intrapaint.util.arg_parser import build_arg_parser
     args = build_arg_parser(include_edit_params=False).parse_args([])
     args.mode = 'mock'
     args.server_url = ''
     args.fast_ngrok_connection = False
-    return AppController(args, AppConfig(), Cache(), KeyConfig(), A1111Config())
+    return AppController(args, app_config, cache, key_config, a1111_config)

@@ -6,7 +6,6 @@ from PySide6.QtCore import QPoint, QSize
 from PySide6.QtGui import QColor, QIcon, QImage, QPalette, QPixmap
 from PySide6.QtWidgets import QApplication
 
-from intrapaint.config.application_config import AppConfig
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.tools.base_tool import BaseTool
 from intrapaint.ui.widget.tool_button import (ToolButton, TOOL_ICON_SIZE, PLATE_MARGIN, PLATE_SHADOW_OFFSET,
@@ -27,7 +26,7 @@ class ToolButtonTest(IntraPaintTestCase):
         tool.get_icon.return_value = QIcon(icon_pixmap)
         tool.label = 'Test tool'
         tool.get_activation_config_key.return_value = None
-        self.button = ToolButton(tool, AppConfig(), KeyConfig())
+        self.button = ToolButton(tool, self.app_config, self.key_config)
         self.button.resize(self.button.sizeHint())
         self.button.resizeEvent(None)
 
@@ -77,7 +76,7 @@ class ToolButtonKeyHintTest(IntraPaintTestCase):
         tool.label = 'Test tool'
         tool.get_activation_config_key.return_value = config_key
         tool.get_tooltip_text.return_value = ''
-        return ToolButton(tool, AppConfig(), KeyConfig())
+        return ToolButton(tool, self.app_config, self.key_config)
 
     def test_key_hint_hidden_unless_requested(self) -> None:
         """Below `TOOL_ICON_SIZE`, the key hint shows only when `set_edge_length` asks for it."""
@@ -100,7 +99,7 @@ class ToolButtonKeyHintTest(IntraPaintTestCase):
     def test_wide_key_hint_switches_to_modifier_symbols(self) -> None:
         """A key hint too wide for the button shows its modifiers as symbols, and switches back when the button is
         large enough for the full text."""
-        KeyConfig().set(KeyConfig.TEXT_TOOL_KEY, ['Shift+S'])
+        self.key_config.set(KeyConfig.TEXT_TOOL_KEY, ['Shift+S'])
         button = self._button(KeyConfig.TEXT_TOOL_KEY)
         button.set_edge_length(40, show_key_hint=True)
         # pylint: disable=protected-access
@@ -112,14 +111,14 @@ class ToolButtonKeyHintTest(IntraPaintTestCase):
 
     def test_key_hint_too_wide_even_with_symbols_stays_hidden(self) -> None:
         """A key hint still too wide with modifier symbols is hidden."""
-        KeyConfig().set(KeyConfig.TEXT_TOOL_KEY, ['Ctrl+Alt+Shift+PgDown'])
+        self.key_config.set(KeyConfig.TEXT_TOOL_KEY, ['Ctrl+Alt+Shift+PgDown'])
         button = self._button(KeyConfig.TEXT_TOOL_KEY)
         button.set_edge_length(40, show_key_hint=True)
         self.assertFalse(button._key_hint.isVisibleTo(button))  # pylint: disable=protected-access
 
     def test_multiple_keys_too_wide_show_only_the_shortest(self) -> None:
         """When all of a tool's keys don't fit, the hint shows the shortest one, and the full size shows all."""
-        KeyConfig().set(KeyConfig.TEXT_TOOL_KEY, ['Ctrl+Alt+T', 'V'])
+        self.key_config.set(KeyConfig.TEXT_TOOL_KEY, ['Ctrl+Alt+T', 'V'])
         button = self._button(KeyConfig.TEXT_TOOL_KEY)
         button.set_edge_length(40, show_key_hint=True)
         # pylint: disable=protected-access

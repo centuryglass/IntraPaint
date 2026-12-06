@@ -7,8 +7,6 @@ import pytest
 from PySide6.QtCore import QPoint, QRect, QSize
 from PySide6.QtGui import QColor, QImage
 
-from intrapaint.config.application_config import AppConfig
-from intrapaint.config.cache import Cache
 from intrapaint.image.brush.filter_brush import FilterBrush
 from intrapaint.image.filter.blur import BlurFilter, MODE_GAUSSIAN, MODE_SIMPLE
 from intrapaint.image.filter.brightness_contrast import BrightnessContrastFilter
@@ -47,7 +45,7 @@ class FilterBrushTest(BrushTestCase):
         super().setUp()
         # Filters only use the image stack when applied from the menu:
         self.image_stack = ImageStack(LAYER_SIZE, LAYER_SIZE, QSize(8, 8), QSize(1024, 1024),
-                                      UndoStack(), AppConfig(), Cache())
+                                      UndoStack(), self.app_config, self.cache)
         self.layer = ImageLayer(brush_test_pattern(), 'filter test layer', UndoStack())
         self.brush = FilterBrush(BlurFilter(self.image_stack), self.layer)
         self.brush.brush_size = 24

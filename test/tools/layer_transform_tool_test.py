@@ -6,8 +6,6 @@ from PySide6.QtCore import QPoint, QPointF, QRectF
 from PySide6.QtGui import QImage, QTransform, Qt
 from PySide6.QtWidgets import QMenu
 
-from intrapaint.config.cache import Cache
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.tools.layer_transform_state import MAX_SKEW
 from intrapaint.tools.layer_transform_tool import LayerTransformTool
 from intrapaint.ui.graphics_items.transform_outline import (TransformOutline, ORIGIN_HANDLE_ID, BR_HANDLE_ID,
@@ -38,7 +36,7 @@ class LayerTransformToolTest(ToolTestCase):
         self.layer = self.image_stack.create_layer(image_data=image, transform=QTransform.fromTranslate(
             LAYER_OFFSET.x(), LAYER_OFFSET.y()))
         self.image_stack.active_layer = self.layer
-        self.tool = LayerTransformTool(self.image_stack, self.image_viewer, Cache(), KeyConfig())
+        self.tool = LayerTransformTool(self.image_stack, self.image_viewer, self.cache, self.key_config)
         self.tool_controller.add_tool(self.tool)
         self.activate_tool(self.tool)
         self.outline: TransformOutline = self.tool._transform_outline

@@ -6,8 +6,6 @@ lands within the layer, never individual glyph pixels.
 from PySide6.QtCore import QSize, QRect, QPoint, QPointF, Qt
 from PySide6.QtGui import QTransform, QColor, QFont, QImage
 
-from intrapaint.config.application_config import AppConfig
-from intrapaint.config.cache import Cache
 from intrapaint.image.layers.image_layer import ImageLayer
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.image.layers.layer_group import LayerGroup
@@ -295,7 +293,8 @@ class TextLayerTransformTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, IMAGE_SIZE, IMAGE_SIZE, UndoStack(), AppConfig(), Cache())
+        self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, IMAGE_SIZE, IMAGE_SIZE, UndoStack(), self.app_config,
+                                      self.cache)
         text_rect = _text_rect('Text')
         text_rect.fill_background = True
         text_rect.background_color = QColor(Qt.GlobalColor.white)

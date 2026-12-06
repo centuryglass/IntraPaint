@@ -7,7 +7,6 @@ from PySide6.QtWidgets import QApplication
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.panel.image_panel import ImagePanel
@@ -65,10 +64,10 @@ class ImagePanelRulerTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        Cache().set(Cache.IMAGE_GENERATION_AVAILABLE, True)
+        self.cache.set(Cache.IMAGE_GENERATION_AVAILABLE, True)
         self.image_stack = ImageStack(IMAGE_SIZE, QSize(256, 256), QSize(8, 8), QSize(2048, 2048),
-                                      UndoStack(), AppConfig(), Cache())
-        self.panel = ImagePanel(self.image_stack, HotkeyFilter(), AppConfig(), Cache(), KeyConfig(),
+                                      UndoStack(), self.app_config, self.cache)
+        self.panel = ImagePanel(self.image_stack, HotkeyFilter(), self.app_config, self.cache, self.key_config,
                                 include_rulers=True)
         self.panel.resize(PANEL_SIZE)
         self.panel.show()
@@ -98,7 +97,7 @@ class ImagePanelRulerTest(IntraPaintTestCase):
 
     def test_panels_have_no_rulers_by_default(self) -> None:
         """Rulers are opt-in, so the navigation window's panel has none."""
-        panel = ImagePanel(self.image_stack, HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
+        panel = ImagePanel(self.image_stack, HotkeyFilter(), self.app_config, self.cache, self.key_config)
         self.assertEqual(panel.rulers, (None, None))
 
     def test_rulers_match_view_mapping(self) -> None:
@@ -158,7 +157,7 @@ class ImagePanelRulerTest(IntraPaintTestCase):
 
     def test_generation_area_highlight_hidden_with_generation_controls(self) -> None:
         """Without an image generator, the generation area isn't highlighted."""
-        Cache().set(Cache.IMAGE_GENERATION_AVAILABLE, False)
+        self.cache.set(Cache.IMAGE_GENERATION_AVAILABLE, False)
         self.assertEqual(self.horizontal.highlights, [])
 
     def test_selection_highlight(self) -> None:
@@ -175,32 +174,32 @@ class ImagePanelRulerTest(IntraPaintTestCase):
     def test_highlight_setting(self) -> None:
         """Turning off ruler highlights clears them, and turning it back on restores them."""
         self.assertNotEqual(self.horizontal.highlights, [])
-        AppConfig().set(AppConfig.SHOW_RULER_HIGHLIGHTS, False)
+        self.app_config.set(AppConfig.SHOW_RULER_HIGHLIGHTS, False)
         self.assertEqual(self.horizontal.highlights, [])
         self.assertEqual(self.vertical.highlights, [])
-        AppConfig().set(AppConfig.SHOW_RULER_HIGHLIGHTS, True)
+        self.app_config.set(AppConfig.SHOW_RULER_HIGHLIGHTS, True)
         self.assertNotEqual(self.horizontal.highlights, [])
 
     def test_visibility_setting(self) -> None:
         """The show-rulers setting hides and shows both rulers."""
         self.assertTrue(self.horizontal.isVisible())
-        AppConfig().set(AppConfig.SHOW_RULERS, False)
+        self.app_config.set(AppConfig.SHOW_RULERS, False)
         self.assertFalse(self.horizontal.isVisible())
         self.assertFalse(self.vertical.isVisible())
-        AppConfig().set(AppConfig.SHOW_RULERS, True)
+        self.app_config.set(AppConfig.SHOW_RULERS, True)
         self.assertTrue(self.horizontal.isVisible())
         self.assertTrue(self.vertical.isVisible())
 
     def test_generation_area_color_setting(self) -> None:
         """The generation area highlight uses its configured color, and follows changes to it."""
-        AppConfig().set(AppConfig.RULER_GENERATION_AREA_COLOR, '#00ff00')
+        self.app_config.set(AppConfig.RULER_GENERATION_AREA_COLOR, '#00ff00')
         self.assertEqual([h.color for h in self.horizontal.highlights], [QColor('#00ff00')])
-        AppConfig().set(AppConfig.RULER_GENERATION_AREA_COLOR, '#ff00ff')
+        self.app_config.set(AppConfig.RULER_GENERATION_AREA_COLOR, '#ff00ff')
         self.assertEqual([h.color for h in self.vertical.highlights], [QColor('#ff00ff')])
 
     def test_empty_generation_area_color_uses_accent(self) -> None:
         """With no generation area color configured, the highlight takes the palette's accent color."""
-        AppConfig().set(AppConfig.RULER_GENERATION_AREA_COLOR, '')
+        self.app_config.set(AppConfig.RULER_GENERATION_AREA_COLOR, '')
         accent = self.horizontal.palette().color(QPalette.ColorRole.Highlight)
         self.assertEqual([h.color for h in self.horizontal.highlights], [accent])
         self.assertEqual([h.color for h in self.vertical.highlights], [accent])
@@ -208,7 +207,7 @@ class ImagePanelRulerTest(IntraPaintTestCase):
     def test_font_size_setting(self) -> None:
         """A larger ruler font makes both rulers and the corner between them thicker."""
         initial_thickness = self.horizontal.thickness
-        AppConfig().set(AppConfig.RULER_FONT_SIZE, AppConfig().get(AppConfig.RULER_FONT_SIZE) * 3)
+        self.app_config.set(AppConfig.RULER_FONT_SIZE, self.app_config.get(AppConfig.RULER_FONT_SIZE) * 3)
         self.assertGreater(self.horizontal.thickness, initial_thickness)
         self.assertEqual(self.vertical.thickness, self.horizontal.thickness)
         self.assertEqual(self.horizontal.maximumHeight(), self.horizontal.thickness)
@@ -233,11 +232,11 @@ class ImagePanelRulerTest(IntraPaintTestCase):
     def test_highlight_setting_frees_lane_space(self) -> None:
         """Turning off highlights removes their lanes, making the rulers thinner, and turning it on restores them."""
         thickness_with_lanes = self.horizontal.thickness
-        AppConfig().set(AppConfig.SHOW_RULER_HIGHLIGHTS, False)
+        self.app_config.set(AppConfig.SHOW_RULER_HIGHLIGHTS, False)
         self.assertEqual(self.horizontal.highlight_lanes, 0)
         self.assertLess(self.horizontal.thickness, thickness_with_lanes)
         self.assertEqual(self.vertical.thickness, self.horizontal.thickness)
-        AppConfig().set(AppConfig.SHOW_RULER_HIGHLIGHTS, True)
+        self.app_config.set(AppConfig.SHOW_RULER_HIGHLIGHTS, True)
         self.assertEqual(self.horizontal.thickness, thickness_with_lanes)
 
     def test_highlight_color_contrasts_with_dark_ruler(self) -> None:
@@ -246,7 +245,7 @@ class ImagePanelRulerTest(IntraPaintTestCase):
         background = QColor('#1b1e20')
         palette.setColor(QPalette.ColorRole.Button, background)
         self.horizontal.setPalette(palette)
-        AppConfig().set(AppConfig.RULER_GENERATION_AREA_COLOR, '#995f5555')
+        self.app_config.set(AppConfig.RULER_GENERATION_AREA_COLOR, '#995f5555')
         highlight = self.horizontal.highlights[0]
         self.assertGreaterEqual(contrast_ratio(self.horizontal.highlight_color(highlight), background),
                                 MIN_HIGHLIGHT_CONTRAST)

@@ -7,8 +7,6 @@ from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QImage, QTransform
 from PySide6.QtWidgets import QApplication
 
-from intrapaint.config.application_config import AppConfig
-from intrapaint.config.cache import Cache
 from intrapaint.image.layers.canvas_ops import resize_canvas
 from intrapaint.image.layers.image_layer import ImageLayer
 from intrapaint.image.layers.image_stack import ImageStack
@@ -31,7 +29,7 @@ class LayerGroupTest(IntraPaintTestCase):
         super().setUp()
         UndoStack().clear()
         self.image_stack = ImageStack(IMG_SIZE, GEN_AREA_SIZE, MIN_GEN_AREA, MAX_GEN_AREA,
-                                      UndoStack(), AppConfig(), Cache())
+                                      UndoStack(), self.app_config, self.cache)
         self.group = self.image_stack.create_layer_group('group')
         self.layers = [self.image_stack.create_layer(f'layer {i}', layer_parent=self.group, layer_index=i)
                        for i in range(2)]
@@ -58,7 +56,7 @@ class LayerGroupTest(IntraPaintTestCase):
 
     def test_insert_rejects_layer_from_another_undo_stack(self) -> None:
         """A layer that records into a different history can't join the group."""
-        other_stack = UndoStack.create(AppConfig())
+        other_stack = UndoStack.create(self.app_config)
         stray = ImageLayer(IMG_SIZE, 'stray', other_stack)
         with self.assertRaises(AssertionError):
             self.group.insert_layer(stray, 0)

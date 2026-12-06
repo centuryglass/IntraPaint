@@ -1,8 +1,6 @@
 """Tests met_requirements, which reports which menu action requirements an image stack meets."""
 from PySide6.QtCore import QSize
 
-from intrapaint.config.application_config import AppConfig
-from intrapaint.config.cache import Cache
 from intrapaint.controller.menu_requirements import met_requirements, SELECTION, UNLOCKED_LAYER, HAS_PREVIOUS_LAYER, \
     HAS_NEXT_LAYER, NOT_LAYER_STACK, NOT_FLAT, LAYER_GROUP, NOT_LAYER_GROUP, NOT_TEXT_LAYER, PAINTABLE_LAYER
 from intrapaint.image.layers.image_stack import ImageStack
@@ -16,7 +14,7 @@ class MetRequirementsTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         size = QSize(64, 64)
-        self.image_stack = ImageStack(size, size, size, size, UndoStack(), AppConfig(), Cache())
+        self.image_stack = ImageStack(size, size, size, size, UndoStack(), self.app_config, self.cache)
         root = self.image_stack.layer_stack
         self.lower = self.image_stack.create_layer('lower', layer_parent=root, layer_index=0)
         self.upper = self.image_stack.create_layer('upper', layer_parent=root, layer_index=0)

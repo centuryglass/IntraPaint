@@ -7,9 +7,7 @@ from PySide6.QtCore import QEvent, QPoint, QPointF, QSize, Qt
 from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import QApplication
 
-from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.tool_controller import ToolController
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
@@ -42,15 +40,16 @@ class ToolTestCase(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.image_stack = ImageStack(self.IMAGE_SIZE, self.IMAGE_SIZE, self.IMAGE_SIZE, self.IMAGE_SIZE,
-                                      UndoStack(), AppConfig(), Cache())
-        self.image_panel = ImagePanel(self.image_stack, HotkeyFilter(), AppConfig(), Cache(), KeyConfig(),
+                                      UndoStack(), self.app_config, self.cache)
+        self.image_panel = ImagePanel(self.image_stack, HotkeyFilter(), self.app_config, self.cache, self.key_config,
                                       include_zoom_controls=False,
                                       use_keybindings=False, include_rulers=self.INCLUDE_RULERS)
         self.image_viewer = self.image_panel.image_viewer
         self.image_panel.resize(self.IMAGE_SIZE.width() + VIEW_MARGIN * 2, self.IMAGE_SIZE.height() + VIEW_MARGIN * 2)
         self.image_panel.show()
         self.image_viewer.scene_scale = 1.0
-        self.tool_controller = ToolController(self.image_stack, self.image_viewer, AppConfig(), Cache(), KeyConfig(),
+        self.tool_controller = ToolController(self.image_stack, self.image_viewer, self.app_config, self.cache,
+                                              self.key_config,
                                               load_all_tools=False,
                                               use_hotkeys=False)
 
@@ -58,10 +57,9 @@ class ToolTestCase(IntraPaintTestCase):
         self.image_panel.close()
         super().tearDown()
 
-    @staticmethod
-    def set_selection_mode(mode: SelectionMode) -> None:
+    def set_selection_mode(self, mode: SelectionMode) -> None:
         """Sets the shared selection mode that the selection tools read."""
-        Cache().set(Cache.SELECTION_MODE, mode.value)
+        self.cache.set(Cache.SELECTION_MODE, mode.value)
 
     def activate_tool(self, tool: ToolT) -> ToolT:
         """Adds a tool to the tool controller if it isn't there already, makes it the active tool, and returns it."""

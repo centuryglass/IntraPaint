@@ -6,9 +6,7 @@ from PySide6.QtCore import QEvent, QPointF, Qt
 from PySide6.QtGui import QColor, QKeyEvent, QKeySequence, QPalette
 from PySide6.QtWidgets import QApplication
 
-from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.ui.panel.color_panel import ColorControlPanel
 from intrapaint.ui.widget.color_picker.color_slider_block import ColorSliderBlock, MODE_RGB, MODE_HSV, MODE_OKLCH, MODES
@@ -124,7 +122,7 @@ class ColorSliderBlockTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.block = ColorSliderBlock(Cache())
+        self.block = ColorSliderBlock(self.cache)
         self.block.resize(SLIDER_WIDTH, self.block.sizeHint().height())
         self.block.set_color(QColor('#80cc3366'))
         self.changed = SignalRecorder(self.block.color_changed)
@@ -156,8 +154,8 @@ class ColorSliderBlockTest(IntraPaintTestCase):
     def test_mode_saved_in_cache(self) -> None:
         """Switching modes saves the mode, and a new block starts in the saved mode."""
         self.block.set_mode(MODE_OKLCH)
-        self.assertEqual(Cache().get(Cache.COLOR_SLIDER_MODE), MODE_OKLCH)
-        self.assertEqual(ColorSliderBlock(Cache()).mode(), MODE_OKLCH)
+        self.assertEqual(self.cache.get(Cache.COLOR_SLIDER_MODE), MODE_OKLCH)
+        self.assertEqual(ColorSliderBlock(self.cache).mode(), MODE_OKLCH)
 
     def test_slider_drag_changes_then_release_commits(self) -> None:
         """Dragging a slider changes that component without committing; releasing commits the color."""
@@ -213,9 +211,9 @@ class ColorPanelSlidersTabTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        Cache().set(Cache.LAST_BRUSH_COLOR, '#ff336699')
-        Cache().set(Cache.RECENT_COLORS, [])
-        self.panel = ColorControlPanel(AppConfig(), Cache(), KeyConfig())
+        self.cache.set(Cache.LAST_BRUSH_COLOR, '#ff336699')
+        self.cache.set(Cache.RECENT_COLORS, [])
+        self.panel = ColorControlPanel(self.app_config, self.cache, self.key_config)
         self.block = self.panel.parts.slider_block
         self.block.set_mode(MODE_RGB)
         self.block.resize(SLIDER_WIDTH, self.block.sizeHint().height())
@@ -223,7 +221,7 @@ class ColorPanelSlidersTabTest(IntraPaintTestCase):
     def test_sliders_follow_foreground(self) -> None:
         """The sliders start on the foreground color and follow changes to it."""
         self.assertEqual(self.block.components(), (0x33, 0x66, 0x99))
-        Cache().set(Cache.LAST_BRUSH_COLOR, '#ff112233')
+        self.cache.set(Cache.LAST_BRUSH_COLOR, '#ff112233')
         self.assertEqual(self.block.components(), (0x11, 0x22, 0x33))
 
     def test_drag_sets_foreground_and_release_records_recent_color(self) -> None:
@@ -231,8 +229,8 @@ class ColorPanelSlidersTabTest(IntraPaintTestCase):
         red = self.block.sliders[0]
         press(red, _point(red, 0x33))
         move(red, _point(red, 255))
-        self.assertEqual(Cache().get(Cache.LAST_BRUSH_COLOR), '#ffff6699')
-        self.assertEqual(Cache().get(Cache.RECENT_COLORS), [])
+        self.assertEqual(self.cache.get(Cache.LAST_BRUSH_COLOR), '#ffff6699')
+        self.assertEqual(self.cache.get(Cache.RECENT_COLORS), [])
         release(red, _point(red, 255))
-        self.assertEqual(Cache().get(Cache.RECENT_COLORS), ['#ffff6699'])
+        self.assertEqual(self.cache.get(Cache.RECENT_COLORS), ['#ffff6699'])
         self.assertEqual(self.panel.parts.ring_square.color(), QColor('#ffff6699'))

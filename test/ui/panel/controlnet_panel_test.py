@@ -57,15 +57,13 @@ class ControlNetPanelTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         for key in CACHE_KEYS:
-            Cache().set(key, '')
+            self.cache.set(key, '')
 
-    @staticmethod
-    def _panel(webui: bool = False) -> ControlNetPanel:
-        return ControlNetPanel(_preprocessors(), _control_types(), CACHE_KEYS, webui, Cache())
+    def _panel(self, webui: bool = False) -> ControlNetPanel:
+        return ControlNetPanel(_preprocessors(), _control_types(), CACHE_KEYS, webui, self.cache)
 
-    @staticmethod
-    def _saved(index: int = 0) -> SavedControlNetUnit:
-        return SavedControlNetUnit.from_json(Cache().get(CACHE_KEYS[index]))
+    def _saved(self, index: int = 0) -> SavedControlNetUnit:
+        return SavedControlNetUnit.from_json(self.cache.get(CACHE_KEYS[index]))
 
     @staticmethod
     def _parameter_field(panel: ControlNetPanel, key: str) -> SliderField:
@@ -191,8 +189,8 @@ class ControlNetPanelTest(IntraPaintTestCase):
     def test_loads_legacy_saved_unit(self) -> None:
         """A unit saved by an older version opens with its values."""
         with open(f'{TEST_RESOURCE_DIR}/controlnet_units/legacy_comfyui_unit.json', encoding='utf-8') as file:
-            Cache().set(CACHE_KEY, file.read())
-        saved = SavedControlNetUnit.from_json(Cache().get(CACHE_KEY))
+            self.cache.set(CACHE_KEY, file.read())
+        saved = SavedControlNetUnit.from_json(self.cache.get(CACHE_KEY))
         panel = self._panel()
         self.assertEqual(panel._saved.enabled, saved.enabled)
         self.assertEqual(panel._control_unit.control_strength, saved.unit.control_strength)
@@ -305,7 +303,7 @@ class ControlNetPanelTest(IntraPaintTestCase):
         panel._enabled_checkbox.setChecked(True)
         self.assertEqual(panel.tab_bar.tabToolTip(0), 'Unit 1: on')
         self.assertTrue(panel._skipped_note.isHidden())
-        Cache().set(Cache.EDIT_MODE, EDIT_MODE_IMG2IMG)
+        self.cache.set(Cache.EDIT_MODE, EDIT_MODE_IMG2IMG)
         self.assertEqual(panel.tab_bar.tabToolTip(0), 'Unit 1: on, skipped outside Inpaint mode')
         self.assertFalse(panel._skipped_note.isHidden())
         panel.tab_bar.setCurrentIndex(1)
@@ -315,7 +313,7 @@ class ControlNetPanelTest(IntraPaintTestCase):
         self.assertEqual(panel.tab_bar.tabToolTip(0), 'Unit 1: off')
         self.assertTrue(panel._skipped_note.isHidden())
         panel._enabled_checkbox.setChecked(True)
-        Cache().set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
+        self.cache.set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
         self.assertEqual(panel.tab_bar.tabToolTip(0), 'Unit 1: on')
         self.assertTrue(panel._skipped_note.isHidden())
 

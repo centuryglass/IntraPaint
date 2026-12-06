@@ -10,8 +10,6 @@ from PySide6.QtGui import QAction, QColor, QImage, QTransform
 from PySide6.QtWidgets import QApplication, QStyleFactory, QWidget
 from shiboken6 import delete, isValid
 
-from intrapaint.config.a1111_config import A1111Config
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.controller.app_controller import AppController
@@ -79,7 +77,7 @@ class TestAppController(IntraPaintTestCase):
         self.args.mode = 'mock'
         self.args.server_url = ''
         self.args.fast_ngrok_connection = False
-        self.controller = AppController(self.args, AppConfig(), Cache(), KeyConfig(), A1111Config())
+        self.controller = AppController(self.args, self.app_config, self.cache, self.key_config, self.a1111_config)
 
     def test_text_field_tracker_is_deleted_with_the_window(self):
         """The text field tracker's focus and clipboard connections end when the window is deleted."""
@@ -126,12 +124,12 @@ class TestAppController(IntraPaintTestCase):
         generator = controller._generators.generator
         clear_pins_action = controller._select_menu.get_action_for_method(
             controller._select_menu.clear_context_pins)
-        self.assertTrue(Cache().get(Cache.IMAGE_GENERATION_AVAILABLE))
+        self.assertTrue(self.cache.get(Cache.IMAGE_GENERATION_AVAILABLE))
         self.assertTrue(clear_pins_action.isVisible())
         controller._image_stack.context_pins.set_points([QPoint(4, 4)], False)
 
         controller._generators.load_image_generator(controller._generators.generators.null)
-        self.assertFalse(Cache().get(Cache.IMAGE_GENERATION_AVAILABLE))
+        self.assertFalse(self.cache.get(Cache.IMAGE_GENERATION_AVAILABLE))
         self.assertEqual(controller._image_stack.context_pins.points, [])
         self.assertFalse(clear_pins_action.isVisible())
         controller._image_stack.context_pins.set_points([QPoint(4, 4)], False)
@@ -139,60 +137,60 @@ class TestAppController(IntraPaintTestCase):
         self.assertEqual(controller._image_stack.context_pins.points, [QPoint(4, 4)])
 
         controller._generators.load_image_generator(generator)
-        self.assertTrue(Cache().get(Cache.IMAGE_GENERATION_AVAILABLE))
+        self.assertTrue(self.cache.get(Cache.IMAGE_GENERATION_AVAILABLE))
         self.assertTrue(clear_pins_action.isVisible())
 
     @patch('intrapaint.ui.theme.qdarktheme')
     @patch('intrapaint.ui.theme.qt_material')
     def test_fix_styles_qdarktheme(self, MockQtMaterial, MockQDarkTheme):
         install_test_context()  # Drops setUp's controller's connections, so the config changes below don't reach it.
-        initial_theme = AppConfig().get('theme')
-        initial_font_size = AppConfig().get('font_point_size')
-        AppConfig().add_option('theme', 'qdarktheme_dark')
-        AppConfig().set('theme', 'qdarktheme_dark')
-        AppConfig().set('font_point_size', QApplication.instance().font().pointSize() + 10)
-        self.assertNotEqual(AppConfig().get('font_point_size'), QApplication.instance().font().pointSize())
+        initial_theme = self.app_config.get('theme')
+        initial_font_size = self.app_config.get('font_point_size')
+        self.app_config.add_option('theme', 'qdarktheme_dark')
+        self.app_config.set('theme', 'qdarktheme_dark')
+        self.app_config.set('font_point_size', QApplication.instance().font().pointSize() + 10)
+        self.assertNotEqual(self.app_config.get('font_point_size'), QApplication.instance().font().pointSize())
         try:
-            self.controller = AppController(self.args, AppConfig(), Cache(), KeyConfig(), A1111Config())
+            self.controller = AppController(self.args, self.app_config, self.cache, self.key_config, self.a1111_config)
             self.assertTrue(MockQDarkTheme.setup_theme.called)
             self.assertFalse(MockQtMaterial.apply_stylesheet.called)
-            self.assertEqual(AppConfig().get('font_point_size'), QApplication.instance().font().pointSize())
+            self.assertEqual(self.app_config.get('font_point_size'), QApplication.instance().font().pointSize())
         finally:
             # The controller applies config changes to the application, so this restores its theme and font.
-            AppConfig().set('theme', initial_theme)
-            AppConfig().set('font_point_size', initial_font_size)
+            self.app_config.set('theme', initial_theme)
+            self.app_config.set('font_point_size', initial_font_size)
 
     @patch('intrapaint.ui.theme.qdarktheme')
     @patch('intrapaint.ui.theme.qt_material')
     def test_fix_styles_qt_material(self, MockQtMaterial, MockQDarkTheme):
         install_test_context()  # Drops setUp's controller's connections, so the config changes below don't reach it.
-        initial_theme = AppConfig().get('theme')
-        initial_font_size = AppConfig().get('font_point_size')
-        AppConfig().add_option('theme', 'qt_material_dark')
-        AppConfig().set('theme', 'qt_material_dark')
-        AppConfig().set('font_point_size', QApplication.instance().font().pointSize() + 10)
-        self.assertNotEqual(AppConfig().get('font_point_size'), QApplication.instance().font().pointSize())
+        initial_theme = self.app_config.get('theme')
+        initial_font_size = self.app_config.get('font_point_size')
+        self.app_config.add_option('theme', 'qt_material_dark')
+        self.app_config.set('theme', 'qt_material_dark')
+        self.app_config.set('font_point_size', QApplication.instance().font().pointSize() + 10)
+        self.assertNotEqual(self.app_config.get('font_point_size'), QApplication.instance().font().pointSize())
         try:
-            self.controller = AppController(self.args, AppConfig(), Cache(), KeyConfig(), A1111Config())
+            self.controller = AppController(self.args, self.app_config, self.cache, self.key_config, self.a1111_config)
             self.assertFalse(MockQDarkTheme.setup_theme.called)
             self.assertTrue(MockQtMaterial.apply_stylesheet.called)
-            self.assertEqual(AppConfig().get('font_point_size'), QApplication.instance().font().pointSize())
+            self.assertEqual(self.app_config.get('font_point_size'), QApplication.instance().font().pointSize())
         finally:
             # The controller applies config changes to the application, so this restores its theme and font.
-            AppConfig().set('theme', initial_theme)
-            AppConfig().set('font_point_size', initial_font_size)
+            self.app_config.set('theme', initial_theme)
+            self.app_config.set('font_point_size', initial_font_size)
 
     def test_style_change_pauses_garbage_collection(self):
         """QApplication.setStyle runs after a collection, with collection paused (see gc_paused)."""
-        initial_style = AppConfig().get(AppConfig.STYLE)
+        initial_style = self.app_config.get(AppConfig.STYLE)
         new_style = next(key for key in QStyleFactory.keys() if key.lower() != initial_style.lower())
         recorder = _GcStateRecorder()
         garbage = _unreachable_widget_cycle()
         try:
             with _collection_frees_garbage():
-                AppConfig().set(AppConfig.STYLE, new_style, add_missing_options=True)
+                self.app_config.set(AppConfig.STYLE, new_style, add_missing_options=True)
         finally:
-            AppConfig().set(AppConfig.STYLE, initial_style)
+            self.app_config.set(AppConfig.STYLE, initial_style)
         self.assertIsNone(garbage())
         self.assertNotEqual(recorder.gc_enabled_states, [])
         self.assertNotIn(True, recorder.gc_enabled_states)
@@ -202,15 +200,15 @@ class TestAppController(IntraPaintTestCase):
     def test_theme_change_pauses_garbage_collection(self, mock_qdarktheme):
         """Theme stylesheets are applied after a collection, with collection paused (see gc_paused)."""
         mock_qdarktheme.setup_theme.side_effect = lambda *_args: app.setStyleSheet('QWidget { margin: 1px; }')
-        initial_theme = AppConfig().get(AppConfig.THEME)
+        initial_theme = self.app_config.get(AppConfig.THEME)
         recorder = _GcStateRecorder()
         garbage = _unreachable_widget_cycle()
         try:
             with _collection_frees_garbage():
-                AppConfig().set(AppConfig.THEME, 'qdarktheme_dark', add_missing_options=True)
+                self.app_config.set(AppConfig.THEME, 'qdarktheme_dark', add_missing_options=True)
             gc_enabled_states = list(recorder.gc_enabled_states)
         finally:
-            AppConfig().set(AppConfig.THEME, initial_theme)
+            self.app_config.set(AppConfig.THEME, initial_theme)
         mock_qdarktheme.setup_theme.assert_called_once()
         self.assertIsNone(garbage())
         self.assertNotEqual(gc_enabled_states, [])
@@ -219,7 +217,7 @@ class TestAppController(IntraPaintTestCase):
 
     # TODO: Fix issues with MenuBuilder mocking that are breaking this test case.
     def test_start_app(self):
-        self.controller = AppController(self.args, AppConfig(), Cache(), KeyConfig(), A1111Config())
+        self.controller = AppController(self.args, self.app_config, self.cache, self.key_config, self.a1111_config)
         timer = QTimer()
         timer.setInterval(1000)
         timer.setSingleShot(True)
@@ -296,13 +294,13 @@ class TestAppController(IntraPaintTestCase):
     def test_window_title_shows_file_and_modified_state(self):
         """The title names the open file, or Untitled, and marks unsaved changes."""
         window = self.controller._window
-        Cache().set(Cache.LAST_FILE_PATH, '')
+        self.cache.set(Cache.LAST_FILE_PATH, '')
         UndoStack().clear()
         self.assertEqual(window.windowFilePath(), UNTITLED_FILE_NAME)
         self.assertFalse(window.isWindowModified())
         self._make_modified()
         self.assertTrue(window.isWindowModified())
-        Cache().set(Cache.LAST_FILE_PATH, '/images/portrait.ora')
+        self.cache.set(Cache.LAST_FILE_PATH, '/images/portrait.ora')
         self.assertEqual(window.windowFilePath(), '/images/portrait.ora')
         UndoStack().undo()
         self.assertFalse(window.isWindowModified())
@@ -337,7 +335,7 @@ class TestRestorePreviousChoicesAction(IntraPaintTestCase):
         args.mode = 'mock'
         args.server_url = ''
         args.fast_ngrok_connection = False
-        self.controller = AppController(args, AppConfig(), Cache(), KeyConfig(), A1111Config())
+        self.controller = AppController(args, self.app_config, self.cache, self.key_config, self.a1111_config)
         self.window = self.controller._window
         self.image_stack = self.controller._image_stack
         self.image_stack.load_image(self._image(QColor(10, 20, 30)))
@@ -416,7 +414,7 @@ class TestLayerGroupTransformMenu(IntraPaintTestCase):
         args.mode = 'mock'
         args.server_url = ''
         args.fast_ngrok_connection = False
-        self.controller = AppController(args, AppConfig(), Cache(), KeyConfig(), A1111Config())
+        self.controller = AppController(args, self.app_config, self.cache, self.key_config, self.a1111_config)
         self.image_stack = self.controller._image_stack
         self.group = self.image_stack.create_layer_group('group')
         self.child = self.image_stack.create_layer('child', layer_parent=self.group, layer_index=0)
@@ -445,12 +443,12 @@ class TestAppControllerLifetime(IntraPaintTestCase):
         """Once `tearDown`'s cleanup has run, dropping the controller frees it and its image stack without a garbage
         collection, so a pending selection bounds timer can't fire in a later test."""
         # The installed error handler is `sys.excepthook`, which conftest.py only restores after the test:
-        AppConfig().set(AppConfig.USE_ERROR_HANDLER, False)
+        self.app_config.set(AppConfig.USE_ERROR_HANDLER, False)
         args = build_arg_parser(include_edit_params=False).parse_args(['--window_size', '800x600', '--mode', 'mock'])
         args.mode = 'mock'
         args.server_url = ''
         args.fast_ngrok_connection = False
-        controller = AppController(args, AppConfig(), Cache(), KeyConfig(), A1111Config())
+        controller = AppController(args, self.app_config, self.cache, self.key_config, self.a1111_config)
         image_stack = controller._image_stack
         layer = image_stack.create_layer('outside', layer_index=0)
         layer.set_size(QSize(40, 20))

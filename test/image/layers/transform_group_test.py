@@ -6,8 +6,6 @@ from PySide6.QtCore import QSize, QRect
 from PySide6.QtGui import QTransform
 from PySide6.QtWidgets import QApplication
 
-from intrapaint.config.application_config import AppConfig
-from intrapaint.config.cache import Cache
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.image.layers.transform_group import TransformGroup
 from intrapaint.undo_stack import UndoStack
@@ -27,7 +25,7 @@ class TransformGroupTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.image_stack = ImageStack(IMG_SIZE, GEN_AREA_SIZE, MIN_GEN_AREA, MAX_GEN_AREA,
-                                      UndoStack(), AppConfig(), Cache())
+                                      UndoStack(), self.app_config, self.cache)
         self.group = self.image_stack.create_layer_group('group')
         self.first = self.image_stack.create_layer('first', layer_parent=self.group, layer_index=0)
         self.first.set_size(QSize(40, 20))

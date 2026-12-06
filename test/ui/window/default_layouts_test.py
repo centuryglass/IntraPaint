@@ -7,9 +7,6 @@ from unittest.mock import patch
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtWidgets import QApplication, QLabel
 
-from intrapaint.config.application_config import AppConfig
-from intrapaint.config.cache import Cache
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.window import default_layouts
@@ -64,7 +61,8 @@ class DefaultLayoutWindowTest(IntraPaintTestCase):
         screen_patch.start()
         self.addCleanup(screen_patch.stop)
         test_size = QSize(64, 64)
-        self.image_stack = ImageStack(test_size, test_size, test_size, test_size, UndoStack(), AppConfig(), Cache())
+        self.image_stack = ImageStack(test_size, test_size, test_size, test_size, UndoStack(), self.app_config,
+                                      self.cache)
         self.windows: list[MainWindow] = []
 
     def tearDown(self) -> None:
@@ -73,7 +71,8 @@ class DefaultLayoutWindowTest(IntraPaintTestCase):
         super().tearDown()
 
     def _new_window(self) -> MainWindow:
-        window = MainWindow(self.image_stack, AppStateTracker(), HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
+        window = MainWindow(self.image_stack, AppStateTracker(), HotkeyFilter(), self.app_config, self.cache,
+                            self.key_config)
         self.windows.append(window)
         for dock in window.docks:
             if dock is not window.dock(DockID.CONTROLNET):

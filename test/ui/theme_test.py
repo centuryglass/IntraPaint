@@ -121,7 +121,7 @@ class ThemeTest(IntraPaintTestCase):
 
     def test_appearance_config_follows_connected_options(self):
         """With an owner, the config's theme and font size options reapply when they change."""
-        config = AppConfig()
+        config = self.app_config
         owner = object()
         original_size = config.get(AppConfig.FONT_POINT_SIZE)
         apply_appearance_config(config, owner)
@@ -137,7 +137,7 @@ class ThemeTest(IntraPaintTestCase):
             apply_font_point_size(original_size)
 
     def test_appearance_config_without_owner_does_not_connect(self):
-        config = AppConfig()
+        config = self.app_config
         apply_appearance_config(config)
         config.set(AppConfig.THEME, THEME_SYSTEM)
         self.assertIsInstance(app.style(), InkStyle)

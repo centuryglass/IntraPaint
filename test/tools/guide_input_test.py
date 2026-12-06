@@ -2,9 +2,6 @@
 import numpy as np
 from PySide6.QtCore import QPoint, QRect, Qt
 
-from intrapaint.config.application_config import AppConfig
-from intrapaint.config.cache import Cache
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.tools.mypaint_brush_tool import MyPaintBrushTool
 from intrapaint.tools.shape_selection_tool import ShapeSelectionTool
 from test.tools.selection_tool_test_case import SelectionToolTestCase, rect_mask
@@ -33,7 +30,8 @@ class GuideInputTest(SelectionToolTestCase):
 
     def test_rectangle_selection_drag_on_guide(self) -> None:
         """A rectangle selection drag that starts on a guide line selects the rectangle and leaves guides alone."""
-        self.activate_tool(ShapeSelectionTool(self.image_stack, self.image_viewer, AppConfig(), Cache(), KeyConfig()))
+        self.activate_tool(ShapeSelectionTool(self.image_stack, self.image_viewer, self.app_config, self.cache,
+                                              self.key_config))
         self.mouse_drag([QPoint(12, 10), QPoint(20, 20), QPoint(30, 25)])
         expected = rect_mask(self.IMAGE_SIZE, QRect(12, 10, 18, 15))
         self.assert_masks_equal(self.selection_mask(), expected)
@@ -41,7 +39,7 @@ class GuideInputTest(SelectionToolTestCase):
 
     def test_brush_stroke_on_guide(self) -> None:
         """A brush stroke along a guide line paints, and leaves guides alone."""
-        brush_tool = MyPaintBrushTool(self.image_stack, self.image_viewer, AppConfig(), Cache(), KeyConfig())
+        brush_tool = MyPaintBrushTool(self.image_stack, self.image_viewer, self.app_config, self.cache, self.key_config)
         self.tool_controller.add_tool(brush_tool)
         self.image_stack.active_layer = self.layer
         self.activate_tool(brush_tool)

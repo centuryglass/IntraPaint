@@ -42,7 +42,7 @@ class MenuBuilderTest(IntraPaintTestCase):
     def test_separator_before(self) -> None:
         """A separator appears only before items that request it, and not again when menus are rebuilt."""
         window = QMainWindow()
-        builder = _Builder(AppStateTracker(), KeyConfig())
+        builder = _Builder(AppStateTracker(), self.key_config)
         builder.menu_window = window
         for _ in range(2):
             builder.build_menus()
@@ -51,8 +51,8 @@ class MenuBuilderTest(IntraPaintTestCase):
 
     def test_stored_keybinding_sets_shortcut(self) -> None:
         """An action built after its keybinding changes starts with the stored shortcut."""
-        KeyConfig().set('undo_shortcut', ['Ctrl+Shift+F9'])
-        builder = _Builder(AppStateTracker(), KeyConfig())
+        self.key_config.set('undo_shortcut', ['Ctrl+Shift+F9'])
+        builder = _Builder(AppStateTracker(), self.key_config)
         builder.menu_window = QMainWindow()
         builder.build_menus()
         shortcuts = [sequence.toString() for sequence in builder.get_action_for_method(builder.first).shortcuts()]
@@ -65,7 +65,7 @@ class MenuBuilderTest(IntraPaintTestCase):
             def only(self) -> None:
                 """The only item."""
         window = QMainWindow()
-        builder = _FirstBuilder(AppStateTracker(), KeyConfig())
+        builder = _FirstBuilder(AppStateTracker(), self.key_config)
         builder.menu_window = window
         builder.build_menus()
         self.assertEqual([action.isSeparator() for action in builder.menu_actions(MENU)], [False])
@@ -84,15 +84,16 @@ class MenuBuilderTest(IntraPaintTestCase):
             def later(self) -> None:
                 """Starts a second group before the anchor."""
         window = QMainWindow()
-        main = _Builder(AppStateTracker(), KeyConfig())
+        main = _Builder(AppStateTracker(), self.key_config)
         main.menu_window = window
         main.build_menus()
         anchor = main.get_menu(MENU).insertSeparator(main.get_action_for_method(main.third))
-        late = _Late(AppStateTracker(), KeyConfig())
+        late = _Late(AppStateTracker(), self.key_config)
         late.menu_window = window
         late.build_menus(insert_before=anchor)
         first, second, third, fourth, late_label, later_label = (
-            KeyConfig().get_label(key) for key in ('undo_shortcut', 'redo_shortcut', 'cut_shortcut', 'copy_shortcut',
+            self.key_config.get_label(key) for key in ('undo_shortcut', 'redo_shortcut', 'cut_shortcut',
+                                                       'copy_shortcut',
                                                    'paste_shortcut', 'select_all_shortcut'))
         with_late = [first, second, '----', late_label, '----', later_label, '----', third, fourth]
         self.assertEqual(_visible_layout(main), with_late)
@@ -126,10 +127,10 @@ class MenuBuilderTest(IntraPaintTestCase):
                 """Overrides a base-class action, keeping its position."""
                 calls.append('sub')
         window = QMainWindow()
-        builder = _Sub(AppStateTracker(), KeyConfig())
+        builder = _Sub(AppStateTracker(), self.key_config)
         builder.menu_window = window
         builder.build_menus()
-        self.assertEqual(_visible_layout(builder), [KeyConfig().get_label(key) for key in
+        self.assertEqual(_visible_layout(builder), [self.key_config.get_label(key) for key in
                                                    ('undo_shortcut', 'redo_shortcut', 'cut_shortcut')])
         builder.get_action_for_method(builder.apple).trigger()
         self.assertEqual(calls, ['sub'])
@@ -152,10 +153,10 @@ class MenuBuilderTest(IntraPaintTestCase):
             def after(self) -> None:
                 """Always shown."""
         window = QMainWindow()
-        builder = _Conditional(AppStateTracker(), KeyConfig())
+        builder = _Conditional(AppStateTracker(), self.key_config)
         builder.menu_window = window
         builder.build_menus()
-        before, conditional, after = (KeyConfig().get_label(key) for key in
+        before, conditional, after = (self.key_config.get_label(key) for key in
                                       ('undo_shortcut', 'redo_shortcut', 'cut_shortcut'))
         self.assertEqual(_visible_layout(builder), [before, after])
         self.assertFalse(builder.get_action_for_method(builder.conditional).isEnabled())
@@ -169,7 +170,7 @@ class MenuBuilderTest(IntraPaintTestCase):
     def test_action_found_after_its_text_changes(self) -> None:
         """An action's owner can change the text it shows, and lookups still find it by the title it was added with."""
         window = QMainWindow()
-        builder = _Builder(AppStateTracker(), KeyConfig())
+        builder = _Builder(AppStateTracker(), self.key_config)
         builder.menu_window = window
         builder.build_menus()
         action = builder.get_action_for_method(builder.first)
@@ -182,8 +183,8 @@ class MenuBuilderTest(IntraPaintTestCase):
 class _SharedBase(MenuBuilder):
     """Declares same-titled actions for every subclass, as `SDGenerator` does for its generators."""
 
-    def __init__(self, app_state: AppStateTracker, calls: list[str]) -> None:
-        super().__init__(app_state, KeyConfig())
+    def __init__(self, app_state: AppStateTracker, key_config: KeyConfig, calls: list[str]) -> None:
+        super().__init__(app_state, key_config)
         self._calls = calls
 
     @menu_action(MENU, 'paste_shortcut', separator_before=True)
@@ -208,13 +209,13 @@ class SharedTitleTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self._window = QMainWindow()
-        self._main = _Builder(AppStateTracker(), KeyConfig())
+        self._main = _Builder(AppStateTracker(), self.key_config)
         self._main.menu_window = self._window
         self._main.build_menus()
         self._anchor = self._main.get_menu(MENU).insertSeparator(self._main.get_action_for_method(self._main.third))
         self._calls: list[str] = []
-        self._first = _SharedFirst(AppStateTracker(), self._calls)
-        self._second = _SharedSecond(AppStateTracker(), self._calls)
+        self._first = _SharedFirst(AppStateTracker(), self.key_config, self._calls)
+        self._second = _SharedSecond(AppStateTracker(), self.key_config, self._calls)
         for builder in (self._first, self._second):
             builder.menu_window = self._window
         self._first.build_menus(insert_before=self._anchor)
@@ -240,8 +241,8 @@ class SharedTitleTest(IntraPaintTestCase):
         self.assertEqual(actions.index(second_action) + 1, actions.index(first_action))
         self.assertTrue(actions[actions.index(second_action) - 1].isSeparator())
         self.assertEqual(sum(1 for action in actions if action.isSeparator()), 3)
-        shared_label = KeyConfig().get_label('paste_shortcut')
-        first_only_label = KeyConfig().get_label('select_all_shortcut')
+        shared_label = self.key_config.get_label('paste_shortcut')
+        first_only_label = self.key_config.get_label('select_all_shortcut')
         self.assertEqual(_visible_layout(self._main), [entry for entry in self._first_layout if entry != first_only_label])
         self.assertIn(shared_label, _visible_layout(self._main))
 
@@ -259,13 +260,13 @@ class SharedTitleTest(IntraPaintTestCase):
 
     def test_removing_leaves_other_builders_actions(self) -> None:
         """A builder's `remove_menu_action` never hides another builder's same-titled action."""
-        title = KeyConfig().get_label('paste_shortcut')
+        title = self.key_config.get_label('paste_shortcut')
         self._first.remove_menu_action(MENU, title)
         self.assertTrue(self._second.get_action_for_method(self._second.shared).isVisible())
 
     def test_keybinding_changes_reach_every_builders_action(self) -> None:
         """Each builder's action follows changes to its keybinding."""
-        KeyConfig().set('paste_shortcut', ['Ctrl+Shift+F9'])
+        self.key_config.set('paste_shortcut', ['Ctrl+Shift+F9'])
         for builder in (self._first, self._second):
             shortcuts = [sequence.toString() for sequence in builder.get_action_for_method(builder.shared).shortcuts()]
             self.assertEqual(shortcuts, ['Ctrl+Shift+F9'])
@@ -283,7 +284,7 @@ class MenuPathTest(IntraPaintTestCase):
     def test_titles_with_periods_add_one_level_each(self) -> None:
         """A path with two levels makes one menu and one submenu, even when titles contain periods."""
         window = QMainWindow()
-        builder = _DottedBuilder(AppStateTracker(), KeyConfig())
+        builder = _DottedBuilder(AppStateTracker(), self.key_config)
         builder.menu_window = window
         builder.build_menus()
         top_menus = [action.menu() for action in window.menuBar().actions()]
@@ -291,16 +292,16 @@ class MenuPathTest(IntraPaintTestCase):
         submenu_actions = [action for action in top_menus[0].actions() if action.menu() is not None]
         self.assertEqual([action.text() for action in submenu_actions], ['Transf.'])
         self.assertEqual([action.text() for action in submenu_actions[0].menu().actions()],
-                         [KeyConfig().get_label('undo_shortcut')])
+                         [self.key_config.get_label('undo_shortcut')])
         self.assertIs(builder.get_action_for_method(builder.nested).parent(), submenu_actions[0].menu())
 
     def test_builders_share_menus_by_key(self) -> None:
         """A second builder finds a menu by its key, even when its path gives the menu a different title."""
         window = QMainWindow()
-        first = _Builder(AppStateTracker(), KeyConfig())
+        first = _Builder(AppStateTracker(), self.key_config)
         first.menu_window = window
         first.build_menus()
-        second = _Builder(AppStateTracker(), KeyConfig())
+        second = _Builder(AppStateTracker(), self.key_config)
         second.menu_window = window
         self.assertIs(second.get_menu(MenuPath(MENU.keys[0], 'Other title')), first.get_menu(MENU))
         self.assertEqual(len(window.menuBar().actions()), 1)
@@ -326,7 +327,7 @@ class UpdateRequiredActionsTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self._window = QMainWindow()
-        self._builder = _RequiringBuilder(AppStateTracker(), KeyConfig())
+        self._builder = _RequiringBuilder(AppStateTracker(), self.key_config)
         self._builder.menu_window = self._window
         self._builder.build_menus()
 

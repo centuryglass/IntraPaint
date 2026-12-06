@@ -6,7 +6,6 @@ from PySide6.QtCore import QPoint, QSize, Qt
 from PySide6.QtGui import QImage, QPainter, QColor
 from PySide6.QtWidgets import QApplication, QCheckBox, QLabel, QSpinBox
 
-from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.hotkey_filter import HotkeyFilter
@@ -33,19 +32,19 @@ class SelectionPanelTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.IMAGE_GENERATION_AVAILABLE, True)
         cache.set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
         self.image_stack = ImageStack(QSize(256, 256), QSize(128, 128), QSize(8, 8), QSize(1024, 1024),
-                                      UndoStack(), AppConfig(), Cache())
+                                      UndoStack(), self.app_config, self.cache)
         self.selection_layer = self.image_stack.selection_layer
         self.panel = SelectionPanel(self.selection_layer, self.image_stack.context_pins, MagicMock(), HotkeyFilter(),
-                                    AppConfig(), Cache(), KeyConfig())
+                                    self.app_config, self.cache, self.key_config)
         self.button = self.panel._clear_pins_button  # pylint: disable=protected-access
 
     def test_shown_only_while_inpainting(self) -> None:
         """The button shows in inpainting mode, and hides in other modes or without an image generator."""
-        cache = Cache()
+        cache = self.cache
         self.assertFalse(self.button.isHidden())
         cache.set(Cache.EDIT_MODE, EDIT_MODE_IMG2IMG)
         self.assertTrue(self.button.isHidden())
@@ -139,7 +138,7 @@ class SelectionPanelTest(IntraPaintTestCase):
 
     def test_no_context_controls(self) -> None:
         """The panel holds no checkbox or label for the inpaint context settings."""
-        cache = Cache()
+        cache = self.cache
         names = {cache.get_label(Cache.INPAINT_FULL_RES), cache.get_label(Cache.INPAINT_FULL_RES_PADDING)}
         texts = {widget.text() for widget in self.panel.findChildren(QCheckBox) + self.panel.findChildren(QLabel)}
         self.assertEqual(texts & names, set())
@@ -152,19 +151,19 @@ class SelectionPanelsTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.image_stack = ImageStack(QSize(256, 256), QSize(128, 128), QSize(8, 8), QSize(1024, 1024),
-                                      UndoStack(), AppConfig(), Cache())
+                                      UndoStack(), self.app_config, self.cache)
         self.layer = self.image_stack.selection_layer
         self.tools = {name: MagicMock(is_active=False) for name in ('brush', 'fill', 'free', 'shape')}
         self.tools['shape'].get_activation_config_key.return_value = KeyConfig.SHAPE_SELECTION_TOOL_KEY
         self.panels = {
             'brush': BrushSelectionPanel(self.layer, self.image_stack.context_pins, self.tools['brush'],
-                                         HotkeyFilter(), AppConfig(), Cache(), KeyConfig()),
+                                         HotkeyFilter(), self.app_config, self.cache, self.key_config),
             'fill': MagicWandPanel(self.layer, self.image_stack.context_pins, self.tools['fill'], HotkeyFilter(),
-                                   AppConfig(), Cache(), KeyConfig()),
+                                   self.app_config, self.cache, self.key_config),
             'free': FreeSelectionPanel(self.layer, self.image_stack.context_pins, self.tools['free'],
-                                       HotkeyFilter(), AppConfig(), Cache(), KeyConfig()),
+                                       HotkeyFilter(), self.app_config, self.cache, self.key_config),
             'shape': ShapeSelectionPanel(self.layer, self.image_stack.context_pins, self.tools['shape'],
-                                         HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
+                                         HotkeyFilter(), self.app_config, self.cache, self.key_config)
         }
 
     def _press(self, key: Qt.Key, modifiers: Qt.KeyboardModifier = Qt.KeyboardModifier.NoModifier) -> None:
@@ -200,7 +199,7 @@ class SelectionPanelsTest(IntraPaintTestCase):
 
     def test_mode_title_names_active_mode(self) -> None:
         """The Mode section's title shows the stored mode."""
-        Cache().set(Cache.SELECTION_MODE, SelectionMode.SUBTRACT.value)
+        self.cache.set(Cache.SELECTION_MODE, SelectionMode.SUBTRACT.value)
         for panel in self.panels.values():
             self.assertEqual(panel.findChildren(PanelSection)[0].title, 'Mode: Subtract')
 
@@ -209,16 +208,16 @@ class SelectionPanelsTest(IntraPaintTestCase):
            wraps."""
         order = [SelectionMode.REPLACE, SelectionMode.ADD, SelectionMode.SUBTRACT, SelectionMode.INTERSECT]
         for name, tool in self.tools.items():
-            Cache().set(Cache.SELECTION_MODE, SelectionMode.REPLACE.value)
+            self.cache.set(Cache.SELECTION_MODE, SelectionMode.REPLACE.value)
             tool.is_active = True
             for expected in order[1:] + order[:1]:
                 self._press(Qt.Key.Key_Q, Qt.KeyboardModifier.ShiftModifier)
-                self.assertEqual(Cache().get(Cache.SELECTION_MODE), expected.value, name)
+                self.assertEqual(self.cache.get(Cache.SELECTION_MODE), expected.value, name)
             tool.is_active = False
 
     def test_sample_merged_has_no_default_key(self) -> None:
         """Toggling Sample merged is an unbound action by default."""
-        self.assertEqual(KeyConfig().get(KeyConfig.TOGGLE_SAMPLE_MERGED_HOTKEY), [])
+        self.assertEqual(self.key_config.get(KeyConfig.TOGGLE_SAMPLE_MERGED_HOTKEY), [])
 
     def test_fill_area_persists_and_gates_fields(self) -> None:
         """The Fill area control stores its choice, and Holes disables the threshold and Sample merged."""
@@ -226,9 +225,9 @@ class SelectionPanelsTest(IntraPaintTestCase):
         assert isinstance(panel, MagicWandPanel)
         self.assertEqual(panel.area_control.value(), FillArea.CONNECTED.value)
         panel.area_control.set_value(FillArea.HOLES.value)
-        self.assertEqual(Cache().get(Cache.SELECTION_FILL_AREA), FillArea.HOLES.value)
+        self.assertEqual(self.cache.get(Cache.SELECTION_FILL_AREA), FillArea.HOLES.value)
         self.assertFalse(panel.threshold_field.isEnabled())
         panel.area_control.set_value(FillArea.BY_COLOR.value)
         self.assertTrue(panel.threshold_field.isEnabled())
-        Cache().set(Cache.SELECTION_FILL_AREA, FillArea.HOLES.value)
+        self.cache.set(Cache.SELECTION_FILL_AREA, FillArea.HOLES.value)
         self.assertEqual(panel.area_control.value(), FillArea.HOLES.value)

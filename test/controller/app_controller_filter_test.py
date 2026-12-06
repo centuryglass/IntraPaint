@@ -5,10 +5,6 @@ from unittest.mock import patch
 from PySide6.QtGui import QAction, QColor, QImage
 from PySide6.QtWidgets import QApplication
 
-from intrapaint.config.a1111_config import A1111Config
-from intrapaint.config.application_config import AppConfig
-from intrapaint.config.cache import Cache
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.app_controller import AppController
 from intrapaint.controller.menus.filters_menu import MENU_FILTERS
 from intrapaint.ui.modal.image_filter_modal import ImageFilterModal
@@ -32,7 +28,7 @@ class TestRepeatLastFilter(IntraPaintTestCase):
         args.mode = 'mock'
         args.server_url = ''
         args.fast_ngrok_connection = False
-        self.controller = AppController(args, AppConfig(), Cache(), KeyConfig(), A1111Config())
+        self.controller = AppController(args, self.app_config, self.cache, self.key_config, self.a1111_config)
         self.image_stack = self.controller._image_stack
         layer = self.image_stack.active_layer
         image = QImage(layer.size, QImage.Format.Format_ARGB32_Premultiplied)

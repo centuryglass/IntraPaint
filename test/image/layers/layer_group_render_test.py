@@ -15,8 +15,6 @@ from PySide6.QtCore import QPoint, QRect, QSize
 from PySide6.QtGui import QImage, QPainter, QTransform
 from PySide6.QtWidgets import QApplication
 
-from intrapaint.config.application_config import AppConfig
-from intrapaint.config.cache import Cache
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.composite_mode import CompositeMode
 from intrapaint.image.layers.image_layer import ImageLayer
@@ -77,7 +75,7 @@ class GroupRenderTestCase(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.image_stack = ImageStack(CANVAS_SIZE, CANVAS_SIZE, QSize(8, 8), CANVAS_SIZE,
-                                      UndoStack(), AppConfig(), Cache())
+                                      UndoStack(), self.app_config, self.cache)
         self._seed = 0
 
     def add_layer(self, name: str, offset: QPoint, parent: Optional[LayerGroup] = None,
@@ -573,7 +571,7 @@ class CachedCompositeTest(GroupRenderTestCase):
         """The view shows the full render of a stack with nested groups."""
         inner = self.add_group('inner', self.group, mode=CompositeMode.OVERLAY, opacity=0.5)
         self.add_layer('inner layer', QPoint(-4, 20), inner)
-        viewer = ImageViewer(None, self.image_stack, HotkeyFilter(), AppConfig(), Cache(), use_keybindings=False)
+        viewer = ImageViewer(None, self.image_stack, HotkeyFilter(), self.app_config, self.cache, use_keybindings=False)
         self.image_stack.flush_render()
         self.assert_images_equal(displayed_image(viewer, self.image_stack), full_render(self.image_stack))
         clear_area(self.upper, QRect(0, 0, 12, 12))

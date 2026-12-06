@@ -6,7 +6,6 @@ from PySide6.QtGui import QColor, QDrag, QDropEvent
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.ui.panel.color_panel import ColorControlPanel
 from intrapaint.controller.color_controller import MAX_SAVED_COLORS
 from intrapaint.ui.widget.color_picker.color_swatch_grid import ColorSwatchGrid, SWATCH_SIZE, SWATCH_SPACING
@@ -116,10 +115,10 @@ class ColorPanelSavedColorsTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        Cache().set(Cache.LAST_BRUSH_COLOR, '#ff336699')
-        Cache().set(Cache.RECENT_COLORS, ['#ff112233', '#ff445566'])
-        AppConfig().set(AppConfig.SAVED_COLORS, ['#ffaabbcc'])
-        self.panel = ColorControlPanel(AppConfig(), Cache(), KeyConfig())
+        self.cache.set(Cache.LAST_BRUSH_COLOR, '#ff336699')
+        self.cache.set(Cache.RECENT_COLORS, ['#ff112233', '#ff445566'])
+        self.app_config.set(AppConfig.SAVED_COLORS, ['#ffaabbcc'])
+        self.panel = ColorControlPanel(self.app_config, self.cache, self.key_config)
         self.saved_grid = self.panel.parts.saved_colors_panel.grid
         self.saved_grid.resize(300, 100)
         self.recent_grid = self.panel.parts.recent_colors_row.grid
@@ -128,7 +127,7 @@ class ColorPanelSavedColorsTest(IntraPaintTestCase):
     def test_save_button_saves_current_color(self) -> None:
         """The save button adds the current color to the saved colors and their grid."""
         self.panel.parts.saved_colors_panel.save_button.click()
-        self.assertEqual(AppConfig().get(AppConfig.SAVED_COLORS), ['#ffaabbcc', '#ff336699'])
+        self.assertEqual(self.app_config.get(AppConfig.SAVED_COLORS), ['#ffaabbcc', '#ff336699'])
         self.assertEqual(_names(self.saved_grid.colors()), ['#ffaabbcc', '#ff336699'])
 
     def test_remove_button_removes_current_color(self) -> None:
@@ -136,11 +135,11 @@ class ColorPanelSavedColorsTest(IntraPaintTestCase):
         saved_panel = self.panel.parts.saved_colors_panel
         self.assertFalse(saved_panel.remove_button.isEnabled())
         self.assertTrue(saved_panel.save_button.isEnabled())
-        Cache().set(Cache.LAST_BRUSH_COLOR, '#ffaabbcc')
+        self.cache.set(Cache.LAST_BRUSH_COLOR, '#ffaabbcc')
         self.assertTrue(saved_panel.remove_button.isEnabled())
         self.assertFalse(saved_panel.save_button.isEnabled())
         saved_panel.remove_button.click()
-        self.assertEqual(AppConfig().get(AppConfig.SAVED_COLORS), [])
+        self.assertEqual(self.app_config.get(AppConfig.SAVED_COLORS), [])
         self.assertFalse(saved_panel.remove_button.isEnabled())
         self.assertTrue(saved_panel.save_button.isEnabled())
 
@@ -148,7 +147,7 @@ class ColorPanelSavedColorsTest(IntraPaintTestCase):
         """A full list shows its count, disables saving with a tooltip saying why, and scrolls past
         MAX_VISIBLE_ROWS rows."""
         saved_panel = self.panel.parts.saved_colors_panel
-        AppConfig().set(AppConfig.SAVED_COLORS, [f'#ff0000{index:02x}' for index in range(MAX_SAVED_COLORS)])
+        self.app_config.set(AppConfig.SAVED_COLORS, [f'#ff0000{index:02x}' for index in range(MAX_SAVED_COLORS)])
         self.assertIn(f'{MAX_SAVED_COLORS}/{MAX_SAVED_COLORS}', saved_panel.label.text())
         self.assertEqual(self.panel.sections[3].summary(), f'{MAX_SAVED_COLORS} of {MAX_SAVED_COLORS}')
         self.assertFalse(saved_panel.save_button.isEnabled())
@@ -165,20 +164,20 @@ class ColorPanelSavedColorsTest(IntraPaintTestCase):
     def test_saved_swatch_click_sets_and_commits_foreground(self) -> None:
         """Clicking a saved color sets the foreground and records it as a recent color."""
         _click(self.saved_grid, _center(self.saved_grid, 0))
-        self.assertEqual(Cache().get(Cache.LAST_BRUSH_COLOR), '#ffaabbcc')
-        self.assertEqual(Cache().get(Cache.RECENT_COLORS), ['#ffaabbcc', '#ff112233', '#ff445566'])
+        self.assertEqual(self.cache.get(Cache.LAST_BRUSH_COLOR), '#ffaabbcc')
+        self.assertEqual(self.cache.get(Cache.RECENT_COLORS), ['#ffaabbcc', '#ff112233', '#ff445566'])
         self.assertEqual(self.panel.parts.ring_square.color(), QColor('#ffaabbcc'))
 
     def test_recent_row_follows_cache_and_click_moves_color_to_front(self) -> None:
         """The recent row shows the recent colors, and clicking one makes it the foreground and the newest."""
         self.assertEqual(_names(self.recent_grid.colors()), ['#ff112233', '#ff445566'])
         _click(self.recent_grid, _center(self.recent_grid, 1))
-        self.assertEqual(Cache().get(Cache.LAST_BRUSH_COLOR), '#ff445566')
+        self.assertEqual(self.cache.get(Cache.LAST_BRUSH_COLOR), '#ff445566')
         self.assertEqual(_names(self.recent_grid.colors()), ['#ff445566', '#ff112233'])
 
     def test_drop_saves_and_reorders(self) -> None:
         """Dropping a new color saves it at the drop point, and dropping a saved color moves it there."""
         _drop(self.saved_grid, QColor('#ff336699'), QPointF(0, 5))
-        self.assertEqual(AppConfig().get(AppConfig.SAVED_COLORS), ['#ff336699', '#ffaabbcc'])
+        self.assertEqual(self.app_config.get(AppConfig.SAVED_COLORS), ['#ff336699', '#ffaabbcc'])
         _drop(self.saved_grid, QColor('#ff336699'), QPointF(280, 5))
-        self.assertEqual(AppConfig().get(AppConfig.SAVED_COLORS), ['#ffaabbcc', '#ff336699'])
+        self.assertEqual(self.app_config.get(AppConfig.SAVED_COLORS), ['#ffaabbcc', '#ff336699'])

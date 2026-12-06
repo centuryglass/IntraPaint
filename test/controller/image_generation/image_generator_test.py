@@ -42,8 +42,9 @@ def _solid(size: QSize, color: QColor) -> QImage:
 class _ScriptedGenerator(TestGenerator):
     """Returns canned images, or raises a canned error, from `generate`."""
 
-    def __init__(self, window, image_stack: ImageStack, app_state: AppStateTracker) -> None:
-        super().__init__(window, image_stack, app_state, Cache(), AppConfig(), KeyConfig())
+    def __init__(self, window, image_stack: ImageStack, app_state: AppStateTracker, cache: Cache,
+                 app_config: AppConfig, key_config: KeyConfig) -> None:
+        super().__init__(window, image_stack, app_state, cache, app_config, key_config)
         self.results: list[QImage] = []
         self.error: Optional[BaseException] = None
         self.generate_calls: list[tuple[QImage, Optional[QImage]]] = []
@@ -67,7 +68,7 @@ class ImageGeneratorTest(IntraPaintTestCase):
         super().setUp()
         self.window = MagicMock()
         self.image_stack = ImageStack(IMAGE_SIZE, GENERATION_AREA.size(), QSize(8, 8), QSize(10240, 10240), UndoStack(),
-                                      AppConfig(), Cache())
+                                      self.app_config, self.cache)
         self.image_stack.create_layer('source', _solid(IMAGE_SIZE, SOURCE_COLOR))
         self.image_stack.generation_area = GENERATION_AREA
         with self.image_stack.selection_layer.borrow_image() as mask_image:
@@ -75,13 +76,14 @@ class ImageGeneratorTest(IntraPaintTestCase):
             painter = QPainter(mask_image)
             painter.fillRect(SELECTION_BOUNDS, Qt.GlobalColor.black)
             painter.end()
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.GENERATION_SIZE, GENERATION_AREA.size())
         cache.set(Cache.BATCH_COUNT, BATCH_COUNT)
         cache.set(Cache.BATCH_SIZE, BATCH_SIZE)
         cache.set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)
-        self.generator = _ScriptedGenerator(self.window, self.image_stack, AppStateTracker())
-        self.session = GenerationSession(self.image_stack, AppStateTracker(), Cache(), AppConfig())
+        self.generator = _ScriptedGenerator(self.window, self.image_stack, AppStateTracker(), self.cache,
+                                            self.app_config, self.key_config)
+        self.session = GenerationSession(self.image_stack, AppStateTracker(), self.cache, self.app_config)
         self.window.generation_session = self.session
         self.started: list[Optional[QImage]] = []
         self.failures: list[BaseException] = []
@@ -183,7 +185,7 @@ class ImageGeneratorTest(IntraPaintTestCase):
 
     def test_inpaint_passes_mask_and_restores_unmasked_pixels(self) -> None:
         """In inpainting mode `generate` gets the mask, and the original image is restored outside it."""
-        Cache().set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
+        self.cache.set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
         self.generator.results = self._generated_images()
         self.generator.start_and_manage_image_generation()
         _, mask = self.generator.generate_calls[0]
@@ -197,7 +199,7 @@ class ImageGeneratorTest(IntraPaintTestCase):
 
     def test_inpaint_previews_and_selector_use_paste_mask(self) -> None:
         """Previews blend into the source through `get_paste_mask`, and the selector gets the same mask to apply."""
-        Cache().set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
+        self.cache.set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
         paste_mask = _solid(GENERATION_AREA.size(), QColor(0, 0, 0, 0))
         self.generator.get_paste_mask = MagicMock(return_value=paste_mask)  # type: ignore
         self.generator.results = self._generated_images()
@@ -211,19 +213,20 @@ class ImageGeneratorTest(IntraPaintTestCase):
         """Seed, subseed and progress entries update the cache and the loading message."""
         self.generator.status_updates = [{'seed': '1234', 'subseed': '56', 'progress': 'step 3'}]
         self.generator.start_and_manage_image_generation()
-        self.assertEqual(Cache().get(Cache.LAST_SEED), '1234')
-        self.assertEqual(Cache().get(Cache.WEBUI_LAST_SUBSEED), '56')
+        self.assertEqual(self.cache.get(Cache.LAST_SEED), '1234')
+        self.assertEqual(self.cache.get(Cache.WEBUI_LAST_SUBSEED), '56')
         self.assertEqual(self.progress, ['step 3'])
 
     def test_status_update_ignores_missing_keys(self) -> None:
         """An update without progress leaves the loading message alone."""
         self.session._apply_status_update({'seed': '7'})  # pylint: disable=protected-access
-        self.assertEqual(Cache().get(Cache.LAST_SEED), '7')
+        self.assertEqual(self.cache.get(Cache.LAST_SEED), '7')
         self.assertEqual(self.progress, [])
 
     def test_cache_generated_image_keeps_order_and_replaces(self) -> None:
         """Images are stored at their index, padding skipped slots with null images, and replaced on repeat."""
-        generator = TestGenerator(self.window, self.image_stack, AppStateTracker(), Cache(), AppConfig(), KeyConfig())
+        generator = TestGenerator(self.window, self.image_stack, AppStateTracker(), self.cache, self.app_config,
+                                  self.key_config)
         first, second, replacement = (_solid(QSize(4, 4), QColor(color))
                                       for color in (Qt.GlobalColor.red, Qt.GlobalColor.green, Qt.GlobalColor.blue))
         with mock.patch('intrapaint.controller.image_generation.image_generator.QTimer.singleShot') as single_shot:
@@ -240,7 +243,8 @@ class ImageGeneratorTest(IntraPaintTestCase):
 
     def test_load_generated_image_skips_null(self) -> None:
         """Only non-null cached images are delivered."""
-        generator = TestGenerator(self.window, self.image_stack, AppStateTracker(), Cache(), AppConfig(), KeyConfig())
+        generator = TestGenerator(self.window, self.image_stack, AppStateTracker(), self.cache, self.app_config,
+                                  self.key_config)
         self.session._results = [QImage(), _solid(QSize(4, 4), QColor(Qt.GlobalColor.red))]  # pylint: disable=protected-access
         generator._load_generated_image_for_selection(0)  # pylint: disable=protected-access
         self.assertEqual(self.previews, {})

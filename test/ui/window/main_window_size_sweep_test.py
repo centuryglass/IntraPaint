@@ -33,7 +33,7 @@ class MainWindowSizeSweepTest(IntraPaintTestCase):
         screen_patch = patch('intrapaint.ui.window.main_window.get_screen_size', new=lambda *_: LARGE_SCREEN)
         screen_patch.start()
         self.addCleanup(screen_patch.stop)
-        self.controller = mock_app_controller()
+        self.controller = mock_app_controller(self.app_config, self.cache, self.key_config, self.a1111_config)
         self.window: MainWindow = self.controller._window  # pylint: disable=protected-access
         self.window.show()
 

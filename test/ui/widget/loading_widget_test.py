@@ -24,7 +24,7 @@ class LoadingWidgetTest(IntraPaintTestCase):
         super().setUp()
         self.designs = load_loading_designs()
         self.by_label = {design.label: design for design in self.designs}
-        self.widget = LoadingWidget(AppConfig(), message='Loading...', designs=self.designs)
+        self.widget = LoadingWidget(self.app_config, message='Loading...', designs=self.designs)
         self.widget.resize(WIDGET_SIZE, WIDGET_SIZE)
 
     def test_each_show_picks_a_new_design(self) -> None:
@@ -51,7 +51,7 @@ class LoadingWidgetTest(IntraPaintTestCase):
 
     def test_static_indicator_holds_rest_frame(self) -> None:
         """With the static option set, a load holds one design's rest frame, and message changes keep it."""
-        AppConfig().set(AppConfig.STATIC_LOADING_INDICATOR, True)
+        self.app_config.set(AppConfig.STATIC_LOADING_INDICATOR, True)
         self.widget.show()
         design = self.widget.design
         self.assertEqual(self.widget.phase, design.rest_phase)

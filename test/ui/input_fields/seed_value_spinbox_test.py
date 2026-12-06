@@ -25,7 +25,7 @@ class SeedValueSpinboxTest(IntraPaintTestCase):
 
     def test_typed_seed_is_cached_as_int(self) -> None:
         """A typed seed reaches the Cache as an int, including seeds a C integer can't hold."""
-        cache = Cache()
+        cache = self.cache
         for seed_key, last_seed_key in self._key_pairs():
             line_edit = SeedValueSpinbox(cache, seed_key, last_seed_key).findChild(BigIntSpinbox).lineEdit()
             for seed in (-1, 5, *LARGE_SEEDS):
@@ -37,7 +37,7 @@ class SeedValueSpinboxTest(IntraPaintTestCase):
 
     def test_cached_seed_updates_field(self) -> None:
         """Setting a large seed in the Cache shows it in the field, through Config's change signal."""
-        cache = Cache()
+        cache = self.cache
         for seed_key, last_seed_key in self._key_pairs():
             field = SeedValueSpinbox(cache, seed_key, last_seed_key)
             emitted: list[str] = []
@@ -51,7 +51,7 @@ class SeedValueSpinboxTest(IntraPaintTestCase):
 
     def test_reuse_last_seed_handles_large_seeds(self) -> None:
         """The reuse button copies a large last seed into the seed key as an int, and randomize sets -1."""
-        cache = Cache()
+        cache = self.cache
         for seed_key, last_seed_key in self._key_pairs():
             field = SeedValueSpinbox(cache, seed_key, last_seed_key)
             with self.subTest(key=seed_key):

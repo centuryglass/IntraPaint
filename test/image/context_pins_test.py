@@ -27,12 +27,12 @@ class ContextPinsTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.INPAINT_FULL_RES, True)
         cache.set(Cache.INPAINT_FULL_RES_PADDING, 0)
-        AppConfig().set(AppConfig.MASK_BLUR, 0)
+        self.app_config.set(AppConfig.MASK_BLUR, 0)
         self.image_stack = ImageStack(IMAGE_SIZE, GENERATION_AREA.size(), QSize(8, 8), QSize(1024, 1024),
-                                      UndoStack(), AppConfig(), Cache())
+                                      UndoStack(), self.app_config, self.cache)
         self.image_stack.generation_area = GENERATION_AREA
         self.selection_layer = self.image_stack.selection_layer
         self.pins_changed = self.connect_mock(self.image_stack.context_pins.changed)
@@ -53,8 +53,8 @@ class ContextPinsTest(IntraPaintTestCase):
 
     def test_crop_grows_to_fit_mask_blur_band(self) -> None:
         """Context below the blur band's width is raised to it, measured at the grown crop's scale."""
-        Cache().set(Cache.GENERATION_SIZE, QSize(100, 100))
-        AppConfig().set(AppConfig.MASK_BLUR, 4)  # Band reaches 10 generation px.
+        self.cache.set(Cache.GENERATION_SIZE, QSize(100, 100))
+        self.app_config.set(AppConfig.MASK_BLUR, 4)  # Band reaches 10 generation px.
         self._select(SELECTION_BOUNDS)
         crop = selection_gen_area(self.image_stack)
         assert crop is not None
@@ -90,7 +90,7 @@ class ContextPinsTest(IntraPaintTestCase):
 
     def test_pins_count_with_context_limit_ignored(self) -> None:
         """With ignore_config, pins stretch the crop even while the context limit is off."""
-        Cache().set(Cache.INPAINT_FULL_RES, False)
+        self.cache.set(Cache.INPAINT_FULL_RES, False)
         self._select(SELECTION_BOUNDS)
         self.image_stack.context_pins.add(QPoint(200, 160))
         self.assertIsNone(selection_gen_area(self.image_stack))

@@ -14,9 +14,7 @@ from sd_backend_client import ParameterDef, ControlNetPreprocessor, Preprocessor
     GenerationResult, GenerationStatus
 from sd_backend_client.api.comfyui_webservice import ComfyEndpoints, ComfyModelType
 
-from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.image_generation.sd_adapters.soft_inpainting_adapter import save_parameter_defs, save_value
 from intrapaint.controller.image_generation.sd_comfyui_generator import SDComfyUIGenerator
 from intrapaint.controller.image_generation.variation_sweep import VariationSweep
@@ -124,7 +122,7 @@ class SDComfyUIGeneratorTest(SdGeneratorTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.SAMPLING_METHOD, 'euler_ancestral', add_missing_options=True)
         cache.set(Cache.SCHEDULER, 'karras', add_missing_options=True)
         cache.set(Cache.GENERATOR_SCALING_MODES, [UPSCALE_MODEL])
@@ -149,7 +147,7 @@ class SDComfyUIGeneratorTest(SdGeneratorTestCase):
         backend.route('GET', f'{ComfyEndpoints.OBJECT_INFO}/{ULTIMATE_UPSCALE_NODE}', {ULTIMATE_UPSCALE_NODE: {}})
 
         generator = SDComfyUIGenerator(None, self.image_stack, AppStateTracker(),  # type: ignore
-                                       Cache(), AppConfig(), KeyConfig(), self.server_args())
+                                       self.cache, self.app_config, self.key_config, self.server_args())
         self.capture_generated_images(generator)
         self.generator = generator
         webservice = generator.get_webservice()
@@ -184,7 +182,7 @@ class SDComfyUIGeneratorTest(SdGeneratorTestCase):
                     if preprocessor.name == name)
 
     def _set_canny_controlnet_unit(self) -> None:
-        Cache().set(Cache.CONTROLNET_ARGS_0_COMFYUI,
+        self.cache.set(Cache.CONTROLNET_ARGS_0_COMFYUI,
                     self.controlnet_unit(CANNY_MODEL, self._preprocessor(CANNY_PREPROCESSOR)))
 
     def _generate_and_check(self, snapshot_name: str) -> None:
@@ -196,15 +194,15 @@ class SDComfyUIGeneratorTest(SdGeneratorTestCase):
     def _run_upscale(self) -> None:
         assert isinstance(self.generator, SDComfyUIGenerator)
         self._image_size = UPSCALE_SIZE
-        Cache().set(Cache.BATCH_SIZE, 1)
+        self.cache.set(Cache.BATCH_SIZE, 1)
         self.generator.upscale_image(self.image_stack.qimage(), UPSCALE_SIZE, self.status, self.status)
         self.assertEqual(self.status.emitted[-1].size(), UPSCALE_SIZE)
 
     def test_batch_seeds_wrap_at_comfyui_seed_limit(self) -> None:
         """Batches after one using the largest seed ComfyUI accepts continue from 0, and the first seed is reported."""
-        Cache().set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)
-        Cache().set(Cache.SEED, str(MAX_COMFYUI_SEED))
-        Cache().set(Cache.BATCH_COUNT, 3)
+        self.cache.set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)
+        self.cache.set(Cache.SEED, str(MAX_COMFYUI_SEED))
+        self.cache.set(Cache.BATCH_COUNT, 3)
         self.run_generate()
         queued_seeds = [_sampler_seed(request.arguments) for request in self.backend.posts()
                         if request.endpoint == ComfyEndpoints.PROMPT]
@@ -213,25 +211,25 @@ class SDComfyUIGeneratorTest(SdGeneratorTestCase):
 
     def test_txt2img(self) -> None:
         """Text to image queues one workflow per batch, with consecutive seeds and no uploads."""
-        Cache().set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)
+        self.cache.set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)
         self._generate_and_check('txt2img')
 
     def test_txt2img_controlnet_reusing_generation_area(self) -> None:
         """A ControlNet unit reusing the generation area uploads it once, and every batch reuses the upload."""
-        Cache().set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)
+        self.cache.set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)
         self._set_canny_controlnet_unit()
         self._generate_and_check('txt2img_controlnet')
 
 
     def test_img2img_flattens_transparent_source(self) -> None:
         """Transparent source pixels are sent composited over the generation backdrop color."""
-        Cache().set(Cache.EDIT_MODE, EDIT_MODE_IMG2IMG)
+        self.cache.set(Cache.EDIT_MODE, EDIT_MODE_IMG2IMG)
         self.clear_source_corner()
         self._generate_and_check('img2img_transparent_source')
 
     def test_img2img(self) -> None:
         """Image to image uploads the generation area once and loads it in every batch's workflow."""
-        Cache().set(Cache.EDIT_MODE, EDIT_MODE_IMG2IMG)
+        self.cache.set(Cache.EDIT_MODE, EDIT_MODE_IMG2IMG)
         self._generate_and_check('img2img')
 
     def _assert_results_carry_layers(self) -> None:
@@ -252,25 +250,25 @@ class SDComfyUIGeneratorTest(SdGeneratorTestCase):
 
     def test_inpaint(self) -> None:
         """Inpainting uploads the image and a blurred, inverted mask once, then reuses both."""
-        Cache().set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
+        self.cache.set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
         self._generate_and_check('inpaint')
         self._assert_results_carry_layers()
 
     def test_non_inpainting_results_have_no_layers(self) -> None:
         """Results generated without a mask have nothing to build exact patches from."""
-        Cache().set(Cache.EDIT_MODE, EDIT_MODE_IMG2IMG)
+        self.cache.set(Cache.EDIT_MODE, EDIT_MODE_IMG2IMG)
         self.run_generate()
         self.assertEqual(list(self.generated_layers.values()), [None] * 4)
 
     def test_inpaint_soft_inpainting(self) -> None:
         """Soft inpainting samples through the DifferentialDiffusion node, with the saved strength."""
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
         cache.set(Cache.SOFT_INPAINTING_AVAILABLE, True)
         cache.set(Cache.SOFT_INPAINTING, True)
-        save_parameter_defs(Cache(), [ParameterDef(key='strength', display_name='Strength', default_value=1.0,
+        save_parameter_defs(self.cache, [ParameterDef(key='strength', display_name='Strength', default_value=1.0,
                                                    min_val=0.05, max_val=1.0, step_val=0.05)])
-        save_value(Cache(), 'strength', 0.75)
+        save_value(self.cache, 'strength', 0.75)
         self.backend.route('GET', '/object_info/DifferentialDiffusion', {'DifferentialDiffusion': {
             'input': {'optional': {'strength': ['FLOAT', {'default': 1.0, 'min': 0.0, 'max': 1.0, 'step': 0.01}]}}}})
         self._generate_and_check('inpaint_soft_inpainting')
@@ -278,8 +276,8 @@ class SDComfyUIGeneratorTest(SdGeneratorTestCase):
     def test_inpaint_full_res(self) -> None:
         """Limited context uploads the selection bounds cropped and scaled to the generation resolution, and reports
         each result's crop at that resolution."""
-        Cache().set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
-        Cache().set(Cache.INPAINT_FULL_RES, True)
+        self.cache.set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
+        self.cache.set(Cache.INPAINT_FULL_RES, True)
         self._generate_and_check('inpaint_full_res')
         self._assert_results_carry_layers()
         self.assert_full_crops_reported()
@@ -288,21 +286,21 @@ class SDComfyUIGeneratorTest(SdGeneratorTestCase):
         """A crop whose generation-resolution size happens to equal the generation area's size is still scaled back
         and drawn into the source."""
         self.select_crop_at_area_size()
-        self._image_size = Cache().get(Cache.GENERATION_SIZE)
-        Cache().set(Cache.BATCH_COUNT, 1)
+        self._image_size = self.cache.get(Cache.GENERATION_SIZE)
+        self.cache.set(Cache.BATCH_COUNT, 1)
         self.run_generate()
         self.assert_results_keep_source_outside_crop(QColor(Qt.GlobalColor.blue))
 
     def test_inpaint_full_res_context_pin(self) -> None:
         """A context pin stretches the uploaded context crop past the selection bounds."""
-        Cache().set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
-        Cache().set(Cache.INPAINT_FULL_RES, True)
+        self.cache.set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
+        self.cache.set(Cache.INPAINT_FULL_RES, True)
         self.image_stack.context_pins.add(CONTEXT_PIN)
         self._generate_and_check('inpaint_full_res_context_pin')
 
     def test_inpaint_controlnet_reusing_generation_area(self) -> None:
         """A ControlNet unit reusing the generation area uses the uploaded inpainting image."""
-        Cache().set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
+        self.cache.set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
         self._set_canny_controlnet_unit()
         self._generate_and_check('inpaint_controlnet')
 
@@ -314,12 +312,12 @@ class SDComfyUIGeneratorTest(SdGeneratorTestCase):
     def test_upscale_applies_result(self) -> None:
         """Upscaling loads the upscaled image into the image stack as one undo step."""
         self._image_size = UPSCALE_SIZE
-        Cache().set(Cache.BATCH_SIZE, 1)
+        self.cache.set(Cache.BATCH_SIZE, 1)
         self.assert_upscale_applied_as_one_undo_step()
 
     def test_upscale_stable_diffusion(self) -> None:
         """Stable Diffusion upscaling queues a tiled Ultimate SD Upscale workflow with a tile ControlNet unit."""
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.EDIT_MODE, EDIT_MODE_IMG2IMG)
         cache.set(Cache.SD_UPSCALING_AVAILABLE, True)
         cache.set(Cache.USE_STABLE_DIFFUSION_UPSCALING, True)
@@ -335,7 +333,7 @@ class SDComfyUIGeneratorTest(SdGeneratorTestCase):
     def test_preprocessor_preview(self) -> None:
         """A preview queues the preprocessor alone, with the panel's parameter values, and returns its one image."""
         assert isinstance(self.generator, SDComfyUIGenerator)
-        Cache().set(Cache.BATCH_SIZE, 1)
+        self.cache.set(Cache.BATCH_SIZE, 1)
         preprocessor = PreprocessorParams(typedef=self._preprocessor(CANNY_PREPROCESSOR),
                                           parameter_values={'low_threshold': 80})
         image, mask = self.generator.get_generation_inputs()
@@ -349,7 +347,7 @@ class SDComfyUIGeneratorTest(SdGeneratorTestCase):
         assert isinstance(self.generator, SDComfyUIGenerator)
         webservice = self.generator.get_webservice()
         assert webservice is not None
-        Cache().set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)
+        self.cache.set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)
         handle = _CancelledWhileWaitingHandle(self.generator)
         AppStateTracker().set_app_state(APP_STATE_LOADING)
         self.addCleanup(AppStateTracker().set_app_state, APP_STATE_EDITING)
@@ -367,7 +365,7 @@ class SDComfyUIGeneratorTest(SdGeneratorTestCase):
     def test_variations_change_only_the_swept_field(self) -> None:
         """Each value's workflow matches a normal one-image workflow except for the swept field, and `Cache` is
         unchanged."""
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.EDIT_MODE, EDIT_MODE_IMG2IMG)
         cache.set(Cache.BATCH_COUNT, 1)
         cache.set(Cache.BATCH_SIZE, 1)
@@ -391,7 +389,7 @@ class SDComfyUIGeneratorTest(SdGeneratorTestCase):
     def test_variations_sweep_the_sampler(self) -> None:
         """A sampler sweep changes only the workflow's sampler, and ComfyUI never offers masked content."""
         assert isinstance(self.generator, SDComfyUIGenerator)
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
         cache.set(Cache.BATCH_COUNT, 1)
         cache.set(Cache.BATCH_SIZE, 1)
@@ -416,7 +414,7 @@ class SDComfyUIGeneratorTest(SdGeneratorTestCase):
 
     def test_variations_give_every_value_the_same_seeds(self) -> None:
         """With several images per value, every value queues one image per seed, from the sweep's seed up."""
-        Cache().set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)
+        self.cache.set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)
         self.run_generate(VariationSweep(Cache.SAMPLING_STEPS, 'Steps', (10, 20), 2, MAX_COMFYUI_SEED))
         workflows = self._queued_workflows()
         samplers = [next(node['inputs'] for node in workflow.values() if node['class_type'] == 'KSampler')
@@ -431,7 +429,7 @@ class SDComfyUIGeneratorTest(SdGeneratorTestCase):
         """ComfyUI sweeps CLIP skip, which it sets per request."""
         assert isinstance(self.generator, SDComfyUIGenerator)
         self.assertIn(Cache.CLIP_SKIP, self.generator.sweep_keys())
-        Cache().set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)
+        self.cache.set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)
         self.assertNotIn(Cache.DENOISING_STRENGTH, self.generator.sweep_keys())
         self.run_generate(VariationSweep(Cache.CLIP_SKIP, 'CLIP skip', (2, 3), 1, TEST_SEED))
         skips = [node['inputs']['stop_at_clip_layer'] for workflow in self._queued_workflows()
@@ -441,7 +439,7 @@ class SDComfyUIGeneratorTest(SdGeneratorTestCase):
     def test_variation_popup_starts_the_confirmed_sweep(self) -> None:
         """The popup opens only for a key that can be swept while nothing generates, and its confirmed sweep runs."""
         assert isinstance(self.generator, SDComfyUIGenerator)
-        Cache().set(Cache.EDIT_MODE, EDIT_MODE_IMG2IMG)
+        self.cache.set(Cache.EDIT_MODE, EDIT_MODE_IMG2IMG)
         sweep = VariationSweep(Cache.GUIDANCE_SCALE, 'CFG scale', (4.0, 7.5), 1, TEST_SEED, 1)
         session = SimpleNamespace(generating=False)
         with mock.patch.object(SDComfyUIGenerator, '_session', new=session), \
@@ -461,7 +459,7 @@ class SDComfyUIGeneratorTest(SdGeneratorTestCase):
             modal_class.return_value.exec.return_value = QDialog.DialogCode.Accepted
             self.generator.show_variation_popup(Cache.GUIDANCE_SCALE, 'CFG scale')
             start.assert_called_once_with(sweep)
-            self.assertEqual(modal_class.call_args.args[:4], (Cache(), Cache.GUIDANCE_SCALE, 'CFG scale',
-                                                             Cache().get(Cache.SEED)))
+            self.assertEqual(modal_class.call_args.args[:4], (self.cache, Cache.GUIDANCE_SCALE, 'CFG scale',
+                                                             self.cache.get(Cache.SEED)))
             # The mock's recorded calls hold `Cache`, whose wrappers would otherwise wait in a reference cycle:
             modal_class.reset_mock()

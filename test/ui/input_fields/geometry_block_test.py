@@ -201,7 +201,7 @@ class GeometryBlockTest(IntraPaintTestCase):
         block.set_values(x=10, y=10, w=100, h=100, angle=0)
         hotkey_filter = _FakeHotkeyFilter()
         registered = hotkey_filter.registered
-        KeyConfig()
+        self.key_config
         bind_step_keys(block, hotkey_filter, KeyConfig, lambda: True)
         expectations = [(KeyConfig.MOVE_LEFT, X, -1), (KeyConfig.MOVE_RIGHT, X, 1), (KeyConfig.MOVE_UP, Y, -1),
                         (KeyConfig.MOVE_DOWN, Y, 1), (KeyConfig.PAN_LEFT, WIDTH, -1), (KeyConfig.PAN_RIGHT, WIDTH, 1),
@@ -222,11 +222,11 @@ class GeometryBlockTest(IntraPaintTestCase):
         block = GeometryBlock()
         hotkey_filter = _FakeHotkeyFilter()
         registered = hotkey_filter.registered
-        KeyConfig()
+        self.key_config
         bind_step_keys(block, hotkey_filter, KeyConfig, lambda: False)
         self.assertFalse(registered[KeyConfig.MOVE_RIGHT]())
         self.assertEqual(block.value(X), 0)
-        self.assertIn(key_hint_text(KeyConfig().get(KeyConfig.MOVE_RIGHT)), block.field(X).toolTip())
+        self.assertIn(key_hint_text(self.key_config.get(KeyConfig.MOVE_RIGHT)), block.field(X).toolTip())
 
     def test_horizontal_layout_puts_rows_on_one_line(self) -> None:
         """The short-strip form puts all four fields on one row, and the stacked form uses two."""
@@ -262,7 +262,7 @@ class GeometryBlockTest(IntraPaintTestCase):
 
     def test_tooltips_with_unbound_keys(self) -> None:
         """An unbound step key leaves the 'Keys' line, and an unbound fixed-aspect modifier leaves the lock hint."""
-        key_config = KeyConfig()
+        key_config = self.key_config
         key_config.set(KeyConfig.MOVE_LEFT, [])
         key_config.set(KeyConfig.FIXED_ASPECT_MODIFIER, '')
         block = GeometryBlock()

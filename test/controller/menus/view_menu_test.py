@@ -5,7 +5,6 @@ from PySide6.QtCore import Qt, QSize
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.menus.view_menu import ViewMenu, MENU_VIEW
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
@@ -22,10 +21,11 @@ class ViewMenuTest(IntraPaintTestCase):
         super().setUp()
         self.app_state = AppStateTracker()
         size = QSize(512, 512)
-        image_stack = ImageStack(size, size, size, size, UndoStack(), AppConfig(), Cache())
-        self.window = MainWindow(image_stack, self.app_state, HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
+        image_stack = ImageStack(size, size, size, size, UndoStack(), self.app_config, self.cache)
+        self.window = MainWindow(image_stack, self.app_state, HotkeyFilter(), self.app_config, self.cache,
+                                 self.key_config)
         self.viewer = MagicMock()
-        self.menu = ViewMenu(self.app_state, self.window, self.viewer, AppConfig(), Cache(), KeyConfig())
+        self.menu = ViewMenu(self.app_state, self.window, self.viewer, self.app_config, self.cache, self.key_config)
         self.menu.build_menus()
 
     def test_actions_in_declaration_order(self) -> None:
@@ -57,10 +57,10 @@ class ViewMenuTest(IntraPaintTestCase):
 
     def test_toggles_follow_settings(self) -> None:
         """Each toggle flips its setting, and its check state follows the setting."""
-        cases = ((self.menu.toggle_rulers, AppConfig(), AppConfig.SHOW_RULERS),
-                 (self.menu.toggle_control_hints, AppConfig(), AppConfig.SHOW_TOOL_CONTROL_HINTS),
-                 (self.menu.toggle_selection_overlay, AppConfig(), AppConfig.SHOW_SELECTION_OVERLAY),
-                 (self.menu.toggle_canvas_extras, Cache(), Cache.SHOW_CANVAS_EXTRAS))
+        cases = ((self.menu.toggle_rulers, self.app_config, AppConfig.SHOW_RULERS),
+                 (self.menu.toggle_control_hints, self.app_config, AppConfig.SHOW_TOOL_CONTROL_HINTS),
+                 (self.menu.toggle_selection_overlay, self.app_config, AppConfig.SHOW_SELECTION_OVERLAY),
+                 (self.menu.toggle_canvas_extras, self.cache, Cache.SHOW_CANVAS_EXTRAS))
         for method, config, key in cases:
             with self.subTest(key=key):
                 action = self.menu.get_action_for_method(method)
@@ -75,9 +75,9 @@ class ViewMenuTest(IntraPaintTestCase):
 
     def test_canvas_extras_setting_hides_markers(self) -> None:
         """Turning off the canvas extras setting puts the viewer's canvas extras in hide mode."""
-        Cache().set(Cache.SHOW_CANVAS_EXTRAS, False)
+        self.cache.set(Cache.SHOW_CANVAS_EXTRAS, False)
         self.assertTrue(self.viewer.canvas_extras.hide_mode)
-        Cache().set(Cache.SHOW_CANVAS_EXTRAS, True)
+        self.cache.set(Cache.SHOW_CANVAS_EXTRAS, True)
         self.assertFalse(self.viewer.canvas_extras.hide_mode)
 
     def test_full_screen_entry_follows_window_state(self) -> None:

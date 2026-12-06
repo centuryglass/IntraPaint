@@ -4,7 +4,6 @@ import sys
 from PySide6.QtCore import QSize, QRect
 from PySide6.QtWidgets import QApplication
 
-from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.generation_area_controller import apply_generation_area_frame, record_generation_area_size
@@ -30,10 +29,10 @@ class GenerationAreaToolPanelTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        Cache().set(Cache.RECENT_GENERATION_AREA_SIZES, [])
+        self.cache.set(Cache.RECENT_GENERATION_AREA_SIZES, [])
         self.image_stack = ImageStack(IMAGE_SIZE, QSize(384, 384), QSize(8, 8), MAX_AREA_SIZE,
-                                      UndoStack(), AppConfig(), Cache())
-        self.panel = GenerationAreaToolPanel(self.image_stack, AppConfig(), Cache(), KeyConfig())
+                                      UndoStack(), self.app_config, self.cache)
+        self.panel = GenerationAreaToolPanel(self.image_stack, self.app_config, self.cache, self.key_config)
         self.geometry = self.panel.geometry_block
 
     def _assert_fields_match_area(self) -> None:
@@ -51,14 +50,14 @@ class GenerationAreaToolPanelTest(IntraPaintTestCase):
     def test_centered_shrink_past_old_range(self) -> None:
         """Shrinking around the center moves x and y past the old field limits, and the fields still follow."""
         self.image_stack.generation_area = QRect(320, 192, 384, 384)
-        apply_generation_area_frame(Cache(), AppConfig(), self.image_stack, QSize(128, 128))
+        apply_generation_area_frame(self.cache, self.app_config, self.image_stack, QSize(128, 128))
         self.assertEqual(self.image_stack.generation_area, QRect(448, 320, 128, 128))
         self._assert_fields_match_area()
 
     def test_growth_below_old_value(self) -> None:
         """Growing the area lowers the position limits below the old values, and the fields still follow."""
         self.image_stack.generation_area = QRect(800, 500, 128, 128)
-        apply_generation_area_frame(Cache(), AppConfig(), self.image_stack, QSize(512, 512))
+        apply_generation_area_frame(self.cache, self.app_config, self.image_stack, QSize(512, 512))
         self.assertEqual(self.image_stack.generation_area, QRect(512, 128, 512, 512))
         self._assert_fields_match_area()
 
@@ -83,9 +82,9 @@ class GenerationAreaToolPanelTest(IntraPaintTestCase):
         self.image_stack.generation_area = QRect(0, 0, 384, 384)
         width_field = self.geometry.field(WIDTH)
         width_field.set_value(300)
-        self.assertEqual(Cache().get(Cache.RECENT_GENERATION_AREA_SIZES), [])
+        self.assertEqual(self.cache.get(Cache.RECENT_GENERATION_AREA_SIZES), [])
         width_field.entryCommitted.emit()
-        self.assertEqual(Cache().get(Cache.RECENT_GENERATION_AREA_SIZES), ['300x384'])
+        self.assertEqual(self.cache.get(Cache.RECENT_GENERATION_AREA_SIZES), ['300x384'])
 
     def test_oversized_typed_frame(self) -> None:
         """A typed size too large for a C int selects the largest area that fits."""
@@ -119,7 +118,7 @@ class GenerationAreaToolPanelTest(IntraPaintTestCase):
         self.assertEqual(len(self.panel.recent_buttons), RECENT_FRAME_COUNT)
         self.assertEqual(self._slot_texts(), [EMPTY_SLOT_TEXT] * RECENT_FRAME_COUNT)
         self.assertFalse(any(button.isEnabled() for button in self.panel.recent_buttons))
-        record_generation_area_size(Cache(), QSize(300, 200))
+        record_generation_area_size(self.cache, QSize(300, 200))
         self.assertEqual(self._slot_texts(), ['300x200'] + [EMPTY_SLOT_TEXT] * (RECENT_FRAME_COUNT - 1))
         self.assertTrue(self.panel.recent_buttons[0].isEnabled())
         self.assertFalse(self.panel.recent_buttons[1].isEnabled())
@@ -127,24 +126,24 @@ class GenerationAreaToolPanelTest(IntraPaintTestCase):
     def test_recent_slots_keep_positions(self) -> None:
         """A size keeps its slot as newer sizes are added and as it is used again."""
         for width in (100, 200, 300):
-            record_generation_area_size(Cache(), QSize(width, 100))
+            record_generation_area_size(self.cache, QSize(width, 100))
         self.assertEqual(self._slot_texts(), ['100x100', '200x100', '300x100', EMPTY_SLOT_TEXT])
-        record_generation_area_size(Cache(), QSize(400, 100))
+        record_generation_area_size(self.cache, QSize(400, 100))
         self.assertEqual(self._slot_texts(), ['100x100', '200x100', '300x100', '400x100'])
         self.panel.recent_buttons[0].click()
         self.assertEqual(self.image_stack.generation_area.size(), QSize(100, 100))
         self.assertEqual(self._slot_texts(), ['100x100', '200x100', '300x100', '400x100'])
         # 200x100 is now the oldest, so the new size takes its slot:
-        record_generation_area_size(Cache(), QSize(500, 100))
+        record_generation_area_size(self.cache, QSize(500, 100))
         self.assertEqual(self._slot_texts(), ['100x100', '500x100', '300x100', '400x100'])
 
     def test_previous_button(self) -> None:
         """Previous switches to the last other size, names its key, and is disabled until there is one."""
-        key = key_hint_text(KeyConfig().get(KeyConfig.PREVIOUS_GENERATION_FRAME_KEY))
+        key = key_hint_text(self.key_config.get(KeyConfig.PREVIOUS_GENERATION_FRAME_KEY))
         self.assertIn(key, self.panel.previous_button.toolTip())
         self.assertFalse(self.panel.previous_button.isEnabled())
-        apply_generation_area_frame(Cache(), AppConfig(), self.image_stack, QSize(300, 300))
-        apply_generation_area_frame(Cache(), AppConfig(), self.image_stack, QSize(200, 200))
+        apply_generation_area_frame(self.cache, self.app_config, self.image_stack, QSize(300, 300))
+        apply_generation_area_frame(self.cache, self.app_config, self.image_stack, QSize(200, 200))
         self.assertTrue(self.panel.previous_button.isEnabled())
         self.panel.previous_button.click()
         self.assertEqual(self.image_stack.generation_area.size(), QSize(300, 300))
@@ -167,7 +166,7 @@ class GenerationAreaToolPanelTest(IntraPaintTestCase):
 
     def test_resolution_line_follows_cache(self) -> None:
         """The line names the resolution and rule, and Edit asks for the generation panel."""
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.GENERATION_RESOLUTION_RULE, RESOLUTION_RULE_MANUAL)
         cache.set(Cache.GENERATION_SIZE, QSize(640, 448))
         self.assertEqual(self.panel.resolution_label.text(), 'Generates at 640 x 448')
@@ -183,7 +182,7 @@ class GenerationAreaToolPanelTest(IntraPaintTestCase):
         color = caution_color()
         if color is None:
             self.skipTest('The test theme has no caution color')
-        cache = Cache()
+        cache = self.cache
         for rule, cautioned in ((RESOLUTION_RULE_MANUAL, True), (RESOLUTION_RULE_MATCH_AREA, False)):
             with self.subTest(rule=rule):
                 cache.set(Cache.GENERATION_RESOLUTION_RULE, rule)

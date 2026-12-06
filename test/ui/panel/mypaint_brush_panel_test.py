@@ -8,9 +8,6 @@ from PySide6.QtCore import QSize, Qt
 from PySide6.QtWidgets import QApplication, QToolButton, QWidget
 from PySide6.QtTest import QTest
 
-from intrapaint.config.application_config import AppConfig
-from intrapaint.config.cache import Cache
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.image.mypaint.mypaint_brush import MyPaintBrush
 from intrapaint.ui.layout.panel_fit import Orientation
 from intrapaint.ui.widget.panel_section import HEADER_HEIGHT, PanelSection
@@ -130,7 +127,7 @@ class MypaintBrushPanelTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.panel = MypaintBrushPanel(AppConfig(), Cache(), BRUSH_KEY)
+        self.panel = MypaintBrushPanel(self.app_config, self.cache, BRUSH_KEY)
 
     def _grid_paths(self) -> list[str]:
         return [os.path.abspath(path) for path in self.panel.grid.brush_paths()]
@@ -144,7 +141,7 @@ class MypaintBrushPanelTest(IntraPaintTestCase):
         self.assertEqual([combo.itemText(i) for i in range(combo.count())], names)
         category_list = self.panel.category_list
         self.assertEqual([category_list.item(i).text() for i in range(category_list.count())], names)
-        self.assertEqual(self.panel.grid.count(), len(AppConfig().get(FAV_CONFIG_KEY)))
+        self.assertEqual(self.panel.grid.count(), len(self.app_config.get(FAV_CONFIG_KEY)))
 
     def test_choosing_category_filters_grid(self) -> None:
         """Each category fills the grid with only that category's brushes, and the combo box and list follow."""
@@ -189,7 +186,7 @@ class MypaintBrushPanelTest(IntraPaintTestCase):
         self.panel.set_category('classic')
         grid = self.panel.grid
         grid.setCurrentItem(grid.find_brush(os.path.abspath(CHARCOAL_PATH)))
-        self.assertEqual(Cache().get(BRUSH_KEY), os.path.relpath(CHARCOAL_PATH, RESOURCE_ROOT))
+        self.assertEqual(self.cache.get(BRUSH_KEY), os.path.relpath(CHARCOAL_PATH, RESOURCE_ROOT))
         self.assertEqual(self.panel.header_bar.name_label.full_text, 'charcoal')
         self.assertEqual(self.panel.chip.name_label.text(), 'charcoal')
         self.assertEqual(self.panel.chip.category_label.text(), 'classic')
@@ -197,12 +194,12 @@ class MypaintBrushPanelTest(IntraPaintTestCase):
     def test_brush_change_selects_tile_and_chip(self) -> None:
         """A brush set through Cache is selected in the grid when shown, and the header bar and chip follow it."""
         self.panel.set_category('classic')
-        Cache().set(BRUSH_KEY, os.path.relpath(PENCIL_PATH, RESOURCE_ROOT))
+        self.cache.set(BRUSH_KEY, os.path.relpath(PENCIL_PATH, RESOURCE_ROOT))
         selected = [os.path.abspath(item.data(BRUSH_PATH_ROLE)) for item in self.panel.grid.selectedItems()]
         self.assertEqual(selected, [os.path.abspath(PENCIL_PATH)])
         self.assertEqual(self.panel.chip.name_label.text(), 'pencil')
         self.assertEqual(self.panel.header_bar.name_label.full_text, 'pencil')
-        Cache().set(BRUSH_KEY, os.path.relpath(CHARCOAL_PATH, RESOURCE_ROOT))
+        self.cache.set(BRUSH_KEY, os.path.relpath(CHARCOAL_PATH, RESOURCE_ROOT))
         selected = [os.path.abspath(item.data(BRUSH_PATH_ROLE)) for item in self.panel.grid.selectedItems()]
         self.assertEqual(selected, [os.path.abspath(CHARCOAL_PATH)])
 
@@ -211,12 +208,12 @@ class MypaintBrushPanelTest(IntraPaintTestCase):
         count = self.panel.grid.count()
         self.panel.add_favorite(CHARCOAL_PATH)
         self.assertEqual(self.panel.grid.count(), count + 1)
-        self.assertEqual(AppConfig().get(FAV_CONFIG_KEY)[-1], 'classic/charcoal')
+        self.assertEqual(self.app_config.get(FAV_CONFIG_KEY)[-1], 'classic/charcoal')
         self.panel.add_favorite(CHARCOAL_PATH)
         self.assertEqual(self.panel.grid.count(), count + 1)
         self.panel.remove_favorite(CHARCOAL_PATH)
         self.assertEqual(self.panel.grid.count(), count)
-        self.assertNotIn('classic/charcoal', AppConfig().get(FAV_CONFIG_KEY))
+        self.assertNotIn('classic/charcoal', self.app_config.get(FAV_CONFIG_KEY))
 
     def test_last_favorite_removed_drops_category(self) -> None:
         """Removing the last favorite removes the Favorites category at once and shows another one."""
@@ -228,21 +225,21 @@ class MypaintBrushPanelTest(IntraPaintTestCase):
 
     def test_first_favorite_adds_category(self) -> None:
         """With no favorites there's no Favorites category, and adding one creates it first in the order."""
-        AppConfig().set(FAV_CONFIG_KEY, [])
-        panel = MypaintBrushPanel(AppConfig(), Cache(), BRUSH_KEY)
+        self.app_config.set(FAV_CONFIG_KEY, [])
+        panel = MypaintBrushPanel(self.app_config, self.cache, BRUSH_KEY)
         self.assertNotIn(FAVORITES_CATEGORY_NAME, panel.category_names)
         panel.add_favorite(PENCIL_PATH)
         self.assertEqual(panel.category_names[0], FAVORITES_CATEGORY_NAME)
 
     def test_panels_share_favorites(self) -> None:
         """A favorite added in one panel appears in every other panel."""
-        other = MypaintBrushPanel(AppConfig(), Cache(), BRUSH_KEY, library=self.panel.library)
+        other = MypaintBrushPanel(self.app_config, self.cache, BRUSH_KEY, library=self.panel.library)
         self.panel.add_favorite(CHARCOAL_PATH)
         self.assertIn(os.path.abspath(CHARCOAL_PATH), [os.path.abspath(p) for p in other.grid.brush_paths()])
 
     def test_stars_toggle_active_favorite(self) -> None:
         """The chip's and header bar's stars reflect and toggle whether the active brush is a favorite."""
-        Cache().set(BRUSH_KEY, os.path.relpath(CHARCOAL_PATH, RESOURCE_ROOT))
+        self.cache.set(BRUSH_KEY, os.path.relpath(CHARCOAL_PATH, RESOURCE_ROOT))
         for star in (self.panel.chip.star, self.panel.header_bar.star):
             with self.subTest(star=star):
                 self.assertFalse(star.isChecked())
@@ -264,7 +261,7 @@ class MypaintBrushPanelTest(IntraPaintTestCase):
         point = star_rect(grid.visualItemRect(item)).center()
         QTest.mouseClick(grid.viewport(), Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, point)
         self.assertTrue(self.panel.is_favorite(CHARCOAL_PATH))
-        self.assertNotEqual(Cache().get(BRUSH_KEY), os.path.relpath(CHARCOAL_PATH, RESOURCE_ROOT))
+        self.assertNotEqual(self.cache.get(BRUSH_KEY), os.path.relpath(CHARCOAL_PATH, RESOURCE_ROOT))
         self.panel.hide()
 
     def test_compact_form_shows_favorite_thumbnails(self) -> None:
@@ -305,7 +302,7 @@ class MyPaintBrushToolPanelTest(IntraPaintTestCase):
         super().setUp()
         self.brush = MyPaintBrush()
         self.brush.load_file(PENCIL_PATH)
-        self.panel = MyPaintBrushToolPanel(self.brush, AppConfig(), Cache(), KeyConfig())
+        self.panel = MyPaintBrushToolPanel(self.brush, self.app_config, self.cache, self.key_config)
 
     def test_block_has_size_only(self) -> None:
         """Opacity and hardness are left to the brush file."""
@@ -419,7 +416,7 @@ class MyPaintBrushToolPanelTest(IntraPaintTestCase):
 
     def test_compact_strip_chip_keeps_the_whole_name(self) -> None:
         """Beside the favorites in a strip, the chip is never narrower than its whole brush name."""
-        Cache().set(BRUSH_KEY, os.path.relpath(CHARCOAL_PATH, RESOURCE_ROOT))
+        self.cache.set(BRUSH_KEY, os.path.relpath(CHARCOAL_PATH, RESOURCE_ROOT))
         picker = self.panel.brush_panel
         picker.set_compact(True, beside=True)
         chip = picker.chip

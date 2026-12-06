@@ -11,7 +11,6 @@ from PySide6.QtWidgets import QApplication, QGraphicsScene, QLabel, QMenu, QWidg
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.image_generation.generated_image_batch import FullResolutionFrame
 from intrapaint.controller.image_generation.generation_session import GenerationSession
 from intrapaint.controller.image_generation.test_generator import TestGenerator
@@ -62,10 +61,10 @@ class GeneratedImageSelectorViewTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, QSize(8, 8), IMAGE_SIZE,
-                                      UndoStack(), AppConfig(), Cache())
-        session = GenerationSession(self.image_stack, AppStateTracker(), Cache(), AppConfig())
-        self.selector = GeneratedImageSelector(self.image_stack, session, HotkeyFilter(), lambda: None, Cache(),
-                                               AppConfig(), KeyConfig())
+                                      UndoStack(), self.app_config, self.cache)
+        session = GenerationSession(self.image_stack, AppStateTracker(), self.cache, self.app_config)
+        self.selector = GeneratedImageSelector(self.image_stack, session, HotkeyFilter(), lambda: None, self.cache,
+                                               self.app_config, self.key_config)
         self.selector.resize(400, 300)
         self.selector._zoom_to_option(0, True)
 
@@ -144,17 +143,17 @@ class GeneratedImageSelectorBatchTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        cache = Cache()
+        cache = self.cache
         # Option images are stored and compared at the generation area's own size, which keeps the pixel assertions
         # below exact:
         cache.set(Cache.GENERATION_SIZE, IMAGE_SIZE)
         cache.set(Cache.EDIT_SIZE, IMAGE_SIZE)
         self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, QSize(8, 8), IMAGE_SIZE,
-                                      UndoStack(), AppConfig(), Cache())
+                                      UndoStack(), self.app_config, self.cache)
         self.image_stack.load_image(_solid(QColor(200, 10, 10)))
-        session = GenerationSession(self.image_stack, AppStateTracker(), Cache(), AppConfig())
-        self.selector = GeneratedImageSelector(self.image_stack, session, HotkeyFilter(), lambda: None, Cache(),
-                                               AppConfig(), KeyConfig())
+        session = GenerationSession(self.image_stack, AppStateTracker(), self.cache, self.app_config)
+        self.selector = GeneratedImageSelector(self.image_stack, session, HotkeyFilter(), lambda: None, self.cache,
+                                               self.app_config, self.key_config)
         self.selector.resize(400, 300)
 
     def _fill_batch(self) -> None:
@@ -188,7 +187,7 @@ class GeneratedImageSelectorBatchTest(IntraPaintTestCase):
 
     def test_snapshot_stores_raw_edit_mode(self) -> None:
         """The batch stores the value `Cache.EDIT_MODE` holds, not a translated label."""
-        self.assertEqual(self.selector._session.current.edit_mode, Cache().get(Cache.EDIT_MODE))
+        self.assertEqual(self.selector._session.current.edit_mode, self.cache.get(Cache.EDIT_MODE))
 
     def test_archive_skips_batch_without_results(self) -> None:
         """Archiving a batch of placeholders stores nothing."""
@@ -338,7 +337,7 @@ class GeneratedImageSelectorBatchTest(IntraPaintTestCase):
 
     def _switch_live_mode_to_img2img(self) -> None:
         """Moves the app's current mode away from the batch's inpaint mode."""
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.EDIT_MODE, EDIT_MODE_IMG2IMG)
 
     def test_rebuild_uses_batch_edit_mode_not_live_cache(self) -> None:
@@ -414,13 +413,14 @@ class GeneratedImageSelectorWindowTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.GENERATION_SIZE, IMAGE_SIZE)
         cache.set(Cache.EDIT_SIZE, IMAGE_SIZE)
         self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, QSize(8, 8), IMAGE_SIZE,
-                                      UndoStack(), AppConfig(), Cache())
+                                      UndoStack(), self.app_config, self.cache)
         self.image_stack.load_image(_solid(QColor(200, 10, 10)))
-        self.window = MainWindow(self.image_stack, AppStateTracker(), HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
+        self.window = MainWindow(self.image_stack, AppStateTracker(), HotkeyFilter(), self.app_config, self.cache,
+                                 self.key_config)
         self.selector: GeneratedImageSelector = self.window._ensure_image_selector()
 
     def _run_completed_generation(self) -> None:
@@ -577,17 +577,18 @@ class GeneratedImageSelectorGenerationTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.GENERATION_SIZE, IMAGE_SIZE)
         cache.set(Cache.EDIT_SIZE, IMAGE_SIZE)
         cache.set(Cache.BATCH_COUNT, 1)
         cache.set(Cache.BATCH_SIZE, OPTION_COUNT)
         self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, QSize(8, 8), IMAGE_SIZE,
-                                      UndoStack(), AppConfig(), Cache())
+                                      UndoStack(), self.app_config, self.cache)
         self.image_stack.load_image(_solid(QColor(10, 20, 30)))
-        self.window = MainWindow(self.image_stack, AppStateTracker(), HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
-        self.generator = TestGenerator(self.window, self.image_stack, AppStateTracker(), Cache(), AppConfig(),
-                                       KeyConfig())
+        self.window = MainWindow(self.image_stack, AppStateTracker(), HotkeyFilter(), self.app_config, self.cache,
+                                 self.key_config)
+        self.generator = TestGenerator(self.window, self.image_stack, AppStateTracker(), self.cache, self.app_config,
+                                       self.key_config)
         # Results reach the window through a main-thread timer, which these tests bypass:
         self.generator._cache_generated_image = self.window.generation_session.store_result  # type: ignore
         start_patch = patch.object(AsyncTask, 'start', AsyncTask.run)
@@ -662,15 +663,16 @@ class _RunScreenTestCase(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.GENERATION_SIZE, IMAGE_SIZE)
         cache.set(Cache.EDIT_SIZE, IMAGE_SIZE)
         cache.set(Cache.BATCH_COUNT, 1)
         cache.set(Cache.BATCH_SIZE, self.BATCH)
         self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, QSize(8, 8), IMAGE_SIZE,
-                                      UndoStack(), AppConfig(), Cache())
+                                      UndoStack(), self.app_config, self.cache)
         self.image_stack.load_image(_solid(QColor(10, 20, 30)))
-        self.window = MainWindow(self.image_stack, AppStateTracker(), HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
+        self.window = MainWindow(self.image_stack, AppStateTracker(), HotkeyFilter(), self.app_config, self.cache,
+                                 self.key_config)
         self.session = self.window.generation_session
         self.cancel_requests: list[bool] = []
         self.window.cancel_generation.connect(lambda: self.cancel_requests.append(True))
@@ -1097,7 +1099,7 @@ class GeneratedImageSelectorTypedNumberTest(_RunScreenTestCase):
 
     def test_grid_hint_names_the_last_option(self) -> None:
         """The grid's key hint runs to the last option's number, past 9."""
-        self.assertIn(rich_text_key_hint(str(self.BATCH)), _control_hint(KeyConfig(), False, self.BATCH + 1))
+        self.assertIn(rich_text_key_hint(str(self.BATCH)), _control_hint(self.key_config, False, self.BATCH + 1))
 
     def test_panel_shortcut_keys_reach_the_selector(self) -> None:
         """The digits bound to panel shortcuts focus options instead of opening the hidden panels."""
@@ -1127,12 +1129,14 @@ class GeneratedImageSelectorGridLayoutTest(IntraPaintTestCase):
     """Tests how the grid fills the view and leaves room for the bottom row's captions."""
 
     def _selector(self, option_count: int, width: int = 1600, height: int = 900) -> GeneratedImageSelector:
-        image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, QSize(8, 8), IMAGE_SIZE, UndoStack(), AppConfig(), Cache())
-        Cache().set(Cache.BATCH_SIZE, 1)
-        Cache().set(Cache.BATCH_COUNT, option_count)
-        session = GenerationSession(image_stack, AppStateTracker(), Cache(), AppConfig())
-        selector = GeneratedImageSelector(image_stack, session, HotkeyFilter(), lambda: None, Cache(), AppConfig(),
-                                          KeyConfig())
+        image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, QSize(8, 8), IMAGE_SIZE, UndoStack(), self.app_config,
+                                 self.cache)
+        self.cache.set(Cache.BATCH_SIZE, 1)
+        self.cache.set(Cache.BATCH_COUNT, option_count)
+        session = GenerationSession(image_stack, AppStateTracker(), self.cache, self.app_config)
+        selector = GeneratedImageSelector(image_stack, session, HotkeyFilter(), lambda: None, self.cache,
+                                          self.app_config,
+                                          self.key_config)
         selector.resize(width, height)
         selector._layout.activate()
         selector._apply_ideal_image_arrangement()
@@ -1243,19 +1247,19 @@ class GeneratedImageSelectorOverlayTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.GENERATION_SIZE, IMAGE_SIZE)
         cache.set(Cache.EDIT_SIZE, IMAGE_SIZE)
         cache.set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
         cache.set(Cache.BATCH_COUNT, 1)
         cache.set(Cache.BATCH_SIZE, 2)
         self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, QSize(8, 8), IMAGE_SIZE,
-                                      UndoStack(), AppConfig(), Cache())
+                                      UndoStack(), self.app_config, self.cache)
         self.image_stack.load_image(_gradient())
         select_rect(self.image_stack, self.SELECTION)
-        self.session = GenerationSession(self.image_stack, AppStateTracker(), Cache(), AppConfig())
-        self.selector = GeneratedImageSelector(self.image_stack, self.session, HotkeyFilter(), lambda: None, Cache(),
-                                               AppConfig(), KeyConfig())
+        self.session = GenerationSession(self.image_stack, AppStateTracker(), self.cache, self.app_config)
+        self.selector = GeneratedImageSelector(self.image_stack, self.session, HotkeyFilter(), lambda: None, self.cache,
+                                               self.app_config, self.key_config)
         self.selector.resize(400, 300)
         self.session.generation_started.connect(self.selector.start_new_options)
         self.session.image_ready.connect(self.selector.add_image_option)
@@ -1321,7 +1325,7 @@ class GeneratedImageSelectorOverlayTest(IntraPaintTestCase):
 
     def _generate_limited_context(self) -> FullResolutionFrame:
         """Runs a limited-context inpaint at `GENERATION_SIZE`, and returns its frame."""
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.GENERATION_SIZE, self.GENERATION_SIZE)
         cache.set(Cache.INPAINT_FULL_RES, True)
         cache.set(Cache.INPAINT_FULL_RES_PADDING, 2)
@@ -1334,7 +1338,7 @@ class GeneratedImageSelectorOverlayTest(IntraPaintTestCase):
         """A limited-context option stays at the generation area's size, and its overlay is the crop at the frame's
         size, covering the frame in scene coordinates."""
         frame = self._generate_limited_context()
-        AppConfig().set(AppConfig.SHOW_OPTIONS_FULL_RESOLUTION, True)
+        self.app_config.set(AppConfig.SHOW_OPTIONS_FULL_RESOLUTION, True)
         item = self.selector._option_items[1]
         self.assertEqual(item.size, IMAGE_SIZE)
         overlay = item.overlay_item
@@ -1344,7 +1348,7 @@ class GeneratedImageSelectorOverlayTest(IntraPaintTestCase):
     def test_full_resolution_crop_is_clipped_by_the_paste_mask(self) -> None:
         """The crop shows inside the paste mask and is clear outside it, at the mask's own pixel boundary."""
         frame = self._generate_limited_context()
-        AppConfig().set(AppConfig.SHOW_OPTIONS_FULL_RESOLUTION, True)
+        self.app_config.set(AppConfig.SHOW_OPTIONS_FULL_RESOLUTION, True)
         overlay = self.selector._option_items[1].overlay_item.pixmap().toImage()
         to_overlay = frame.size.width() / frame.bounds.width()
         inside = (self.SELECTION.center() - frame.bounds.topLeft()) * to_overlay
@@ -1359,8 +1363,8 @@ class GeneratedImageSelectorOverlayTest(IntraPaintTestCase):
         changes size."""
         self._generate_limited_context()
         item = self.selector._option_items[1]
-        AppConfig().set(AppConfig.SHOW_OPTIONS_FULL_RESOLUTION, True)
-        AppConfig().set(AppConfig.SHOW_OPTIONS_FULL_RESOLUTION, False)
+        self.app_config.set(AppConfig.SHOW_OPTIONS_FULL_RESOLUTION, True)
+        self.app_config.set(AppConfig.SHOW_OPTIONS_FULL_RESOLUTION, False)
         self.assertEqual(item.size, IMAGE_SIZE)
         self.assertEqual(item.overlay_item.pixmap().size(), IMAGE_SIZE)
         self.assertEqual(item.overlay_item.sceneBoundingRect(), QRectF(item.bounds))
@@ -1369,7 +1373,7 @@ class GeneratedImageSelectorOverlayTest(IntraPaintTestCase):
         """Selection outlines and "zoom to changes" place area coordinates at the item's position in both modes."""
         self._generate_limited_context()
         for full_resolution in (False, True):
-            AppConfig().set(AppConfig.SHOW_OPTIONS_FULL_RESOLUTION, full_resolution)
+            self.app_config.set(AppConfig.SHOW_OPTIONS_FULL_RESOLUTION, full_resolution)
             item = self.selector._option_items[1]
             selection = self.selector._selections[1]
             self.assertEqual(selection.scale(), 1.0)
@@ -1400,12 +1404,12 @@ class OverlaySamplingTest(IntraPaintTestCase):
     def _render_checkerboard(self, target_size: int) -> set[int]:
         """Renders an option whose overlay is a 1px checkerboard into a square of `target_size`, and returns the
         red values drawn."""
-        Cache().set(Cache.EDIT_SIZE, QSize(8, 8))
+        self.cache.set(Cache.EDIT_SIZE, QSize(8, 8))
         checker = QImage(QSize(8, 8), QImage.Format.Format_ARGB32_Premultiplied)
         for y in range(8):
             for x in range(8):
                 checker.setPixelColor(x, y, QColor(255, 255, 255) if (x + y) % 2 else QColor(0, 0, 0))
-        item = ImageOption(_solid(QColor(0, 0, 0), QSize(8, 8)), '', Cache(), AppConfig(), None,
+        item = ImageOption(_solid(QColor(0, 0, 0), QSize(8, 8)), '', self.cache, self.app_config, None,
                            OptionOverlay(checker, None, QRect(0, 0, 8, 8)))
         scene = QGraphicsScene()
         scene.addItem(item)

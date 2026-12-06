@@ -16,7 +16,7 @@ class InputFieldConfigTest(IntraPaintTestCase):
 
     def test_pen_style_combo_box(self) -> None:
         """The pen style box selects the stored line style and shows the key's tooltip."""
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.SHAPE_TOOL_LINE_STYLE, LINE_STYLE_DASH_DOT)
         box = PenStyleComboBox(cache, Cache.SHAPE_TOOL_LINE_STYLE)
         self.assertEqual(box.option(), LINE_STYLE_DASH_DOT)
@@ -24,7 +24,7 @@ class InputFieldConfigTest(IntraPaintTestCase):
 
     def test_pen_join_style_combo_box(self) -> None:
         """The pen join style box selects the stored join style and shows the key's tooltip."""
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.SHAPE_TOOL_LINE_JOIN_STYLE, JOIN_STYLE_BEVEL)
         box = PenJoinStyleComboBox(cache, Cache.SHAPE_TOOL_LINE_JOIN_STYLE)
         self.assertEqual(box.option(), JOIN_STYLE_BEVEL)
@@ -32,7 +32,7 @@ class InputFieldConfigTest(IntraPaintTestCase):
 
     def test_shape_mode_combo_box(self) -> None:
         """The shape mode box selects the stored mode and shows the key's tooltip."""
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.SHAPE_TOOL_MODE, ShapeMode.STAR.name)
         box = ShapeModeComboBox(cache, Cache.SHAPE_TOOL_MODE)
         self.assertEqual(box.value(), ShapeMode.STAR)
@@ -40,7 +40,7 @@ class InputFieldConfigTest(IntraPaintTestCase):
 
     def test_fill_style_combo_box(self) -> None:
         """The fill style box selects the stored pattern and shows the key's tooltip."""
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.SHAPE_TOOL_FILL_PATTERN, BRUSH_PATTERN_CROSSED)
         box = FillStyleComboBox(cache, Cache.SHAPE_TOOL_FILL_PATTERN, include_no_fill_option=True)
         self.assertEqual(box.option(), BRUSH_PATTERN_CROSSED)

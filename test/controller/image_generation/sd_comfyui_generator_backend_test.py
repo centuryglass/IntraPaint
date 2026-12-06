@@ -8,7 +8,6 @@ from sd_backend_client.api.comfyui_webservice import ComfyEndpoints, ComfyModelT
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.image_generation.sd_comfyui_generator import SDComfyUIGenerator
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_LOADING
 from intrapaint.util.shared_constants import EDIT_MODE_TXT2IMG
@@ -69,7 +68,7 @@ class SDComfyUIGeneratorBackendTest(SdGeneratorTestCase):
         backend.route('POST', ComfyEndpoints.FREE, {})
 
         generator = SDComfyUIGenerator(None, self.image_stack, AppStateTracker(),  # type: ignore
-                                       Cache(), AppConfig(), KeyConfig(), self.server_args())
+                                       self.cache, self.app_config, self.key_config, self.server_args())
         self.capture_generated_images(generator)
         self.generator = generator
         webservice = generator.get_webservice()
@@ -117,7 +116,7 @@ class SDComfyUIGeneratorBackendTest(SdGeneratorTestCase):
         """Model configs join the default options, hypernetworks are cached sorted, and schedulers replace the
         defaults."""
         self._comfyui_generator().cache_generator_specific_data()
-        cache = Cache()
+        cache = self.cache
         self.assertEqual(cache.get_options(Cache.COMFYUI_MODEL_CONFIG), ['auto', *sorted(MODEL_CONFIGS)])
         self.assertEqual(cache.get(Cache.HYPERNETWORK_MODELS), sorted(HYPERNETWORKS))
         self.assertEqual(cache.get_options(Cache.SCHEDULER), SCHEDULERS)
@@ -132,7 +131,7 @@ class SDComfyUIGeneratorBackendTest(SdGeneratorTestCase):
         # The webservice caches KSampler data after the first read:
         self.webservice._ksampler_info = None  # pylint: disable=protected-access
         generator.cache_generator_specific_data()
-        cache = Cache()
+        cache = self.cache
         self.assertEqual(cache.get_options(Cache.COMFYUI_MODEL_CONFIG), ['auto'])
         self.assertEqual(cache.get(Cache.HYPERNETWORK_MODELS), [])
         self.assertEqual(cache.get_options(Cache.SCHEDULER), ['Automatic'])
@@ -145,8 +144,8 @@ class SDComfyUIGeneratorBackendTest(SdGeneratorTestCase):
     def test_update_settings_applies_stable_diffusion_app_settings(self) -> None:
         """Stable Diffusion app settings are set, and other changes are left to the caller."""
         self._comfyui_generator().update_settings({AppConfig.MASK_BLUR: 9, AppConfig.MAX_UNDO: 3})
-        self.assertEqual(AppConfig().get(AppConfig.MASK_BLUR), 9)
-        self.assertNotEqual(AppConfig().get(AppConfig.MAX_UNDO), 3)
+        self.assertEqual(self.app_config.get(AppConfig.MASK_BLUR), 9)
+        self.assertNotEqual(self.app_config.get(AppConfig.MAX_UNDO), 3)
         self.assertEqual(self.backend.requests, [])
 
     def test_describe_is_unsupported(self) -> None:
@@ -161,7 +160,7 @@ class SDComfyUIGeneratorBackendTest(SdGeneratorTestCase):
 
     def test_generate_server_error_raises(self) -> None:
         """A rejected job raises a RuntimeError naming the failed request, and no image is cached."""
-        Cache().set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)
+        self.cache.set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)
         self.backend.route('POST', ComfyEndpoints.PROMPT, _server_error)
         with self.assertRaisesRegex(RuntimeError, 'request failed') as context:
             self.run_generate()
@@ -170,7 +169,7 @@ class SDComfyUIGeneratorBackendTest(SdGeneratorTestCase):
 
     def test_generate_failed_job_raises(self) -> None:
         """A job ComfyUI reports as failed raises a RuntimeError, and no seed is reported."""
-        Cache().set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)
+        self.cache.set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)
         self.backend.route('GET', f'{ComfyEndpoints.HISTORY}/', {'prompt-0': {
             'prompt': [1, 'prompt-0', {}, {}, []],
             'status': {'status_str': 'error', 'completed': False, 'messages': []},
@@ -182,7 +181,7 @@ class SDComfyUIGeneratorBackendTest(SdGeneratorTestCase):
 
     def test_generate_timeout_raises_timeout_message(self) -> None:
         """A request that times out raises a RuntimeError with the timeout message."""
-        Cache().set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)
+        self.cache.set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)
 
         def _timeout(_arguments: dict[str, Any]) -> None:
             raise BackendTimeoutError('POST /prompt timed out')

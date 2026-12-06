@@ -7,7 +7,6 @@ from PySide6.QtCore import QPoint, QSize, Qt
 from PySide6.QtWidgets import QApplication, QLabel
 from shiboken6 import delete
 
-from intrapaint.config.cache import Cache
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.tool_controller import ToolController
@@ -40,12 +39,14 @@ class DockRailTest(IntraPaintTestCase):
         self.addCleanup(screen_patch.stop)
         use_procedural_layout(self)
         size = QSize(64, 64)
-        image_stack = ImageStack(size, size, size, size, UndoStack(), AppConfig(), Cache())
-        self.window = MainWindow(image_stack, AppStateTracker(), HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
+        image_stack = ImageStack(size, size, size, size, UndoStack(), self.app_config, self.cache)
+        self.window = MainWindow(image_stack, AppStateTracker(), HotkeyFilter(), self.app_config, self.cache,
+                                 self.key_config)
         self.window.dock(DockID.TOOLS).set_content(QLabel('tools'))
         self.window.dock(DockID.GENERATION).set_content(QLabel('generation'))
-        self.tool_controller = ToolController(image_stack, self.window.image_panel.image_viewer, AppConfig(), Cache(),
-                                              KeyConfig(), use_hotkeys=False)
+        self.tool_controller = ToolController(image_stack, self.window.image_panel.image_viewer, self.app_config,
+                                              self.cache,
+                                              self.key_config, use_hotkeys=False)
         self.window.set_tool_controller(self.tool_controller)
         self.window.resize(1280, 720)
         self.window.show()
@@ -187,11 +188,11 @@ class DockRailTest(IntraPaintTestCase):
         key = dock.shortcut_config_key
         assert key is not None
         # pylint: disable=protected-access
-        KeyConfig().set(key, ['F5'])
+        self.key_config.set(key, ['F5'])
         self.assertEqual(button._key_labels(), ['F5'])
-        KeyConfig().set(key, ['Shift+K'])
+        self.key_config.set(key, ['Shift+K'])
         self.assertEqual(button._key_labels(), ['⇧K'])
-        KeyConfig().set(key, ['Ctrl+Alt+Shift+PgDown'])
+        self.key_config.set(key, ['Ctrl+Alt+Shift+PgDown'])
         self.assertEqual(button._key_labels(), [])
         self.assertLessEqual(button._keycap_size().width(), SIDE_RAIL_WIDTH)
 
@@ -231,7 +232,7 @@ class DockRailTest(IntraPaintTestCase):
         """Generate is primary styled, names its key in the tooltip, and emits the window's generate signal."""
         generate = self.window.rails.generate_button
         self.assertTrue(generate.property(PRIMARY_BUTTON_PROPERTY))
-        self.assertEqual(KeyConfig().get(KeyConfig.GENERATE_SHORTCUT), ['F4'])
+        self.assertEqual(self.key_config.get(KeyConfig.GENERATE_SHORTCUT), ['F4'])
         self.assertIn('<img', generate.toolTip(), 'the tooltip shows the key as a keycap')
         self.assertFalse(self.window.dock(DockID.GENERATION).is_showing)
         self.assertFalse(generate.isHidden())
@@ -248,15 +249,15 @@ class DockRailTest(IntraPaintTestCase):
         minimum size."""
         strip = self.window.rails.recent_tools
         assert strip is not None
-        AppConfig().set(AppConfig.TOOLBAR_TOOL_BUTTON_COUNT, 6)
+        self.app_config.set(AppConfig.TOOLBAR_TOOL_BUTTON_COUNT, 6)
         self.window.layout().activate()
         self.assertEqual(len(strip.shown_tools), 6)
         minimum_with_six = self.window.minimumSizeHint()
-        AppConfig().set(AppConfig.TOOLBAR_TOOL_BUTTON_COUNT, 1)
+        self.app_config.set(AppConfig.TOOLBAR_TOOL_BUTTON_COUNT, 1)
         self.window.layout().activate()
         self.assertEqual(len(strip.shown_tools), 1)
         self.assertEqual(self.window.minimumSizeHint(), minimum_with_six)
-        AppConfig().set(AppConfig.TOOLBAR_TOOL_BUTTON_COUNT, 99)
+        self.app_config.set(AppConfig.TOOLBAR_TOOL_BUTTON_COUNT, 99)
         self.window.layout().activate()
         self.assertEqual(self.window.minimumSizeHint(), minimum_with_six)
         self.window.resize(1280, 560)

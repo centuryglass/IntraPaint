@@ -9,7 +9,6 @@ from PySide6.QtCore import QPoint, QRect, QSize
 from PySide6.QtGui import QColor, QImage
 from PySide6.QtWidgets import QApplication
 
-from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.controller.image_generation.generated_image_batch import GeneratedImageBatch
 from intrapaint.controller.image_generation.generation_session import GenerationSession
@@ -41,12 +40,12 @@ class GenerationSessionTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        Cache().set(Cache.GENERATION_SIZE, IMAGE_SIZE)
-        Cache().set(Cache.EDIT_SIZE, IMAGE_SIZE)
+        self.cache.set(Cache.GENERATION_SIZE, IMAGE_SIZE)
+        self.cache.set(Cache.EDIT_SIZE, IMAGE_SIZE)
         self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, QSize(8, 8), IMAGE_SIZE, UndoStack(),
-                                      AppConfig(), Cache())
+                                      self.app_config, self.cache)
         self.image_stack.load_image(_solid(QColor(200, 10, 10)))
-        self.session = GenerationSession(self.image_stack, AppStateTracker(), Cache(), AppConfig())
+        self.session = GenerationSession(self.image_stack, AppStateTracker(), self.cache, self.app_config)
         self.availability: list[bool] = []
         self.session.previous_options_available.connect(self.availability.append)
 
@@ -149,7 +148,7 @@ class GenerationSessionTest(IntraPaintTestCase):
 
     def test_choose_original_of_restored_batch_writes_it_back(self) -> None:
         """The original slot of a re-opened batch applies the generation-time content."""
-        Cache().set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)
+        self.cache.set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)
         self._restore_after_edit(QColor(1, 2, 3))
         outcome = self.session.choose(1, 'Original')
         self.image_stack.flush_render()
@@ -182,7 +181,7 @@ class GenerationSessionTest(IntraPaintTestCase):
 
     def test_choose_applies_to_active_layer_and_returns_to_editing(self) -> None:
         """Choosing a generated option writes it to the active layer and leaves the selection state."""
-        Cache().set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)  # inpainting would clip the option by the empty selection
+        self.cache.set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)  # inpainting would clip the option by the empty selection
         self._begin_with_results()
         AppStateTracker().set_app_state(APP_STATE_SELECTION)
         outcome = self.session.choose(1, 'Option 1')
@@ -229,7 +228,7 @@ class GenerationSessionTest(IntraPaintTestCase):
 
     def test_save_to_file_writes_option(self) -> None:
         """Saving passes the chosen option's image and the path on to the image writer."""
-        Cache().set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)
+        self.cache.set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)
         self._begin_with_results()
         with patch('intrapaint.controller.image_generation.generation_session.save_image') as save:
             self.session.save_to_file(1, str(Path(tempfile.gettempdir()) / 'option.png'))
@@ -243,17 +242,17 @@ class LimitedContextFullImageTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.GENERATION_SIZE, self.GENERATION_SIZE)
         cache.set(Cache.EDIT_SIZE, IMAGE_SIZE)
         cache.set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
         cache.set(Cache.INPAINT_FULL_RES, True)
         cache.set(Cache.INPAINT_FULL_RES_PADDING, 2)
         self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, QSize(8, 8), IMAGE_SIZE, UndoStack(),
-                                      AppConfig(), Cache())
+                                      self.app_config, self.cache)
         self.image_stack.load_image(_solid(QColor(200, 10, 10)))
         select_rect(self.image_stack, QRect(QPoint(8, 8), QSize(8, 8)))
-        self.session = GenerationSession(self.image_stack, AppStateTracker(), Cache(), AppConfig())
+        self.session = GenerationSession(self.image_stack, AppStateTracker(), self.cache, self.app_config)
 
     def _crop(self) -> QRect:
         crop = selection_gen_area(self.image_stack)
@@ -279,7 +278,7 @@ class LimitedContextFullImageTest(IntraPaintTestCase):
 
     def test_whole_area_generation_has_no_frame(self) -> None:
         """Without limited context, the full-resolution image shows the whole area."""
-        Cache().set(Cache.INPAINT_FULL_RES, False)
+        self.cache.set(Cache.INPAINT_FULL_RES, False)
         self.assertIsNone(self.session.begin().full_frame)
 
     def test_full_image_is_the_reported_crop(self) -> None:
@@ -325,13 +324,13 @@ class GenerationSessionGenerateTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.BATCH_COUNT, 1)
         cache.set(Cache.BATCH_SIZE, 2)
         self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, QSize(8, 8), IMAGE_SIZE, UndoStack(),
-                                      AppConfig(), Cache())
+                                      self.app_config, self.cache)
         self.image_stack.load_image(_solid(QColor(200, 10, 10)))
-        self.session = GenerationSession(self.image_stack, AppStateTracker(), Cache(), AppConfig())
+        self.session = GenerationSession(self.image_stack, AppStateTracker(), self.cache, self.app_config)
         self.events: list[str] = []
         self.session.generation_started.connect(lambda _mask: self.events.append('started'))
         self.session.generation_finished.connect(lambda: self.events.append('finished'))
@@ -405,8 +404,8 @@ class GenerationSessionGenerateTest(IntraPaintTestCase):
         def _action(status, _image, _mask) -> None:
             status.emit({'seed': '12', 'subseed': '3', 'progress': 'step 1'})
         self._run(_action)
-        self.assertEqual(Cache().get(Cache.LAST_SEED), '12')
-        self.assertEqual(Cache().get(Cache.WEBUI_LAST_SUBSEED), '3')
+        self.assertEqual(self.cache.get(Cache.LAST_SEED), '12')
+        self.assertEqual(self.cache.get(Cache.WEBUI_LAST_SUBSEED), '3')
         self.assertEqual(progress, ['step 1'])
 
     def test_inpaint_previews_restore_document_pixels_outside_the_paste_mask(self) -> None:

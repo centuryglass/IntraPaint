@@ -43,8 +43,8 @@ class ImageIOTestCase(IntraPaintTestCase):
         super().setUp()
         size = QSize(64, 64)
         self.window = QWidget()
-        self.image_stack = ImageStack(size, size, size, size, UndoStack(), AppConfig(), Cache())
-        self.image_io = ImageIO(self.window, self.image_stack, AppStateTracker(), AppConfig(), Cache(),
+        self.image_stack = ImageStack(size, size, size, size, UndoStack(), self.app_config, self.cache)
+        self.image_io = ImageIO(self.window, self.image_stack, AppStateTracker(), self.app_config, self.cache,
                                 lambda: None)
         self.temp_dir = tempfile.TemporaryDirectory()
         self.gif_path = os.path.join(self.temp_dir.name, 'anim.gif')
@@ -73,13 +73,13 @@ class TestImageIO(ImageIOTestCase):
 
     @patch('intrapaint.controller.image_io.request_unsaved_changes_choice', return_value=UNSAVED_DISCARD)
     def test_image_save_and_load(self, _choice):
-        AppConfig().set(AppConfig.WARN_BEFORE_RGB_SAVE, False)
-        AppConfig().set(AppConfig.WARN_BEFORE_LAYERLESS_SAVE, False)
-        AppConfig().set(AppConfig.WARN_BEFORE_SAVE_WITHOUT_METADATA, False)
-        AppConfig().set(AppConfig.WARN_BEFORE_WRITE_ONLY_SAVE, False)
-        AppConfig().set(AppConfig.WARN_BEFORE_COLOR_LOSS, False)
-        AppConfig().set(AppConfig.WARN_BEFORE_FIXED_SIZE_SAVE, False)
-        AppConfig().set(AppConfig.WARN_BEFORE_METADATA_LOSS, False)
+        self.app_config.set(AppConfig.WARN_BEFORE_RGB_SAVE, False)
+        self.app_config.set(AppConfig.WARN_BEFORE_LAYERLESS_SAVE, False)
+        self.app_config.set(AppConfig.WARN_BEFORE_SAVE_WITHOUT_METADATA, False)
+        self.app_config.set(AppConfig.WARN_BEFORE_WRITE_ONLY_SAVE, False)
+        self.app_config.set(AppConfig.WARN_BEFORE_COLOR_LOSS, False)
+        self.app_config.set(AppConfig.WARN_BEFORE_FIXED_SIZE_SAVE, False)
+        self.app_config.set(AppConfig.WARN_BEFORE_METADATA_LOSS, False)
         self.image_io.load(LAYER_IMAGE)
         self.assertTrue(self.image_stack.has_image)
 
@@ -91,15 +91,15 @@ class TestImageIO(ImageIOTestCase):
                 self.image_io.load(LAYER_IMAGE)
                 save_path = os.path.join(save_dir, f'save_test_{file_format}.{file_format.lower()}')
                 test_prompt_str = f'{file_format} R/W test'
-                Cache().set(Cache.PROMPT, test_prompt_str)
+                self.cache.set(Cache.PROMPT, test_prompt_str)
                 self.image_io.update_metadata(show_messagebox=False)
                 self.image_io.save_as(save_path)
                 self.image_io.wait_for_pending_save()
                 self.assertTrue(os.path.isfile(save_path), f'{file_format} save test failed')
-                Cache().set(Cache.PROMPT, '')
+                self.cache.set(Cache.PROMPT, '')
                 if file_format in IMAGE_READ_FORMATS:
                     self.image_io.load(save_path)
-                    prompt = Cache().get(Cache.PROMPT)
+                    prompt = self.cache.get(Cache.PROMPT)
                     expected_metadata = file_format in IMAGE_FORMATS_SUPPORTING_METADATA
                     if prompt == test_prompt_str:
                         self.assertTrue(expected_metadata,
@@ -112,7 +112,7 @@ class TestImageIO(ImageIOTestCase):
         """A failed background write shows the error dialog from the GUI thread and leaves the last path alone."""
         self.image_io.load(LAYER_IMAGE)
         self.image_io.update_metadata(show_messagebox=False)
-        Cache().set(Cache.LAST_FILE_PATH, '')
+        self.cache.set(Cache.LAST_FILE_PATH, '')
         dialog_threads = []
         with tempfile.TemporaryDirectory() as save_dir, \
                 patch('intrapaint.controller.image_io.request_save_loss_choice', new=lambda *_args: SAVE_ANYWAY), \
@@ -124,7 +124,7 @@ class TestImageIO(ImageIOTestCase):
         self.assertEqual(2, error_dialog.call_count)
         error_dialog.reset_mock()  # Its recorded errors hold tracebacks that reach the window.
         self.assertEqual([True, True], dialog_threads)
-        self.assertEqual('', Cache().get(Cache.LAST_FILE_PATH))
+        self.assertEqual('', self.cache.get(Cache.LAST_FILE_PATH))
 
     def test_save_ora_in_background_sets_last_path(self):
         """A finished background .ora save records its path once the GUI thread handles the result."""
@@ -135,7 +135,7 @@ class TestImageIO(ImageIOTestCase):
             self.image_io.save_as(save_path)
             self.image_io.wait_for_pending_save()
             self.assertTrue(os.path.isfile(save_path))
-            self.assertEqual(save_path, Cache().get(Cache.LAST_FILE_PATH))
+            self.assertEqual(save_path, self.cache.get(Cache.LAST_FILE_PATH))
 
     def test_ora_load_asks_about_missing_fonts(self):
         """Opening an .ora file asks the user about each missing font, and loads the layers as they choose."""
@@ -145,7 +145,7 @@ class TestImageIO(ImageIOTestCase):
         font.fromString(QFont('IntraPaint Missing Font').toString())
         text_rect.font = font
         source_stack = ImageStack(QSize(64, 64), QSize(64, 64), QSize(64, 64), QSize(64, 64),
-                                  UndoStack(), AppConfig(), Cache())
+                                  UndoStack(), self.app_config, self.cache)
         source_stack.load_image(QImage(QSize(64, 64), QImage.Format.Format_ARGB32_Premultiplied))
         source_stack.create_text_layer(text_rect)
         save_path = os.path.join(self.temp_dir.name, 'missing_font.ora')
@@ -194,7 +194,7 @@ class TestGenerationMetadata(ImageIOTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        cache = Cache()
+        cache = self.cache
         cache.update_options(Cache.SAMPLING_METHOD, ['Euler a', 'DPM++ 2M'])
         self.addCleanup(cache.restore_default_options, Cache.SAMPLING_METHOD)
 
@@ -207,14 +207,14 @@ class TestGenerationMetadata(ImageIOTestCase):
 
     def _assert_cache_values(self, prompt: str, negative: str, steps: int, sampler: str, cfg_scale: float,
                              seed: int) -> None:
-        cache = Cache()
+        cache = self.cache
         self.assertEqual((prompt, negative, steps, sampler, cfg_scale, seed),
                          (cache.get(Cache.PROMPT), cache.get(Cache.NEGATIVE_PROMPT), cache.get(Cache.SAMPLING_STEPS),
                           cache.get(Cache.SAMPLING_METHOD), cache.get(Cache.GUIDANCE_SCALE), cache.get(Cache.SEED)))
 
     def test_load_applies_six_fields(self) -> None:
         """Loading applies the prompt, negative prompt, steps, sampler, CFG scale and seed, and nothing else."""
-        cache = Cache()
+        cache = self.cache
         size_before = cache.get(Cache.GENERATION_SIZE)
         denoising_before = cache.get(Cache.DENOISING_STRENGTH)
         self.image_io.load(self._write_png(A1111_TEXT))
@@ -224,28 +224,28 @@ class TestGenerationMetadata(ImageIOTestCase):
 
     def test_load_without_negative_prompt_clears_it(self) -> None:
         """Parameters with no negative prompt line set the negative prompt to empty text."""
-        Cache().set(Cache.NEGATIVE_PROMPT, 'old')
+        self.cache.set(Cache.NEGATIVE_PROMPT, 'old')
         self.image_io.load(self._write_png('a fox\nSteps: 25, Sampler: Euler a, CFG scale: 7, Seed: 5, Size: 64x64'))
         self._assert_cache_values('a fox', '', 25, 'Euler a', 7.0, 5)
 
     def test_load_skips_unsupported_sampler(self) -> None:
         """A sampler the generator doesn't offer is left unapplied, and the other fields still apply."""
-        Cache().set(Cache.SAMPLING_METHOD, 'DPM++ 2M')
+        self.cache.set(Cache.SAMPLING_METHOD, 'DPM++ 2M')
         self.image_io.load(self._write_png(A1111_TEXT.replace('Euler a', 'Unknown sampler')))
         self._assert_cache_values('a red fox', 'blurry', 25, 'DPM++ 2M', 6.5, 1234)
 
     def test_load_ignores_text_that_is_not_generation_data(self) -> None:
         """A comment with no parameter line leaves the editor settings unchanged."""
-        Cache().set(Cache.PROMPT, 'unchanged')
+        self.cache.set(Cache.PROMPT, 'unchanged')
         self.image_io.load(self._write_png('Made with a camera'))
-        self.assertEqual('unchanged', Cache().get(Cache.PROMPT))
+        self.assertEqual('unchanged', self.cache.get(Cache.PROMPT))
         self.assertEqual('Made with a camera', self.image_io.metadata.parameters)
 
     def test_load_user_comment_parameters(self) -> None:
         """JPEG and WebP files keeping A1111 parameters in EXIF UserComment load them."""
         for extension in ('jpg', 'webp'):
             with self.subTest(extension=extension):
-                Cache().set(Cache.PROMPT, '')
+                self.cache.set(Cache.PROMPT, '')
                 path = os.path.join(self.temp_dir.name, f'a1111.{extension}')
                 exif = Image.Exif()
                 exif.get_ifd(IFD.Exif)[ExifTags.Base.UserComment] = encode_user_comment(A1111_TEXT)
@@ -256,7 +256,7 @@ class TestGenerationMetadata(ImageIOTestCase):
     def test_update_keeps_unmapped_fields(self) -> None:
         """Update metadata replaces the editor's fields and keeps every other field as written."""
         self.image_io.load(self._write_png(A1111_TEXT))
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.PROMPT, 'a blue fox')
         cache.set(Cache.SEED, 99)
         cache.set(Cache.GENERATION_SIZE, QSize(640, 640))
@@ -267,14 +267,14 @@ class TestGenerationMetadata(ImageIOTestCase):
     def test_update_unchanged_keeps_text(self) -> None:
         """Updating with the values the file already holds leaves the text unchanged, so a save doesn't ask to."""
         self.image_io.load(self._write_png(A1111_TEXT))
-        Cache().set(Cache.GENERATION_SIZE, QSize(512, 768))
+        self.cache.set(Cache.GENERATION_SIZE, QSize(512, 768))
         self.assertTrue(self.image_io._metadata_is_latest())
         self.image_io.update_metadata(show_messagebox=False)
         self.assertEqual(A1111_TEXT, self.image_io.metadata.parameters)
 
     def test_update_without_metadata(self) -> None:
         """Update metadata on an image with no parameters writes the editor's fields."""
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.PROMPT, 'p')
         cache.set(Cache.NEGATIVE_PROMPT, 'n')
         cache.set(Cache.SAMPLING_STEPS, 20)
@@ -288,7 +288,7 @@ class TestGenerationMetadata(ImageIOTestCase):
 
     def test_load_then_save_keeps_unknown_fields(self) -> None:
         """Saving a loaded image, after Update metadata, keeps the A1111 fields IntraPaint doesn't use."""
-        AppConfig().set(AppConfig.WARN_BEFORE_LAYERLESS_SAVE, False)
+        self.app_config.set(AppConfig.WARN_BEFORE_LAYERLESS_SAVE, False)
         for extension in ('png', 'jpg', 'webp', 'ora'):
             with self.subTest(extension=extension):
                 self.image_io.load(self._write_png(A1111_TEXT))
@@ -310,7 +310,7 @@ class TestSaveLossWarning(ImageIOTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.image_io.load(LAYER_IMAGE)
-        Cache().set(Cache.LAST_FILE_PATH, '')
+        self.cache.set(Cache.LAST_FILE_PATH, '')
 
     def _save_png(self, choice: str) -> tuple[str, list]:
         """Saves to a .png with the dialog answering `choice`, returning the path and the dialog's loss lists."""
@@ -332,7 +332,7 @@ class TestSaveLossWarning(ImageIOTestCase):
         path, calls = self._save_png(CANCEL)
         self.assertEqual(1, len(calls))
         self.assertFalse(os.path.exists(path))
-        self.assertEqual('', Cache().get(Cache.LAST_FILE_PATH))
+        self.assertEqual('', self.cache.get(Cache.LAST_FILE_PATH))
 
     def test_save_anyway_flattens(self) -> None:
         """Save anyway writes the flat file, after the dialog listed the layers loss."""
@@ -341,7 +341,7 @@ class TestSaveLossWarning(ImageIOTestCase):
         losses, offer_ora = calls[0]
         self.assertTrue(offer_ora)
         self.assertIn(AppConfig.WARN_BEFORE_LAYERLESS_SAVE, [loss.config_key for loss in losses])
-        self.assertEqual(path, Cache().get(Cache.LAST_FILE_PATH))
+        self.assertEqual(path, self.cache.get(Cache.LAST_FILE_PATH))
 
     def test_lone_layer_group_warns_about_layers(self) -> None:
         """A root holding only a layer group still lists the layers loss on a flat save."""
@@ -361,11 +361,11 @@ class TestSaveLossWarning(ImageIOTestCase):
         self.assertFalse(os.path.exists(path))
         ora_path = os.path.join(self.temp_dir.name, 'out.ora')
         self.assertTrue(os.path.isfile(ora_path))
-        self.assertEqual(ora_path, Cache().get(Cache.LAST_FILE_PATH))
+        self.assertEqual(ora_path, self.cache.get(Cache.LAST_FILE_PATH))
 
     def test_disabled_warning_is_not_listed(self) -> None:
         """A loss whose warning is disabled is left out of the dialog's list."""
-        AppConfig().set(AppConfig.WARN_BEFORE_LAYERLESS_SAVE, False)
+        self.app_config.set(AppConfig.WARN_BEFORE_LAYERLESS_SAVE, False)
         _, calls = self._save_png(SAVE_ANYWAY)
         keys = [loss.config_key for loss in calls[0][0]]
         self.assertNotIn(AppConfig.WARN_BEFORE_LAYERLESS_SAVE, keys)
@@ -385,7 +385,7 @@ class TestMetadataLossWarning(ImageIOTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        AppConfig().set(AppConfig.WARN_BEFORE_LAYERLESS_SAVE, False)
+        self.app_config.set(AppConfig.WARN_BEFORE_LAYERLESS_SAVE, False)
         self.image_io.load(LAYER_IMAGE)
         self.image_io.metadata = ImageMetadata({'comment': 'a note', 'Author': 'me'},
                                                format_info={'photoshop': {0x0404: self.IPTC}, 'xmp': b'<x/>'})
@@ -441,7 +441,7 @@ class TestMetadataLossWarning(ImageIOTestCase):
 
     def test_disabled_key_has_no_entry(self) -> None:
         """The entry is left out once its warning is turned off."""
-        AppConfig().set(AppConfig.WARN_BEFORE_METADATA_LOSS, False)
+        self.app_config.set(AppConfig.WARN_BEFORE_METADATA_LOSS, False)
         self.assertEqual([], self._losses_for('png'))
 
 
@@ -459,7 +459,7 @@ class TestUnsavedChanges(ImageIOTestCase):
 
     def _load_single_layer(self) -> None:
         self.image_stack.load_image(QImage(QSize(16, 16), QImage.Format.Format_ARGB32_Premultiplied))
-        Cache().set(Cache.LAST_FILE_PATH, '')
+        self.cache.set(Cache.LAST_FILE_PATH, '')
 
     def _save(self, file_name: str) -> str:
         save_path = os.path.join(self.temp_dir.name, file_name)

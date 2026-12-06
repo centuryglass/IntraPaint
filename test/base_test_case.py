@@ -34,7 +34,8 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLayoutItem, QWidget
 from shiboken6 import getAllValidWrappers
 
-from intrapaint.app_context import AppContext, AppService, install_context
+from intrapaint.app_context import AppContext, AppService, current_context, install_context
+from intrapaint.config.a1111_config import A1111Config
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
@@ -54,9 +55,9 @@ TESTED_SNAPSHOT_SUFFIX = '_tested.json'
 COMPARISON_FORMAT = QImage.Format.Format_ARGB32_Premultiplied
 
 
-def apply_fixture_appearance() -> None:
-    """Applies the style, theme and font size from the app config fixture to the application."""
-    apply_appearance_config(AppConfig())
+def apply_fixture_appearance(app_config: AppConfig) -> None:
+    """Applies the style, theme and font size from an app config loaded from the fixture to the application."""
+    apply_appearance_config(app_config)
 
 
 def app_appearance() -> dict[str, Any]:
@@ -346,6 +347,9 @@ class IntraPaintTestCase(unittest.TestCase):
     no parent that the test created are deleted after it, with their children, and the system clipboard is cleared. The working directory is the project
     root during every test, since resources and the config definitions load from paths relative to it.
 
+    `app_config`, `cache`, `key_config` and `a1111_config` return the installed context's configs. Tests read the
+    configs through them, never through the config classes' accessors.
+
     A test fails if it changes the application's font, style, stylesheet or palette without restoring them, since every
     later test's layout depends on them. The fixture appearance is reapplied after such a test.
 
@@ -376,7 +380,7 @@ class IntraPaintTestCase(unittest.TestCase):
         changed_appearance = [key for key, value in app_appearance().items() if value != self._appearance[key]]
         del self._appearance
         if len(changed_appearance) > 0:
-            apply_fixture_appearance()
+            apply_fixture_appearance(self.app_config)
         held = held_input()
         if len(held) > 0:
             release_held_input()
@@ -385,6 +389,26 @@ class IntraPaintTestCase(unittest.TestCase):
         self.assertLessEqual(leaked, 0, f'{leaked} layout item wrappers outlived the test (see'
                                         f' layout_item_wrapper_count)')
         self.assertEqual(changed_appearance, [], 'The test changed the application appearance without restoring it')
+
+    @property
+    def app_config(self) -> AppConfig:
+        """The installed context's `AppConfig`, loaded from a copy of the fixture."""
+        return current_context().service(AppConfig)
+
+    @property
+    def cache(self) -> Cache:
+        """The installed context's `Cache`, loaded from a copy of the fixture."""
+        return current_context().service(Cache)
+
+    @property
+    def key_config(self) -> KeyConfig:
+        """The installed context's `KeyConfig`, loaded from a copy of the fixture."""
+        return current_context().service(KeyConfig)
+
+    @property
+    def a1111_config(self) -> A1111Config:
+        """The installed context's `A1111Config`."""
+        return current_context().service(A1111Config)
 
     def connect_mock(self, signal: SignalInstance) -> MagicMock:
         """Returns a MagicMock connected to `signal`, disconnected and cleared when the test ends.

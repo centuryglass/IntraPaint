@@ -317,7 +317,7 @@ class UndoStackTest(UndoStackTestCase):
 
     def test_undo_limit_follows_config(self) -> None:
         """After clear(), the history holds at most AppConfig.MAX_UNDO entries, dropping the oldest."""
-        AppConfig().set(AppConfig.MAX_UNDO, 3)
+        self.app_config.set(AppConfig.MAX_UNDO, 3)
         self.undo_stack.clear()
         for value in range(1, 6):
             self.commit_value(value)
@@ -408,7 +408,7 @@ class UndoStackCleanStateTest(UndoStackTestCase):
 
     def test_dropping_saved_entry_past_undo_limit_keeps_clean_state(self) -> None:
         """The saved state stays clean when the undo limit drops the entry that made it."""
-        AppConfig().set(AppConfig.MAX_UNDO, 2)
+        self.app_config.set(AppConfig.MAX_UNDO, 2)
         self.undo_stack.clear()
         self.commit_value(1)
         self.undo_stack.save_point()()

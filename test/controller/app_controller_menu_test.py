@@ -5,9 +5,6 @@ from unittest.mock import patch
 
 from PySide6.QtWidgets import QApplication, QMenu
 
-from intrapaint.config.a1111_config import A1111Config
-from intrapaint.config.application_config import AppConfig
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.config.cache import Cache
 from intrapaint.controller.app_controller import AppController
 from intrapaint.controller.image_generation.image_generator import ImageGenerator
@@ -84,7 +81,7 @@ class TestAppControllerMenus(IntraPaintTestCase):
         args.server_url = ''
         args.fast_ngrok_connection = False
         self.args = args
-        self.controller = AppController(args, AppConfig(), Cache(), KeyConfig(), A1111Config())
+        self.controller = AppController(args, self.app_config, self.cache, self.key_config, self.a1111_config)
 
     def test_menu_bar_structure(self):
         """The menu bar's menus, order, separators, submenus and checkable entries match the snapshot."""
@@ -106,11 +103,11 @@ class TestAppControllerMenus(IntraPaintTestCase):
         controller = self.controller
         generator: ImageGenerator
         if generator_class is SDWebUIGenerator:
-            generator = SDWebUIGenerator(controller._window, controller._image_stack, AppStateTracker(), Cache(),
-                                         AppConfig(), KeyConfig(), A1111Config(), self.args)
+            generator = SDWebUIGenerator(controller._window, controller._image_stack, AppStateTracker(), self.cache,
+                                         self.app_config, self.key_config, self.a1111_config, self.args)
         else:
-            generator = SDComfyUIGenerator(controller._window, controller._image_stack, AppStateTracker(), Cache(),
-                                           AppConfig(), KeyConfig(), self.args)
+            generator = SDComfyUIGenerator(controller._window, controller._image_stack, AppStateTracker(), self.cache,
+                                           self.app_config, self.key_config, self.args)
         for name, value in (('configure_or_connect', True), ('init_settings', None), ('unload_settings', None),
                             ('get_control_panel', None), ('get_controlnet_panel', None),
                             ('disconnect_or_disable', None)):
@@ -121,7 +118,7 @@ class TestAppControllerMenus(IntraPaintTestCase):
         """The Generation menu matches the snapshot for each generator, and switching generators leaves no stray
         separators."""
         controller = self.controller
-        cache = Cache()
+        cache = self.cache
         # Every generator action's condition check passes:
         cache.set(Cache.LORA_MODELS, [{'name': LCM_LORA_1_5, 'alias': LCM_LORA_1_5, 'path': 'lcm.safetensors'}])
         cache.set(Cache.STYLES, [{'name': 'style', 'prompt': '', 'negative_prompt': ''}])
@@ -145,7 +142,7 @@ class TestAppControllerMenus(IntraPaintTestCase):
     def test_generator_actions_call_the_loaded_generator(self):
         """After a generator switch, a Generation action shared with the previous generator calls the new one."""
         controller = self.controller
-        Cache().set(Cache.LORA_MODELS, [{'name': 'lora', 'alias': 'lora', 'path': 'lora.safetensors'}])
+        self.cache.set(Cache.LORA_MODELS, [{'name': 'lora', 'alias': 'lora', 'path': 'lora.safetensors'}])
         webui = self._offline_generator(SDWebUIGenerator)
         comfy = self._offline_generator(SDComfyUIGenerator)
         assert isinstance(webui, SDGenerator) and isinstance(comfy, SDGenerator)
@@ -160,7 +157,7 @@ class TestAppControllerMenus(IntraPaintTestCase):
 
     def test_menu_action_subcategories_match_menus(self):
         """Each @menu_action's key config subcategory names the menu that holds it."""
-        key_config = KeyConfig()
+        key_config = self.key_config
         checked = 0
         for builder in (self.controller, self.controller._view_menu, self.controller._image_menu,
                         self.controller._layer_menu, self.controller._select_menu, self.controller._filters_menu,
@@ -230,7 +227,7 @@ class TestAppControllerLayerSelectionMenus(IntraPaintTestCase):
         args.mode = 'mock'
         args.server_url = ''
         args.fast_ngrok_connection = False
-        self.controller = AppController(args, AppConfig(), Cache(), KeyConfig(), A1111Config())
+        self.controller = AppController(args, self.app_config, self.cache, self.key_config, self.a1111_config)
         self.image_stack = self.controller._image_stack
         root = self.image_stack.layer_stack
         self.lower = self.image_stack.create_layer('lower', layer_parent=root, layer_index=0)

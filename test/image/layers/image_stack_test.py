@@ -8,7 +8,6 @@ from PySide6.QtCore import QSize, QRect, QPoint, Qt
 from PySide6.QtGui import QImage, QPainter, QTransform
 from PySide6.QtWidgets import QApplication
 
-from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.image.layers.canvas_ops import resize_canvas
 from intrapaint.image.layers.image_layer import ImageLayer
@@ -42,7 +41,7 @@ class ImageStackTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.image_stack = ImageStack(IMG_SIZE, GEN_AREA_SIZE, MIN_GEN_AREA, MAX_GEN_AREA,
-                                      UndoStack(), AppConfig(), Cache())
+                                      UndoStack(), self.app_config, self.cache)
 
         self.generation_area_bounds_changed_mock = self.connect_mock(self.image_stack.generation_area_bounds_changed)
         self.content_changed_mock = self.connect_mock(self.image_stack.content_changed)
@@ -71,7 +70,7 @@ class ImageStackTest(IntraPaintTestCase):
         layer_stack = layer_list[0]
         self.assertIsInstance(layer_stack, LayerGroup)
         self.assertEqual(layer_stack.name, 'new image')
-        Cache().set(Cache.LAST_FILE_PATH, '/mock/file/path.png')
+        self.cache.set(Cache.LAST_FILE_PATH, '/mock/file/path.png')
         self.assertEqual(layer_stack.name, 'path.png')
         self.assertEqual(self.image_stack.image_layers, [])
         self.assertIsInstance(self.image_stack.selection_layer, SelectionLayer)

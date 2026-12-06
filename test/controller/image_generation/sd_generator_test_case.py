@@ -81,7 +81,7 @@ class SdGeneratorTestCase(IntraPaintTestCase):
         self.addCleanup(self.backend.stop)
 
         self.image_stack = ImageStack(QSize(600, 400), GENERATION_AREA.size(), QSize(8, 8), QSize(10240, 10240),
-                                      UndoStack(), AppConfig(), Cache())
+                                      UndoStack(), self.app_config, self.cache)
         source_image = QImage(SOURCE_IMAGE).convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
         assert not source_image.isNull(), f'failed to load {SOURCE_IMAGE}'
         self.image_stack.create_layer('source', source_image)
@@ -91,7 +91,7 @@ class SdGeneratorTestCase(IntraPaintTestCase):
             painter.fillRect(SELECTION_BOUNDS, Qt.GlobalColor.black)
             painter.end()
 
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.GENERATION_SIZE, GENERATION_SIZE)
         cache.set(Cache.PROMPT, f'a lighthouse on a cliff <lora:{LORA_NAME}:0.8>')
         cache.set(Cache.NEGATIVE_PROMPT, 'blurry')
@@ -105,7 +105,7 @@ class SdGeneratorTestCase(IntraPaintTestCase):
         cache.set(Cache.INPAINT_FULL_RES_PADDING, 32)
         cache.set(Cache.SD_MODEL, 'dreamshaper_8.safetensors', add_missing_options=True)
         cache.set(Cache.LORA_MODELS, [{'name': LORA_NAME, 'alias': LORA_NAME, 'path': LORA_FILE}])
-        AppConfig().set(AppConfig.MASK_BLUR, 4)
+        self.app_config.set(AppConfig.MASK_BLUR, 4)
 
         self.status = StatusRecorder()
         self.generated_images: dict[int, QImage] = {}
@@ -124,12 +124,12 @@ class SdGeneratorTestCase(IntraPaintTestCase):
     def select_crop_at_area_size(self) -> None:
         """Sets up limited-context inpainting whose crop, in generation-resolution coordinates, has the generation
         area's size: a crop of half the area, at a generation size of twice the area."""
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
         cache.set(Cache.INPAINT_FULL_RES, True)
         cache.set(Cache.INPAINT_FULL_RES_PADDING, 0)
         cache.set(Cache.GENERATION_SIZE, GENERATION_AREA.size() * 2)
-        AppConfig().set(AppConfig.MASK_BLUR, 0)
+        self.app_config.set(AppConfig.MASK_BLUR, 0)
         crop_in_area = QRect(GENERATION_AREA.topLeft() + QPoint(75, 75), GENERATION_AREA.size() / 2)
         with self.image_stack.selection_layer.borrow_image() as mask_image:
             mask_image.fill(Qt.GlobalColor.transparent)
@@ -149,7 +149,7 @@ class SdGeneratorTestCase(IntraPaintTestCase):
         source, _ = self.generator.get_generation_inputs()
         self.assertGreater(len(self.generated_images), 0)
         for image in self.generated_images.values():
-            self.assertEqual(image.size(), Cache().get(Cache.GENERATION_SIZE))
+            self.assertEqual(image.size(), self.cache.get(Cache.GENERATION_SIZE))
             self.assertEqual(image.pixelColor(crop.center()), result_color)
             self.assertEqual(image.pixelColor(0, 0), source.pixelColor(0, 0))
 
@@ -176,7 +176,7 @@ class SdGeneratorTestCase(IntraPaintTestCase):
         for index in self.generated_images:
             full_crop = self.generated_full_crops.get(index)
             assert full_crop is not None, f'no full crop for result {index}'
-            self.assertEqual(full_crop.size(), Cache().get(Cache.GENERATION_SIZE))
+            self.assertEqual(full_crop.size(), self.cache.get(Cache.GENERATION_SIZE))
 
     def run_generate(self, variation: Optional[VariationSweep] = None) -> None:
         """Runs the generator's generate method on the current settings, in the calling thread, as a test variations
@@ -188,11 +188,9 @@ class SdGeneratorTestCase(IntraPaintTestCase):
         else:
             self.generator.generate(self.status, image, mask, variation=variation)  # type: ignore
 
-    @staticmethod
-    def cache_values() -> dict[str, Any]:
+    def cache_values(self) -> dict[str, Any]:
         """Returns every `Cache` value by key, to check that a run left `Cache` unchanged."""
-        cache = Cache()
-        return {key: cache.get(key) for key in cache.get_keys()}
+        return {key: self.cache.get(key) for key in self.cache.get_keys()}
 
     def run_upscale(self, new_size: QSize) -> None:
         """Runs the generator's upscale method to completion in the calling thread, applying the result."""

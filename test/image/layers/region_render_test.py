@@ -8,8 +8,6 @@ from PySide6.QtCore import QPoint, QRect, QSize
 from PySide6.QtGui import QColor, QImage, QPainter, QTransform
 from PySide6.QtWidgets import QApplication
 
-from intrapaint.config.application_config import AppConfig
-from intrapaint.config.cache import Cache
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.composite_mode import CompositeMode
 from intrapaint.image.layers.image_layer import ImageLayer
@@ -52,7 +50,7 @@ class RenderTestCase(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.image_stack = ImageStack(CANVAS_SIZE, CANVAS_SIZE, QSize(8, 8), CANVAS_SIZE,
-                                      UndoStack(), AppConfig(), Cache())
+                                      UndoStack(), self.app_config, self.cache)
         self.background = self.image_stack.create_layer('background', _gradient_image(CANVAS_SIZE, 0))
 
     def add_layer(self, name: str, transform: QTransform, parent: LayerGroup | None = None,
@@ -111,7 +109,8 @@ class DisplayedImageTest(RenderTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.viewer = ImageViewer(None, self.image_stack, HotkeyFilter(), AppConfig(), Cache(), use_keybindings=False)
+        self.viewer = ImageViewer(None, self.image_stack, HotkeyFilter(), self.app_config, self.cache,
+                                  use_keybindings=False)
 
     def assert_view_matches_render(self) -> None:
         """Flushes pending renders, then asserts the view shows the full render."""

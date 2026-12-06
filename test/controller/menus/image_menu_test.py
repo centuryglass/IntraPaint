@@ -4,9 +4,6 @@ from unittest.mock import MagicMock, patch
 from PySide6.QtCore import QSize
 from PySide6.QtGui import QColor, QImage
 
-from intrapaint.config.application_config import AppConfig
-from intrapaint.config.cache import Cache
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.image_io import ImageIO
 from intrapaint.controller.menus.image_menu import ImageMenu, MENU_IMAGE, MENU_IMAGE_TRANSFORM
 from intrapaint.hotkey_filter import HotkeyFilter
@@ -24,17 +21,18 @@ class ImageMenuTest(IntraPaintTestCase):
         super().setUp()
         self.app_state = AppStateTracker()
         size = QSize(8, 4)
-        self.image_stack = ImageStack(size, size, size, size, UndoStack(), AppConfig(), Cache())
+        self.image_stack = ImageStack(size, size, size, size, UndoStack(), self.app_config, self.cache)
         image = QImage(size, QImage.Format.Format_ARGB32_Premultiplied)
         image.fill(QColor('blue'))
         image.setPixelColor(0, 0, QColor('red'))
         self.image_stack.load_image(image)
-        self.window = MainWindow(self.image_stack, self.app_state, HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
-        self.image_io = ImageIO(self.window, self.image_stack, self.app_state, AppConfig(), Cache(),
+        self.window = MainWindow(self.image_stack, self.app_state, HotkeyFilter(), self.app_config, self.cache,
+                                 self.key_config)
+        self.image_io = ImageIO(self.window, self.image_stack, self.app_state, self.app_config, self.cache,
                                 lambda: None)
         self.generator = None
-        self.menu = ImageMenu(self.app_state, self.window, self.image_stack, self.image_io, AppConfig(), Cache(),
-                              KeyConfig(), lambda: self.generator, lambda _widget: None)
+        self.menu = ImageMenu(self.app_state, self.window, self.image_stack, self.image_io, self.app_config, self.cache,
+                              self.key_config, lambda: self.generator, lambda _widget: None)
         self.menu.build_menus()
 
     def test_menu_layout(self) -> None:

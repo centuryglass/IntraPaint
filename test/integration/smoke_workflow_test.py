@@ -26,7 +26,7 @@ class SmokeWorkflowTest(IntraPaintTestCase):
         """A chosen option changes the image, and one undo restores the image and the document state."""
         harness = self.harness
         harness.open_image(SOURCE_IMAGE)
-        Cache().set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
+        self.cache.set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
         select_rect(harness.image_stack, SELECTED_AREA)
         harness.settle()
         before_state = harness.state_snapshot()

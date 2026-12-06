@@ -7,7 +7,6 @@ from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QSize, Qt
 from PySide6.QtGui import QMouseEvent, QWheelEvent
 from PySide6.QtWidgets import QApplication
 
-from intrapaint.config.application_config import AppConfig
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.ui.widget.image_graphics_view import ImageGraphicsView, MAX_IMAGE_ZOOM, MIN_IMAGE_ZOOM, ZOOM_FACTOR
@@ -32,7 +31,7 @@ class ImageGraphicsViewTestCase(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.view = ImageGraphicsView(HotkeyFilter(), AppConfig(), use_keybindings=self.use_keybindings)
+        self.view = ImageGraphicsView(HotkeyFilter(), self.app_config, use_keybindings=self.use_keybindings)
         self.view.resize(VIEW_SIZE)
         self.view.content_size = CONTENT_SIZE
         self.view.show()
@@ -327,7 +326,7 @@ class UnsetContentSizeTest(IntraPaintTestCase):
 
     def test_show_and_resize_without_content_size(self) -> None:
         """The view tolerates having no content, and fits content set afterward."""
-        view = ImageGraphicsView(HotkeyFilter(), AppConfig(), use_keybindings=False)
+        view = ImageGraphicsView(HotkeyFilter(), self.app_config, use_keybindings=False)
         view.resize(VIEW_SIZE)
         view.show()
         view.resize(VIEW_SIZE + QSize(20, 20))
@@ -367,7 +366,7 @@ class KeybindingTest(ImageGraphicsViewTestCase):
 
     def _press_configured_key(self, config_key: str) -> None:
         """Presses the first key bound to `config_key`."""
-        key, modifiers = get_key_with_modifiers(KeyConfig().get(config_key)[0])
+        key, modifiers = get_key_with_modifiers(self.key_config.get(config_key)[0])
         assert key is not None
         # HotkeyFilter matches modifiers against QApplication.keyboardModifiers(), which a sent key event leaves set
         # for later tests, so the modifiers are patched in and the event carries none.

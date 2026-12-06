@@ -154,25 +154,25 @@ class IntraPaintTestCaseTest(unittest.TestCase):
 
     def test_state_reset_before_and_after(self) -> None:
         """Config values and undo history changed outside a test, or inside one, don't outlive it."""
-        default_max_undo = AppConfig().get(AppConfig.MAX_UNDO)
+        default_max_undo = current_context().service(AppConfig).get(AppConfig.MAX_UNDO)
         observed: dict[str, object] = {}
 
         class _Case(IntraPaintTestCase):
             def test_body(self) -> None:
                 """Records the state the test starts in, then changes it."""
-                observed['max_undo'] = AppConfig().get(AppConfig.MAX_UNDO)
+                observed['max_undo'] = self.app_config.get(AppConfig.MAX_UNDO)
                 observed['undo_count'] = UndoStack().undo_count()
                 observed['cwd'] = os.getcwd()
-                AppConfig().set(AppConfig.MAX_UNDO, default_max_undo + 2)
+                self.app_config.set(AppConfig.MAX_UNDO, default_max_undo + 2)
                 UndoStack().commit_action(lambda: None, lambda: None, 'test.inside')
 
-        AppConfig().set(AppConfig.MAX_UNDO, default_max_undo + 1)
+        current_context().service(AppConfig).set(AppConfig.MAX_UNDO, default_max_undo + 1)
         UndoStack().commit_action(lambda: None, lambda: None, 'test.outside')
         result = unittest.TestResult()
         _Case('test_body').run(result)
         self.assertTrue(result.wasSuccessful(), result.errors + result.failures)
         self.assertEqual(observed, {'max_undo': default_max_undo, 'undo_count': 0, 'cwd': PROJECT_ROOT})
-        self.assertEqual(AppConfig().get(AppConfig.MAX_UNDO), default_max_undo)
+        self.assertEqual(current_context().service(AppConfig).get(AppConfig.MAX_UNDO), default_max_undo)
         self.assertEqual(UndoStack().undo_count(), 0)
 
     def test_hotkeys_reset_before_and_after(self) -> None:
@@ -277,11 +277,11 @@ class IntraPaintTestCaseTest(unittest.TestCase):
 
     def test_test_context_loads_fresh_fixture_copies(self) -> None:
         """A config change saved in one test context doesn't reach the next one's file."""
-        default_max_undo = AppConfig().get(AppConfig.MAX_UNDO)
-        AppConfig().set(AppConfig.MAX_UNDO, default_max_undo + 1)
+        default_max_undo = current_context().service(AppConfig).get(AppConfig.MAX_UNDO)
+        current_context().service(AppConfig).set(AppConfig.MAX_UNDO, default_max_undo + 1)
         current_context().service(AppConfig)._write_to_json()  # pylint: disable=protected-access
         install_test_context()
-        self.assertEqual(AppConfig().get(AppConfig.MAX_UNDO), default_max_undo)
+        self.assertEqual(current_context().service(AppConfig).get(AppConfig.MAX_UNDO), default_max_undo)
 
     def test_no_stored_service_instances(self) -> None:
         """No module-level or class-level attribute under `intrapaint/` holds a global service instance.

@@ -6,9 +6,7 @@ import numpy as np
 from PySide6.QtCore import QPoint, QRect, Qt
 from PySide6.QtWidgets import QApplication
 
-from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.tools.shape_selection_tool import ShapeSelectionTool
 from intrapaint.ui.panel.tool_control_panels.shape_selection_panel import ShapeSelectionPanel
 from intrapaint.undo_stack import UndoStack
@@ -45,7 +43,7 @@ class ShapeSelectionToolTest(ContextPinGestureTests, SelectionToolTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.tool = self.activate_tool(ShapeSelectionTool(self.image_stack, self.image_viewer,
-                                                          AppConfig(), Cache(), KeyConfig()))
+                                                          self.app_config, self.cache, self.key_config))
         self.empty = np.zeros((self.IMAGE_SIZE.height(), self.IMAGE_SIZE.width()), dtype=bool)
 
     def _set_ellipse_mode(self) -> None:
@@ -111,7 +109,7 @@ class ShapeSelectionToolTest(ContextPinGestureTests, SelectionToolTestCase):
 
     def test_fixed_aspect_checkbox(self) -> None:
         """With the fixed aspect option checked, a drag with no modifiers selects a square."""
-        Cache().set(Cache.SHAPE_SELECTION_FIXED_ASPECT, True)
+        self.cache.set(Cache.SHAPE_SELECTION_FIXED_ASPECT, True)
         self.mouse_drag([QPoint(10, 8), QPoint(25, 12), QPoint(40, 16)])
         self.assert_square_from(QPoint(10, 8))
 
@@ -166,7 +164,7 @@ class ShapeSelectionToolTest(ContextPinGestureTests, SelectionToolTestCase):
         self.set_selection_mode(SelectionMode.REPLACE)
         for expected in (SelectionMode.ADD, SelectionMode.SUBTRACT, SelectionMode.INTERSECT, SelectionMode.REPLACE):
             self._press_key(Qt.Key.Key_Q, SHIFT)
-            self.assertEqual(Cache().get(Cache.SELECTION_MODE), expected.value)
+            self.assertEqual(self.cache.get(Cache.SELECTION_MODE), expected.value)
 
     def _press_key(self, key: Qt.Key, modifiers: Qt.KeyboardModifier = Qt.KeyboardModifier.NoModifier) -> None:
         with mock.patch.object(QApplication, 'keyboardModifiers', return_value=modifiers):
@@ -205,7 +203,7 @@ class ShapeSelectionModeTest(SelectionToolTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.tool = self.activate_tool(ShapeSelectionTool(self.image_stack, self.image_viewer,
-                                                          AppConfig(), Cache(), KeyConfig()))
+                                                          self.app_config, self.cache, self.key_config))
         self.empty = np.zeros((self.IMAGE_SIZE.height(), self.IMAGE_SIZE.width()), dtype=bool)
         self.existing = rect_mask(self.IMAGE_SIZE, self.EXISTING)
         self.dragged = rect_mask(self.IMAGE_SIZE, QRect(20, 15, 40, 25))

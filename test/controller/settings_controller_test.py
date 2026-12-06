@@ -5,7 +5,6 @@ from unittest.mock import patch
 from PySide6.QtWidgets import QWidget
 
 from intrapaint.config.application_config import AppConfig
-from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.settings_controller import SettingsController, DEV_APPCONFIG_CATEGORY
 from intrapaint.ui.modal.settings_modal import SettingsModal
@@ -38,18 +37,19 @@ class SettingsControllerTest(IntraPaintTestCase):
         super().setUp()
         self.window = QWidget()
         self.placed: list[QWidget] = []
-        self.settings = SettingsController(self.window, AppConfig(), Cache(), KeyConfig(), self.placed.append)
+        self.settings = SettingsController(self.window, self.app_config, self.cache, self.key_config,
+                                           self.placed.append)
 
     def test_loads_app_and_key_settings(self) -> None:
         """The window shows the AppConfig and KeyConfig categories, without the developer category outside --dev."""
         categories = self.settings.modal.categories()
-        self.assertIn(KeyConfig().get_category(KeyConfig.ZOOM_IN), categories)
-        self.assertIn(AppConfig().get_category(AppConfig.MAX_UNDO), categories)
+        self.assertIn(self.key_config.get_category(KeyConfig.ZOOM_IN), categories)
+        self.assertIn(self.app_config.get_category(AppConfig.MAX_UNDO), categories)
         self.assertNotIn(DEV_APPCONFIG_CATEGORY, categories)
 
     def test_show_refreshes_and_places_window(self) -> None:
         """Showing the window loads current values, places it and opens it on the requested category."""
-        AppConfig().set(AppConfig.MAX_UNDO, 17)
+        self.app_config.set(AppConfig.MAX_UNDO, 17)
         with patch.object(SettingsModal, 'show_modal') as show_modal, \
                 patch.object(SettingsModal, 'update_settings') as update_settings:
             self.settings.show('Keybindings')
@@ -60,18 +60,18 @@ class SettingsControllerTest(IntraPaintTestCase):
     @patch('intrapaint.controller.settings_controller.show_warning_dialog')
     def test_update_settings(self, mock_warning_dialog) -> None:
         """Saved changes reach AppConfig and KeyConfig, unknown keys are ignored, and an undo limit change warns."""
-        AppConfig().set(AppConfig.MAX_UNDO, 10)
-        KeyConfig().set(KeyConfig.ZOOM_IN, ['PgUp'])
+        self.app_config.set(AppConfig.MAX_UNDO, 10)
+        self.key_config.set(KeyConfig.ZOOM_IN, ['PgUp'])
         self.settings.update_settings({AppConfig.MAX_UNDO: 50, KeyConfig.ZOOM_IN: ['Home'], 'not_a_key': 'value'})
         mock_warning_dialog.assert_called_once()
-        self.assertEqual(AppConfig().get(AppConfig.MAX_UNDO), 50)
-        self.assertEqual(KeyConfig().get(KeyConfig.ZOOM_IN), ['Home'])
+        self.assertEqual(self.app_config.get(AppConfig.MAX_UNDO), 50)
+        self.assertEqual(self.key_config.get(KeyConfig.ZOOM_IN), ['Home'])
         mock_warning_dialog.reset_mock()  # Its recorded calls hold the window (test/qt_cycles.py).
 
     @patch('intrapaint.controller.settings_controller.show_warning_dialog')
     def test_unchanged_undo_limit_does_not_warn(self, mock_warning_dialog) -> None:
         """Saving the current undo limit shows no restart warning."""
-        self.settings.update_settings({AppConfig.MAX_UNDO: AppConfig().get(AppConfig.MAX_UNDO)})
+        self.settings.update_settings({AppConfig.MAX_UNDO: self.app_config.get(AppConfig.MAX_UNDO)})
         mock_warning_dialog.assert_not_called()
 
     def test_attached_generator_receives_settings_calls(self) -> None:

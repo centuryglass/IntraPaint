@@ -13,8 +13,6 @@ from PySide6.QtCore import QPoint, QRect
 from PySide6.QtGui import QImage
 from PySide6.QtWidgets import QApplication
 
-from intrapaint.config.application_config import AppConfig
-from intrapaint.config.cache import Cache
 from intrapaint.image.composite_mode import CompositeMode
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.image.layers.layer import Layer
@@ -36,7 +34,7 @@ class OpenRasterGroupTest(GroupRenderTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.loaded_stack = ImageStack(CANVAS_SIZE, CANVAS_SIZE, CANVAS_SIZE, CANVAS_SIZE,
-                                       UndoStack(), AppConfig(), Cache())
+                                       UndoStack(), self.app_config, self.cache)
         self.background = self.add_background()
 
     def round_trip(self) -> None:

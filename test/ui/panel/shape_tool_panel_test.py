@@ -6,7 +6,6 @@ from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QColor, QValidator
 from PySide6.QtWidgets import QApplication, QCheckBox, QGridLayout, QWidget
 
-from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.controller import color_controller
 from intrapaint.ui.input_fields.pen_join_style_combo_box import JOIN_STYLE_BEVEL, JOIN_STYLE_MITER
@@ -25,9 +24,9 @@ class ShapeToolPanelTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        Cache().set(Cache.SHAPE_TOOL_MODE, ShapeMode.ELLIPSE.name)
-        Cache().set(Cache.SHAPE_TOOL_LINE_STYLE, LINE_STYLE_SOLID)
-        self.panel = ShapeToolPanel(AppConfig(), Cache())
+        self.cache.set(Cache.SHAPE_TOOL_MODE, ShapeMode.ELLIPSE.name)
+        self.cache.set(Cache.SHAPE_TOOL_LINE_STYLE, LINE_STYLE_SOLID)
+        self.panel = ShapeToolPanel(self.app_config, self.cache)
 
     def _arrange(self, orientation: Orientation, size: QSize) -> None:
         self.panel.set_fit_space(orientation, size)
@@ -48,46 +47,46 @@ class ShapeToolPanelTest(IntraPaintTestCase):
                     ShapeMode.POLYGON: (True, False), ShapeMode.STAR: (True, True)}
         for mode, (vertices, inner_radius) in expected.items():
             self.panel.shape_control.set_value(mode.name)
-            self.assertEqual(Cache().get(Cache.SHAPE_TOOL_MODE), mode.name)
+            self.assertEqual(self.cache.get(Cache.SHAPE_TOOL_MODE), mode.name)
             self.assertEqual(not self.panel.vertex_field.isHidden(), vertices, mode)
             self.assertEqual(not self.panel.inner_radius_field.isHidden(), inner_radius, mode)
 
     def test_cache_changes_update_controls(self) -> None:
         """Values set elsewhere, such as by reset, show in the shape type and join controls."""
-        Cache().set(Cache.SHAPE_TOOL_MODE, ShapeMode.STAR.name)
+        self.cache.set(Cache.SHAPE_TOOL_MODE, ShapeMode.STAR.name)
         self.assertEqual(self.panel.shape_control.value(), ShapeMode.STAR.name)
-        Cache().set(Cache.SHAPE_TOOL_LINE_JOIN_STYLE, JOIN_STYLE_MITER)
+        self.cache.set(Cache.SHAPE_TOOL_LINE_JOIN_STYLE, JOIN_STYLE_MITER)
         self.assertEqual(self.panel.join_control.value(), 'MITER')
 
     def test_join_stores_its_option_name(self) -> None:
         """The join control stores the untranslated option name the shape tool reads."""
         self.panel.join_control.set_value('BEVEL')
-        self.assertEqual(Cache().get(Cache.SHAPE_TOOL_LINE_JOIN_STYLE), JOIN_STYLE_BEVEL)
+        self.assertEqual(self.cache.get(Cache.SHAPE_TOOL_LINE_JOIN_STYLE), JOIN_STYLE_BEVEL)
 
     def test_dash_row_shows_for_custom_style_with_hint(self) -> None:
         """The dash pattern field and its hint show while the line style is custom, and the hint marks unusable
         input."""
         textbox = self.panel.dash_textbox
         self.assertTrue(textbox.isHidden())
-        Cache().set(Cache.SHAPE_TOOL_LINE_STYLE, LINE_STYLE_CUSTOM)
+        self.cache.set(Cache.SHAPE_TOOL_LINE_STYLE, LINE_STYLE_CUSTOM)
         self.assertFalse(textbox.isHidden())
         self.assertFalse(self.panel.dash_hint.isHidden())
         textbox.setText('6')
         self.assertTrue(self.panel.dash_pattern_invalid())
         textbox.setText('6 3')
         self.assertFalse(self.panel.dash_pattern_invalid())
-        self.assertEqual(Cache().get(Cache.SHAPE_TOOL_DASH_PATTERN), '6 3')
+        self.assertEqual(self.cache.get(Cache.SHAPE_TOOL_DASH_PATTERN), '6 3')
 
     def test_width_zero_reads_none(self) -> None:
         """An outline width of 0 reads "none"."""
-        Cache().set(Cache.SHAPE_TOOL_LINE_WIDTH, 0)
+        self.cache.set(Cache.SHAPE_TOOL_LINE_WIDTH, 0)
         self.assertEqual(self.panel.width_field.value_text(), 'none')
 
     def test_antialias_uses_its_own_label(self) -> None:
         """The antialiasing checkbox takes its label from the shape tool's own key."""
         checkboxes = self.panel.findChildren(QCheckBox)
         self.assertEqual([box.text() for box in checkboxes], ['Antialiasing'])
-        Cache().set(Cache.SHAPE_TOOL_ANTIALIAS, False)
+        self.cache.set(Cache.SHAPE_TOOL_ANTIALIAS, False)
         self.assertFalse(checkboxes[0].isChecked())
 
     def test_narrow_side_panel_shows_shape_icons(self) -> None:
@@ -115,7 +114,7 @@ class ShapeToolPanelTest(IntraPaintTestCase):
     def test_short_strip_moves_join_to_overflow(self) -> None:
         """A strip too short for Join beside the dash pattern moves it to the overflow content, and a tall strip
         brings it back."""
-        Cache().set(Cache.SHAPE_TOOL_LINE_STYLE, LINE_STYLE_CUSTOM)
+        self.cache.set(Cache.SHAPE_TOOL_LINE_STYLE, LINE_STYLE_CUSTOM)
         join = self.panel.join_control
         base = self.panel.fit_base_size(Orientation.STRIP)
         self._arrange(Orientation.STRIP, QSize(1200, base.height()))
@@ -189,9 +188,9 @@ class ShapeToolPanelTest(IntraPaintTestCase):
     def test_preview_draws_the_shape_over_transparency_tiles(self) -> None:
         """The preview draws the shape in the tool's fill, and the transparency tiles around it."""
         # pylint: disable=protected-access
-        Cache().set(Cache.SHAPE_TOOL_LINE_WIDTH, 0)
-        Cache().set(Cache.SHAPE_TOOL_FILL_SOURCE, color_controller.SOURCE_CUSTOM)
-        Cache().set(Cache.SHAPE_TOOL_FILL_COLOR, '#ff0000')
+        self.cache.set(Cache.SHAPE_TOOL_LINE_WIDTH, 0)
+        self.cache.set(Cache.SHAPE_TOOL_FILL_SOURCE, color_controller.SOURCE_CUSTOM)
+        self.cache.set(Cache.SHAPE_TOOL_FILL_COLOR, '#ff0000')
         size = QSize(120, 90)
         image = self.panel.preview._render(size)
         self.assertEqual(image.size(), size)
@@ -199,7 +198,7 @@ class ShapeToolPanelTest(IntraPaintTestCase):
         corner = image.pixelColor(0, 0)
         self.assertEqual(corner.red(), corner.green())
         self.assertIn(corner, (QColor(Qt.GlobalColor.lightGray), QColor(Qt.GlobalColor.darkGray)))
-        Cache().set(Cache.SHAPE_TOOL_MODE, ShapeMode.STAR.name)
+        self.cache.set(Cache.SHAPE_TOOL_MODE, ShapeMode.STAR.name)
         self.assertNotEqual(self.panel.preview._render(size), image)
 
     def test_tall_side_panel_spaces_sections_evenly(self) -> None:

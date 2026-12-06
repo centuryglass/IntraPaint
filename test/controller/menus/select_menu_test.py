@@ -2,9 +2,7 @@
 from PySide6.QtCore import QPoint, QRect, QSize
 from PySide6.QtGui import QColor, QImage, QPainter
 
-from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.menus.select_menu import SelectMenu, MENU_SELECT
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
@@ -21,12 +19,13 @@ class SelectMenuTest(IntraPaintTestCase):
         super().setUp()
         self.app_state = AppStateTracker()
         size = QSize(8, 8)
-        self.image_stack = ImageStack(size, size, size, size, UndoStack(), AppConfig(), Cache())
+        self.image_stack = ImageStack(size, size, size, size, UndoStack(), self.app_config, self.cache)
         image = QImage(size, QImage.Format.Format_ARGB32_Premultiplied)
         image.fill(QColor('blue'))
         self.image_stack.load_image(image)
-        self.window = MainWindow(self.image_stack, self.app_state, HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
-        self.menu = SelectMenu(self.app_state, self.window, self.image_stack, Cache(), KeyConfig())
+        self.window = MainWindow(self.image_stack, self.app_state, HotkeyFilter(), self.app_config, self.cache,
+                                 self.key_config)
+        self.menu = SelectMenu(self.app_state, self.window, self.image_stack, self.cache, self.key_config)
         self.menu.build_menus()
         self.selection = self.image_stack.selection_layer
 
@@ -66,9 +65,9 @@ class SelectMenuTest(IntraPaintTestCase):
     def test_clear_context_pins_needs_generation(self) -> None:
         """Context pins are cleared only while an image generator is available."""
         self.image_stack.context_pins.set_points([QPoint(2, 2)], False)
-        Cache().set(Cache.IMAGE_GENERATION_AVAILABLE, False)
+        self.cache.set(Cache.IMAGE_GENERATION_AVAILABLE, False)
         self.menu.clear_context_pins()
         self.assertEqual(self.image_stack.context_pins.points, [QPoint(2, 2)])
-        Cache().set(Cache.IMAGE_GENERATION_AVAILABLE, True)
+        self.cache.set(Cache.IMAGE_GENERATION_AVAILABLE, True)
         self.menu.clear_context_pins()
         self.assertEqual(self.image_stack.context_pins.points, [])

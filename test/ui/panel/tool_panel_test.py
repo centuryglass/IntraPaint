@@ -8,7 +8,6 @@ from PySide6.QtWidgets import QApplication, QLabel, QScrollArea, QWidget
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.tools.draw_tool import DrawTool
@@ -84,17 +83,18 @@ class ToolPanelTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         test_size = QSize(512, 512)
-        self._image_stack = ImageStack(test_size, test_size, test_size, test_size, UndoStack(), AppConfig(), Cache())
-        self._image_panel = ImagePanel(self._image_stack, HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
-        self._tool_panel = ToolPanel(AppConfig(), Cache(), KeyConfig())
+        self._image_stack = ImageStack(test_size, test_size, test_size, test_size, UndoStack(), self.app_config,
+                                       self.cache)
+        self._image_panel = ImagePanel(self._image_stack, HotkeyFilter(), self.app_config, self.cache, self.key_config)
+        self._tool_panel = ToolPanel(self.app_config, self.cache, self.key_config)
         self._tool_panel.show()
 
     def _tool(self, tool_class):
         """Returns a new tool of `tool_class`, given the configs its constructor takes."""
         if tool_class in (EyedropperTool, FillTool):
-            return tool_class(self._image_stack, AppConfig(), Cache(), KeyConfig())
+            return tool_class(self._image_stack, self.app_config, self.cache, self.key_config)
         viewer = self._image_panel.image_viewer
-        return tool_class(self._image_stack, viewer, AppConfig(), Cache(), KeyConfig())
+        return tool_class(self._image_stack, viewer, self.app_config, self.cache, self.key_config)
 
     def _host(self, orientation: Orientation, size: QSize) -> None:
         """Reports an orientation and size as the dock would, sizes the panel to match, then settles its layouts."""
@@ -181,7 +181,8 @@ class ToolPanelTest(IntraPaintTestCase):
     def test_add_remove_tool_button(self) -> None:
         """It should be possible to add and remove a tool button"""
         self.assertEqual(len(self._tool_panel.tool_buttons), 0)
-        test_tool = DrawTool(self._image_stack, self._image_panel.image_viewer, AppConfig(), Cache(), KeyConfig())
+        test_tool = DrawTool(self._image_stack, self._image_panel.image_viewer, self.app_config, self.cache,
+                             self.key_config)
         self._tool_panel.add_tool_button(test_tool)
         self.assertEqual(len(self._tool_panel.tool_buttons), 1)
         self._tool_panel.remove_tool_button(test_tool)
@@ -189,17 +190,20 @@ class ToolPanelTest(IntraPaintTestCase):
 
     def test_avoid_duplicate_tools(self) -> None:
         """Adding the same tool or type of tool more than once should be blocked."""
-        test_tool_1 = DrawTool(self._image_stack, self._image_panel.image_viewer, AppConfig(), Cache(), KeyConfig())
+        test_tool_1 = DrawTool(self._image_stack, self._image_panel.image_viewer, self.app_config, self.cache,
+                               self.key_config)
         self._tool_panel.add_tool_button(test_tool_1)
         self._tool_panel.add_tool_button(test_tool_1)
         self.assertEqual(len(self._tool_panel.tool_buttons), 1)
-        test_tool_2 = DrawTool(self._image_stack, self._image_panel.image_viewer, AppConfig(), Cache(), KeyConfig())
+        test_tool_2 = DrawTool(self._image_stack, self._image_panel.image_viewer, self.app_config, self.cache,
+                               self.key_config)
         self._tool_panel.add_tool_button(test_tool_2)
         self.assertEqual(len(self._tool_panel.tool_buttons), 1)
 
     def test_activate_tool(self) -> None:
         """Activating a tool shows its control panel, marks its button and names it in the header with its key."""
-        test_tool = DrawTool(self._image_stack, self._image_panel.image_viewer, AppConfig(), Cache(), KeyConfig())
+        test_tool = DrawTool(self._image_stack, self._image_panel.image_viewer, self.app_config, self.cache,
+                             self.key_config)
         self._tool_panel.add_tool_button(test_tool)
         tool_button = self._tool_panel.tool_buttons[0]
         self.assertEqual(self._tool_panel.header.name(), '')
@@ -210,7 +214,7 @@ class ToolPanelTest(IntraPaintTestCase):
 
         self._tool_panel.setup_active_tool(test_tool)
         self.assertEqual(self._tool_panel.header.name(), test_tool.label)
-        keys = KeyConfig().get(test_tool.get_activation_config_key())
+        keys = self.key_config.get(test_tool.get_activation_config_key())
         self.assertEqual(self._tool_panel.header.key_badge.text, keys)
         self.assertTrue(tool_button.is_active)
         self.assertTrue(control_panel.isVisible())
@@ -223,7 +227,7 @@ class ToolPanelTest(IntraPaintTestCase):
         for tool in (draw_tool, text_tool):
             self._tool_panel.add_tool_button(tool)
         self._tool_panel.setup_active_tool(draw_tool)
-        text_keys = KeyConfig().get(text_tool.get_activation_config_key())
+        text_keys = self.key_config.get(text_tool.get_activation_config_key())
         header = self._tool_panel.header
         short_label = self._tool_panel._short_label  # pylint: disable=protected-access
         for name in HOST_SIZES:
@@ -289,17 +293,17 @@ class ToolPanelTest(IntraPaintTestCase):
     def test_switching_tools_drops_the_minimum_height_the_last_tool_needed(self) -> None:
         """A strip that grew for a tall tool control panel reports the minimum size a fresh panel would once a shorter
         tool is active."""
-        fill_tool = FillTool(self._image_stack, AppConfig(), Cache(), KeyConfig())
+        fill_tool = FillTool(self._image_stack, self.app_config, self.cache, self.key_config)
         draw_tool = self._tool(DrawTool)
         for tool in (fill_tool, draw_tool):
             self._tool_panel.add_tool_button(tool)
-        Cache().set(Cache.FILL_TOOL_USE_GRADIENT, True)
+        self.cache.set(Cache.FILL_TOOL_USE_GRADIENT, True)
         self._tool_panel.setup_active_tool(fill_tool)
         self._host(STRIP, QSize(1400, 160))
         tall_minimum = self._tool_panel.minimumSizeHint().height()
         self._tool_panel.setup_active_tool(draw_tool)
         self._host(STRIP, QSize(1400, 160))
-        fresh = ToolPanel(AppConfig(), Cache(), KeyConfig())
+        fresh = ToolPanel(self.app_config, self.cache, self.key_config)
         for tool in (fill_tool, draw_tool):
             fresh.add_tool_button(tool)
         fresh.setup_active_tool(draw_tool)
@@ -375,7 +379,7 @@ class ToolPanelTest(IntraPaintTestCase):
         self._tool_panel.add_tool_button(draw_tool)
         self._tool_panel.setup_active_tool(draw_tool)
         self._host_named('side_regular')
-        cache = Cache()
+        cache = self.cache
         default_size = cache.get_default(Cache.DRAW_TOOL_BRUSH_SIZE)
         cache.set(Cache.DRAW_TOOL_BRUSH_SIZE, default_size + 7)
         color = cache.get(Cache.LAST_BRUSH_COLOR)
@@ -403,7 +407,7 @@ class ToolPanelTest(IntraPaintTestCase):
         self.assertTrue(header.more_button.isVisibleTo(self._tool_panel))
         reset_button = self._tool_panel._more_reset_button  # pylint: disable=protected-access
         self.assertIs(header.popover.content, reset_button.parentWidget())
-        cache = Cache()
+        cache = self.cache
         default_size = cache.get_default(Cache.DRAW_TOOL_BRUSH_SIZE)
         cache.set(Cache.DRAW_TOOL_BRUSH_SIZE, default_size + 3)
         reset_button.click()
@@ -439,16 +443,16 @@ class ToolPanelTest(IntraPaintTestCase):
         self._tool_panel.settings_requested.connect(requested.append)
         keys_button = self._tool_panel._more_keys_button  # pylint: disable=protected-access
         pressure_button = self._tool_panel._more_pressure_button  # pylint: disable=protected-access
-        Cache().set(Cache.EXPECT_TABLET_INPUT, False)
+        self.cache.set(Cache.EXPECT_TABLET_INPUT, False)
         self._tool_panel.header.more_requested.emit()
         self.assertFalse(pressure_button.isVisibleTo(self._tool_panel._more_content))  # pylint: disable=protected-access
-        Cache().set(Cache.EXPECT_TABLET_INPUT, True)
+        self.cache.set(Cache.EXPECT_TABLET_INPUT, True)
         self._tool_panel.header.more_requested.emit()
         self.assertTrue(pressure_button.isVisibleTo(self._tool_panel._more_content))  # pylint: disable=protected-access
         keys_button.click()
         pressure_button.click()
-        self.assertEqual(requested, [KeyConfig().get_category(draw_tool.get_activation_config_key()),
-                                     AppConfig().get_category(AppConfig.TABLET_PRESSURE_CURVE)])
+        self.assertEqual(requested, [self.key_config.get_category(draw_tool.get_activation_config_key()),
+                                     self.app_config.get_category(AppConfig.TABLET_PRESSURE_CURVE)])
 
     def test_reset_stays_in_header_in_regular_strips(self) -> None:
         """Outside a short strip the header's reset button is visible."""

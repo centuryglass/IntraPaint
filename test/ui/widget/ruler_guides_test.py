@@ -6,9 +6,7 @@ from PySide6.QtCore import QEvent, QPoint, QPointF, QSize, Qt
 from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import QApplication
 
-from intrapaint.config.cache import Cache
 from intrapaint.config.application_config import AppConfig
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.canvas_extras import CanvasExtraCategory
@@ -96,8 +94,8 @@ class GuidePanelTestCase(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.image_stack = ImageStack(IMAGE_SIZE, QSize(256, 256), QSize(8, 8), QSize(2048, 2048),
-                                      UndoStack(), AppConfig(), Cache())
-        self.panel = ImagePanel(self.image_stack, HotkeyFilter(), AppConfig(), Cache(), KeyConfig(),
+                                      UndoStack(), self.app_config, self.cache)
+        self.panel = ImagePanel(self.image_stack, HotkeyFilter(), self.app_config, self.cache, self.key_config,
                                 include_rulers=True)
         self.panel.resize(PANEL_SIZE)
         self.panel.show()
@@ -303,10 +301,10 @@ class RulerGuideGestureTest(GuidePanelTestCase):
         """Guide lines stay visible while the rulers are hidden."""
         self.guides.add(HORIZONTAL, 100)
         item = self.panel.guide_line_items[0]
-        AppConfig().set(AppConfig.SHOW_RULERS, False)
+        self.app_config.set(AppConfig.SHOW_RULERS, False)
         self.assertTrue(item.isVisible())
         self.assertTrue(self.viewer.canvas_extras.is_shown(CanvasExtraCategory.GUIDES))
-        AppConfig().set(AppConfig.SHOW_RULERS, True)
+        self.app_config.set(AppConfig.SHOW_RULERS, True)
         self.assertTrue(item.isVisible())
         self.assertEqual(self.guides.positions(HORIZONTAL), [100])
 
@@ -324,7 +322,7 @@ class GuideHandleStripTest(GuidePanelTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        AppConfig().set(AppConfig.SHOW_RULERS, False)
+        self.app_config.set(AppConfig.SHOW_RULERS, False)
         self.top_strip, self.left_strip = self.panel.guide_handle_strips
 
     def _strip_handle_point(self, strip: GuideHandleStrip, coordinate: int) -> QPointF:
@@ -339,7 +337,7 @@ class GuideHandleStripTest(GuidePanelTestCase):
         self.guides.add(VERTICAL, 100)
         self.assertTrue(self.top_strip.isVisible())
         self.assertTrue(self.left_strip.isVisible())
-        AppConfig().set(AppConfig.SHOW_RULERS, True)
+        self.app_config.set(AppConfig.SHOW_RULERS, True)
         self.assertFalse(self.top_strip.isVisible())
         self.assertFalse(self.left_strip.isVisible())
 

@@ -43,11 +43,12 @@ class WindowConfigTest(IntraPaintTestCase):
 
     def _build_window(self) -> tuple[MainWindow, ToolController]:
         size = QSize(64, 64)
-        image_stack = ImageStack(size, size, size, size, UndoStack(), AppConfig(), Cache())
-        window = MainWindow(image_stack, AppStateTracker(), HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
+        image_stack = ImageStack(size, size, size, size, UndoStack(), self.app_config, self.cache)
+        window = MainWindow(image_stack, AppStateTracker(), HotkeyFilter(), self.app_config, self.cache,
+                            self.key_config)
         window.dock(DockID.TOOLS).set_content(QLabel('tools'))
-        tool_controller = ToolController(image_stack, window.image_panel.image_viewer, AppConfig(), Cache(),
-                                         KeyConfig(), use_hotkeys=False)
+        tool_controller = ToolController(image_stack, window.image_panel.image_viewer, self.app_config, self.cache,
+                                         self.key_config, use_hotkeys=False)
         window.set_tool_controller(tool_controller)
         window.resize(1280, 900)
         window.show()
@@ -57,7 +58,7 @@ class WindowConfigTest(IntraPaintTestCase):
 
     def test_rail_button_font(self) -> None:
         """Rail buttons use the stored tab font size."""
-        AppConfig().set(AppConfig.TAB_FONT_POINT_SIZE, TAB_FONT_SIZE)
+        self.app_config.set(AppConfig.TAB_FONT_POINT_SIZE, TAB_FONT_SIZE)
         window, _ = self._build_window()
         buttons = window.rails.rail(Qt.DockWidgetArea.RightDockWidgetArea).buttons
         self.assertGreater(len(buttons), 0)
@@ -66,8 +67,8 @@ class WindowConfigTest(IntraPaintTestCase):
 
     def test_recent_tools(self) -> None:
         """The recent tool strip shows the active tool, then the stored recent tools, up to the stored count."""
-        AppConfig().set(AppConfig.TOOLBAR_TOOL_BUTTON_COUNT, 2)
-        Cache().set(Cache.RECENT_TOOLS, [KeyConfig.ERASER_TOOL_KEY, KeyConfig.FILL_TOOL_KEY])
+        self.app_config.set(AppConfig.TOOLBAR_TOOL_BUTTON_COUNT, 2)
+        self.cache.set(Cache.RECENT_TOOLS, [KeyConfig.ERASER_TOOL_KEY, KeyConfig.FILL_TOOL_KEY])
         window, tool_controller = self._build_window()
         strip = window.rails.recent_tools
         assert strip is not None

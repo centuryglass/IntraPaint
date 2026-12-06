@@ -118,14 +118,17 @@ def _setup_environment() -> None:
 
 
 def _image_stack(size: int) -> Any:
+    """Returns an empty square ImageStack that reads the installed context's configs."""
     from PySide6.QtCore import QSize  # pylint: disable=import-outside-toplevel
     from intrapaint.image.layers.image_stack import ImageStack  # pylint: disable=import-outside-toplevel
     from intrapaint.undo_stack import UndoStack  # pylint: disable=import-outside-toplevel
     from intrapaint.config.application_config import AppConfig  # pylint: disable=import-outside-toplevel
     from intrapaint.config.cache import Cache  # pylint: disable=import-outside-toplevel
+    from intrapaint.app_context import current_context  # pylint: disable=import-outside-toplevel
+    context = current_context()
     canvas = QSize(size, size)
     return ImageStack(canvas, QSize(min(size, 1024), min(size, 1024)), QSize(8, 8), canvas, UndoStack(),
-                      AppConfig(), Cache())
+                      context.service(AppConfig), context.service(Cache))
 
 
 def _selection_image(size: int, rects: list[tuple[int, int, int, int]]) -> Any:
@@ -326,9 +329,7 @@ def _tool_scenario(rec: Recorder, tool_name: str) -> None:
     # pylint: disable=import-outside-toplevel
     from PySide6.QtCore import QPoint
     from PySide6.QtGui import QColor
-    from intrapaint.config.application_config import AppConfig
     from intrapaint.config.cache import Cache
-    from intrapaint.config.key_config import KeyConfig
     from intrapaint.undo_stack import UndoStack
     from intrapaint.util.visual.selection_mode import SelectionMode
     harness = _ToolHarness(LARGE)
@@ -342,15 +343,15 @@ def _tool_scenario(rec: Recorder, tool_name: str) -> None:
 
     if tool_name == 'shape':
         from intrapaint.tools.shape_selection_tool import ShapeSelectionTool
-        case.activate_tool(ShapeSelectionTool(stack, case.image_viewer, AppConfig(), Cache(), KeyConfig()))
+        case.activate_tool(ShapeSelectionTool(stack, case.image_viewer, case.app_config, case.cache, case.key_config))
         drag = [QPoint(3300, 3300), QPoint(3500, 3500), QPoint(3700, 3700)]
         for mode in (SelectionMode.ADD, SelectionMode.REPLACE, SelectionMode.INTERSECT):
             case.set_selection_mode(mode)
             rec.measure(f'rectangle selection drag, {mode.name}', lambda: case.mouse_drag(drag), reset=_reset)
     elif tool_name == 'brush':
         from intrapaint.tools.selection_brush_tool import SelectionBrushTool
-        Cache().set(Cache.SELECTION_BRUSH_SIZE, 20)
-        case.activate_tool(SelectionBrushTool(stack, case.image_viewer, AppConfig(), Cache(), KeyConfig()))
+        case.cache.set(Cache.SELECTION_BRUSH_SIZE, 20)
+        case.activate_tool(SelectionBrushTool(stack, case.image_viewer, case.app_config, case.cache, case.key_config))
         stroke = [QPoint(3400 + i * 10, 3400) for i in range(10)]
         rec.measure('selection brush stroke, 10 points', lambda: case.mouse_drag(stroke), reset=_reset)
     elif tool_name == 'wand':
@@ -362,10 +363,10 @@ def _tool_scenario(rec: Recorder, tool_name: str) -> None:
             painter = QPainter(image)
             painter.fillRect(4000, 4000, 300, 300, QColor(0, 0, 0))
             painter.end()
-        Cache().set(Cache.FILL_THRESHOLD, 0.0)
-        Cache().set(Cache.SAMPLE_MERGED, False)
-        Cache().set(Cache.SELECTION_FILL_AREA, FillArea.CONNECTED.value)
-        case.activate_tool(MagicWandTool(stack, case.image_viewer, AppConfig(), Cache(), KeyConfig()))
+        case.cache.set(Cache.FILL_THRESHOLD, 0.0)
+        case.cache.set(Cache.SAMPLE_MERGED, False)
+        case.cache.set(Cache.SELECTION_FILL_AREA, FillArea.CONNECTED.value)
+        case.activate_tool(MagicWandTool(stack, case.image_viewer, case.app_config, case.cache, case.key_config))
         case.set_selection_mode(SelectionMode.ADD)
         rec.measure('magic wand click (300x300 area), ADD', lambda: case.mouse_drag([QPoint(4100, 4100)]),
                     reset=_reset)

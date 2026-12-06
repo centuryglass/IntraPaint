@@ -461,12 +461,12 @@ class ConfigTest(IntraPaintTestCase):
 
     def test_missing_key_raises_key_error_on_shared_configs(self) -> None:
         """The shared configs raise KeyError for an unknown key, and so does looking up its owner."""
-        for config in (AppConfig(), Cache(), KeyConfig()):
+        for config in (self.app_config, self.cache, self.key_config):
             with self.subTest(config=type(config).__name__):
                 with self.assertRaises(KeyError):
                     config.get('not_a_config_key')
         with self.assertRaises(KeyError):
-            config_for_key('not_a_config_key', AppConfig(), Cache(), KeyConfig())
+            config_for_key('not_a_config_key', self.app_config, self.cache, self.key_config)
 
     def test_new_config_writes_defaults(self) -> None:
         """A config with no saved file creates one holding only its version, since nothing differs from the
@@ -788,7 +788,7 @@ class AppConfigDataDirTest(IntraPaintTestCase):
                           (AppConfig.ADDED_MYPAINT_BRUSH_DIR, 'mypaint-brushes'))
         for _, dir_name in keys_and_names:
             os.mkdir(os.path.join(data_dir, dir_name))
-        config = AppConfig()
+        config = self.app_config
         for key, _ in keys_and_names:
             config.set(key, '', save_change=False)
         with patch.object(application_config, 'DATA_DIR', data_dir):
@@ -816,7 +816,7 @@ class ConfigMigrationTest(IntraPaintTestCase):
     def test_theme_and_style_reset_once(self) -> None:
         """An unversioned file's theme and style return to the Ink defaults, and a versioned file keeps its own."""
         custom = {AppConfig.THEME: THEME_SYSTEM, AppConfig.STYLE: 'Windows'}
-        self.assertNotEqual(AppConfig().get_default(AppConfig.THEME), THEME_SYSTEM)
+        self.assertNotEqual(self.app_config.get_default(AppConfig.THEME), THEME_SYSTEM)
         config, saved = self._load(AppConfig, dict(custom))
         self.assertEqual(config.get(AppConfig.THEME), THEME_INK)
         self.assertEqual(config.get(AppConfig.STYLE), 'Fusion')
@@ -846,7 +846,7 @@ class ConfigKeyOwnershipTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        A1111Config()  # Normally created only once the WebUI generator connects.
+        self.a1111_config  # Normally created only once the WebUI generator connects.
 
     def _definition_keys(self) -> dict[str, list[str]]:
         """Returns each definition file's keys, by file name."""

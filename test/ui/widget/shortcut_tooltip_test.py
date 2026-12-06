@@ -27,20 +27,20 @@ class ShortcutTooltipTest(IntraPaintTestCase):
     def test_no_config_key(self) -> None:
         """A widget with no config key just gets the text."""
         button = QToolButton()
-        set_shortcut_tooltip(button, KeyConfig(), 'Plain', None)
+        set_shortcut_tooltip(button, self.key_config, 'Plain', None)
         self.assertEqual(button.toolTip(), 'Plain')
-        set_shortcut_tooltip(button, KeyConfig(), 'Plain', None, rich_text=False)
+        set_shortcut_tooltip(button, self.key_config, 'Plain', None, rich_text=False)
         self.assertEqual(button.toolTip(), 'Plain')
 
     def test_tooltip_follows_binding(self) -> None:
         """Rebinding the key updates the tooltip, and clearing it removes the suffix."""
         key = KeyConfig.MERGE_LAYER_DOWN_SHORTCUT
         button = QToolButton()
-        set_shortcut_tooltip(button, KeyConfig(), 'Merge down', key, rich_text=False)
-        self.assertEqual(button.toolTip(), shortcut_tooltip_text('Merge down', KeyConfig().get(key)))
-        KeyConfig().set(key, ['Ctrl+Alt+K'])
+        set_shortcut_tooltip(button, self.key_config, 'Merge down', key, rich_text=False)
+        self.assertEqual(button.toolTip(), shortcut_tooltip_text('Merge down', self.key_config.get(key)))
+        self.key_config.set(key, ['Ctrl+Alt+K'])
         self.assertEqual(button.toolTip(), 'Merge down (Ctrl+Alt+K)')
-        KeyConfig().set(key, [])
+        self.key_config.set(key, [])
         self.assertEqual(button.toolTip(), 'Merge down')
 
     def test_config_connections_end_with_parent_deletion(self) -> None:
@@ -50,30 +50,30 @@ class ShortcutTooltipTest(IntraPaintTestCase):
         parent = QWidget()
         button = QToolButton(parent)
         stepped = QToolButton(parent)
-        set_shortcut_tooltip(button, KeyConfig(), 'Merge down', key, rich_text=False)
-        set_step_shortcut_tooltip(stepped, KeyConfig(), 'Step', *step_keys)
-        self.assertIn(button, KeyConfig()._connected[key])  # pylint: disable=protected-access
+        set_shortcut_tooltip(button, self.key_config, 'Merge down', key, rich_text=False)
+        set_step_shortcut_tooltip(stepped, self.key_config, 'Step', *step_keys)
+        self.assertIn(button, self.key_config._connected[key])  # pylint: disable=protected-access
         for step_key in step_keys:
-            self.assertIn(stepped, KeyConfig()._connected[step_key])  # pylint: disable=protected-access
+            self.assertIn(stepped, self.key_config._connected[step_key])  # pylint: disable=protected-access
         sip_delete(parent)
-        self.assertNotIn(button, KeyConfig()._connected[key])  # pylint: disable=protected-access
+        self.assertNotIn(button, self.key_config._connected[key])  # pylint: disable=protected-access
         for step_key in step_keys:
-            self.assertNotIn(stepped, KeyConfig()._connected[step_key])  # pylint: disable=protected-access
-        KeyConfig().set(key, ['Ctrl+Alt+K'])
+            self.assertNotIn(stepped, self.key_config._connected[step_key])  # pylint: disable=protected-access
+        self.key_config.set(key, ['Ctrl+Alt+K'])
 
     def test_step_keys_tooltip(self) -> None:
         """A stepped input shows a keycap for each bound step key, drops an unbound one, and follows rebinding."""
         decrease, increase = KeyConfig.PAN_LEFT, KeyConfig.PAN_RIGHT
         button = QToolButton()
-        set_step_shortcut_tooltip(button, KeyConfig(), 'Size', decrease, increase)
+        set_step_shortcut_tooltip(button, self.key_config, 'Size', decrease, increase)
         self.assertTrue(button.toolTip().startswith('<b>Size</b>'))
         both = button.toolTip().count('<img')
         self.assertGreaterEqual(both, 2)
-        KeyConfig().set(increase, [])
+        self.key_config.set(increase, [])
         self.assertLess(button.toolTip().count('<img'), both)
-        KeyConfig().set(decrease, [])
+        self.key_config.set(decrease, [])
         self.assertEqual(button.toolTip(), 'Size')
-        set_step_shortcut_tooltip(button, KeyConfig(), 'Plain', None, None)
+        set_step_shortcut_tooltip(button, self.key_config, 'Plain', None, None)
         self.assertEqual(button.toolTip(), 'Plain')
 
 
@@ -107,12 +107,12 @@ class RichShortcutTooltipTest(IntraPaintTestCase):
         """Rebinding changes the keycaps, and clearing the binding removes them."""
         key = KeyConfig.MERGE_LAYER_DOWN_SHORTCUT
         button = QToolButton()
-        set_shortcut_tooltip(button, KeyConfig(), 'Merge down', key, description='Merge layers.')
-        self.assertEqual(button.toolTip(), rich_shortcut_tooltip_text('Merge down', KeyConfig().get(key),
+        set_shortcut_tooltip(button, self.key_config, 'Merge down', key, description='Merge layers.')
+        self.assertEqual(button.toolTip(), rich_shortcut_tooltip_text('Merge down', self.key_config.get(key),
                                                                        'Merge layers.'))
-        KeyConfig().set(key, ['Ctrl+Alt+K', 'J'])
+        self.key_config.set(key, ['Ctrl+Alt+K', 'J'])
         self.assertEqual(button.toolTip().count('<img'), 2)
-        KeyConfig().set(key, [])
+        self.key_config.set(key, [])
         self.assertEqual(button.toolTip().count('<img'), 0)
         self.assertIn('Merge layers.', button.toolTip())
 

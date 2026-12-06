@@ -6,7 +6,6 @@ from PySide6 import QtTest
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.ui.modal.color_dialog import ColorDialog
 from intrapaint.ui.layout.panel_fit import FitContent, Orientation
 from intrapaint.ui.panel.color_panel import ColorControlPanel
@@ -28,7 +27,7 @@ class ColorPickerPartsTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.picker = ColorPickerParts(AppConfig(), Cache())
+        self.picker = ColorPickerParts(self.app_config, self.cache)
         self.picker.set_current_color(QColor('#336699'))
         self.picker.ring_square.resize(WIDGET_SIZE, WIDGET_SIZE)
         self.selected = SignalRecorder(self.picker.color_selected)
@@ -138,10 +137,10 @@ class ColorControlPanelTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        Cache().set(Cache.LAST_BRUSH_COLOR, '#ff336699')
-        Cache().set(Cache.RECENT_COLORS, ['#ff112233', '#ff445566'])
-        AppConfig().set(AppConfig.SAVED_COLORS, ['#ffaabbcc'])
-        self.panel = ColorControlPanel(AppConfig(), Cache(), KeyConfig())
+        self.cache.set(Cache.LAST_BRUSH_COLOR, '#ff336699')
+        self.cache.set(Cache.RECENT_COLORS, ['#ff112233', '#ff445566'])
+        self.app_config.set(AppConfig.SAVED_COLORS, ['#ffaabbcc'])
+        self.panel = ColorControlPanel(self.app_config, self.cache, self.key_config)
 
     def _collapsed(self) -> list[str]:
         return [section.title for section in self.panel.sections if section.is_collapsed()]
@@ -151,7 +150,7 @@ class ColorControlPanelTest(IntraPaintTestCase):
         header = self.panel.parts.header
         self.assertIsNotNone(header.findChild(ColorPairWidget))
         self.assertEqual(header.hex_field.text(), '#336699')
-        Cache().set(Cache.LAST_BRUSH_COLOR, '#ff112233')
+        self.cache.set(Cache.LAST_BRUSH_COLOR, '#ff112233')
         self.assertEqual(header.hex_field.text(), '#112233')
 
     def test_sections_in_order_with_summaries(self) -> None:
@@ -180,7 +179,7 @@ class ColorControlPanelTest(IntraPaintTestCase):
         for orientation, sizes in spaces.items():
             for space in sizes:
                 with self.subTest(orientation=orientation, space=space):
-                    panel = ColorControlPanel(AppConfig(), Cache(), KeyConfig())
+                    panel = ColorControlPanel(self.app_config, self.cache, self.key_config)
                     planner = panel._planner  # pylint: disable=protected-access
                     panel.set_fit_space(orientation, space)
                     placement = planner.placement
@@ -265,7 +264,7 @@ class ColorControlPanelTest(IntraPaintTestCase):
         for orientation, size in ((Qt.Orientation.Vertical, QSize(680, 420)), (Qt.Orientation.Horizontal,
                                                                                 QSize(700, 260))):
             with self.subTest(orientation=orientation, size=size):
-                panel = ColorControlPanel(AppConfig(), Cache(), KeyConfig())
+                panel = ColorControlPanel(self.app_config, self.cache, self.key_config)
                 area = QScrollArea()
                 area.setWidgetResizable(True)
                 area.setWidget(panel)
@@ -288,8 +287,8 @@ class ColorControlPanelTest(IntraPaintTestCase):
     def test_screen_pick_sets_and_records_foreground(self) -> None:
         """A picked screen color becomes the foreground and a recent color."""
         self.panel.parts.header.screen_color_picked.emit(QColor('#ff445566'))
-        self.assertEqual(Cache().get(Cache.LAST_BRUSH_COLOR), '#ff445566')
-        self.assertEqual(Cache().get(Cache.RECENT_COLORS)[0], '#ff445566')
+        self.assertEqual(self.cache.get(Cache.LAST_BRUSH_COLOR), '#ff445566')
+        self.assertEqual(self.cache.get(Cache.RECENT_COLORS)[0], '#ff445566')
 
 
 TABS_SPACE = QSize(300, 340)
@@ -313,9 +312,9 @@ class ColorControlPanelTabsTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        Cache().set(Cache.RECENT_COLORS, ['#ff112233', '#ff445566'])
-        AppConfig().set(AppConfig.SAVED_COLORS, ['#ffaabbcc'])
-        self.panel = ColorControlPanel(AppConfig(), Cache(), KeyConfig(), standalone=True)
+        self.cache.set(Cache.RECENT_COLORS, ['#ff112233', '#ff445566'])
+        self.app_config.set(AppConfig.SAVED_COLORS, ['#ffaabbcc'])
+        self.panel = ColorControlPanel(self.app_config, self.cache, self.key_config, standalone=True)
 
     def _shown_pages(self) -> list[str]:
         wheel, sliders, _, saved = self.panel.sections
@@ -323,7 +322,7 @@ class ColorControlPanelTabsTest(IntraPaintTestCase):
 
     def test_only_the_dock_panel_has_tabs(self) -> None:
         """A panel built without `standalone`, the Color picker tool's, keeps its sections in a small space."""
-        panel = ColorControlPanel(AppConfig(), Cache(), KeyConfig())
+        panel = ColorControlPanel(self.app_config, self.cache, self.key_config)
         panel.set_fit_space(Orientation.SIDE, TABS_SPACE)
         self.assertIsNone(panel.tab_bar)
         self.assertFalse(panel.tabs_shown)
@@ -400,8 +399,8 @@ class ColorControlPanelTabsTest(IntraPaintTestCase):
         tab_bar = self.panel.tab_bar
         assert tab_bar is not None
         tab_bar.setCurrentIndex(2)
-        self.assertEqual(Cache().get(Cache.COLOR_PANEL_TAB), 'saved')
-        panel = ColorControlPanel(AppConfig(), Cache(), KeyConfig(), standalone=True)
+        self.assertEqual(self.cache.get(Cache.COLOR_PANEL_TAB), 'saved')
+        panel = ColorControlPanel(self.app_config, self.cache, self.key_config, standalone=True)
         panel.set_fit_space(Orientation.SIDE, TABS_SPACE)
         assert panel.tab_bar is not None
         self.assertEqual(panel.tab_bar.currentIndex(), 2)
@@ -409,7 +408,7 @@ class ColorControlPanelTabsTest(IntraPaintTestCase):
     def test_tabs_do_not_change_the_minimum_size(self) -> None:
         """The smallest plan collapses every section, so tabs leave the panel's minimum size as it was, apart from
         the standalone panel's inset."""
-        plain = ColorControlPanel(AppConfig(), Cache(), KeyConfig())
+        plain = ColorControlPanel(self.app_config, self.cache, self.key_config)
         inset = _inset(self.panel)
         for orientation in (Qt.Orientation.Vertical, Qt.Orientation.Horizontal):
             with self.subTest(orientation=orientation):
@@ -450,12 +449,12 @@ class StandaloneColorPanelTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        Cache().set(Cache.RECENT_COLORS, [QColor.fromHsv(hue, 200, 200).name(QColor.NameFormat.HexArgb)
+        self.cache.set(Cache.RECENT_COLORS, [QColor.fromHsv(hue, 200, 200).name(QColor.NameFormat.HexArgb)
                                           for hue in range(0, 320, 20)])
         self.window = QMainWindow()
         self.window.setCentralWidget(QWidget())
         self.dock = QDockWidget('Color', self.window)
-        self.panel = ColorControlPanel(AppConfig(), Cache(), KeyConfig(), standalone=True)
+        self.panel = ColorControlPanel(self.app_config, self.cache, self.key_config, standalone=True)
         self.dock.setWidget(self.panel)
         self.window.show()
 
@@ -507,12 +506,12 @@ class StandaloneColorPanelTest(IntraPaintTestCase):
     def test_panel_keeps_off_the_dock_edges(self) -> None:
         """The standalone panel has a `DockPanel`'s inset on every side, and the Tools panel's copy, which its
         `DockPanel` insets, has none."""
-        tool_panel = ToolPanel(AppConfig(), Cache(), KeyConfig())
+        tool_panel = ToolPanel(self.app_config, self.cache, self.key_config)
         margin = tool_panel.layout().contentsMargins().left()
         self.assertGreater(margin, 0)
         margins = self.panel.layout().contentsMargins()
         self.assertEqual((margins.left(), margins.top(), margins.right(), margins.bottom()), (margin,) * 4)
-        self.assertEqual(_inset(ColorControlPanel(AppConfig(), Cache(), KeyConfig())), QSize(0, 0))
+        self.assertEqual(_inset(ColorControlPanel(self.app_config, self.cache, self.key_config)), QSize(0, 0))
 
     def test_wrapped_recent_colors_keep_the_wheel_clear(self) -> None:
         """Recent colors that wrap to a second row get its height, so the ring grows only into room that is left."""
@@ -558,7 +557,7 @@ class StandaloneColorPanelTest(IntraPaintTestCase):
 
         Rearranging takes the sections out of their layout and adds them again, which leaves stale cached sizes unless
         the old layout items are deleted."""
-        panel = ColorControlPanel(AppConfig(), Cache(), KeyConfig(), standalone=True)
+        panel = ColorControlPanel(self.app_config, self.cache, self.key_config, standalone=True)
         self.panel = panel
         panel.resize(STANDALONE_WINDOW_SIZE)
         panel.show()
@@ -573,8 +572,8 @@ class ColorDialogTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        AppConfig().set(AppConfig.SAVED_COLORS, [])
-        self.dialog = ColorDialog(AppConfig(), Cache())
+        self.app_config.set(AppConfig.SAVED_COLORS, [])
+        self.dialog = ColorDialog(self.app_config, self.cache)
         self.dialog.selected_color = QColor('#336699')
         self.dialog.comparison.set_original(QColor('#336699'))
         self.comparison = self.dialog.comparison

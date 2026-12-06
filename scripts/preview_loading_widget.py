@@ -22,6 +22,7 @@ from PySide6.QtGui import QColor, QImage, QPalette, QShowEvent
 from PySide6.QtWidgets import QApplication, QComboBox, QFileDialog, QHBoxLayout, QLabel, QLineEdit, QPushButton, \
     QSlider, QVBoxLayout, QWidget
 
+from intrapaint.app_context import AppContext, install_context
 from intrapaint.config.application_config import AppConfig
 from intrapaint.ui.loading.diffusion_ring import DiffusionRing
 from intrapaint.ui.loading.loading_design import LoadingDesign
@@ -40,7 +41,7 @@ FRAME_MS = 30
 class LoadingPreviewWindow(QWidget):
     """Shows a LoadingWidget over a plain backdrop, with controls for its design, message, theme and phase."""
 
-    def __init__(self) -> None:
+    def __init__(self, app_config: AppConfig) -> None:
         super().__init__()
         self.setWindowTitle('Loading indicator preview')
         self.resize(640, 720)
@@ -61,7 +62,7 @@ class LoadingPreviewWindow(QWidget):
 
         self._backdrop = QWidget()
         self._backdrop.setAutoFillBackground(True)
-        self._loading_widget = LoadingWidget(AppConfig(), self._backdrop, self._message_field.text(), self._designs)
+        self._loading_widget = LoadingWidget(app_config, self._backdrop, self._message_field.text(), self._designs)
         backdrop_layout = QVBoxLayout(self._backdrop)
         backdrop_layout.addWidget(self._loading_widget)
 
@@ -226,7 +227,9 @@ class LoadingPreviewWindow(QWidget):
 def main() -> None:
     """Opens the preview window."""
     app = QApplication.instance() or QApplication(sys.argv)
-    window = LoadingPreviewWindow()
+    context = AppContext()
+    install_context(context)
+    window = LoadingPreviewWindow(context.service(AppConfig))
     window.show()
     sys.exit(app.exec())
 

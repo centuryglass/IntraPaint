@@ -235,20 +235,20 @@ class HotkeyFilterConfigRebindTest(IntraPaintTestCase):
         """Changing a config key doesn't bring back a binding removed under its ID."""
         self.filter.register_config_keybinding('rebind_test', MagicMock(), KeyConfig.ERASER_TOOL_KEY)
         self.filter.remove_keybinding('rebind_test')
-        KeyConfig().set(KeyConfig.ERASER_TOOL_KEY, ['Ctrl+F9'])
+        self.key_config.set(KeyConfig.ERASER_TOOL_KEY, ['Ctrl+F9'])
         self.assertEqual([], self._bindings_for_id())
 
     def test_removed_held_key_stays_removed(self) -> None:
         """Changing a config key doesn't bring back a held-key binding removed under its ID."""
         self.filter.register_held_key('rebind_test', MagicMock(), KeyConfig.PAN_VIEW_KEY)
         self.filter.remove_keybinding('rebind_test')
-        KeyConfig().set(KeyConfig.PAN_VIEW_KEY, ['Ctrl+F9'])
+        self.key_config.set(KeyConfig.PAN_VIEW_KEY, ['Ctrl+F9'])
         self.assertEqual([], [b for b in self.filter._held_bindings  # pylint: disable=protected-access
                               if b.str_id == 'rebind_test'])
 
     def test_registration_uses_stored_key(self) -> None:
         """A binding registered after its config key changes is registered under the stored key."""
-        KeyConfig().set(KeyConfig.ERASER_TOOL_KEY, ['Ctrl+F9'])
+        self.key_config.set(KeyConfig.ERASER_TOOL_KEY, ['Ctrl+F9'])
         self.filter.register_config_keybinding('rebind_test', MagicMock(), KeyConfig.ERASER_TOOL_KEY)
         matches = self._bindings_for_id()
         self.assertEqual(1, len(matches))
@@ -256,7 +256,7 @@ class HotkeyFilterConfigRebindTest(IntraPaintTestCase):
 
     def test_held_key_registration_uses_stored_key(self) -> None:
         """A held key registered after its config key changes is registered under the stored key."""
-        KeyConfig().set(KeyConfig.PAN_VIEW_KEY, ['F9'])
+        self.key_config.set(KeyConfig.PAN_VIEW_KEY, ['F9'])
         self.filter.register_held_key('rebind_test', MagicMock(), KeyConfig.PAN_VIEW_KEY)
         matches = [binding for binding in self.filter._held_bindings  # pylint: disable=protected-access
                    if binding.str_id == 'rebind_test']
@@ -265,7 +265,7 @@ class HotkeyFilterConfigRebindTest(IntraPaintTestCase):
     def test_registered_keybinding_follows_key_change(self) -> None:
         """A binding that wasn't removed is re-registered under the new key."""
         self.filter.register_config_keybinding('rebind_test', MagicMock(), KeyConfig.ERASER_TOOL_KEY)
-        KeyConfig().set(KeyConfig.ERASER_TOOL_KEY, ['Ctrl+F9'])
+        self.key_config.set(KeyConfig.ERASER_TOOL_KEY, ['Ctrl+F9'])
         matches = self._bindings_for_id()
         self.assertEqual(1, len(matches))
         self.assertEqual(Qt.Key.Key_F9, matches[0].key)
@@ -273,7 +273,7 @@ class HotkeyFilterConfigRebindTest(IntraPaintTestCase):
     def test_comma_binding_registers(self) -> None:
         """A bound comma key, bare or with a modifier, registers as the comma key."""
         self.filter.register_config_keybinding('rebind_test', MagicMock(), KeyConfig.ERASER_TOOL_KEY)
-        KeyConfig().set(KeyConfig.ERASER_TOOL_KEY, [',', 'Ctrl+,'])
+        self.key_config.set(KeyConfig.ERASER_TOOL_KEY, [',', 'Ctrl+,'])
         matches = self._bindings_for_id()
         self.assertEqual([Qt.Key.Key_Comma, Qt.Key.Key_Comma], [binding.key for binding in matches])
         self.assertEqual({Qt.KeyboardModifier.NoModifier, Qt.KeyboardModifier.ControlModifier},

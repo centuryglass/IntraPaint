@@ -14,9 +14,6 @@ from PySide6.QtCore import QPoint, QRect, QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QImage, QPainter, QTransform
 from PySide6.QtWidgets import QApplication
 
-from intrapaint.config.application_config import AppConfig
-from intrapaint.config.cache import Cache
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.image.filter.blur import BlurFilter, MODE_BOX
 from intrapaint.image.filter.brightness_contrast import BrightnessContrastFilter
 from intrapaint.image.filter.filter import ImageFilter
@@ -96,7 +93,7 @@ class FilterSelectionOnlyTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, QSize(8, 8), QSize(1024, 1024),
-                                      UndoStack(), AppConfig(), Cache())
+                                      UndoStack(), self.app_config, self.cache)
         image = QImage(IMAGE_SIZE, QImage.Format.Format_ARGB32_Premultiplied)
         image.fill(Qt.GlobalColor.white)
         self.layer = self.image_stack.create_layer(None, image)
@@ -137,13 +134,13 @@ class MenuFilterTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.image_stack = ImageStack(STACK_SIZE, STACK_SIZE, QSize(8, 8), QSize(1024, 1024),
-                                      UndoStack(), AppConfig(), Cache())
+                                      UndoStack(), self.app_config, self.cache)
 
     def _reset_stack(self) -> None:
         """Replaces the image stack and clears the undo history, for the next filter's subTest."""
         UndoStack().clear()
         self.image_stack = ImageStack(STACK_SIZE, STACK_SIZE, QSize(8, 8), QSize(1024, 1024),
-                                      UndoStack(), AppConfig(), Cache())
+                                      UndoStack(), self.app_config, self.cache)
 
     def _select(self, bounds: QRect) -> None:
         with self.image_stack.selection_layer.borrow_image() as mask_image:
@@ -158,7 +155,7 @@ class MenuFilterTest(IntraPaintTestCase):
         background task runs on the calling thread.
         """
         UndoStack().clear()
-        modal = image_filter.get_filter_modal(AppStateTracker(), KeyConfig())
+        modal = image_filter.get_filter_modal(AppStateTracker(), self.key_config)
         # pylint: disable-next=protected-access
         for field_widget, value in zip(modal._param_inputs, parameter_values, strict=True):
             field_widget.set_value(value)

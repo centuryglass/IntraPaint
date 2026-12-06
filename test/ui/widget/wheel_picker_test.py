@@ -2,9 +2,7 @@
 from PySide6.QtCore import QPointF
 from PySide6.QtGui import QColor
 
-from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.ui.panel.color_panel import ColorControlPanel
 from intrapaint.ui.widget.color_picker.hex_field import parse_hex_color, format_hex_color
 from intrapaint.ui.widget.color_picker.okhsv_ring_square import OkhsvRingSquare, MAX_SQUARE_RENDER_SIZE
@@ -149,23 +147,23 @@ class ColorPanelWheelTabTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        Cache().set(Cache.LAST_BRUSH_COLOR, '#ff336699')
-        Cache().set(Cache.RECENT_COLORS, [])
-        self.panel = ColorControlPanel(AppConfig(), Cache(), KeyConfig())
+        self.cache.set(Cache.LAST_BRUSH_COLOR, '#ff336699')
+        self.cache.set(Cache.RECENT_COLORS, [])
+        self.panel = ColorControlPanel(self.app_config, self.cache, self.key_config)
         self.ring_square = self.panel.parts.ring_square
         self.ring_square.resize(WIDGET_SIZE, WIDGET_SIZE)
 
     def test_wheel_shows_foreground(self) -> None:
         """The wheel starts on the foreground color and follows changes to it."""
         self.assertEqual(self.ring_square.color(), QColor('#ff336699'))
-        Cache().set(Cache.LAST_BRUSH_COLOR, '#ff112233')
+        self.cache.set(Cache.LAST_BRUSH_COLOR, '#ff112233')
         self.assertEqual(self.ring_square.color(), QColor('#ff112233'))
 
     def test_drag_sets_foreground_and_release_records_recent_color(self) -> None:
         """Dragging writes the foreground live without recording it; releasing records it as a recent color."""
         _press(self.ring_square, self.ring_square.point_for_saturation_value(0.0, 1.0))
         _move(self.ring_square, self.ring_square.point_for_saturation_value(0.0, 0.0))
-        self.assertEqual(Cache().get(Cache.LAST_BRUSH_COLOR), '#ff000000')
-        self.assertEqual(Cache().get(Cache.RECENT_COLORS), [])
+        self.assertEqual(self.cache.get(Cache.LAST_BRUSH_COLOR), '#ff000000')
+        self.assertEqual(self.cache.get(Cache.RECENT_COLORS), [])
         _release(self.ring_square, self.ring_square.point_for_saturation_value(0.0, 0.0))
-        self.assertEqual(Cache().get(Cache.RECENT_COLORS), ['#ff000000'])
+        self.assertEqual(self.cache.get(Cache.RECENT_COLORS), ['#ff000000'])

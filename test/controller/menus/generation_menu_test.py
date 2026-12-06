@@ -6,9 +6,6 @@ from unittest.mock import MagicMock
 from PySide6.QtCore import QSize
 from PySide6.QtGui import QColor, QImage
 
-from intrapaint.config.application_config import AppConfig
-from intrapaint.config.cache import Cache
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.image_generation.image_generator import ImageGenerator
 from intrapaint.controller.image_generation.null_generator import NullGenerator
 from intrapaint.controller.image_generation.test_generator import TestGenerator
@@ -28,17 +25,19 @@ class GenerationMenuTest(IntraPaintTestCase):
         super().setUp()
         self.app_state = AppStateTracker()
         size = QSize(8, 8)
-        image_stack = ImageStack(size, size, size, size, UndoStack(), AppConfig(), Cache())
+        image_stack = ImageStack(size, size, size, size, UndoStack(), self.app_config, self.cache)
         image = QImage(size, QImage.Format.Format_ARGB32_Premultiplied)
         image.fill(QColor('blue'))
         image_stack.load_image(image)
-        self.window = MainWindow(image_stack, self.app_state, HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
+        self.window = MainWindow(image_stack, self.app_state, HotkeyFilter(), self.app_config, self.cache,
+                                 self.key_config)
         self.generate = MagicMock()
         self.select_generator = MagicMock()
-        self.generator: Optional[ImageGenerator] = TestGenerator(self.window, image_stack, self.app_state, Cache(),
-                                                                 AppConfig(), KeyConfig())
-        self.null_generator = NullGenerator(self.window, image_stack, self.app_state, Cache(), AppConfig(), KeyConfig())
-        self.menu = GenerationMenu(self.app_state, self.window, KeyConfig(), self.generate, self.select_generator,
+        self.generator: Optional[ImageGenerator] = TestGenerator(self.window, image_stack, self.app_state, self.cache,
+                                                                 self.app_config, self.key_config)
+        self.null_generator = NullGenerator(self.window, image_stack, self.app_state, self.cache, self.app_config,
+                                            self.key_config)
+        self.menu = GenerationMenu(self.app_state, self.window, self.key_config, self.generate, self.select_generator,
                                    lambda: self.generator)
         self.menu.build_menus()
         self.app_state.set_app_state(APP_STATE_EDITING)

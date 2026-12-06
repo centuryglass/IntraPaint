@@ -6,9 +6,6 @@ from unittest.mock import patch
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtWidgets import QApplication, QLabel
 
-from intrapaint.config.application_config import AppConfig
-from intrapaint.config.cache import Cache
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.window import saved_layouts
@@ -30,54 +27,54 @@ class SavedLayoutsStoreTest(IntraPaintTestCase):
 
     def test_default_name_skips_used_numbers(self) -> None:
         """The default name is the first "Layout N" nobody uses."""
-        self.assertEqual(saved_layouts.default_layout_name(Cache()), 'Layout 1')
-        saved_layouts.save_layout(Cache(), 'Layout 1', 'a')
-        saved_layouts.save_layout(Cache(), 'Layout 3', 'b')
-        self.assertEqual(saved_layouts.default_layout_name(Cache()), 'Layout 2')
+        self.assertEqual(saved_layouts.default_layout_name(self.cache), 'Layout 1')
+        saved_layouts.save_layout(self.cache, 'Layout 1', 'a')
+        saved_layouts.save_layout(self.cache, 'Layout 3', 'b')
+        self.assertEqual(saved_layouts.default_layout_name(self.cache), 'Layout 2')
 
     def test_names_sorted_case_insensitively(self) -> None:
         """Names list without regard to case."""
         for name in ('beta', 'Alpha', 'carbon'):
-            saved_layouts.save_layout(Cache(), name, 'x')
-        self.assertEqual(saved_layouts.layout_names(Cache()), ['Alpha', 'beta', 'carbon'])
+            saved_layouts.save_layout(self.cache, name, 'x')
+        self.assertEqual(saved_layouts.layout_names(self.cache), ['Alpha', 'beta', 'carbon'])
 
     def test_save_overwrites_and_trims(self) -> None:
         """Saving under an existing name replaces its state, and names are trimmed."""
-        saved_layouts.save_layout(Cache(), '  mine ', 'first')
-        saved_layouts.save_layout(Cache(), 'mine', 'second')
-        self.assertEqual(saved_layouts.layout_names(Cache()), ['mine'])
-        self.assertEqual(saved_layouts.get_layout_state(Cache(), 'mine'), 'second')
-        self.assertTrue(saved_layouts.has_layout(Cache(), ' mine'))
+        saved_layouts.save_layout(self.cache, '  mine ', 'first')
+        saved_layouts.save_layout(self.cache, 'mine', 'second')
+        self.assertEqual(saved_layouts.layout_names(self.cache), ['mine'])
+        self.assertEqual(saved_layouts.get_layout_state(self.cache, 'mine'), 'second')
+        self.assertTrue(saved_layouts.has_layout(self.cache, ' mine'))
 
     def test_empty_names_rejected(self) -> None:
         """Empty and whitespace-only names raise ValueError and save nothing."""
         for name in ('', '   '):
             with self.assertRaises(ValueError):
-                saved_layouts.save_layout(Cache(), name, 'x')
-        saved_layouts.save_layout(Cache(), 'real', 'x')
+                saved_layouts.save_layout(self.cache, name, 'x')
+        saved_layouts.save_layout(self.cache, 'real', 'x')
         with self.assertRaises(ValueError):
-            saved_layouts.rename_layout(Cache(), 'real', ' ')
-        self.assertEqual(saved_layouts.layout_names(Cache()), ['real'])
+            saved_layouts.rename_layout(self.cache, 'real', ' ')
+        self.assertEqual(saved_layouts.layout_names(self.cache), ['real'])
 
     def test_rename_re_keys(self) -> None:
         """Rename moves the state to the new name without duplicating it, and refuses a missing source."""
-        saved_layouts.save_layout(Cache(), 'old', 'state')
-        saved_layouts.rename_layout(Cache(), 'old', ' new ')
-        self.assertEqual(saved_layouts.layout_names(Cache()), ['new'])
-        self.assertEqual(saved_layouts.get_layout_state(Cache(), 'new'), 'state')
+        saved_layouts.save_layout(self.cache, 'old', 'state')
+        saved_layouts.rename_layout(self.cache, 'old', ' new ')
+        self.assertEqual(saved_layouts.layout_names(self.cache), ['new'])
+        self.assertEqual(saved_layouts.get_layout_state(self.cache, 'new'), 'state')
         with self.assertRaises(KeyError):
-            saved_layouts.rename_layout(Cache(), 'missing', 'other')
-        self.assertEqual(saved_layouts.layout_names(Cache()), ['new'])
+            saved_layouts.rename_layout(self.cache, 'missing', 'other')
+        self.assertEqual(saved_layouts.layout_names(self.cache), ['new'])
 
     def test_delete_removes_only_that_name(self) -> None:
         """Delete leaves the other layouts, and a missing name is a no-op."""
-        saved_layouts.save_layout(Cache(), 'a', '1')
-        saved_layouts.save_layout(Cache(), 'b', '2')
-        saved_layouts.delete_layout(Cache(), 'a')
-        saved_layouts.delete_layout(Cache(), 'missing')
-        self.assertEqual(saved_layouts.layout_names(Cache()), ['b'])
+        saved_layouts.save_layout(self.cache, 'a', '1')
+        saved_layouts.save_layout(self.cache, 'b', '2')
+        saved_layouts.delete_layout(self.cache, 'a')
+        saved_layouts.delete_layout(self.cache, 'missing')
+        self.assertEqual(saved_layouts.layout_names(self.cache), ['b'])
         with self.assertRaises(KeyError):
-            saved_layouts.get_layout_state(Cache(), 'a')
+            saved_layouts.get_layout_state(self.cache, 'a')
 
 
 class ApplyDockStateTest(IntraPaintTestCase):
@@ -91,8 +88,10 @@ class ApplyDockStateTest(IntraPaintTestCase):
         self.addCleanup(screen_patch.stop)
         use_procedural_layout(self)
         test_size = QSize(64, 64)
-        self.image_stack = ImageStack(test_size, test_size, test_size, test_size, UndoStack(), AppConfig(), Cache())
-        self.window = MainWindow(self.image_stack, AppStateTracker(), HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
+        self.image_stack = ImageStack(test_size, test_size, test_size, test_size, UndoStack(), self.app_config,
+                                      self.cache)
+        self.window = MainWindow(self.image_stack, AppStateTracker(), HotkeyFilter(), self.app_config, self.cache,
+                                 self.key_config)
         for dock in (self.window.dock(DockID.TOOLS), self.window.dock(DockID.GENERATION), self.window.dock(DockID.LAYERS),
                      self.window.dock(DockID.COLOR), self.window.dock(DockID.NAVIGATION)):
             dock.set_content(QLabel(dock.windowTitle()))
