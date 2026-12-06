@@ -101,6 +101,8 @@ Image generator backends behind `ImageGenerator`, and the session that applies t
 
 Installing the Stable Diffusion backends IntraPaint can generate with.
 
+- `intrapaint/controller/image_generation/backend_install/backend_launcher.py`: Starts and stops the ComfyUI installs
+  that saved backends describe, one `ManagedComfyUI` per saved entry.
 - `intrapaint/controller/image_generation/backend_install/download.py`: Downloads one file resumably and installs it
   only once its SHA-256 matches.
 - `intrapaint/controller/image_generation/backend_install/managed_comfyui.py`: Runs a ComfyUI install that IntraPaint

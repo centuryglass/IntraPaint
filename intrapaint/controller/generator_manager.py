@@ -2,6 +2,10 @@
 
 Everything tied to one generator (its settings, menus, dock panels and ControlNet badge) is set up and torn down here.
 The rest of the application reacts to `GeneratorManager.generator_changed`.
+
+It also starts a saved ComfyUI backend's install when nothing answers at its URL, through a `BackendLauncher`. The
+current generator stays loaded while the install starts, and the ComfyUI generator loads once it serves. Loading any
+other generator stops every process the launcher started.
 """
 import logging
 from argparse import Namespace
@@ -17,6 +21,9 @@ from intrapaint.config.a1111_config import A1111Config
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
+from intrapaint.controller.image_generation.backend_install.backend_launcher import BackendLauncher
+from intrapaint.controller.image_generation.backend_install.managed_comfyui import WaitResult
+from intrapaint.controller.image_generation.backend_status import BackendState, probe_backend
 from intrapaint.controller.image_generation.glid3_webservice_generator import Glid3WebserviceGenerator
 from intrapaint.controller.image_generation.glid3_xl_generator import Glid3XLGenerator
 from intrapaint.controller.image_generation.image_generator import ImageGenerator
@@ -159,6 +166,11 @@ def choose_initial_generator(mode: str, dev: bool, generators: GeneratorSet, bun
     return generators.null
 
 
+def _answers(target: BackendTarget) -> bool:
+    """Returns whether a server answers as its kind, with or without a login. Blocks for a network check."""
+    return probe_backend(target.kind, target.url).state != BackendState.UNREACHABLE
+
+
 class GeneratorManager(QObject):
     """Builds the generators and the Generation menu, loads one generator at a time, and shows the setup window.
 
@@ -171,7 +183,7 @@ class GeneratorManager(QObject):
     def __init__(self, window: MainWindow, image_stack: ImageStack, app_state: AppStateTracker, args: Namespace,
                  settings: SettingsController, app_config: AppConfig, cache: Cache, key_config: KeyConfig,
                  a1111_config: A1111Config, place_window: Callable[[QWidget], None],
-                 window_task_runner: Optional[TaskRunner] = None) -> None:
+                 window_task_runner: Optional[TaskRunner] = None, launcher: Optional[BackendLauncher] = None) -> None:
         """Builds every generator and the Generation menu. The menu is built with `generation_menu.build_menus()`,
         and no generator loads until `load_initial_generator`.
 
@@ -201,6 +213,8 @@ class GeneratorManager(QObject):
             Sets the setup window's geometry each time it is shown.
         window_task_runner: TaskRunner, optional
             Runs the setup window's network checks. Tests pass one that runs them in place.
+        launcher: BackendLauncher, optional
+            Starts and stops saved backends' installs. Tests pass one with a fake process runner.
         """
         super().__init__()
         self._window = window
@@ -214,6 +228,12 @@ class GeneratorManager(QObject):
         self._setup_window: Optional[GeneratorSetupWindow] = None
         self._window_task_runner = window_task_runner
         self._cache = cache
+        self._launcher = BackendLauncher(self) if launcher is None else launcher
+        self._launcher.launch_started.connect(self._launch_started)
+        self._launcher.launch_finished.connect(self._launch_finished)
+        self._launcher.log_line.connect(self._launch_output)
+        # Each entry's last launch failure message and output tail, for a setup window opened after it:
+        self._launch_failures: dict[str, tuple[str, list[str]]] = {}
         self._generators = GeneratorSet(
             null=NullGenerator(window, image_stack, app_state, cache, app_config, key_config),
             sd_webui=SDWebUIGenerator(window, image_stack, app_state, cache, app_config, key_config, a1111_config,
@@ -253,12 +273,53 @@ class GeneratorManager(QObject):
         """Returns the active generator, or None before the first load. Collaborators hold this as a callback."""
         return self._generator
 
+    @property
+    def launcher(self) -> BackendLauncher:
+        """Starts and stops saved backends' installs."""
+        return self._launcher
+
     def load_initial_generator(self) -> None:
-        """Loads the generator `choose_initial_generator` picks from the command line arguments."""
+        """Loads the generator `choose_initial_generator` picks from the command line arguments.
+
+        Without `--server_url`, a saved ComfyUI backend whose install has "Start with IntraPaint" on is launched
+        when auto-detection found nothing, or when `--mode comfyui` names it and it doesn't answer. The null
+        generator loads while it starts.
+        """
         cache = self._cache
-        self.load_image_generator(choose_initial_generator(self._args.mode, self._args.dev, self._generators,
-                                                           is_pyinstaller_bundle(), self._args.server_url,
-                                                           load_backends(cache), cache.get(Cache.ACTIVE_BACKEND)))
+        backends = load_backends(cache)
+        active_id = cache.get(Cache.ACTIVE_BACKEND)
+        generator = choose_initial_generator(self._args.mode, self._args.dev, self._generators,
+                                             is_pyinstaller_bundle(), self._args.server_url, backends, active_id)
+        launch_entry = self._startup_launch_entry(generator, backends, active_id)
+        if launch_entry is None:
+            self.load_image_generator(generator)
+            return
+        self.load_image_generator(self._generators.null)
+        self._launcher.launch(launch_entry)
+
+    def _startup_launch_entry(self, generator: ImageGenerator, backends: list[SavedBackend],
+                              active_id: str) -> Optional[SavedBackend]:
+        """Returns the saved entry `load_initial_generator` launches in place of loading `generator`, if any."""
+        if self._args.server_url:
+            return None
+        if self._args.mode == GENERATION_MODE_COMFYUI:
+            assert isinstance(generator, SDGenerator)
+            entry = generator.backend_target.entry
+            if entry is not None and self._launcher.starts_with_app(entry) and self._launcher.is_launchable(entry) \
+                    and not _answers(generator.backend_target):
+                return entry
+            return None
+        if generator is not self._generators.null or self._args.mode == GENERATION_MODE_NONE:
+            return None
+        for target in _auto_detect_targets('', backends, active_id):
+            entry = target.entry
+            if entry is not None and self._launcher.starts_with_app(entry) and self._launcher.is_launchable(entry):
+                return entry
+        return None
+
+    def shutdown(self) -> None:
+        """Stops the installs IntraPaint started whose "Stop on exit" is on. `AppController` calls this on quit."""
+        self._launcher.shutdown()
 
     def load_backend(self, backend: SavedBackend) -> None:
         """Loads the Stable Diffusion generator of a saved entry's kind, connected to that entry."""
@@ -271,8 +332,22 @@ class GeneratorManager(QObject):
         return self._generators.sd_comfyui if kind == KIND_COMFYUI else self._generators.sd_webui
 
     def _use_backend_from_window(self, target: BackendTarget) -> None:
-        """Loads the Stable Diffusion generator for a server chosen in the setup window. On failure, the window shows
-        why, and the previous generator loads again, at its previous server."""
+        """Loads the Stable Diffusion generator for a server chosen in the setup window, first launching its install
+        if it has one and doesn't answer. On failure, the window shows why, and the previous generator loads again, at
+        its previous server."""
+        entry = target.entry
+        if entry is not None and self._launcher.is_launchable(entry):
+            if self._launcher.is_starting(entry.id):
+                return
+            if not self._launcher.is_running(entry.id) and not _answers(target):
+                self._launcher.stop_other_launches(entry.id)
+                self._launcher.launch(entry)
+                return
+        self._connect_backend(target)
+
+    def _connect_backend(self, target: BackendTarget) -> None:
+        """Loads the Stable Diffusion generator for a server. On failure, the window shows why, and the previous
+        generator loads again, at its previous server."""
         generator = self._sd_generator(target.kind)
         previous_target = generator.backend_target if self._generator is generator else None
         generator.set_backend_target(target)
@@ -290,6 +365,39 @@ class GeneratorManager(QObject):
         if not self.load_image_generator(generator, show_errors=False) and self._setup_window is not None:
             self._setup_window.show_connection_error(self._setup_window.row_key_for_generator(generator),
                                                      self._failure_reason(generator))
+
+    def _stop_launch_from_window(self, entry_id: str) -> None:
+        """Stops an install the setup window shows as starting."""
+        self._launcher.stop(entry_id)
+
+    def _launch_started(self, entry_id: str) -> None:
+        self._launch_failures.pop(entry_id, None)
+        if self._setup_window is not None:
+            self._setup_window.show_launch_started(entry_id)
+
+    def _launch_output(self, entry_id: str, line: str) -> None:
+        if self._setup_window is not None:
+            self._setup_window.show_launch_output(entry_id, line)
+
+    def _launch_finished(self, entry_id: str, result: WaitResult, message: str, log_tail: list[str]) -> None:
+        """Connects to an install that started, or shows why it didn't in the setup window."""
+        window = self._setup_window
+        if result == WaitResult.READY:
+            if window is not None:
+                window.show_launch_ended(entry_id)
+            entry = next((backend for backend in load_backends(self._cache) if backend.id == entry_id), None)
+            if entry is None:
+                self._launcher.stop(entry_id)
+            else:
+                self._connect_backend(BackendTarget.for_entry(entry))
+        elif result == WaitResult.CANCELLED:
+            if window is not None:
+                window.show_launch_ended(entry_id, stopped=True)
+        else:
+            logger.warning(f'Starting the install of backend {entry_id} failed: {message}')
+            self._launch_failures[entry_id] = (message, log_tail)
+            if window is not None:
+                window.show_launch_failed(entry_id, message, log_tail)
 
     def _disconnect_from_window(self) -> None:
         """Switches to the null generator, for manual editing only."""
@@ -328,6 +436,8 @@ class GeneratorManager(QObject):
         self._generator = generator
         if isinstance(generator, SDGenerator) and generator.backend_target.active_id:
             self._cache.set(Cache.ACTIVE_BACKEND, generator.backend_target.active_id)
+        entry = generator.backend_target.entry if isinstance(generator, SDGenerator) else None
+        self._launcher.stop_others('' if entry is None else entry.id)
         generator.menu_window = self._window
         self._settings.attach_generator(generator)
         generator.build_menus(insert_before=self._generation_menu.generator_anchor)
@@ -371,10 +481,23 @@ class GeneratorManager(QObject):
             self._setup_window.use_backend_requested.connect(self._use_backend_from_window)
             self._setup_window.use_generator_requested.connect(self._use_generator_from_window)
             self._setup_window.disconnect_requested.connect(self._disconnect_from_window)
+            self._setup_window.stop_launch_requested.connect(self._stop_launch_from_window)
+            self._replay_launches(self._setup_window)
         self._setup_window.mark_active_generator(self._generator)
         self._place_window(self._setup_window)
         self._setup_window.show()
         self._setup_window.raise_()
+
+    def _replay_launches(self, window: GeneratorSetupWindow) -> None:
+        """Shows launches that began before the setup window existed: their output, and whether they are starting or
+        failed."""
+        for entry in load_backends(self._cache):
+            for line in self._launcher.output(entry.id):
+                window.show_launch_output(entry.id, line)
+            if self._launcher.is_starting(entry.id):
+                window.show_launch_started(entry.id)
+            elif entry.id in self._launch_failures:
+                window.show_launch_failed(entry.id, *self._launch_failures[entry.id])
 
     def edit_generation_resolution(self) -> None:
         """Opens the Image generation dock in its tab group, and focuses its resolution field."""

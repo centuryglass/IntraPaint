@@ -31,6 +31,11 @@ INSTALL_PATH_KEY = 'path'
 INSTALL_LAUNCH_COMMAND_KEY = 'launch_command'
 INSTALL_PORT_KEY = 'port'
 INSTALL_OWNER_KEY = 'owner'
+# Boolean switches in the same dict. A missing or non-bool value reads as on (`install_switch`):
+INSTALL_START_WITH_APP_KEY = 'start_with_intrapaint'
+"""Whether IntraPaint starts the install at startup when its backend doesn't answer."""
+INSTALL_STOP_ON_EXIT_KEY = 'stop_on_exit'
+"""Whether IntraPaint stops the process it started when it quits."""
 
 
 class InstallOwner(Enum):
@@ -73,14 +78,22 @@ class ManagedRunner(Protocol):
 RunnerFactory = Callable[..., ManagedRunner]
 
 
-def install_dict(path: str, launch_command: Sequence[str], port: int, owner: InstallOwner) -> dict[str, Any]:
+def install_dict(path: str, launch_command: Sequence[str], port: int, owner: InstallOwner,
+                 start_with_app: bool = True, stop_on_exit: bool = True) -> dict[str, Any]:
     """Return the `install` dict a saved backend entry stores for a launchable install."""
     return {
         INSTALL_PATH_KEY: path,
         INSTALL_LAUNCH_COMMAND_KEY: list(launch_command),
         INSTALL_PORT_KEY: port,
-        INSTALL_OWNER_KEY: owner.value
+        INSTALL_OWNER_KEY: owner.value,
+        INSTALL_START_WITH_APP_KEY: start_with_app,
+        INSTALL_STOP_ON_EXIT_KEY: stop_on_exit
     }
+
+
+def install_switch(install: Mapping[str, Any], key: str) -> bool:
+    """Return a boolean switch of an `install` dict, which is on unless stored as `False`."""
+    return install.get(key) is not False
 
 
 def _forward_log(managed_ref: 'weakref.ref[ManagedComfyUI]', line: str) -> None:
@@ -178,7 +191,8 @@ class ManagedComfyUI(QObject):
         self._stop_tasks: list[AsyncTask] = []
 
     @staticmethod
-    def from_install(install: Mapping[str, Any], parent: Optional[QObject] = None) -> Optional['ManagedComfyUI']:
+    def from_install(install: Mapping[str, Any], parent: Optional[QObject] = None,
+                     runner_factory: RunnerFactory = LibraryManagedComfyUI) -> Optional['ManagedComfyUI']:
         """Return the install a saved backend entry's `install` dict describes, or `None` if it can't be launched."""
         launch_command = install.get(INSTALL_LAUNCH_COMMAND_KEY)
         path = install.get(INSTALL_PATH_KEY)
@@ -188,7 +202,7 @@ class ManagedComfyUI(QObject):
             logger.warning(f'Ignoring a ComfyUI install entry that cannot be launched: {dict(install)}')
             return None
         try:
-            return ManagedComfyUI(launch_command, path, port, parent)
+            return ManagedComfyUI(launch_command, path, port, parent, runner_factory)
         except ValueError as err:
             logger.warning(f'Ignoring a ComfyUI install entry that cannot be launched: {err}')
             return None

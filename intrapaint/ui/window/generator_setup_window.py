@@ -3,8 +3,8 @@
 The list on the left holds every saved backend (`Cache.BACKENDS`), each kind's unsaved local default server while it
 is in use or answering, and an "Other" section for the legacy and development generators. The right side shows the
 selected row's page, or the add page. The window never loads a generator itself: it emits `use_backend_requested`,
-`use_generator_requested` and `disconnect_requested`, and `GeneratorManager` reports back with
-`mark_active_generator` and `show_connection_error`.
+`use_generator_requested`, `disconnect_requested` and `stop_launch_requested`, and `GeneratorManager` reports back with
+`mark_active_generator`, `show_connection_error` and the `show_launch_*` methods for an install it starts.
 
 Network checks run through a task runner, `run_in_background` unless the owner passes another. While the window is
 visible, a timer starts a status round whenever none is running.
@@ -63,10 +63,15 @@ STATE_REACHABLE = _tr('Reachable')
 STATE_LOGIN_REQUIRED = _tr('Login required')
 STATE_UNREACHABLE = _tr('Not reachable')
 STATE_NOT_IN_USE = _tr('Not in use')
+STATE_STARTING = _tr('Starting...')
+STARTING_DETAIL = _tr('Starting ComfyUI at {url}')
+LAUNCH_FAILED_LOG = _tr('Starting failed: {message}')
+LAUNCH_STOPPED_LOG = _tr('Start stopped')
 LOGIN_REQUIRED_DETAIL = _tr('"Use this backend" asks for the login.')
 
 USE_BUTTON = _tr('Use this backend')
 DISCONNECT_BUTTON = _tr('Disconnect')
+STOP_BUTTON = _tr('Stop')
 REMOVE_BUTTON = _tr('Remove from list')
 NAME_TOOLTIP = _tr('Rename this backend')
 CONNECTION_SECTION_TITLE = _tr('Connection')
@@ -400,6 +405,8 @@ class GeneratorSetupWindow(QWidget):
     use_backend_requested = Signal(object)
     use_generator_requested = Signal(object)
     disconnect_requested = Signal()
+    stop_launch_requested = Signal(str)
+    """The key of a row whose install is starting, when the user stops it."""
 
     def __init__(self, cache: Cache, sd_generators: list[SDGenerator], other_generators: list[ImageGenerator],
                  dev_generators: Optional[list[ImageGenerator]] = None,
@@ -433,6 +440,9 @@ class GeneratorSetupWindow(QWidget):
         self._task_runner = task_runner
         self._statuses: dict[str, BackendStatus] = {}
         self._logs: dict[str, list[str]] = {}
+        self._starting: set[str] = set()
+        # Each row's last launch failure, shown while the row stays unreachable:
+        self._launch_failures: dict[str, str] = {}
         self._active_key = ''
         self._has_active_generator = False
         self._selected_key = ''
@@ -631,6 +641,39 @@ class GeneratorSetupWindow(QWidget):
         self._log(key, reason)
         self._refresh()
 
+    def is_starting(self, key: str) -> bool:
+        """Returns whether a row's install is shown as starting."""
+        return key in self._starting
+
+    def show_launch_started(self, key: str) -> None:
+        """Shows that IntraPaint is starting a row's install, until `show_launch_failed` or `show_launch_ended`."""
+        self._starting.add(key)
+        self._launch_failures.pop(key, None)
+        self._statuses.pop(key, None)
+        self._refresh()
+
+    def show_launch_output(self, key: str, line: str) -> None:
+        """Adds a line of a started install's output to its row's Log."""
+        self._log(key, line)
+        if key == self._selected_key:
+            self._refresh_log()
+
+    def show_launch_failed(self, key: str, message: str, log_tail: list[str]) -> None:
+        """Shows why starting a row's install failed, with its last output lines, in the status strip and Log."""
+        self._starting.discard(key)
+        self._launch_failures[key] = '\n'.join([message, *log_tail])
+        self._statuses[key] = BackendStatus(BackendState.UNREACHABLE, message)
+        self._log(key, LAUNCH_FAILED_LOG.format(message=message))
+        self._refresh()
+
+    def show_launch_ended(self, key: str, stopped: bool = False) -> None:
+        """Ends a row's starting state after a launch that succeeded, or was stopped if `stopped` is set."""
+        self._starting.discard(key)
+        if stopped:
+            self._statuses.pop(key, None)
+            self._log(key, LAUNCH_STOPPED_LOG)
+        self._refresh()
+
     def select_row(self, key: str) -> None:
         """Shows a listed row's page."""
         assert key in self._rows, f'No row {key}'
@@ -676,6 +719,8 @@ class GeneratorSetupWindow(QWidget):
                 if key in self._rows or status.state != BackendState.UNREACHABLE:
                     self._log(key, self._state_text(key, status) + (f': {status.reason}' if status.reason else ''))
             self._statuses[key] = status
+            if status.state != BackendState.UNREACHABLE:
+                self._launch_failures.pop(key, None)
         self._rebuild_list()
         self._refresh()
 
@@ -715,12 +760,15 @@ class GeneratorSetupWindow(QWidget):
         row = self._rows.get(self._selected_key)
         if row is None:
             return
-        if row.key == self._active_key:
+        if row.key in self._starting:
+            self.stop_launch_requested.emit(row.key)
+        elif row.key == self._active_key:
             self.disconnect_requested.emit()
         elif row.generator is not None:
             self.use_generator_requested.emit(row.generator)
         else:
             self._statuses.pop(row.key, None)
+            self._launch_failures.pop(row.key, None)
             self.use_backend_requested.emit(row.target)
 
     def _rename_selected(self) -> None:
@@ -754,11 +802,15 @@ class GeneratorSetupWindow(QWidget):
         row = self._rows.get(self._selected_key)
         if row is None or row.entry is None:
             return
+        if row.key in self._starting:
+            self.stop_launch_requested.emit(row.key)
         if row.key == self._active_key:
             self.disconnect_requested.emit()
         remove_backend(self._cache, row.key)
         self._statuses.pop(row.key, None)
         self._logs.pop(row.key, None)
+        self._starting.discard(row.key)
+        self._launch_failures.pop(row.key, None)
         self._rebuild_list()
         if len(self._rows) == 0 or all(key.startswith('other:') for key in self._rows):
             self.show_add_page()
@@ -812,6 +864,8 @@ class GeneratorSetupWindow(QWidget):
         self._logs.setdefault(key, []).append(LOG_LINE.format(time=_time_now(), message=message))
 
     def _state_text(self, key: str, status: Optional[BackendStatus]) -> str:
+        if key in self._starting:
+            return STATE_STARTING
         if key == self._active_key:
             if status is not None and status.state == BackendState.UNREACHABLE:
                 return STATE_UNREACHABLE
@@ -822,6 +876,8 @@ class GeneratorSetupWindow(QWidget):
                 BackendState.UNREACHABLE: STATE_UNREACHABLE}[status.state]
 
     def _state_color(self, key: str, status: Optional[BackendStatus]) -> QColor:
+        if key in self._starting:
+            return self.palette().color(QPalette.ColorRole.Highlight)
         if key == self._active_key and (status is None or status.state != BackendState.UNREACHABLE):
             return OK_COLOR
         if status is None:
@@ -908,13 +964,16 @@ class GeneratorSetupWindow(QWidget):
         else:
             self._description.setVisible(False)
             detail = ''
-            if status is not None and status.state == BackendState.UNREACHABLE:
-                detail = status.reason
+            if row.key in self._starting:
+                detail = STARTING_DETAIL.format(url=_display_address(row.url))
+            elif status is not None and status.state == BackendState.UNREACHABLE:
+                detail = self._launch_failures.get(row.key, status.reason)
             elif status is not None and status.state == BackendState.LOGIN_REQUIRED and not active:
                 detail = LOGIN_REQUIRED_DETAIL
             self._strip.set_state(self._state_text(row.key, status), detail, self._state_color(row.key, status))
-        self._strip.button.setText(DISCONNECT_BUTTON if active else USE_BUTTON)
-        set_button_weight(self._strip.button, ButtonWeight.STANDARD if active else ButtonWeight.PRIMARY)
+        starting = row.key in self._starting
+        self._strip.button.setText(STOP_BUTTON if starting else DISCONNECT_BUTTON if active else USE_BUTTON)
+        set_button_weight(self._strip.button, ButtonWeight.STANDARD if active or starting else ButtonWeight.PRIMARY)
         self._refresh_log()
 
     def _refresh_log(self) -> None:
