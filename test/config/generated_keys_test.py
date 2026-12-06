@@ -44,11 +44,12 @@ class GeneratedKeysTest(IntraPaintTestCase):
     def test_every_config_class_inherits_its_keys(self) -> None:
         """Each config class inherits its generated key class, which defines exactly the config's keys."""
         self.assertEqual(sorted(generate_config_keys.KEY_CLASSES.values()), sorted(CONFIG_CLASSES))
+        configs = {type(config): config for config in (self.app_config, self.cache, self.key_config, self.a1111_config)}
         for class_name, config_class in CONFIG_CLASSES.items():
             key_class = getattr(generated_keys, class_name)
             with self.subTest(config=config_class.__name__):
                 self.assertTrue(issubclass(config_class, key_class))
-                self.assertEqual(sorted(_constants(key_class).values()), sorted(config_class().get_keys()))
+                self.assertEqual(sorted(_constants(key_class).values()), sorted(configs[config_class].get_keys()))
 
     def test_constants_are_not_shadowed(self) -> None:
         """No key constant shares a name with a `Config` attribute, or is overridden by its config class."""

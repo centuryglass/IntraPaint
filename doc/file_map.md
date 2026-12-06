@@ -19,7 +19,7 @@ IntraPaint's application source: config, controllers, the image model, editing t
 
 - `intrapaint/__main__.py`: Runs IntraPaint with `python -m intrapaint`. Unlike `IntraPaint.py`, it does not build a
   missing `image_fill`.
-- `intrapaint/app_context.py`: Holds the application's global services in one replaceable `AppContext`.
+- `intrapaint/app_context.py`: Holds the application's configs and global services in one replaceable `AppContext`.
 - `intrapaint/hotkey_filter.py`: Passes ImageViewer input events to an active editing tool.
 - `intrapaint/startup.py`: Starts IntraPaint: parses arguments, sets up logging, Qt and translation, then runs the
   editor or a standalone mode.

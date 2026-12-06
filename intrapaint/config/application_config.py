@@ -4,12 +4,11 @@ from typing import Any, Optional
 
 from PySide6.QtWidgets import QStyleFactory
 
-from intrapaint.app_context import AppService
 from intrapaint.config.config import Config
 from intrapaint.config.generated_keys import AppConfigKeys
 from intrapaint.ui.theme import THEME_INK, THEME_SYSTEM
 from intrapaint.util.optional_import import optional_import
-from intrapaint.util.shared_constants import RESOURCES_DIR, DATA_DIR, APP_CONFIG_PATH
+from intrapaint.util.shared_constants import RESOURCES_DIR, DATA_DIR
 from intrapaint.util.shared_text import PIL_SCALING_MODES, scaling_mode_display
 from intrapaint.util.translation import SYSTEM_LANGUAGE, available_languages, language_name
 
@@ -17,7 +16,6 @@ from intrapaint.util.translation import SYSTEM_LANGUAGE, available_languages, la
 qdarktheme = optional_import('qdarktheme')
 qt_material = optional_import('qt_material')
 
-DEFAULT_CONFIG_PATH = APP_CONFIG_PATH
 BACKEND_INSTALL_DIR_NAME = 'backends'
 CONFIG_DEFINITIONS = f'{RESOURCES_DIR}/config/application_config_definitions.json'
 
@@ -27,7 +25,7 @@ DEFAULT_THEME_OPTIONS = [THEME_INK, THEME_SYSTEM]
 DARK_THEME_OPTIONS = ['qdarktheme_dark', 'qdarktheme_light', 'qdarktheme_auto']
 
 
-class AppConfig(AppConfigKeys, Config, metaclass=AppService):
+class AppConfig(AppConfigKeys, Config):
     """Provides access to the user-editable application config."""
 
     # Defaults from released versions, so installs that never changed them follow the current default:
@@ -40,7 +38,7 @@ class AppConfig(AppConfigKeys, Config, metaclass=AppService):
     # Every install switches to the Ink theme once, when its unversioned file is migrated:
     RESET_KEYS = ('theme', 'style')
 
-    def __init__(self, json_path: Optional[str] = DEFAULT_CONFIG_PATH) -> None:
+    def __init__(self, json_path: Optional[str]) -> None:
         """Load existing config, or initialize from defaults.
 
         Parameters

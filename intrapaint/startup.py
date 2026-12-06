@@ -1,10 +1,9 @@
 """Starts IntraPaint: parses arguments, sets up logging, Qt and translation, then runs the editor or a standalone mode.
 
 `main` is the application's entry point. `IntraPaint.py` calls it after building the compiled `image_fill` module. The
-order inside `main` matters: Qt's message handler, logging, `QApplication`, the `AppContext` and the translation are set
-up before the editor's modules import, because importing most of `intrapaint/` constructs `AppConfig`, which needs the
-`QApplication`, and module-level `_tr` calls need the translator (`intrapaint/util/translation.py`). Keep the
-`intrapaint` imports that load the editor inside `main` or the functions it calls.
+order inside `main` matters: the translation is installed before the editor's modules import, because module-level
+`_tr` calls need the translator (`intrapaint/util/translation.py`). Keep the `intrapaint` imports that load the editor
+inside `main` or the functions it calls. The configs construct on first use, which needs the `QApplication`.
 """
 import atexit
 import logging
@@ -22,8 +21,8 @@ from intrapaint.app_context import AppContext, install_context, installed_contex
 from intrapaint.util.arg_parser import build_arg_parser
 from intrapaint.util.optional_import import check_import
 from intrapaint.util.pyinstaller import is_pyinstaller_bundle
-from intrapaint.util.shared_constants import (TIMELAPSE_MODE_FLAG, PROJECT_DIR, RESOURCES_DIR,
-                                              LOG_FILE_PATH, DEBUG_CURSOR_ENV_VAR)
+from intrapaint.util.shared_constants import (TIMELAPSE_MODE_FLAG, PROJECT_DIR, RESOURCES_DIR, LOG_FILE_PATH,
+                                              DEBUG_CURSOR_ENV_VAR, APP_CONFIG_PATH, CACHE_PATH, KEY_CONFIG_PATH)
 from intrapaint.util.translation import install_translation, resolve_language, saved_language_setting
 from intrapaint.util.visual.geometry_utils import get_scaled_placement
 
@@ -215,11 +214,10 @@ def main(argv: Optional[list[str]] = None) -> int:
     _setup_logging(args.verbose, args.print_metadata)
 
     app = QApplication.instance() or QApplication(sys.argv)
-    # The context that owns every global service (intrapaint/app_context.py). Services construct on first use, which
-    # needs the QApplication.
+    # The context that owns the configs and every global service (intrapaint/app_context.py):
     context = installed_context()
     if context is None:
-        context = AppContext()
+        context = AppContext(APP_CONFIG_PATH, CACHE_PATH, KEY_CONFIG_PATH)
         install_context(context)
 
     # close pyinstaller splash screen, if running from bundled executable:
@@ -239,23 +237,16 @@ def main(argv: Optional[list[str]] = None) -> int:
     if args.metadata is not None or args.print_metadata:
         # The standalone metadata mode skips the splash screen, the editor and the generators. Its imports stay light,
         # see intrapaint/ui/metadata_mode.py:
-        from intrapaint.config.application_config import AppConfig
-        from intrapaint.config.cache import Cache
         from intrapaint.ui.metadata_mode import run_metadata_mode
-        return run_metadata_mode(app, args.metadata or '', args.print_metadata, context.service(AppConfig),
-                                 context.service(Cache))
+        return run_metadata_mode(app, args.metadata or '', args.print_metadata, context.app_config, context.cache)
 
     splash_screen = _show_splash_screen(app)
     _add_glid_import_paths()
 
     # libmypaint loads before the imports below, since importing the MyPaint brush tool reads its setting table:
-    from intrapaint.config.a1111_config import A1111Config
-    from intrapaint.config.application_config import AppConfig
-    from intrapaint.config.cache import Cache
-    from intrapaint.config.key_config import KeyConfig
     from intrapaint.image.mypaint.libmypaint import init_libmypaint
-    app_config, cache = context.service(AppConfig), context.service(Cache)
-    key_config, a1111_config = context.service(KeyConfig), context.service(A1111Config)
+    app_config, cache, key_config, a1111_config = (context.app_config, context.cache, context.key_config,
+                                                   context.a1111_config)
     init_libmypaint(app_config)
     key_config.validate_keybindings(app_config)
 

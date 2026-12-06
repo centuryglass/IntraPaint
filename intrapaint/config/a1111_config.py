@@ -5,7 +5,6 @@ from typing import Optional
 from PySide6.QtWidgets import QApplication
 from sd_backend_client import A1111Webservice
 
-from intrapaint.app_context import AppService
 from intrapaint.config.config import Config
 from intrapaint.config.generated_keys import A1111ConfigKeys
 from intrapaint.util.shared_constants import RESOURCES_DIR
@@ -26,7 +25,7 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
 WEB_CONFIG_TYPE_ERROR = _tr('key "{key}" had unexpected type {value_type}, value {value}')
 
 
-class A1111Config(A1111ConfigKeys, Config, metaclass=AppService):
+class A1111Config(A1111ConfigKeys, Config):
     """Provides access to configurable options for the Automatic1111 or Forge Stable Diffusion WebUI."""
 
     def __init__(self) -> None:

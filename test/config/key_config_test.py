@@ -329,7 +329,7 @@ class KeyConfigReservedKeyTest(IntraPaintTestCase):
         with open(json_path, 'w', encoding='utf-8') as file:
             json.dump({'config_version': 2, 'draw_tool_key': ['Esc', 'K'], 'save_shortcut': ['Tab']}, file)
         with patch('intrapaint.config.key_config.show_warning_dialog') as warning:
-            config = KeyConfig.create(json_path)
+            config = KeyConfig(json_path)
         self.addCleanup(config._save_timer.stop)  # pylint: disable=protected-access
         self.assertEqual(['K'], config.get('draw_tool_key'))
         self.assertEqual([], config.get('save_shortcut'))

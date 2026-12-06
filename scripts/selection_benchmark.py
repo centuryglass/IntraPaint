@@ -122,13 +122,11 @@ def _image_stack(size: int) -> Any:
     from PySide6.QtCore import QSize  # pylint: disable=import-outside-toplevel
     from intrapaint.image.layers.image_stack import ImageStack  # pylint: disable=import-outside-toplevel
     from intrapaint.undo_stack import UndoStack  # pylint: disable=import-outside-toplevel
-    from intrapaint.config.application_config import AppConfig  # pylint: disable=import-outside-toplevel
-    from intrapaint.config.cache import Cache  # pylint: disable=import-outside-toplevel
     from intrapaint.app_context import current_context  # pylint: disable=import-outside-toplevel
     context = current_context()
     canvas = QSize(size, size)
     return ImageStack(canvas, QSize(min(size, 1024), min(size, 1024)), QSize(8, 8), canvas, UndoStack(),
-                      context.service(AppConfig), context.service(Cache))
+                      context.app_config, context.cache)
 
 
 def _selection_image(size: int, rects: list[tuple[int, int, int, int]]) -> Any:

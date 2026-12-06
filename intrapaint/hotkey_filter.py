@@ -108,8 +108,8 @@ class HotkeyFilter(QObject, metaclass=QObjectService):
 
     @classmethod
     def context_arguments(cls, context: AppContext) -> tuple[KeyConfig]:
-        """Returns the constructor arguments for `context`'s instance: its `KeyConfig`."""
-        return (context.service(KeyConfig),)
+        """Returns the constructor arguments for `context`'s instance: its `key_config`."""
+        return (context.key_config,)
 
     def close(self) -> None:
         """Stops filtering every window's events and drops all bindings and connections. `AppContext.close` calls this.

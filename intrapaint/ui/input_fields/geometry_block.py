@@ -527,8 +527,8 @@ def bind_step_keys(block: GeometryBlock, hotkey_filter, key_config, predicate: C
         The block to bind.
     hotkey_filter: HotkeyFilter
         The application's key filter.
-    key_config: type[KeyConfig]
-        `KeyConfig`, passed in so this module imports no config.
+    key_config: KeyConfig
+        The keybinding config, passed untyped so this module imports no config.
     predicate: Callable[[], bool]
         Whether a key press should step the field.
     """
@@ -557,8 +557,8 @@ def bind_step_keys(block: GeometryBlock, hotkey_filter, key_config, predicate: C
                 return True
 
             hotkey_filter.register_config_keybinding(f'_GeometryBlock_{id(block)}_{name}_{key}', _binding, key)
-        block.set_step_key_tooltip(name, key_config().get(decrease_key), key_config().get(increase_key))
-    modifier = key_config().get(key_config.FIXED_ASPECT_MODIFIER)
+        block.set_step_key_tooltip(name, key_config.get(decrease_key), key_config.get(increase_key))
+    modifier = key_config.get(key_config.FIXED_ASPECT_MODIFIER)
     block.lock_button().setToolTip(LOCK_TEMPORARY_TOOLTIP.format(modifier=modifier) if modifier != ''
                                    else LOCK_TOOLTIP)
 
