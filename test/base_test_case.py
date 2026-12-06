@@ -368,8 +368,8 @@ class IntraPaintTestCase(unittest.TestCase):
         os.chdir(PROJECT_ROOT)
         self.services = create_test_services()
         # Registered first, so it runs after every other cleanup. A closed undo stack still holds its history, which
-        # must not outlive the test:
-        self.addCleanup(delattr, self, 'services')
+        # must not outlive the test. Tests that rerun setUp in subtests register it more than once:
+        self.addCleanup(vars(self).pop, 'services', None)
         self._existing_widgets = parentless_widgets()
         self._layout_item_wrappers = layout_item_wrapper_count()
         self._appearance = app_appearance()
