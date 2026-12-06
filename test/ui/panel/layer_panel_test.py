@@ -619,7 +619,7 @@ class LayerPanelTest(IntraPaintTestCase):
     def test_fields_edit_every_selected_layer(self) -> None:
         """Setting opacity or mode with several layers selected changes every selected layer, one undo step each."""
         self.inner_top.opacity = 0.3
-        UndoStack().clear()
+        self.undo_stack.clear()
         selected = [self.group, self.inner_top, self.bottom]
         self.image_stack.select_layers(selected, self.bottom)
         properties = self.panel.properties
@@ -630,16 +630,16 @@ class LayerPanelTest(IntraPaintTestCase):
             self.assertAlmostEqual(layer.opacity, 0.6, msg=layer.name)
             self.assertEqual(layer.composition_mode, CompositeMode.MULTIPLY, layer.name)
         self.assertEqual(self.inner_bottom.opacity, 1.0)
-        self.assertEqual(UndoStack().undo_count(), 2)
-        UndoStack().undo()
-        UndoStack().undo()
+        self.assertEqual(self.undo_stack.undo_count(), 2)
+        self.undo_stack.undo()
+        self.undo_stack.undo()
         self.assertEqual([layer.opacity for layer in selected], [1.0, 0.3, 1.0])
         self.assertTrue(all(layer.composition_mode == CompositeMode.NORMAL for layer in selected))
 
     def test_opacity_drag_on_a_selection_is_one_undo_step(self) -> None:
         """One drag of the opacity field across several selected layers undoes to each layer's own opacity."""
         self.inner_top.opacity = 0.3
-        UndoStack().clear()
+        self.undo_stack.clear()
         self.image_stack.select_layers([self.inner_top, self.bottom], self.bottom)
         field = self.panel.properties.opacity_field
         field.dragStarted.emit()
@@ -648,8 +648,8 @@ class LayerPanelTest(IntraPaintTestCase):
         field.dragFinished.emit()
         self.assertAlmostEqual(self.inner_top.opacity, 0.5)
         self.assertAlmostEqual(self.bottom.opacity, 0.5)
-        self.assertEqual(UndoStack().undo_count(), 1)
-        UndoStack().undo()
+        self.assertEqual(self.undo_stack.undo_count(), 1)
+        self.undo_stack.undo()
         self.assertEqual(self.inner_top.opacity, 0.3)
         self.assertEqual(self.bottom.opacity, 1.0)
 
@@ -657,7 +657,7 @@ class LayerPanelTest(IntraPaintTestCase):
         """Highlighting a mode previews it on every selected layer, and ending the preview restores each layer's own
         mode without an undo step."""
         self.inner_top.composition_mode = CompositeMode.SCREEN
-        UndoStack().clear()
+        self.undo_stack.clear()
         self.image_stack.select_layers([self.inner_top, self.bottom], self.bottom)
         mode_box = self.panel.properties.mode_box
         mode_box._popup_open = True
@@ -667,7 +667,7 @@ class LayerPanelTest(IntraPaintTestCase):
         mode_box.end_preview()
         self.assertEqual(self.inner_top.composition_mode, CompositeMode.SCREEN)
         self.assertEqual(self.bottom.composition_mode, CompositeMode.NORMAL)
-        self.assertEqual(UndoStack().undo_count(), 0)
+        self.assertEqual(self.undo_stack.undo_count(), 0)
 
     def test_locked_selected_layer_disables_fields(self) -> None:
         """A lock on any selected layer disables mode and opacity. The banner names a single lock, counts the locked
@@ -683,13 +683,13 @@ class LayerPanelTest(IntraPaintTestCase):
         self.inner_bottom.locked = True
         self.assertIn('2', properties.banner.message())
         self.assertNotIn('"', properties.banner.message())
-        UndoStack().clear()
+        self.undo_stack.clear()
         properties.banner.fix_button.click()
         self.assertFalse(self.nested.locked)
         self.assertFalse(self.inner_bottom.locked)
         self.assertTrue(all(field.isEnabled() for field in fields))
         self.assertTrue(properties.banner.isHidden())
-        self.assertEqual(UndoStack().undo_count(), 1)
+        self.assertEqual(self.undo_stack.undo_count(), 1)
         self.image_stack.select_layers([self.bottom])
         self.inner_bottom.locked = True
         self.assertTrue(all(field.isEnabled() for field in fields))
