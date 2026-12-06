@@ -45,7 +45,7 @@ class SelectionToolTestCase(ToolTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        Cache().set(Cache.IMAGE_GENERATION_AVAILABLE, True)
+        self.cache.set(Cache.IMAGE_GENERATION_AVAILABLE, True)
         self.layer = self.image_stack.create_layer()
         self.selection_layer = self.image_stack.selection_layer
         assert self.selection_layer.position.isNull()

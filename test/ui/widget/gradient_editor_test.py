@@ -5,7 +5,6 @@ from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QColor
 from PySide6.QtTest import QTest
 
-from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.controller import color_controller
 from intrapaint.ui.widget.gradient_editor import GradientEditor
@@ -18,8 +17,8 @@ BACKGROUND = QColor(0, 0, 255)
 EDITOR_WIDTH = 210
 
 
-def _cached() -> Gradient:
-    return Gradient.deserialize(Cache().get(Cache.GRADIENT))
+def _cached(cache: Cache) -> Gradient:
+    return Gradient.deserialize(cache.get(Cache.GRADIENT))
 
 
 class GradientEditorTest(IntraPaintTestCase):
@@ -27,10 +26,10 @@ class GradientEditorTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        Cache().set(Cache.GRADIENT, '')
-        color_controller.set_foreground(Cache(), FOREGROUND, commit=False)
-        color_controller.set_background(Cache(), BACKGROUND, commit=False)
-        self.editor = GradientEditor(AppConfig(), Cache())
+        self.cache.set(Cache.GRADIENT, '')
+        color_controller.set_foreground(self.cache, FOREGROUND, commit=False)
+        color_controller.set_background(self.cache, BACKGROUND, commit=False)
+        self.editor = GradientEditor(self.app_config, self.cache)
         self.editor.resize(EDITOR_WIDTH, self.editor.sizeHint().height())
         self.bar = self.editor.stop_bar
         self.bar.resize(EDITOR_WIDTH, self.bar.sizeHint().height())
@@ -43,7 +42,7 @@ class GradientEditorTest(IntraPaintTestCase):
     def test_click_adds_interpolated_stop(self) -> None:
         """Clicking the bar adds a stop there with the color the gradient had, and freezes the color pair."""
         QTest.mouseClick(self.bar, Qt.MouseButton.LeftButton, pos=self._bar_point(0.5))
-        gradient = _cached()
+        gradient = _cached(self.cache)
         self.assertFalse(gradient.follows_color_pair)
         self.assertEqual(len(gradient.stops), 3)
         position, color = gradient.stops[2]
@@ -58,9 +57,9 @@ class GradientEditorTest(IntraPaintTestCase):
         start = self._bar_point(1.0, marker=True)
         QTest.mousePress(self.bar, Qt.MouseButton.LeftButton, pos=start)
         QTest.mouseMove(self.bar, self._bar_point(0.75, marker=True))
-        self.assertEqual(Cache().get(Cache.GRADIENT), '')
+        self.assertEqual(self.cache.get(Cache.GRADIENT), '')
         QTest.mouseRelease(self.bar, Qt.MouseButton.LeftButton, pos=self._bar_point(0.75, marker=True))
-        gradient = _cached()
+        gradient = _cached(self.cache)
         self.assertEqual(len(gradient.stops), 2)
         self.assertAlmostEqual(gradient.stops[1][0], 0.75, delta=0.01)
         self.assertEqual(gradient.stops[1][1], BACKGROUND)
@@ -73,25 +72,25 @@ class GradientEditorTest(IntraPaintTestCase):
         away = QPoint(marker.x(), self.bar.height() + 100)
         QTest.mouseMove(self.bar, away)
         QTest.mouseRelease(self.bar, Qt.MouseButton.LeftButton, pos=away)
-        self.assertEqual([position for position, _ in _cached().stops], [0.0, 1.0])
+        self.assertEqual([position for position, _ in _cached(self.cache).stops], [0.0, 1.0])
 
     def test_delete_key_removes_selected_stop(self) -> None:
         """Delete removes the selected stop."""
         self.bar.add_stop(0.25)
-        self.assertEqual(len(_cached().stops), 3)
+        self.assertEqual(len(_cached(self.cache).stops), 3)
         QTest.keyClick(self.bar, Qt.Key.Key_Delete)
-        self.assertEqual(len(_cached().stops), 2)
+        self.assertEqual(len(_cached(self.cache).stops), 2)
 
     def test_minimum_stops_hold(self) -> None:
         """Neither Delete nor dragging off the bar removes a stop when only the minimum remain."""
         QTest.keyClick(self.bar, Qt.Key.Key_Delete)
-        self.assertEqual(Cache().get(Cache.GRADIENT), '')
+        self.assertEqual(self.cache.get(Cache.GRADIENT), '')
         marker = self._bar_point(0.0, marker=True)
         QTest.mousePress(self.bar, Qt.MouseButton.LeftButton, pos=marker)
         away = QPoint(marker.x(), self.bar.height() + 100)
         QTest.mouseMove(self.bar, away)
         QTest.mouseRelease(self.bar, Qt.MouseButton.LeftButton, pos=away)
-        self.assertEqual(len(_cached().stops), MIN_STOPS)
+        self.assertEqual(len(_cached(self.cache).stops), MIN_STOPS)
 
     def test_stop_color_button_sets_selected_stop(self) -> None:
         """The stop color button opens the color dialog and applies its color to the selected stop."""
@@ -102,7 +101,7 @@ class GradientEditorTest(IntraPaintTestCase):
         mock_dialog.assert_called_once()
         self.assertEqual(mock_dialog.call_args.args[0], BACKGROUND)
         mock_dialog.reset_mock()  # Its recorded call holds the configs, which test/qt_cycles.py would count.
-        gradient = _cached()
+        gradient = _cached(self.cache)
         self.assertFalse(gradient.follows_color_pair)
         self.assertEqual(list(gradient.stops), [(0.0, FOREGROUND), (1.0, chosen)])
 
@@ -110,7 +109,7 @@ class GradientEditorTest(IntraPaintTestCase):
         """Cancelling the color dialog leaves the gradient following the color pair."""
         with patch(DIALOG_PATH, new=lambda *_args: None):
             self.editor.stop_color_button.click()
-        self.assertEqual(Cache().get(Cache.GRADIENT), '')
+        self.assertEqual(self.cache.get(Cache.GRADIENT), '')
 
     def test_reset_restores_color_pair(self) -> None:
         """The reset button makes the stops follow the color pair again, keeping the type, angle and spread."""
@@ -119,7 +118,7 @@ class GradientEditorTest(IntraPaintTestCase):
         self.editor.spread_combo.setCurrentIndex(self.editor.spread_combo.findData(GradientSpread.REFLECT.value))
         self.assertTrue(self.editor.reset_button.isEnabled())
         self.editor.reset_button.click()
-        gradient = _cached()
+        gradient = _cached(self.cache)
         self.assertTrue(gradient.follows_color_pair)
         self.assertEqual(len(gradient.stops), 2)
         self.assertEqual(gradient.kind, GradientKind.RADIAL)
@@ -129,10 +128,10 @@ class GradientEditorTest(IntraPaintTestCase):
     def test_controls_write_cache(self) -> None:
         """The type, spread and angle controls each write the cache, and the angle field disables for radial."""
         self.editor.kind_combo.setCurrentIndex(self.editor.kind_combo.findData(GradientKind.CONICAL.value))
-        self.assertEqual(_cached().kind, GradientKind.CONICAL)
+        self.assertEqual(_cached(self.cache).kind, GradientKind.CONICAL)
         self.assertFalse(self.editor.spread_combo.isEnabled())
         self.editor.angle_field.set_value(45)
-        self.assertEqual(_cached().angle, 45.0)
+        self.assertEqual(_cached(self.cache).angle, 45.0)
         self.editor.kind_combo.setCurrentIndex(self.editor.kind_combo.findData(GradientKind.RADIAL.value))
         self.assertFalse(self.editor.angle_field.isEnabled())
         self.assertTrue(self.editor.spread_combo.isEnabled())
@@ -141,7 +140,7 @@ class GradientEditorTest(IntraPaintTestCase):
         """A gradient written to the cache elsewhere shows in the editor."""
         gradient = Gradient(GradientKind.CONICAL, ((0.0, FOREGROUND), (0.3, BACKGROUND), (1.0, FOREGROUND)),
                             False, 120.0, GradientSpread.REPEAT)
-        Cache().set(Cache.GRADIENT, gradient.serialize())
+        self.cache.set(Cache.GRADIENT, gradient.serialize())
         self.assertEqual(self.editor.gradient, gradient)
         self.assertEqual(self.editor.kind_combo.currentData(), GradientKind.CONICAL.value)
         self.assertEqual(self.editor.angle_field.value(), 120)
@@ -153,7 +152,7 @@ class GradientEditorTest(IntraPaintTestCase):
         self.assertTrue(self.editor.delete_stop_button.isEnabled())
         self.assertEqual(self.bar.selected, 2)
         self.editor.delete_stop_button.click()
-        self.assertEqual([position for position, _ in _cached().stops], [0.0, 1.0])
+        self.assertEqual([position for position, _ in _cached(self.cache).stops], [0.0, 1.0])
         self.assertFalse(self.editor.delete_stop_button.isEnabled())
 
     def test_context_menu_deletes_stop(self) -> None:
@@ -168,7 +167,7 @@ class GradientEditorTest(IntraPaintTestCase):
         self.assertTrue(actions[0].isEnabled())
         actions[0].trigger()
         menu.deleteLater()
-        self.assertEqual([position for position, _ in _cached().stops], [0.0, 1.0])
+        self.assertEqual([position for position, _ in _cached(self.cache).stops], [0.0, 1.0])
 
     def test_context_menu_needs_stop_and_spare(self) -> None:
         """There is no menu away from the stops, and its delete action is disabled when only the minimum remain."""

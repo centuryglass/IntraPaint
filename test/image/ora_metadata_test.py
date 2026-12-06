@@ -13,8 +13,6 @@ from PySide6.QtCore import QSize
 from PySide6.QtGui import QColor, QImage
 from PySide6.QtWidgets import QApplication
 
-from intrapaint.config.application_config import AppConfig
-from intrapaint.config.cache import Cache
 from intrapaint.image.image_metadata import ImageMetadata, XMP_TEXT_KEY, COMMENT_KEY
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.image.open_raster import (save_ora_image, read_ora_image, MIMETYPE_FILE_NAME, XML_FILE_NAME,
@@ -64,11 +62,11 @@ class OraMetadataTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self._temp_dir = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
-        self.image_stack = ImageStack(IMG_SIZE, IMG_SIZE, IMG_SIZE, IMG_SIZE, UndoStack(), AppConfig(), Cache())
+        self.image_stack = ImageStack(IMG_SIZE, IMG_SIZE, IMG_SIZE, IMG_SIZE, UndoStack(), self.app_config, self.cache)
         image = QImage(IMG_SIZE, QImage.Format.Format_ARGB32_Premultiplied)
         image.fill(QColor(20, 120, 220))
         self.image_stack.load_image(image)
-        self.loaded_stack = ImageStack(IMG_SIZE, IMG_SIZE, IMG_SIZE, IMG_SIZE, UndoStack(), AppConfig(), Cache())
+        self.loaded_stack = ImageStack(IMG_SIZE, IMG_SIZE, IMG_SIZE, IMG_SIZE, UndoStack(), self.app_config, self.cache)
 
     def tearDown(self) -> None:
         self._temp_dir.cleanup()

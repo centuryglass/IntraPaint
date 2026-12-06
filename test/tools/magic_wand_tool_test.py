@@ -7,9 +7,7 @@ from PySide6.QtCore import QPoint, QRect, Qt
 from PySide6.QtGui import QImage, QTransform
 from PySide6.QtWidgets import QApplication
 
-from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.tools.magic_wand_tool import MagicWandTool
 from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.magic_wand_area import FillArea
@@ -53,11 +51,11 @@ class MagicWandToolTest(ContextPinGestureTests, SelectionToolTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.layer.set_image(_pattern_image(self.IMAGE_SIZE.width(), self.IMAGE_SIZE.height()))
-        Cache().set(Cache.FILL_THRESHOLD, 0.0)
-        Cache().set(Cache.SAMPLE_MERGED, False)
-        Cache().set(Cache.SELECTION_FILL_AREA, FillArea.CONNECTED.value)
+        self.cache.set(Cache.FILL_THRESHOLD, 0.0)
+        self.cache.set(Cache.SAMPLE_MERGED, False)
+        self.cache.set(Cache.SELECTION_FILL_AREA, FillArea.CONNECTED.value)
         self.tool = self.activate_tool(MagicWandTool(self.image_stack, self.image_viewer,
-                                                     AppConfig(), Cache(), KeyConfig()))
+                                                     self.app_config, self.cache, self.key_config))
         self.empty = np.zeros((self.IMAGE_SIZE.height(), self.IMAGE_SIZE.width()), dtype=bool)
         UndoStack().clear()
 
@@ -75,13 +73,13 @@ class MagicWandToolTest(ContextPinGestureTests, SelectionToolTestCase):
     def test_flood_fill_threshold_includes_similar_colors(self) -> None:
         """A threshold above the stripe's color distance fills through it, but not into the white area or the
            unconnected black square."""
-        Cache().set(Cache.FILL_THRESHOLD, NEAR_THRESHOLD)
+        self.cache.set(Cache.FILL_THRESHOLD, NEAR_THRESHOLD)
         self.mouse_drag([QPoint(4, 4)])
         self.assert_one_undo_step(self.empty, self._mask(LEFT_OF_STRIPE, STRIPE, RIGHT_OF_STRIPE))
 
     def test_by_color_ignores_connectivity(self) -> None:
         """In color select mode, a click selects every pixel of the clicked color, connected or not."""
-        Cache().set(Cache.SELECTION_FILL_AREA, FillArea.BY_COLOR.value)
+        self.cache.set(Cache.SELECTION_FILL_AREA, FillArea.BY_COLOR.value)
         self.mouse_drag([QPoint(4, 4)])
         self.assert_one_undo_step(self.empty, self._mask(LEFT_OF_STRIPE, RIGHT_OF_STRIPE, ISLAND))
 
@@ -89,7 +87,7 @@ class MagicWandToolTest(ContextPinGestureTests, SelectionToolTestCase):
         """On a layer moved right, color select mode matches the color of the layer pixel under the click."""
         self.layer.set_transform(QTransform.fromTranslate(8, 0))
         UndoStack().clear()
-        Cache().set(Cache.SELECTION_FILL_AREA, FillArea.BY_COLOR.value)
+        self.cache.set(Cache.SELECTION_FILL_AREA, FillArea.BY_COLOR.value)
         self.mouse_drag([QPoint(STRIPE.x() + 8 + 1, 4)])
         self.assert_one_undo_step(self.empty, self._mask(STRIPE.translated(8, 0)))
 
@@ -115,7 +113,7 @@ class MagicWandToolTest(ContextPinGestureTests, SelectionToolTestCase):
         self.mouse_drag([QPoint(4, 4)])
         self.assert_selection(self._mask(LEFT_OF_STRIPE))
         UndoStack().undo()
-        Cache().set(Cache.SAMPLE_MERGED, True)
+        self.cache.set(Cache.SAMPLE_MERGED, True)
         self.mouse_drag([QPoint(4, 4)])
         self.assert_selection(self._mask(QRect(0, 0, 16, 20)))
 
@@ -123,7 +121,7 @@ class MagicWandToolTest(ContextPinGestureTests, SelectionToolTestCase):
         """With the Holes fill area, a click in an unselected hole selects the hole, ignoring the image."""
         ring = self._mask(QRect(4, 4, 40, 30)) & ~self._mask(QRect(10, 10, 20, 16))
         self.set_selection_outside_history(ring)
-        Cache().set(Cache.SELECTION_FILL_AREA, FillArea.HOLES.value)
+        self.cache.set(Cache.SELECTION_FILL_AREA, FillArea.HOLES.value)
         self.mouse_drag([QPoint(20, 20)])
         self.assert_one_undo_step(ring, self._mask(QRect(4, 4, 40, 30)))
 

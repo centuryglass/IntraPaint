@@ -4,7 +4,6 @@ from unittest.mock import patch
 from PySide6.QtCore import QPoint, QRectF, Qt
 
 from intrapaint.config.application_config import AppConfig
-from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.tools.brush_tool import MIN_OUTLINE_DIAMETER
@@ -22,7 +21,8 @@ class BrushToolTest(ToolTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.brush_tool = MyPaintBrushTool(self.image_stack, self.image_viewer, AppConfig(), Cache(), KeyConfig())
+        self.brush_tool = MyPaintBrushTool(self.image_stack, self.image_viewer, self.app_config, self.cache,
+                                           self.key_config)
         self.tool_controller.add_tool(self.brush_tool)
         self.brush = self.brush_tool._brush
         self.surface = self.brush._mp_surface
@@ -162,10 +162,10 @@ class BrushToolTest(ToolTestCase):
         self._hover_with_layer(QPoint(100, 100))
         self.assertIs(self.brush_tool.cursor,
                       crosshair_cursor(self.brush_tool.crosshair_variant, self.image_viewer.devicePixelRatioF()))
-        AppConfig().set(AppConfig.BRUSH_CROSSHAIR_VARIANTS, False)
+        self.app_config.set(AppConfig.BRUSH_CROSSHAIR_VARIANTS, False)
         self.assertIs(self.brush_tool.cursor,
                       crosshair_cursor(CrosshairVariant.PLAIN, self.image_viewer.devicePixelRatioF()))
-        AppConfig().set(AppConfig.BRUSH_CROSSHAIR_VARIANTS, True)
+        self.app_config.set(AppConfig.BRUSH_CROSSHAIR_VARIANTS, True)
         self.assertIs(self.brush_tool.cursor,
                       crosshair_cursor(self.brush_tool.crosshair_variant, self.image_viewer.devicePixelRatioF()))
 
@@ -259,7 +259,7 @@ class BrushToolTest(ToolTestCase):
                           Qt.KeyboardModifier.ControlModifier):
             with self.subTest(modifiers=modifiers):
                 self.assertFalse(self._line_preview_after_modifiers(modifiers))
-        KeyConfig().set(KeyConfig.LINE_MODIFIER, '')
+        self.key_config.set(KeyConfig.LINE_MODIFIER, '')
         self.assertFalse(self._line_preview_after_modifiers(Qt.KeyboardModifier.ShiftModifier))
 
 

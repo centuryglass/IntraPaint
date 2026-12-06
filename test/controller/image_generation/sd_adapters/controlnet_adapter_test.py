@@ -140,11 +140,11 @@ class ControlNetAdapterTest(IntraPaintTestCase):
 
     def test_load_request_units_skips_invalid_entries(self) -> None:
         """Invalid and disabled cached units are skipped, and the rest load in key order."""
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.CONTROLNET_ARGS_0_WEBUI, 'not json')
         cache.set(Cache.CONTROLNET_ARGS_1_WEBUI, _fixture('legacy_default_unit'))
         cache.set(Cache.CONTROLNET_ARGS_2_WEBUI, _fixture('legacy_webui_unit'))
-        units = load_request_units(Cache(), [Cache.CONTROLNET_ARGS_0_WEBUI, Cache.CONTROLNET_ARGS_1_WEBUI,
+        units = load_request_units(self.cache, [Cache.CONTROLNET_ARGS_0_WEBUI, Cache.CONTROLNET_ARGS_1_WEBUI,
                                     Cache.CONTROLNET_ARGS_2_WEBUI], _source_image(), True)
         self.assertEqual(len(units), 1)
         assert units[0].preprocessor is not None
@@ -152,9 +152,9 @@ class ControlNetAdapterTest(IntraPaintTestCase):
 
     def test_load_request_units_skips_empty_entries_quietly(self) -> None:
         """A unit the user never configured holds the empty default, which loads no unit and logs no error."""
-        Cache().set(Cache.CONTROLNET_ARGS_0_WEBUI, '')
+        self.cache.set(Cache.CONTROLNET_ARGS_0_WEBUI, '')
         with self.assertNoLogs(controlnet_adapter.logger):
-            units = load_request_units(Cache(), [Cache.CONTROLNET_ARGS_0_WEBUI], _source_image(), True)
+            units = load_request_units(self.cache, [Cache.CONTROLNET_ARGS_0_WEBUI], _source_image(), True)
         self.assertEqual(units, [])
 
     def test_needs_inpainting_mask(self) -> None:
@@ -174,14 +174,14 @@ class ControlNetAdapterTest(IntraPaintTestCase):
 
     def test_load_request_units_skips_inpainting_units_outside_inpainting(self) -> None:
         """Outside inpainting, the other units still load."""
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.CONTROLNET_ARGS_0_COMFYUI, _saved_unit(preprocessor='InpaintPreprocessor').to_json())
         cache.set(Cache.CONTROLNET_ARGS_1_COMFYUI, _saved_unit().to_json())
         keys = [Cache.CONTROLNET_ARGS_0_COMFYUI, Cache.CONTROLNET_ARGS_1_COMFYUI]
-        units = load_request_units(Cache(), keys, _source_image(), True, inpainting=False)
+        units = load_request_units(self.cache, keys, _source_image(), True, inpainting=False)
         self.assertEqual([unit.preprocessor.typedef.name for unit in units if unit.preprocessor is not None],
                          ['canny'])
-        self.assertEqual(len(load_request_units(Cache(), keys, _source_image(), True, inpainting=True)), 2)
+        self.assertEqual(len(load_request_units(self.cache, keys, _source_image(), True, inpainting=True)), 2)
 
     def test_count_enabled_units(self) -> None:
         """Only parseable units with `enabled` set are counted, and enabled inpainting units count as skipped outside

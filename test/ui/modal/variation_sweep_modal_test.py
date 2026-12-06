@@ -17,11 +17,11 @@ class VariationSweepModalTest(IntraPaintTestCase):
 
     def _modal(self, key: str = Cache.GUIDANCE_SCALE, label: str = 'CFG scale', seed: int | str = TEST_SEED
                ) -> VariationSweepModal:
-        return VariationSweepModal(Cache(), key, label, seed)
+        return VariationSweepModal(self.cache, key, label, seed)
 
     def test_defaults_cover_the_config_range(self) -> None:
         """The range defaults to the setting's full range, with one image per value."""
-        minimum, maximum, _step = Cache().get_range(Cache.GUIDANCE_SCALE)
+        minimum, maximum, _step = self.cache.get_range(Cache.GUIDANCE_SCALE)
         sweep = self._modal().sweep()
         assert sweep is not None
         self.assertEqual(sweep.values[0], minimum)
@@ -110,17 +110,17 @@ class OptionSweepModalTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        Cache().update_options(Cache.SAMPLING_METHOD, SAMPLERS)
-        Cache().set(Cache.SAMPLING_METHOD, 'DDIM')
+        self.cache.update_options(Cache.SAMPLING_METHOD, SAMPLERS)
+        self.cache.set(Cache.SAMPLING_METHOD, 'DDIM')
 
     def _modal(self) -> OptionSweepModal:
-        return OptionSweepModal(Cache(), Cache.SAMPLING_METHOD, 'Sampling method', TEST_SEED)
+        return OptionSweepModal(self.cache, Cache.SAMPLING_METHOD, 'Sampling method', TEST_SEED)
 
     def test_variation_popup_picks_by_setting(self) -> None:
         """A dropdown setting gets the option popup, and a numeric one the range popup."""
-        self.assertIsInstance(variation_popup(Cache(), Cache.SAMPLING_METHOD, 'Sampling method', TEST_SEED),
+        self.assertIsInstance(variation_popup(self.cache, Cache.SAMPLING_METHOD, 'Sampling method', TEST_SEED),
                               OptionSweepModal)
-        self.assertIsInstance(variation_popup(Cache(), Cache.GUIDANCE_SCALE, 'CFG scale', TEST_SEED),
+        self.assertIsInstance(variation_popup(self.cache, Cache.GUIDANCE_SCALE, 'CFG scale', TEST_SEED),
                               VariationSweepModal)
 
     def test_lists_every_option_with_the_current_one_checked(self) -> None:
@@ -135,9 +135,10 @@ class OptionSweepModalTest(IntraPaintTestCase):
 
     def test_translated_options_show_their_display_text(self) -> None:
         """Each checkbox shows the option as the dropdown does, and the run holds the untranslated option."""
-        modal = OptionSweepModal(Cache(), Cache.MASKED_CONTENT, 'Masked content', TEST_SEED)
+        modal = OptionSweepModal(self.cache, Cache.MASKED_CONTENT, 'Masked content', TEST_SEED)
         self.assertEqual([box.text() for box in modal.option_boxes()],
-                         [Cache().get_option_display(option) for option in Cache().get_options(Cache.MASKED_CONTENT)])
+                         [self.cache.get_option_display(option)
+                          for option in self.cache.get_options(Cache.MASKED_CONTENT)])
         modal.set_checked(['fill', 'latent nothing'])
         sweep = modal.sweep()
         assert sweep is not None

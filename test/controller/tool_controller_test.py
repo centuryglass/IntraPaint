@@ -8,10 +8,8 @@ from PySide6.QtCore import QPoint, QPointF, Qt
 from PySide6.QtGui import QWheelEvent
 from PySide6.QtWidgets import QApplication
 
-from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.config_entry import RangeKey
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller import tool_controller
 from intrapaint.controller.tool_controller import ToolController, WHEEL_NOTCH_DELTA
 from intrapaint.hotkey_filter import HotkeyFilter
@@ -34,7 +32,7 @@ class ToolControllerTest(ToolTestCase):
     def _load_all_tools(self) -> ToolController:
         """Builds a ToolController that loads the full tool set, without the libmypaint warning dialog."""
         with patch.object(tool_controller, 'show_warning_dialog'):
-            return ToolController(self.image_stack, self.image_viewer, AppConfig(), Cache(), KeyConfig(),
+            return ToolController(self.image_stack, self.image_viewer, self.app_config, self.cache, self.key_config,
                                   load_all_tools=True, use_hotkeys=False)
 
     def test_loads_fill_tools(self) -> None:
@@ -74,9 +72,9 @@ class ModifierDelegationTest(ToolTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.draw_tool = DrawTool(self.image_stack, self.image_viewer, AppConfig(), Cache(), KeyConfig())
-        self.eyedropper_tool = EyedropperTool(self.image_stack, AppConfig(), Cache(), KeyConfig())
-        self.eraser_tool = EraserTool(self.image_stack, self.image_viewer, AppConfig(), Cache(), KeyConfig())
+        self.draw_tool = DrawTool(self.image_stack, self.image_viewer, self.app_config, self.cache, self.key_config)
+        self.eyedropper_tool = EyedropperTool(self.image_stack, self.app_config, self.cache, self.key_config)
+        self.eraser_tool = EraserTool(self.image_stack, self.image_viewer, self.app_config, self.cache, self.key_config)
         self.tool_controller.add_tool(self.eyedropper_tool)
         self.tool_controller.add_tool(self.eraser_tool)
         self.activate_tool(self.draw_tool)
@@ -130,8 +128,8 @@ class ContextScrollTest(ToolTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.activate_tool(DrawTool(self.image_stack, self.image_viewer, AppConfig(), Cache(), KeyConfig()))
-        self.context_step = (Cache().get(Cache.INPAINT_FULL_RES_PADDING, RangeKey.STEP)
+        self.activate_tool(DrawTool(self.image_stack, self.image_viewer, self.app_config, self.cache, self.key_config))
+        self.context_step = (self.cache.get(Cache.INPAINT_FULL_RES_PADDING, RangeKey.STEP)
                              * QApplication.wheelScrollLines())
 
     def _send_wheel(self, angle_delta: QPoint,
@@ -146,44 +144,44 @@ class ContextScrollTest(ToolTestCase):
 
     def test_scroll_changes_context_without_zooming(self) -> None:
         """A notch with the modifier held changes context by the slider's wheel step, and the view doesn't zoom."""
-        Cache().set(Cache.INPAINT_FULL_RES_PADDING, 32)
+        self.cache.set(Cache.INPAINT_FULL_RES_PADDING, 32)
         self._send_wheel(QPoint(0, WHEEL_NOTCH_DELTA))
-        self.assertEqual(Cache().get(Cache.INPAINT_FULL_RES_PADDING), 32 + self.context_step)
+        self.assertEqual(self.cache.get(Cache.INPAINT_FULL_RES_PADDING), 32 + self.context_step)
         self._send_wheel(QPoint(0, -WHEEL_NOTCH_DELTA * 2))
-        self.assertEqual(Cache().get(Cache.INPAINT_FULL_RES_PADDING), 32 - self.context_step)
+        self.assertEqual(self.cache.get(Cache.INPAINT_FULL_RES_PADDING), 32 - self.context_step)
         self.assertEqual(self.image_viewer.scene_scale, 1.0)
 
     def test_horizontal_scroll_changes_context(self) -> None:
         """Horizontal scroll counts, for platforms that turn Shift + vertical scroll horizontal."""
-        Cache().set(Cache.INPAINT_FULL_RES_PADDING, 32)
+        self.cache.set(Cache.INPAINT_FULL_RES_PADDING, 32)
         self._send_wheel(QPoint(WHEEL_NOTCH_DELTA, 0))
-        self.assertEqual(Cache().get(Cache.INPAINT_FULL_RES_PADDING), 32 + self.context_step)
+        self.assertEqual(self.cache.get(Cache.INPAINT_FULL_RES_PADDING), 32 + self.context_step)
 
     def test_partial_notches_accumulate(self) -> None:
         """High-resolution wheel deltas change context once they add up to a full notch."""
-        Cache().set(Cache.INPAINT_FULL_RES_PADDING, 32)
+        self.cache.set(Cache.INPAINT_FULL_RES_PADDING, 32)
         self._send_wheel(QPoint(0, WHEEL_NOTCH_DELTA // 2))
-        self.assertEqual(Cache().get(Cache.INPAINT_FULL_RES_PADDING), 32)
+        self.assertEqual(self.cache.get(Cache.INPAINT_FULL_RES_PADDING), 32)
         self._send_wheel(QPoint(0, WHEEL_NOTCH_DELTA // 2))
-        self.assertEqual(Cache().get(Cache.INPAINT_FULL_RES_PADDING), 32 + self.context_step)
+        self.assertEqual(self.cache.get(Cache.INPAINT_FULL_RES_PADDING), 32 + self.context_step)
 
     def test_context_clamps_to_range(self) -> None:
         """Context stays within its configured range."""
-        Cache().set(Cache.INPAINT_FULL_RES_PADDING, 1)
+        self.cache.set(Cache.INPAINT_FULL_RES_PADDING, 1)
         self._send_wheel(QPoint(0, -WHEEL_NOTCH_DELTA))
-        self.assertEqual(Cache().get(Cache.INPAINT_FULL_RES_PADDING),
-                         Cache().get(Cache.INPAINT_FULL_RES_PADDING, RangeKey.MIN))
+        self.assertEqual(self.cache.get(Cache.INPAINT_FULL_RES_PADDING),
+                         self.cache.get(Cache.INPAINT_FULL_RES_PADDING, RangeKey.MIN))
 
     def test_raising_context_enables_limit(self) -> None:
         """Scrolling context above zero turns on the limit to the selection."""
-        Cache().set(Cache.INPAINT_FULL_RES, False)
-        Cache().set(Cache.INPAINT_FULL_RES_PADDING, 0)
+        self.cache.set(Cache.INPAINT_FULL_RES, False)
+        self.cache.set(Cache.INPAINT_FULL_RES_PADDING, 0)
         self._send_wheel(QPoint(0, WHEEL_NOTCH_DELTA))
-        self.assertTrue(Cache().get(Cache.INPAINT_FULL_RES))
+        self.assertTrue(self.cache.get(Cache.INPAINT_FULL_RES))
 
     def test_scroll_without_modifier_zooms(self) -> None:
         """Without the modifier, context is unchanged and the view zooms as before."""
-        Cache().set(Cache.INPAINT_FULL_RES_PADDING, 32)
+        self.cache.set(Cache.INPAINT_FULL_RES_PADDING, 32)
         self._send_wheel(QPoint(0, WHEEL_NOTCH_DELTA), Qt.KeyboardModifier.NoModifier)
-        self.assertEqual(Cache().get(Cache.INPAINT_FULL_RES_PADDING), 32)
+        self.assertEqual(self.cache.get(Cache.INPAINT_FULL_RES_PADDING), 32)
         self.assertGreater(self.image_viewer.scene_scale, 1.0)

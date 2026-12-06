@@ -22,7 +22,7 @@ class KeyHintLabelTest(IntraPaintTestCase):
 
     def test_keycap_colors(self) -> None:
         """The keycap is filled with the window text color, with an ink outline and an ink shadow along its bottom."""
-        label = KeyHintLabel(AppConfig(), KeyConfig(), 'W')
+        label = KeyHintLabel(self.app_config, self.key_config, 'W')
         label.resize(label.sizeHint())
         palette = label.palette()
         ink = palette.color(QPalette.ColorRole.Shadow)
@@ -41,16 +41,16 @@ class KeyHintLabelTest(IntraPaintTestCase):
         """Deleting the label's parent removes its config registrations."""
         config_key = KeyConfig.SELECTION_ADD_MODIFIER
         parent = QWidget()
-        label = KeyHintLabel(AppConfig(), KeyConfig(), config_key=config_key, parent=parent)
-        self.assertIn(label, KeyConfig()._connected[config_key])
-        self.assertIn(label, AppConfig()._connected[AppConfig.KEY_HINT_FONT_SIZE])
+        label = KeyHintLabel(self.app_config, self.key_config, config_key=config_key, parent=parent)
+        self.assertIn(label, self.key_config._connected[config_key])
+        self.assertIn(label, self.app_config._connected[AppConfig.KEY_HINT_FONT_SIZE])
         sip_delete(parent)
-        self.assertNotIn(label, KeyConfig()._connected[config_key])
-        self.assertNotIn(label, AppConfig()._connected[AppConfig.KEY_HINT_FONT_SIZE])
+        self.assertNotIn(label, self.key_config._connected[config_key])
+        self.assertNotIn(label, self.app_config._connected[AppConfig.KEY_HINT_FONT_SIZE])
 
     def test_text_uses_shadow_color(self) -> None:
         """Key text is drawn in the shadow color, to contrast with the keycap fill."""
-        label = KeyHintLabel(AppConfig(), KeyConfig(), 'W')
+        label = KeyHintLabel(self.app_config, self.key_config, 'W')
         self.assertIn(QApplication.palette().color(QPalette.ColorRole.Shadow).name(), label.text())
 
 

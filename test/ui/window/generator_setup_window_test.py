@@ -6,9 +6,7 @@ from unittest.mock import MagicMock, patch
 from PySide6.QtCore import QSize
 from PySide6.QtWidgets import QApplication
 
-from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.config.saved_backends import BackendTarget, KIND_COMFYUI, KIND_WEBUI, SavedBackend, find_by_url, \
     load_backends
 from intrapaint.controller.image_generation.backend_status import BackendState, BackendStatus, DetectedBackend
@@ -43,19 +41,19 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         size = QSize(64, 64)
-        image_stack = ImageStack(size, size, size, size, UndoStack(), AppConfig(), Cache())
+        image_stack = ImageStack(size, size, size, size, UndoStack(), self.app_config, self.cache)
         main_window = MagicMock()
-        self.null_generator = NullGenerator(main_window, image_stack, AppStateTracker(), Cache(), AppConfig(),
-                                            KeyConfig())
-        self.test_generator = TestGenerator(main_window, image_stack, AppStateTracker(), Cache(), AppConfig(),
-                                            KeyConfig())
+        self.null_generator = NullGenerator(main_window, image_stack, AppStateTracker(), self.cache, self.app_config,
+                                            self.key_config)
+        self.test_generator = TestGenerator(main_window, image_stack, AppStateTracker(), self.cache, self.app_config,
+                                            self.key_config)
         self.comfyui = SavedBackend.create(KIND_COMFYUI, 'http://box:8188')
         self.webui = SavedBackend.create(KIND_WEBUI, 'http://other:7861')
         self.statuses: dict[str, BackendStatus] = {}
 
     def _window(self, backends: tuple[SavedBackend, ...] = (), dev: bool = False) -> GeneratorSetupWindow:
-        Cache().set(Cache.BACKENDS, [backend.to_json() for backend in backends])
-        window = GeneratorSetupWindow(Cache(), [], [], [self.test_generator] if dev else [], _run_in_place)
+        self.cache.set(Cache.BACKENDS, [backend.to_json() for backend in backends])
+        window = GeneratorSetupWindow(self.cache, [], [], [self.test_generator] if dev else [], _run_in_place)
         window.mark_active_generator(self.null_generator)
         return window
 
@@ -94,11 +92,11 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
                           ('http://box:8188/', KIND_COMFYUI)):
             with self.subTest(url=url):
                 self._connect(window, url, DetectedBackend(kind))
-                saved = find_by_url(load_backends(Cache()), kind, url)
+                saved = find_by_url(load_backends(self.cache), kind, url)
                 assert saved is not None
                 self.assertEqual(window.selected_key, saved.id)
                 self.assertEqual(saved.kind, kind)
-        self.assertEqual([(backend.kind, backend.url) for backend in load_backends(Cache())],
+        self.assertEqual([(backend.kind, backend.url) for backend in load_backends(self.cache)],
                          [(KIND_COMFYUI, 'http://box:8188'), (KIND_WEBUI, 'http://other:7861')])
         self.assertEqual(requests, [])
 
@@ -106,7 +104,7 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
         """A local server at its kind's default port isn't saved, and its unsaved row shows."""
         window = self._window()
         self._connect(window, 'http://localhost:8188', DetectedBackend(KIND_COMFYUI))
-        self.assertEqual(load_backends(Cache()), [])
+        self.assertEqual(load_backends(self.cache), [])
         self.assertEqual(window.selected_key, 'local:comfyui')
         self.assertEqual(window.status_text()[0], 'Reachable')
 
@@ -114,7 +112,7 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
         """An address where nothing answers saves nothing, and shows the reason on the add page."""
         window = self._window()
         self._connect(window, 'http://down:8188', DetectedBackend('', 'Nothing answered at http://down:8188.'))
-        self.assertEqual(load_backends(Cache()), [])
+        self.assertEqual(load_backends(self.cache), [])
         self.assertTrue(window.is_add_page_shown())
         self.assertEqual(window._connect_message.text(),  # pylint: disable=protected-access
                          'Nothing answered at http://down:8188.')
@@ -178,10 +176,10 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
         window._name_field.editingFinished.emit()
         window._address_field.setText('http://studio:8189')
         window._address_field.editingFinished.emit()
-        saved = load_backends(Cache())[0]
+        saved = load_backends(self.cache)[0]
         self.assertEqual((saved.name, saved.url), ('Studio PC', 'http://studio:8189'))
         window._remove_button.click()
-        self.assertEqual(load_backends(Cache()), [self.webui])
+        self.assertEqual(load_backends(self.cache), [self.webui])
         self.assertEqual(window.selected_key, self.webui.id)
         window._remove_button.click()
         self.assertTrue(window.is_add_page_shown())
@@ -204,7 +202,7 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
         window.disconnect_requested.connect(lambda: disconnects.append(True))
         window._remove_button.click()  # pylint: disable=protected-access
         self.assertEqual(disconnects, [True])
-        self.assertEqual(load_backends(Cache()), [])
+        self.assertEqual(load_backends(self.cache), [])
 
     def test_other_generators(self) -> None:
         """Dev generators are listed under Other, with a page that uses them."""

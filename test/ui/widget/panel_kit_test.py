@@ -363,7 +363,7 @@ class ResetConfigKeysTest(IntraPaintTestCase):
 
     def test_reset_restores_declared_keys_only(self) -> None:
         """Declared keys return to their defaults, and other keys keep their values."""
-        config = AppConfig()
+        config = self.app_config
         declared, other = self._two_int_keys(config)
         for key in (declared, other):
             config.set(key, config.get_default(key) + 1)
@@ -373,7 +373,7 @@ class ResetConfigKeysTest(IntraPaintTestCase):
 
     def test_reset_without_changes_does_nothing(self) -> None:
         """Keys already at their defaults report no change and record no undo step."""
-        config = AppConfig()
+        config = self.app_config
         declared, _ = self._two_int_keys(config)
         undo_count = UndoStack().undo_count()
         self.assertFalse(reset_config_keys(config, [declared], UndoStack()))
@@ -381,7 +381,7 @@ class ResetConfigKeysTest(IntraPaintTestCase):
 
     def test_reset_is_one_undo_step(self) -> None:
         """With an undo stack, resetting several keys is one step that undo and redo both apply fully."""
-        config = AppConfig()
+        config = self.app_config
         first, second = self._two_int_keys(config)
         for key in (first, second):
             config.set(key, config.get_default(key) + 1)
@@ -398,7 +398,7 @@ class ResetConfigKeysTest(IntraPaintTestCase):
     def test_unknown_key(self) -> None:
         """An undeclared key raises KeyError."""
         with self.assertRaises(KeyError):
-            reset_config_keys(AppConfig(), ['no such key'])
+            reset_config_keys(self.app_config, ['no such key'])
 
     @staticmethod
     def _two_int_keys(config: AppConfig) -> tuple[str, str]:

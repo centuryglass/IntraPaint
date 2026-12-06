@@ -16,8 +16,6 @@ from PySide6.QtCore import QPoint, QRect
 from PySide6.QtGui import QImage
 from PySide6.QtWidgets import QApplication
 
-from intrapaint.config.cache import Cache
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.image.composite_mode import CompositeMode
 from intrapaint.image.layers.image_layer import ImageLayer
 from intrapaint.image.layers.layer import Layer
@@ -51,7 +49,7 @@ class LayerPanelGroupPreviewTest(GroupRenderTestCase):
     def open_panel(self) -> None:
         """Creates the panel for the current layer stack, and flushes pending renders."""
         self.image_stack.flush_render()
-        self.panel = LayerPanel(self.image_stack, Cache(), KeyConfig())
+        self.panel = LayerPanel(self.image_stack, self.cache, self.key_config)
 
     def widget_for(self, layer: Layer) -> LayerThumbnail:
         """Returns the row thumbnail showing a layer, or for the root, which has no row, the selected-layer header's

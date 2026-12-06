@@ -2,9 +2,6 @@
 from PySide6.QtCore import QPoint, QPointF, QRect, QSize, QSizeF, Qt
 from PySide6.QtGui import QTransform
 
-from intrapaint.config.application_config import AppConfig
-from intrapaint.config.cache import Cache
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.image.layers.text_layer import TextLayer
 from intrapaint.image.text_rect import TextRect
 from intrapaint.tools.layer_transform_tool import LayerTransformTool
@@ -26,7 +23,7 @@ class TextToolTest(ToolTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.tool = TextTool(self.image_stack, self.image_viewer, AppConfig(), Cache(), KeyConfig())
+        self.tool = TextTool(self.image_stack, self.image_viewer, self.app_config, self.cache, self.key_config)
         self.tool_controller.add_tool(self.tool)
         self.activate_tool(self.tool)
         self.panel: TextToolPanel = self.tool._control_panel
@@ -206,7 +203,7 @@ class TextToolTest(ToolTestCase):
     def test_deactivate_disconnects_layer(self) -> None:
         """Switching tools disconnects the layer, and switching back reconnects the still-active layer."""
         layer = self._drag_new_layer()
-        transform_tool = LayerTransformTool(self.image_stack, self.image_viewer, Cache(), KeyConfig())
+        transform_tool = LayerTransformTool(self.image_stack, self.image_viewer, self.cache, self.key_config)
         self.tool_controller.add_tool(transform_tool)
         self.activate_tool(transform_tool)
         self.assertIsNone(self.tool._text_layer)
@@ -215,7 +212,7 @@ class TextToolTest(ToolTestCase):
         self.assert_panel_matches_layer(layer)
 
     def _activate_transform_tool(self) -> LayerTransformTool:
-        transform_tool = LayerTransformTool(self.image_stack, self.image_viewer, Cache(), KeyConfig())
+        transform_tool = LayerTransformTool(self.image_stack, self.image_viewer, self.cache, self.key_config)
         self.tool_controller.add_tool(transform_tool)
         self.activate_tool(transform_tool)
         return transform_tool

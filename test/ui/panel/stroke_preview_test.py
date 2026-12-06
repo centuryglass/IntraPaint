@@ -7,9 +7,7 @@ from typing import Optional
 from PySide6.QtCore import QPoint, QSize, QTimer
 from PySide6.QtGui import QImage, QPalette
 
-from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.image.filter.blur import BlurFilter
 from intrapaint.image.filter.invert import InvertFilter
 from intrapaint.image.filter.posterize import PosterizeFilter
@@ -37,7 +35,7 @@ class StrokePreviewTest(IntraPaintTestCase):
 
     def make_preview(self, timer: Optional[QTimer] = None) -> DrawStrokePreview:
         """Returns a visible preview of the Draw tool's settings."""
-        preview = DrawStrokePreview(AppConfig(), Cache(), Cache.DRAW_TOOL_BRUSH_SIZE, Cache.DRAW_TOOL_OPACITY,
+        preview = DrawStrokePreview(self.app_config, self.cache, Cache.DRAW_TOOL_BRUSH_SIZE, Cache.DRAW_TOOL_OPACITY,
                                     Cache.DRAW_TOOL_HARDNESS,
                                 Cache.LAST_BRUSH_COLOR, Cache.DRAW_TOOL_BRUSH_PATTERN, Cache.DRAW_TOOL_ANTIALIAS,
                                 render_timer=timer)
@@ -55,8 +53,8 @@ class StrokePreviewTest(IntraPaintTestCase):
         timer = QTimer()
         preview = self.make_preview(timer)
         self.assertTrue(preview.is_current)
-        Cache().set(Cache.DRAW_TOOL_BRUSH_SIZE, 13)
-        Cache().set(Cache.DRAW_TOOL_OPACITY, 0.4)
+        self.cache.set(Cache.DRAW_TOOL_BRUSH_SIZE, 13)
+        self.cache.set(Cache.DRAW_TOOL_OPACITY, 0.4)
         self.assertFalse(preview.is_current)
         self.assertTrue(timer.isActive())
         timer.timeout.emit()
@@ -66,11 +64,11 @@ class StrokePreviewTest(IntraPaintTestCase):
         """Returning to earlier settings shows the cached render at once, without waiting for the timer."""
         timer = QTimer()
         preview = self.make_preview(timer)
-        original = Cache().get(Cache.DRAW_TOOL_BRUSH_SIZE)
-        Cache().set(Cache.DRAW_TOOL_BRUSH_SIZE, original + 5)
+        original = self.cache.get(Cache.DRAW_TOOL_BRUSH_SIZE)
+        self.cache.set(Cache.DRAW_TOOL_BRUSH_SIZE, original + 5)
         timer.timeout.emit()
         self.assertTrue(preview.is_current)
-        Cache().set(Cache.DRAW_TOOL_BRUSH_SIZE, original)
+        self.cache.set(Cache.DRAW_TOOL_BRUSH_SIZE, original)
         self.assertTrue(preview.is_current)
         self.assertFalse(timer.isActive())
 
@@ -88,7 +86,7 @@ class StrokePreviewTest(IntraPaintTestCase):
         keycap_fill = keycap_colors(preview.palette())[0]
         for color in (base, keycap_fill):
             with self.subTest(color=color.name()):
-                Cache().set(Cache.LAST_BRUSH_COLOR, color.name())
+                self.cache.set(Cache.LAST_BRUSH_COLOR, color.name())
                 other = keycap_fill if color == base else base
                 self.assertEqual(preview._background(), other)  # pylint: disable=protected-access
 
@@ -101,11 +99,11 @@ class StrokePreviewTest(IntraPaintTestCase):
         }
         for name, (size, hardness, pattern) in cases.items():
             with self.subTest(name):
-                Cache().set(Cache.DRAW_TOOL_BRUSH_SIZE, size)
-                Cache().set(Cache.DRAW_TOOL_HARDNESS, hardness)
-                Cache().set(Cache.DRAW_TOOL_OPACITY, 0.8)
-                Cache().set(Cache.DRAW_TOOL_BRUSH_PATTERN, pattern)
-                Cache().set(Cache.DRAW_TOOL_ANTIALIAS, True)
+                self.cache.set(Cache.DRAW_TOOL_BRUSH_SIZE, size)
+                self.cache.set(Cache.DRAW_TOOL_HARDNESS, hardness)
+                self.cache.set(Cache.DRAW_TOOL_OPACITY, 0.8)
+                self.cache.set(Cache.DRAW_TOOL_BRUSH_PATTERN, pattern)
+                self.cache.set(Cache.DRAW_TOOL_ANTIALIAS, True)
                 preview = self.make_preview()
                 preview.render_now()
                 self.assert_image_matches_golden(self.render(preview), os.path.join(GOLDEN_DIR, f'stroke_{name}.png'))
@@ -116,7 +114,7 @@ class EraserPreviewTest(IntraPaintTestCase):
 
     def make_preview(self) -> EraseStrokePreview:
         """Returns a visible preview of the Eraser's settings."""
-        preview = EraseStrokePreview(AppConfig(), Cache(), Cache.ERASER_TOOL_SIZE, Cache.ERASER_TOOL_OPACITY,
+        preview = EraseStrokePreview(self.app_config, self.cache, Cache.ERASER_TOOL_SIZE, Cache.ERASER_TOOL_OPACITY,
                                      Cache.ERASER_TOOL_HARDNESS,
                                      Cache.ERASER_TOOL_ANTIALIAS)
         preview.setFixedSize(PREVIEW_SIZE)
@@ -126,9 +124,9 @@ class EraserPreviewTest(IntraPaintTestCase):
 
     def test_stroke_shows_the_checkerboard_through_the_backdrop(self) -> None:
         """Pixels under the stroke differ from the backdrop-filled pixels beside it."""
-        Cache().set(Cache.ERASER_TOOL_SIZE, 20)
-        Cache().set(Cache.ERASER_TOOL_HARDNESS, 1.0)
-        Cache().set(Cache.ERASER_TOOL_OPACITY, 1.0)
+        self.cache.set(Cache.ERASER_TOOL_SIZE, 20)
+        self.cache.set(Cache.ERASER_TOOL_HARDNESS, 1.0)
+        self.cache.set(Cache.ERASER_TOOL_OPACITY, 1.0)
         image = self.make_preview().grab().toImage()
         backdrop = image.pixelColor(1, 1)
         stroke_start = image.pixelColor(PREVIEW_SIZE.width() // 2, PREVIEW_SIZE.height() // 2)
@@ -145,10 +143,10 @@ class EraserPreviewTest(IntraPaintTestCase):
         }
         for name, (size, hardness, opacity) in cases.items():
             with self.subTest(name):
-                Cache().set(Cache.ERASER_TOOL_SIZE, size)
-                Cache().set(Cache.ERASER_TOOL_HARDNESS, hardness)
-                Cache().set(Cache.ERASER_TOOL_OPACITY, opacity)
-                Cache().set(Cache.ERASER_TOOL_ANTIALIAS, True)
+                self.cache.set(Cache.ERASER_TOOL_SIZE, size)
+                self.cache.set(Cache.ERASER_TOOL_HARDNESS, hardness)
+                self.cache.set(Cache.ERASER_TOOL_OPACITY, opacity)
+                self.cache.set(Cache.ERASER_TOOL_ANTIALIAS, True)
                 preview = self.make_preview()
                 self.assert_image_matches_golden(preview.grab().toImage(),
                                                  os.path.join(GOLDEN_DIR, f'erase_{name}.png'))
@@ -159,7 +157,8 @@ class SmudgePreviewTest(IntraPaintTestCase):
 
     def make_preview(self) -> SmudgeStrokePreview:
         """Returns a visible preview of the Smudge tool's settings."""
-        preview = SmudgeStrokePreview(AppConfig(), Cache(), Cache.SMUDGE_TOOL_BRUSH_SIZE, Cache.SMUDGE_TOOL_OPACITY,
+        preview = SmudgeStrokePreview(self.app_config, self.cache, Cache.SMUDGE_TOOL_BRUSH_SIZE,
+                                      Cache.SMUDGE_TOOL_OPACITY,
                                       Cache.SMUDGE_TOOL_HARDNESS, Cache.SMUDGE_TOOL_ANTIALIAS)
         preview.setFixedSize(PREVIEW_SIZE)
         preview.show()
@@ -168,9 +167,9 @@ class SmudgePreviewTest(IntraPaintTestCase):
 
     def test_stroke_changes_the_backdrop(self) -> None:
         """The rendered stroke differs from the unsmudged backdrop."""
-        Cache().set(Cache.SMUDGE_TOOL_BRUSH_SIZE, 20)
-        Cache().set(Cache.SMUDGE_TOOL_HARDNESS, 1.0)
-        Cache().set(Cache.SMUDGE_TOOL_OPACITY, 1.0)
+        self.cache.set(Cache.SMUDGE_TOOL_BRUSH_SIZE, 20)
+        self.cache.set(Cache.SMUDGE_TOOL_HARDNESS, 1.0)
+        self.cache.set(Cache.SMUDGE_TOOL_OPACITY, 1.0)
         image = self.make_preview().grab().toImage()
         self.assertNotEqual(image, backdrop_image(PREVIEW_SIZE))
 
@@ -183,10 +182,10 @@ class SmudgePreviewTest(IntraPaintTestCase):
         }
         for name, (size, hardness, opacity) in cases.items():
             with self.subTest(name):
-                Cache().set(Cache.SMUDGE_TOOL_BRUSH_SIZE, size)
-                Cache().set(Cache.SMUDGE_TOOL_HARDNESS, hardness)
-                Cache().set(Cache.SMUDGE_TOOL_OPACITY, opacity)
-                Cache().set(Cache.SMUDGE_TOOL_ANTIALIAS, True)
+                self.cache.set(Cache.SMUDGE_TOOL_BRUSH_SIZE, size)
+                self.cache.set(Cache.SMUDGE_TOOL_HARDNESS, hardness)
+                self.cache.set(Cache.SMUDGE_TOOL_OPACITY, opacity)
+                self.cache.set(Cache.SMUDGE_TOOL_ANTIALIAS, True)
                 preview = self.make_preview()
                 self.assert_image_matches_golden(preview.grab().toImage(),
                                                  os.path.join(GOLDEN_DIR, f'smudge_{name}.png'))
@@ -197,13 +196,13 @@ class FilterPreviewTest(ToolTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        tool = FilterTool(self.image_stack, self.image_viewer, AppConfig(), Cache(), KeyConfig())
+        tool = FilterTool(self.image_stack, self.image_viewer, self.app_config, self.cache, self.key_config)
         self.filters = tool._filters  # pylint: disable=protected-access
-        Cache().update_options(Cache.FILTER_TOOL_SELECTED_FILTER, [f.get_name() for f in self.filters])
+        self.cache.update_options(Cache.FILTER_TOOL_SELECTED_FILTER, [f.get_name() for f in self.filters])
 
     def make_preview(self) -> FilterStrokePreview:
         """Returns a visible preview of the Filter tool's settings."""
-        preview = FilterStrokePreview(AppConfig(), Cache(), self.filters, Cache.FILTER_TOOL_BRUSH_SIZE,
+        preview = FilterStrokePreview(self.app_config, self.cache, self.filters, Cache.FILTER_TOOL_BRUSH_SIZE,
                                       Cache.FILTER_TOOL_OPACITY, Cache.FILTER_TOOL_HARDNESS,
                                       Cache.FILTER_TOOL_ANTIALIAS)
         preview.setFixedSize(PREVIEW_SIZE)
@@ -216,14 +215,14 @@ class FilterPreviewTest(ToolTestCase):
         img_filter = next(f for f in self.filters if isinstance(f, filter_type))
         if values is None:
             values = [param.default_value for param in img_filter.get_parameters()]
-        Cache().set(Cache.FILTER_TOOL_BRUSH_SIZE, 30)
-        Cache().set(Cache.FILTER_TOOL_HARDNESS, 1.0)
-        Cache().set(Cache.FILTER_TOOL_OPACITY, 1.0)
-        Cache().set(Cache.FILTER_TOOL_ANTIALIAS, True)
-        params = json.loads(Cache().get(Cache.FILTER_TOOL_CACHED_PARAMETERS))
+        self.cache.set(Cache.FILTER_TOOL_BRUSH_SIZE, 30)
+        self.cache.set(Cache.FILTER_TOOL_HARDNESS, 1.0)
+        self.cache.set(Cache.FILTER_TOOL_OPACITY, 1.0)
+        self.cache.set(Cache.FILTER_TOOL_ANTIALIAS, True)
+        params = json.loads(self.cache.get(Cache.FILTER_TOOL_CACHED_PARAMETERS))
         params[img_filter.get_name()] = values
-        Cache().set(Cache.FILTER_TOOL_CACHED_PARAMETERS, json.dumps(params))
-        Cache().set(Cache.FILTER_TOOL_SELECTED_FILTER, img_filter.get_name())
+        self.cache.set(Cache.FILTER_TOOL_CACHED_PARAMETERS, json.dumps(params))
+        self.cache.set(Cache.FILTER_TOOL_SELECTED_FILTER, img_filter.get_name())
 
     def test_stroke_changes_the_backdrop(self) -> None:
         """The filtered stroke differs from the unfiltered backdrop."""
@@ -251,18 +250,18 @@ class CloneStampPreviewTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        Cache().update_options(Cache.CLONE_STAMP_TOOL_SOURCE_MODE,
+        self.cache.update_options(Cache.CLONE_STAMP_TOOL_SOURCE_MODE,
                                [SOURCE_MODE_FIXED_OFFSET, SOURCE_MODE_DYNAMIC_OFFSET, SOURCE_MODE_STATIC])
-        Cache().set(Cache.CLONE_STAMP_TOOL_BRUSH_SIZE, 30)
-        Cache().set(Cache.CLONE_STAMP_TOOL_HARDNESS, 0.8)
-        Cache().set(Cache.CLONE_STAMP_TOOL_OPACITY, 1.0)
-        Cache().set(Cache.CLONE_STAMP_TOOL_ANTIALIAS, True)
+        self.cache.set(Cache.CLONE_STAMP_TOOL_BRUSH_SIZE, 30)
+        self.cache.set(Cache.CLONE_STAMP_TOOL_HARDNESS, 0.8)
+        self.cache.set(Cache.CLONE_STAMP_TOOL_OPACITY, 1.0)
+        self.cache.set(Cache.CLONE_STAMP_TOOL_ANTIALIAS, True)
 
     def make_preview(self, mode: str, source_xy: QPoint = QPoint(),
                      timer: Optional[QTimer] = None) -> CloneStampStrokePreview:
         """Returns a visible preview of the Clone stamp tool's settings in a source mode."""
-        Cache().set(Cache.CLONE_STAMP_TOOL_SOURCE_MODE, mode)
-        preview = CloneStampStrokePreview(AppConfig(), Cache(), Cache.CLONE_STAMP_TOOL_BRUSH_SIZE,
+        self.cache.set(Cache.CLONE_STAMP_TOOL_SOURCE_MODE, mode)
+        preview = CloneStampStrokePreview(self.app_config, self.cache, Cache.CLONE_STAMP_TOOL_BRUSH_SIZE,
                                           Cache.CLONE_STAMP_TOOL_OPACITY, Cache.CLONE_STAMP_TOOL_HARDNESS,
                                           Cache.CLONE_STAMP_TOOL_ANTIALIAS, render_timer=timer)
         preview.set_source_xy(source_xy)
@@ -300,7 +299,7 @@ class CloneStampPreviewTest(IntraPaintTestCase):
     def test_mode_change_makes_the_render_stale(self) -> None:
         """Selecting another source mode schedules a new render."""
         preview = self.make_preview(SOURCE_MODE_FIXED_OFFSET)
-        Cache().set(Cache.CLONE_STAMP_TOOL_SOURCE_MODE, SOURCE_MODE_STATIC)
+        self.cache.set(Cache.CLONE_STAMP_TOOL_SOURCE_MODE, SOURCE_MODE_STATIC)
         self.assertFalse(preview.is_current)
 
     def test_offset_direction_moves_the_source(self) -> None:

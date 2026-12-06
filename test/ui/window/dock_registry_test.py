@@ -7,9 +7,6 @@ from unittest.mock import patch
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtWidgets import QApplication, QLabel
 
-from intrapaint.config.application_config import AppConfig
-from intrapaint.config.cache import Cache
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.window.default_layouts import LAYOUT_1080P
@@ -36,7 +33,7 @@ class DockSpecsTest(IntraPaintTestCase):
 
     def test_toggle_keys_exist(self) -> None:
         """Every toggle key is a `KeyConfig` key."""
-        keys = set(KeyConfig().get_keys())
+        keys = set(self.key_config.get_keys())
         for spec in DOCK_SPECS:
             if spec.toggle_key is not None:
                 with self.subTest(dock=spec.dock_id):
@@ -53,10 +50,12 @@ class RegistryWindowTest(IntraPaintTestCase):
         screen_patch.start()
         self.addCleanup(screen_patch.stop)
         test_size = QSize(64, 64)
-        self.image_stack = ImageStack(test_size, test_size, test_size, test_size, UndoStack(), AppConfig(), Cache())
+        self.image_stack = ImageStack(test_size, test_size, test_size, test_size, UndoStack(), self.app_config,
+                                      self.cache)
 
     def _new_window(self) -> MainWindow:
-        window = MainWindow(self.image_stack, AppStateTracker(), HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
+        window = MainWindow(self.image_stack, AppStateTracker(), HotkeyFilter(), self.app_config, self.cache,
+                            self.key_config)
         for dock in window.docks:
             dock.set_content(QLabel(dock.windowTitle()))
         return window

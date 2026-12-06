@@ -98,7 +98,7 @@ class TestPilImageUtils(IntraPaintTestCase):
         """A QImage already at the target size is returned as-is, and a PIL image is only converted."""
         image = _two_pixel_image()
         self.assertIs(pil_image_resized(image, QSize(2, 1), Image.Resampling.NEAREST), image)
-        self.assertIs(pil_image_scaling(AppConfig(), image, QSize(2, 1)), image)
+        self.assertIs(pil_image_scaling(self.app_config, image, QSize(2, 1)), image)
         converted = pil_image_resized(Image.new('RGB', (2, 1), (10, 20, 30)), QSize(2, 1), Image.Resampling.NEAREST)
         self.assertIsInstance(converted, QImage)
         self.assertEqual(converted.pixelColor(0, 0), QColor(10, 20, 30))
@@ -116,22 +116,22 @@ class TestPilImageUtils(IntraPaintTestCase):
     def test_scaling_uses_configured_modes(self) -> None:
         """`pil_image_scaling` upscales with PIL_UPSCALE_MODE and downscales with PIL_DOWNSCALE_MODE."""
         for key in (AppConfig.PIL_UPSCALE_MODE, AppConfig.PIL_DOWNSCALE_MODE):
-            AppConfig().update_options(key, list(PIL_SCALING_MODES.keys()))
-        AppConfig().set(AppConfig.PIL_UPSCALE_MODE, 'Nearest')
-        AppConfig().set(AppConfig.PIL_DOWNSCALE_MODE, 'Nearest')
-        upscaled = pil_image_scaling(AppConfig(), _two_pixel_image(), QSize(4, 1))
+            self.app_config.update_options(key, list(PIL_SCALING_MODES.keys()))
+        self.app_config.set(AppConfig.PIL_UPSCALE_MODE, 'Nearest')
+        self.app_config.set(AppConfig.PIL_DOWNSCALE_MODE, 'Nearest')
+        upscaled = pil_image_scaling(self.app_config, _two_pixel_image(), QSize(4, 1))
         self.assertEqual([upscaled.pixelColor(x, 0) for x in range(4)],
                          [QColor(255, 0, 0)] * 2 + [QColor(0, 0, 255)] * 2)
 
-        AppConfig().set(AppConfig.PIL_UPSCALE_MODE, 'Bilinear')
-        blended = pil_image_scaling(AppConfig(), _two_pixel_image(), QSize(4, 1))
+        self.app_config.set(AppConfig.PIL_UPSCALE_MODE, 'Bilinear')
+        blended = pil_image_scaling(self.app_config, _two_pixel_image(), QSize(4, 1))
         self.assertNotEqual(blended.pixelColor(1, 0), QColor(255, 0, 0))
 
         alternating = QImage(4, 1, QImage.Format.Format_ARGB32_Premultiplied)
         for x in range(4):
             alternating.setPixelColor(x, 0, QColor(255, 0, 0) if x % 2 == 0 else QColor(0, 0, 255))
-        sampled = pil_image_scaling(AppConfig(), alternating, QSize(2, 1))
+        sampled = pil_image_scaling(self.app_config, alternating, QSize(2, 1))
         self.assertEqual([sampled.pixelColor(x, 0) for x in range(2)], [QColor(0, 0, 255)] * 2)
-        AppConfig().set(AppConfig.PIL_DOWNSCALE_MODE, 'Box')
-        averaged = pil_image_scaling(AppConfig(), alternating, QSize(2, 1))
+        self.app_config.set(AppConfig.PIL_DOWNSCALE_MODE, 'Box')
+        averaged = pil_image_scaling(self.app_config, alternating, QSize(2, 1))
         self.assertEqual(averaged.pixelColor(0, 0), QColor(128, 0, 128))

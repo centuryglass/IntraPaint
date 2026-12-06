@@ -11,10 +11,6 @@ from PySide6.QtCore import QCoreApplication, QEvent, QRect, QSize, SIGNAL
 from PySide6.QtGui import QColor, QImage
 from PySide6.QtWidgets import QApplication
 
-from intrapaint.config.a1111_config import A1111Config
-from intrapaint.config.application_config import AppConfig
-from intrapaint.config.cache import Cache
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.app_controller import AppController
 from intrapaint.image.layers.image_layer import ImageLayer
 from intrapaint.util.arg_parser import build_arg_parser
@@ -56,7 +52,7 @@ class AppControllerClipboardTest(IntraPaintTestCase):
         select_rect(self.image_stack, SELECTION)
 
     def _create_controller(self) -> AppController:
-        return AppController(self.args, AppConfig(), Cache(), KeyConfig(), A1111Config())
+        return AppController(self.args, self.app_config, self.cache, self.key_config, self.a1111_config)
 
     def _expected_selection_image(self) -> QImage:
         """Returns the filled image copy and cut are expected to place on the clipboard."""

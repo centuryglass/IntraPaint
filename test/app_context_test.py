@@ -80,7 +80,7 @@ class AppContextTest(IntraPaintTestCase):
         json_path = os.path.join(temp_dir, 'app_config.json')
         shutil.copyfile(os.path.join(TEST_RESOURCE_DIR, 'app_config_test.json'), json_path)
         install_context(AppContext({AppConfig: (json_path,)}))
-        self.assertEqual(AppConfig().json_path, json_path)
+        self.assertEqual(self.app_config.json_path, json_path)
 
     def test_context_arguments_supply_missing_arguments(self) -> None:
         """A class with no arguments entry is constructed with what its `context_arguments` returns, and an entry

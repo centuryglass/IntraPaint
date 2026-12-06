@@ -4,9 +4,6 @@ from unittest.mock import patch
 from PySide6.QtCore import QSize
 from PySide6.QtGui import QColor, QImage
 
-from intrapaint.config.application_config import AppConfig
-from intrapaint.config.cache import Cache
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.menu_requirements import met_requirements
 from intrapaint.controller.menus.layer_menu import LayerMenu, MENU_LAYER
 from intrapaint.hotkey_filter import HotkeyFilter
@@ -26,12 +23,13 @@ class LayerMenuTest(IntraPaintTestCase):
         super().setUp()
         self.app_state = AppStateTracker()
         size = QSize(8, 8)
-        self.image_stack = ImageStack(size, size, size, size, UndoStack(), AppConfig(), Cache())
+        self.image_stack = ImageStack(size, size, size, size, UndoStack(), self.app_config, self.cache)
         image = QImage(size, QImage.Format.Format_ARGB32_Premultiplied)
         image.fill(QColor('blue'))
         self.image_stack.load_image(image)
-        self.window = MainWindow(self.image_stack, self.app_state, HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
-        self.menu = LayerMenu(self.app_state, self.window, self.image_stack, KeyConfig())
+        self.window = MainWindow(self.image_stack, self.app_state, HotkeyFilter(), self.app_config, self.cache,
+                                 self.key_config)
+        self.menu = LayerMenu(self.app_state, self.window, self.image_stack, self.key_config)
         self.menu.build_menus()
         self.app_state.set_app_state(APP_STATE_EDITING)
 
@@ -92,7 +90,7 @@ class LayerMenuTest(IntraPaintTestCase):
     def test_rename_opens_layers_dock(self) -> None:
         """Rename opens the Layers dock and starts editing the active layer's name in its panel."""
         dock = self.window.dock(DockID.LAYERS)
-        panel = LayerPanel(self.image_stack, Cache(), KeyConfig())
+        panel = LayerPanel(self.image_stack, self.cache, self.key_config)
         dock.set_content(panel)
         dock.set_open(False)
         with patch.object(panel, 'start_rename') as start_rename:

@@ -116,7 +116,7 @@ class ResizeCanvasTest(ImageStackOpTestCase):
 
     def test_crop_deletes_layer_outside_canvas(self) -> None:
         """Cropping deletes a layer left with no area, and undo puts it back connected to the stack."""
-        AppConfig().set(AppConfig.WARN_WHEN_CROP_DELETES_LAYERS, False)
+        self.app_config.set(AppConfig.WARN_WHEN_CROP_DELETES_LAYERS, False)
         outside = self.add_layer('outside', 4, QSize(4, 4), QPoint(26, 18))
         self.image_stack.move_layer(outside, self.image_stack.layer_stack, 0)
         before, _ = self.assert_undo_redo(lambda: resize_canvas(self.image_stack,

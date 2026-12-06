@@ -2,9 +2,7 @@
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QImage
 
-from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller import color_controller
 from intrapaint.ui.input_fields.fill_style_combo_box import (BRUSH_PATTERN_DENSE_4, BRUSH_PATTERN_NONE,
                                                              BRUSH_PATTERN_SOLID, KEY_ROLE, FillStyleComboBox)
@@ -34,8 +32,8 @@ class FillStyleComboBoxGradientTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        color_controller.set_foreground(Cache(), FOREGROUND, commit=False)
-        color_controller.set_background(Cache(), BACKGROUND, commit=False)
+        color_controller.set_foreground(self.cache, FOREGROUND, commit=False)
+        color_controller.set_background(self.cache, BACKGROUND, commit=False)
 
     def test_gradient_icon_golden(self) -> None:
         """A dithered pattern's icon shows a linear gradient through the pattern."""
@@ -58,22 +56,22 @@ class FillStyleComboBoxGradientTest(IntraPaintTestCase):
 
     def test_fill_panel_icons_follow_gradient_toggle(self) -> None:
         """The fill tool's Pattern icons show the gradient while Gradient is on, and the brush color while it's off."""
-        Cache().set(Cache.FILL_TOOL_USE_GRADIENT, False)
-        panel = FillToolPanel(AppConfig(), Cache(), KeyConfig())
+        self.cache.set(Cache.FILL_TOOL_USE_GRADIENT, False)
+        panel = FillToolPanel(self.app_config, self.cache, self.key_config)
         box = panel.findChild(FillStyleComboBox)
         assert isinstance(box, FillStyleComboBox)
         solid_color_icon = _icon_image(box, BRUSH_PATTERN_SOLID)
         self.assertEqual(solid_color_icon.pixelColor(ICON_SIZE // 2, ICON_SIZE // 2), FOREGROUND)
 
-        Cache().set(Cache.FILL_TOOL_USE_GRADIENT, True)
+        self.cache.set(Cache.FILL_TOOL_USE_GRADIENT, True)
         self.assertEqual(_icon_image(box, BRUSH_PATTERN_SOLID), _gradient_icon(BRUSH_PATTERN_SOLID, Gradient()))
 
         rotated = Gradient(angle=90.0)
-        Cache().set(Cache.GRADIENT, rotated.serialize())
+        self.cache.set(Cache.GRADIENT, rotated.serialize())
         self.assertEqual(_icon_image(box, BRUSH_PATTERN_SOLID), _gradient_icon(BRUSH_PATTERN_SOLID, rotated))
 
-        color_controller.set_background(Cache(), QColor(Qt.GlobalColor.green), commit=False)
+        color_controller.set_background(self.cache, QColor(Qt.GlobalColor.green), commit=False)
         self.assertNotEqual(_icon_image(box, BRUSH_PATTERN_SOLID), _gradient_icon(BRUSH_PATTERN_SOLID, rotated))
 
-        Cache().set(Cache.FILL_TOOL_USE_GRADIENT, False)
+        self.cache.set(Cache.FILL_TOOL_USE_GRADIENT, False)
         self.assertEqual(_icon_image(box, BRUSH_PATTERN_SOLID), solid_color_icon)

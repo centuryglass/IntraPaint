@@ -79,7 +79,7 @@ class OptionDisplayTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self._translate = QApplication.translate
-        edit_modes = Cache().get_options(Cache.EDIT_MODE)  # Constructing the Cache translates, so it comes first.
+        edit_modes = self.cache.get_options(Cache.EDIT_MODE)  # Constructing the Cache translates, so it comes first.
 
         def _shout(context: str, text: str, *args, **kwargs) -> str:
             if context == 'config.cache' and text in edit_modes:
@@ -91,7 +91,7 @@ class OptionDisplayTest(IntraPaintTestCase):
 
     def test_combo_box_displays_translation_and_keeps_stored_value(self) -> None:
         """The dropdown text is translated, and its value and the saved config stay the raw option."""
-        cache = Cache()
+        cache = self.cache
         combo_box = create_control_widget(cache, Cache.EDIT_MODE)
         self.assertEqual(['INPAINT', 'IMAGE TO IMAGE', 'TEXT TO IMAGE'],
                          [combo_box.itemText(i) for i in range(combo_box.count())])
@@ -115,14 +115,14 @@ class ScalingModeOptionTest(IntraPaintTestCase):
     def test_scaling_mode_options_are_untranslated(self) -> None:
         """The upscale and downscale options are the English mode names, so a saved choice survives a language
         change."""
-        config = AppConfig()
+        config = self.app_config
         for key in (AppConfig.PIL_UPSCALE_MODE, AppConfig.PIL_DOWNSCALE_MODE):
             self.assertEqual(['Bilinear', 'Nearest', 'Hamming', 'Bicubic', 'Lanczos', 'Box'], config.get_options(key))
         self.assertEqual(list(PIL_SCALING_MODES), config.get_options(AppConfig.PIL_UPSCALE_MODE))
 
     def test_settings_dropdown_displays_translation_and_keeps_stored_value(self) -> None:
         """The settings dropdown shows `scaling_mode_display` text and saves the untranslated name."""
-        config = AppConfig()
+        config = self.app_config
         config.set(AppConfig.PIL_UPSCALE_MODE, 'Bicubic')
         with patch('intrapaint.config.application_config.scaling_mode_display', side_effect=str.upper):
             combo_box = create_control_widget(config, AppConfig.PIL_UPSCALE_MODE)

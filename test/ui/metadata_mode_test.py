@@ -8,8 +8,6 @@ import tempfile
 from PIL import Image, PngImagePlugin
 from PySide6.QtWidgets import QApplication
 
-from intrapaint.config.application_config import AppConfig
-from intrapaint.config.cache import Cache
 from intrapaint.ui.metadata_mode import print_metadata, run_metadata_mode
 from intrapaint.util.shared_constants import PROJECT_DIR
 from test.base_test_case import IntraPaintTestCase
@@ -70,7 +68,8 @@ class MetadataModeTest(IntraPaintTestCase):
 
     def test_print_exit_codes(self) -> None:
         """`--print` fails with no image or an unreadable one, without opening a window."""
-        self.assertEqual(2, run_metadata_mode(app, '', True, AppConfig(), Cache()))
-        self.assertEqual(1, run_metadata_mode(app, os.path.join(self._temp_dir.name, 'missing.png'), True, AppConfig(),
-                                              Cache()))
-        self.assertEqual(0, run_metadata_mode(app, self.image_path, True, AppConfig(), Cache()))
+        self.assertEqual(2, run_metadata_mode(app, '', True, self.app_config, self.cache))
+        self.assertEqual(1, run_metadata_mode(app, os.path.join(self._temp_dir.name, 'missing.png'), True,
+                                              self.app_config,
+                                              self.cache))
+        self.assertEqual(0, run_metadata_mode(app, self.image_path, True, self.app_config, self.cache))

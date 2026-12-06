@@ -5,8 +5,6 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QKeySequence
 from PySide6.QtWidgets import QApplication
 
-from intrapaint.config.application_config import AppConfig
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.ui.widget.key_hint_label import KeyHintLabel
 from intrapaint.ui.widget.keycap_badge import KeycapBadge
 from intrapaint.util.visual.key_hint_text import fitted_key_hint_labels, key_hint_labels, key_hint_text, \
@@ -90,7 +88,7 @@ class KeyHintFormsTest(IntraPaintTestCase):
     def test_widgets_share_labels(self) -> None:
         """Keycap badges and key hint labels show the same keycaps for a binding, at the same size."""
         badge = KeycapBadge(['Shift+S', 'K'])
-        label = KeyHintLabel(AppConfig(), KeyConfig(), ['Shift+S', 'K'])
+        label = KeyHintLabel(self.app_config, self.key_config, ['Shift+S', 'K'])
         label.setFont(badge.font())
         self.assertEqual(badge.labels, ['Shift+S', 'K'])
         self.assertEqual(label.labels, ['Shift+S', 'K'])

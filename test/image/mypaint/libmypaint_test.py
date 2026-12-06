@@ -73,12 +73,12 @@ class InitLibmypaintTest(IntraPaintTestCase):
 
     def test_loads_from_config_dir_once(self) -> None:
         """The configured directory reaches load_libmypaint, and a second call loads nothing."""
-        AppConfig().set(AppConfig.LIBMYPAINT_LIBRARY_DIR, '/configured/libmypaint/dir')
+        self.app_config.set(AppConfig.LIBMYPAINT_LIBRARY_DIR, '/configured/libmypaint/dir')
         lib = MagicMock()
         with patch.object(libmypaint_module, '_loaded', []), \
                 patch.object(libmypaint_module, 'load_libmypaint', return_value=lib) as load_mock:
-            init_libmypaint(AppConfig())
-            init_libmypaint(AppConfig())
+            init_libmypaint(self.app_config)
+            init_libmypaint(self.app_config)
             self.assertIs(libmypaint(), lib)
         load_mock.assert_called_once_with('/configured/libmypaint/dir')
 
@@ -89,7 +89,7 @@ class InitLibmypaintTest(IntraPaintTestCase):
 
         with patch.object(libmypaint_module, '_loaded', []), \
                 patch.object(libmypaint_module, 'load_libmypaint', side_effect=_fail_to_load):
-            init_libmypaint(AppConfig())
+            init_libmypaint(self.app_config)
             with self.assertRaisesRegex(ImportError, 'no library'):
                 libmypaint()
 

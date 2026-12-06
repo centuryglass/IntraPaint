@@ -12,7 +12,6 @@ from PySide6.QtCore import QSize, QEvent, Qt, QPoint, QPointF
 from PySide6.QtGui import QEnterEvent, QHelpEvent, QImage, QTransform
 from PySide6.QtWidgets import QApplication, QComboBox, QMenu, QPushButton, QSplitter, QToolButton, QWidget
 
-from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.image.composite_mode import CompositeMode
@@ -92,7 +91,8 @@ class LayerPanelTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, IMAGE_SIZE, IMAGE_SIZE, UndoStack(), AppConfig(), Cache())
+        self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, IMAGE_SIZE, IMAGE_SIZE, UndoStack(), self.app_config,
+                                      self.cache)
         root = self.image_stack.layer_stack
         # Layer order, top to bottom: group [inner_top, nested [nested_child], inner_bottom], bottom
         self.bottom = self.image_stack.create_layer('bottom', layer_parent=root, layer_index=0)
@@ -103,7 +103,7 @@ class LayerPanelTest(IntraPaintTestCase):
         self.inner_top = self.image_stack.create_layer('inner_top', layer_parent=self.group, layer_index=0)
         self.image_stack.active_layer = self.bottom
         UndoStack().clear()
-        self.panel = LayerPanel(self.image_stack, Cache(), KeyConfig())
+        self.panel = LayerPanel(self.image_stack, self.cache, self.key_config)
         self.panel.resize(PANEL_SIZE)
         self.panel.show()
         flush_layouts()
@@ -156,7 +156,7 @@ class LayerPanelTest(IntraPaintTestCase):
                                    (self.panel._delete_button, KeyConfig.DELETE_LAYER_SHORTCUT,
                                     DELETE_BUTTON_TITLE)):
             tooltip = button.toolTip()
-            key_count = len(KeyConfig().get(key))
+            key_count = len(self.key_config.get(key))
             self.assertIn(f'<b>{title}</b>', tooltip)
             self.assertEqual(tooltip.count('<img'), key_count, tooltip)
 
@@ -937,9 +937,10 @@ class LayerPanelTest(IntraPaintTestCase):
         with one layer doesn't scroll while that layer fits."""
         layer_list = self.panel.layer_list
         self.assertLess(layer_list.minimumSizeHint().height(), layer_list.sizeHint().height())
-        image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, IMAGE_SIZE, IMAGE_SIZE, UndoStack(), AppConfig(), Cache())
+        image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, IMAGE_SIZE, IMAGE_SIZE, UndoStack(), self.app_config,
+                                 self.cache)
         image_stack.create_layer()
-        panel = LayerPanel(image_stack, Cache(), KeyConfig())
+        panel = LayerPanel(image_stack, self.cache, self.key_config)
         panel.resize(QSize(270, 270))
         panel.show()
         flush_layouts()
@@ -1301,9 +1302,9 @@ class LayerPanelTest(IntraPaintTestCase):
         shortcuts = {action.text(): [sequence.toString() for sequence in action.shortcuts()]
                      for action in menu.actions()}
         self.assertEqual(shortcuts[MENU_OPTION_RENAME],
-                         KeyConfig().get(KeyConfig.RENAME_LAYER_SHORTCUT))
+                         self.key_config.get(KeyConfig.RENAME_LAYER_SHORTCUT))
         self.assertEqual(shortcuts[MENU_OPTION_DUPLICATE],
-                         KeyConfig().get(KeyConfig.COPY_LAYER_SHORTCUT))
+                         self.key_config.get(KeyConfig.COPY_LAYER_SHORTCUT))
 
     def test_rename_starts_in_a_collapsed_group(self) -> None:
         """Renaming the active layer opens the groups above its row and starts editing there."""
@@ -1356,18 +1357,18 @@ class LayerPanelTest(IntraPaintTestCase):
         fitted size."""
         sizes = {'Small': SMALL_THUMBNAIL_SIZE, 'Medium': MEDIUM_THUMBNAIL_SIZE, 'Large': LARGE_THUMBNAIL_SIZE}
         for choice, size in sizes.items():
-            Cache().set(Cache.LAYER_THUMBNAIL_SIZE, choice)
+            self.cache.set(Cache.LAYER_THUMBNAIL_SIZE, choice)
             self.assertEqual({row.thumbnail.width() for row in self.panel.layer_list.rows}, {size}, choice)
         new_layer = self.image_stack.create_layer('new')
         self.assertEqual(self.row(new_layer).thumbnail.width(), LARGE_THUMBNAIL_SIZE)
-        Cache().set(Cache.LAYER_THUMBNAIL_SIZE, 'Auto')
+        self.cache.set(Cache.LAYER_THUMBNAIL_SIZE, 'Auto')
         self.panel.plan_in(Orientation.SIDE, QSize(170, 900))
         flush_layouts()
         self.assertEqual(self.row(self.bottom).thumbnail.width(), SMALL_THUMBNAIL_SIZE)
 
     def test_fixed_thumbnail_size_keeps_toggle_labels_fit_driven(self) -> None:
         """A fixed size doesn't change when the toggles get text labels."""
-        Cache().set(Cache.LAYER_THUMBNAIL_SIZE, 'Small')
+        self.cache.set(Cache.LAYER_THUMBNAIL_SIZE, 'Small')
         button = self._flag_button(LOCK_FLAG)
         self.panel.plan_in(Orientation.SIDE, QSize(600, 900))
         flush_layouts()
@@ -1382,7 +1383,7 @@ class LayerPanelTest(IntraPaintTestCase):
         assert box is not None
         box.setCurrentIndex(box.findData('Medium'))
         box.activated.emit(box.currentIndex())
-        self.assertEqual(Cache().get(Cache.LAYER_THUMBNAIL_SIZE), 'Medium')
+        self.assertEqual(self.cache.get(Cache.LAYER_THUMBNAIL_SIZE), 'Medium')
         self.assertEqual(self.row(self.bottom).thumbnail.width(), MEDIUM_THUMBNAIL_SIZE)
 
     def test_more_popover_selects_neighbor_layers(self) -> None:
@@ -1399,7 +1400,7 @@ class LayerPanelTest(IntraPaintTestCase):
         """A dock can shrink the panel after the labeled action bar form applied, and the bar drops back to icons."""
         splitter = QSplitter()
         splitter.addWidget(QWidget())
-        panel = LayerPanel(self.image_stack, Cache(), KeyConfig())
+        panel = LayerPanel(self.image_stack, self.cache, self.key_config)
         splitter.addWidget(panel)
         splitter.resize(1600, 600)
         splitter.show()

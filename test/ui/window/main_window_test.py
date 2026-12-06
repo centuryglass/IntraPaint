@@ -6,9 +6,6 @@ from PySide6.QtCore import QSize
 from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import QApplication
 
-from intrapaint.config.application_config import AppConfig
-from intrapaint.config.cache import Cache
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.window.main_window import MainWindow
@@ -25,10 +22,11 @@ class MainWindowTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         test_size = QSize(512, 512)
-        self._image_stack = ImageStack(test_size, test_size, test_size, test_size, UndoStack(), AppConfig(), Cache())
+        self._image_stack = ImageStack(test_size, test_size, test_size, test_size, UndoStack(), self.app_config,
+                                       self.cache)
         self._controller = Mock()
-        self.window = MainWindow(self._image_stack, AppStateTracker(), HotkeyFilter(), AppConfig(), Cache(),
-                                 KeyConfig())
+        self.window = MainWindow(self._image_stack, AppStateTracker(), HotkeyFilter(), self.app_config, self.cache,
+                                 self.key_config)
         self.window.show()
 
     @patch('intrapaint.util.visual.display_size.get_screen_size', new_callable=lambda: QSize(800, 600))

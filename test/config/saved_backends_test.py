@@ -1,5 +1,4 @@
 """Tests the saved backend model: parsing stored entries, naming them, and which URLs are saved."""
-from intrapaint.config.cache import Cache
 from intrapaint.config.saved_backends import BackendTarget, KIND_COMFYUI, KIND_WEBUI, \
     SavedBackend, default_name, is_local_default_url, load_backends, parse_backends, remove_backend, save_backend, \
     target_for_active_id
@@ -50,7 +49,7 @@ class SavedBackendTest(IntraPaintTestCase):
 
     def test_save_adds_or_replaces(self) -> None:
         """Saving appends a new entry, and replaces one with the same id in place."""
-        cache = Cache()
+        cache = self.cache
         first = SavedBackend.create(KIND_COMFYUI, 'http://a:8188')
         second = SavedBackend.create(KIND_WEBUI, 'http://b:7860')
         save_backend(cache, first)
@@ -61,7 +60,7 @@ class SavedBackendTest(IntraPaintTestCase):
 
     def test_remove(self) -> None:
         """Removing drops the entry with an id, and ignores an id that isn't saved."""
-        cache = Cache()
+        cache = self.cache
         first = SavedBackend.create(KIND_COMFYUI, 'http://a:8188')
         second = SavedBackend.create(KIND_WEBUI, 'http://b:7860')
         save_backend(cache, first)

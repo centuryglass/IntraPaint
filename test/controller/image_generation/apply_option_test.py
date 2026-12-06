@@ -5,7 +5,6 @@ from PIL import Image
 from PySide6.QtCore import QPoint, QRect, QSize
 from PySide6.QtGui import QColor, QImage
 
-from intrapaint.config.cache import Cache
 from intrapaint.config.application_config import AppConfig
 from intrapaint.controller.image_generation.apply_option import apply_generated_image, ApplyResult
 from intrapaint.controller.image_generation.result_patch import make_result_patch
@@ -44,14 +43,14 @@ class ApplyOptionTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.image_stack = ImageStack(IMAGE_SIZE, GENERATION_AREA.size(), QSize(8, 8), QSize(10240, 10240), UndoStack(),
-                                      AppConfig(), Cache())
+                                      self.app_config, self.cache)
         self.layer = self.image_stack.create_layer('source', _solid(IMAGE_SIZE, SOURCE_COLOR))
         self.image_stack.generation_area = GENERATION_AREA
         self.option = _solid(GENERATION_AREA.size(), GENERATED_COLOR)
 
     def _apply(self, layer=None, mode=EDIT_MODE_TXT2IMG, option=None, **kwargs):
         outcome = apply_generated_image(self.image_stack, option or self.option, layer or self.layer,
-                                        GENERATION_AREA, mode, _mask(), 'fallback', AppConfig(), **kwargs)
+                                        GENERATION_AREA, mode, _mask(), 'fallback', self.app_config, **kwargs)
         self.image_stack.flush_render()
         return outcome
 
@@ -123,7 +122,7 @@ class ApplyOptionTest(IntraPaintTestCase):
             for requested in (False, True):
                 with self.subTest(configured=configured, requested=requested), \
                         mock.patch.object(context_pins, 'clear') as clear_pins:
-                    AppConfig().set(AppConfig.CLEAR_CONTEXT_PINS_AFTER_GENERATING, configured)
+                    self.app_config.set(AppConfig.CLEAR_CONTEXT_PINS_AFTER_GENERATING, configured)
                     self._apply(clear_context_pins=requested)
                     self.assertEqual(clear_pins.called, configured and requested)
 
@@ -134,7 +133,7 @@ class ApplyPatchTest(IntraPaintTestCase):
     def test_patch_on_empty_layer_leaves_unchanged_pixels_transparent(self) -> None:
         """The composite shows the result, and the new layer holds nothing where the result equals the source."""
         stack = ImageStack(IMAGE_SIZE, GENERATION_AREA.size(), QSize(8, 8), QSize(10240, 10240), UndoStack(),
-                           AppConfig(), Cache())
+                           self.app_config, self.cache)
         stack.create_layer('source', _solid(IMAGE_SIZE, SOURCE_COLOR))
         stack.generation_area = GENERATION_AREA
         stack.flush_render()
@@ -146,7 +145,7 @@ class ApplyPatchTest(IntraPaintTestCase):
         patch = make_result_patch(result, sent, None)
         new_layer = stack.create_layer('patched')
         apply_generated_image(stack, patch, new_layer, GENERATION_AREA, EDIT_MODE_INPAINT, _mask(), 'fallback',
-                              AppConfig())
+                              self.app_config)
         stack.flush_render()
         layer_content = new_layer.image  # type: ignore
         self.assertEqual(layer_content.pixelColor(GENERATION_AREA.left() + 40, GENERATION_AREA.top() + 40).alpha(), 0)
@@ -163,14 +162,14 @@ class TopLayerFallbackTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.stack = ImageStack(IMAGE_SIZE, GENERATION_AREA.size(), QSize(8, 8), QSize(10240, 10240), UndoStack(),
-                                AppConfig(), Cache())
+                                self.app_config, self.cache)
         self.base = self.stack.create_layer('base', _solid(IMAGE_SIZE, SOURCE_COLOR))
         self.stack.generation_area = GENERATION_AREA
         self.option = _solid(GENERATION_AREA.size(), GENERATED_COLOR)
 
     def _apply(self, layer):
         outcome = apply_generated_image(self.stack, self.option, layer, GENERATION_AREA, EDIT_MODE_TXT2IMG, None,
-                                        'fallback', AppConfig())
+                                        'fallback', self.app_config)
         self.stack.flush_render()
         return outcome
 

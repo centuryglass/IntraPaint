@@ -20,7 +20,7 @@ class SelectionOutlineTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        config = AppConfig()
+        config = self.app_config
         config.set(AppConfig.SELECTION_COLOR, OVERLAY_COLOR)
         config.set(AppConfig.SHOW_SELECTION_OVERLAY, True)
         config.set(AppConfig.ANIMATE_SELECTION_FILL, True)
@@ -33,13 +33,13 @@ class SelectionOutlineTest(IntraPaintTestCase):
     def tearDown(self) -> None:
         # The outline isn't a QObject, so the config keeps its connections until they are removed:
         for outline in self._outlines:
-            AppConfig().disconnect_all(outline)
+            self.app_config.disconnect_all(outline)
             self.scene.removeItem(outline)
         self._outlines.clear()
         super().tearDown()
 
     def _make_outline(self) -> SelectionOutline:
-        outline = SelectionOutline(self.view, AppConfig(), [POLYGON])
+        outline = SelectionOutline(self.view, self.app_config, [POLYGON])
         self._outlines.append(outline)
         return outline
 
@@ -61,45 +61,45 @@ class SelectionOutlineTest(IntraPaintTestCase):
 
     def test_hiding_overlay_keeps_animated_outline(self) -> None:
         """Hiding the overlay clears the fill but leaves the outline animating, and showing it restores the fill."""
-        AppConfig().set(AppConfig.SHOW_SELECTION_OVERLAY, False)
+        self.app_config.set(AppConfig.SHOW_SELECTION_OVERLAY, False)
         self.assertEqual(self.outline.fill_color.alpha(), 0)
         self.assertFalse(self.outline.animated_fill)
         self.assertTrue(self.outline.animated_outline)
         self.assertTrue(self._animating())
-        AppConfig().set(AppConfig.SHOW_SELECTION_OVERLAY, True)
+        self.app_config.set(AppConfig.SHOW_SELECTION_OVERLAY, True)
         self.assertEqual(self.outline.fill_color, QColor(OVERLAY_COLOR))
         self.assertTrue(self.outline.animated_fill)
 
     def test_hidden_overlay_with_static_outline_stops_animating(self) -> None:
         """With outline animation off, a hidden fill leaves nothing to animate."""
-        AppConfig().set(AppConfig.ANIMATE_SELECTION_OUTLINE, False)
+        self.app_config.set(AppConfig.ANIMATE_SELECTION_OUTLINE, False)
         self.assertTrue(self._animating(), 'the animated fill still runs')
-        AppConfig().set(AppConfig.SHOW_SELECTION_OVERLAY, False)
+        self.app_config.set(AppConfig.SHOW_SELECTION_OVERLAY, False)
         self.assertFalse(self._animating())
-        AppConfig().set(AppConfig.SHOW_SELECTION_OVERLAY, True)
+        self.app_config.set(AppConfig.SHOW_SELECTION_OVERLAY, True)
         self.assertTrue(self._animating())
 
     def test_color_change_keeps_overlay_hidden(self) -> None:
         """Changing the selection color while the overlay is hidden doesn't bring the fill back."""
-        AppConfig().set(AppConfig.SHOW_SELECTION_OVERLAY, False)
-        AppConfig().set(AppConfig.SELECTION_COLOR, '#9900FF00')
+        self.app_config.set(AppConfig.SHOW_SELECTION_OVERLAY, False)
+        self.app_config.set(AppConfig.SELECTION_COLOR, '#9900FF00')
         self.assertEqual(self.outline.fill_color.alpha(), 0)
-        AppConfig().set(AppConfig.SHOW_SELECTION_OVERLAY, True)
+        self.app_config.set(AppConfig.SHOW_SELECTION_OVERLAY, True)
         self.assertEqual(self.outline.fill_color, QColor('#9900FF00'))
 
     def test_per_item_overlay_flag_hides_fill(self) -> None:
         """An outline with `show_overlay` off stays unfilled whatever the setting says."""
         self.outline.show_overlay = False
         self.assertEqual(self.outline.fill_color.alpha(), 0)
-        AppConfig().set(AppConfig.SHOW_SELECTION_OVERLAY, False)
-        AppConfig().set(AppConfig.SHOW_SELECTION_OVERLAY, True)
+        self.app_config.set(AppConfig.SHOW_SELECTION_OVERLAY, False)
+        self.app_config.set(AppConfig.SHOW_SELECTION_OVERLAY, True)
         self.assertEqual(self.outline.fill_color.alpha(), 0)
         self.outline.show_overlay = True
         self.assertEqual(self.outline.fill_color, QColor(OVERLAY_COLOR))
 
     def test_new_outline_honors_hidden_overlay(self) -> None:
         """An outline created while the overlay is hidden starts without a fill."""
-        AppConfig().set(AppConfig.SHOW_SELECTION_OVERLAY, False)
+        self.app_config.set(AppConfig.SHOW_SELECTION_OVERLAY, False)
         outline = self._make_outline()
         self.assertEqual(outline.fill_color.alpha(), 0)
         self.assertFalse(outline.animated_fill)

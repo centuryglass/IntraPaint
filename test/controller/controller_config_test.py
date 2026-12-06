@@ -5,7 +5,6 @@ from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QWidget
 
-from intrapaint.config.a1111_config import A1111Config
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
@@ -49,13 +48,13 @@ class AppControllerConfigTest(IntraPaintTestCase):
     def test_initial_image_follows_stored_values(self) -> None:
         """The first image has the stored default size and new image color, and the generation area the stored edit
         size and limits."""
-        AppConfig().set(AppConfig.DEFAULT_IMAGE_SIZE, DEFAULT_IMAGE_SIZE)
-        AppConfig().set(AppConfig.MIN_EDIT_SIZE, MIN_EDIT_SIZE)
-        AppConfig().set(AppConfig.MAX_EDIT_SIZE, MAX_EDIT_SIZE)
-        Cache().set(Cache.EDIT_SIZE, EDIT_SIZE)
-        Cache().set(Cache.NEW_IMAGE_USES_BACKGROUND_COLOR, False)
-        Cache().set(Cache.NEW_IMAGE_BACKGROUND_COLOR, NEW_IMAGE_COLOR)
-        controller = AppController(self.args, AppConfig(), Cache(), KeyConfig(), A1111Config())
+        self.app_config.set(AppConfig.DEFAULT_IMAGE_SIZE, DEFAULT_IMAGE_SIZE)
+        self.app_config.set(AppConfig.MIN_EDIT_SIZE, MIN_EDIT_SIZE)
+        self.app_config.set(AppConfig.MAX_EDIT_SIZE, MAX_EDIT_SIZE)
+        self.cache.set(Cache.EDIT_SIZE, EDIT_SIZE)
+        self.cache.set(Cache.NEW_IMAGE_USES_BACKGROUND_COLOR, False)
+        self.cache.set(Cache.NEW_IMAGE_BACKGROUND_COLOR, NEW_IMAGE_COLOR)
+        controller = AppController(self.args, self.app_config, self.cache, self.key_config, self.a1111_config)
         image_stack = controller._image_stack  # pylint: disable=protected-access
         self.assertEqual(image_stack.size, DEFAULT_IMAGE_SIZE)
         self.assertEqual(image_stack.generation_area.size(), EDIT_SIZE)
@@ -65,8 +64,8 @@ class AppControllerConfigTest(IntraPaintTestCase):
 
     def test_error_handler_follows_setting(self) -> None:
         """With the error handler setting off, no exception hook is installed."""
-        AppConfig().set(AppConfig.USE_ERROR_HANDLER, False)
-        controller = AppController(self.args, AppConfig(), Cache(), KeyConfig(), A1111Config())
+        self.app_config.set(AppConfig.USE_ERROR_HANDLER, False)
+        controller = AppController(self.args, self.app_config, self.cache, self.key_config, self.a1111_config)
         self.assertIsNone(controller._except_hook)  # pylint: disable=protected-access
 
 
@@ -75,9 +74,10 @@ class ToolControllerConfigTest(ToolTestCase):
 
     def test_eyedropper_delegate_uses_stored_modifier(self) -> None:
         """The full tool set delegates to the color picker under the stored modifier only."""
-        KeyConfig().set(KeyConfig.EYEDROPPER_OVERRIDE_MODIFIER, 'Alt')
+        self.key_config.set(KeyConfig.EYEDROPPER_OVERRIDE_MODIFIER, 'Alt')
         with patch.object(tool_controller, 'show_warning_dialog'):
-            controller = ToolController(self.image_stack, self.image_viewer, AppConfig(), Cache(), KeyConfig(),
+            controller = ToolController(self.image_stack, self.image_viewer, self.app_config, self.cache,
+                                        self.key_config,
                                             load_all_tools=True, use_hotkeys=False)
         draw_tool = controller.find_tool_by_class(DrawTool)
         eyedropper_tool = controller.find_tool_by_class(EyedropperTool)
@@ -91,19 +91,19 @@ class ViewMenuConfigTest(IntraPaintTestCase):
 
     def test_toggles_start_at_stored_values(self) -> None:
         """Each toggle starts checked to match its stored setting, and the canvas extras start hidden."""
-        cases = ((AppConfig(), AppConfig.SHOW_RULERS, 'toggle_rulers'),
-                 (AppConfig(), AppConfig.SHOW_TOOL_CONTROL_HINTS, 'toggle_control_hints'),
-                 (AppConfig(), AppConfig.SHOW_SELECTION_OVERLAY, 'toggle_selection_overlay'),
-                 (Cache(), Cache.SHOW_CANVAS_EXTRAS, 'toggle_canvas_extras'))
+        cases = ((self.app_config, AppConfig.SHOW_RULERS, 'toggle_rulers'),
+                 (self.app_config, AppConfig.SHOW_TOOL_CONTROL_HINTS, 'toggle_control_hints'),
+                 (self.app_config, AppConfig.SHOW_SELECTION_OVERLAY, 'toggle_selection_overlay'),
+                 (self.cache, Cache.SHOW_CANVAS_EXTRAS, 'toggle_canvas_extras'))
         for config, key, _ in cases:
             config.set(key, not config.get(key))
         size = QSize(512, 512)
-        image_stack = ImageStack(size, size, size, size, UndoStack(), AppConfig(), Cache())
+        image_stack = ImageStack(size, size, size, size, UndoStack(), self.app_config, self.cache)
         app_state = AppStateTracker()
-        window = MainWindow(image_stack, app_state, HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
+        window = MainWindow(image_stack, app_state, HotkeyFilter(), self.app_config, self.cache, self.key_config)
         viewer = MagicMock()
         viewer.canvas_extras.hide_mode = False
-        menu = ViewMenu(app_state, window, viewer, AppConfig(), Cache(), KeyConfig())
+        menu = ViewMenu(app_state, window, viewer, self.app_config, self.cache, self.key_config)
         menu.build_menus()
         for config, key, method_name in cases:
             with self.subTest(key=key):
@@ -117,9 +117,9 @@ class SettingsControllerConfigTest(IntraPaintTestCase):
 
     def test_window_shows_stored_values(self) -> None:
         """The settings window starts with the stored application setting and keybinding."""
-        AppConfig().set(AppConfig.MAX_UNDO, 17)
-        KeyConfig().set(KeyConfig.ERASER_TOOL_KEY, ['Ctrl+F9'])
-        settings = SettingsController(QWidget(), AppConfig(), Cache(), KeyConfig(), lambda _window: None)
+        self.app_config.set(AppConfig.MAX_UNDO, 17)
+        self.key_config.set(KeyConfig.ERASER_TOOL_KEY, ['Ctrl+F9'])
+        settings = SettingsController(QWidget(), self.app_config, self.cache, self.key_config, lambda _window: None)
         inputs = settings.modal._inputs  # pylint: disable=protected-access
         self.assertEqual(inputs[AppConfig.MAX_UNDO].value(), 17)
         self.assertEqual(inputs[KeyConfig.ERASER_TOOL_KEY].value(), ['Ctrl+F9'])

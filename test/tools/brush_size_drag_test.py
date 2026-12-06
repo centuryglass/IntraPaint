@@ -43,8 +43,8 @@ class _BrushSizeDragTestBase(ToolTestCase):
         assert tool_class is not None
         self.layer = self.image_stack.create_layer(image_data=brush_test_pattern(self.IMAGE_SIZE))
         self.image_stack.active_layer = self.layer
-        self.tool = self.activate_tool(tool_class(self.image_stack, self.image_viewer, AppConfig(), Cache(),
-                                                  KeyConfig()))
+        self.tool = self.activate_tool(tool_class(self.image_stack, self.image_viewer, self.app_config, self.cache,
+                                                  self.key_config))
         self.tool.set_brush_size(20)
         UndoStack().clear()
 
@@ -62,7 +62,7 @@ class _BrushSizeDragTestBase(ToolTestCase):
             press_key(self.image_viewer, Qt.Key.Key_Escape, ALT)
 
     def _assert_size(self, expected: int) -> None:
-        self.assertEqual(Cache().get(self.SIZE_KEY), expected)
+        self.assertEqual(self.cache.get(self.SIZE_KEY), expected)
         self.assertEqual(self.tool.brush_size, expected)
 
     def test_drag_sets_size_from_distance(self) -> None:
@@ -72,8 +72,8 @@ class _BrushSizeDragTestBase(ToolTestCase):
                 self.image_viewer.scene_scale = scale
                 self.image_viewer.center_on_point(QPointF(CENTER))
                 self._size_drag(QPoint(CENTER.x() + 30, CENTER.y()))
-                self.assertAlmostEqual(Cache().get(self.SIZE_KEY), 60, delta=2)
-                self.assertEqual(self.tool.brush_size, Cache().get(self.SIZE_KEY))
+                self.assertAlmostEqual(self.cache.get(self.SIZE_KEY), 60, delta=2)
+                self.assertEqual(self.tool.brush_size, self.cache.get(self.SIZE_KEY))
 
     def test_outline_stays_at_press_point(self) -> None:
         """During the drag the outline is centred on the press point and sized to the dragged size."""
@@ -119,7 +119,7 @@ class _BrushSizeDragTestBase(ToolTestCase):
 
     def test_size_is_clamped_to_maximum(self) -> None:
         """A drag past the tool's maximum size sets the maximum."""
-        maximum = Cache().get(self.SIZE_KEY, RangeKey.MAX)
+        maximum = self.cache.get(self.SIZE_KEY, RangeKey.MAX)
         self.assertLess(maximum, 400)
         self._size_drag(QPoint(CENTER.x() - 200, CENTER.y()))
         self._assert_size(maximum)
@@ -131,7 +131,7 @@ class _BrushSizeDragTestBase(ToolTestCase):
 
     def test_unbound_modifier_disables_drag(self) -> None:
         """With the modifier unbound, modifier + right-drag leaves the size alone."""
-        KeyConfig().set(KeyConfig.BRUSH_SIZE_DRAG_MODIFIER, '')
+        self.key_config.set(KeyConfig.BRUSH_SIZE_DRAG_MODIFIER, '')
         self._size_drag(QPoint(CENTER.x() + 60, CENTER.y()))
         self._assert_size(20)
 
@@ -188,7 +188,7 @@ class SelectionBrushSizeDragTest(_BrushSizeDragTestBase):
 
     def setUp(self) -> None:
         super().setUp()
-        Cache().set(Cache.IMAGE_GENERATION_AVAILABLE, True)  # So the plain right button would edit pins.
+        self.cache.set(Cache.IMAGE_GENERATION_AVAILABLE, True)  # So the plain right button would edit pins.
 
     def test_drag_adds_and_moves_no_pin(self) -> None:
         """The drag neither adds a context pin nor moves one under the press point."""

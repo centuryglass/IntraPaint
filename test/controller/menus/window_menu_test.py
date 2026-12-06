@@ -3,9 +3,6 @@ from unittest.mock import patch
 
 from PySide6.QtCore import QSize
 
-from intrapaint.config.application_config import AppConfig
-from intrapaint.config.cache import Cache
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.menus.window_menu import WindowMenu, MENU_WINDOW, MENU_WINDOW_LAYOUTS, \
     MENU_WINDOW_MOVE_ALL_PANELS, LAYOUT_ACTION_PROPERTY
 from intrapaint.hotkey_filter import HotkeyFilter
@@ -25,9 +22,10 @@ class WindowMenuTest(IntraPaintTestCase):
         super().setUp()
         self.app_state = AppStateTracker()
         size = QSize(512, 512)
-        image_stack = ImageStack(size, size, size, size, UndoStack(), AppConfig(), Cache())
-        self.window = MainWindow(image_stack, self.app_state, HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
-        self.menu = WindowMenu(self.app_state, self.window, Cache(), KeyConfig())
+        image_stack = ImageStack(size, size, size, size, UndoStack(), self.app_config, self.cache)
+        self.window = MainWindow(image_stack, self.app_state, HotkeyFilter(), self.app_config, self.cache,
+                                 self.key_config)
+        self.menu = WindowMenu(self.app_state, self.window, self.cache, self.key_config)
         self.menu.build_menus()
 
     def _layout_entries(self) -> list[str]:
@@ -56,19 +54,19 @@ class WindowMenuTest(IntraPaintTestCase):
     def test_layout_menu_lists_saved_layouts(self) -> None:
         """The Layouts submenu lists exactly the saved names, with "&" shown literally."""
         self.assertEqual(self._layout_entries(), [])
-        saved_layouts.save_layout(Cache(), 'Wide & tall', self.window.save_dock_state())
-        saved_layouts.save_layout(Cache(), 'alpha', 'bad')
+        saved_layouts.save_layout(self.cache, 'Wide & tall', self.window.save_dock_state())
+        saved_layouts.save_layout(self.cache, 'alpha', 'bad')
         self.assertEqual(self._layout_entries(), ['alpha', 'Wide && tall'])
-        saved_layouts.rename_layout(Cache(), 'alpha', 'zed')
+        saved_layouts.rename_layout(self.cache, 'alpha', 'zed')
         self.assertEqual(self._layout_entries(), ['Wide && tall', 'zed'])
-        saved_layouts.delete_layout(Cache(), 'zed')
+        saved_layouts.delete_layout(self.cache, 'zed')
         self.assertEqual(self._layout_entries(), ['Wide && tall'])
 
     @patch('intrapaint.controller.menus.window_menu.show_error_dialog')
     def test_apply_saved_layout(self, mock_error_dialog) -> None:
         """A good layout applies silently, and a corrupt one shows an error."""
-        saved_layouts.save_layout(Cache(), 'good', self.window.save_dock_state())
-        saved_layouts.save_layout(Cache(), 'bad', 'not a layout')
+        saved_layouts.save_layout(self.cache, 'good', self.window.save_dock_state())
+        saved_layouts.save_layout(self.cache, 'bad', 'not a layout')
         self.menu._apply_saved_layout('good')
         mock_error_dialog.assert_not_called()
         self.menu._apply_saved_layout('bad')

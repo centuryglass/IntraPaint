@@ -6,9 +6,7 @@ from unittest import mock
 from PySide6.QtCore import QPoint, QSize, Qt
 from PySide6.QtWidgets import QApplication
 
-from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.tools.generation_area_tool import GenerationAreaTool
@@ -32,12 +30,12 @@ class ZoomToolTest(ToolTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        Cache().set(Cache.IMAGE_GENERATION_AVAILABLE, True)
+        self.cache.set(Cache.IMAGE_GENERATION_AVAILABLE, True)
         self.image_stack.create_layer()
-        self.main_viewer = ImageViewer(None, self.image_stack, HotkeyFilter(), AppConfig(), Cache(),
+        self.main_viewer = ImageViewer(None, self.image_stack, HotkeyFilter(), self.app_config, self.cache,
                                        use_keybindings=False)
-        self.tool = self.activate_tool(ZoomTool(self.image_stack, self.main_viewer, self.image_viewer, Cache(),
-                                                KeyConfig()))
+        self.tool = self.activate_tool(ZoomTool(self.image_stack, self.main_viewer, self.image_viewer, self.cache,
+                                                self.key_config))
         self.selection_layer = self.image_stack.selection_layer
         UndoStack().clear()
 
@@ -47,7 +45,7 @@ class ZoomToolTest(ToolTestCase):
 
     def test_no_pin_editing_without_generator(self) -> None:
         """With no image generator loaded, the right button leaves pins alone."""
-        Cache().set(Cache.IMAGE_GENERATION_AVAILABLE, False)
+        self.cache.set(Cache.IMAGE_GENERATION_AVAILABLE, False)
         self.mouse_drag([QPoint(40, 30)], RIGHT)
         self.assertEqual(self.image_stack.context_pins.points, [])
         self.assertEqual(UndoStack().undo_count(), 0)
@@ -94,11 +92,11 @@ class NavigationPanelTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        Cache().set(Cache.IMAGE_GENERATION_AVAILABLE, True)
+        self.cache.set(Cache.IMAGE_GENERATION_AVAILABLE, True)
         self.image_stack = ImageStack(self.IMAGE_SIZE, QSize(256, 256), QSize(8, 8), QSize(2048, 2048),
-                                      UndoStack(), AppConfig(), Cache())
+                                      UndoStack(), self.app_config, self.cache)
         self.image_stack.create_layer()
-        self.main_viewer = ImageViewer(None, self.image_stack, HotkeyFilter(), AppConfig(), Cache(),
+        self.main_viewer = ImageViewer(None, self.image_stack, HotkeyFilter(), self.app_config, self.cache,
                                        use_keybindings=False)
         self.main_viewer.resize(600, 400)
         self.main_viewer.show()
@@ -111,7 +109,7 @@ class NavigationPanelTest(IntraPaintTestCase):
         super().tearDown()
 
     def _new_panel(self) -> NavigationWindow:
-        panel = NavigationWindow(self.image_stack, self.main_viewer, AppConfig(), Cache(), KeyConfig(),
+        panel = NavigationWindow(self.image_stack, self.main_viewer, self.app_config, self.cache, self.key_config,
                                  include_zoom_controls=False)
         panel.resize(300, 300)
         panel.show()
@@ -121,7 +119,7 @@ class NavigationPanelTest(IntraPaintTestCase):
         """Choosing a mode activates its tool and stores its label, and a new panel restores it."""
         self.assertEqual(self.panel.tool_toggle.value(), ZOOM_LABEL)
         self.panel.tool_toggle.set_value(GENERATION_AREA_LABEL)
-        self.assertEqual(Cache().get(Cache.LAST_NAV_PANEL_TOOL), GENERATION_AREA_LABEL)
+        self.assertEqual(self.cache.get(Cache.LAST_NAV_PANEL_TOOL), GENERATION_AREA_LABEL)
         restored = self._new_panel()
         try:
             self.assertEqual(restored.tool_toggle.value(), GENERATION_AREA_LABEL)
@@ -141,17 +139,17 @@ class NavigationPanelTest(IntraPaintTestCase):
         """Clearing `Cache.IMAGE_GENERATION_AVAILABLE` hides the toggle and switches back to moving the view, and
         setting it shows the toggle again."""
         self.panel.tool_toggle.set_value(GENERATION_AREA_LABEL)
-        Cache().set(Cache.IMAGE_GENERATION_AVAILABLE, False)
+        self.cache.set(Cache.IMAGE_GENERATION_AVAILABLE, False)
         self.assertFalse(self.panel.tool_toggle.isVisible())
         self.assertEqual(self.panel.tool_toggle.value(), ZOOM_LABEL)
-        Cache().set(Cache.IMAGE_GENERATION_AVAILABLE, True)
+        self.cache.set(Cache.IMAGE_GENERATION_AVAILABLE, True)
         self.assertTrue(self.panel.tool_toggle.isVisible())
 
     def test_panel_built_without_generator_hides_toggle(self) -> None:
         """A panel built while no generator is loaded starts with the toggle hidden, moving the view."""
         self.panel.tool_toggle.set_value(GENERATION_AREA_LABEL)
-        Cache().set(Cache.IMAGE_GENERATION_AVAILABLE, False)
-        Cache().set(Cache.LAST_NAV_PANEL_TOOL, GENERATION_AREA_LABEL)
+        self.cache.set(Cache.IMAGE_GENERATION_AVAILABLE, False)
+        self.cache.set(Cache.LAST_NAV_PANEL_TOOL, GENERATION_AREA_LABEL)
         panel = self._new_panel()
         try:
             self.assertFalse(panel.image_generation_controls_visible)
@@ -163,7 +161,7 @@ class NavigationPanelTest(IntraPaintTestCase):
 
     def test_pin_hint_hides_without_generator(self) -> None:
         """The viewer's tooltip leaves out the context pin hint once the generator is unloaded."""
-        Cache().set(Cache.IMAGE_GENERATION_AVAILABLE, False)
+        self.cache.set(Cache.IMAGE_GENERATION_AVAILABLE, False)
         self.assertEqual(self.panel.image_viewer.toolTip(), '\n'.join(VIEW_HINT_LINES))
 
     def test_highlight_follows_main_view(self) -> None:
@@ -215,9 +213,9 @@ class NavigationWindowResizeTest(IntraPaintTestCase):
         """Resizing the window plans its canvas bar: Reset view shows its label when wide and its glyph when
         narrow."""
         image_stack = ImageStack(QSize(128, 96), QSize(128, 96), QSize(8, 8), QSize(2048, 2048),
-                                 UndoStack(), AppConfig(), Cache())
-        main_viewer = ImageViewer(None, image_stack, HotkeyFilter(), AppConfig(), Cache(), use_keybindings=False)
-        window = NavigationWindow(image_stack, main_viewer, AppConfig(), Cache(), KeyConfig())
+                                 UndoStack(), self.app_config, self.cache)
+        main_viewer = ImageViewer(None, image_stack, HotkeyFilter(), self.app_config, self.cache, use_keybindings=False)
+        window = NavigationWindow(image_stack, main_viewer, self.app_config, self.cache, self.key_config)
         window.show()
         try:
             bar = window.control_bar

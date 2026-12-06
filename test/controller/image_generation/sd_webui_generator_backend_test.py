@@ -11,7 +11,6 @@ from sd_backend_client.api.a1111_webservice import ULTIMATE_UPSCALE_SCRIPT
 from intrapaint.config.a1111_config import A1111Config
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.image_generation.sd_webui_generator import SDWebUIGenerator
 from intrapaint.undo_stack import UndoStack
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_NO_IMAGE
@@ -43,7 +42,7 @@ class SDWebUIGeneratorBackendTest(SdGeneratorTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        A1111Config()  # Normally created only once the WebUI generator connects.
+        self.a1111_config  # Normally created only once the WebUI generator connects.
         self.remote_options: dict[str, Any] = {A1111Config.SD_MODEL_CHECKPOINT: MODEL_TITLES[0],
                                                A1111Config.CLIP_STOP_AT_LAST_LAYERS: 1,
                                                'some_unused_option': True}
@@ -71,7 +70,8 @@ class SDWebUIGeneratorBackendTest(SdGeneratorTestCase):
         backend.route('GET', Endpoints.INTERROGATE, FakeResponse({'detail': 'Method Not Allowed'}, status_code=405))
 
         self.generator = SDWebUIGenerator(None, self.image_stack, AppStateTracker(),  # type: ignore
-                                          Cache(), AppConfig(), KeyConfig(), A1111Config(), self.server_args())
+                                          self.cache, self.app_config, self.key_config, self.a1111_config,
+                                          self.server_args())
         start_patch = mock.patch.object(AsyncTask, 'start', AsyncTask.run)
         start_patch.start()
         self.addCleanup(start_patch.stop)
@@ -89,7 +89,7 @@ class SDWebUIGeneratorBackendTest(SdGeneratorTestCase):
     def _connect_settings(self) -> None:
         """Caches the WebUI data `configure_or_connect` would, and marks the generator connected."""
         assert isinstance(self.generator, SDWebUIGenerator)
-        Cache().update_options(Cache.SD_MODEL, MODEL_NAMES)
+        self.cache.update_options(Cache.SD_MODEL, MODEL_NAMES)
         self.generator.cache_generator_specific_data()
         self.generator._connected = True  # pylint: disable=protected-access
 
@@ -121,10 +121,10 @@ class SDWebUIGeneratorBackendTest(SdGeneratorTestCase):
         self.remote_options[A1111Config.SD_MODEL_CHECKPOINT] = MODEL_TITLES[1]
         self.remote_options[A1111Config.CLIP_STOP_AT_LAST_LAYERS] = 2
         self._connect_settings()
-        cache = Cache()
+        cache = self.cache
         self.assertEqual(cache.get(Cache.SD_MODEL), MODEL_NAMES[1])
         self.assertEqual(cache.get(Cache.CLIP_SKIP), 2)
-        self.assertEqual(A1111Config().get_options(A1111Config.SD_MODEL_CHECKPOINT), MODEL_TITLES)
+        self.assertEqual(self.a1111_config.get_options(A1111Config.SD_MODEL_CHECKPOINT), MODEL_TITLES)
         self.assertEqual(cache.get(Cache.SCRIPTS_TXT2IMG), ['x/y/z plot'])
         self.assertEqual(cache.get(Cache.SCRIPTS_IMG2IMG), ['x/y/z plot', ULTIMATE_UPSCALE_SCRIPT])
         self.assertEqual([json.loads(style) for style in cache.get(Cache.STYLES)], [STYLE])
@@ -138,7 +138,7 @@ class SDWebUIGeneratorBackendTest(SdGeneratorTestCase):
         for endpoint in (Endpoints.OPTIONS, Endpoints.SCRIPTS, Endpoints.SCHEDULERS):
             self.backend.route('GET', endpoint, _server_error)
         self._connect_settings()
-        cache = Cache()
+        cache = self.cache
         self.assertEqual(cache.get_options(Cache.SCHEDULER), ['Automatic'])
         self.assertEqual(cache.get(Cache.SCRIPTS_IMG2IMG), [])
         self.assertEqual(len(cache.get(Cache.STYLES)), 1)
@@ -147,15 +147,15 @@ class SDWebUIGeneratorBackendTest(SdGeneratorTestCase):
     def test_local_model_and_clip_skip_changes_reach_the_webui(self) -> None:
         """Choosing a model or clip skip in IntraPaint sends the matching WebUI setting, once each."""
         self._connect_settings()
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.SD_MODEL, MODEL_NAMES[1])
         cache.set(Cache.CLIP_SKIP, 3)
         posts = self._option_posts()
         self.assertEqual(len(posts), 2)
         self.assertEqual(posts[0][A1111Config.SD_MODEL_CHECKPOINT], MODEL_TITLES[1])
         self.assertEqual(posts[1][A1111Config.CLIP_STOP_AT_LAST_LAYERS], 3)
-        self.assertEqual(A1111Config().get(A1111Config.SD_MODEL_CHECKPOINT), MODEL_TITLES[1])
-        self.assertEqual(A1111Config().get(A1111Config.CLIP_STOP_AT_LAST_LAYERS), 3)
+        self.assertEqual(self.a1111_config.get(A1111Config.SD_MODEL_CHECKPOINT), MODEL_TITLES[1])
+        self.assertEqual(self.a1111_config.get(A1111Config.CLIP_STOP_AT_LAST_LAYERS), 3)
 
     def test_webui_setting_changes_reach_the_cache_without_echo(self) -> None:
         """A model or clip skip change loaded from the WebUI updates the cached selection and sends nothing back."""
@@ -165,9 +165,9 @@ class SDWebUIGeneratorBackendTest(SdGeneratorTestCase):
         assert isinstance(self.generator, SDWebUIGenerator)
         webservice = self.generator.get_webservice()
         assert webservice is not None
-        A1111Config().load_all(webservice)
-        self.assertEqual(Cache().get(Cache.SD_MODEL), MODEL_NAMES[1])
-        self.assertEqual(Cache().get(Cache.CLIP_SKIP), 4)
+        self.a1111_config.load_all(webservice)
+        self.assertEqual(self.cache.get(Cache.SD_MODEL), MODEL_NAMES[1])
+        self.assertEqual(self.cache.get(Cache.CLIP_SKIP), 4)
         self.assertEqual(self._option_posts(), [])
 
     def test_disconnected_generator_ignores_setting_changes(self) -> None:
@@ -175,17 +175,17 @@ class SDWebUIGeneratorBackendTest(SdGeneratorTestCase):
         self._connect_settings()
         assert isinstance(self.generator, SDWebUIGenerator)
         self.generator._connected = False  # pylint: disable=protected-access
-        Cache().set(Cache.SD_MODEL, MODEL_NAMES[1])
-        Cache().set(Cache.CLIP_SKIP, 5)
-        A1111Config().set(A1111Config.CLIP_STOP_AT_LAST_LAYERS, 6)
+        self.cache.set(Cache.SD_MODEL, MODEL_NAMES[1])
+        self.cache.set(Cache.CLIP_SKIP, 5)
+        self.a1111_config.set(A1111Config.CLIP_STOP_AT_LAST_LAYERS, 6)
         self.assertEqual(self._option_posts(), [])
-        self.assertEqual(Cache().get(Cache.CLIP_SKIP), 5)
+        self.assertEqual(self.cache.get(Cache.CLIP_SKIP), 5)
 
     def test_reconnecting_replaces_sync_connections(self) -> None:
         """Caching the WebUI data again leaves one connection per setting, so each change is sent once."""
         self._connect_settings()
         self._connect_settings()
-        Cache().set(Cache.CLIP_SKIP, 3)
+        self.cache.set(Cache.CLIP_SKIP, 3)
         self.assertEqual(len(self._option_posts()), 1)
 
     def test_update_settings_applies_webui_and_app_changes(self) -> None:
@@ -195,9 +195,9 @@ class SDWebUIGeneratorBackendTest(SdGeneratorTestCase):
         assert isinstance(self.generator, SDWebUIGenerator)
         self.generator.update_settings({A1111Config.CLIP_STOP_AT_LAST_LAYERS: 2, AppConfig.MASK_BLUR: 9})
         self.assertEqual(self._option_posts(), [{A1111Config.CLIP_STOP_AT_LAST_LAYERS: 2}])
-        self.assertEqual(A1111Config().get(A1111Config.CLIP_STOP_AT_LAST_LAYERS), 2)
-        self.assertEqual(Cache().get(Cache.CLIP_SKIP), 2)
-        self.assertEqual(AppConfig().get(AppConfig.MASK_BLUR), 9)
+        self.assertEqual(self.a1111_config.get(A1111Config.CLIP_STOP_AT_LAST_LAYERS), 2)
+        self.assertEqual(self.cache.get(Cache.CLIP_SKIP), 2)
+        self.assertEqual(self.app_config.get(AppConfig.MASK_BLUR), 9)
         self.assertEqual(AppStateTracker().app_state(), APP_STATE_EDITING)
         self.show_error_dialog.assert_not_called()
 
@@ -205,7 +205,7 @@ class SDWebUIGeneratorBackendTest(SdGeneratorTestCase):
         """App-only changes are set locally without contacting the WebUI."""
         assert isinstance(self.generator, SDWebUIGenerator)
         self.generator.update_settings({AppConfig.MASK_BLUR: 9})
-        self.assertEqual(AppConfig().get(AppConfig.MASK_BLUR), 9)
+        self.assertEqual(self.app_config.get(AppConfig.MASK_BLUR), 9)
         self.assertEqual(self.backend.requests, [])
 
     def test_update_settings_failure_keeps_old_values(self) -> None:
@@ -216,23 +216,23 @@ class SDWebUIGeneratorBackendTest(SdGeneratorTestCase):
         self.image_stack.remove_layer(self.image_stack.active_layer)
         self.generator.update_settings({A1111Config.CLIP_STOP_AT_LAST_LAYERS: 2})
         self.show_error_dialog.assert_called_once()
-        self.assertEqual(A1111Config().get(A1111Config.CLIP_STOP_AT_LAST_LAYERS), 1)
+        self.assertEqual(self.a1111_config.get(A1111Config.CLIP_STOP_AT_LAST_LAYERS), 1)
         self.assertEqual(AppStateTracker().app_state(), APP_STATE_NO_IMAGE)
 
     def test_describe_sets_prompt_as_one_undo_step(self) -> None:
         """Describe sends the generation area with the configured model, and the caption replaces the prompt."""
-        AppConfig().set(AppConfig.INTERROGATE_MODEL, INTERROGATE_MODEL)
+        self.app_config.set(AppConfig.INTERROGATE_MODEL, INTERROGATE_MODEL)
         assert isinstance(self.generator, SDWebUIGenerator)
-        old_prompt = Cache().get(Cache.PROMPT)
+        old_prompt = self.cache.get(Cache.PROMPT)
         UndoStack().clear()
         self.generator.describe()
         body = self.backend.posts()[0].arguments['body']
         self.assertEqual(body['model'], INTERROGATE_MODEL)
-        self.assertEqual(Cache().get(Cache.PROMPT), CAPTION)
+        self.assertEqual(self.cache.get(Cache.PROMPT), CAPTION)
         self.assertEqual(AppStateTracker().app_state(), APP_STATE_EDITING)
         self.assertEqual(UndoStack().undo_count(), 1)
         UndoStack().undo()
-        self.assertEqual(Cache().get(Cache.PROMPT), old_prompt)
+        self.assertEqual(self.cache.get(Cache.PROMPT), old_prompt)
 
     def test_describe_without_image_shows_error(self) -> None:
         """With no image layers, describe shows an error without contacting the WebUI."""
@@ -247,11 +247,11 @@ class SDWebUIGeneratorBackendTest(SdGeneratorTestCase):
         self.backend.route('POST', Endpoints.INTERROGATE, _server_error)
         assert isinstance(self.generator, SDWebUIGenerator)
         self.generator._window = mock.MagicMock()  # pylint: disable=protected-access
-        old_prompt = Cache().get(Cache.PROMPT)
+        old_prompt = self.cache.get(Cache.PROMPT)
         self.generator.describe()
         self.show_error_dialog.assert_called_once()
         self.assertEqual(self.show_error_dialog.call_args.args[1], DESCRIBE_ERROR_TITLE)
-        self.assertEqual(Cache().get(Cache.PROMPT), old_prompt)
+        self.assertEqual(self.cache.get(Cache.PROMPT), old_prompt)
         self.assertEqual(AppStateTracker().app_state(), APP_STATE_EDITING)
 
     def test_describe_timeout_shows_error(self) -> None:

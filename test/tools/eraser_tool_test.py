@@ -2,9 +2,7 @@
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QColor
 
-from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.tools.eraser_tool import EraserTool
 from intrapaint.undo_stack import UndoStack
 from test.image.brush.brush_test_case import brush_test_pattern
@@ -18,7 +16,7 @@ class EraserToolTest(ToolTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.eraser_tool = EraserTool(self.image_stack, self.image_viewer, AppConfig(), Cache(), KeyConfig())
+        self.eraser_tool = EraserTool(self.image_stack, self.image_viewer, self.app_config, self.cache, self.key_config)
         self.tool_controller.add_tool(self.eraser_tool)
         self.layer = self.image_stack.create_layer(image_data=brush_test_pattern(self.IMAGE_SIZE))
         self.image_stack.active_layer = self.layer
@@ -27,7 +25,7 @@ class EraserToolTest(ToolTestCase):
     def test_cache_settings_reach_brush(self) -> None:
         """Eraser tool settings in the cache are applied to the brush, and the brush color doesn't follow the draw
            color."""
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.ERASER_TOOL_SIZE, 33)
         cache.set(Cache.ERASER_TOOL_OPACITY, 0.35)
         cache.set(Cache.ERASER_TOOL_HARDNESS, 0.4)
@@ -47,7 +45,7 @@ class EraserToolTest(ToolTestCase):
 
     def test_drag_erases_layer_as_one_undo_step(self) -> None:
         """A mouse drag erases from the active layer, and undoing it restores the layer."""
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.ERASER_TOOL_SIZE, 40)
         cache.set(Cache.ERASER_TOOL_OPACITY, 0.7)
         cache.set(Cache.ERASER_TOOL_HARDNESS, 0.5)
@@ -63,7 +61,7 @@ class EraserToolTest(ToolTestCase):
     def test_stroke_drawn_in_parts_is_one_undo_step(self) -> None:
         """A stroke whose input is drawn to the layer in several parts mid-stroke, as the brush's buffer timer does
            during a long stroke, is still one undo step that restores the layer."""
-        Cache().set(Cache.ERASER_TOOL_SIZE, 40)
+        self.cache.set(Cache.ERASER_TOOL_SIZE, 40)
         initial_image = self.layer.image
         UndoStack().clear()
         self.mouse_press(QPoint(60, 100))

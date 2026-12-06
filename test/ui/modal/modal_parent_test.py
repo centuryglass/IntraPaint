@@ -1,8 +1,6 @@
 """Tests that modal dialogs sit above the windows they block."""
 from PySide6.QtWidgets import QDialog, QMainWindow, QMessageBox, QWidget
 
-from intrapaint.config.application_config import AppConfig
-from intrapaint.config.cache import Cache
 from intrapaint.ui.modal.color_dialog import ColorDialog
 from intrapaint.ui.modal.modal_parent import modal_parent
 from intrapaint.ui.modal.modal_utils import _new_message_box
@@ -52,5 +50,5 @@ class ModalParentTest(IntraPaintTestCase):
 
     def test_modals_have_main_window_parent(self) -> None:
         """The modals that used to be parentless are children of the main window."""
-        self.assertIs(NewImageModal(512, 512, AppConfig(), Cache()).parent(), self.main_window)
-        self.assertIs(ColorDialog(AppConfig(), Cache()).parent(), self.main_window)
+        self.assertIs(NewImageModal(512, 512, self.app_config, self.cache).parent(), self.main_window)
+        self.assertIs(ColorDialog(self.app_config, self.cache).parent(), self.main_window)

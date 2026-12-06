@@ -54,7 +54,7 @@ class ToolPanelConfigTest(ToolTestCase):
     def _assert_stroke_block_reads(self, build_panel, size_key: str, opacity_key: str, hardness_key: str,
                                    pressure_keys: tuple[str, str, str], antialias_key: str) -> StrokeToolPanel:
         """Sets the stroke values to non-defaults, builds the panel, and checks its stroke block shows them."""
-        cache = Cache()
+        cache = self.cache
         cache.set(size_key, 23)
         cache.set(opacity_key, 0.35)
         cache.set(hardness_key, 0.6)
@@ -65,7 +65,7 @@ class ToolPanelConfigTest(ToolTestCase):
         cache.set(antialias_key, False)
         cache.set(Cache.PAINT_SELECTION_ONLY, True)
         cache.set(Cache.EXPECT_TABLET_INPUT, True)
-        panel = build_panel(AppConfig(), cache, KeyConfig())
+        panel = build_panel(self.app_config, cache, self.key_config)
         block = panel.stroke_block
         for key, value, pressure_key, linked in ((size_key, 23, pressure_size, False),
                                                  (opacity_key, 0.35, pressure_opacity, True),
@@ -102,7 +102,7 @@ class ToolPanelConfigTest(ToolTestCase):
 
     def test_clone_stamp_panel(self) -> None:
         """The Clone stamp panel shows the stored stroke values and source mode."""
-        cache = Cache()
+        cache = self.cache
         cache.update_options(Cache.CLONE_STAMP_TOOL_SOURCE_MODE, ['Fixed offset', 'Dynamic offset', 'Fixed position'])
         cache.set(Cache.CLONE_STAMP_TOOL_SOURCE_MODE, 'Fixed position')
         panel = self._assert_stroke_block_reads(CloneStampToolPanel, Cache.CLONE_STAMP_TOOL_BRUSH_SIZE,
@@ -118,7 +118,7 @@ class ToolPanelConfigTest(ToolTestCase):
 
     def test_filter_panel(self) -> None:
         """The Filter panel shows the stored stroke values and the selected filter's stored parameters."""
-        cache = Cache()
+        cache = self.cache
         params = json.loads(cache.get(Cache.FILTER_TOOL_CACHED_PARAMETERS))
         params['RGBA color balance'] = [2.0, 3.0, 0.5, 1.5]
         cache.set(Cache.FILTER_TOOL_CACHED_PARAMETERS, json.dumps(params))
@@ -139,21 +139,21 @@ class ToolPanelConfigTest(ToolTestCase):
 
     def test_mypaint_panel(self) -> None:
         """The MyPaint panel shows the stored size and names the stored brush."""
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.PAINT_TOOL_BRUSH_SIZE, 23)
         cache.set(Cache.MYPAINT_BRUSH, MYPAINT_CHARCOAL_PATH)
-        panel = MyPaintBrushToolPanel(MyPaintBrush(), AppConfig(), Cache(), KeyConfig())
+        panel = MyPaintBrushToolPanel(MyPaintBrush(), self.app_config, self.cache, self.key_config)
         self.assertEqual(panel.stroke_block.field(Cache.PAINT_TOOL_BRUSH_SIZE).value(), 23)
         self.assertIn('charcoal', panel.brush_section.summary().lower())
 
     def test_fill_panel(self) -> None:
         """The Fill panel shows the stored threshold, gradient choice and checkboxes."""
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.FILL_THRESHOLD, 12.5)
         cache.set(Cache.SAMPLE_MERGED, True)
         cache.set(Cache.FILL_TOOL_USE_GRADIENT, True)
         cache.set(Cache.PAINT_SELECTION_ONLY, True)
-        panel = FillToolPanel(AppConfig(), Cache(), KeyConfig())
+        panel = FillToolPanel(self.app_config, self.cache, self.key_config)
         self.assertAlmostEqual(panel.threshold_field.value(), 12.5)
         self.assertTrue(panel.gradient_checkbox.isChecked())
         self.assertFalse(panel.gradient_editor.isHidden())
@@ -162,15 +162,15 @@ class ToolPanelConfigTest(ToolTestCase):
 
     def _selection_panel(self, panel_class: type, tool: MagicMock):
         return panel_class(self.image_stack.selection_layer, self.image_stack.context_pins, tool, HotkeyFilter(),
-                           AppConfig(), Cache(), KeyConfig())
+                           self.app_config, self.cache, self.key_config)
 
     def test_selection_panels(self) -> None:
         """Each selection panel shows the stored mode, the pin button's state and the configured mode keys."""
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.SELECTION_MODE, SelectionMode.INTERSECT.value)
         cache.set(Cache.IMAGE_GENERATION_AVAILABLE, True)
         cache.set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
-        KeyConfig().set(KeyConfig.SELECTION_SUBTRACT_MODIFIER, 'Ctrl')
+        self.key_config.set(KeyConfig.SELECTION_SUBTRACT_MODIFIER, 'Ctrl')
         subtract_key = key_hint_text('Ctrl')
         shape_tool = MagicMock(is_active=False)
         shape_tool.get_activation_config_key.return_value = KeyConfig.SHAPE_SELECTION_TOOL_KEY
@@ -187,14 +187,14 @@ class ToolPanelConfigTest(ToolTestCase):
 
     def test_brush_selection_panel(self) -> None:
         """The Selection brush panel shows the stored brush size."""
-        Cache().set(Cache.SELECTION_BRUSH_SIZE, 17)
+        self.cache.set(Cache.SELECTION_BRUSH_SIZE, 17)
         panel = self._selection_panel(BrushSelectionPanel, MagicMock(is_active=False))
         assert isinstance(panel, BrushSelectionPanel)
         self.assertEqual(panel.size_field.value(), 17)
 
     def test_magic_wand_panel(self) -> None:
         """The Magic wand panel shows the stored fill area, threshold and Sample merged."""
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.SELECTION_FILL_AREA, FillArea.BY_COLOR.value)
         cache.set(Cache.FILL_THRESHOLD, 7.5)
         cache.set(Cache.SAMPLE_MERGED, True)
@@ -206,8 +206,8 @@ class ToolPanelConfigTest(ToolTestCase):
 
     def test_shape_selection_panel(self) -> None:
         """The Shape selection panel shows the stored fixed aspect choice and names its configured modifier."""
-        Cache().set(Cache.SHAPE_SELECTION_FIXED_ASPECT, True)
-        KeyConfig().set(KeyConfig.FIXED_ASPECT_MODIFIER, 'Alt')
+        self.cache.set(Cache.SHAPE_SELECTION_FIXED_ASPECT, True)
+        self.key_config.set(KeyConfig.FIXED_ASPECT_MODIFIER, 'Alt')
         tool = MagicMock(is_active=False)
         tool.get_activation_config_key.return_value = KeyConfig.SHAPE_SELECTION_TOOL_KEY
         panel = self._selection_panel(ShapeSelectionPanel, tool)
@@ -218,11 +218,11 @@ class ToolPanelConfigTest(ToolTestCase):
 
     def test_generation_area_panel(self) -> None:
         """The Generation area panel shows the stored recent sizes, resolution and Previous key."""
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.RECENT_GENERATION_AREA_SIZES, ['300x200', '128x256'])
         cache.set(Cache.GENERATION_SIZE, QSize(640, 448))
-        KeyConfig().set(KeyConfig.PREVIOUS_GENERATION_FRAME_KEY, ['Ctrl+F9'])
-        panel = GenerationAreaToolPanel(self.image_stack, AppConfig(), Cache(), KeyConfig())
+        self.key_config.set(KeyConfig.PREVIOUS_GENERATION_FRAME_KEY, ['Ctrl+F9'])
+        panel = GenerationAreaToolPanel(self.image_stack, self.app_config, self.cache, self.key_config)
         self.assertEqual([button.text() for button in panel.recent_buttons[:2]], ['300x200', '128x256'])
         self.assertEqual(panel.resolution_label.text(), 'Generates at 640 x 448')
         self.assertIn(key_hint_text(['Ctrl+F9']), panel.previous_button.toolTip())

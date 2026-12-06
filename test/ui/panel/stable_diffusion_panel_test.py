@@ -51,10 +51,10 @@ class StableDiffusionPanelTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        Cache().set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
+        self.cache.set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
         AppStateTracker().set_app_state(APP_STATE_EDITING)
-        self.panel = StableDiffusionPanel(True, AppStateTracker(), Cache(), AppConfig())
-        self.panel.set_advanced_content(WebUIAdvancedControls(Cache()))
+        self.panel = StableDiffusionPanel(True, AppStateTracker(), self.cache, self.app_config)
+        self.panel.set_advanced_content(WebUIAdvancedControls(self.cache))
 
     def _visible(self, widget) -> bool:
         return not widget.isHidden()
@@ -102,7 +102,7 @@ class StableDiffusionPanelTest(IntraPaintTestCase):
 
     def test_edit_mode_control_follows_cache_both_ways(self) -> None:
         """Picking a mode in the header sets the edit mode, and a Cache change moves the selection."""
-        cache = Cache()
+        cache = self.cache
         control = self.panel.edit_mode_control
         self.assertTrue(self.panel.header.isAncestorOf(control))
         control.setCurrentIndex(control.findData(EDIT_MODE_TXT2IMG))
@@ -113,7 +113,7 @@ class StableDiffusionPanelTest(IntraPaintTestCase):
     def test_action_block_and_mask_section_follow_the_edit_mode(self) -> None:
         """Denoising shows in Inpaint and Image to image, context and the Mask section in Inpaint only. CFG scale,
         steps and batch size show in every mode, and a note above Generate names any other mode."""
-        cache = Cache()
+        cache = self.cache
         denoising, cfg_scale, steps, batch_size, context = self.panel.action_fields
         mask = self._section(SECTION_TITLE_MASK)
         expected = {
@@ -136,7 +136,7 @@ class StableDiffusionPanelTest(IntraPaintTestCase):
 
     def test_generate_summary_follows_size_and_counts(self) -> None:
         """The Generate button's summary shows the image count and the generation size."""
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.BATCH_COUNT, 5)
         cache.set(Cache.BATCH_SIZE, 1)
         cache.set(Cache.GENERATION_SIZE, QSize(512, 768))
@@ -170,7 +170,7 @@ class StableDiffusionPanelTest(IntraPaintTestCase):
         color = caution_color()
         if color is None:
             self.skipTest('The test theme has no caution color')
-        cache = Cache()
+        cache = self.cache
         control = self.panel.edit_mode_control
         for mode, cautioned in ((EDIT_MODE_TXT2IMG, True), (EDIT_MODE_IMG2IMG, True), (EDIT_MODE_INPAINT, False)):
             with self.subTest(mode=mode):
@@ -183,7 +183,7 @@ class StableDiffusionPanelTest(IntraPaintTestCase):
         color = caution_color()
         if color is None:
             self.skipTest('The test theme has no caution color')
-        cache = Cache()
+        cache = self.cache
         control = self.panel._resolution_rule_combobox  # pylint: disable=protected-access
         for rule, cautioned in ((RESOLUTION_RULE_MANUAL, True), (RESOLUTION_RULE_MATCH_AREA, False)):
             with self.subTest(rule=rule):
@@ -193,7 +193,7 @@ class StableDiffusionPanelTest(IntraPaintTestCase):
 
     def test_numeric_fields_follow_config(self) -> None:
         """Slider fields write their config values, and follow changes to them."""
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.INPAINT_FULL_RES, True)
         denoising, cfg_scale, steps, batch_size, context = self.panel.action_fields
         fields = [(denoising, cache, Cache.DENOISING_STRENGTH, 0.4),
@@ -202,7 +202,7 @@ class StableDiffusionPanelTest(IntraPaintTestCase):
                   (batch_size, cache, Cache.BATCH_SIZE, 2),
                   (context, cache, Cache.INPAINT_FULL_RES_PADDING, 48),
                   (self.panel._batch_count_field, cache, Cache.BATCH_COUNT, 3),
-                  (self.panel._mask_blur_field, AppConfig(), AppConfig.MASK_BLUR, 9)]
+                  (self.panel._mask_blur_field, self.app_config, AppConfig.MASK_BLUR, 9)]
         for field, config, key, value in fields:
             with self.subTest(key=key):
                 field.set_value(value)
@@ -213,7 +213,7 @@ class StableDiffusionPanelTest(IntraPaintTestCase):
     def test_context_toggle_limits_context_on_and_off(self) -> None:
         """The toggle in the context field limits context. While it is off, the field reads whole area and ignores the
         wheel, so the wheel scrolls the panel."""
-        cache = Cache()
+        cache = self.cache
         context = self.panel.context_field
         cache.set(Cache.INPAINT_FULL_RES, True)
         self.assertFalse(context.is_off())
@@ -234,7 +234,7 @@ class StableDiffusionPanelTest(IntraPaintTestCase):
     def test_tiling_locks_context_limit_off_and_keeps_the_setting(self) -> None:
         """While tiling is on, the context field reads whole area and its toggle ignores clicks and Space. The context limit
         stays set, so it comes back when tiling ends."""
-        cache = Cache()
+        cache = self.cache
         context = self.panel.context_field
         cache.set(Cache.INPAINT_FULL_RES, True)
         cache.set(Cache.WEBUI_TILING_AVAILABLE, True)
@@ -253,7 +253,7 @@ class StableDiffusionPanelTest(IntraPaintTestCase):
     def test_tiling_button_shows_while_tiling_and_turns_it_off(self) -> None:
         """The action block's tiling button shows in the caution color while tiling is on, and clicking it turns
         tiling off."""
-        cache = Cache()
+        cache = self.cache
         button = self.panel.tiling_button
         self.assertTrue(self.panel.action_block.isAncestorOf(button))
         self.assertFalse(self._visible(button))
@@ -270,10 +270,10 @@ class StableDiffusionPanelTest(IntraPaintTestCase):
 
     def test_comfyui_panel_never_shows_the_tiling_button(self) -> None:
         """ComfyUI has no tiling option, so its panel hides the button whatever the WebUI's setting is."""
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.WEBUI_TILING_AVAILABLE, True)
         cache.set(Cache.WEBUI_TILING, True)
-        panel = StableDiffusionPanel(False, AppStateTracker(), Cache(), AppConfig())
+        panel = StableDiffusionPanel(False, AppStateTracker(), self.cache, self.app_config)
         self.assertFalse(self._visible(panel.tiling_button))
 
     def test_moved_controls_are_reachable_in_their_new_places(self) -> None:
@@ -328,7 +328,7 @@ class StableDiffusionPanelTest(IntraPaintTestCase):
     def test_mask_popover_stays_open_while_its_controls_change_the_layout(self) -> None:
         """Changing the mask blur or toggling soft inpainting re-plans the panel, which keeps the Mask section in its
         popover, and the popover grows to hold the controls that appear."""
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.SOFT_INPAINTING_AVAILABLE, True)
         self.panel.show()
         _host(self.panel, SIDE, QSize(360, 400))
@@ -339,7 +339,7 @@ class StableDiffusionPanelTest(IntraPaintTestCase):
         self.assertTrue(popover.isVisible())
         hint = self.panel._soft_inpainting_controls.hint  # pylint: disable=protected-access
         try:
-            AppConfig().set(AppConfig.MASK_BLUR, 2)
+            self.app_config.set(AppConfig.MASK_BLUR, 2)
             self.assertTrue(popover.isVisible())
             height = popover.height()
             cache.set(Cache.SOFT_INPAINTING, True)
@@ -348,7 +348,7 @@ class StableDiffusionPanelTest(IntraPaintTestCase):
             self.assertTrue(popover.isAncestorOf(hint))
             self.assertFalse(hint.isHidden())
             self.assertGreater(popover.height(), height)
-            AppConfig().set(AppConfig.MASK_BLUR, 12)
+            self.app_config.set(AppConfig.MASK_BLUR, 12)
             self.assertTrue(popover.isVisible())
         finally:
             popover.hide()
@@ -366,7 +366,7 @@ class StableDiffusionPanelTest(IntraPaintTestCase):
 
     def test_sampling_summary_shows_a_fixed_seed(self) -> None:
         """The collapsed Sampling section names the seed while one is fixed, and the sampler otherwise."""
-        cache = Cache()
+        cache = self.cache
         sampling = self._section(SECTION_TITLE_SAMPLING)
         cache.set(Cache.SEED, 1234)
         self.assertTrue(sampling.summary().startswith('seed 1234'))
@@ -375,7 +375,7 @@ class StableDiffusionPanelTest(IntraPaintTestCase):
 
     def test_prompt_tools_hide_when_they_have_nothing_to_show(self) -> None:
         """LoRA and Styles are hidden until their lists have entries."""
-        cache = Cache()
+        cache = self.cache
         lora, styles = self.panel.prompt_tool_buttons
         cache.set(Cache.LORA_MODELS, [])
         cache.set(Cache.STYLES, [])
@@ -388,7 +388,7 @@ class StableDiffusionPanelTest(IntraPaintTestCase):
 
     def test_comfyui_panel_has_only_the_lora_tool(self) -> None:
         """ComfyUI has no styles or describe, and offers Clear GPU memory in the More menu."""
-        panel = StableDiffusionPanel(False, AppStateTracker(), Cache(), AppConfig())
+        panel = StableDiffusionPanel(False, AppStateTracker(), self.cache, self.app_config)
         self.assertEqual(len(panel.prompt_tool_buttons), 1)
         describe, _, _, _, clear = panel.more_menu_buttons
         self.assertTrue(describe.isHidden())
@@ -436,7 +436,7 @@ class StableDiffusionPanelTest(IntraPaintTestCase):
 
     def test_advanced_section_summarizes_unusual_settings(self) -> None:
         """Advanced's summary names anything unusual that is on."""
-        cache = Cache()
+        cache = self.cache
         section = self._section(SECTION_TITLE_ADVANCED)
         cache.set(Cache.WEBUI_TILING, False)
         cache.set(Cache.WEBUI_SUBSEED_STRENGTH, 0.0)
@@ -458,14 +458,14 @@ class StableDiffusionPanelTest(IntraPaintTestCase):
         rows = self.panel._masked_content_rows
         assert rows is not None
         self.assertTrue(self._visible(rows))
-        Cache().set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)
+        self.cache.set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)
         self.assertFalse(self._visible(rows))
 
     def test_webui_advanced_summary_uses_the_catalog_list_separator(self) -> None:
         """Simplified Chinese uses an enumeration comma between options, while English keeps comma-space."""
         controls = self.panel.advanced_controls
         assert isinstance(controls, WebUIAdvancedControls)
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.WEBUI_SUBSEED_STRENGTH, 0.0)
         cache.set(Cache.WEBUI_SEED_RESIZE_ENABLED, False)
         cache.set(Cache.WEBUI_TILING, True)
@@ -493,18 +493,18 @@ class StableDiffusionPanelTest(IntraPaintTestCase):
         """The seed resize size input is enabled only while its check box is on."""
         controls = self.panel.advanced_controls
         assert isinstance(controls, WebUIAdvancedControls)
-        Cache().set(Cache.WEBUI_SEED_RESIZE_ENABLED, False)
+        self.cache.set(Cache.WEBUI_SEED_RESIZE_ENABLED, False)
         self.assertFalse(controls._seed_resize_input.isEnabledTo(self.panel))
-        Cache().set(Cache.WEBUI_SEED_RESIZE_ENABLED, True)
+        self.cache.set(Cache.WEBUI_SEED_RESIZE_ENABLED, True)
         self.assertTrue(controls._seed_resize_input.isEnabledTo(self.panel))
 
     def test_comfyui_tile_size_is_dimmed_until_tiled_vae_is_on(self) -> None:
         """Tile size is enabled only while tiled VAE encoding is on, and the summary names it."""
-        panel = StableDiffusionPanel(False, AppStateTracker(), Cache(), AppConfig())
-        panel.set_advanced_content(ComfyUIAdvancedControls(Cache()))
+        panel = StableDiffusionPanel(False, AppStateTracker(), self.cache, self.app_config)
+        panel.set_advanced_content(ComfyUIAdvancedControls(self.cache))
         controls = panel.advanced_controls
         assert isinstance(controls, ComfyUIAdvancedControls)
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.COMFYUI_TILED_VAE, False)
         self.assertFalse(controls._tile_size_field.isEnabledTo(panel))
         cache.set(Cache.COMFYUI_TILED_VAE, True)
@@ -515,7 +515,7 @@ class StableDiffusionPanelTest(IntraPaintTestCase):
     def test_advanced_content_can_be_set_once(self) -> None:
         """A second call to `set_advanced_content` is an error."""
         with self.assertRaises(RuntimeError):
-            self.panel.set_advanced_content(WebUIAdvancedControls(Cache()))
+            self.panel.set_advanced_content(WebUIAdvancedControls(self.cache))
 
     def test_generate_stays_in_the_bottom_right_corner(self) -> None:
         """Generate ends at the panel's bottom right, in both orientations, even when the sections need scrolling."""
@@ -735,22 +735,22 @@ class StableDiffusionPanelTest(IntraPaintTestCase):
     def test_soft_inpainting_controls_follow_backend_support(self) -> None:
         """The soft inpainting controls show only when the backend supports it, and the settings fold and the blur hint
         show only while it is on."""
-        cache = Cache()
+        cache = self.cache
         controls = self.panel._soft_inpainting_controls  # pylint: disable=protected-access
         checkbox = controls.checkbox
         hint = controls.hint  # pylint: disable=protected-access
         fold = controls.fold  # pylint: disable=protected-access
         self.assertTrue(checkbox.isHidden())
-        save_parameter_defs(Cache(), [ParameterDef(key='strength', display_name='Strength', default_value=1.0,
+        save_parameter_defs(self.cache, [ParameterDef(key='strength', display_name='Strength', default_value=1.0,
                                                    min_val=0.05, max_val=1.0, step_val=0.05)])
         cache.set(Cache.SOFT_INPAINTING_AVAILABLE, True)
         self.assertFalse(checkbox.isHidden())
         self.assertTrue(fold.isHidden())
-        AppConfig().set(AppConfig.MASK_BLUR, 4)
+        self.app_config.set(AppConfig.MASK_BLUR, 4)
         cache.set(Cache.SOFT_INPAINTING, True)
         self.assertFalse(fold.isHidden())
         self.assertFalse(hint.isHidden())
-        AppConfig().set(AppConfig.MASK_BLUR, 24)
+        self.app_config.set(AppConfig.MASK_BLUR, 24)
         self.assertTrue(hint.isHidden())
         cache.set(Cache.SOFT_INPAINTING_AVAILABLE, False)
         self.assertTrue(checkbox.isHidden())

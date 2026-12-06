@@ -25,12 +25,12 @@ class DashAnimationTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        AppConfig().set(AppConfig.ANIMATE_OUTLINES_AND_PREVIEWS, True)
+        self.app_config.set(AppConfig.ANIMATE_OUTLINES_AND_PREVIEWS, True)
         self.scene = QGraphicsScene()
         self.view = QGraphicsView(self.scene)
 
     def test_preview_line_animates_only_while_shown_with_a_line(self) -> None:
-        line_item = TempDashedLineItem(self.scene, AppConfig())
+        line_item = TempDashedLineItem(self.scene, self.app_config)
         timer = line_item._animation_timer
         self.assertFalse(timer.isActive(), 'an empty preview line has nothing to animate')
         line_item.set_line(LINE)
@@ -46,7 +46,7 @@ class DashAnimationTest(IntraPaintTestCase):
         self.assertFalse(timer.isActive())
 
     def test_path_animates_only_with_a_segment(self) -> None:
-        path_item = PathCreationItem(self.scene, UndoStack(), AppConfig())
+        path_item = PathCreationItem(self.scene, UndoStack(), self.app_config)
         timer = path_item._animation_timer
         path_item.add_point(QPointF(0, 0))
         self.assertFalse(timer.isActive(), 'a single point has no line to animate')
@@ -60,15 +60,15 @@ class DashAnimationTest(IntraPaintTestCase):
 
     def test_previews_built_with_animation_off_stay_still(self) -> None:
         """Line and path previews built while the animation setting is off don't animate, and start once it's on."""
-        AppConfig().set(AppConfig.ANIMATE_OUTLINES_AND_PREVIEWS, False)
-        line_item = TempDashedLineItem(self.scene, AppConfig())
+        self.app_config.set(AppConfig.ANIMATE_OUTLINES_AND_PREVIEWS, False)
+        line_item = TempDashedLineItem(self.scene, self.app_config)
         line_item.set_line(LINE)
-        path_item = PathCreationItem(self.scene, UndoStack(), AppConfig())
+        path_item = PathCreationItem(self.scene, UndoStack(), self.app_config)
         path_item.add_point(QPointF(0, 0))
         path_item.add_point(QPointF(20, 20))
         timers = (line_item._animation_timer, path_item._animation_timer)  # pylint: disable=protected-access
         self.assertFalse(any(timer.isActive() for timer in timers))
-        AppConfig().set(AppConfig.ANIMATE_OUTLINES_AND_PREVIEWS, True)
+        self.app_config.set(AppConfig.ANIMATE_OUTLINES_AND_PREVIEWS, True)
         self.assertTrue(all(timer.isActive() for timer in timers))
 
     def test_outline_animates_only_while_shown_around_a_region(self) -> None:
@@ -102,7 +102,7 @@ class DashAnimationTest(IntraPaintTestCase):
 
     def test_outline_built_with_animation_off_stays_still(self) -> None:
         """An outline built while the animation setting is off doesn't animate, even when shown around a region."""
-        AppConfig().set(AppConfig.ANIMATE_OUTLINES_AND_PREVIEWS, False)
+        self.app_config.set(AppConfig.ANIMATE_OUTLINES_AND_PREVIEWS, False)
         parent = QGraphicsRectItem()
         self.scene.addItem(parent)
         outline = Outline(self.scene, self.view, parent)

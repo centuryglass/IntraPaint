@@ -80,12 +80,13 @@ class AutosaveControllerTest(IntraPaintTestCase):
         self._root_dir = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
         self.root = self._root_dir.name
         self.image_stack = ImageStack(IMG_SIZE, GEN_AREA_SIZE, MIN_GEN_AREA, MAX_GEN_AREA, UndoStack(),
-                                      AppConfig(), Cache())
+                                      self.app_config, self.cache)
         self.image_stack.load_image(_solid_image(QColor(Qt.GlobalColor.white)))
         self.window = QWidget()
-        self.image_io = ImageIO(self.window, self.image_stack, AppStateTracker(), AppConfig(), Cache(),
+        self.image_io = ImageIO(self.window, self.image_stack, AppStateTracker(), self.app_config, self.cache,
                                 lambda: None)
-        self.controller = AutosaveController(self.image_stack, self.image_io, AppStateTracker(), AppConfig(), Cache(),
+        self.controller = AutosaveController(self.image_stack, self.image_io, AppStateTracker(), self.app_config,
+                                             self.cache,
                                              self.window, self.root)
 
     def tearDown(self) -> None:
@@ -109,7 +110,7 @@ class AutosaveControllerTest(IntraPaintTestCase):
         text_rect.text_color = QColor(Qt.GlobalColor.red)
         self.image_stack.create_text_layer(text_rect)
         self.image_stack.generation_area = QRect(8, 4, 16, 16)
-        Cache().set(Cache.LAST_FILE_PATH, ORIGINAL_PATH)
+        self.cache.set(Cache.LAST_FILE_PATH, ORIGINAL_PATH)
         self.image_io.metadata = ImageMetadata(dict(METADATA))
 
     def _simulate_crash(self) -> str:
@@ -155,7 +156,7 @@ class AutosaveControllerTest(IntraPaintTestCase):
         self.assertTrue(self.controller.autosave_now(synchronous=True))
         crashed_dir = self._simulate_crash()
         expected_copy = ImageStack(IMG_SIZE, GEN_AREA_SIZE, MIN_GEN_AREA, MAX_GEN_AREA, UndoStack(),
-                                   AppConfig(), Cache())
+                                   self.app_config, self.cache)
         with tempfile.TemporaryDirectory() as temp_dir:
             ora_path = os.path.join(temp_dir, 'expected.ora')
             save_ora_image(self.image_stack, ora_path, None)
@@ -166,7 +167,7 @@ class AutosaveControllerTest(IntraPaintTestCase):
         # Opening another document replaces the stack's layers, and deletes this session's own copy:
         self.image_stack.load_image(_solid_image(QColor(Qt.GlobalColor.black)))
         self.image_io.clear_metadata()
-        Cache().set(Cache.LAST_FILE_PATH, '')
+        self.cache.set(Cache.LAST_FILE_PATH, '')
         prompt = _FixedPrompt(RECOVERY_RESTORE)
 
         self.assertTrue(self.controller.offer_recovery(prompt))
@@ -175,7 +176,7 @@ class AutosaveControllerTest(IntraPaintTestCase):
         self.assertEqual(IMG_SIZE, self.image_stack.size)
         self.assertEqual(expected_gen_area, self.image_stack.generation_area)
         self.assertEqual(expected_active_name, self.image_stack.active_layer.name)
-        self.assertEqual(ORIGINAL_PATH, Cache().get(Cache.LAST_FILE_PATH))
+        self.assertEqual(ORIGINAL_PATH, self.cache.get(Cache.LAST_FILE_PATH))
         self.assertEqual(METADATA, self.image_io.metadata.text)
         # The restored document is this session's first autosave, so the crashed copy is gone:
         self.assertFalse(os.path.exists(crashed_dir))
@@ -344,7 +345,7 @@ class AutosaveControllerTest(IntraPaintTestCase):
         self.image_stack.create_layer('layer')
         self.assertTrue(self.controller.autosave_now(synchronous=True))
         session_dir = str(self.controller.session_dir)
-        AppConfig().set(AppConfig.AUTOSAVE_ENABLED, False)
+        self.app_config.set(AppConfig.AUTOSAVE_ENABLED, False)
         self.assertFalse(self.controller.keep_for_recovery())
         self.controller.shutdown()
         self.assertFalse(os.path.exists(session_dir))
@@ -397,7 +398,7 @@ class AutosaveControllerTest(IntraPaintTestCase):
         self.image_stack.create_layer('layer')
         self.assertTrue(self.controller.autosave_now(synchronous=True))
         session_dir = str(self.controller.session_dir)
-        AppConfig().set(AppConfig.AUTOSAVE_ENABLED, False)
+        self.app_config.set(AppConfig.AUTOSAVE_ENABLED, False)
         self.assertFalse(os.path.exists(session_dir))
         self.image_stack.create_layer('another')
         self.assertFalse(self.controller.dirty)

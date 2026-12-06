@@ -5,7 +5,6 @@ from PySide6.QtCore import QMimeData, QPoint, QPointF, Qt
 from PySide6.QtGui import QColor, QDrag, QDragMoveEvent, QDropEvent, QPalette
 from PySide6 import QtTest
 
-from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.ui.widget.color_pair_widget import ColorPairWidget, ColorPairRegion
@@ -24,9 +23,9 @@ class ColorPairWidgetTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        Cache().set(Cache.LAST_BRUSH_COLOR, FOREGROUND)
-        Cache().set(Cache.BACKGROUND_COLOR, BACKGROUND)
-        self.widget = ColorPairWidget(AppConfig(), Cache(), KeyConfig())
+        self.cache.set(Cache.LAST_BRUSH_COLOR, FOREGROUND)
+        self.cache.set(Cache.BACKGROUND_COLOR, BACKGROUND)
+        self.widget = ColorPairWidget(self.app_config, self.cache, self.key_config)
 
     def _click(self, region: ColorPairRegion) -> None:
         bounds = {
@@ -82,19 +81,19 @@ class ColorPairWidgetTest(IntraPaintTestCase):
 
     def test_drop_sets_swatch_color_and_records_it(self) -> None:
         """Dropping a color on a swatch sets that color and records it as a recent color."""
-        Cache().set(Cache.RECENT_COLORS, [])
+        self.cache.set(Cache.RECENT_COLORS, [])
         self.assertTrue(self._drop('#ffabcdef', self.widget.foreground_bounds().center()))
-        self.assertEqual(Cache().get(Cache.LAST_BRUSH_COLOR), '#ffabcdef')
+        self.assertEqual(self.cache.get(Cache.LAST_BRUSH_COLOR), '#ffabcdef')
         self._drop('#fffedcba', self._background_point())
-        self.assertEqual(Cache().get(Cache.BACKGROUND_COLOR), '#fffedcba')
-        self.assertEqual(Cache().get(Cache.RECENT_COLORS), ['#fffedcba', '#ffabcdef'])
+        self.assertEqual(self.cache.get(Cache.BACKGROUND_COLOR), '#fffedcba')
+        self.assertEqual(self.cache.get(Cache.RECENT_COLORS), ['#fffedcba', '#ffabcdef'])
 
     def test_drop_on_controls_is_ignored(self) -> None:
         """A color dropped on the swap or reset control changes nothing."""
         for point in (self.widget.swap_bounds().center(), self.widget.reset_bounds().center()):
             self.assertFalse(self._drop('#ffabcdef', point))
-        self.assertEqual(Cache().get(Cache.LAST_BRUSH_COLOR), FOREGROUND)
-        self.assertEqual(Cache().get(Cache.BACKGROUND_COLOR), BACKGROUND)
+        self.assertEqual(self.cache.get(Cache.LAST_BRUSH_COLOR), FOREGROUND)
+        self.assertEqual(self.cache.get(Cache.BACKGROUND_COLOR), BACKGROUND)
 
     def test_drag_over_swatch_highlights_it(self) -> None:
         """A color dragged over a swatch outlines it in the highlight color until the drop."""
@@ -128,9 +127,9 @@ class ColorPairWidgetTest(IntraPaintTestCase):
         dialog.assert_called_once()
         self.assertEqual(dialog.call_args.args[0], QColor(FOREGROUND))
         dialog.reset_mock()  # Its recorded call holds the configs, which test/qt_cycles.py would count.
-        self.assertEqual(Cache().get(Cache.LAST_BRUSH_COLOR), '#ff0000ff')
-        self.assertEqual(Cache().get(Cache.BACKGROUND_COLOR), BACKGROUND)
-        self.assertEqual(Cache().get(Cache.RECENT_COLORS), ['#ff0000ff'])
+        self.assertEqual(self.cache.get(Cache.LAST_BRUSH_COLOR), '#ff0000ff')
+        self.assertEqual(self.cache.get(Cache.BACKGROUND_COLOR), BACKGROUND)
+        self.assertEqual(self.cache.get(Cache.RECENT_COLORS), ['#ff0000ff'])
 
     def test_background_click_opens_dialog_and_writes_background(self) -> None:
         """Clicking the background swatch opens the dialog on the background and saves the choice as background."""
@@ -139,38 +138,38 @@ class ColorPairWidgetTest(IntraPaintTestCase):
         dialog.assert_called_once()
         self.assertEqual(dialog.call_args.args[0], QColor(BACKGROUND))
         dialog.reset_mock()  # Its recorded call holds the configs, which test/qt_cycles.py would count.
-        self.assertEqual(Cache().get(Cache.BACKGROUND_COLOR), '#ff00ff00')
-        self.assertEqual(Cache().get(Cache.LAST_BRUSH_COLOR), FOREGROUND)
+        self.assertEqual(self.cache.get(Cache.BACKGROUND_COLOR), '#ff00ff00')
+        self.assertEqual(self.cache.get(Cache.LAST_BRUSH_COLOR), FOREGROUND)
 
     def test_cancelled_dialog_changes_nothing(self) -> None:
         """Cancelling the dialog leaves both colors and the recent colors unchanged."""
         with patch(DIALOG_PATH, new=lambda *_args: None):
             self._click(ColorPairRegion.FOREGROUND)
-        self.assertEqual(Cache().get(Cache.LAST_BRUSH_COLOR), FOREGROUND)
-        self.assertEqual(Cache().get(Cache.RECENT_COLORS), [])
+        self.assertEqual(self.cache.get(Cache.LAST_BRUSH_COLOR), FOREGROUND)
+        self.assertEqual(self.cache.get(Cache.RECENT_COLORS), [])
 
     def test_swap_click(self) -> None:
         """Clicking the swap control exchanges the colors."""
         self._click(ColorPairRegion.SWAP)
-        self.assertEqual(Cache().get(Cache.LAST_BRUSH_COLOR), BACKGROUND)
-        self.assertEqual(Cache().get(Cache.BACKGROUND_COLOR), FOREGROUND)
+        self.assertEqual(self.cache.get(Cache.LAST_BRUSH_COLOR), BACKGROUND)
+        self.assertEqual(self.cache.get(Cache.BACKGROUND_COLOR), FOREGROUND)
 
     def test_reset_click(self) -> None:
         """Clicking the reset control restores black and white."""
         self._click(ColorPairRegion.RESET)
-        self.assertEqual(Cache().get(Cache.LAST_BRUSH_COLOR), '#ff000000')
-        self.assertEqual(Cache().get(Cache.BACKGROUND_COLOR), '#ffffffff')
+        self.assertEqual(self.cache.get(Cache.LAST_BRUSH_COLOR), '#ff000000')
+        self.assertEqual(self.cache.get(Cache.BACKGROUND_COLOR), '#ffffffff')
 
     def test_control_tooltips_name_shortcuts(self) -> None:
         """The swap and reset tooltips name their configured shortcuts."""
-        self.assertIn(key_hint_text(KeyConfig().get(KeyConfig.SWAP_COLORS_SHORTCUT)),
+        self.assertIn(key_hint_text(self.key_config.get(KeyConfig.SWAP_COLORS_SHORTCUT)),
                       self.widget.region_tooltip(ColorPairRegion.SWAP))
-        self.assertIn(key_hint_text(KeyConfig().get(KeyConfig.RESET_COLORS_SHORTCUT)),
+        self.assertIn(key_hint_text(self.key_config.get(KeyConfig.RESET_COLORS_SHORTCUT)),
                       self.widget.region_tooltip(ColorPairRegion.RESET))
 
     def test_paints_both_colors(self) -> None:
         """The rendered widget shows the foreground and background colors."""
-        Cache().set(Cache.BACKGROUND_COLOR, '#ff445566')
+        self.cache.set(Cache.BACKGROUND_COLOR, '#ff445566')
         image = self.widget.grab().toImage()
         self.assertEqual(image.pixelColor(self.widget.foreground_bounds().center()), QColor(FOREGROUND))
         self.assertEqual(image.pixelColor(self.widget.background_bounds().bottomRight() - QPoint(3, 3)),

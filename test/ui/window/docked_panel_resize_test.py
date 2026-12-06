@@ -43,7 +43,7 @@ class DockedPanelResizeTest(IntraPaintTestCase):
         below = QLabel('below')
         below.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Expanding)
         self.below.set_content(below)
-        self.panel = stable_diffusion_panel(True)
+        self.panel = stable_diffusion_panel(True, self.app_config, self.cache)
         self.dock.set_content(self.panel)
         self.window.resize(WINDOW_SIZE)
         self.window.show()

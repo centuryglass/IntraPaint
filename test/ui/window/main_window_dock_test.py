@@ -7,9 +7,7 @@ from unittest.mock import patch
 from PySide6.QtCore import QPoint, QRect, QSize, Qt
 from PySide6.QtWidgets import QApplication, QLabel, QTabBar
 
-from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.layout.dock_panel import DockPanel, PanelLayout
@@ -62,7 +60,8 @@ class MainWindowDockTest(IntraPaintTestCase):
         self.addCleanup(screen_patch.stop)
         use_procedural_layout(self)
         test_size = QSize(64, 64)
-        self.image_stack = ImageStack(test_size, test_size, test_size, test_size, UndoStack(), AppConfig(), Cache())
+        self.image_stack = ImageStack(test_size, test_size, test_size, test_size, UndoStack(), self.app_config,
+                                      self.cache)
         self.windows: list[MainWindow] = []
         self.window = self._new_window()
 
@@ -72,7 +71,8 @@ class MainWindowDockTest(IntraPaintTestCase):
         super().tearDown()
 
     def _new_window(self, size: QSize = QSize(1280, 720), fill: bool = True) -> MainWindow:
-        window = MainWindow(self.image_stack, AppStateTracker(), HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
+        window = MainWindow(self.image_stack, AppStateTracker(), HotkeyFilter(), self.app_config, self.cache,
+                            self.key_config)
         self.windows.append(window)
         if fill:
             window.dock(DockID.TOOLS).set_content(QLabel('tools'))
@@ -263,7 +263,8 @@ class MainWindowDockTest(IntraPaintTestCase):
         in the order AppController provides it."""
         self.window.dock(DockID.GENERATION).open_in_group()
         saved = self.window.save_dock_state()
-        restored = MainWindow(self.image_stack, AppStateTracker(), HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
+        restored = MainWindow(self.image_stack, AppStateTracker(), HotkeyFilter(), self.app_config, self.cache,
+                              self.key_config)
         self.windows.append(restored)
         restored.restore_dock_state(saved)
         restored.dock(DockID.TOOLS).set_content(QLabel('tools'))
@@ -291,7 +292,8 @@ class MainWindowDockTest(IntraPaintTestCase):
         self.assertTrue(filled.restore_dock_state(saved))
         self.assertEqual(self._open_docks(filled), expected)
 
-        late = MainWindow(self.image_stack, AppStateTracker(), HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
+        late = MainWindow(self.image_stack, AppStateTracker(), HotkeyFilter(), self.app_config, self.cache,
+                          self.key_config)
         self.windows.append(late)
         late.restore_dock_state(saved)
         for dock in late.docks:
@@ -305,8 +307,8 @@ class MainWindowDockTest(IntraPaintTestCase):
         wrong_version = self.window.saveState(99).toBase64().data().decode()
         for saved in ('', 'not a saved state', wrong_version):
             with self.subTest(saved=saved[:12]):
-                window = MainWindow(self.image_stack, AppStateTracker(), HotkeyFilter(), AppConfig(), Cache(),
-                                    KeyConfig())
+                window = MainWindow(self.image_stack, AppStateTracker(), HotkeyFilter(), self.app_config, self.cache,
+                                    self.key_config)
                 self.windows.append(window)
                 self.assertFalse(window.restore_dock_state(saved))
                 window.dock(DockID.TOOLS).set_content(QLabel('tools'))
@@ -461,7 +463,7 @@ class MainWindowDockTest(IntraPaintTestCase):
         """Closing the window stores the dock layout next to the window geometry."""
         with patch('intrapaint.ui.window.main_window.QApplication.exit'):
             self.window.close_without_confirmation()
-        saved = Cache().get(Cache.SAVED_MAIN_WINDOW_STATE)
+        saved = self.cache.get(Cache.SAVED_MAIN_WINDOW_STATE)
         self.assertNotEqual(saved, '')
         restored = self._new_window()
         self.assertTrue(restored.restore_dock_state(saved))

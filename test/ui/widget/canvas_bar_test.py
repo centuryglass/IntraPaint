@@ -6,7 +6,6 @@ from PySide6.QtWidgets import QApplication, QCheckBox, QLabel, QPushButton
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.panel.image_panel import ImagePanel
@@ -39,8 +38,8 @@ class CanvasBarTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.image_stack = ImageStack(IMAGE_SIZE, QSize(256, 256), QSize(8, 8), QSize(2048, 2048),
-                                      UndoStack(), AppConfig(), Cache())
-        self.panel = ImagePanel(self.image_stack, HotkeyFilter(), AppConfig(), Cache(), KeyConfig(),
+                                      UndoStack(), self.app_config, self.cache)
+        self.panel = ImagePanel(self.image_stack, HotkeyFilter(), self.app_config, self.cache, self.key_config,
                                 include_rulers=True, include_navigation_button=True)
         self.panel.resize(WIDE, PANEL_HEIGHT)
         self.panel.show()
@@ -103,13 +102,13 @@ class CanvasBarTest(IntraPaintTestCase):
 
     def test_hidden_hints_leave_no_hint_controls(self) -> None:
         """With control hints turned off, neither pairs nor "?" show, and the right-click action turns them on."""
-        AppConfig().set(AppConfig.SHOW_TOOL_CONTROL_HINTS, False)
+        self.app_config.set(AppConfig.SHOW_TOOL_CONTROL_HINTS, False)
         self.assertEqual(self.bar.shown_hint_count(), 0)
         self.assertFalse(self._visible('_hint_button'))
         actions = self.bar.actions()
         self.assertEqual(len(actions), 1)
         actions[0].trigger()
-        self.assertTrue(AppConfig().get(AppConfig.SHOW_TOOL_CONTROL_HINTS))
+        self.assertTrue(self.app_config.get(AppConfig.SHOW_TOOL_CONTROL_HINTS))
         self.assertEqual(self.bar.shown_hint_count(), 5)
 
     def test_reset_view_enabled_only_away_from_default(self) -> None:
@@ -159,10 +158,10 @@ class CanvasBarTest(IntraPaintTestCase):
         """The Rulers toggle is checked while rulers show, and toggling it shows or hides them."""
         rulers = self.bar._rulers_button  # pylint: disable=protected-access
         assert rulers is not None
-        self.assertEqual(rulers.isChecked(), AppConfig().get(AppConfig.SHOW_RULERS))
+        self.assertEqual(rulers.isChecked(), self.app_config.get(AppConfig.SHOW_RULERS))
         rulers.setChecked(False)
-        self.assertFalse(AppConfig().get(AppConfig.SHOW_RULERS))
-        AppConfig().set(AppConfig.SHOW_RULERS, True)
+        self.assertFalse(self.app_config.get(AppConfig.SHOW_RULERS))
+        self.app_config.set(AppConfig.SHOW_RULERS, True)
         self.assertTrue(rulers.isChecked())
         self.assertEqual(len(rulers.actions()), 3)  # Highlights, lock guides, clear guides
 
@@ -182,10 +181,10 @@ class CanvasBarTest(IntraPaintTestCase):
         """The Selection overlay toggle is checked while the overlay shows, and toggling it shows or hides it."""
         overlay = self.bar._overlay_button  # pylint: disable=protected-access
         assert overlay is not None
-        self.assertEqual(overlay.isChecked(), AppConfig().get(AppConfig.SHOW_SELECTION_OVERLAY))
+        self.assertEqual(overlay.isChecked(), self.app_config.get(AppConfig.SHOW_SELECTION_OVERLAY))
         overlay.setChecked(False)
-        self.assertFalse(AppConfig().get(AppConfig.SHOW_SELECTION_OVERLAY))
-        AppConfig().set(AppConfig.SHOW_SELECTION_OVERLAY, True)
+        self.assertFalse(self.app_config.get(AppConfig.SHOW_SELECTION_OVERLAY))
+        self.app_config.set(AppConfig.SHOW_SELECTION_OVERLAY, True)
         self.assertTrue(overlay.isChecked())
 
     def test_extras_toggle_follows_cache(self) -> None:
@@ -194,8 +193,8 @@ class CanvasBarTest(IntraPaintTestCase):
         assert extras_button is not None
         self.assertTrue(extras_button.isChecked())
         extras_button.setChecked(False)
-        self.assertFalse(Cache().get(Cache.SHOW_CANVAS_EXTRAS))
-        Cache().set(Cache.SHOW_CANVAS_EXTRAS, True)
+        self.assertFalse(self.cache.get(Cache.SHOW_CANVAS_EXTRAS))
+        self.cache.set(Cache.SHOW_CANVAS_EXTRAS, True)
         self.assertTrue(extras_button.isChecked())
 
     def test_more_popover_toggles_options(self) -> None:
@@ -203,9 +202,9 @@ class CanvasBarTest(IntraPaintTestCase):
         and control hints."""
         content = self.bar.more_popover_content()
         check_boxes = content.findChildren(QCheckBox)
-        options = ((Cache(), Cache.SHOW_CANVAS_EXTRAS), (AppConfig(), AppConfig.SHOW_SELECTION_OVERLAY),
-                   (AppConfig(), AppConfig.SHOW_RULERS), (AppConfig(), AppConfig.SHOW_RULER_HIGHLIGHTS),
-                   (AppConfig(), AppConfig.SHOW_TOOL_CONTROL_HINTS))
+        options = ((self.cache, Cache.SHOW_CANVAS_EXTRAS), (self.app_config, AppConfig.SHOW_SELECTION_OVERLAY),
+                   (self.app_config, AppConfig.SHOW_RULERS), (self.app_config, AppConfig.SHOW_RULER_HIGHLIGHTS),
+                   (self.app_config, AppConfig.SHOW_TOOL_CONTROL_HINTS))
         self.assertEqual(len(check_boxes), len(options))
         for check_box, (config, key) in zip(check_boxes, options):
             self.assertEqual(check_box.isChecked(), config.get(key))
@@ -233,8 +232,8 @@ class PlainCanvasBarTest(IntraPaintTestCase):
         """Without Rulers or the navigation button, the bar never shows "...", and its popover holds only the hints
         toggle."""
         image_stack = ImageStack(IMAGE_SIZE, QSize(256, 256), QSize(8, 8), QSize(2048, 2048),
-                                 UndoStack(), AppConfig(), Cache())
-        panel = ImagePanel(image_stack, HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
+                                 UndoStack(), self.app_config, self.cache)
+        panel = ImagePanel(image_stack, HotkeyFilter(), self.app_config, self.cache, self.key_config)
         panel.show()
         try:
             bar = panel.control_bar

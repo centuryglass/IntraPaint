@@ -38,7 +38,7 @@ class GeneratorPanelConfigTest(IntraPaintTestCase):
 
     def _set_shared_panel_values(self) -> Cache:
         """Sets the non-default values both forms of `StableDiffusionPanel` read, and returns the cache."""
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.EDIT_MODE, EDIT_MODE_IMG2IMG)
         _set_options(cache, Cache.SD_MODEL, ['model-a', 'model-b'], 'model-b')
         cache.set(Cache.PROMPT, 'a lighthouse at dusk')
@@ -57,7 +57,7 @@ class GeneratorPanelConfigTest(IntraPaintTestCase):
         cache.set(Cache.GUIDANCE_SCALE, 6.5)
         cache.set(Cache.SAMPLING_STEPS, 12)
         cache.set(Cache.INPAINT_FULL_RES_PADDING, 48)
-        app_config = AppConfig()
+        app_config = self.app_config
         app_config.set(AppConfig.MASK_BLUR, 9)
         app_config.set(AppConfig.MAX_IMAGE_SIZE, QSize(2000, 2000))
         return cache
@@ -102,7 +102,7 @@ class GeneratorPanelConfigTest(IntraPaintTestCase):
         cache.set(Cache.INPAINT_FULL_RES, True)
         cache.set(Cache.WEBUI_TILING_AVAILABLE, True)
         cache.set(Cache.WEBUI_TILING, True)
-        panel = StableDiffusionPanel(True, AppStateTracker(), Cache(), AppConfig())
+        panel = StableDiffusionPanel(True, AppStateTracker(), self.cache, self.app_config)
         self._assert_shared_panel_values(panel)
         self.assertFalse(panel.prompt_tool_buttons[1].isHidden())
         self.assertEqual(panel._masked_content_combobox.currentText(), 'fill')
@@ -113,14 +113,14 @@ class GeneratorPanelConfigTest(IntraPaintTestCase):
         """The ComfyUI panel shows the stored values, and the context limit's stored state."""
         cache = self._set_shared_panel_values()
         cache.set(Cache.INPAINT_FULL_RES, False)
-        panel = StableDiffusionPanel(False, AppStateTracker(), Cache(), AppConfig())
+        panel = StableDiffusionPanel(False, AppStateTracker(), self.cache, self.app_config)
         self._assert_shared_panel_values(panel)
         self.assertTrue(panel.tiling_button.isHidden())
         self.assertTrue(panel.context_field.is_off())
 
     def test_webui_advanced_controls_show_stored_values(self) -> None:
         """The WebUI advanced controls show the stored variation, seed resize, tiling and face restoration values."""
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.WEBUI_SUBSEED, 4321)
         cache.set(Cache.WEBUI_LAST_SUBSEED, '8765')
         cache.set(Cache.WEBUI_SUBSEED_STRENGTH, 0.3)
@@ -140,7 +140,7 @@ class GeneratorPanelConfigTest(IntraPaintTestCase):
 
     def test_comfyui_advanced_controls_show_stored_values(self) -> None:
         """The ComfyUI advanced controls show the stored model config, inpainting model and tiled VAE values."""
-        cache = Cache()
+        cache = self.cache
         _set_options(cache, Cache.COMFYUI_MODEL_CONFIG, ['auto', 'v1-inference.yaml'], 'v1-inference.yaml')
         cache.set(Cache.COMFYUI_INPAINTING_MODEL, True)
         cache.set(Cache.COMFYUI_TILED_VAE, True)
@@ -154,13 +154,13 @@ class GeneratorPanelConfigTest(IntraPaintTestCase):
 
     def test_soft_inpainting_controls_show_stored_values(self) -> None:
         """The soft inpainting controls show the stored state, the narrow blur hint and the backend's settings."""
-        cache = Cache()
-        save_parameter_defs(Cache(), [ParameterDef(key='strength', display_name='Strength', default_value=1.0,
+        cache = self.cache
+        save_parameter_defs(self.cache, [ParameterDef(key='strength', display_name='Strength', default_value=1.0,
                                                    min_val=0.05, max_val=1.0, step_val=0.05)])
         cache.set(Cache.SOFT_INPAINTING_AVAILABLE, True)
         cache.set(Cache.SOFT_INPAINTING, True)
-        AppConfig().set(AppConfig.MASK_BLUR, 2)
-        controls = SoftInpaintingControls(cache, AppConfig())
+        self.app_config.set(AppConfig.MASK_BLUR, 2)
+        controls = SoftInpaintingControls(cache, self.app_config)
         self.assertFalse(controls.checkbox.isHidden())
         self.assertTrue(controls.checkbox.isChecked())
         self.assertFalse(controls.hint.isHidden())
@@ -168,11 +168,11 @@ class GeneratorPanelConfigTest(IntraPaintTestCase):
 
     def test_testing_panel_shows_stored_values(self) -> None:
         """The testing panel shows the stored edit mode and resolution, bounded by the maximum image size."""
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)
         cache.set(Cache.GENERATION_SIZE, QSize(640, 768))
-        AppConfig().set(AppConfig.MAX_IMAGE_SIZE, QSize(2000, 2000))
-        panel = TestControlPanel(cache, AppConfig())
+        self.app_config.set(AppConfig.MAX_IMAGE_SIZE, QSize(2000, 2000))
+        panel = TestControlPanel(cache, self.app_config)
         self.assertEqual(panel._edit_mode_control.value(), EDIT_MODE_TXT2IMG)
         self.assertEqual(panel._gen_resolution_input.value(), QSize(640, 768))
         self.assertEqual(panel._gen_resolution_input.maximum, QSize(2000, 2000))

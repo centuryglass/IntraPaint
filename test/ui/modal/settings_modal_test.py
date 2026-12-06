@@ -6,7 +6,6 @@ from PySide6.QtGui import QFocusEvent, QKeyEvent, QKeySequence
 from PySide6.QtWidgets import QApplication, QKeySequenceEdit, QToolButton, QWidget
 
 from intrapaint.config.application_config import AppConfig
-from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import DIGIT_KEY_USE, KeyConfig
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.ui.input_fields.setting_fields import ColorSettingField, DirectorySettingField, KeybindingField, \
@@ -45,8 +44,8 @@ class SettingsModalTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.parent = QWidget()
-        self.modal = SettingsModal(self.parent, AppConfig(), Cache(), KeyConfig())
-        self.config = AppConfig()
+        self.modal = SettingsModal(self.parent, self.app_config, self.cache, self.key_config)
+        self.config = self.app_config
         self.modal.load_from_config(self.config)
 
     def tearDown(self) -> None:
@@ -137,7 +136,7 @@ class SettingsModalTest(IntraPaintTestCase):
 
     def test_keybindings_show_keycaps(self) -> None:
         """Key binding settings show a keycap per alternative binding, or a disabled placeholder when unbound."""
-        self.modal.load_from_config(KeyConfig())
+        self.modal.load_from_config(self.key_config)
         key = KeyConfig.DRAW_TOOL_KEY
         control = self.modal._inputs[key]  # pylint: disable=protected-access
         assert isinstance(control, KeybindingField)
@@ -288,8 +287,8 @@ class SettingsModalTest(IntraPaintTestCase):
 
     def test_modifier_bindings_offer_only_modifiers(self) -> None:
         """Modifier key settings use a combo box that only offers modifier combinations, or unbound."""
-        self.modal.load_from_config(KeyConfig())
-        for key in KeyConfig().get_keys():
+        self.modal.load_from_config(self.key_config)
+        for key in self.key_config.get_keys():
             if not key.endswith('_modifier'):
                 continue
             with self.subTest(key=key):
@@ -297,20 +296,20 @@ class SettingsModalTest(IntraPaintTestCase):
                 assert isinstance(control, ModifierSettingField)
                 for choice in control.choices():
                     self.assertTrue(all(part in ('Ctrl', 'Alt', 'Shift') for part in choice.split('+')) or choice == '')
-                control.setValue(KeyConfig().get(key))
-                self.assertEqual(KeyConfig().get(key), control.value())
+                control.setValue(self.key_config.get(key))
+                self.assertEqual(self.key_config.get(key), control.value())
 
     def test_entered_conflict_is_reported_inline(self) -> None:
         """Entering a key bound elsewhere shows the clash on both controls, without opening a dialog."""
-        self.modal.load_from_config(KeyConfig())
+        self.modal.load_from_config(self.key_config)
         first, second = KeyConfig.DRAW_TOOL_KEY, KeyConfig.TEXT_TOOL_KEY
         first_control = self.modal._inputs[first]  # pylint: disable=protected-access
         second_control = self.modal._inputs[second]  # pylint: disable=protected-access
         assert isinstance(first_control, KeybindingField) and isinstance(second_control, KeybindingField)
         self.assertEqual('', first_control.problem_text())
         second_control.setValue(first_control.value())
-        self.assertIn(KeyConfig().get_label(first).rstrip(':'), second_control.problem_text())
-        self.assertIn(KeyConfig().get_label(second).rstrip(':'), first_control.problem_text())
+        self.assertIn(self.key_config.get_label(first).rstrip(':'), second_control.problem_text())
+        self.assertIn(self.key_config.get_label(second).rstrip(':'), first_control.problem_text())
         second_control.setValue([])
         self.assertEqual('', first_control.problem_text())
         self.assertEqual('', second_control.problem_text())
@@ -330,7 +329,7 @@ class SettingsModalTest(IntraPaintTestCase):
 
     def test_restored_defaults_are_not_marked(self) -> None:
         """After every section restores its defaults, no row of any config shows as modified."""
-        self.modal.load_from_config(KeyConfig())
+        self.modal.load_from_config(self.key_config)
         pages = self.modal._pages.values()  # pylint: disable=protected-access
         for page in pages:
             for section in page.sections.values():

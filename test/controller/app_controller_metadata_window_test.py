@@ -7,10 +7,6 @@ from PySide6.QtCore import QSize
 from PySide6.QtGui import QColor, QImage
 from PySide6.QtWidgets import QApplication
 
-from intrapaint.config.a1111_config import A1111Config
-from intrapaint.config.application_config import AppConfig
-from intrapaint.config.cache import Cache
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.app_controller import AppController
 from intrapaint.util.arg_parser import build_arg_parser
 from test.base_test_case import IntraPaintTestCase
@@ -27,7 +23,7 @@ class AppControllerMetadataWindowTest(IntraPaintTestCase):
         args.mode = 'mock'
         args.server_url = ''
         args.fast_ngrok_connection = False
-        self.controller = AppController(args, AppConfig(), Cache(), KeyConfig(), A1111Config())
+        self.controller = AppController(args, self.app_config, self.cache, self.key_config, self.a1111_config)
         self.temp_dir = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp_dir.cleanup)
 

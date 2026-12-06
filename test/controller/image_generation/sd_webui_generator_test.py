@@ -13,10 +13,8 @@ from sd_backend_client import A1111Webservice, BackendConnectionError, Parameter
 from sd_backend_client.api.a1111_webservice import ULTIMATE_UPSCALE_SCRIPT
 from sd_backend_client.api.webui.controlnet_webui_utils import get_all_preprocessors
 
-from intrapaint.config.a1111_config import A1111Config
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.config.saved_backends import BackendTarget, KIND_WEBUI, SavedBackend, \
     load_backends
 from intrapaint.controller.image_generation.sd_adapters.soft_inpainting_adapter import save_parameter_defs, save_value
@@ -43,7 +41,7 @@ class SDWebUIGeneratorTest(SdGeneratorTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.SAMPLING_METHOD, 'Euler a', add_missing_options=True)
         cache.set(Cache.MASKED_CONTENT, 'original')
         cache.set(Cache.GENERATOR_SCALING_MODES, UPSCALER_NAMES)  # Set from the server's upscaler list on connecting.
@@ -69,7 +67,8 @@ class SDWebUIGeneratorTest(SdGeneratorTestCase):
                                    for name in UPSCALER_NAMES])
 
         self.generator = SDWebUIGenerator(None, self.image_stack, AppStateTracker(),  # type: ignore
-                                          Cache(), AppConfig(), KeyConfig(), A1111Config(), self.server_args())
+                                          self.cache, self.app_config, self.key_config, self.a1111_config,
+                                          self.server_args())
         self.capture_generated_images(self.generator)
 
     @staticmethod
@@ -95,11 +94,9 @@ class SDWebUIGeneratorTest(SdGeneratorTestCase):
             'info': json.dumps(info)
         }
 
-    @staticmethod
-    def _set_canny_controlnet_unit() -> None:
+    def _set_canny_controlnet_unit(self) -> None:
         canny = get_all_preprocessors(['canny'])[0]
-        Cache().set(Cache.CONTROLNET_ARGS_0_WEBUI,
-                    SdGeneratorTestCase.controlnet_unit(CANNY_MODEL, canny))
+        self.cache.set(Cache.CONTROLNET_ARGS_0_WEBUI, SdGeneratorTestCase.controlnet_unit(CANNY_MODEL, canny))
 
     def _generate_and_check(self, snapshot_name: str) -> None:
         self.run_generate()
@@ -109,30 +106,30 @@ class SDWebUIGeneratorTest(SdGeneratorTestCase):
 
     def test_txt2img(self) -> None:
         """Text to image sends one txt2img request with the cached settings and no image data."""
-        Cache().set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)
+        self.cache.set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)
         self._generate_and_check('txt2img')
 
     def test_txt2img_controlnet_reusing_generation_area(self) -> None:
         """A ControlNet unit reusing the generation area gets its own copy of the image in text to image mode."""
-        Cache().set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)
+        self.cache.set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)
         self._set_canny_controlnet_unit()
         self._generate_and_check('txt2img_controlnet')
 
     def test_img2img(self) -> None:
         """Image to image sends the generation area content as the init image."""
-        Cache().set(Cache.EDIT_MODE, EDIT_MODE_IMG2IMG)
+        self.cache.set(Cache.EDIT_MODE, EDIT_MODE_IMG2IMG)
         self._generate_and_check('img2img')
 
 
     def test_img2img_flattens_transparent_source(self) -> None:
         """Transparent source pixels are sent composited over the generation backdrop color."""
-        Cache().set(Cache.EDIT_MODE, EDIT_MODE_IMG2IMG)
+        self.cache.set(Cache.EDIT_MODE, EDIT_MODE_IMG2IMG)
         self.clear_source_corner()
         self._generate_and_check('img2img_transparent_source')
 
     def test_inpaint(self) -> None:
         """Inpainting sends the init image and a grayscale mask, with the inpainting options."""
-        Cache().set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
+        self.cache.set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
         self._generate_and_check('inpaint')
         # The WebUI blends on the server, so its results keep the estimating path:
         self.assertEqual(list(self.generated_layers.values()), [None] * len(self.generated_images))
@@ -141,14 +138,14 @@ class SDWebUIGeneratorTest(SdGeneratorTestCase):
 
     def test_inpaint_soft_inpainting(self) -> None:
         """Soft inpainting adds the WebUI script's arguments, with saved values replacing the script defaults."""
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
         cache.set(Cache.SOFT_INPAINTING_AVAILABLE, True)
         cache.set(Cache.SOFT_INPAINTING, True)
         parameters = [ParameterDef(key='schedule_bias', display_name='Schedule bias', default_value=1.0, min_val=0.0,
                                    max_val=8.0, step_val=0.1)]
-        save_parameter_defs(Cache(), parameters)
-        save_value(Cache(), 'schedule_bias', 2.5)
+        save_parameter_defs(self.cache, parameters)
+        save_value(self.cache, 'schedule_bias', 2.5)
         self.backend.route('GET', '/sdapi/v1/scripts', {'txt2img': [], 'img2img': ['soft inpainting']})
         self.backend.route('GET', '/sdapi/v1/script-info', [])
         self._generate_and_check('inpaint_soft_inpainting')
@@ -158,8 +155,8 @@ class SDWebUIGeneratorTest(SdGeneratorTestCase):
     def test_inpaint_full_res(self) -> None:
         """Limited context crops the image and mask locally, sends them with inpaint_full_res off, and reports each
         result's crop at the generation resolution."""
-        Cache().set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
-        Cache().set(Cache.INPAINT_FULL_RES, True)
+        self.cache.set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
+        self.cache.set(Cache.INPAINT_FULL_RES, True)
         self._generate_and_check('inpaint_full_res')
         body = self.backend.posts()[0].arguments['body']
         self.assertFalse(body['inpaint_full_res'])
@@ -170,14 +167,14 @@ class SDWebUIGeneratorTest(SdGeneratorTestCase):
         """A crop whose generation-resolution size happens to equal the generation area's size is still scaled back
         and drawn into the source."""
         self.select_crop_at_area_size()
-        Cache().set(Cache.BATCH_COUNT, 1)
+        self.cache.set(Cache.BATCH_COUNT, 1)
         self.run_generate()
         self.assert_results_keep_source_outside_crop(QColor(Qt.GlobalColor.blue))
 
     def test_inpaint_full_res_context_pin(self) -> None:
         """With a pin stretching the crop, the image and mask are cropped locally and sent with inpaint_full_res off."""
-        Cache().set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
-        Cache().set(Cache.INPAINT_FULL_RES, True)
+        self.cache.set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
+        self.cache.set(Cache.INPAINT_FULL_RES, True)
         self.image_stack.context_pins.add(CONTEXT_PIN)
         self._generate_and_check('inpaint_full_res_context_pin')
         body = self.backend.posts()[0].arguments['body']
@@ -189,7 +186,7 @@ class SDWebUIGeneratorTest(SdGeneratorTestCase):
 
     def test_inpaint_full_res_tiling(self) -> None:
         """Tiling sends inpainting requests with inpaint_full_res off, and leaves the context limit on."""
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
         cache.set(Cache.INPAINT_FULL_RES, True)
         cache.set(Cache.WEBUI_TILING_AVAILABLE, True)
@@ -202,7 +199,7 @@ class SDWebUIGeneratorTest(SdGeneratorTestCase):
 
     def test_inpaint_controlnet_reusing_generation_area(self) -> None:
         """A ControlNet unit reusing the generation area sends no image of its own when inpainting."""
-        Cache().set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
+        self.cache.set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
         self._set_canny_controlnet_unit()
         self._generate_and_check('inpaint_controlnet')
 
@@ -217,7 +214,7 @@ class SDWebUIGeneratorTest(SdGeneratorTestCase):
     def test_paste_mask_covers_blur_reach(self) -> None:
         """With the blend-past-selection option the paste mask is the selection grown by the blur band's reach at the
         generation area's scale, hard-edged."""
-        AppConfig().set(AppConfig.INPAINT_BLEND_PAST_SELECTION, True)
+        self.app_config.set(AppConfig.INPAINT_BLEND_PAST_SELECTION, True)
         # Blur 4 reaches 10 generation px, ceil(10 * 300 / 512) = 6 image px:
         mask = self.generator.get_paste_mask()
         selection = SELECTION_BOUNDS.translated(-GENERATION_AREA.topLeft())
@@ -242,18 +239,18 @@ class SDWebUIGeneratorTest(SdGeneratorTestCase):
         for name, result in stubbed_results.items():
             setattr(generator, name, lambda *_args, value=result: value)
         generator._window = MagicMock()  # pylint: disable=protected-access
-        Cache().set(Cache.INPAINT_OPTIONS_AVAILABLE, False)
+        self.cache.set(Cache.INPAINT_OPTIONS_AVAILABLE, False)
 
         self.assertTrue(generator.configure_or_connect())
-        self.assertTrue(Cache().get(Cache.INPAINT_OPTIONS_AVAILABLE))
+        self.assertTrue(self.cache.get(Cache.INPAINT_OPTIONS_AVAILABLE))
         generator.disconnect_or_disable()
-        self.assertFalse(Cache().get(Cache.INPAINT_OPTIONS_AVAILABLE))
+        self.assertFalse(self.cache.get(Cache.INPAINT_OPTIONS_AVAILABLE))
 
     def test_unreachable_server_fails_with_reason(self) -> None:
         """Connecting to a server that doesn't answer opens no dialog, gives the reason, and saves nothing."""
         generator = self.generator
         assert isinstance(generator, SDWebUIGenerator)
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.BACKENDS, [])
         generator.set_backend_target(BackendTarget(KIND_WEBUI, 'http://down:7861',
                                                    SavedBackend.create(KIND_WEBUI, 'http://down:7861')))
@@ -268,7 +265,7 @@ class SDWebUIGeneratorTest(SdGeneratorTestCase):
 
     def test_disconnect_ends_tiling(self) -> None:
         """Disconnecting the WebUI stops its tiling option from turning off the context limit."""
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.INPAINT_FULL_RES, True)
         cache.set(Cache.WEBUI_TILING, True)
         cache.set(Cache.WEBUI_TILING_AVAILABLE, True)
@@ -278,19 +275,19 @@ class SDWebUIGeneratorTest(SdGeneratorTestCase):
 
     def test_upscale_basic(self) -> None:
         """Upscaling without Stable Diffusion sends the whole image to the extras endpoint."""
-        Cache().set(Cache.SCALING_MODE, 'R-ESRGAN 4x+')
+        self.cache.set(Cache.SCALING_MODE, 'R-ESRGAN 4x+')
         self.generator.upscale_image(self.image_stack.qimage(), UPSCALE_SIZE, self.status, self.status)
         self.assert_requests_match_snapshot('upscale_basic')
         self.assertEqual(self.status.emitted[-1].size(), UPSCALE_SIZE)
 
     def test_upscale_applies_result(self) -> None:
         """Upscaling loads the upscaled image into the image stack as one undo step."""
-        Cache().set(Cache.SCALING_MODE, 'R-ESRGAN 4x+')
+        self.cache.set(Cache.SCALING_MODE, 'R-ESRGAN 4x+')
         self.assert_upscale_applied_as_one_undo_step()
 
     def test_upscale_with_locked_layer_only_resizes_canvas(self) -> None:
         """With a locked layer, upscaling resizes the canvas and adds the result without scaling existing layers."""
-        Cache().set(Cache.SCALING_MODE, 'R-ESRGAN 4x+')
+        self.cache.set(Cache.SCALING_MODE, 'R-ESRGAN 4x+')
         source_layer = self.image_stack.active_layer
         source_layer.locked = True
         UndoStack().clear()
@@ -303,7 +300,7 @@ class SDWebUIGeneratorTest(SdGeneratorTestCase):
 
     def test_upscale_stable_diffusion(self) -> None:
         """Stable Diffusion upscaling sends img2img with a tile ControlNet unit and the Ultimate SD Upscale script."""
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.EDIT_MODE, EDIT_MODE_IMG2IMG)
         cache.set(Cache.SCALING_MODE, 'R-ESRGAN 4x+')
         cache.set(Cache.SD_UPSCALING_AVAILABLE, True)
@@ -327,7 +324,7 @@ class SDWebUIGeneratorTest(SdGeneratorTestCase):
     def test_variations_change_only_the_swept_field(self) -> None:
         """Each value's request matches a normal one-image request except for the swept field, and `Cache` is
         unchanged."""
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
         cache.set(Cache.BATCH_COUNT, 1)
         cache.set(Cache.BATCH_SIZE, 1)
@@ -346,7 +343,7 @@ class SDWebUIGeneratorTest(SdGeneratorTestCase):
     def test_variations_sweep_dropdown_options(self) -> None:
         """A sampler or masked content sweep changes only its request field, and masked content is sent as the fill
         option's index."""
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
         cache.set(Cache.BATCH_COUNT, 1)
         cache.set(Cache.BATCH_SIZE, 1)
@@ -369,13 +366,13 @@ class SDWebUIGeneratorTest(SdGeneratorTestCase):
         """Masked content is offered for inpainting only, and the sampler in every mode."""
         assert isinstance(self.generator, SDWebUIGenerator)
         for edit_mode in (EDIT_MODE_TXT2IMG, EDIT_MODE_IMG2IMG, EDIT_MODE_INPAINT):
-            Cache().set(Cache.EDIT_MODE, edit_mode)
+            self.cache.set(Cache.EDIT_MODE, edit_mode)
             self.assertIn(Cache.SAMPLING_METHOD, self.generator.sweep_keys())
             self.assertEqual(Cache.MASKED_CONTENT in self.generator.sweep_keys(), edit_mode == EDIT_MODE_INPAINT)
 
     def test_variations_give_every_value_the_same_seeds(self) -> None:
         """Several images per value make one batch per value, each starting from the sweep's seed."""
-        Cache().set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)
+        self.cache.set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)
         self.run_generate(VariationSweep(Cache.GUIDANCE_SCALE, 'CFG scale', (3.0, 9.0), 3, 4321, 1))
         bodies = self._generation_bodies()
         self.assertEqual([(body['seed'], body['batch_size'], body['n_iter'], body['cfg_scale']) for body in bodies],
@@ -385,8 +382,8 @@ class SDWebUIGeneratorTest(SdGeneratorTestCase):
 
     def test_variations_leave_out_controlnet_previews(self) -> None:
         """Images a request returns past the value's own, such as ControlNet previews, are not results."""
-        Cache().set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)
-        Cache().set(Cache.BATCH_SIZE, 4)
+        self.cache.set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)
+        self.cache.set(Cache.BATCH_SIZE, 4)
         assert isinstance(self.generator, SDWebUIGenerator)
         self.assertNotIn(Cache.CLIP_SKIP, self.generator.sweep_keys())
         self.backend.route('POST', Endpoints.TXT2IMG, _response_with_extra_image)

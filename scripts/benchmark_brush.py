@@ -65,7 +65,8 @@ class Case(NamedTuple):
 class BrushBenchmark(NamedTuple):
     """The benchmark cases for one brush type."""
     layer_size: QSize
-    create_brush: Callable[[ImageLayer], LayerBrush]
+    # Creates a brush on a layer, with the context that holds the configs it reads:
+    create_brush: Callable[[ImageLayer, AppContext], LayerBrush]
     # Applies a case's settings to a new brush:
     configure: Callable[[LayerBrush, Case], None]
     # Returns the brush's buffer timer and the slot its timeout calls:
@@ -79,32 +80,36 @@ def _smudge_steps(case: Case, _event_count: int) -> int:
     return max(abs(case.end.x() - case.start.x()), abs(case.end.y() - case.start.y()))
 
 
-def _create_filter_brush(layer: ImageLayer) -> LayerBrush:
+def _create_smudge_brush(layer: ImageLayer, _context: AppContext) -> LayerBrush:
+    return SmudgeBrush(layer)
+
+
+def _create_filter_brush(layer: ImageLayer, context: AppContext) -> LayerBrush:
     # Filters only use the image stack when applied from the menu:
     image_stack = ImageStack(layer.size, layer.size, QSize(8, 8), QSize(1024, 1024), layer.undo_stack,
-                             AppConfig(), Cache())
+                             context.service(AppConfig), context.service(Cache))
     return FilterBrush(BlurFilter(image_stack), layer)
 
 
-def _create_draw_brush(layer: ImageLayer) -> LayerBrush:
+def _create_draw_brush(layer: ImageLayer, _context: AppContext) -> LayerBrush:
     brush = QtPaintBrush(layer)
     brush.brush_color = QColor(30, 90, 200)
     return brush
 
 
-def _create_eraser_brush(layer: ImageLayer) -> LayerBrush:
+def _create_eraser_brush(layer: ImageLayer, _context: AppContext) -> LayerBrush:
     brush = QtPaintBrush(layer)
     brush.eraser = True
     return brush
 
 
-def _create_offset_clone_brush(layer: ImageLayer) -> LayerBrush:
+def _create_offset_clone_brush(layer: ImageLayer, _context: AppContext) -> LayerBrush:
     brush = CloneStampBrush(layer)
     brush.source_offset = QPoint(-60, 200)
     return brush
 
 
-def _create_fixed_clone_brush(layer: ImageLayer) -> LayerBrush:
+def _create_fixed_clone_brush(layer: ImageLayer, _context: AppContext) -> LayerBrush:
     brush = CloneStampBrush(layer)
     brush.source_pos = QPoint(800, 600)
     return brush
@@ -112,7 +117,7 @@ def _create_fixed_clone_brush(layer: ImageLayer) -> LayerBrush:
 
 # The MyPaint brush module needs `init_libmypaint` to have run before it is imported, which `main` does:
 # pylint: disable=import-outside-toplevel
-def _create_mypaint_brush(layer: ImageLayer) -> LayerBrush:
+def _create_mypaint_brush(layer: ImageLayer, _context: AppContext) -> LayerBrush:
     from intrapaint.image.brush.mypaint_layer_brush import MyPaintLayerBrush
     brush = MyPaintLayerBrush(layer)
     brush.brush_color = QColor(30, 90, 200)
@@ -152,7 +157,7 @@ def _event_count(_case: Case, event_count: int) -> int:
 
 
 BENCHMARKS = {
-    'smudge': BrushBenchmark(QSize(2400, 1200), SmudgeBrush, _configure_qt_brush(0.7), _qt_buffer_timer,
+    'smudge': BrushBenchmark(QSize(2400, 1200), _create_smudge_brush, _configure_qt_brush(0.7), _qt_buffer_timer,
                              _smudge_steps, [
         Case('hard, size 40', 40, 1.0, True, QPoint(100, 600), QPoint(2300, 600), 30),
         Case('soft, size 40', 40, 0.3, True, QPoint(100, 600), QPoint(2300, 600), 30),
@@ -212,9 +217,10 @@ def _timed(call: Callable[[], None], durations: list[float]) -> None:
     durations.append(time.perf_counter() - start)
 
 
-def run_case(benchmark: BrushBenchmark, layer: ImageLayer, case: Case) -> tuple[float, float, int]:
+def run_case(benchmark: BrushBenchmark, layer: ImageLayer, case: Case,
+             context: AppContext) -> tuple[float, float, int]:
     """Draws one stroke, then undoes it. Returns draw seconds, worst call seconds, and work unit count."""
-    brush = benchmark.create_brush(layer)
+    brush = benchmark.create_brush(layer, context)
     benchmark.configure(brush, case)
     brush.brush_size = case.size
     durations: list[float] = []
@@ -245,15 +251,16 @@ def main() -> None:
     try:
         config_path = os.path.join(config_dir, 'app_config.json')
         shutil.copyfile(os.path.join(PROJECT_ROOT, 'test', 'resources', 'app_config_test.json'), config_path)
-        install_context(AppContext({AppConfig: (config_path,)}))
-        init_libmypaint(AppConfig())
+        context = AppContext({AppConfig: (config_path,)})
+        install_context(context)
+        init_libmypaint(context.service(AppConfig))
         brush_names = list(BENCHMARKS) if args.brush == 'all' else [args.brush]
         print(f"{'case':<44}{'draw ms':>10}{'per unit us':>13}{'worst call ms':>15}")
         for brush_name in brush_names:
             benchmark = BENCHMARKS[brush_name]
             layer = ImageLayer(brush_test_pattern(benchmark.layer_size), 'benchmark layer', UndoStack())
             for case in benchmark.cases:
-                runs = [run_case(benchmark, layer, case) for _ in range(args.repeats)]
+                runs = [run_case(benchmark, layer, case, context) for _ in range(args.repeats)]
                 total = min(run[0] for run in runs)
                 worst = min(run[1] for run in runs)
                 unit_count = runs[0][2]

@@ -21,11 +21,11 @@ class PanelLayoutTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.controller = mock_app_controller()
+        self.controller = mock_app_controller(self.app_config, self.cache, self.key_config, self.a1111_config)
 
     def test_panel_layouts_match_snapshots(self) -> None:
         """Each panel's sizes and layout problems match its snapshot."""
-        for scene in panel_scenes(self.controller):
+        for scene in panel_scenes(self.controller, self.app_config, self.cache):
             panel = scene.build(self.controller)
             if panel is None:
                 continue

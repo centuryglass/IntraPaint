@@ -45,8 +45,8 @@ class _QuickStrokeCardTestBase(ToolTestCase):
         assert tool_class is not None
         self.layer = self.image_stack.create_layer(image_data=brush_test_pattern(self.IMAGE_SIZE))
         self.image_stack.active_layer = self.layer
-        self.tool = self.activate_tool(tool_class(self.image_stack, self.image_viewer, AppConfig(), Cache(),
-                                                  KeyConfig()))
+        self.tool = self.activate_tool(tool_class(self.image_stack, self.image_viewer, self.app_config, self.cache,
+                                                  self.key_config))
         UndoStack().clear()
 
     def open_card(self, point: QPoint = CENTER):
@@ -118,24 +118,24 @@ class _QuickStrokeCardTestBase(ToolTestCase):
         """Changing a field changes its Cache key, and a change to the key updates the field."""
         card = self.open_card()
         card.size_field.set_value(41)
-        self.assertEqual(Cache().get(self.SIZE_KEY), 41)
-        Cache().set(self.SIZE_KEY, 17)
+        self.assertEqual(self.cache.get(self.SIZE_KEY), 41)
+        self.cache.set(self.SIZE_KEY, 17)
         self.assertEqual(card.size_field.value(), 17)
         if self.OPACITY_KEY is not None:
             opacity_field = card.fields[1]
             opacity_field.set_value(0.5)
-            self.assertAlmostEqual(Cache().get(self.OPACITY_KEY), 0.5)
-            Cache().set(self.OPACITY_KEY, 0.25)
+            self.assertAlmostEqual(self.cache.get(self.OPACITY_KEY), 0.5)
+            self.cache.set(self.OPACITY_KEY, 0.25)
             self.assertAlmostEqual(opacity_field.value(), 0.25)
 
     def test_card_reveals_pressure_links_when_a_tablet_is_seen(self) -> None:
         """An open card, and one opened later, show the pressure links once a tablet is seen."""
         if self.OPACITY_KEY is None:
             self.skipTest('The tool has no pressure links')
-        Cache().set(Cache.EXPECT_TABLET_INPUT, False)
+        self.cache.set(Cache.EXPECT_TABLET_INPUT, False)
         card = self.open_card()
         self.assertFalse(card.size_field.pressure_link_available())
-        Cache().set(Cache.EXPECT_TABLET_INPUT, True)
+        self.cache.set(Cache.EXPECT_TABLET_INPUT, True)
         self.assertTrue(card.size_field.pressure_link_available())
 
     def test_escape_closes_card(self) -> None:
@@ -212,12 +212,12 @@ class _QuickStrokeCardTestBase(ToolTestCase):
         self.assertEqual(card.swatches is not None, self.COLOR_ROW)
         if not self.COLOR_ROW:
             return
-        Cache().set(Cache.RECENT_COLORS, ['#ffff0000', '#ff00ff00'])
+        self.cache.set(Cache.RECENT_COLORS, ['#ffff0000', '#ff00ff00'])
         swatches = card.swatches
         assert swatches is not None
         self.assertEqual(len(swatches.colors()), 2)
         swatches.color_clicked.emit(QColor('#ff00ff00'))
-        self.assertEqual(Cache().get_color(Cache.LAST_BRUSH_COLOR, QColor()), QColor('#ff00ff00'))
+        self.assertEqual(self.cache.get_color(Cache.LAST_BRUSH_COLOR, QColor()), QColor('#ff00ff00'))
         self.assertTrue(card.isVisible())
 
     def test_color_dialog_closes_card(self) -> None:
@@ -244,7 +244,7 @@ class MyPaintQuickStrokeCardTest(_QuickStrokeCardTestBase):
     def test_favorites_row(self) -> None:
         """The row is hidden without favorites, and shows them with the active one checked. Clicking one selects
            the brush and closes the card."""
-        AppConfig().set(FAV_CONFIG_KEY, [])
+        self.app_config.set(FAV_CONFIG_KEY, [])
         card = self.open_card()
         row = card.favorites_row
         assert row is not None
@@ -255,13 +255,13 @@ class MyPaintQuickStrokeCardTest(_QuickStrokeCardTestBase):
         candidates = [path for group in library.categories for path in library.brush_paths(group)][:3]
         self.assertGreaterEqual(len(candidates), 2)
         names = [f'{path.split("/")[-2]}/{path.split("/")[-1][:-4]}' for path in candidates]
-        AppConfig().set(FAV_CONFIG_KEY, names)
+        self.app_config.set(FAV_CONFIG_KEY, names)
         card = self.open_card()
         self.assertEqual(len(card.favorite_buttons), len(candidates))
         self.assertFalse(card.favorites_row.isHidden())  # type: ignore[union-attr]
         card.favorite_buttons[1].click()
         self.assertFalse(card.isVisible())
-        self.assertTrue(Cache().get(Cache.MYPAINT_BRUSH).endswith(candidates[1].split('/')[-1]))
+        self.assertTrue(self.cache.get(Cache.MYPAINT_BRUSH).endswith(candidates[1].split('/')[-1]))
 
 
 class DrawQuickStrokeCardTest(_QuickStrokeCardTestBase):
@@ -295,8 +295,8 @@ class OtherToolsKeepRightButtonTest(ToolTestCase):
         self.image_stack.active_layer = layer
         for tool_class in (CloneStampTool, SelectionBrushTool):
             with self.subTest(tool=tool_class.__name__):
-                tool = self.activate_tool(tool_class(self.image_stack, self.image_viewer, AppConfig(), Cache(),
-                                                     KeyConfig()))
+                tool = self.activate_tool(tool_class(self.image_stack, self.image_viewer, self.app_config, self.cache,
+                                                     self.key_config))
                 self.assertIsNone(tool.quick_stroke_keys())
                 self.mouse_drag([CENTER], RIGHT)
                 self.assertIsNone(tool.quick_card)

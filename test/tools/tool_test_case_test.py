@@ -15,8 +15,8 @@ from test.tools.tool_test_case import ToolTestCase
 class _RecordingTool(BaseTool):
     """Records the mouse events it receives, along with their image coordinates."""
 
-    def __init__(self) -> None:
-        super().__init__(KeyConfig.BRUSH_TOOL_KEY, 'Recording tool', '', QIcon(), Cache(), KeyConfig())
+    def __init__(self, cache: Cache, key_config: KeyConfig) -> None:
+        super().__init__(KeyConfig.BRUSH_TOOL_KEY, 'Recording tool', '', QIcon(), cache, key_config)
         self.calls: list[tuple[str, tuple[int, int], Qt.MouseButton]] = []
 
     def _record(self, name: str, event: Optional[QMouseEvent], image_coordinates: QPoint) -> bool:
@@ -39,7 +39,7 @@ class ToolTestCaseTest(ToolTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.tool = self.activate_tool(_RecordingTool())
+        self.tool = self.activate_tool(_RecordingTool(self.cache, self.key_config))
 
     def test_view_scale(self) -> None:
         """The whole image is shown at 1:1 scale."""

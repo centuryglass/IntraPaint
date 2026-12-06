@@ -7,9 +7,7 @@ import numpy as np
 from PySide6.QtCore import QPoint, QRect, Qt
 from PySide6.QtWidgets import QApplication
 
-from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.tools.free_selection_tool import FreeSelectionTool
 from intrapaint.undo_stack import UndoStack
@@ -28,8 +26,9 @@ class FreeSelectionToolTest(ContextPinGestureTests, SelectionToolTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.tool = self.activate_tool(FreeSelectionTool(self.image_stack, self.image_viewer, AppConfig(), Cache(),
-                                                         KeyConfig()))
+        self.tool = self.activate_tool(FreeSelectionTool(self.image_stack, self.image_viewer, self.app_config,
+                                                         self.cache,
+                                                         self.key_config))
         self.empty = np.zeros((self.IMAGE_SIZE.height(), self.IMAGE_SIZE.width()), dtype=bool)
 
     def tearDown(self) -> None:
@@ -160,7 +159,7 @@ class FreeSelectionToolTest(ContextPinGestureTests, SelectionToolTestCase):
            wraps around."""
         for expected in (SelectionMode.SUBTRACT, SelectionMode.INTERSECT, SelectionMode.REPLACE, SelectionMode.ADD):
             self._press_key(Qt.Key.Key_Q, Qt.KeyboardModifier.ShiftModifier)
-            self.assertEqual(Cache().get(Cache.SELECTION_MODE), expected.value)
+            self.assertEqual(self.cache.get(Cache.SELECTION_MODE), expected.value)
 
     def test_tool_action_hotkey_toggles_deselect(self) -> None:
         """The tool action hotkey (Shift+Q) switches from the default add mode to subtract, so the next polygon subtracts."""

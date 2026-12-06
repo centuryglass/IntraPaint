@@ -2,9 +2,7 @@
 from PySide6.QtCore import QEvent, QPoint, QRect, QSize, Qt
 from PySide6.QtGui import QKeyEvent
 
-from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.tools.generation_area_tool import GenerationAreaTool
 from intrapaint.undo_stack import UndoStack
 from test.tools.tool_test_case import ToolTestCase
@@ -23,7 +21,8 @@ class GenerationAreaToolTestBase(ToolTestCase):
         self.image_stack.min_generation_area_size = QSize(8, 8)
         self.image_stack.max_generation_area_size = self.IMAGE_SIZE
         self.image_stack.generation_area = START_AREA
-        self.tool = GenerationAreaTool(self.image_stack, self.image_viewer, AppConfig(), Cache(), KeyConfig(),
+        self.tool = GenerationAreaTool(self.image_stack, self.image_viewer, self.app_config, self.cache,
+                                       self.key_config,
                                        show_handles=self.SHOW_HANDLES)
         self.tool_controller.add_tool(self.tool)
         self.activate_tool(self.tool)
@@ -131,7 +130,7 @@ class GenerationAreaToolHandleTest(GenerationAreaToolTestBase):
         """A handle drag undoes in one step and adds the finished size to the recent frames."""
         self.mouse_drag([QPoint(300, 200), QPoint(350, 250), QPoint(400, 300)], modifiers=SHIFT)
         self.assertEqual(UndoStack().undo_count(), 1)
-        self.assertIn('300x200', Cache().get(Cache.RECENT_GENERATION_AREA_SIZES))
+        self.assertIn('300x200', self.cache.get(Cache.RECENT_GENERATION_AREA_SIZES))
         UndoStack().undo()
         self.assertEqual(self.image_stack.generation_area, START_AREA)
 

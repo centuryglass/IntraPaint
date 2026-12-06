@@ -2,10 +2,8 @@
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QColor
 
-from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.config_entry import RangeKey
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.tools.brush_tool import brush_size_step
 from intrapaint.tools.draw_tool import DrawTool
 from intrapaint.ui.input_fields.fill_style_combo_box import BRUSH_PATTERN_DENSE_4, BRUSH_PATTERN_SOLID
@@ -22,7 +20,7 @@ class DrawToolTest(ToolTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.draw_tool = DrawTool(self.image_stack, self.image_viewer, AppConfig(), Cache(), KeyConfig())
+        self.draw_tool = DrawTool(self.image_stack, self.image_viewer, self.app_config, self.cache, self.key_config)
         self.tool_controller.add_tool(self.draw_tool)
         self.layer = self.image_stack.create_layer(image_data=brush_test_pattern(self.IMAGE_SIZE))
         self.image_stack.active_layer = self.layer
@@ -30,7 +28,7 @@ class DrawToolTest(ToolTestCase):
 
     def test_cache_settings_reach_brush(self) -> None:
         """Draw tool settings in the cache are applied to the brush."""
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.DRAW_TOOL_BRUSH_SIZE, 33)
         cache.set(Cache.DRAW_TOOL_OPACITY, 0.35)
         cache.set(Cache.DRAW_TOOL_HARDNESS, 0.4)
@@ -51,7 +49,7 @@ class DrawToolTest(ToolTestCase):
 
     def test_brush_size_stops_at_range_edges(self) -> None:
         """Size changes past either end of the size range stop at that end."""
-        cache = Cache()
+        cache = self.cache
         minimum = cache.get(Cache.DRAW_TOOL_BRUSH_SIZE, RangeKey.MIN)
         maximum = cache.get(Cache.DRAW_TOOL_BRUSH_SIZE, RangeKey.MAX)
         self.draw_tool.set_brush_size(maximum + 50)
@@ -63,7 +61,7 @@ class DrawToolTest(ToolTestCase):
 
     def test_size_keys_step_in_proportion_to_the_size(self) -> None:
         """Brush size keys change small brushes by one pixel and larger brushes by a tenth of their size."""
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.DRAW_TOOL_BRUSH_SIZE, 5)
         press_key(self.image_viewer, Qt.Key.Key_BracketRight)
         self.assertEqual(cache.get(Cache.DRAW_TOOL_BRUSH_SIZE), 6)
@@ -79,7 +77,7 @@ class DrawToolTest(ToolTestCase):
 
     def test_digit_keys_set_opacity(self) -> None:
         """Digit keys set the opacity to 10% through 100%, with 0 for 100%."""
-        cache = Cache()
+        cache = self.cache
         for key, expected in ((Qt.Key.Key_3, 0.3), (Qt.Key.Key_7, 0.7), (Qt.Key.Key_0, 1.0), (Qt.Key.Key_1, 0.1)):
             with self.subTest(key=key):
                 press_key(self.image_viewer, key)
@@ -88,7 +86,7 @@ class DrawToolTest(ToolTestCase):
 
     def test_digit_keys_leave_opacity_alone_while_canvas_is_hidden(self) -> None:
         """With the canvas hidden, as while the generated image selector replaces it, digits go to their other uses."""
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.DRAW_TOOL_OPACITY, 0.55)
         self.image_viewer.hide()
         press_key(self.image_panel, Qt.Key.Key_5)
@@ -96,7 +94,7 @@ class DrawToolTest(ToolTestCase):
 
     def test_drag_draws_on_layer_as_one_undo_step(self) -> None:
         """A mouse drag draws on the active layer, and undoing it restores the layer."""
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.DRAW_TOOL_BRUSH_SIZE, 40)
         cache.set(Cache.DRAW_TOOL_OPACITY, 0.7)
         cache.set(Cache.DRAW_TOOL_HARDNESS, 0.5)

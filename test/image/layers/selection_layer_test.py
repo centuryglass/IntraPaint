@@ -15,7 +15,6 @@ from PySide6.QtCore import QPoint, QRect, QSize, Qt, QRectF
 from PySide6.QtGui import QImage, QPainter, QColor, QPainterPath
 from PySide6.QtWidgets import QApplication
 
-from intrapaint.config.cache import Cache
 from intrapaint.config.application_config import AppConfig
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.image.layers.layer_content_ops import select_layer_content
@@ -41,7 +40,7 @@ class SelectionLayerContentBoundsTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.image_stack = ImageStack(IMAGE_SIZE, GENERATION_AREA.size(), QSize(8, 8), QSize(1024, 1024),
-                                      UndoStack(), AppConfig(), Cache())
+                                      UndoStack(), self.app_config, self.cache)
         self.image_stack.generation_area = GENERATION_AREA
         self.selection_layer = self.image_stack.selection_layer
 
@@ -115,7 +114,7 @@ class SelectionLayerOperationTestCase(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.image_stack = ImageStack(SMALL_SIZE, SMALL_SIZE, QSize(8, 8), QSize(64, 64),
-                                      UndoStack(), AppConfig(), Cache())
+                                      UndoStack(), self.app_config, self.cache)
         self.selection_layer = self.image_stack.selection_layer
         UndoStack().clear()
 
@@ -169,7 +168,7 @@ class SelectionLayerThresholdTest(SelectionLayerOperationTestCase):
 
     def _assert_thresholded(self, expected: np.ndarray) -> None:
         pixels = image_data_as_numpy_8bit(self.selection_layer.image)
-        color = QColor(AppConfig().get(AppConfig.SELECTION_COLOR))
+        color = QColor(self.app_config.get(AppConfig.SELECTION_COLOR))
         self.assertTrue(np.all(pixels[expected] == (color.blue(), color.green(), color.red(), 255)))
         self.assertTrue(np.all(pixels[~expected] == 0))
         self.assert_selection(expected)
@@ -587,7 +586,7 @@ class SelectionLayerStorageTest(SelectionLayerOperationTestCase):
 
     def test_images_use_selection_color_at_full_alpha(self) -> None:
         """Selected pixels read back as the opaque selection color, and the rest as transparent black."""
-        AppConfig().set(AppConfig.SELECTION_COLOR, '#5500ff00')
+        self.app_config.set(AppConfig.SELECTION_COLOR, '#5500ff00')
         self._paint(QRect(4, 4, 8, 8), QColor(0, 0, 0, 3))
         image = self.selection_layer.image
         self.assertEqual(image.pixelColor(5, 5), QColor(0, 255, 0, 255))
@@ -664,7 +663,7 @@ class SelectionLayerScalingTest(IntraPaintTestCase):
         The edits are ellipses because a fully selected traced area takes the rectangle shortcut without tracing.
         """
         image_stack = ImageStack(self.CANVAS_SIZE, QSize(512, 512), QSize(8, 8), QSize(8000, 8000),
-                                 UndoStack(), AppConfig(), Cache())
+                                 UndoStack(), self.app_config, self.cache)
         selection_layer = image_stack.selection_layer
         with mock.patch.object(cv2, 'findContours', wraps=cv2.findContours) as find_contours, \
                 mock.patch('intrapaint.image.layers.selection_layer._binary_mask',
@@ -702,7 +701,7 @@ class SelectionLayerScalingTest(IntraPaintTestCase):
         """Inverting and growing small edits on a large canvas keep pixel tiles only near the edits, and growing
         re-traces only around them."""
         image_stack = ImageStack(self.CANVAS_SIZE, QSize(512, 512), QSize(8, 8), QSize(8000, 8000),
-                                 UndoStack(), AppConfig(), Cache())
+                                 UndoStack(), self.app_config, self.cache)
         selection_layer = image_stack.selection_layer
         edits = [QRect(100 + i * 600, 100, self.EDIT_SIZE, self.EDIT_SIZE) for i in range(5)]
         for bounds in edits:
@@ -733,7 +732,7 @@ class SelectionLayerMemoryTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.image_stack = ImageStack(QSize(8000, 8000), QSize(512, 512), QSize(8, 8), QSize(8000, 8000),
-                                      UndoStack(), AppConfig(), Cache())
+                                      UndoStack(), self.app_config, self.cache)
         self.selection_layer = self.image_stack.selection_layer
 
     def test_select_all_holds_no_pixel_tiles(self) -> None:

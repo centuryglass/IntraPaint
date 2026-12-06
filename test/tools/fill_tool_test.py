@@ -5,9 +5,7 @@ import numpy as np
 from PySide6.QtCore import QPoint, QRect, QSize, Qt
 from PySide6.QtGui import QColor, QImage, QPainter, QTransform
 
-from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller import color_controller
 from intrapaint.image.layers.image_layer import ImageLayer
 from intrapaint.tools.fill_tool import FillTool
@@ -62,18 +60,18 @@ class FillToolTest(ToolTestCase):
     def setUp(self) -> None:
         super().setUp()
         # Keep separate fills in separate undo entries:
-        cache = Cache()
+        cache = self.cache
         cache.set(Cache.FILL_THRESHOLD, 0.0)
         cache.set(Cache.SAMPLE_MERGED, False)
         cache.set(Cache.PAINT_SELECTION_ONLY, False)
         cache.set(Cache.FILL_TOOL_BRUSH_PATTERN, '')
         cache.set(Cache.FILL_TOOL_USE_GRADIENT, False)
         cache.set(Cache.GRADIENT, '')
-        color_controller.set_foreground(Cache(), FILL_COLOR, commit=False)
-        color_controller.set_background(Cache(), GRADIENT_BACKGROUND, commit=False)
+        color_controller.set_foreground(self.cache, FILL_COLOR, commit=False)
+        color_controller.set_background(self.cache, GRADIENT_BACKGROUND, commit=False)
         self.layer = self.image_stack.create_layer(image_data=region_pattern(self.IMAGE_SIZE))
         self.image_stack.active_layer = self.layer
-        self.fill_tool = FillTool(self.image_stack, AppConfig(), Cache(), KeyConfig())
+        self.fill_tool = FillTool(self.image_stack, self.app_config, self.cache, self.key_config)
         self.tool_controller.add_tool(self.fill_tool)
         self.activate_tool(self.fill_tool)
         UndoStack().clear()
@@ -107,7 +105,7 @@ class FillToolTest(ToolTestCase):
 
     def test_threshold_includes_similar_colors(self) -> None:
         """A higher threshold also fills connected similar colors, but not distant ones."""
-        Cache().set(Cache.FILL_THRESHOLD, NEAR_THRESHOLD)
+        self.cache.set(Cache.FILL_THRESHOLD, NEAR_THRESHOLD)
         initial_image = self.layer.image
         self.mouse_drag([SEED_POINT])
         self.assert_filled_exactly(self.layer, initial_image, region_mask(self.IMAGE_SIZE, BASE_RECT, NEAR_RECT))
@@ -127,7 +125,7 @@ class FillToolTest(ToolTestCase):
     def test_fill_uses_current_foreground(self) -> None:
         """A foreground change after the tool was created sets the fill color."""
         new_color = QColor(250, 120, 10)
-        color_controller.set_foreground(Cache(), new_color)
+        color_controller.set_foreground(self.cache, new_color)
         initial_image = self.layer.image
         self.mouse_drag([SEED_POINT])
         self.assert_filled_exactly(self.layer, initial_image, region_mask(self.IMAGE_SIZE, BASE_RECT), new_color)
@@ -164,7 +162,7 @@ class FillToolTest(ToolTestCase):
 
     def test_translucent_fill_composites_over_opaque_content(self) -> None:
         """A translucent fill color blends with the opaque pixels under it and leaves them opaque."""
-        color_controller.set_foreground(Cache(), QColor(0, 0, 255, 128))
+        color_controller.set_foreground(self.cache, QColor(0, 0, 255, 128))
         self.layer.image = solid_image(self.IMAGE_SIZE, QColor(255, 0, 0))
         UndoStack().clear()
         self.mouse_drag([SEED_POINT])
@@ -180,7 +178,7 @@ class FillToolTest(ToolTestCase):
     def test_translucent_fill_over_transparent_region(self) -> None:
         """A translucent fill color over fully transparent pixels leaves that translucent color."""
         fill_color = QColor(255, 128, 0, 128)
-        color_controller.set_foreground(Cache(), fill_color)
+        color_controller.set_foreground(self.cache, fill_color)
         self.layer.image = solid_image(self.IMAGE_SIZE, QColor(Qt.GlobalColor.transparent))
         UndoStack().clear()
         initial_image = self.layer.image
@@ -211,7 +209,7 @@ class FillToolTest(ToolTestCase):
 
     def test_sample_merged_on_uses_visible_layers(self) -> None:
         """With SAMPLE_MERGED on, the fill region comes from the merged image but is painted on the active layer."""
-        Cache().set(Cache.SAMPLE_MERGED, True)
+        self.cache.set(Cache.SAMPLE_MERGED, True)
         top = self.image_stack.create_layer(image_data=solid_image(self.IMAGE_SIZE, QColor(Qt.GlobalColor.transparent)))
         self.image_stack.active_layer = top
         self.image_stack.flush_render()
@@ -225,7 +223,7 @@ class FillToolTest(ToolTestCase):
 
     def test_sample_merged_with_transformed_active_layer(self) -> None:
         """Sample-merged regions map into a transformed active layer's own coordinates."""
-        Cache().set(Cache.SAMPLE_MERGED, True)
+        self.cache.set(Cache.SAMPLE_MERGED, True)
         top = self.image_stack.create_layer(image_data=solid_image(QSize(8, 8), QColor(Qt.GlobalColor.transparent)))
         top.transform = QTransform.fromTranslate(4, 0)
         self.image_stack.active_layer = top
@@ -278,7 +276,7 @@ class FillToolTest(ToolTestCase):
 
     def test_paint_selection_only_limits_fill_to_selection(self) -> None:
         """With PAINT_SELECTION_ONLY on, the fill covers only the selected part of the region."""
-        Cache().set(Cache.PAINT_SELECTION_ONLY, True)
+        self.cache.set(Cache.PAINT_SELECTION_ONLY, True)
         selected = QRect(4, 4, 8, 8)
         self._select(selected)
         initial_image = self.layer.image
@@ -288,7 +286,7 @@ class FillToolTest(ToolTestCase):
 
     def test_paint_selection_only_region_starts_outside_selection(self) -> None:
         """With PAINT_SELECTION_ONLY on, a click outside the selection still fills the selected part of its region."""
-        Cache().set(Cache.PAINT_SELECTION_ONLY, True)
+        self.cache.set(Cache.PAINT_SELECTION_ONLY, True)
         selected = QRect(4, 4, 8, 8)
         self._select(selected)
         initial_image = self.layer.image
@@ -305,7 +303,7 @@ class FillToolTest(ToolTestCase):
 
     def test_selection_mask_follows_transformed_layer(self) -> None:
         """The selection limit is mapped into a translated layer's coordinates."""
-        Cache().set(Cache.PAINT_SELECTION_ONLY, True)
+        self.cache.set(Cache.PAINT_SELECTION_ONLY, True)
         self.layer.transform = QTransform.fromTranslate(2, 0)
         self.image_stack.flush_render()
         selected = QRect(4, 4, 8, 8)
@@ -317,7 +315,7 @@ class FillToolTest(ToolTestCase):
 
     def test_empty_selection_with_paint_selection_only_refuses_fill(self) -> None:
         """With PAINT_SELECTION_ONLY on and nothing selected, a click shows an error and changes nothing."""
-        Cache().set(Cache.PAINT_SELECTION_ONLY, True)
+        self.cache.set(Cache.PAINT_SELECTION_ONLY, True)
         initial_image = self.layer.image
         with patch('intrapaint.tools.base_tool.show_error_dialog') as mock_error:
             self.mouse_drag([SEED_POINT])
@@ -327,7 +325,7 @@ class FillToolTest(ToolTestCase):
 
     def test_pattern_fills_part_of_region(self) -> None:
         """A brush pattern fills a strict, non-empty subset of the region and nothing outside it."""
-        Cache().set(Cache.FILL_TOOL_BRUSH_PATTERN, BRUSH_PATTERN_DENSE_4)
+        self.cache.set(Cache.FILL_TOOL_BRUSH_PATTERN, BRUSH_PATTERN_DENSE_4)
         initial_image = self.layer.image
         self.mouse_drag([SEED_POINT])
         actual = image_data_as_numpy_8bit_readonly(self.layer.image)
@@ -373,8 +371,8 @@ class FillToolTest(ToolTestCase):
         self.assert_images_equal(self.layer.image, initial_image)
 
     def _use_gradient(self, gradient: Gradient) -> None:
-        Cache().set(Cache.FILL_TOOL_USE_GRADIENT, True)
-        Cache().set(Cache.GRADIENT, gradient.serialize())
+        self.cache.set(Cache.FILL_TOOL_USE_GRADIENT, True)
+        self.cache.set(Cache.GRADIENT, gradient.serialize())
 
     def _changed_pixels(self, initial_image: QImage) -> np.ndarray:
         actual = image_data_as_numpy_8bit_readonly(self.layer.image)
@@ -399,7 +397,7 @@ class FillToolTest(ToolTestCase):
         """While the gradient follows the color pair, the next fill uses the current background color."""
         self._use_gradient(Gradient(angle=0.0))
         new_background = QColor(255, 0, 0)
-        color_controller.set_background(Cache(), new_background, commit=False)
+        color_controller.set_background(self.cache, new_background, commit=False)
         self.mouse_drag([SEED_POINT])
         right = self.layer.image.pixelColor(BASE_RECT.right(), BASE_RECT.top())
         self.assertGreater(right.red(), 200)
@@ -408,7 +406,7 @@ class FillToolTest(ToolTestCase):
     def test_gradient_with_pattern_fills_part_of_region(self) -> None:
         """A brush pattern limits a gradient fill to a strict subset of the region, which still varies in color."""
         self._use_gradient(Gradient(angle=90.0))
-        Cache().set(Cache.FILL_TOOL_BRUSH_PATTERN, BRUSH_PATTERN_DENSE_4)
+        self.cache.set(Cache.FILL_TOOL_BRUSH_PATTERN, BRUSH_PATTERN_DENSE_4)
         initial_image = self.layer.image
         self.mouse_drag([SEED_POINT])
         changed = self._changed_pixels(initial_image)
@@ -422,7 +420,7 @@ class FillToolTest(ToolTestCase):
     def test_gradient_with_selection_only_fits_clipped_area(self) -> None:
         """With PAINT_SELECTION_ONLY on, a gradient fill covers only the selected part of the region, and stretches
         over that part's bounds."""
-        Cache().set(Cache.PAINT_SELECTION_ONLY, True)
+        self.cache.set(Cache.PAINT_SELECTION_ONLY, True)
         self._use_gradient(Gradient(angle=0.0))
         selected = QRect(4, 4, 8, 8)
         self._select(selected)

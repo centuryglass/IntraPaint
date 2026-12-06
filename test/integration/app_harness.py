@@ -5,16 +5,12 @@ change to how `AppController` is built, or the scripting facade replacing the in
 alone (#959).
 """
 import tempfile
-import unittest
 from typing import Any, Optional
 from unittest.mock import patch
 
 from PySide6.QtCore import QRect, QSize
 from PySide6.QtGui import QImage
 
-from intrapaint.config.a1111_config import A1111Config
-from intrapaint.config.cache import Cache
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.config.application_config import AppConfig
 from intrapaint.controller.app_controller import AppController
 from intrapaint.controller.generator_manager import GENERATION_MODE_TEST
@@ -28,6 +24,7 @@ from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.util.arg_parser import build_arg_parser
 from intrapaint.util.async_task import AsyncTask
 from intrapaint.util.visual.image_utils import image_content_bounds
+from test.base_test_case import IntraPaintTestCase
 from test.controller.image_generation.fake_sd_backend import FakeSdBackend
 from test.qt_settle import settle
 
@@ -63,7 +60,7 @@ class AppHarness:
     off, so no recovery writes run during the test.
     """
 
-    def __init__(self, test_case: unittest.TestCase, mode: str = GENERATION_MODE_TEST,
+    def __init__(self, test_case: IntraPaintTestCase, mode: str = GENERATION_MODE_TEST,
                  backend: Optional[FakeSdBackend] = None, window_size: QSize = DEFAULT_WINDOW_SIZE) -> None:
         """Builds the controller with `--mode mode`, registering cleanups on `test_case`.
 
@@ -80,13 +77,14 @@ class AppHarness:
         test_case.addCleanup(file_dir.cleanup)
         self._file_dir = file_dir.name
 
-        AppConfig().set(AppConfig.AUTOSAVE_ENABLED, False)
+        test_case.app_config.set(AppConfig.AUTOSAVE_ENABLED, False)
         args = build_arg_parser(include_edit_params=False).parse_args(
             ['--window_size', f'{window_size.width()}x{window_size.height()}'])
         args.mode = mode
         args.server_url = ''
         args.fast_ngrok_connection = False
-        self._controller = AppController(args, AppConfig(), Cache(), KeyConfig(), A1111Config())
+        self._controller = AppController(args, test_case.app_config, test_case.cache, test_case.key_config,
+                                         test_case.a1111_config)
         settle()
 
     @property

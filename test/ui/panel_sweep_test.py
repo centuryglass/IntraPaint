@@ -16,6 +16,8 @@ import sys
 from PySide6.QtCore import QSize
 from PySide6.QtWidgets import QApplication
 
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
 from test.base_test_case import IntraPaintTestCase
 from test.ui.panel_capture import (SWEEP_HEIGHTS, SWEEP_WIDTHS, PanelHost, PanelScene, find_arrangement_problems,
                                    find_layout_problems, is_hint, mock_app_controller, panel_scenes, tools_panel_scenes)
@@ -36,15 +38,15 @@ KNOWN_PROBLEMS: dict[str, dict[str, tuple[int, ...]]] = {
 }
 
 
-def sweep_scenes(controller) -> list[PanelScene]:
+def sweep_scenes(controller, app_config: AppConfig, cache: Cache) -> list[PanelScene]:
     """Returns the scenes to sweep: every panel scene without fixed sizes, and every Tools panel scene.
 
     Standalone tool control scenes and the plain Tools panel scene are left out, since a Tools panel scene shows the
     same controls where users see them.
     """
-    return [scene for scene in panel_scenes(controller)
+    return [scene for scene in panel_scenes(controller, app_config, cache)
             if scene.fixed_sizes is None and not scene.name.endswith('_controls') and scene.name != 'tools_panel'] \
-        + tools_panel_scenes(controller)
+        + tools_panel_scenes(controller, app_config, cache)
 
 
 # Every sweep scene's name, in `sweep_scenes` order. Test names come from this list, since building the scenes needs an
@@ -86,16 +88,18 @@ class PanelSweepTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.controller = mock_app_controller()
+        self.controller = mock_app_controller(self.app_config, self.cache, self.key_config, self.a1111_config)
 
     def test_scene_names_match_sweep_scenes(self) -> None:
         """SWEEP_SCENE_NAMES lists every sweep scene, in order."""
-        self.assertEqual(SWEEP_SCENE_NAMES, tuple(scene.name for scene in sweep_scenes(self.controller)),
+        scenes = sweep_scenes(self.controller, self.app_config, self.cache)
+        self.assertEqual(SWEEP_SCENE_NAMES, tuple(scene.name for scene in scenes),
                          'update SWEEP_SCENE_NAMES to match sweep_scenes')
 
     def check_scene(self, scene_name: str) -> None:
         """Asserts that a sweep scene shows exactly the problem kinds KNOWN_PROBLEMS lists for it."""
-        scene = next(scene for scene in sweep_scenes(self.controller) if scene.name == scene_name)
+        scene = next(scene for scene in sweep_scenes(self.controller, self.app_config, self.cache)
+                     if scene.name == scene_name)
         panel = scene.build(self.controller)
         self.assertIsNotNone(panel, f'{scene_name} built no panel')
         assert panel is not None

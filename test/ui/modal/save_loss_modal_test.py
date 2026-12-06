@@ -14,7 +14,7 @@ class SaveLossModalTest(IntraPaintTestCase):
         """A loss with details gets a collapsed section holding a read-only box, capped in height."""
         details = '\n'.join(f'EXIF tags: Tag{i}' for i in range(200))
         modal = SaveLossModal(None, [SaveLoss('Title', 'Message', AppConfig.WARN_BEFORE_METADATA_LOSS, details)],
-                              False, AppConfig())
+                              False, self.app_config)
         sections = modal.findChildren(PanelSection)
         self.assertEqual(1, len(sections))
         self.assertFalse(sections[0].is_expanded())
@@ -27,5 +27,5 @@ class SaveLossModalTest(IntraPaintTestCase):
     def test_no_details_has_no_section(self) -> None:
         """A loss without details adds no section."""
         modal = SaveLossModal(None, [SaveLoss('Title', 'Message', AppConfig.WARN_BEFORE_LAYERLESS_SAVE)], False,
-                              AppConfig())
+                              self.app_config)
         self.assertEqual([], modal.findChildren(PanelSection))

@@ -122,10 +122,10 @@ class TranslationTest(IntraPaintTestCase):
 
     def test_default_matches_the_config_definition(self) -> None:
         """saved_language_setting's default for a missing key is the definition's default."""
-        self.assertEqual(SYSTEM_LANGUAGE, AppConfig().get_default(AppConfig.LANGUAGE))
-        self.assertEqual(SYSTEM_LANGUAGE, AppConfig().get_options(AppConfig.LANGUAGE)[0])
-        self.assertIn(ENGLISH, AppConfig().get_options(AppConfig.LANGUAGE))
-        self.assertEqual(ENGLISH_NAME, AppConfig().get_option_display(ENGLISH))
+        self.assertEqual(SYSTEM_LANGUAGE, self.app_config.get_default(AppConfig.LANGUAGE))
+        self.assertEqual(SYSTEM_LANGUAGE, self.app_config.get_options(AppConfig.LANGUAGE)[0])
+        self.assertIn(ENGLISH, self.app_config.get_options(AppConfig.LANGUAGE))
+        self.assertEqual(ENGLISH_NAME, self.app_config.get_option_display(ENGLISH))
 
     def test_installs_english_plurals_under_every_language(self) -> None:
         """English installs only `en.qm`, and another language installs on top of it, falling back to its forms."""

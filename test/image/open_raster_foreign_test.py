@@ -17,8 +17,6 @@ from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QImage, QTransform
 from PySide6.QtWidgets import QApplication
 
-from intrapaint.config.application_config import AppConfig
-from intrapaint.config.cache import Cache
 from intrapaint.image.composite_mode import CompositeMode
 from intrapaint.image.image_metadata import ImageMetadata
 from intrapaint.image.layers.image_layer import ImageLayer
@@ -89,9 +87,10 @@ class OpenRasterForeignDataTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self._temp_dir = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
-        self.image_stack = ImageStack(STACK_SIZE, STACK_SIZE, STACK_SIZE, STACK_SIZE, UndoStack(), AppConfig(), Cache())
+        self.image_stack = ImageStack(STACK_SIZE, STACK_SIZE, STACK_SIZE, STACK_SIZE, UndoStack(), self.app_config,
+                                      self.cache)
         self.reloaded_stack = ImageStack(STACK_SIZE, STACK_SIZE, STACK_SIZE, STACK_SIZE,
-                                         UndoStack(), AppConfig(), Cache())
+                                         UndoStack(), self.app_config, self.cache)
 
     def tearDown(self) -> None:
         self._temp_dir.cleanup()

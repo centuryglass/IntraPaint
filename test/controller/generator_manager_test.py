@@ -6,10 +6,7 @@ from PySide6.QtCore import QSize
 from PySide6.QtGui import QColor, QImage
 from PySide6.QtWidgets import QWidget
 
-from intrapaint.config.a1111_config import A1111Config
-from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
-from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.generator_manager import GeneratorManager, GeneratorSet, choose_initial_generator, \
     GENERATION_MODE_AUTO, GENERATION_MODE_COMFYUI, GENERATION_MODE_LOCAL_GLID, GENERATION_MODE_NONE, \
     GENERATION_MODE_SD_WEBUI, GENERATION_MODE_TEST, GENERATION_MODE_WEB_GLID
@@ -183,20 +180,22 @@ class GeneratorManagerTest(IntraPaintTestCase):
         super().setUp()
         self.app_state = AppStateTracker()
         size = QSize(8, 8)
-        image_stack = ImageStack(size, size, size, size, UndoStack(), AppConfig(), Cache())
+        image_stack = ImageStack(size, size, size, size, UndoStack(), self.app_config, self.cache)
         image = QImage(size, QImage.Format.Format_ARGB32_Premultiplied)
         image.fill(QColor('blue'))
         image_stack.load_image(image)
-        self.window = MainWindow(image_stack, self.app_state, HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
+        self.window = MainWindow(image_stack, self.app_state, HotkeyFilter(), self.app_config, self.cache,
+                                 self.key_config)
         self.app_state.set_app_state(APP_STATE_EDITING)
         args = build_arg_parser(include_edit_params=False).parse_args(['--mode', 'mock'])
         args.mode = GENERATION_MODE_TEST
         args.server_url = ''
         args.fast_ngrok_connection = False
         self.placed: list[QWidget] = []
-        self.settings = SettingsController(self.window, AppConfig(), Cache(), KeyConfig(), self.placed.append)
-        self.manager = GeneratorManager(self.window, image_stack, self.app_state, args, self.settings, AppConfig(),
-                                        Cache(), KeyConfig(), A1111Config(), self.placed.append)
+        self.settings = SettingsController(self.window, self.app_config, self.cache, self.key_config,
+                                           self.placed.append)
+        self.manager = GeneratorManager(self.window, image_stack, self.app_state, args, self.settings, self.app_config,
+                                        self.cache, self.key_config, self.a1111_config, self.placed.append)
         self.manager.generation_menu.build_menus()
         self.loaded: list[Optional[ImageGenerator]] = []
         self.manager.generator_changed.connect(self.loaded.append)
@@ -274,7 +273,7 @@ class GeneratorManagerTest(IntraPaintTestCase):
             self.assertIs(self.manager.generator, generators.sd_comfyui)
             self.manager.load_image_generator(generators.test)
         self.assertEqual(generators.sd_comfyui.server_url, backend.url)
-        self.assertEqual(Cache().get(Cache.ACTIVE_BACKEND), backend.id)
+        self.assertEqual(self.cache.get(Cache.ACTIVE_BACKEND), backend.id)
 
     def _open_setup_window(self) -> GeneratorSetupWindow:
         """Opens the setup window without showing it, and returns it."""
@@ -289,7 +288,7 @@ class GeneratorManagerTest(IntraPaintTestCase):
         makes it the active backend."""
         generators = self.manager.generators
         saved = SavedBackend.create(KIND_WEBUI, 'http://box:7861')
-        Cache().set(Cache.BACKENDS, [saved.to_json()])
+        self.cache.set(Cache.BACKENDS, [saved.to_json()])
         self.manager.load_image_generator(generators.test)
         window = self._open_setup_window()
         for generator, target, active_id in (
@@ -299,7 +298,7 @@ class GeneratorManagerTest(IntraPaintTestCase):
                 window.use_backend_requested.emit(target)
                 self.assertIs(self.manager.generator, generator)
                 self.assertEqual(generator.server_url, target.url)
-                self.assertEqual(Cache().get(Cache.ACTIVE_BACKEND), active_id)
+                self.assertEqual(self.cache.get(Cache.ACTIVE_BACKEND), active_id)
                 self.assertEqual(window.row_key_for_generator(generator), active_id)
                 self.manager.load_image_generator(generators.test)
 
@@ -309,7 +308,7 @@ class GeneratorManagerTest(IntraPaintTestCase):
         previous generator loads again."""
         generators = self.manager.generators
         saved = SavedBackend.create(KIND_COMFYUI, 'http://box:8188')
-        Cache().set(Cache.BACKENDS, [saved.to_json()])
+        self.cache.set(Cache.BACKENDS, [saved.to_json()])
         self.manager.load_image_generator(generators.test)
         window = self._open_setup_window()
         window.select_row(saved.id)
@@ -330,7 +329,7 @@ class GeneratorManagerTest(IntraPaintTestCase):
         generators = self.manager.generators
         first = SavedBackend.create(KIND_COMFYUI, 'http://first:8188')
         second = SavedBackend.create(KIND_COMFYUI, 'http://second:8188')
-        Cache().set(Cache.BACKENDS, [first.to_json(), second.to_json()])
+        self.cache.set(Cache.BACKENDS, [first.to_json(), second.to_json()])
         with self._connect_offline(generators.sd_comfyui):
             self.manager.load_backend(first)
             window = self._open_setup_window()
@@ -339,7 +338,7 @@ class GeneratorManagerTest(IntraPaintTestCase):
                 window.use_backend_requested.emit(BackendTarget.for_entry(second))
             self.assertIs(self.manager.generator, generators.sd_comfyui)
             self.assertEqual(generators.sd_comfyui.server_url, first.url)
-            self.assertEqual(Cache().get(Cache.ACTIVE_BACKEND), first.id)
+            self.assertEqual(self.cache.get(Cache.ACTIVE_BACKEND), first.id)
             self.manager.load_image_generator(generators.test)
 
     def test_disconnect_loads_null_generator(self) -> None:

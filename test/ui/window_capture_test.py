@@ -21,11 +21,11 @@ class WindowCaptureTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.controller = mock_app_controller()
+        self.controller = mock_app_controller(self.app_config, self.cache, self.key_config, self.a1111_config)
 
     def test_every_window_scene_renders(self) -> None:
         """Each scene builds a window that renders a non-empty image at every size it lists."""
-        scenes = window_scenes(self.controller)
+        scenes = window_scenes(self.controller, self.app_config, self.cache, self.key_config)
         self.assertGreater(len(scenes), 0)
         for scene in scenes:
             with self.subTest(window=scene.name), scene.context():
@@ -44,7 +44,7 @@ class WindowCaptureTest(IntraPaintTestCase):
         `find_layout_problems` measures clipping only below a scroll area's viewport, so the test also checks that
         each column's controls fit its viewport's width.
         """
-        scenes = [scene for scene in window_scenes(self.controller)
+        scenes = [scene for scene in window_scenes(self.controller, self.app_config, self.cache, self.key_config)
                   if scene.name.startswith(CONTROLS_COLUMN_SCENE_PREFIXES)]
         self.assertGreater(len(scenes), 0)
         for scene in scenes:

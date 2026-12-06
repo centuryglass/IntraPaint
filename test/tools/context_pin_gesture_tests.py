@@ -58,7 +58,7 @@ class ContextPinGestureTests:
         """With no image generator loaded, the right button leaves pins alone and the control hint omits pins."""
         pin_hint_start = CONTEXT_PIN_CONTROL_HINT.split('}', 1)[1]
         self.assertIn(pin_hint_start, self.tool.get_input_hint())
-        Cache().set(Cache.IMAGE_GENERATION_AVAILABLE, False)
+        self.cache.set(Cache.IMAGE_GENERATION_AVAILABLE, False)
         self.assertNotIn(pin_hint_start, self.tool.get_input_hint())
         self.mouse_drag([QPoint(20, 20)], RIGHT)
         self.assertEqual(self.image_stack.context_pins.points, [])

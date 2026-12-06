@@ -103,11 +103,11 @@ def pytest_sessionstart(session: pytest.Session) -> None:
         'intrapaint.util.shared_constants was imported before conftest.py set INTRAPAINT_DATA_DIR'
     assert installed_context() is None, 'A global service was created before pytest_sessionstart'
     from test.base_test_case import apply_fixture_appearance, install_test_context
-    install_test_context()
-    apply_fixture_appearance()
     from intrapaint.config.application_config import AppConfig
+    app_config = install_test_context().service(AppConfig)
+    apply_fixture_appearance(app_config)
     from intrapaint.image.mypaint.libmypaint import init_libmypaint
-    init_libmypaint(AppConfig())
+    init_libmypaint(app_config)
 
 
 def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
