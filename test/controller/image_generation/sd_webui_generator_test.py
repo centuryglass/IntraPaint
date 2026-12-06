@@ -16,6 +16,7 @@ from sd_backend_client.api.webui.controlnet_webui_utils import get_all_preproces
 from intrapaint.config.a1111_config import A1111Config
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.config.saved_backends import BackendTarget, KIND_WEBUI, SavedBackend, \
     load_backends
 from intrapaint.controller.image_generation.sd_adapters.soft_inpainting_adapter import save_parameter_defs, save_value
@@ -68,7 +69,7 @@ class SDWebUIGeneratorTest(SdGeneratorTestCase):
                                    for name in UPSCALER_NAMES])
 
         self.generator = SDWebUIGenerator(None, self.image_stack, AppStateTracker(),  # type: ignore
-                                          Cache(), AppConfig(), A1111Config(), self.server_args())
+                                          Cache(), AppConfig(), KeyConfig(), A1111Config(), self.server_args())
         self.capture_generated_images(self.generator)
 
     @staticmethod

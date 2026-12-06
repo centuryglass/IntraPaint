@@ -19,7 +19,8 @@ from intrapaint.ui.canvas_extras import CanvasExtraCategory
 from intrapaint.ui.image_viewer import ImageViewer
 from intrapaint.ui.panel.tool_control_panels.brush_selection_panel import BrushSelectionPanel
 from intrapaint.util.shared_constants import RESOURCES_DIR
-from intrapaint.util.visual.selection_mode import SelectionMode, brush_selection_mode_for_gesture
+from intrapaint.util.visual.selection_mode import SelectionMode, brush_selection_mode_for_gesture, \
+    stored_selection_mode
 from intrapaint.util.visual.tiled_mask import TiledMask
 from intrapaint.util.visual.text_drawing_utils import left_button_hint_text
 
@@ -98,7 +99,7 @@ class SelectionBrushTool(BrushTool):
     def _press_claims_fixed_angle_modifier(self) -> bool:
         """Returns whether the press reads the subtract modifier, and that modifier shares a key with the fixed angle
            modifier."""
-        if brush_selection_mode_for_gesture(SelectionMode.ADD) != SelectionMode.SUBTRACT:
+        if brush_selection_mode_for_gesture(self.key_config, SelectionMode.ADD) != SelectionMode.SUBTRACT:
             return False
         subtract_modifiers = self.key_config.get_modifier(KeyConfig.SELECTION_SUBTRACT_MODIFIER)
         fixed_angle_modifiers = self.key_config.get_modifier(KeyConfig.FIXED_ANGLE_MODIFIER)
@@ -114,7 +115,7 @@ class SelectionBrushTool(BrushTool):
         while keeping a copy that `_after_stroke_end` intersects with the stroke. Both join the stroke's undo gesture
         (`STROKE_UNDO_GESTURE` in `intrapaint.tools.brush_tool`), so the whole stroke is one undo step.
         """
-        self._stroke_mode = brush_selection_mode_for_gesture()
+        self._stroke_mode = brush_selection_mode_for_gesture(self.key_config, stored_selection_mode(self.cache))
         self._brush.eraser = self._stroke_mode == SelectionMode.SUBTRACT
         if self._stroke_mode in (SelectionMode.REPLACE, SelectionMode.INTERSECT):
             if self._stroke_mode == SelectionMode.INTERSECT:

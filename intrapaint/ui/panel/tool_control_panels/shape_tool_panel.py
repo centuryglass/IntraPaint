@@ -379,10 +379,10 @@ class ShapeToolPanel(FitToolPanel):
             self._join_control.set_segment_icon(name, QIcon(icon))
 
     def _update_fill_icons(self, *_) -> None:
-        self._fill_style_dropdown.set_icon_colors(color_controller.shape_fill_color())
+        self._fill_style_dropdown.set_icon_colors(color_controller.shape_fill_color(self._cache()))
 
     def _update_line_icons(self, *_) -> None:
-        self._pen_style_dropdown.set_icon_colors(color_controller.shape_line_color())
+        self._pen_style_dropdown.set_icon_colors(color_controller.shape_line_color(self._cache()))
 
     def _shape_mode_changed(self, mode_text: str, refit: bool = True) -> None:
         mode = _shape_mode(mode_text)

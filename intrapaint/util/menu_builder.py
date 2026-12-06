@@ -8,6 +8,7 @@ from typing import Callable, Any, Optional, TypeVar
 from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import QMainWindow, QMenu, QMenuBar
 
+from intrapaint.config.config import ConfigRef
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.util.application_state import AppStateTracker
 
@@ -126,9 +127,12 @@ class MenuBuilder:
     created. Builders with a same-titled action in one menu each get their own `QAction`.
     """
 
-    def __init__(self, app_state: AppStateTracker) -> None:
-        """Prepares to build menus whose actions `app_state` enables and disables."""
+    def __init__(self, app_state: AppStateTracker, key_config: KeyConfig) -> None:
+        """Prepares to build menus whose actions `app_state` enables and disables, with the labels, tooltips and
+        shortcuts `key_config` defines."""
         self._app_state = app_state
+        # Held weakly, since subclasses can connect to key_config:
+        self._key_config = ConfigRef(key_config)
         self._menus: dict[tuple[str, ...], QMenu] = {}
         # The actions this builder created, keyed by menu path keys and `_title_key` of the title they were added with:
         self._actions: dict[tuple[tuple[str, ...], str], QAction] = {}
@@ -166,8 +170,8 @@ class MenuBuilder:
         new_action: Callable
             Function to run when the option is selected.
         config_key: str, optional
-            If provided, will be used to load menu item info from KeyConfig. Config data will override title, tooltip
-            and keybinding parameters only when those parameters are null or empty.
+            If provided, will be used to load menu item info from the builder's `KeyConfig`. Config data will
+            override title, tooltip and keybinding parameters only when those parameters are null or empty.
         title: str, optional
             Displayed title for the new menu option. If None, config_key cannot be None.
         tooltip: str, optional
@@ -184,7 +188,7 @@ class MenuBuilder:
         assert menu is not None
         try:
             if config_key is not None:
-                config = KeyConfig()
+                config = self._key_config()
                 if title is None or title == '':
                     title = config.get_label(config_key)
                 if tooltip is None or tooltip == '':
@@ -215,7 +219,8 @@ class MenuBuilder:
         action.triggered.connect(lambda: new_action())
         if config_key is not None and config_key != '':
             # The action owns the connection, so it ends when the action is deleted:
-            KeyConfig().connect(action, config_key, lambda bindings: action.setShortcuts(_key_sequences(bindings)))
+            self._key_config().connect(action, config_key,
+                                       lambda bindings: action.setShortcuts(_key_sequences(bindings)))
         if shared_slot is not None:
             menu.insertAction(shared_slot, action)
         elif insert_before is not None and insert_before in menu.actions():
@@ -283,7 +288,7 @@ class MenuBuilder:
         for menu_data, menu_action_method in action_definitions:
             menu_path = menu_data.menu_path
             key = menu_data.config_key
-            title = KeyConfig().get_label(key)
+            title = self._key_config().get_label(key)
             is_new = self._find_action(menu_path, title) is None
             # A shared slot already has the other builder's separator before it:
             if is_new and menu_data.separator_before:
@@ -308,7 +313,7 @@ class MenuBuilder:
         """Remove all @menu_action methods that this class added to the menu"""
         action_definitions: list[tuple['MenuData', Callable[..., None]]] = self._get_action_definitions()
         for menu_data, _ in action_definitions:
-            action_name = KeyConfig().get_label(menu_data.config_key)
+            action_name = self._key_config().get_label(menu_data.config_key)
             self.remove_menu_action(menu_data.menu_path, action_name)
 
     def update_required_actions(self, met: set[str], app_state: str) -> None:
@@ -320,7 +325,7 @@ class MenuBuilder:
         for menu_data, _ in self._get_action_definitions():
             if not menu_data.requires:
                 continue
-            action = self._find_action(menu_data.menu_path, KeyConfig().get_label(menu_data.config_key))
+            action = self._find_action(menu_data.menu_path, self._key_config().get_label(menu_data.config_key))
             if action is None:
                 continue
             state_valid = menu_data.valid_app_states is None or app_state in menu_data.valid_app_states
@@ -333,7 +338,7 @@ class MenuBuilder:
             raise TypeError(f'Invalid method: {method}')
         menu_data = getattr(method, MENU_DATA_ATTR, None)
         assert isinstance(menu_data, MenuData)
-        action_name = KeyConfig().get_label(menu_data.config_key)
+        action_name = self._key_config().get_label(menu_data.config_key)
         action = self._find_action(menu_data.menu_path, action_name)
         if action is None:
             raise ValueError('Failed to find menu action for method')

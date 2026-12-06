@@ -8,7 +8,7 @@ from PySide6.QtWidgets import QPushButton, QApplication, QWidget, QSizePolicy
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.config import ConfigRef
-from intrapaint.config.config_from_key import get_config_from_key
+from intrapaint.config.config_from_key import config_for_key
 from intrapaint.ui.modal.color_dialog import ColorDialog
 from intrapaint.util.shared_constants import SMALL_ICON_SIZE
 from intrapaint.util.visual.image_utils import get_color_icon
@@ -41,7 +41,7 @@ class ColorButton(QPushButton):
         self._icon = QPixmap()
         self._config_key = config_key
         if config_key is not None:
-            config = get_config_from_key(config_key)
+            config = config_for_key(config_key, app_config, cache)
             config.connect(self, config_key, self._update_color)
             self.setText(config.get_label(config_key))
             self.setToolTip(config.get_tooltip(config_key))
@@ -60,7 +60,7 @@ class ColorButton(QPushButton):
             self.setIcon(QIcon(self._icon))
             if self._config_key is not None:
                 # A config string in another format or case than HexArgb starts a second notification round here.
-                config = get_config_from_key(self._config_key)
+                config = config_for_key(self._config_key, self._app_config(), self._cache())
                 config.set_color(self._config_key, color)
             self.update()
 
@@ -69,7 +69,7 @@ class ColorButton(QPushButton):
         selection = ColorDialog.show_color_dialog(self._color, self._app_config(), self._cache())
         if selection is not None and selection != self._color:
             if self._config_key is not None:
-                config = get_config_from_key(self._config_key)
+                config = config_for_key(self._config_key, self._app_config(), self._cache())
                 config.set_color(self._config_key, selection)
             else:
                 self._update_color(selection)

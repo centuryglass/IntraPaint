@@ -11,6 +11,7 @@ from sd_backend_client.api.a1111_webservice import ULTIMATE_UPSCALE_SCRIPT
 from intrapaint.config.a1111_config import A1111Config
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.image_generation.sd_webui_generator import SDWebUIGenerator
 from intrapaint.undo_stack import UndoStack
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_NO_IMAGE
@@ -70,7 +71,7 @@ class SDWebUIGeneratorBackendTest(SdGeneratorTestCase):
         backend.route('GET', Endpoints.INTERROGATE, FakeResponse({'detail': 'Method Not Allowed'}, status_code=405))
 
         self.generator = SDWebUIGenerator(None, self.image_stack, AppStateTracker(),  # type: ignore
-                                          Cache(), AppConfig(), A1111Config(), self.server_args())
+                                          Cache(), AppConfig(), KeyConfig(), A1111Config(), self.server_args())
         start_patch = mock.patch.object(AsyncTask, 'start', AsyncTask.run)
         start_patch.start()
         self.addCleanup(start_patch.stop)

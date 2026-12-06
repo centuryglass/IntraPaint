@@ -247,8 +247,10 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     # libmypaint loads before the imports below, since importing the MyPaint brush tool reads its setting table:
     from intrapaint.config.application_config import AppConfig
+    from intrapaint.config.key_config import KeyConfig
     from intrapaint.image.mypaint.libmypaint import init_libmypaint
     init_libmypaint(AppConfig())
+    KeyConfig().validate_keybindings(AppConfig())
 
     # These imports need to be delayed until after QApplication creation, logging setup, translation, and import path
     # tweaks.

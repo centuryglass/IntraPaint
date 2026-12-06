@@ -16,6 +16,7 @@ from sd_backend_client.api.comfyui_webservice import ComfyEndpoints, ComfyModelT
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.image_generation.sd_adapters.soft_inpainting_adapter import save_parameter_defs, save_value
 from intrapaint.controller.image_generation.sd_comfyui_generator import SDComfyUIGenerator
 from intrapaint.controller.image_generation.variation_sweep import VariationSweep
@@ -148,7 +149,7 @@ class SDComfyUIGeneratorTest(SdGeneratorTestCase):
         backend.route('GET', f'{ComfyEndpoints.OBJECT_INFO}/{ULTIMATE_UPSCALE_NODE}', {ULTIMATE_UPSCALE_NODE: {}})
 
         generator = SDComfyUIGenerator(None, self.image_stack, AppStateTracker(),  # type: ignore
-                                       Cache(), AppConfig(), self.server_args())
+                                       Cache(), AppConfig(), KeyConfig(), self.server_args())
         self.capture_generated_images(generator)
         self.generator = generator
         webservice = generator.get_webservice()

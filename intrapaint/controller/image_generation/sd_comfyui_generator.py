@@ -13,6 +13,7 @@ from sd_backend_client.api.comfyui_webservice import ComfyModelType
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.image_generation.result_patch import ResultLayers
 from intrapaint.controller.image_generation.variation_sweep import VariationSweep
 from intrapaint.controller.image_generation.sd_adapters.image_adapter import pil_mask_to_qimage, pil_to_qimage, \
@@ -66,8 +67,8 @@ class SDComfyUIGenerator(SDGenerator):
     """Interface for providing image generation capabilities."""
 
     def __init__(self, window: MainWindow, image_stack: ImageStack, app_state: AppStateTracker, cache: Cache,
-                 app_config: AppConfig, args: Namespace) -> None:
-        super().__init__(window, image_stack, app_state, cache, app_config, args, KIND_COMFYUI,
+                 app_config: AppConfig, key_config: KeyConfig, args: Namespace) -> None:
+        super().__init__(window, image_stack, app_state, cache, app_config, key_config, args, KIND_COMFYUI,
                          Cache.COMFYUI_CACHED_SCALING_MODE)
         self._image_stack = image_stack
         self._webservice: Optional[ComfyUiWebservice] = ComfyUiWebservice(self.server_url)
@@ -458,5 +459,5 @@ class SDComfyUIGenerator(SDGenerator):
         if upscaled_image.size() != new_size:
             # Apply final scaling, necessary if width and height scale don't exactly match, or if using an
             # upscaling model with a fixed scale:
-            upscaled_image = pil_image_scaling(upscaled_image, new_size)
+            upscaled_image = pil_image_scaling(self._app_config(), upscaled_image, new_size)
         image_signal.emit(upscaled_image)

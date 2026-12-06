@@ -313,7 +313,7 @@ class ToolController(QObject):
         platforms turn modifier + vertical scroll into horizontal scroll.
         Raising context above zero turns on the limit to the selection.
         """
-        if not KeyConfig.modifier_held(KeyConfig.PADDING_SCROLL_MODIFIER, held_modifiers=event.modifiers()):
+        if not KeyConfig().modifier_held(KeyConfig.PADDING_SCROLL_MODIFIER, held_modifiers=event.modifiers()):
             self._context_scroll_remainder = 0
             return False
         delta = event.angleDelta().y() if event.angleDelta().y() != 0 else event.angleDelta().x()

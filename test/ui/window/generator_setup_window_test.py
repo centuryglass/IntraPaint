@@ -8,6 +8,7 @@ from PySide6.QtWidgets import QApplication
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.config.saved_backends import BackendTarget, KIND_COMFYUI, KIND_WEBUI, SavedBackend, find_by_url, \
     load_backends
 from intrapaint.controller.image_generation.backend_status import BackendState, BackendStatus, DetectedBackend
@@ -44,8 +45,10 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
         size = QSize(64, 64)
         image_stack = ImageStack(size, size, size, size, UndoStack(), AppConfig(), Cache())
         main_window = MagicMock()
-        self.null_generator = NullGenerator(main_window, image_stack, AppStateTracker(), Cache(), AppConfig())
-        self.test_generator = TestGenerator(main_window, image_stack, AppStateTracker(), Cache(), AppConfig())
+        self.null_generator = NullGenerator(main_window, image_stack, AppStateTracker(), Cache(), AppConfig(),
+                                            KeyConfig())
+        self.test_generator = TestGenerator(main_window, image_stack, AppStateTracker(), Cache(), AppConfig(),
+                                            KeyConfig())
         self.comfyui = SavedBackend.create(KIND_COMFYUI, 'http://box:8188')
         self.webui = SavedBackend.create(KIND_WEBUI, 'http://other:7861')
         self.statuses: dict[str, BackendStatus] = {}

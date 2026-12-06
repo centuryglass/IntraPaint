@@ -15,6 +15,7 @@ from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushBu
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.config import ConfigRef
 from intrapaint.controller import color_controller
 from intrapaint.ui.widget.color_picker.color_swatch_grid import ColorSwatchGrid, SWATCH_SIZE, SWATCH_SPACING
 from intrapaint.util.layout import add_layout
@@ -99,6 +100,7 @@ class SavedColorsPanel(QWidget):
 
     def __init__(self, app_config: AppConfig, parent: Optional[QWidget] = None, inline_controls: bool = True) -> None:
         super().__init__(parent)
+        self._app_config = ConfigRef(app_config)
         self._color = QColor(Qt.GlobalColor.black)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -107,7 +109,7 @@ class SavedColorsPanel(QWidget):
             layout.addWidget(self._label)
         self._grid = ColorSwatchGrid(accept_drops=True)
         self._grid.setToolTip(SAVED_COLORS_TOOLTIP)
-        self._grid.color_dropped.connect(color_controller.insert_saved_color)
+        self._grid.color_dropped.connect(self._insert_saved_color)
         self._grid.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self._grid.customContextMenuRequested.connect(self._show_context_menu)
         self._grid.color_clicked.connect(self.color_clicked)
@@ -116,7 +118,7 @@ class SavedColorsPanel(QWidget):
         layout.addWidget(self._scroll_area)
 
         self._save_button = QPushButton(SAVE_BUTTON_LABEL)
-        self._save_button.clicked.connect(lambda: color_controller.save_color(self._color))
+        self._save_button.clicked.connect(lambda: color_controller.save_color(self._app_config(), self._color))
         self._remove_button = QPushButton(REMOVE_BUTTON_LABEL)
         self._remove_button.setToolTip(REMOVE_BUTTON_TOOLTIP)
         self._remove_button.clicked.connect(self._remove_current_color)
@@ -156,7 +158,7 @@ class SavedColorsPanel(QWidget):
 
     def summary(self) -> str:
         """Returns the saved color count, for a collapsed section's header."""
-        return SAVED_COLORS_SUMMARY.format(count=len(color_controller.saved_colors()),
+        return SAVED_COLORS_SUMMARY.format(count=len(color_controller.saved_colors(self._app_config())),
                                            max_count=color_controller.MAX_SAVED_COLORS)
 
     def set_color(self, color: QColor) -> None:
@@ -166,7 +168,7 @@ class SavedColorsPanel(QWidget):
         self._update_buttons()
 
     def _update_colors(self) -> None:
-        colors = color_controller.saved_colors()
+        colors = color_controller.saved_colors(self._app_config())
         self._grid.set_colors(colors)
         self._label.setText(SAVED_COLORS_LABEL.format(count=len(colors),
                                                       max_count=color_controller.MAX_SAVED_COLORS))
@@ -175,16 +177,19 @@ class SavedColorsPanel(QWidget):
         self.summary_changed.emit(self.summary())
 
     def _update_buttons(self) -> None:
-        is_saved = color_controller.saved_color_index(self._color) >= 0
-        is_full = color_controller.saved_colors_full()
+        is_saved = color_controller.saved_color_index(self._app_config(), self._color) >= 0
+        is_full = color_controller.saved_colors_full(self._app_config())
         self._save_button.setEnabled(not is_saved and not is_full)
         self._save_button.setToolTip(SAVE_BUTTON_FULL_TOOLTIP if is_full and not is_saved else SAVE_BUTTON_TOOLTIP)
         self._remove_button.setEnabled(is_saved)
 
+    def _insert_saved_color(self, color: QColor, index: int) -> None:
+        color_controller.insert_saved_color(self._app_config(), color, index)
+
     def _remove_current_color(self) -> None:
-        index = color_controller.saved_color_index(self._color)
+        index = color_controller.saved_color_index(self._app_config(), self._color)
         if index >= 0:
-            color_controller.remove_saved_color(index)
+            color_controller.remove_saved_color(self._app_config(), index)
 
     def _show_context_menu(self, point: QPoint) -> None:
         index = self._grid.index_at(point)
@@ -193,7 +198,7 @@ class SavedColorsPanel(QWidget):
         menu = QMenu(self)
         remove_action = menu.addAction(REMOVE_ACTION_LABEL)
         if menu.exec(self._grid.mapToGlobal(point)) == remove_action:
-            color_controller.remove_saved_color(index)
+            color_controller.remove_saved_color(self._app_config(), index)
 
 
 class RecentColorsRow(QWidget):
@@ -205,6 +210,7 @@ class RecentColorsRow(QWidget):
 
     def __init__(self, cache: Cache, parent: Optional[QWidget] = None, labeled: bool = True) -> None:
         super().__init__(parent)
+        self._cache = ConfigRef(cache)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         self._grid = ColorSwatchGrid(wrapped_minimum=True)
@@ -219,13 +225,12 @@ class RecentColorsRow(QWidget):
         cache.connect(self, Cache.RECENT_COLORS, lambda _: self._update_colors())
 
     def _update_colors(self) -> None:
-        self._grid.set_colors(color_controller.recent_colors())
+        self._grid.set_colors(color_controller.recent_colors(self._cache()))
         self.summary_changed.emit(self.summary())
 
-    @staticmethod
-    def summary() -> str:
+    def summary(self) -> str:
         """Returns the recent color count, for a collapsed section's header."""
-        return _tr('%n color(s)', None, len(color_controller.recent_colors()))
+        return _tr('%n color(s)', None, len(color_controller.recent_colors(self._cache())))
 
     @property
     def grid(self) -> ColorSwatchGrid:

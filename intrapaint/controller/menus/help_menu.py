@@ -3,6 +3,7 @@ import webbrowser
 
 from PySide6.QtWidgets import QApplication, QMainWindow, QMessageBox
 
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.util.application_state import AppStateTracker
 from intrapaint.util.menu_builder import MenuBuilder, MenuPath, menu_action
 
@@ -34,7 +35,7 @@ class HelpMenu(MenuBuilder):
 
     def __init__(self, app_state: AppStateTracker, window: QMainWindow, app_version: str) -> None:
         """Prepares the menu for `window`, whose About dialog shows `app_version`."""
-        super().__init__(app_state)
+        super().__init__(app_state, KeyConfig())
         self.menu_window = window
         self._app_version = app_version
 

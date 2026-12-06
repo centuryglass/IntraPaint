@@ -109,15 +109,17 @@ class ColorPairWidget(QWidget):
 
     def select_foreground(self) -> None:
         """Opens the color dialog on the foreground color, and applies the selection."""
-        selection = ColorDialog.show_color_dialog(color_controller.foreground(), self._app_config, self._cache())
+        cache = self._cache()
+        selection = ColorDialog.show_color_dialog(color_controller.foreground(cache), self._app_config, cache)
         if selection is not None:
-            color_controller.set_foreground(selection)
+            color_controller.set_foreground(cache, selection)
 
     def select_background(self) -> None:
         """Opens the color dialog on the background color, and applies the selection."""
-        selection = ColorDialog.show_color_dialog(color_controller.background(), self._app_config, self._cache())
+        cache = self._cache()
+        selection = ColorDialog.show_color_dialog(color_controller.background(cache), self._app_config, cache)
         if selection is not None:
-            color_controller.set_background(selection)
+            color_controller.set_background(cache, selection)
 
     def activate_region(self, region: ColorPairRegion) -> None:
         """Runs the action for a clicked region."""
@@ -126,9 +128,9 @@ class ColorPairWidget(QWidget):
         elif region == ColorPairRegion.BACKGROUND:
             self.select_background()
         elif region == ColorPairRegion.SWAP:
-            color_controller.swap()
+            color_controller.swap(self._cache())
         else:
-            color_controller.reset()
+            color_controller.reset(self._cache())
 
     def mousePressEvent(self, event: Optional[QMouseEvent]) -> None:
         """Track the pressed region, so a release over the same region activates it."""
@@ -185,18 +187,17 @@ class ColorPairWidget(QWidget):
             event.ignore()
             return
         if region == ColorPairRegion.FOREGROUND:
-            color_controller.set_foreground(color)
+            color_controller.set_foreground(self._cache(), color)
         else:
-            color_controller.set_background(color)
+            color_controller.set_background(self._cache(), color)
         event.acceptProposedAction()
 
-    @staticmethod
-    def _swatch_color(region: Optional[ColorPairRegion]) -> Optional[QColor]:
+    def _swatch_color(self, region: Optional[ColorPairRegion]) -> Optional[QColor]:
         """Returns a swatch region's color, or None for any other region."""
         if region == ColorPairRegion.FOREGROUND:
-            return color_controller.foreground()
+            return color_controller.foreground(self._cache())
         if region == ColorPairRegion.BACKGROUND:
-            return color_controller.background()
+            return color_controller.background(self._cache())
         return None
 
     def mouseReleaseEvent(self, event: Optional[QMouseEvent]) -> None:
@@ -243,8 +244,9 @@ class ColorPairWidget(QWidget):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
         line_color = self.palette().color(QPalette.ColorRole.WindowText)
-        self._draw_swatch(painter, self.background_bounds(), color_controller.background(), line_color)
-        self._draw_swatch(painter, self.foreground_bounds(), color_controller.foreground(), line_color)
+        cache = self._cache()
+        self._draw_swatch(painter, self.background_bounds(), color_controller.background(cache), line_color)
+        self._draw_swatch(painter, self.foreground_bounds(), color_controller.foreground(cache), line_color)
         self._draw_swap_icon(painter, self.swap_bounds(), line_color)
         self._draw_reset_icon(painter, self.reset_bounds(), line_color)
         if self._drop_region is not None:

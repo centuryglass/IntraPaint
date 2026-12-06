@@ -79,10 +79,11 @@ class SelectionModeBar(SegmentedControl):
         super().__init__([Segment(mode.value, MODE_LABELS[mode], MODE_ICONS[mode]) for mode in MODE_ORDER],
                          DisplayMode.ICON, parent=parent)
         self._modifiers = modifiers
+        self._cache = ConfigRef(cache)
         self._key_config = ConfigRef(key_config)
         self._held_modifiers = Qt.KeyboardModifier.NoModifier
         self._update_tooltips()
-        self.set_value(stored_selection_mode().value)
+        self.set_value(stored_selection_mode(cache).value)
         cache.connect(self, Cache.SELECTION_MODE, self._cache_value_slot)
         self.valueChanged.connect(lambda value: cache.set(Cache.SELECTION_MODE, value))
         if modifiers != SelectionModifiers.NONE:
@@ -98,8 +99,8 @@ class SelectionModeBar(SegmentedControl):
     def set_held_modifiers(self, modifiers: Qt.KeyboardModifier) -> None:
         """Highlights the segment a gesture would use with the given modifiers held, if it isn't the stored mode."""
         self._held_modifiers = modifiers
-        stored = stored_selection_mode()
-        mode = self._modifiers.mode_for_gesture(stored, modifiers)
+        stored = stored_selection_mode(self._cache())
+        mode = self._modifiers.mode_for_gesture(self._key_config(), stored, modifiers)
         self.set_hint_value(None if mode == stored else mode.value)
 
     def modifier_hint(self, mode: SelectionMode) -> str:
@@ -116,7 +117,7 @@ class SelectionModeBar(SegmentedControl):
         return title if keys == '' else MODE_TOOLTIP_WITH_KEYS.format(description=title, keys=keys)
 
     def _cache_value_slot(self, mode_value: str) -> None:
-        self.set_value(stored_selection_mode().value if mode_value not in MODE_VALUES else mode_value)
+        self.set_value(stored_selection_mode(self._cache()).value if mode_value not in MODE_VALUES else mode_value)
         self.set_held_modifiers(self._held_modifiers)
 
 

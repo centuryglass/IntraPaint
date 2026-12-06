@@ -290,7 +290,7 @@ class ImageFilterModal(QDialog):
         stack_body_for_size(self._body, self._controls_scroll, event.size().width(), event.size().height())
 
     def _compare_from_modifiers(self, modifiers: Qt.KeyboardModifier) -> None:
-        held = KeyConfig.modifier_held(KeyConfig.COMPARE_ORIGINAL_MODIFIER, held_modifiers=modifiers)
+        held = self._key_config().modifier_held(KeyConfig.COMPARE_ORIGINAL_MODIFIER, held_modifiers=modifiers)
         self._preview.set_comparing((held or self._compare_button.isDown())
                                     and self._prepare_original is not None)
 

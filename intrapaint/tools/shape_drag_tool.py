@@ -25,7 +25,7 @@ class ShapeDragTool(BaseTool):
         scene = image_viewer.scene()
         assert scene is not None
         self._scene = scene
-        self._selection_handler = ClickAndDragSelection(scene)
+        self._selection_handler = ClickAndDragSelection(scene, key_config)
         self._dragging = False
 
     def _can_start_drag(self) -> bool:

@@ -35,7 +35,7 @@ Typed, JSON-backed config services: app settings, cached values, keybindings and
 - `intrapaint/config/cache.py`: Use the Config module's data sharing capabilities to cache temporary values.
 - `intrapaint/config/config.py`: A shared resource to set inpainting configuration and to provide default values.
 - `intrapaint/config/config_entry.py`: Represents configurable typed values loaded from JSON definitions.
-- `intrapaint/config/config_from_key.py`: Get the config object that contains a particular key.
+- `intrapaint/config/config_from_key.py`: Finds which of the given config objects defines a particular key.
 - `intrapaint/config/definition_tr_contexts.py`: The translation context of each config definition file's labels,
   descriptions, categories and options.
 - `intrapaint/config/generated_keys.py`: Config key constants, generated from

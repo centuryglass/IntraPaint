@@ -182,7 +182,8 @@ class GenerationAreaTool(BaseTool):
         """Resizes the generation area from the dragged handle."""
         assert self._drag_handle is not None
         scene_point = self._image_viewer.widget_point_to_scene(event.position()) + self._handle_offset
-        keep_aspect = not KeyConfig.modifier_held(KeyConfig.FIXED_ASPECT_MODIFIER, held_modifiers=event.modifiers())
+        keep_aspect = not self.key_config.modifier_held(KeyConfig.FIXED_ASPECT_MODIFIER,
+                                                        held_modifiers=event.modifiers())
         area = resize_area_from_handle(self._drag_start_area, self._drag_handle, scene_point.toPoint(), keep_aspect,
                                        self._image_stack.bounds, self._image_stack.min_generation_area_size,
                                        self._image_stack.max_generation_area_size)
@@ -202,7 +203,7 @@ class GenerationAreaTool(BaseTool):
         width = min(self._image_stack.width - generation_area.x(), bottom_right.x() - generation_area.x())
         height = min(self._image_stack.height - generation_area.y(), bottom_right.y() - generation_area.y())
         if width > 0 and height > 0:
-            if KeyConfig.modifier_held(KeyConfig.FIXED_ASPECT_MODIFIER):
+            if self.key_config.modifier_held(KeyConfig.FIXED_ASPECT_MODIFIER):
                 gen_resolution = cast(QSize, self.cache.get(Cache.GENERATION_SIZE))
                 aspect_ratio = gen_resolution.width() / gen_resolution.height()
                 bottom_right = closest_point_keeping_aspect_ratio(QPointF(bottom_right),
@@ -220,7 +221,7 @@ class GenerationAreaTool(BaseTool):
             self._end_left_drag()
             modifiers = event.modifiers()
             handle_id = None
-            if modifiers == Qt.KeyboardModifier.NoModifier or KeyConfig.modifier_held(
+            if modifiers == Qt.KeyboardModifier.NoModifier or self.key_config.modifier_held(
                     KeyConfig.FIXED_ASPECT_MODIFIER, exclusive=True, held_modifiers=modifiers):
                 handle_id = self._handle_at(event)
             if handle_id is not None:
@@ -279,7 +280,7 @@ class GenerationAreaTool(BaseTool):
         """Move generation area with arrow keys."""
         assert event is not None
         translation = QPoint(0, 0)
-        multiplier = 10 if any(KeyConfig.event_matches(event, more_key) for more_key in (
+        multiplier = 10 if any(self.key_config.event_matches(event, more_key) for more_key in (
             KeyConfig.MOVE_LEFT_MORE, KeyConfig.MOVE_RIGHT_MORE, KeyConfig.MOVE_UP_MORE,
             KeyConfig.MOVE_DOWN_MORE)) else 1
         match event.key():

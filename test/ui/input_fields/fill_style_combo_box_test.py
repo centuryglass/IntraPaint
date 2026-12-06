@@ -34,8 +34,8 @@ class FillStyleComboBoxGradientTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        color_controller.set_foreground(FOREGROUND, commit=False)
-        color_controller.set_background(BACKGROUND, commit=False)
+        color_controller.set_foreground(Cache(), FOREGROUND, commit=False)
+        color_controller.set_background(Cache(), BACKGROUND, commit=False)
 
     def test_gradient_icon_golden(self) -> None:
         """A dithered pattern's icon shows a linear gradient through the pattern."""
@@ -72,7 +72,7 @@ class FillStyleComboBoxGradientTest(IntraPaintTestCase):
         Cache().set(Cache.GRADIENT, rotated.serialize())
         self.assertEqual(_icon_image(box, BRUSH_PATTERN_SOLID), _gradient_icon(BRUSH_PATTERN_SOLID, rotated))
 
-        color_controller.set_background(QColor(Qt.GlobalColor.green), commit=False)
+        color_controller.set_background(Cache(), QColor(Qt.GlobalColor.green), commit=False)
         self.assertNotEqual(_icon_image(box, BRUSH_PATTERN_SOLID), _gradient_icon(BRUSH_PATTERN_SOLID, rotated))
 
         Cache().set(Cache.FILL_TOOL_USE_GRADIENT, False)

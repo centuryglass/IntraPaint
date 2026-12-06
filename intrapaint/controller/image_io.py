@@ -291,8 +291,9 @@ class ImageIO:
                 self._pending_save = None
             if len(errors) == 0 and os.path.isfile(file_path):
                 self._saves_succeeded += 1
-                Cache().set(Cache.LAST_FILE_PATH, file_path)
-                add_recent_file(file_path)
+                cache = Cache()
+                cache.set(Cache.LAST_FILE_PATH, file_path)
+                add_recent_file(cache, file_path)
                 if on_saved is not None:
                     on_saved()
                 if on_success is not None:
@@ -548,7 +549,7 @@ class ImageIO:
                 else:
                     self._image_stack.load_image(image)
             cache.set(Cache.LAST_FILE_PATH, file_path)
-            add_recent_file(file_path)
+            add_recent_file(cache, file_path)
             self._apply_loaded_parameters()
             self._app_state.set_app_state(APP_STATE_EDITING)
         except (UnidentifiedImageError, OSError) as err:

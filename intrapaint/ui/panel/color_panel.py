@@ -37,7 +37,7 @@ from PySide6.QtWidgets import QApplication, QBoxLayout, QHBoxLayout, QLayout, QS
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
-from intrapaint.config.config_from_key import get_config_from_key
+from intrapaint.config.config_from_key import config_for_key
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller import color_controller
 from intrapaint.ui.layout.dock_panel import QWIDGETSIZE_MAX, host_dock_panel
@@ -105,6 +105,7 @@ class ColorControlPanel(FitToolPanel):
     def __init__(self, app_config: AppConfig, cache: Cache, key_config: KeyConfig,
                  config_key: Optional[str] = 'last_brush_color', standalone: bool = False) -> None:
         super().__init__()
+        self._app_config = app_config
         self._cache = cache
         swatch_widget = ColorPairWidget(app_config, cache, key_config) if config_key == Cache.LAST_BRUSH_COLOR else None
         self._parts = ColorPickerParts(app_config, cache, swatch_widget, section_controls=True, parent=self)
@@ -201,11 +202,11 @@ class ColorControlPanel(FitToolPanel):
 
         self._config_key = config_key
         if config_key is not None:
-            config = get_config_from_key(config_key)
+            config = config_for_key(config_key, app_config, cache)
             parts.set_current_color(config.get_color(config_key, Qt.GlobalColor.black))
             config.connect(self, config_key, self._apply_config_color)
             parts.color_selected.connect(self._update_config_color)
-            parts.color_committed.connect(color_controller.commit_color)
+            parts.color_committed.connect(self._commit_color)
 
     @property
     def parts(self) -> ColorPickerParts:
@@ -517,5 +518,8 @@ class ColorControlPanel(FitToolPanel):
 
     def _update_config_color(self, color: QColor) -> None:
         if self._config_key is not None:
-            config = get_config_from_key(self._config_key)
+            config = config_for_key(self._config_key, self._app_config, self._cache)
             config.set_color(self._config_key, color)
+
+    def _commit_color(self, color: QColor) -> None:
+        color_controller.commit_color(self._cache, color)

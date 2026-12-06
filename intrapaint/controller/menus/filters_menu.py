@@ -5,6 +5,7 @@ from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QApplication, QWidget
 
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.image.filter.blur import BlurFilter
 from intrapaint.image.filter.brightness_contrast import BrightnessContrastFilter
 from intrapaint.image.filter.filter import ImageFilter
@@ -53,7 +54,7 @@ class FiltersMenu(MenuBuilder):
         center_window: Callable[[QWidget], None]
             Places a filter dialog over the main window before it opens.
         """
-        super().__init__(app_state)
+        super().__init__(app_state, KeyConfig())
         self.menu_window = window
         self._image_stack = image_stack
         self._center_window = center_window

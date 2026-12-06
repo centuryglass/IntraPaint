@@ -27,15 +27,15 @@ class SelectionMode(Enum):
         return self in (SelectionMode.ADD, SelectionMode.SUBTRACT)
 
 
-def stored_selection_mode() -> SelectionMode:
+def stored_selection_mode(cache: Cache) -> SelectionMode:
     """Returns the mode saved in `Cache.SELECTION_MODE`, or ADD if the saved value is unrecognized."""
     try:
-        return SelectionMode(Cache().get(Cache.SELECTION_MODE))
+        return SelectionMode(cache.get(Cache.SELECTION_MODE))
     except ValueError:
         return SelectionMode.ADD
 
 
-def selection_mode_for_gesture(stored_mode: Optional[SelectionMode] = None,
+def selection_mode_for_gesture(key_config: KeyConfig, stored_mode: SelectionMode,
                                held_modifiers: Optional[Qt.KeyboardModifier] = None) -> SelectionMode:
     """Returns the mode for a gesture that starts with the given modifiers held.
 
@@ -43,12 +43,10 @@ def selection_mode_for_gesture(stored_mode: Optional[SelectionMode] = None,
     the subtract modifier selects SUBTRACT, and both together select INTERSECT. With none held, the stored mode
     applies. `held_modifiers` defaults to the application's current modifiers.
     """
-    if stored_mode is None:
-        stored_mode = stored_selection_mode()
-    if KeyConfig.modifier_held(KeyConfig.SELECTION_REPLACE_MODIFIER, held_modifiers=held_modifiers):
+    if key_config.modifier_held(KeyConfig.SELECTION_REPLACE_MODIFIER, held_modifiers=held_modifiers):
         return SelectionMode.REPLACE
-    add_held = KeyConfig.modifier_held(KeyConfig.SELECTION_ADD_MODIFIER, held_modifiers=held_modifiers)
-    subtract_held = KeyConfig.modifier_held(KeyConfig.SELECTION_SUBTRACT_MODIFIER, held_modifiers=held_modifiers)
+    add_held = key_config.modifier_held(KeyConfig.SELECTION_ADD_MODIFIER, held_modifiers=held_modifiers)
+    subtract_held = key_config.modifier_held(KeyConfig.SELECTION_SUBTRACT_MODIFIER, held_modifiers=held_modifiers)
     if add_held and subtract_held:
         return SelectionMode.INTERSECT
     if add_held:
@@ -58,7 +56,7 @@ def selection_mode_for_gesture(stored_mode: Optional[SelectionMode] = None,
     return stored_mode
 
 
-def brush_selection_mode_for_gesture(stored_mode: Optional[SelectionMode] = None,
+def brush_selection_mode_for_gesture(key_config: KeyConfig, stored_mode: SelectionMode,
                                      held_modifiers: Optional[Qt.KeyboardModifier] = None) -> SelectionMode:
     """Returns the mode for a selection brush stroke that starts with the given modifiers held.
 
@@ -66,10 +64,8 @@ def brush_selection_mode_for_gesture(stored_mode: Optional[SelectionMode] = None
     The add modifier is never read. The brush reads both modifiers' default keys for its own use at the press: Shift
     draws a line, and Alt fixes a line's angle. `held_modifiers` defaults to the application's current modifiers.
     """
-    if stored_mode is None:
-        stored_mode = stored_selection_mode()
-    if KeyConfig.modifier_held(KeyConfig.SELECTION_SUBTRACT_MODIFIER, held_modifiers=held_modifiers) \
-            and not KeyConfig.modifier_held(KeyConfig.LINE_MODIFIER, held_modifiers=held_modifiers):
+    if key_config.modifier_held(KeyConfig.SELECTION_SUBTRACT_MODIFIER, held_modifiers=held_modifiers) \
+            and not key_config.modifier_held(KeyConfig.LINE_MODIFIER, held_modifiers=held_modifiers):
         return SelectionMode.SUBTRACT
     return stored_mode
 
@@ -82,12 +78,13 @@ class SelectionModifiers(Enum):
     # Read through `brush_selection_mode_for_gesture`:
     BRUSH = 'brush'
 
-    def mode_for_gesture(self, stored_mode: SelectionMode, held_modifiers: Qt.KeyboardModifier) -> SelectionMode:
+    def mode_for_gesture(self, key_config: KeyConfig, stored_mode: SelectionMode,
+                         held_modifiers: Qt.KeyboardModifier) -> SelectionMode:
         """Returns the mode a gesture starting with the given modifiers held would use."""
         if self == SelectionModifiers.ADD_AND_SUBTRACT:
-            return selection_mode_for_gesture(stored_mode, held_modifiers)
+            return selection_mode_for_gesture(key_config, stored_mode, held_modifiers)
         if self == SelectionModifiers.BRUSH:
-            return brush_selection_mode_for_gesture(stored_mode, held_modifiers)
+            return brush_selection_mode_for_gesture(key_config, stored_mode, held_modifiers)
         return stored_mode
 
 

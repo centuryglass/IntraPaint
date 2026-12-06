@@ -47,8 +47,8 @@ class EyedropperToolTest(ToolTestCase):
         super().setUp()
         self.eyedropper_tool = EyedropperTool(self.image_stack, AppConfig(), Cache(), KeyConfig())
         self.tool_controller.add_tool(self.eyedropper_tool)
-        color_controller.set_foreground(INITIAL_FOREGROUND, commit=False)
-        color_controller.set_background(INITIAL_BACKGROUND, commit=False)
+        color_controller.set_foreground(Cache(), INITIAL_FOREGROUND, commit=False)
+        color_controller.set_background(Cache(), INITIAL_BACKGROUND, commit=False)
         Cache().set(Cache.RECENT_COLORS, [])
         self.activate_tool(self.eyedropper_tool)
 
@@ -64,17 +64,17 @@ class EyedropperToolTest(ToolTestCase):
 
     def assert_colors_unchanged(self) -> None:
         """Asserts that the foreground and background still hold their setUp values."""
-        self.assert_colors_equal(color_controller.foreground(), INITIAL_FOREGROUND)
-        self.assert_colors_equal(color_controller.background(), INITIAL_BACKGROUND)
+        self.assert_colors_equal(color_controller.foreground(Cache()), INITIAL_FOREGROUND)
+        self.assert_colors_equal(color_controller.background(Cache()), INITIAL_BACKGROUND)
 
     def test_left_click_sets_foreground_from_opaque_pixel(self) -> None:
         """Left click copies an opaque pixel to the foreground and leaves the background alone."""
         color = QColor(30, 140, 220)
         self.add_layer(color)
         self.mouse_drag([SAMPLE_POINT])
-        self.assert_colors_equal(color_controller.foreground(), color)
+        self.assert_colors_equal(color_controller.foreground(Cache()), color)
         self.assertEqual(Cache().get(Cache.LAST_BRUSH_COLOR), color.name(QColor.NameFormat.HexArgb))
-        self.assert_colors_equal(color_controller.background(), INITIAL_BACKGROUND)
+        self.assert_colors_equal(color_controller.background(Cache()), INITIAL_BACKGROUND)
 
     def test_pick_commits_to_recent_colors(self) -> None:
         """A pick pushes the sampled color to the front of the recent colors."""
@@ -91,16 +91,16 @@ class EyedropperToolTest(ToolTestCase):
         self.image_stack.create_layer(image_data=image)
         self.image_stack.flush_render()
         self.mouse_drag([SAMPLE_POINT + QPoint(1, 0)])
-        self.assert_colors_equal(color_controller.foreground(), QColor(Qt.GlobalColor.white))
+        self.assert_colors_equal(color_controller.foreground(Cache()), QColor(Qt.GlobalColor.white))
         self.mouse_drag([SAMPLE_POINT])
-        self.assert_colors_equal(color_controller.foreground(), marked)
+        self.assert_colors_equal(color_controller.foreground(Cache()), marked)
 
     def test_translucent_pixel_keeps_unpremultiplied_color_and_alpha(self) -> None:
         """A translucent pixel sets the foreground to its unpremultiplied color with its alpha."""
         color = QColor(255, 0, 0, 128)
         self.add_layer(color)
         self.mouse_drag([SAMPLE_POINT])
-        self.assert_colors_equal(color_controller.foreground(), color)
+        self.assert_colors_equal(color_controller.foreground(Cache()), color)
         self.assertEqual(Cache().get(Cache.LAST_BRUSH_COLOR), '#80ff0000')
 
     def test_transparent_pixel_sets_transparent_foreground(self) -> None:
@@ -108,7 +108,7 @@ class EyedropperToolTest(ToolTestCase):
            instead."""
         self.add_layer(QColor(Qt.GlobalColor.transparent))
         self.mouse_drag([SAMPLE_POINT])
-        self.assertEqual(color_controller.foreground().alpha(), 0)
+        self.assertEqual(color_controller.foreground(Cache()).alpha(), 0)
         self.assertEqual(Cache().get(Cache.LAST_BRUSH_COLOR), '#00000000')
 
     def test_samples_merged_layers(self) -> None:
@@ -121,7 +121,7 @@ class EyedropperToolTest(ToolTestCase):
         self.mouse_drag([SAMPLE_POINT])
         expected = source_over(bottom_color, top_color)
         self.assertNotEqual(expected.getRgb(), top_color.getRgb())
-        self.assert_colors_equal(color_controller.foreground(), expected)
+        self.assert_colors_equal(color_controller.foreground(Cache()), expected)
 
     def test_ignores_sample_merged_setting(self) -> None:
         """With SAMPLE_MERGED off, the eyedropper still samples the merged image, not the active layer."""
@@ -132,7 +132,7 @@ class EyedropperToolTest(ToolTestCase):
         self.add_layer(top_color)
         self.image_stack.active_layer = bottom
         self.mouse_drag([SAMPLE_POINT])
-        self.assert_colors_equal(color_controller.foreground(), source_over(bottom_color, top_color))
+        self.assert_colors_equal(color_controller.foreground(Cache()), source_over(bottom_color, top_color))
 
     def test_hidden_layer_is_not_sampled(self) -> None:
         """A hidden layer doesn't contribute to the sample."""
@@ -142,7 +142,7 @@ class EyedropperToolTest(ToolTestCase):
         top.visible = False
         self.image_stack.flush_render()
         self.mouse_drag([SAMPLE_POINT])
-        self.assert_colors_equal(color_controller.foreground(), bottom_color)
+        self.assert_colors_equal(color_controller.foreground(Cache()), bottom_color)
 
     def test_layer_opacity_applies_to_sample(self) -> None:
         """A layer's opacity is part of the sampled composite."""
@@ -152,7 +152,7 @@ class EyedropperToolTest(ToolTestCase):
         top.opacity = 0.5
         self.image_stack.flush_render()
         self.mouse_drag([SAMPLE_POINT])
-        sampled = color_controller.foreground()
+        sampled = color_controller.foreground(Cache())
         self.assertEqual(sampled.alpha(), 255)
         self.assertGreater(sampled.red(), 100)
         self.assertGreater(sampled.blue(), 100)
@@ -162,8 +162,8 @@ class EyedropperToolTest(ToolTestCase):
         color = QColor(30, 140, 220)
         self.add_layer(color)
         self.mouse_drag([SAMPLE_POINT], Qt.MouseButton.RightButton)
-        self.assert_colors_equal(color_controller.background(), color)
-        self.assert_colors_equal(color_controller.foreground(), INITIAL_FOREGROUND)
+        self.assert_colors_equal(color_controller.background(Cache()), color)
+        self.assert_colors_equal(color_controller.foreground(Cache()), INITIAL_FOREGROUND)
         self.assertEqual(Cache().get(Cache.RECENT_COLORS), [color.name(QColor.NameFormat.HexArgb)])
 
     def test_middle_click_sets_no_color(self) -> None:
@@ -180,14 +180,14 @@ class EyedropperToolTest(ToolTestCase):
         self.image_stack.create_layer(image_data=image)
         self.image_stack.flush_render()
         self.mouse_drag([SAMPLE_POINT, SAMPLE_POINT + QPoint(3, 0), SAMPLE_POINT + QPoint(6, 0)])
-        self.assert_colors_equal(color_controller.foreground(), start_color)
+        self.assert_colors_equal(color_controller.foreground(Cache()), start_color)
 
     def test_click_outside_all_content_sets_opaque_black(self) -> None:
         """A click outside the image and every layer sets the foreground to opaque black, the documented fallback of
            `image_stack_color_at_point`."""
         self.add_layer(QColor(30, 140, 220))
         self.mouse_drag([QPoint(-4, SAMPLE_POINT.y())])
-        self.assert_colors_equal(color_controller.foreground(), QColor(0, 0, 0))
+        self.assert_colors_equal(color_controller.foreground(Cache()), QColor(0, 0, 0))
 
     def test_click_outside_image_samples_layer_content_there(self) -> None:
         """A click outside the image bounds but inside a layer samples that layer's content."""
@@ -196,7 +196,7 @@ class EyedropperToolTest(ToolTestCase):
         layer.transform = QTransform.fromTranslate(-8, 0)
         self.image_stack.flush_render()
         self.mouse_drag([QPoint(-4, SAMPLE_POINT.y())])
-        self.assert_colors_equal(color_controller.foreground(), color)
+        self.assert_colors_equal(color_controller.foreground(Cache()), color)
 
     def test_ctrl_delegate_from_fill_tool_picks_without_filling(self) -> None:
         """Holding the eyedropper modifier over the fill tool hands a left click to the eyedropper, which sets the
@@ -216,7 +216,7 @@ class EyedropperToolTest(ToolTestCase):
         finally:
             HotkeyFilter().modifiers_changed.emit(Qt.KeyboardModifier.NoModifier)
         self.assertIs(self.tool_controller.active_tool, fill_tool)
-        self.assert_colors_equal(color_controller.foreground(), color)
+        self.assert_colors_equal(color_controller.foreground(Cache()), color)
         self.assert_images_equal(layer.image, initial_image)
 
     def test_ctrl_delegate_from_fill_tool_right_click_sets_background(self) -> None:
@@ -237,6 +237,6 @@ class EyedropperToolTest(ToolTestCase):
         finally:
             HotkeyFilter().modifiers_changed.emit(Qt.KeyboardModifier.NoModifier)
         self.assertIs(self.tool_controller.active_tool, fill_tool)
-        self.assert_colors_equal(color_controller.background(), color)
-        self.assert_colors_equal(color_controller.foreground(), INITIAL_FOREGROUND)
+        self.assert_colors_equal(color_controller.background(Cache()), color)
+        self.assert_colors_equal(color_controller.foreground(Cache()), INITIAL_FOREGROUND)
         self.assert_images_equal(layer.image, initial_image)

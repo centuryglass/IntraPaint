@@ -288,12 +288,11 @@ class QuickStrokeCard(QFrame):
 
     def _update_swatches(self) -> None:
         assert self._swatches is not None
-        self._swatches.set_colors(color_controller.recent_colors()[:self._swatch_columns])
+        self._swatches.set_colors(color_controller.recent_colors(self._cache())[:self._swatch_columns])
         self._swatches.setFixedHeight(SWATCH_SIZE)
 
-    @staticmethod
-    def _swatch_clicked(color: QColor) -> None:
-        color_controller.set_foreground(color)
+    def _swatch_clicked(self, color: QColor) -> None:
+        color_controller.set_foreground(self._cache(), color)
 
 
 def _same_file(first: str, second: str) -> bool:

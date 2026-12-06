@@ -8,6 +8,7 @@ from sd_backend_client.api.comfyui_webservice import ComfyEndpoints, ComfyModelT
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.image_generation.sd_comfyui_generator import SDComfyUIGenerator
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_LOADING
 from intrapaint.util.shared_constants import EDIT_MODE_TXT2IMG
@@ -68,7 +69,7 @@ class SDComfyUIGeneratorBackendTest(SdGeneratorTestCase):
         backend.route('POST', ComfyEndpoints.FREE, {})
 
         generator = SDComfyUIGenerator(None, self.image_stack, AppStateTracker(),  # type: ignore
-                                       Cache(), AppConfig(), self.server_args())
+                                       Cache(), AppConfig(), KeyConfig(), self.server_args())
         self.capture_generated_images(generator)
         self.generator = generator
         webservice = generator.get_webservice()

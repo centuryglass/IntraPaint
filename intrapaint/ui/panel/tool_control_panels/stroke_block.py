@@ -232,7 +232,8 @@ def build_paint_row(app_config: AppConfig, cache: Cache, key_config: KeyConfig, 
             def _update_pattern_icons(_value: object = None) -> None:
                 if use_gradient_key is not None and cache.get(use_gradient_key):
                     pattern_dropdown.set_icon_gradient(Gradient.deserialize(cache.get(Cache.GRADIENT)),
-                                                       color_controller.foreground(), color_controller.background())
+                                                       color_controller.foreground(cache),
+                                                       color_controller.background(cache))
                 else:
                     pattern_dropdown.set_icon_colors(cache.get_color(color_key, Qt.GlobalColor.black))
 

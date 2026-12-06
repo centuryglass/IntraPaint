@@ -23,7 +23,7 @@ from intrapaint.image.layers.transform_layer import TransformLayer
 from intrapaint.ui.modal.modal_utils import show_error_dialog, show_warning_dialog
 from intrapaint.util.rich_text import escape_rich_text
 from intrapaint.util.visual.geometry_utils import map_rect_precise, transform_needs_smooth_sampling
-from intrapaint.util.visual.pil_image_utils import pil_image_scaling
+from intrapaint.util.visual.pil_image_utils import pil_image_resized
 
 # `image_stack.py` imports `layer_clipboard.py`, which imports this module through `layer_content_ops.py`, so
 # `ImageStack` appears only in annotations:
@@ -309,7 +309,7 @@ def scale_all_layers(image_stack: ImageStack, width: int, height: int,
                         new_size = QSize(width, height)
                     else:
                         new_size = QSize(round(image.width() * x_scale), round(image.height() * y_scale))
-                    layer.image = pil_image_scaling(image, new_size, image_scale_mode)
+                    layer.image = pil_image_resized(image, new_size, image_scale_mode)
                 else:
                     layer.transform = layer.transform * scale_transform
             new_size = QSize(width, height)

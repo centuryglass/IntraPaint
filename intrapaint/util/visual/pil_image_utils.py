@@ -150,19 +150,25 @@ def pil_qsize(image: Image.Image) -> QSize:
     return QSize(image.width, image.height)
 
 
-def pil_image_scaling(image: QImage | Image.Image, size: QSize, mode: Optional[Image.Resampling] = None) -> QImage:
-    """Resize an image using a PIL scaling algorithm, returning a QImage.  If no specific scaling mode is provided,
-       the appropriate scaling mode defined in AppConfig will be used."""
+def pil_image_scaling(app_config: AppConfig, image: QImage | Image.Image, size: QSize) -> QImage:
+    """Resize an image with the PIL scaling algorithm `app_config` sets for upscaling or downscaling, returning a
+    QImage."""
+    image_size = image.size() if isinstance(image, QImage) else pil_qsize(image)
+    if is_smaller_size(image_size, size):
+        mode = PIL_SCALING_MODES[app_config.get(AppConfig.PIL_UPSCALE_MODE)]
+    else:
+        mode = PIL_SCALING_MODES[app_config.get(AppConfig.PIL_DOWNSCALE_MODE)]
+    return pil_image_resized(image, size, mode)
+
+
+def pil_image_resized(image: QImage | Image.Image, size: QSize, mode: Image.Resampling) -> QImage:
+    """Resize an image using a PIL scaling algorithm, returning a QImage. An image already at `size` is returned
+    unscaled."""
     image_size = image.size() if isinstance(image, QImage) else pil_qsize(image)
     if image_size == size:
         return image if isinstance(image, QImage) else pil_image_to_qimage(image)
     if isinstance(image, QImage):
         image = qimage_to_pil_image(image)
-    if mode is None:
-        if is_smaller_size(image_size, size):
-            mode = PIL_SCALING_MODES[AppConfig().get(AppConfig.PIL_UPSCALE_MODE)]
-        else:
-            mode = PIL_SCALING_MODES[AppConfig().get(AppConfig.PIL_DOWNSCALE_MODE)]
     image = image.resize((size.width(), size.height()), mode)
     return pil_image_to_qimage(image)
 

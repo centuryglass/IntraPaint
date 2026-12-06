@@ -99,6 +99,7 @@ class SelectionPanel(FitToolPanel):
                  key_config: KeyConfig,
                  modifiers: SelectionModifiers = SelectionModifiers.ADD_AND_SUBTRACT) -> None:
         super().__init__()
+        self._cache = ConfigRef(cache)
         self._key_config = ConfigRef(key_config)
         self._hotkey_filter = hotkey_filter
         self._selection_layer = selection_layer
@@ -124,7 +125,7 @@ class SelectionPanel(FitToolPanel):
 
         def _update_mode_title(_=None) -> None:
             self._mode_section.set_title(MODE_SECTION_TITLE_WITH_MODE.format(
-                mode=MODE_LABELS[stored_selection_mode()]))
+                mode=MODE_LABELS[stored_selection_mode(self._cache())]))
         cache.connect(self, Cache.SELECTION_MODE, _update_mode_title)
         _update_mode_title()
         for config_key in (KeyConfig.SELECTION_ADD_MODIFIER, KeyConfig.SELECTION_SUBTRACT_MODIFIER):
@@ -134,7 +135,7 @@ class SelectionPanel(FitToolPanel):
         def _cycle_mode() -> bool:
             if not self.selection_tool_is_active:
                 return False
-            cache.set(Cache.SELECTION_MODE, next_selection_mode(stored_selection_mode()).value)
+            cache.set(Cache.SELECTION_MODE, next_selection_mode(stored_selection_mode(cache)).value)
             return True
         self.register_hotkey('cycle_mode', _cycle_mode, KeyConfig.TOOL_ACTION_HOTKEY)
 

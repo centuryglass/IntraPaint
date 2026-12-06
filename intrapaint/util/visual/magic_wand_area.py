@@ -44,9 +44,9 @@ FILL_AREA_TOOLTIPS = {
 }
 
 
-def stored_fill_area() -> FillArea:
+def stored_fill_area(cache: Cache) -> FillArea:
     """Returns the area saved in `Cache.SELECTION_FILL_AREA`, or CONNECTED if the saved value is unrecognized."""
     try:
-        return FillArea(Cache().get(Cache.SELECTION_FILL_AREA))
+        return FillArea(cache.get(Cache.SELECTION_FILL_AREA))
     except ValueError:
         return FillArea.CONNECTED

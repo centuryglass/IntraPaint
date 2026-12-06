@@ -4,6 +4,7 @@ from typing import Callable, Optional
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QApplication
 
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.image_generation.image_generator import ImageGenerator
 from intrapaint.controller.image_generation.null_generator import NullGenerator
 from intrapaint.ui.window.main_window import MainWindow
@@ -48,7 +49,7 @@ class GenerationMenu(MenuBuilder):
         current_generator: Callable[[], Optional[ImageGenerator]]
             Returns the active generator. Generate is disabled while it is None or the null generator.
         """
-        super().__init__(app_state)
+        super().__init__(app_state, KeyConfig())
         self.menu_window = window
         self._window = window
         self._generate = generate

@@ -74,7 +74,7 @@ class ShapeTool(ShapeDragTool):
             self._brush.setStyle(FillStyleComboBox.get_style(cache.get(Cache.SHAPE_TOOL_FILL_PATTERN)))
         except KeyError:
             self._brush.setStyle(Qt.BrushStyle.SolidPattern)
-        self._brush.setColor(color_controller.shape_fill_color())
+        self._brush.setColor(color_controller.shape_fill_color(self.cache))
         self._selection_handler.set_brush(self._brush)
 
         # load pen:
@@ -83,7 +83,7 @@ class ShapeTool(ShapeDragTool):
             self._pen.setStyle(PenStyleComboBox.get_pen_style(cache.get(Cache.SHAPE_TOOL_LINE_STYLE)))
         except KeyError:
             self._pen.setStyle(Qt.PenStyle.SolidLine)
-        self._pen.setColor(color_controller.shape_line_color())
+        self._pen.setColor(color_controller.shape_line_color(self.cache))
         self._pen.setWidth(cache.get(Cache.SHAPE_TOOL_LINE_WIDTH))
         if self._pen.style() == Qt.PenStyle.CustomDashLine:
             dash_pattern = parse_dash_pattern(cache.get(Cache.SHAPE_TOOL_DASH_PATTERN))
@@ -179,7 +179,7 @@ class ShapeTool(ShapeDragTool):
         self._selection_handler.inner_radius_fraction = radius_fraction
 
     def _line_color_update_slot(self, _=None) -> None:
-        color = color_controller.shape_line_color()
+        color = color_controller.shape_line_color(self.cache)
         if self._pen.color() == color:
             return
         self._pen.setColor(color)
@@ -243,7 +243,7 @@ class ShapeTool(ShapeDragTool):
         self._selection_handler.set_brush(self._brush)
 
     def _fill_color_update_slot(self, _=None) -> None:
-        color = color_controller.shape_fill_color()
+        color = color_controller.shape_fill_color(self.cache)
         if color == self._brush.color():
             return
         self._brush.setColor(color)

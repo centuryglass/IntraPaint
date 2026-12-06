@@ -55,7 +55,7 @@ def shape_pen(cache: Cache) -> QPen:
         pen.setStyle(PenStyleComboBox.get_pen_style(cache.get(Cache.SHAPE_TOOL_LINE_STYLE)))
     except KeyError:
         pen.setStyle(Qt.PenStyle.SolidLine)
-    pen.setColor(color_controller.shape_line_color())
+    pen.setColor(color_controller.shape_line_color(cache))
     pen.setWidth(cache.get(Cache.SHAPE_TOOL_LINE_WIDTH))
     if pen.style() == Qt.PenStyle.CustomDashLine:
         dash_pattern = parse_dash_pattern(cache.get(Cache.SHAPE_TOOL_DASH_PATTERN))
@@ -75,7 +75,7 @@ def shape_brush(cache: Cache) -> QBrush:
         brush.setStyle(FillStyleComboBox.get_style(cache.get(Cache.SHAPE_TOOL_FILL_PATTERN)))
     except KeyError:
         brush.setStyle(Qt.BrushStyle.SolidPattern)
-    brush.setColor(color_controller.shape_fill_color())
+    brush.setColor(color_controller.shape_fill_color(cache))
     return brush
 
 

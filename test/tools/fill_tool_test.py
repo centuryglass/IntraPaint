@@ -69,8 +69,8 @@ class FillToolTest(ToolTestCase):
         cache.set(Cache.FILL_TOOL_BRUSH_PATTERN, '')
         cache.set(Cache.FILL_TOOL_USE_GRADIENT, False)
         cache.set(Cache.GRADIENT, '')
-        color_controller.set_foreground(FILL_COLOR, commit=False)
-        color_controller.set_background(GRADIENT_BACKGROUND, commit=False)
+        color_controller.set_foreground(Cache(), FILL_COLOR, commit=False)
+        color_controller.set_background(Cache(), GRADIENT_BACKGROUND, commit=False)
         self.layer = self.image_stack.create_layer(image_data=region_pattern(self.IMAGE_SIZE))
         self.image_stack.active_layer = self.layer
         self.fill_tool = FillTool(self.image_stack, AppConfig(), Cache(), KeyConfig())
@@ -127,7 +127,7 @@ class FillToolTest(ToolTestCase):
     def test_fill_uses_current_foreground(self) -> None:
         """A foreground change after the tool was created sets the fill color."""
         new_color = QColor(250, 120, 10)
-        color_controller.set_foreground(new_color)
+        color_controller.set_foreground(Cache(), new_color)
         initial_image = self.layer.image
         self.mouse_drag([SEED_POINT])
         self.assert_filled_exactly(self.layer, initial_image, region_mask(self.IMAGE_SIZE, BASE_RECT), new_color)
@@ -164,7 +164,7 @@ class FillToolTest(ToolTestCase):
 
     def test_translucent_fill_composites_over_opaque_content(self) -> None:
         """A translucent fill color blends with the opaque pixels under it and leaves them opaque."""
-        color_controller.set_foreground(QColor(0, 0, 255, 128))
+        color_controller.set_foreground(Cache(), QColor(0, 0, 255, 128))
         self.layer.image = solid_image(self.IMAGE_SIZE, QColor(255, 0, 0))
         UndoStack().clear()
         self.mouse_drag([SEED_POINT])
@@ -180,7 +180,7 @@ class FillToolTest(ToolTestCase):
     def test_translucent_fill_over_transparent_region(self) -> None:
         """A translucent fill color over fully transparent pixels leaves that translucent color."""
         fill_color = QColor(255, 128, 0, 128)
-        color_controller.set_foreground(fill_color)
+        color_controller.set_foreground(Cache(), fill_color)
         self.layer.image = solid_image(self.IMAGE_SIZE, QColor(Qt.GlobalColor.transparent))
         UndoStack().clear()
         initial_image = self.layer.image
@@ -399,7 +399,7 @@ class FillToolTest(ToolTestCase):
         """While the gradient follows the color pair, the next fill uses the current background color."""
         self._use_gradient(Gradient(angle=0.0))
         new_background = QColor(255, 0, 0)
-        color_controller.set_background(new_background, commit=False)
+        color_controller.set_background(Cache(), new_background, commit=False)
         self.mouse_drag([SEED_POINT])
         right = self.layer.image.pixelColor(BASE_RECT.right(), BASE_RECT.top())
         self.assertGreater(right.red(), 200)

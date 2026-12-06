@@ -18,7 +18,7 @@ class StrokeSelectionModalTest(IntraPaintTestCase):
         """The dialog starts from the cached width and position, and the current foreground color."""
         Cache().set(Cache.STROKE_SELECTION_WIDTH, 7)
         Cache().set(Cache.STROKE_SELECTION_POSITION, StrokePosition.OUTSIDE.value)
-        color_controller.set_foreground(QColor(10, 20, 30))
+        color_controller.set_foreground(Cache(), QColor(10, 20, 30))
         modal = StrokeSelectionModal(AppConfig(), Cache())
         with patch.object(StrokeSelectionModal, 'exec', lambda _: modal._confirm()):
             self.assertEqual((QColor(10, 20, 30), 7, StrokePosition.OUTSIDE), modal.show_stroke_modal())

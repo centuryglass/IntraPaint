@@ -84,7 +84,7 @@ class NewImageModalTest(IntraPaintTestCase):
     def test_background_color_swatch(self) -> None:
         """The background color swatch fills with the current background color, and is remembered separately from the
         custom color."""
-        color_controller.set_background(QColor('#ff102030'), commit=False)
+        color_controller.set_background(Cache(), QColor('#ff102030'), commit=False)
         Cache().set(Cache.NEW_IMAGE_BACKGROUND_COLOR, '#ff123456')
         modal = NewImageModal(512, 512, AppConfig(), Cache())
         modal._swatches[BACKGROUND_COLOR_OPTION_BACKGROUND].click()
@@ -92,11 +92,11 @@ class NewImageModalTest(IntraPaintTestCase):
         modal._confirm()
         self.assertTrue(Cache().get(Cache.NEW_IMAGE_USES_BACKGROUND_COLOR))
         self.assertEqual(Cache().get(Cache.NEW_IMAGE_BACKGROUND_COLOR), '#ff123456')
-        self.assertEqual(color_controller.new_image_color(), QColor('#ff102030'))
+        self.assertEqual(color_controller.new_image_color(Cache()), QColor('#ff102030'))
 
         reopened = NewImageModal(512, 512, AppConfig(), Cache())
         self.assertTrue(reopened._swatches[BACKGROUND_COLOR_OPTION_BACKGROUND].isChecked())
         reopened._swatches[BACKGROUND_COLOR_OPTION_BLACK].click()
         reopened._confirm()
         self.assertFalse(Cache().get(Cache.NEW_IMAGE_USES_BACKGROUND_COLOR))
-        self.assertEqual(color_controller.new_image_color(), QColor('black'))
+        self.assertEqual(color_controller.new_image_color(Cache()), QColor('black'))

@@ -10,6 +10,7 @@ from PySide6.QtWidgets import QApplication, QWidget
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.image_generation.image_generator import ImageGenerator
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.modal.settings_modal import SettingsModal
@@ -71,8 +72,8 @@ class Glid3XLGenerator(ImageGenerator):
     """Interface for providing image generation capabilities."""
 
     def __init__(self, window: MainWindow, image_stack: ImageStack, app_state: AppStateTracker, cache: Cache,
-                 app_config: AppConfig, args: Namespace) -> None:
-        super().__init__(window, image_stack, app_state, cache, app_config)
+                 app_config: AppConfig, key_config: KeyConfig, args: Namespace) -> None:
+        super().__init__(window, image_stack, app_state, cache, app_config, key_config)
         config = AppConfig()
         self._control_panel: Optional[GlidPanel] = None
         self._clip_guidance = args.clip_guidance

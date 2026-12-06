@@ -107,10 +107,10 @@ class TestAppControllerMenus(IntraPaintTestCase):
         generator: ImageGenerator
         if generator_class is SDWebUIGenerator:
             generator = SDWebUIGenerator(controller._window, controller._image_stack, AppStateTracker(), Cache(),
-                                         AppConfig(), A1111Config(), self.args)
+                                         AppConfig(), KeyConfig(), A1111Config(), self.args)
         else:
             generator = SDComfyUIGenerator(controller._window, controller._image_stack, AppStateTracker(), Cache(),
-                                           AppConfig(), self.args)
+                                           AppConfig(), KeyConfig(), self.args)
         for name, value in (('configure_or_connect', True), ('init_settings', None), ('unload_settings', None),
                             ('get_control_panel', None), ('get_controlnet_panel', None),
                             ('disconnect_or_disable', None)):

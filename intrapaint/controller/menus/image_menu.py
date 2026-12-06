@@ -6,6 +6,7 @@ from PySide6.QtWidgets import QApplication, QWidget
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.image_generation.image_generator import ImageGenerator
 from intrapaint.controller.image_io import ImageIO
 from intrapaint.controller.menu_requirements import SELECTION
@@ -58,7 +59,7 @@ class ImageMenu(MenuBuilder):
         center_window: Callable[[QWidget], None]
             Places a modal over the main window before it opens.
         """
-        super().__init__(app_state)
+        super().__init__(app_state, KeyConfig())
         self.menu_window = window
         self._image_stack = image_stack
         self._image_io = image_io
