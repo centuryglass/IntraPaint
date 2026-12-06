@@ -3,7 +3,8 @@ from sd_backend_client import BackendLaunchError, BackendTimeoutError
 
 from intrapaint.config.saved_backends import KIND_WEBUI, SavedBackend
 from intrapaint.controller.image_generation.backend_install.backend_launcher import BackendLauncher, LOG_TAIL_LINES
-from intrapaint.controller.image_generation.backend_install.managed_comfyui import WaitResult
+from intrapaint.controller.image_generation.backend_install.managed_comfyui import INSTALL_OWNER_KEY, \
+    INSTALL_PATH_KEY, WaitResult
 from test.base_test_case import IntraPaintTestCase
 from test.controller.image_generation.backend_install.fake_managed_processes import FakeManagedProcesses, \
     launchable_entry
@@ -103,14 +104,17 @@ class BackendLauncherTest(IntraPaintTestCase):
         self.assertEqual((runners['stops'].stopped, runners['stays'].stopped, runners['idle'].stopped), (1, 0, 0))
 
     def test_not_launchable(self) -> None:
-        """Entries without an install, of another kind, or with a malformed install aren't launched."""
+        """Entries without an install, of another kind, with a malformed install, or with an install that records
+        only its folder aren't launched."""
         webui = launchable_entry('webui', 8189)
         webui.kind = KIND_WEBUI
         malformed = launchable_entry('malformed', 8190)
         assert malformed.install is not None
         malformed.install['port'] = 'not a port'
         plain = SavedBackend.create(webui.kind, 'http://box:7860')
-        for entry in (webui, malformed, plain):
+        folder_only = launchable_entry('folder_only', 8191)
+        folder_only.install = {INSTALL_PATH_KEY: '/comfyui', INSTALL_OWNER_KEY: 'stability_matrix'}
+        for entry in (webui, malformed, plain, folder_only):
             with self.subTest(entry=entry.name):
                 self.assertFalse(self.launcher.is_launchable(entry))
                 self.assertFalse(self.launcher.launch(entry))
