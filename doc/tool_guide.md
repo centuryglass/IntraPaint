@@ -171,7 +171,7 @@ Fill connected image areas with solid colors, gradients or basic patterns.
 
 #### Gradient fills
 
-Check **Gradient**, below "Only inside selection", to fill with a gradient instead of a solid color. Each click stretches the gradient over the filled area, from its left edge to its right edge at 0 degrees. Fill patterns and "Only inside selection" still apply, and the gradient stretches over just the part that gets filled. The gradient editor appears below the checkbox:
+Check **Gradient**, below "Only inside selection", to fill with a gradient instead of a solid color. Each click stretches the gradient over the filled area, from its left edge to its right edge at 0 degrees. Fill patterns and "Only inside selection" still apply, and the gradient stretches over just the part that gets filled. A **Gradient** section appears after the Paint section, holding the gradient editor. When the panel is too small to show the editor, the section shrinks to its header, which shows a small preview of the gradient with its type and angle. Click the header to open the editor in a popup. The editor holds:
 
 - **Gradient bar**: Shows the gradient, with a marker below it for each color stop. Click the bar to add a stop with the color already there. Drag a marker to move its stop. To remove a stop, drag its marker well above or below the bar, right-click it and choose **Delete gradient stop**, or select it and press **Delete**. A gradient always keeps at least two stops.
 - **Stop color button**: Opens a color dialog to change the selected stop's color.

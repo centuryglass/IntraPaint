@@ -532,7 +532,7 @@ Each editing tool's control panel, shown in the Tools dock, and the brush and sh
 - `intrapaint/ui/panel/tool_control_panels/draw_tool_panel.py`: Control panel for the basic drawing tool.
 - `intrapaint/ui/panel/tool_control_panels/eraser_tool_panel.py`: Control panel for the basic eraser tool.
 - `intrapaint/ui/panel/tool_control_panels/fill_tool_panel.py`: Control panel for the fill/paint bucket tool: a Paint
-  section, then a Region section.
+  section, a Gradient section, then a Region section.
 - `intrapaint/ui/panel/tool_control_panels/filter_tool_panel.py`: Control panel widget for the filter tool.
 - `intrapaint/ui/panel/tool_control_panels/fit_tool_panel.py`: A base for tool control panels that plan their own layout
   by fit, as `intrapaint.ui.layout.panel_fit.FitContent`.

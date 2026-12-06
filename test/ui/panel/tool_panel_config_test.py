@@ -156,7 +156,7 @@ class ToolPanelConfigTest(ToolTestCase):
         panel = FillToolPanel(self.app_config, self.cache, self.key_config)
         self.assertAlmostEqual(panel.threshold_field.value(), 12.5)
         self.assertTrue(panel.gradient_checkbox.isChecked())
-        self.assertFalse(panel.gradient_editor.isHidden())
+        self.assertFalse(panel.gradient_section.isHidden())
         self.assertTrue(_checkbox(panel, cache.get_label(Cache.SAMPLE_MERGED)).isChecked())
         self.assertTrue(_checkbox(panel, ONLY_INSIDE_SELECTION_LABEL).isChecked())
 

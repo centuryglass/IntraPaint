@@ -3,6 +3,9 @@
 Every tool that paints gradients shows this editor over the same cache value, so a change in one tool's panel shows in
 the others. Editing a stop while the gradient follows the color pair first fixes the pair's current colors in the
 stops (`Gradient.frozen`).
+
+A tool's collapsed Gradient section shows the same gradient in short: `gradient_summary` for its summary text, and a
+`GradientSwatch` in its header.
 """
 from dataclasses import replace
 from typing import Optional
@@ -64,14 +67,62 @@ MARKER_HALF_WIDTH = 5.0
 MIN_BAR_WIDTH = 80
 DEFAULT_BAR_WIDTH = 160
 CHECKER_TILE_SIZE = 4
+SWATCH_WIDTH = 32
+SWATCH_HEIGHT = 12
 ICON_PATH_DELETE_STOP = f'{RESOURCES_DIR}/icons/layer/delete_icon.svg'
 # A stop dragged this far above or below the widget is removed when released:
 REMOVE_DISTANCE = 20
 ANGLE_MAX = 360
+SUMMARY_WITH_ANGLE = _tr('{kind}, {angle}{suffix}')
 
 
 def _shared_gradient(cache: Cache) -> Gradient:
     return Gradient.deserialize(cache.get(Cache.GRADIENT))
+
+
+def gradient_summary(gradient: Gradient) -> str:
+    """Returns a section summary naming the gradient's type, and its angle unless it is radial, which has none."""
+    kind = KIND_NAMES[gradient.kind]
+    if gradient.kind == GradientKind.RADIAL:
+        return kind
+    return SUMMARY_WITH_ANGLE.format(kind=kind, angle=round(gradient.angle) % ANGLE_MAX, suffix=DEGREE_SUFFIX)
+
+
+def paint_gradient_bar(painter: QPainter, bar_rect: QRectF, gradient: Gradient, foreground: QColor,
+                       background: QColor, outline: QColor) -> None:
+    """Draws a gradient's stops left to right across a rectangle, over a checkerboard, with a one-pixel outline."""
+    tile_pattern_fill(painter, bar_rect.toAlignedRect(), CHECKER_TILE_SIZE, Qt.GlobalColor.lightGray,
+                      Qt.GlobalColor.darkGray)
+    preview = QLinearGradient(bar_rect.topLeft(), bar_rect.topRight())
+    preview.setStops(gradient.resolved_stops(foreground, background))
+    painter.fillRect(bar_rect, preview)
+    painter.setPen(QPen(outline, 1))
+    painter.setBrush(Qt.BrushStyle.NoBrush)
+    painter.drawRect(bar_rect)
+
+
+class GradientSwatch(QWidget):
+    """A small preview of the gradient in `Cache.GRADIENT`, for a Gradient section's header. It draws the stops as a
+    left-to-right bar, whatever the gradient's type, and repaints when the gradient or the color pair changes."""
+
+    def __init__(self, cache: Cache, parent: Optional[QWidget] = None) -> None:
+        super().__init__(parent)
+        self._cache = ConfigRef(cache)
+        self.setFixedSize(SWATCH_WIDTH, SWATCH_HEIGHT)
+        for key in (Cache.GRADIENT, Cache.LAST_BRUSH_COLOR, Cache.BACKGROUND_COLOR):
+            cache.connect(self, key, self._repaint)
+
+    def _repaint(self, _value: str) -> None:
+        self.update()
+
+    def paintEvent(self, unused_event: Optional[QPaintEvent]) -> None:
+        """Draws the gradient bar."""
+        cache = self._cache()
+        painter = QPainter(self)
+        paint_gradient_bar(painter, QRectF(self.rect().adjusted(0, 0, -1, -1)), _shared_gradient(cache),
+                           color_controller.foreground(cache), color_controller.background(cache),
+                           self.palette().color(QPalette.ColorRole.Dark))
+        painter.end()
 
 
 class GradientStopBar(QWidget):
@@ -267,16 +318,8 @@ class GradientStopBar(QWidget):
     def paintEvent(self, unused_event: Optional[QPaintEvent]) -> None:
         """Draws the gradient over a checkerboard, then the stop markers."""
         painter = QPainter(self)
-        bar_rect = self.bar_bounds()
-        tile_pattern_fill(painter, bar_rect.toAlignedRect(), CHECKER_TILE_SIZE, Qt.GlobalColor.lightGray,
-                          Qt.GlobalColor.darkGray)
-        preview = QLinearGradient(bar_rect.topLeft(), bar_rect.topRight())
-        stops = self._gradient.resolved_stops(*self._colors())
-        preview.setStops(stops)
-        painter.fillRect(bar_rect, preview)
-        painter.setPen(QPen(self.palette().color(QPalette.ColorRole.Dark), 1))
-        painter.setBrush(Qt.BrushStyle.NoBrush)
-        painter.drawRect(bar_rect)
+        paint_gradient_bar(painter, self.bar_bounds(), self._gradient, *self._colors(),
+                           self.palette().color(QPalette.ColorRole.Dark))
 
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         colors = self._gradient.frozen(*self._colors()).stops
