@@ -37,10 +37,9 @@ from intrapaint.ui.window.dock_registry import DOCK_SPECS, DockID
 from intrapaint.util.application_state import AppStateTracker
 
 if TYPE_CHECKING:
-    from intrapaint.config.a1111_config import A1111Config
+    from intrapaint.app_services import AppServices
     from intrapaint.config.application_config import AppConfig
     from intrapaint.config.cache import Cache
-    from intrapaint.config.key_config import KeyConfig
     from intrapaint.controller.app_controller import AppController
 
 SIZE_CASES = ('preferred', 'minimum', 'wide', 'tall', 'narrow', 'short')
@@ -794,9 +793,8 @@ def panel_scenes(controller: 'AppController', app_config: 'AppConfig', cache: 'C
     ]
 
 
-def mock_app_controller(app_config: 'AppConfig', cache: 'Cache', key_config: 'KeyConfig',
-                        a1111_config: 'A1111Config') -> 'AppController':
-    """Returns a new AppController in mock mode, built with the given configs."""
+def mock_app_controller(services: 'AppServices') -> 'AppController':
+    """Returns a new AppController in mock mode, built with the configs and services of `services`."""
     # pylint: disable=import-outside-toplevel
     from intrapaint.controller.app_controller import AppController
     from intrapaint.util.arg_parser import build_arg_parser
@@ -804,4 +802,5 @@ def mock_app_controller(app_config: 'AppConfig', cache: 'Cache', key_config: 'Ke
     args.mode = 'mock'
     args.server_url = ''
     args.fast_ngrok_connection = False
-    return AppController(args, app_config, cache, key_config, a1111_config)
+    return AppController(args, services.app_config, services.cache, services.key_config, services.a1111_config,
+                         services.undo_stack, services.app_state, services.hotkey_filter)

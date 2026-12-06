@@ -84,7 +84,8 @@ class AppHarness:
         args.server_url = ''
         args.fast_ngrok_connection = False
         self._controller = AppController(args, test_case.app_config, test_case.cache, test_case.key_config,
-                                         test_case.a1111_config)
+                                         test_case.a1111_config, test_case.undo_stack, test_case.app_state,
+                                         test_case.hotkey_filter)
         settle()
 
     @property

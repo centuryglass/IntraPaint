@@ -8,7 +8,6 @@ from PySide6.QtCore import QObject, Signal, SignalInstance, SIGNAL, QCoreApplica
 from PySide6.QtGui import QUndoStack, QUndoCommand
 from shiboken6 import isValid
 
-from intrapaint.app_context import AppContext, AppService
 from intrapaint.config.application_config import AppConfig
 
 logger = logging.getLogger(__name__)
@@ -75,11 +74,11 @@ class _CallableCommand(QUndoCommand):
             self._on_error(err)
 
 
-class UndoStack(metaclass=AppService):
+class UndoStack:
     """Manages the application's shared undo history.
 
-    `AppController` reads the installed context's instance once and passes it to `ImageStack`. Everything else gets it
-    from `ImageStack.undo_stack`, `Layer.undo_stack` or its own constructor, and keeps it in an `UndoStackRef`.
+    `AppController` receives the application's instance and passes it to `ImageStack`. Everything else gets it from
+    `ImageStack.undo_stack`, `Layer.undo_stack` or its own constructor, and keeps it in an `UndoStackRef`.
 
     The history also tracks whether the document matches its file: one history state is clean, the state the open
     file holds. `clear` makes the current state clean, `save_point` records a save's state, and `mark_modified` leaves
@@ -336,7 +335,7 @@ class UndoStack(metaclass=AppService):
         self._emit_count_changes()
 
     def close(self) -> None:
-        """Disconnects everything connected to the history signals. `AppContext.close` calls this.
+        """Disconnects everything connected to the history signals. `AppServices.close` calls this.
 
         A connected slot that captures its owner keeps the owner alive for as long as the connection exists, which is
         as long as anything still holds this stack.
@@ -346,11 +345,6 @@ class UndoStack(metaclass=AppService):
                                   (self.clean_changed, 'clean_changed(bool)')):
             if self._signal_manager.receivers(SIGNAL(signature)) > 0:
                 signal.disconnect()
-
-    @classmethod
-    def context_arguments(cls, context: AppContext) -> tuple[AppConfig]:
-        """Returns the constructor arguments for `context`'s instance: its `app_config`."""
-        return (context.app_config,)
 
     def _apply_undo_limit(self) -> None:
         # QUndoStack treats a limit of 0 as unlimited, so the smallest history is one entry.

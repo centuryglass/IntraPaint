@@ -52,7 +52,8 @@ class AppControllerClipboardTest(IntraPaintTestCase):
         select_rect(self.image_stack, SELECTION)
 
     def _create_controller(self) -> AppController:
-        return AppController(self.args, self.app_config, self.cache, self.key_config, self.a1111_config)
+        return AppController(self.args, self.app_config, self.cache, self.key_config, self.a1111_config,
+                             self.undo_stack, self.app_state, self.hotkey_filter)
 
     def _expected_selection_image(self) -> QImage:
         """Returns the filled image copy and cut are expected to place on the clipboard."""

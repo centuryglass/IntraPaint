@@ -51,7 +51,8 @@ class AppControllerConfigTest(IntraPaintTestCase):
         self.cache.set(Cache.EDIT_SIZE, EDIT_SIZE)
         self.cache.set(Cache.NEW_IMAGE_USES_BACKGROUND_COLOR, False)
         self.cache.set(Cache.NEW_IMAGE_BACKGROUND_COLOR, NEW_IMAGE_COLOR)
-        controller = AppController(self.args, self.app_config, self.cache, self.key_config, self.a1111_config)
+        controller = AppController(self.args, self.app_config, self.cache, self.key_config, self.a1111_config,
+                                   self.undo_stack, self.app_state, self.hotkey_filter)
         image_stack = controller._image_stack  # pylint: disable=protected-access
         self.assertEqual(image_stack.size, DEFAULT_IMAGE_SIZE)
         self.assertEqual(image_stack.generation_area.size(), EDIT_SIZE)
@@ -62,7 +63,8 @@ class AppControllerConfigTest(IntraPaintTestCase):
     def test_error_handler_follows_setting(self) -> None:
         """With the error handler setting off, no exception hook is installed."""
         self.app_config.set(AppConfig.USE_ERROR_HANDLER, False)
-        controller = AppController(self.args, self.app_config, self.cache, self.key_config, self.a1111_config)
+        controller = AppController(self.args, self.app_config, self.cache, self.key_config, self.a1111_config,
+                                   self.undo_stack, self.app_state, self.hotkey_filter)
         self.assertIsNone(controller._except_hook)  # pylint: disable=protected-access
 
 

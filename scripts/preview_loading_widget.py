@@ -22,7 +22,7 @@ from PySide6.QtGui import QColor, QImage, QPalette, QShowEvent
 from PySide6.QtWidgets import QApplication, QComboBox, QFileDialog, QHBoxLayout, QLabel, QLineEdit, QPushButton, \
     QSlider, QVBoxLayout, QWidget
 
-from intrapaint.app_context import AppContext, install_context
+from intrapaint.app_services import AppServices
 from intrapaint.config.application_config import AppConfig
 from intrapaint.ui.loading.diffusion_ring import DiffusionRing
 from intrapaint.ui.loading.loading_design import LoadingDesign
@@ -228,9 +228,8 @@ class LoadingPreviewWindow(QWidget):
 def main() -> None:
     """Opens the preview window."""
     app = QApplication.instance() or QApplication(sys.argv)
-    context = AppContext(APP_CONFIG_PATH, CACHE_PATH, KEY_CONFIG_PATH)
-    install_context(context)
-    window = LoadingPreviewWindow(context.app_config)
+    services = AppServices(APP_CONFIG_PATH, CACHE_PATH, KEY_CONFIG_PATH)
+    window = LoadingPreviewWindow(services.app_config)
     window.show()
     sys.exit(app.exec())
 

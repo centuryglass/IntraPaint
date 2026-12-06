@@ -17,7 +17,7 @@ from PySide6.QtCore import QObject, QEvent, QtMsgType, qFormatLogMessage, qInsta
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import QApplication, QSplashScreen, QWidget, QDialog, QLabel, QMenu
 
-from intrapaint.app_context import AppContext, install_context, installed_context
+from intrapaint.app_services import AppServices
 from intrapaint.util.arg_parser import build_arg_parser
 from intrapaint.util.optional_import import check_import
 from intrapaint.util.pyinstaller import is_pyinstaller_bundle
@@ -201,10 +201,11 @@ def _show_splash_screen(app: QApplication) -> QSplashScreen:
     return splash_screen
 
 
-def main(argv: Optional[list[str]] = None) -> int:
+def main(argv: Optional[list[str]] = None, services: Optional[AppServices] = None) -> int:
     """Runs IntraPaint with the command line arguments `argv` (default `sys.argv[1:]`), and returns the exit code.
 
-    Reuses the existing `QApplication` and installed `AppContext` if there are any.
+    Uses `services` for the configs and app-wide services, creating an `AppServices` that loads the saved config files
+    if it is None. Reuses the existing `QApplication` if there is one.
     """
     # pylint: disable=import-outside-toplevel
     args = build_parser().parse_args(argv)
@@ -214,11 +215,8 @@ def main(argv: Optional[list[str]] = None) -> int:
     _setup_logging(args.verbose, args.print_metadata)
 
     app = QApplication.instance() or QApplication(sys.argv)
-    # The context that owns the configs and every global service (intrapaint/app_context.py):
-    context = installed_context()
-    if context is None:
-        context = AppContext(APP_CONFIG_PATH, CACHE_PATH, KEY_CONFIG_PATH)
-        install_context(context)
+    if services is None:
+        services = AppServices(APP_CONFIG_PATH, CACHE_PATH, KEY_CONFIG_PATH)
 
     # close pyinstaller splash screen, if running from bundled executable:
     try:
@@ -238,15 +236,15 @@ def main(argv: Optional[list[str]] = None) -> int:
         # The standalone metadata mode skips the splash screen, the editor and the generators. Its imports stay light,
         # see intrapaint/ui/metadata_mode.py:
         from intrapaint.ui.metadata_mode import run_metadata_mode
-        return run_metadata_mode(app, args.metadata or '', args.print_metadata, context.app_config, context.cache)
+        return run_metadata_mode(app, args.metadata or '', args.print_metadata, services.app_config, services.cache)
 
     splash_screen = _show_splash_screen(app)
     _add_glid_import_paths()
 
     # libmypaint loads before the imports below, since importing the MyPaint brush tool reads its setting table:
     from intrapaint.image.mypaint.libmypaint import init_libmypaint
-    app_config, cache, key_config, a1111_config = (context.app_config, context.cache, context.key_config,
-                                                   context.a1111_config)
+    app_config, cache, key_config, a1111_config = (services.app_config, services.cache, services.key_config,
+                                                   services.a1111_config)
     init_libmypaint(app_config)
     key_config.validate_keybindings(app_config)
 
@@ -257,7 +255,8 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     event_filter = _install_window_event_filter(app) if args.dev else None
     try:
-        controller = AppController(args, app_config, cache, key_config, a1111_config)
+        controller = AppController(args, app_config, cache, key_config, a1111_config, services.undo_stack,
+                                   services.app_state, services.hotkey_filter)
         splash_screen.finish(controller.menu_window)
         controller.start_app()
     except Exception as err:

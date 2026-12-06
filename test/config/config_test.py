@@ -2,7 +2,7 @@
 definition files map onto the config classes.
 
 Most tests use `_ScratchConfig`, a private `Config` backed by a temporary definition file that covers every value type.
-The global services stay untouched, so these tests can construct, save and reload a config freely.
+The test's own configs stay untouched, so these tests can construct, save and reload a config freely.
 """
 import json
 import os
@@ -111,7 +111,7 @@ DEFINITION_FILE_CLASSES: dict[str, type[Config]] = {
 
 
 class _ScratchConfig(Config):
-    """A `Config` that isn't a global service, backed by files in a temporary directory."""
+    """A `Config` that no `AppServices` owns, backed by files in a temporary directory."""
 
     def __init__(self, definition_path: str, json_path: str) -> None:
         super().__init__(definition_path, json_path)

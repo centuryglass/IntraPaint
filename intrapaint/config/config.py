@@ -255,7 +255,7 @@ class Config:
                 self._write_to_json()
 
     def close(self) -> None:
-        """Discards any pending save and removes every connection. `AppContext.close` calls this.
+        """Discards any pending save and removes every connection. `AppServices.close` calls this.
 
         A change made before closing never reaches the JSON file, so a replaced context can't overwrite the file its
         successor reads.
@@ -783,7 +783,7 @@ ConfigT = TypeVar('ConfigT', bound=Config)
 
 
 class ConfigRef(Generic[ConfigT]):
-    """A weak reference to a config, which calling returns. The `AppContext` that owns the config keeps it alive.
+    """A weak reference to a config, which calling returns. The `AppServices` that owns the config keeps it alive.
 
     An object that connects to a config's changes holds that config this way. The config's connection registry holds
     the object, so a strong reference back forms a reference cycle.

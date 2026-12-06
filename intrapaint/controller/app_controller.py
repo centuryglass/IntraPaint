@@ -106,9 +106,11 @@ class AppController(MenuBuilder):
     """AppController coordinates IntraPaint application behavior."""
 
     def __init__(self, args: Namespace, app_config: AppConfig, cache: Cache, key_config: KeyConfig,
-                 a1111_config: A1111Config) -> None:
-        """Builds the editor from the command line arguments `args`, passing the configs to everything it creates."""
-        super().__init__(AppStateTracker(), key_config)
+                 a1111_config: A1111Config, undo_stack: UndoStack, app_state: AppStateTracker,
+                 hotkey_filter: HotkeyFilter) -> None:
+        """Builds the editor from the command line arguments `args`, passing the configs and services to everything it
+        creates. `undo_stack` becomes the image's history."""
+        super().__init__(app_state, key_config)
         app = QApplication.instance() or QApplication(sys.argv)
         app.setApplicationName(APP_NAME)
         app.setApplicationDisplayName(APP_NAME)
@@ -131,9 +133,9 @@ class AppController(MenuBuilder):
         # Initialize edited image data structures:
         self._image_stack = ImageStack(config.get(AppConfig.DEFAULT_IMAGE_SIZE), cache.get(Cache.EDIT_SIZE),
                                        config.get(AppConfig.MIN_EDIT_SIZE), config.get(AppConfig.MAX_EDIT_SIZE),
-                                       UndoStack(), config, cache)
+                                       undo_stack, config, cache)
         self._image_stack.has_layers_changed.connect(self._has_layers_changed_slot)
-        self._hotkey_filter = HotkeyFilter()
+        self._hotkey_filter = hotkey_filter
         self._generation_area_controller = GenerationAreaController(self._image_stack, self._app_state,
                                                                     self._hotkey_filter, cache, config)
 

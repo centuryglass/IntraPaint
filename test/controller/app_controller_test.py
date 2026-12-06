@@ -21,7 +21,7 @@ from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.util.application_state import APP_STATE_EDITING, APP_STATE_LOADING, APP_STATE_NO_IMAGE
 from intrapaint.util.arg_parser import build_arg_parser
 from intrapaint.util.visual.display_size import get_screen_size
-from test.base_test_case import IntraPaintTestCase, delete_widgets_created_since, install_test_context
+from test.base_test_case import IntraPaintTestCase, delete_widgets_created_since
 
 app = QApplication.instance() or QApplication(sys.argv)
 
@@ -76,7 +76,8 @@ class TestAppController(IntraPaintTestCase):
         self.args.mode = 'mock'
         self.args.server_url = ''
         self.args.fast_ngrok_connection = False
-        self.controller = AppController(self.args, self.app_config, self.cache, self.key_config, self.a1111_config)
+        self.controller = AppController(self.args, self.app_config, self.cache, self.key_config, self.a1111_config,
+                                        self.undo_stack, self.app_state, self.hotkey_filter)
 
     def test_text_field_tracker_is_deleted_with_the_window(self):
         """The text field tracker's focus and clipboard connections end when the window is deleted."""
@@ -142,7 +143,7 @@ class TestAppController(IntraPaintTestCase):
     @patch('intrapaint.ui.theme.qdarktheme')
     @patch('intrapaint.ui.theme.qt_material')
     def test_fix_styles_qdarktheme(self, MockQtMaterial, MockQDarkTheme):
-        install_test_context()  # Drops setUp's controller's connections, so the config changes below don't reach it.
+        self.replace_services()  # Drops setUp's controller's connections, so the config changes below don't reach it.
         initial_theme = self.app_config.get('theme')
         initial_font_size = self.app_config.get('font_point_size')
         self.app_config.add_option('theme', 'qdarktheme_dark')
@@ -150,7 +151,8 @@ class TestAppController(IntraPaintTestCase):
         self.app_config.set('font_point_size', QApplication.instance().font().pointSize() + 10)
         self.assertNotEqual(self.app_config.get('font_point_size'), QApplication.instance().font().pointSize())
         try:
-            self.controller = AppController(self.args, self.app_config, self.cache, self.key_config, self.a1111_config)
+            self.controller = AppController(self.args, self.app_config, self.cache, self.key_config, self.a1111_config,
+                                            self.undo_stack, self.app_state, self.hotkey_filter)
             self.assertTrue(MockQDarkTheme.setup_theme.called)
             self.assertFalse(MockQtMaterial.apply_stylesheet.called)
             self.assertEqual(self.app_config.get('font_point_size'), QApplication.instance().font().pointSize())
@@ -162,7 +164,7 @@ class TestAppController(IntraPaintTestCase):
     @patch('intrapaint.ui.theme.qdarktheme')
     @patch('intrapaint.ui.theme.qt_material')
     def test_fix_styles_qt_material(self, MockQtMaterial, MockQDarkTheme):
-        install_test_context()  # Drops setUp's controller's connections, so the config changes below don't reach it.
+        self.replace_services()  # Drops setUp's controller's connections, so the config changes below don't reach it.
         initial_theme = self.app_config.get('theme')
         initial_font_size = self.app_config.get('font_point_size')
         self.app_config.add_option('theme', 'qt_material_dark')
@@ -170,7 +172,8 @@ class TestAppController(IntraPaintTestCase):
         self.app_config.set('font_point_size', QApplication.instance().font().pointSize() + 10)
         self.assertNotEqual(self.app_config.get('font_point_size'), QApplication.instance().font().pointSize())
         try:
-            self.controller = AppController(self.args, self.app_config, self.cache, self.key_config, self.a1111_config)
+            self.controller = AppController(self.args, self.app_config, self.cache, self.key_config, self.a1111_config,
+                                            self.undo_stack, self.app_state, self.hotkey_filter)
             self.assertFalse(MockQDarkTheme.setup_theme.called)
             self.assertTrue(MockQtMaterial.apply_stylesheet.called)
             self.assertEqual(self.app_config.get('font_point_size'), QApplication.instance().font().pointSize())
@@ -216,7 +219,8 @@ class TestAppController(IntraPaintTestCase):
 
     # TODO: Fix issues with MenuBuilder mocking that are breaking this test case.
     def test_start_app(self):
-        self.controller = AppController(self.args, self.app_config, self.cache, self.key_config, self.a1111_config)
+        self.controller = AppController(self.args, self.app_config, self.cache, self.key_config, self.a1111_config,
+                                        self.undo_stack, self.app_state, self.hotkey_filter)
         timer = QTimer()
         timer.setInterval(1000)
         timer.setSingleShot(True)
@@ -334,7 +338,8 @@ class TestRestorePreviousChoicesAction(IntraPaintTestCase):
         args.mode = 'mock'
         args.server_url = ''
         args.fast_ngrok_connection = False
-        self.controller = AppController(args, self.app_config, self.cache, self.key_config, self.a1111_config)
+        self.controller = AppController(args, self.app_config, self.cache, self.key_config, self.a1111_config,
+                                        self.undo_stack, self.app_state, self.hotkey_filter)
         self.window = self.controller._window
         self.image_stack = self.controller._image_stack
         self.image_stack.load_image(self._image(QColor(10, 20, 30)))
@@ -413,7 +418,8 @@ class TestLayerGroupTransformMenu(IntraPaintTestCase):
         args.mode = 'mock'
         args.server_url = ''
         args.fast_ngrok_connection = False
-        self.controller = AppController(args, self.app_config, self.cache, self.key_config, self.a1111_config)
+        self.controller = AppController(args, self.app_config, self.cache, self.key_config, self.a1111_config,
+                                        self.undo_stack, self.app_state, self.hotkey_filter)
         self.image_stack = self.controller._image_stack
         self.group = self.image_stack.create_layer_group('group')
         self.child = self.image_stack.create_layer('child', layer_parent=self.group, layer_index=0)
@@ -447,7 +453,8 @@ class TestAppControllerLifetime(IntraPaintTestCase):
         args.mode = 'mock'
         args.server_url = ''
         args.fast_ngrok_connection = False
-        controller = AppController(args, self.app_config, self.cache, self.key_config, self.a1111_config)
+        controller = AppController(args, self.app_config, self.cache, self.key_config, self.a1111_config,
+                                   self.undo_stack, self.app_state, self.hotkey_filter)
         image_stack = controller._image_stack
         layer = image_stack.create_layer('outside', layer_index=0)
         layer.set_size(QSize(40, 20))
@@ -455,7 +462,7 @@ class TestAppControllerLifetime(IntraPaintTestCase):
         controller_ref = weakref.ref(controller)
         image_stack_ref = weakref.ref(image_stack)
         del controller, image_stack, layer
-        install_test_context()
+        self.replace_services()
         delete_widgets_created_since(self._existing_widgets)
         self.assertIsNone(controller_ref())
         self.assertIsNone(image_stack_ref())
