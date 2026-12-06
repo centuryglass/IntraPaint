@@ -8,7 +8,6 @@ from PySide6.QtCore import QPoint, QRect, QSize
 from PySide6.QtGui import QColor, QImage, QPainter, QTransform
 from PySide6.QtWidgets import QApplication
 
-from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.composite_mode import CompositeMode
 from intrapaint.image.layers.image_layer import ImageLayer
 from intrapaint.image.layers.image_stack import ImageStack
@@ -17,7 +16,6 @@ from intrapaint.image.layers.transform_layer import TransformLayer
 from intrapaint.image.open_raster import read_ora_image
 from intrapaint.ui.graphics_items.layer_graphics_item import LayerGraphicsItem
 from intrapaint.ui.image_viewer import ImageViewer
-from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.image_utils import image_data_as_numpy_8bit
 from test.base_test_case import IntraPaintTestCase, assert_images_equal
 from test.render_assertions import (assert_region_renders_match, assert_tiled_render_matches, clear_area,
@@ -50,7 +48,7 @@ class RenderTestCase(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.image_stack = ImageStack(CANVAS_SIZE, CANVAS_SIZE, QSize(8, 8), CANVAS_SIZE,
-                                      UndoStack(), self.app_config, self.cache)
+                                      self.undo_stack, self.app_config, self.cache)
         self.background = self.image_stack.create_layer('background', _gradient_image(CANVAS_SIZE, 0))
 
     def add_layer(self, name: str, transform: QTransform, parent: LayerGroup | None = None,
@@ -109,7 +107,7 @@ class DisplayedImageTest(RenderTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.viewer = ImageViewer(None, self.image_stack, HotkeyFilter(), self.app_config, self.cache,
+        self.viewer = ImageViewer(None, self.image_stack, self.hotkey_filter, self.app_config, self.cache,
                                   use_keybindings=False)
 
     def assert_view_matches_render(self) -> None:
@@ -310,7 +308,7 @@ class RegionRenderTest(RenderTestCase):
         self.assertIsNotNone(layer._raster)  # pylint: disable=protected-access
         self.image_stack.remove_layer(layer)
         self.assertIsNone(layer._raster)  # pylint: disable=protected-access
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assertTrue(self.image_stack.layer_stack.contains(layer))
         assert_images_equal(full_render(self.image_stack), before)
         self.assertIsNotNone(layer._raster)  # pylint: disable=protected-access

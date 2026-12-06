@@ -7,7 +7,6 @@ from PySide6.QtWidgets import QApplication, QKeySequenceEdit, QToolButton, QWidg
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.key_config import DIGIT_KEY_USE, KeyConfig
-from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.ui.input_fields.setting_fields import ColorSettingField, DirectorySettingField, KeybindingField, \
     ModifierSettingField, OptionSegmentsField, SizeSettingField, ADD_KEY_TOOLTIP, NO_KEY_TEXT, \
     RESERVED_KEY_NOTICE, UNRECORDABLE_KEY_NOTICE, is_recordable_key
@@ -213,7 +212,7 @@ class SettingsModalTest(IntraPaintTestCase):
     def test_recorder_records_keys_with_hotkey_bindings(self) -> None:
         """A focused key recorder records a key that has a `HotkeyFilter` binding, and the binding doesn't run."""
         ran: list[str] = []
-        hotkeys = HotkeyFilter()
+        hotkeys = self.hotkey_filter
         hotkeys.register_config_keybinding('test_swap', lambda: ran.append('swap'), KeyConfig.SWAP_COLORS_SHORTCUT)
         hotkeys.register_held_key('test_pan', lambda held: ran.append('pan'), KeyConfig.PAN_VIEW_KEY)
         field = KeybindingField()
@@ -221,8 +220,8 @@ class SettingsModalTest(IntraPaintTestCase):
         recorder = field.recorders()[0]
         field.show()
         with patch.object(QApplication, 'focusWidget', new=staticmethod(lambda: recorder)):
-            press_key(recorder, Qt.Key.Key_X)
-            press_key(recorder, Qt.Key.Key_Space)
+            press_key(self.hotkey_filter, recorder, Qt.Key.Key_X)
+            press_key(self.hotkey_filter, recorder, Qt.Key.Key_Space)
         self.assertEqual([], ran)
 
     def test_keybinding_field_esc_cancels(self) -> None:

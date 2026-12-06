@@ -10,7 +10,6 @@ from intrapaint.controller.image_generation.apply_option import apply_generated_
 from intrapaint.controller.image_generation.result_patch import make_result_patch
 from intrapaint.image.composite_mode import CompositeMode
 from intrapaint.image.layers.image_stack import ImageStack
-from intrapaint.undo_stack import UndoStack
 from intrapaint.util.shared_constants import EDIT_MODE_INPAINT, EDIT_MODE_TXT2IMG
 from test.base_test_case import IntraPaintTestCase
 
@@ -42,8 +41,8 @@ class ApplyOptionTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.image_stack = ImageStack(IMAGE_SIZE, GENERATION_AREA.size(), QSize(8, 8), QSize(10240, 10240), UndoStack(),
-                                      self.app_config, self.cache)
+        self.image_stack = ImageStack(IMAGE_SIZE, GENERATION_AREA.size(), QSize(8, 8), QSize(10240, 10240),
+                                      self.undo_stack, self.app_config, self.cache)
         self.layer = self.image_stack.create_layer('source', _solid(IMAGE_SIZE, SOURCE_COLOR))
         self.image_stack.generation_area = GENERATION_AREA
         self.option = _solid(GENERATION_AREA.size(), GENERATED_COLOR)
@@ -91,11 +90,11 @@ class ApplyOptionTest(IntraPaintTestCase):
             with self.subTest(hidden=hidden):
                 self.image_stack.active_layer = other
                 self.layer.visible = not hidden
-                UndoStack().clear()
+                self.undo_stack.clear()
                 layers = self.image_stack.all_layers()
                 self._apply()
-                self.assertEqual(1, UndoStack().undo_count())
-                UndoStack().undo()
+                self.assertEqual(1, self.undo_stack.undo_count())
+                self.undo_stack.undo()
                 self.assertIs(self.image_stack.active_layer, other)
                 self.assertEqual(self.image_stack.all_layers(), layers)
                 self.assertEqual(self.layer.image.pixelColor(GENERATION_AREA.center()), SOURCE_COLOR)
@@ -132,7 +131,7 @@ class ApplyPatchTest(IntraPaintTestCase):
 
     def test_patch_on_empty_layer_leaves_unchanged_pixels_transparent(self) -> None:
         """The composite shows the result, and the new layer holds nothing where the result equals the source."""
-        stack = ImageStack(IMAGE_SIZE, GENERATION_AREA.size(), QSize(8, 8), QSize(10240, 10240), UndoStack(),
+        stack = ImageStack(IMAGE_SIZE, GENERATION_AREA.size(), QSize(8, 8), QSize(10240, 10240), self.undo_stack,
                            self.app_config, self.cache)
         stack.create_layer('source', _solid(IMAGE_SIZE, SOURCE_COLOR))
         stack.generation_area = GENERATION_AREA
@@ -161,7 +160,7 @@ class TopLayerFallbackTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.stack = ImageStack(IMAGE_SIZE, GENERATION_AREA.size(), QSize(8, 8), QSize(10240, 10240), UndoStack(),
+        self.stack = ImageStack(IMAGE_SIZE, GENERATION_AREA.size(), QSize(8, 8), QSize(10240, 10240), self.undo_stack,
                                 self.app_config, self.cache)
         self.base = self.stack.create_layer('base', _solid(IMAGE_SIZE, SOURCE_COLOR))
         self.stack.generation_area = GENERATION_AREA

@@ -7,7 +7,6 @@ from PySide6.QtGui import QColor
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
-from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.panel.color_panel import ColorControlPanel, TAB_KEYS
 from intrapaint.ui.panel.image_panel import ImagePanel
@@ -23,9 +22,9 @@ GENERATION_AREA_COLOR = '#ff123456'
 STORED_BINDING = 'Ctrl+K'
 
 
-def _image_stack(app_config: AppConfig, cache: Cache) -> ImageStack:
+def _image_stack(undo_stack: UndoStack, app_config: AppConfig, cache: Cache) -> ImageStack:
     return ImageStack(QSize(512, 384), QSize(256, 256), QSize(8, 8), QSize(2048, 2048),
-                      UndoStack(), app_config, cache)
+                      undo_stack, app_config, cache)
 
 
 class UiPanelConfigTest(IntraPaintTestCase):
@@ -37,8 +36,8 @@ class UiPanelConfigTest(IntraPaintTestCase):
     def test_image_panel_rulers_hidden(self) -> None:
         """With rulers turned off, the panel builds its rulers hidden."""
         self.app_config.set(AppConfig.SHOW_RULERS, False)
-        panel = ImagePanel(_image_stack(self.app_config, self.cache), HotkeyFilter(), self.app_config, self.cache,
-                           self.key_config, include_rulers=True)
+        panel = ImagePanel(_image_stack(self.undo_stack, self.app_config, self.cache), self.hotkey_filter,
+                           self.app_config, self.cache, self.key_config, include_rulers=True)
         for ruler in panel.rulers:
             assert ruler is not None
             self.assertTrue(ruler.isHidden())
@@ -47,8 +46,8 @@ class UiPanelConfigTest(IntraPaintTestCase):
         """With generation available, the rulers start out highlighting the generation area in the stored color."""
         self.cache.set(Cache.IMAGE_GENERATION_AVAILABLE, True)
         self.app_config.set(AppConfig.RULER_GENERATION_AREA_COLOR, GENERATION_AREA_COLOR)
-        panel = ImagePanel(_image_stack(self.app_config, self.cache), HotkeyFilter(), self.app_config, self.cache,
-                           self.key_config, include_rulers=True)
+        panel = ImagePanel(_image_stack(self.undo_stack, self.app_config, self.cache), self.hotkey_filter,
+                           self.app_config, self.cache, self.key_config, include_rulers=True)
         self.assertTrue(panel.image_generation_controls_visible)
         horizontal, vertical = panel.rulers
         assert horizontal is not None and vertical is not None
@@ -59,8 +58,8 @@ class UiPanelConfigTest(IntraPaintTestCase):
         """With ruler highlights turned off, the rulers start out with none."""
         self.cache.set(Cache.IMAGE_GENERATION_AVAILABLE, True)
         self.app_config.set(AppConfig.SHOW_RULER_HIGHLIGHTS, False)
-        panel = ImagePanel(_image_stack(self.app_config, self.cache), HotkeyFilter(), self.app_config, self.cache,
-                           self.key_config, include_rulers=True)
+        panel = ImagePanel(_image_stack(self.undo_stack, self.app_config, self.cache), self.hotkey_filter,
+                           self.app_config, self.cache, self.key_config, include_rulers=True)
         for ruler in panel.rulers:
             assert ruler is not None
             self.assertEqual(ruler.highlights, [])
@@ -69,7 +68,7 @@ class UiPanelConfigTest(IntraPaintTestCase):
         """The layer panel takes the stored thumbnail size, and its More buttons name the stored bindings."""
         self.cache.set(Cache.LAYER_THUMBNAIL_SIZE, 'Large')
         self.key_config.set(KeyConfig.SELECT_NEXT_LAYER_SHORTCUT, [STORED_BINDING])
-        panel = LayerPanel(_image_stack(self.app_config, self.cache), self.cache, self.key_config)
+        panel = LayerPanel(_image_stack(self.undo_stack, self.app_config, self.cache), self.cache, self.key_config)
         self.assertEqual(panel.layer_list.thumbnail_size, LARGE_THUMBNAIL_SIZE)
         # pylint: disable=protected-access
         self.assertEqual(panel._thumbnail_size_box.currentData(), 'Large')

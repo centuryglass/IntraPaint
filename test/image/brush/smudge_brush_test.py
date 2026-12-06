@@ -8,7 +8,6 @@ from PySide6.QtGui import QColor, QImage
 
 from intrapaint.image.brush.smudge_brush import SmudgeBrush
 from intrapaint.image.layers.image_layer import ImageLayer
-from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.image_utils import image_data_as_numpy_8bit
 from test.image.brush.brush_test_case import BrushTestCase, LAYER_SIZE, StrokePoint, brush_test_pattern, \
     opacity_gradient_image, line_points, rect_mask
@@ -29,7 +28,7 @@ class SmudgeBrushTest(BrushTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.layer = ImageLayer(brush_test_pattern(), 'smudge test layer', UndoStack())
+        self.layer = ImageLayer(brush_test_pattern(), 'smudge test layer', self.undo_stack)
         self.brush = SmudgeBrush(self.layer)
         self.brush.brush_size = 24
         self.brush.opacity = 0.5
@@ -101,7 +100,7 @@ class SmudgeBrushTest(BrushTestCase):
         points = line_points(QPoint(20, 20), QPoint(170, 100), 9)
         self.brush.hardness = 0.5
         buffered_image = self.stroke(points)
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assert_images_equal(self.layer.image, brush_test_pattern())
         flushed_image = self.stroke(points, flush_after_each_point=True)
         self.assert_images_equal(flushed_image, buffered_image)
@@ -112,7 +111,7 @@ class SmudgeBrushTest(BrushTestCase):
         # pylint: disable=protected-access
         points = line_points(QPoint(10, 64), QPoint(180, 64), 85)
         expected_image = self.stroke(points)
-        UndoStack().undo()
+        self.undo_stack.undo()
         with patch('intrapaint.image.brush.layer_brush.MAX_DRAW_SECONDS', 0.0):
             self.brush.start_stroke()
             for x, y, *_ in points:
@@ -222,9 +221,9 @@ class SmudgeBrushTest(BrushTestCase):
 
     def test_undo_restores_layer(self) -> None:
         """A stroke is one undo step, and undoing it restores the layer."""
-        UndoStack().clear()
+        self.undo_stack.clear()
         image = self.stroke(line_points(QPoint(20, 40), QPoint(170, 40), 10))
         self.assertNotEqual(image, brush_test_pattern())
-        self.assertEqual(UndoStack().undo_count(), 1)
-        UndoStack().undo()
+        self.assertEqual(self.undo_stack.undo_count(), 1)
+        self.undo_stack.undo()
         self.assert_images_equal(self.layer.image, brush_test_pattern())

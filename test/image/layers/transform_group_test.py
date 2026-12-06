@@ -8,7 +8,6 @@ from PySide6.QtWidgets import QApplication
 
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.image.layers.transform_group import TransformGroup
-from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.geometry_utils import transforms_approx_equal, transform_str
 from test.base_test_case import IntraPaintTestCase
 
@@ -25,7 +24,7 @@ class TransformGroupTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.image_stack = ImageStack(IMG_SIZE, GEN_AREA_SIZE, MIN_GEN_AREA, MAX_GEN_AREA,
-                                      UndoStack(), self.app_config, self.cache)
+                                      self.undo_stack, self.app_config, self.cache)
         self.group = self.image_stack.create_layer_group('group')
         self.first = self.image_stack.create_layer('first', layer_parent=self.group, layer_index=0)
         self.first.set_size(QSize(40, 20))
@@ -33,7 +32,7 @@ class TransformGroupTest(IntraPaintTestCase):
         self.second = self.image_stack.create_layer('second', layer_parent=self.inner_group, layer_index=0)
         self.second.set_size(QSize(20, 10))
         self.second.set_transform(QTransform.fromTranslate(60, 30))
-        UndoStack().clear()
+        self.undo_stack.clear()
         self.transform_group = TransformGroup(self.group)
 
     def tearDown(self) -> None:
@@ -94,11 +93,11 @@ class TransformGroupTest(IntraPaintTestCase):
     def test_transform_undo_redo(self) -> None:
         """The transform property change is one undo entry covering every layer."""
         self.transform_group.transform = QTransform.fromScale(2.0, 2.0)
-        self.assertEqual(UndoStack().undo_count(), 1)
-        UndoStack().undo()
+        self.assertEqual(self.undo_stack.undo_count(), 1)
+        self.undo_stack.undo()
         self.assert_transforms_equal(self.first.transform, QTransform())
         self.assert_transforms_equal(self.second.transform, QTransform.fromTranslate(60, 30))
-        UndoStack().redo()
+        self.undo_stack.redo()
         self.assert_transforms_equal(self.first.transform, QTransform.fromScale(2.0, 2.0))
         self.assert_transforms_equal(self.second.transform, QTransform(2.0, 0.0, 0.0, 2.0, 120.0, 60.0))
 
@@ -128,10 +127,10 @@ class TransformGroupTest(IntraPaintTestCase):
         self.transform_group.flip_horizontal()
         flipped = self.first.transform
         self.transform_group.remove_all()
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assert_transforms_equal(self.first.transform, QTransform())
         self.assert_transforms_equal(self.second.transform, QTransform.fromTranslate(60, 30))
-        UndoStack().redo()
+        self.undo_stack.redo()
         self.assert_transforms_equal(self.first.transform, flipped)
 
     def test_bounds_follow_layer_changes(self) -> None:

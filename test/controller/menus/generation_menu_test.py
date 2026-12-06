@@ -10,11 +10,9 @@ from intrapaint.controller.image_generation.image_generator import ImageGenerato
 from intrapaint.controller.image_generation.null_generator import NullGenerator
 from intrapaint.controller.image_generation.test_generator import TestGenerator
 from intrapaint.controller.menus.generation_menu import GenerationMenu, MENU_GENERATION
-from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.window.main_window import MainWindow
-from intrapaint.undo_stack import UndoStack
-from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_NO_IMAGE
+from intrapaint.util.application_state import APP_STATE_EDITING, APP_STATE_NO_IMAGE
 from test.base_test_case import IntraPaintTestCase
 
 
@@ -23,13 +21,12 @@ class GenerationMenuTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.app_state = AppStateTracker()
         size = QSize(8, 8)
-        image_stack = ImageStack(size, size, size, size, UndoStack(), self.app_config, self.cache)
+        image_stack = ImageStack(size, size, size, size, self.undo_stack, self.app_config, self.cache)
         image = QImage(size, QImage.Format.Format_ARGB32_Premultiplied)
         image.fill(QColor('blue'))
         image_stack.load_image(image)
-        self.window = MainWindow(image_stack, self.app_state, HotkeyFilter(), self.app_config, self.cache,
+        self.window = MainWindow(image_stack, self.app_state, self.hotkey_filter, self.app_config, self.cache,
                                  self.key_config)
         self.generate = MagicMock()
         self.select_generator = MagicMock()

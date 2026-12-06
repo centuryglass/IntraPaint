@@ -15,13 +15,11 @@ from intrapaint.controller.image_generation.sd_generator import SDGenerator
 from intrapaint.config.saved_backends import BackendTarget, DEFAULT_URLS, KIND_COMFYUI, \
     KIND_WEBUI, SavedBackend
 from intrapaint.controller.settings_controller import SettingsController
-from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.window.dock_registry import DockID
 from intrapaint.ui.window.generator_setup_window import GeneratorSetupWindow
 from intrapaint.ui.window.main_window import MainWindow
-from intrapaint.undo_stack import UndoStack
-from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING
+from intrapaint.util.application_state import APP_STATE_EDITING
 from intrapaint.util.arg_parser import build_arg_parser
 from test.base_test_case import IntraPaintTestCase
 
@@ -178,13 +176,12 @@ class GeneratorManagerTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.app_state = AppStateTracker()
         size = QSize(8, 8)
-        image_stack = ImageStack(size, size, size, size, UndoStack(), self.app_config, self.cache)
+        image_stack = ImageStack(size, size, size, size, self.undo_stack, self.app_config, self.cache)
         image = QImage(size, QImage.Format.Format_ARGB32_Premultiplied)
         image.fill(QColor('blue'))
         image_stack.load_image(image)
-        self.window = MainWindow(image_stack, self.app_state, HotkeyFilter(), self.app_config, self.cache,
+        self.window = MainWindow(image_stack, self.app_state, self.hotkey_filter, self.app_config, self.cache,
                                  self.key_config)
         self.app_state.set_app_state(APP_STATE_EDITING)
         args = build_arg_parser(include_edit_params=False).parse_args(['--mode', 'mock'])

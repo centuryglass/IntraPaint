@@ -7,7 +7,6 @@ from PySide6.QtWidgets import QApplication
 
 from intrapaint.image.layers.image_layer import ImageLayer
 from intrapaint.image.layers.layer_stack import LayerStack
-from intrapaint.undo_stack import UndoStack
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)
@@ -18,7 +17,6 @@ class LayerStackTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.undo_stack = UndoStack()
         self.layer_stack = LayerStack('masks', self.undo_stack)
         self.root = self.layer_stack.layer_stack
 

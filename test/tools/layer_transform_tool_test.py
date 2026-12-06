@@ -13,7 +13,6 @@ from intrapaint.ui.graphics_items.transform_outline import (TransformOutline, OR
                                                      RIGHT_HANDLE_ID, BOTTOM_HANDLE_ID)
 from intrapaint.ui.input_fields.geometry_block import ANGLE, HEIGHT, SCALE_X, SKEW, WIDTH, X, Y
 from intrapaint.ui.panel.tool_control_panels.layer_transform_tool_panel import LayerTransformToolPanel
-from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.geometry_utils import extract_transform_parameters
 from test.render_assertions import full_render
 from test.tools.tool_test_case import ToolTestCase
@@ -41,7 +40,7 @@ class LayerTransformToolTest(ToolTestCase):
         self.activate_tool(self.tool)
         self.outline: TransformOutline = self.tool._transform_outline
         self.panel: LayerTransformToolPanel = self.tool._control_panel
-        UndoStack().clear()
+        self.undo_stack.clear()
 
     def _scene_point_of(self, layer_point: QPointF) -> QPointF:
         """Maps a point in the layer's untransformed coordinates through the layer's current transform."""
@@ -100,7 +99,7 @@ class LayerTransformToolTest(ToolTestCase):
         start = QPoint(LAYER_OFFSET.x() + 20, LAYER_OFFSET.y() + 20)
         self.mouse_drag([start, start + QPoint(10, 5), start + QPoint(30, 40)])
         self.assertNotEqual(self.layer.transform, original)
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assertEqual(self.layer.transform, original)
         self.assertEqual(self.outline.transform(), original)
         self.assert_panel_matches_state()
@@ -129,8 +128,8 @@ class LayerTransformToolTest(ToolTestCase):
         self.image_stack.flush_render()
         dragged = full_render(self.image_stack)
         dragged_transform = self.layer.transform
-        self.assertEqual(UndoStack().undo_count(), 1)
-        UndoStack().undo()
+        self.assertEqual(self.undo_stack.undo_count(), 1)
+        self.undo_stack.undo()
         self.layer.transform = dragged_transform
         self.image_stack.flush_render()
         self.assertEqual(full_render(self.image_stack), dragged)
@@ -182,14 +181,14 @@ class LayerTransformToolTest(ToolTestCase):
         """One drag adds one undo entry."""
         start = QPoint(LAYER_OFFSET.x() + 20, LAYER_OFFSET.y() + 20)
         self.mouse_drag([start, start + QPoint(10, 5), start + QPoint(30, 40)])
-        self.assertEqual(UndoStack().undo_count(), 1)
+        self.assertEqual(self.undo_stack.undo_count(), 1)
 
     def test_handle_drag_is_one_undo_step(self) -> None:
         """A corner handle drag adds one undo entry. An origin handle drag, which leaves the layer in place, adds none.
            Both are drags from press to release."""
         for handle_id, undo_count in ((BR_HANDLE_ID, 1), (ORIGIN_HANDLE_ID, 0)):
             with self.subTest(handle_id):
-                UndoStack().clear()
+                self.undo_stack.clear()
                 start = self._handle_image_point(handle_id)
                 self.mouse_press(start)
                 self.mouse_move(start + QPoint(10, 5))
@@ -197,7 +196,7 @@ class LayerTransformToolTest(ToolTestCase):
                 self.assertTrue(self.tool._mouse_dragging)
                 self.mouse_release(start + QPoint(30, 20))
                 self.assertFalse(self.tool._mouse_dragging)
-                self.assertEqual(UndoStack().undo_count(), undo_count)
+                self.assertEqual(self.undo_stack.undo_count(), undo_count)
 
     def test_corner_drag_uses_preview(self) -> None:
         """While a corner handle is held, a preview item scales and the layer's transform stays as it was."""
@@ -220,8 +219,8 @@ class LayerTransformToolTest(ToolTestCase):
         for x_pos in (10.0, 20.0, 30.0):
             field.set_value(x_pos)
         field.dragFinished.emit()
-        self.assertEqual(UndoStack().undo_count(), 1)
-        UndoStack().undo()
+        self.assertEqual(self.undo_stack.undo_count(), 1)
+        self.undo_stack.undo()
         self.assertEqual(self.layer.transform, original)
         self.assert_panel_matches_state()
 
@@ -358,7 +357,7 @@ class LayerTransformToolTest(ToolTestCase):
             self.assert_points_equal(actual, expected)
         self.assert_points_equal(self._scene_point_of(QPointF(LAYER_WIDTH / 2, 0)), QPointF(start + QPoint(40, 0)))
         self.assertEqual(self.outline.transform(), self.layer.transform)
-        self.assertEqual(UndoStack().undo_count(), 1)
+        self.assertEqual(self.undo_stack.undo_count(), 1)
         self.assert_panel_matches_state()
 
     def test_side_edge_skew_drag(self) -> None:
@@ -506,7 +505,7 @@ class LayerTransformToolTest(ToolTestCase):
         moved origin."""
         self.tool.set_transformation_origin(QPointF(0.0, 0.0))
         self.panel.geometry_block.field(ANGLE).set_value(30.0)
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assertEqual(self.outline.transform(), self.layer.transform)
         self.assertAlmostEqual(self.tool.state.rotation, 0.0, places=4)
         self.assertEqual(self.tool.state.relative_origin, QPointF(0.0, 0.0))
@@ -557,11 +556,11 @@ class LayerTransformToolTest(ToolTestCase):
         """reset_transformation restores the transform the layer had when the tool loaded it, as one undo entry."""
         original = self.layer.transform
         self.panel.geometry_block.field(X).set_value(40.0)
-        UndoStack().clear()
+        self.undo_stack.clear()
         self.tool.reset_transformation()
         self.assertEqual(self.layer.transform, original)
-        self.assertEqual(UndoStack().undo_count(), 1)
-        UndoStack().undo()
+        self.assertEqual(self.undo_stack.undo_count(), 1)
+        self.undo_stack.undo()
         self.assert_points_equal(self._scene_point_of(QPointF()), QPointF(40.0 - LAYER_WIDTH / 2, LAYER_OFFSET.y()))
 
     def test_group_revert_after_move(self) -> None:
@@ -592,15 +591,15 @@ class LayerTransformToolTest(ToolTestCase):
         group = self.image_stack.create_layer_group('group')
         self.image_stack.move_layer(self.layer, group, 0)
         self.image_stack.active_layer = group
-        UndoStack().clear()
+        self.undo_stack.clear()
         self.panel.geometry_block.field(X).set_value(40.0)
         self.assert_points_equal(self._scene_point_of(QPointF()), QPointF(40.0 - LAYER_WIDTH / 2, LAYER_OFFSET.y()))
         self.image_stack.active_layer = self.layer
         added = self.image_stack.create_layer('added', layer_parent=group, layer_index=0)
         self.assertEqual(added.transform, QTransform())
-        UndoStack().undo()  # The layer creation
-        UndoStack().undo()  # The active layer change
-        UndoStack().undo()  # The group transform
+        self.undo_stack.undo()  # The layer creation
+        self.undo_stack.undo()  # The active layer change
+        self.undo_stack.undo()  # The group transform
         self.assert_points_equal(self._scene_point_of(QPointF()), QPointF(LAYER_OFFSET))
 
     def test_layer_click_activates_layer(self) -> None:

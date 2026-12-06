@@ -6,11 +6,9 @@ from PySide6.QtWidgets import QApplication, QCheckBox, QLabel, QPushButton
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
-from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.panel.image_panel import ImagePanel
 from intrapaint.ui.widget.canvas_bar import CanvasBar, split_hint_pairs
-from intrapaint.undo_stack import UndoStack
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)
@@ -38,8 +36,8 @@ class CanvasBarTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.image_stack = ImageStack(IMAGE_SIZE, QSize(256, 256), QSize(8, 8), QSize(2048, 2048),
-                                      UndoStack(), self.app_config, self.cache)
-        self.panel = ImagePanel(self.image_stack, HotkeyFilter(), self.app_config, self.cache, self.key_config,
+                                      self.undo_stack, self.app_config, self.cache)
+        self.panel = ImagePanel(self.image_stack, self.hotkey_filter, self.app_config, self.cache, self.key_config,
                                 include_rulers=True, include_navigation_button=True)
         self.panel.resize(WIDE, PANEL_HEIGHT)
         self.panel.show()
@@ -232,8 +230,8 @@ class PlainCanvasBarTest(IntraPaintTestCase):
         """Without Rulers or the navigation button, the bar never shows "...", and its popover holds only the hints
         toggle."""
         image_stack = ImageStack(IMAGE_SIZE, QSize(256, 256), QSize(8, 8), QSize(2048, 2048),
-                                 UndoStack(), self.app_config, self.cache)
-        panel = ImagePanel(image_stack, HotkeyFilter(), self.app_config, self.cache, self.key_config)
+                                 self.undo_stack, self.app_config, self.cache)
+        panel = ImagePanel(image_stack, self.hotkey_filter, self.app_config, self.cache, self.key_config)
         panel.show()
         try:
             bar = panel.control_bar

@@ -42,7 +42,7 @@ class MenuBuilderTest(IntraPaintTestCase):
     def test_separator_before(self) -> None:
         """A separator appears only before items that request it, and not again when menus are rebuilt."""
         window = QMainWindow()
-        builder = _Builder(AppStateTracker(), self.key_config)
+        builder = _Builder(self.app_state, self.key_config)
         builder.menu_window = window
         for _ in range(2):
             builder.build_menus()
@@ -52,7 +52,7 @@ class MenuBuilderTest(IntraPaintTestCase):
     def test_stored_keybinding_sets_shortcut(self) -> None:
         """An action built after its keybinding changes starts with the stored shortcut."""
         self.key_config.set('undo_shortcut', ['Ctrl+Shift+F9'])
-        builder = _Builder(AppStateTracker(), self.key_config)
+        builder = _Builder(self.app_state, self.key_config)
         builder.menu_window = QMainWindow()
         builder.build_menus()
         shortcuts = [sequence.toString() for sequence in builder.get_action_for_method(builder.first).shortcuts()]
@@ -65,7 +65,7 @@ class MenuBuilderTest(IntraPaintTestCase):
             def only(self) -> None:
                 """The only item."""
         window = QMainWindow()
-        builder = _FirstBuilder(AppStateTracker(), self.key_config)
+        builder = _FirstBuilder(self.app_state, self.key_config)
         builder.menu_window = window
         builder.build_menus()
         self.assertEqual([action.isSeparator() for action in builder.menu_actions(MENU)], [False])
@@ -84,11 +84,11 @@ class MenuBuilderTest(IntraPaintTestCase):
             def later(self) -> None:
                 """Starts a second group before the anchor."""
         window = QMainWindow()
-        main = _Builder(AppStateTracker(), self.key_config)
+        main = _Builder(self.app_state, self.key_config)
         main.menu_window = window
         main.build_menus()
         anchor = main.get_menu(MENU).insertSeparator(main.get_action_for_method(main.third))
-        late = _Late(AppStateTracker(), self.key_config)
+        late = _Late(self.app_state, self.key_config)
         late.menu_window = window
         late.build_menus(insert_before=anchor)
         first, second, third, fourth, late_label, later_label = (
@@ -127,7 +127,7 @@ class MenuBuilderTest(IntraPaintTestCase):
                 """Overrides a base-class action, keeping its position."""
                 calls.append('sub')
         window = QMainWindow()
-        builder = _Sub(AppStateTracker(), self.key_config)
+        builder = _Sub(self.app_state, self.key_config)
         builder.menu_window = window
         builder.build_menus()
         self.assertEqual(_visible_layout(builder), [self.key_config.get_label(key) for key in
@@ -153,7 +153,7 @@ class MenuBuilderTest(IntraPaintTestCase):
             def after(self) -> None:
                 """Always shown."""
         window = QMainWindow()
-        builder = _Conditional(AppStateTracker(), self.key_config)
+        builder = _Conditional(self.app_state, self.key_config)
         builder.menu_window = window
         builder.build_menus()
         before, conditional, after = (self.key_config.get_label(key) for key in
@@ -170,7 +170,7 @@ class MenuBuilderTest(IntraPaintTestCase):
     def test_action_found_after_its_text_changes(self) -> None:
         """An action's owner can change the text it shows, and lookups still find it by the title it was added with."""
         window = QMainWindow()
-        builder = _Builder(AppStateTracker(), self.key_config)
+        builder = _Builder(self.app_state, self.key_config)
         builder.menu_window = window
         builder.build_menus()
         action = builder.get_action_for_method(builder.first)
@@ -209,13 +209,13 @@ class SharedTitleTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self._window = QMainWindow()
-        self._main = _Builder(AppStateTracker(), self.key_config)
+        self._main = _Builder(self.app_state, self.key_config)
         self._main.menu_window = self._window
         self._main.build_menus()
         self._anchor = self._main.get_menu(MENU).insertSeparator(self._main.get_action_for_method(self._main.third))
         self._calls: list[str] = []
-        self._first = _SharedFirst(AppStateTracker(), self.key_config, self._calls)
-        self._second = _SharedSecond(AppStateTracker(), self.key_config, self._calls)
+        self._first = _SharedFirst(self.app_state, self.key_config, self._calls)
+        self._second = _SharedSecond(self.app_state, self.key_config, self._calls)
         for builder in (self._first, self._second):
             builder.menu_window = self._window
         self._first.build_menus(insert_before=self._anchor)
@@ -284,7 +284,7 @@ class MenuPathTest(IntraPaintTestCase):
     def test_titles_with_periods_add_one_level_each(self) -> None:
         """A path with two levels makes one menu and one submenu, even when titles contain periods."""
         window = QMainWindow()
-        builder = _DottedBuilder(AppStateTracker(), self.key_config)
+        builder = _DottedBuilder(self.app_state, self.key_config)
         builder.menu_window = window
         builder.build_menus()
         top_menus = [action.menu() for action in window.menuBar().actions()]
@@ -298,10 +298,10 @@ class MenuPathTest(IntraPaintTestCase):
     def test_builders_share_menus_by_key(self) -> None:
         """A second builder finds a menu by its key, even when its path gives the menu a different title."""
         window = QMainWindow()
-        first = _Builder(AppStateTracker(), self.key_config)
+        first = _Builder(self.app_state, self.key_config)
         first.menu_window = window
         first.build_menus()
-        second = _Builder(AppStateTracker(), self.key_config)
+        second = _Builder(self.app_state, self.key_config)
         second.menu_window = window
         self.assertIs(second.get_menu(MenuPath(MENU.keys[0], 'Other title')), first.get_menu(MENU))
         self.assertEqual(len(window.menuBar().actions()), 1)
@@ -327,7 +327,7 @@ class UpdateRequiredActionsTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self._window = QMainWindow()
-        self._builder = _RequiringBuilder(AppStateTracker(), self.key_config)
+        self._builder = _RequiringBuilder(self.app_state, self.key_config)
         self._builder.menu_window = self._window
         self._builder.build_menus()
 

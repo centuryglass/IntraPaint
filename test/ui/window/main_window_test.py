@@ -6,11 +6,8 @@ from PySide6.QtCore import QSize
 from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import QApplication
 
-from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.window.main_window import MainWindow
-from intrapaint.undo_stack import UndoStack
-from intrapaint.util.application_state import AppStateTracker
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)
@@ -22,10 +19,10 @@ class MainWindowTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         test_size = QSize(512, 512)
-        self._image_stack = ImageStack(test_size, test_size, test_size, test_size, UndoStack(), self.app_config,
+        self._image_stack = ImageStack(test_size, test_size, test_size, test_size, self.undo_stack, self.app_config,
                                        self.cache)
         self._controller = Mock()
-        self.window = MainWindow(self._image_stack, AppStateTracker(), HotkeyFilter(), self.app_config, self.cache,
+        self.window = MainWindow(self._image_stack, self.app_state, self.hotkey_filter, self.app_config, self.cache,
                                  self.key_config)
         self.window.show()
 

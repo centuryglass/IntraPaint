@@ -8,7 +8,6 @@ from PySide6.QtWidgets import QApplication
 from intrapaint.controller.app_controller import AppController
 from intrapaint.controller.menus.filters_menu import MENU_FILTERS
 from intrapaint.ui.modal.image_filter_modal import ImageFilterModal
-from intrapaint.undo_stack import UndoStack
 from intrapaint.util.arg_parser import build_arg_parser
 from intrapaint.util.async_task import AsyncTask
 from test.base_test_case import IntraPaintTestCase
@@ -51,7 +50,7 @@ class TestRepeatLastFilter(IntraPaintTestCase):
         self.assertFalse(self.repeat_action.isEnabled())
         self.assertEqual(self.repeat_action.text(), 'Repeat last filter')
         self.assertEqual(self.repeat_action.shortcut().toString(), 'Ctrl+F')
-        undo_stack = UndoStack()
+        undo_stack = self.undo_stack
         start_count = undo_stack.undo_count()
         with patch.object(AsyncTask, 'start', AsyncTask.run), \
                 patch.object(ImageFilterModal, 'exec', ImageFilterModal._apply_change):

@@ -27,14 +27,14 @@ class LayerGroupTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        UndoStack().clear()
+        self.undo_stack.clear()
         self.image_stack = ImageStack(IMG_SIZE, GEN_AREA_SIZE, MIN_GEN_AREA, MAX_GEN_AREA,
-                                      UndoStack(), self.app_config, self.cache)
+                                      self.undo_stack, self.app_config, self.cache)
         self.group = self.image_stack.create_layer_group('group')
         self.layers = [self.image_stack.create_layer(f'layer {i}', layer_parent=self.group, layer_index=i)
                        for i in range(2)]
         self.layers[1].transform = QTransform.fromTranslate(100, 50)
-        UndoStack().clear()
+        self.undo_stack.clear()
 
     def assert_one_undo_step(self, flip: Callable[[], None]) -> None:
         """Asserts that a flip changes every layer, and that one undo reverts all of them."""
@@ -42,8 +42,8 @@ class LayerGroupTest(IntraPaintTestCase):
         flip()
         for layer, initial_transform in zip(self.layers, initial_transforms):
             self.assertNotEqual(layer.transform, initial_transform)
-        self.assertEqual(UndoStack().undo_count(), 1)
-        UndoStack().undo()
+        self.assertEqual(self.undo_stack.undo_count(), 1)
+        self.undo_stack.undo()
         self.assertEqual([layer.transform for layer in self.layers], initial_transforms)
 
     def test_flip_horizontal_is_one_undo_step(self) -> None:
@@ -87,7 +87,7 @@ class LayerGroupTest(IntraPaintTestCase):
         self.layers[1].visible = False
         self.group.visible = False
         resize_canvas(self.image_stack, QSize(600, 600), 10, 10)
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.group.visible = True
         self.assertEqual([layer.visible for layer in (*self.layers, text_layer)], [True, False, True])
 
@@ -106,7 +106,7 @@ class LayerGroupTest(IntraPaintTestCase):
         """Adds a nested group holding one layer inside `self.group`, and returns both."""
         nested = self.image_stack.create_layer_group('nested', layer_parent=self.group)
         child = self.image_stack.create_layer('nested child', layer_parent=nested)
-        UndoStack().clear()
+        self.undo_stack.clear()
         return nested, child
 
     def test_visibility_toggle_changes_only_its_layer(self) -> None:
@@ -119,9 +119,9 @@ class LayerGroupTest(IntraPaintTestCase):
         self.assertEqual([layer.visible for layer in everything], [False, True, False, True, True])
         child.visible = True
         self.assertEqual([layer.visible for layer in everything], before)
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assertFalse(child.visible)
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assertEqual([layer.visible for layer in everything], before)
 
     def test_shown_and_hidden_parent(self) -> None:

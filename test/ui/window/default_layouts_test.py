@@ -7,14 +7,11 @@ from unittest.mock import patch
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtWidgets import QApplication, QLabel
 
-from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.window import default_layouts
 from intrapaint.ui.window.default_layouts import LAYOUT_1080P, LAYOUT_4K_TALL, LAYOUT_SMALL, select_default_layout_state
 from intrapaint.ui.window.dock_registry import DockID
 from intrapaint.ui.window.main_window import MainWindow
-from intrapaint.undo_stack import UndoStack
-from intrapaint.util.application_state import AppStateTracker
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)
@@ -61,7 +58,7 @@ class DefaultLayoutWindowTest(IntraPaintTestCase):
         screen_patch.start()
         self.addCleanup(screen_patch.stop)
         test_size = QSize(64, 64)
-        self.image_stack = ImageStack(test_size, test_size, test_size, test_size, UndoStack(), self.app_config,
+        self.image_stack = ImageStack(test_size, test_size, test_size, test_size, self.undo_stack, self.app_config,
                                       self.cache)
         self.windows: list[MainWindow] = []
 
@@ -71,7 +68,7 @@ class DefaultLayoutWindowTest(IntraPaintTestCase):
         super().tearDown()
 
     def _new_window(self) -> MainWindow:
-        window = MainWindow(self.image_stack, AppStateTracker(), HotkeyFilter(), self.app_config, self.cache,
+        window = MainWindow(self.image_stack, self.app_state, self.hotkey_filter, self.app_config, self.cache,
                             self.key_config)
         self.windows.append(window)
         for dock in window.docks:

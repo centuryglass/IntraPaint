@@ -13,13 +13,10 @@ from intrapaint.controller.app_controller import AppController
 from intrapaint.controller.menus.view_menu import ViewMenu
 from intrapaint.controller.settings_controller import SettingsController
 from intrapaint.controller.tool_controller import ToolController
-from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.tools.draw_tool import DrawTool
 from intrapaint.tools.eyedropper_tool import EyedropperTool
 from intrapaint.ui.window.main_window import MainWindow
-from intrapaint.undo_stack import UndoStack
-from intrapaint.util.application_state import AppStateTracker
 from intrapaint.util.arg_parser import build_arg_parser
 from test.base_test_case import IntraPaintTestCase
 from test.tools.tool_test_case import ToolTestCase
@@ -98,9 +95,9 @@ class ViewMenuConfigTest(IntraPaintTestCase):
         for config, key, _ in cases:
             config.set(key, not config.get(key))
         size = QSize(512, 512)
-        image_stack = ImageStack(size, size, size, size, UndoStack(), self.app_config, self.cache)
-        app_state = AppStateTracker()
-        window = MainWindow(image_stack, app_state, HotkeyFilter(), self.app_config, self.cache, self.key_config)
+        image_stack = ImageStack(size, size, size, size, self.undo_stack, self.app_config, self.cache)
+        app_state = self.app_state
+        window = MainWindow(image_stack, app_state, self.hotkey_filter, self.app_config, self.cache, self.key_config)
         viewer = MagicMock()
         viewer.canvas_extras.hide_mode = False
         menu = ViewMenu(app_state, window, viewer, self.app_config, self.cache, self.key_config)

@@ -5,13 +5,10 @@ from PySide6.QtCore import QSize
 
 from intrapaint.controller.menus.window_menu import WindowMenu, MENU_WINDOW, MENU_WINDOW_LAYOUTS, \
     MENU_WINDOW_MOVE_ALL_PANELS, LAYOUT_ACTION_PROPERTY
-from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.window import saved_layouts
 from intrapaint.ui.window.dock_placement import DockEdge
 from intrapaint.ui.window.main_window import MainWindow
-from intrapaint.undo_stack import UndoStack
-from intrapaint.util.application_state import AppStateTracker
 from test.base_test_case import IntraPaintTestCase
 
 
@@ -20,10 +17,9 @@ class WindowMenuTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.app_state = AppStateTracker()
         size = QSize(512, 512)
-        image_stack = ImageStack(size, size, size, size, UndoStack(), self.app_config, self.cache)
-        self.window = MainWindow(image_stack, self.app_state, HotkeyFilter(), self.app_config, self.cache,
+        image_stack = ImageStack(size, size, size, size, self.undo_stack, self.app_config, self.cache)
+        self.window = MainWindow(image_stack, self.app_state, self.hotkey_filter, self.app_config, self.cache,
                                  self.key_config)
         self.menu = WindowMenu(self.app_state, self.window, self.cache, self.key_config)
         self.menu.build_menus()

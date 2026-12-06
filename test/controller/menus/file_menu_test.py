@@ -5,11 +5,9 @@ from PySide6.QtCore import QSize
 from PySide6.QtGui import QColor, QImage
 
 from intrapaint.controller.menus.file_menu import FileMenu, MENU_FILE, SUBMENU_RECENT_FILES
-from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.window.main_window import MainWindow
-from intrapaint.undo_stack import UndoStack
-from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_LOADING
+from intrapaint.util.application_state import APP_STATE_EDITING, APP_STATE_LOADING
 from test.base_test_case import IntraPaintTestCase
 
 
@@ -18,13 +16,12 @@ class FileMenuTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.app_state = AppStateTracker()
         size = QSize(8, 8)
-        self.image_stack = ImageStack(size, size, size, size, UndoStack(), self.app_config, self.cache)
+        self.image_stack = ImageStack(size, size, size, size, self.undo_stack, self.app_config, self.cache)
         image = QImage(size, QImage.Format.Format_ARGB32_Premultiplied)
         image.fill(QColor('blue'))
         self.image_stack.load_image(image)
-        self.window = MainWindow(self.image_stack, self.app_state, HotkeyFilter(), self.app_config, self.cache,
+        self.window = MainWindow(self.image_stack, self.app_state, self.hotkey_filter, self.app_config, self.cache,
                                  self.key_config)
         self.image_io = MagicMock()
         self.menu = FileMenu(self.app_state, self.window, self.image_stack, self.image_io, self.app_config, self.cache,

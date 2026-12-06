@@ -11,7 +11,7 @@ from PySide6.QtWidgets import QApplication
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.controller.app_controller import AppController
 from intrapaint.controller.menus.file_menu import MENU_FILE, SUBMENU_RECENT_FILES
-from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_NO_IMAGE
+from intrapaint.util.application_state import APP_STATE_EDITING, APP_STATE_NO_IMAGE
 from intrapaint.util.arg_parser import build_arg_parser
 from intrapaint.util.recent_files import add_recent_file, clear_recent_files, recent_files
 from test.base_test_case import IntraPaintTestCase
@@ -100,7 +100,7 @@ class TestRecentFilesAndDrops(IntraPaintTestCase):
         self.assertEqual(self._drop([text_path, os.path.join(self.temp_dir.name, 'missing.png')]), [])
 
     def test_drop_without_image_loads_it(self) -> None:
-        AppStateTracker().set_app_state(APP_STATE_NO_IMAGE)
+        self.app_state.set_app_state(APP_STATE_NO_IMAGE)
         with self._without_image(), patch.object(self.controller._file_menu, 'load_image') as mock_load:
             dropped = self._drop([self.red_path])
         self.assertEqual(dropped, [[self.red_path]])
@@ -115,4 +115,4 @@ class TestRecentFilesAndDrops(IntraPaintTestCase):
         self.assertEqual(dropped, [[self.blue_path]])
         mock_error.assert_not_called()
         self.assertEqual(len(stack.top_level_layers), layer_count + 1)
-        self.assertEqual(AppStateTracker().app_state(), APP_STATE_EDITING)
+        self.assertEqual(self.app_state.app_state(), APP_STATE_EDITING)

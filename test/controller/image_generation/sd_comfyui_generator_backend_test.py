@@ -9,7 +9,7 @@ from sd_backend_client.api.comfyui_webservice import ComfyEndpoints, ComfyModelT
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.controller.image_generation.sd_comfyui_generator import SDComfyUIGenerator
-from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_LOADING
+from intrapaint.util.application_state import APP_STATE_EDITING, APP_STATE_LOADING
 from intrapaint.util.shared_constants import EDIT_MODE_TXT2IMG
 from intrapaint.util.shared_text import ERROR_MESSAGE_TIMEOUT
 from test.controller.image_generation.fake_sd_backend import FakeResponse
@@ -67,7 +67,7 @@ class SDComfyUIGeneratorBackendTest(SdGeneratorTestCase):
         backend.route('POST', ComfyEndpoints.PROMPT, {'prompt_id': 'prompt-0', 'number': 1, 'node_errors': {}})
         backend.route('POST', ComfyEndpoints.FREE, {})
 
-        generator = SDComfyUIGenerator(None, self.image_stack, AppStateTracker(),  # type: ignore
+        generator = SDComfyUIGenerator(None, self.image_stack, self.app_state,  # type: ignore
                                        self.cache, self.app_config, self.key_config, self.server_args())
         self.capture_generated_images(generator)
         self.generator = generator
@@ -195,7 +195,7 @@ class SDComfyUIGeneratorBackendTest(SdGeneratorTestCase):
         handle = mock.MagicMock(spec=GenerationHandle)
         generator.cancel_generation()
         generator._active_handle = handle  # pylint: disable=protected-access
-        AppStateTracker().set_app_state(APP_STATE_EDITING)
+        self.app_state.set_app_state(APP_STATE_EDITING)
         generator.cancel_generation()
         handle.cancel.assert_not_called()
 
@@ -206,8 +206,8 @@ class SDComfyUIGeneratorBackendTest(SdGeneratorTestCase):
         handle.task_id = 'job'
         handle.cancel.side_effect = ServerError(500, 'no', ComfyEndpoints.INTERRUPT, 'POST')
         generator._active_handle = handle  # pylint: disable=protected-access
-        AppStateTracker().set_app_state(APP_STATE_LOADING)
-        self.addCleanup(AppStateTracker().set_app_state, APP_STATE_EDITING)
+        self.app_state.set_app_state(APP_STATE_LOADING)
+        self.addCleanup(self.app_state.set_app_state, APP_STATE_EDITING)
         with self.assertLogs('intrapaint.controller.image_generation.sd_generator', 'ERROR'):
             generator.cancel_generation()
         handle.cancel.assert_called_once()

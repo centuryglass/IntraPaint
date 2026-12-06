@@ -258,7 +258,8 @@ def main() -> None:
         print(f"{'case':<44}{'draw ms':>10}{'per unit us':>13}{'worst call ms':>15}")
         for brush_name in brush_names:
             benchmark = BENCHMARKS[brush_name]
-            layer = ImageLayer(brush_test_pattern(benchmark.layer_size), 'benchmark layer', UndoStack())
+            layer = ImageLayer(brush_test_pattern(benchmark.layer_size), 'benchmark layer',
+                               context.service(UndoStack))
             for case in benchmark.cases:
                 runs = [run_case(benchmark, layer, case, context) for _ in range(args.repeats)]
                 total = min(run[0] for run in runs)

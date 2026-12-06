@@ -161,19 +161,19 @@ class IntraPaintTestCaseTest(unittest.TestCase):
             def test_body(self) -> None:
                 """Records the state the test starts in, then changes it."""
                 observed['max_undo'] = self.app_config.get(AppConfig.MAX_UNDO)
-                observed['undo_count'] = UndoStack().undo_count()
+                observed['undo_count'] = self.undo_stack.undo_count()
                 observed['cwd'] = os.getcwd()
                 self.app_config.set(AppConfig.MAX_UNDO, default_max_undo + 2)
-                UndoStack().commit_action(lambda: None, lambda: None, 'test.inside')
+                self.undo_stack.commit_action(lambda: None, lambda: None, 'test.inside')
 
         current_context().app_config.set(AppConfig.MAX_UNDO, default_max_undo + 1)
-        UndoStack().commit_action(lambda: None, lambda: None, 'test.outside')
+        current_context().service(UndoStack).commit_action(lambda: None, lambda: None, 'test.outside')
         result = unittest.TestResult()
         _Case('test_body').run(result)
         self.assertTrue(result.wasSuccessful(), result.errors + result.failures)
         self.assertEqual(observed, {'max_undo': default_max_undo, 'undo_count': 0, 'cwd': PROJECT_ROOT})
         self.assertEqual(current_context().app_config.get(AppConfig.MAX_UNDO), default_max_undo)
-        self.assertEqual(UndoStack().undo_count(), 0)
+        self.assertEqual(current_context().service(UndoStack).undo_count(), 0)
 
     def test_hotkeys_reset_before_and_after(self) -> None:
         """Hotkey bindings and modifier connections made outside a test, or inside one, don't outlive it, and a
@@ -183,7 +183,7 @@ class IntraPaintTestCaseTest(unittest.TestCase):
         filters: dict[str, HotkeyFilter] = {}
 
         def _press_key_and_change_modifiers() -> None:
-            press_key(widget, Qt.Key.Key_F12)
+            press_key(current_context().service(HotkeyFilter), widget, Qt.Key.Key_F12)
             for hotkey_filter in filters.values():
                 hotkey_filter.modifiers_changed.emit(Qt.KeyboardModifier.ShiftModifier)
 
@@ -198,13 +198,13 @@ class IntraPaintTestCaseTest(unittest.TestCase):
                 _press_key_and_change_modifiers()
                 observed['outside_hotkey'] = outside_hotkey.call_count
                 observed['outside_listener'] = outside_listener.call_count
-                hotkey_filter = HotkeyFilter()
+                hotkey_filter = self.hotkey_filter
                 filters['inside'] = hotkey_filter
                 hotkey_filter.register_keybinding('test.inside', inside_hotkey, QKeySequence(Qt.Key.Key_F12))
                 hotkey_filter.modifiers_changed.connect(inside_listener)
                 hotkey_filter.set_default_focus(widget)
 
-        filters['outside'] = HotkeyFilter()
+        filters['outside'] = current_context().service(HotkeyFilter)
         filters['outside'].register_keybinding('test.outside', outside_hotkey, QKeySequence(Qt.Key.Key_F12))
         filters['outside'].modifiers_changed.connect(outside_listener)
         result = unittest.TestResult()
@@ -226,29 +226,31 @@ class IntraPaintTestCaseTest(unittest.TestCase):
         inside_listener = MagicMock()
 
         def _change_undo_count_and_state(new_state: str) -> None:
-            UndoStack().commit_action(lambda: None, lambda: None, 'test.signals')
-            UndoStack().undo()
-            AppStateTracker().set_app_state(new_state)
+            current_context().service(UndoStack).commit_action(lambda: None, lambda: None, 'test.signals')
+            current_context().service(UndoStack).undo()
+            current_context().service(AppStateTracker).set_app_state(new_state)
 
         class _Case(IntraPaintTestCase):
             def test_body(self) -> None:
                 """Checks that earlier connections are gone, then adds its own."""
-                observed['state'] = AppStateTracker().app_state()
+                observed['state'] = self.app_state.app_state()
                 _change_undo_count_and_state(APP_STATE_LOADING)
                 observed['outside_listener'] = outside_listener.call_count
-                for signal in (UndoStack().undo_count_changed, UndoStack().redo_count_changed,
-                               AppStateTracker().signal()):
+                for signal in (self.undo_stack.undo_count_changed, self.undo_stack.redo_count_changed,
+                               self.app_state.signal()):
                     signal.connect(inside_listener)
 
-        for signal in (UndoStack().undo_count_changed, UndoStack().redo_count_changed, AppStateTracker().signal()):
+        undo_stack = current_context().service(UndoStack)
+        for signal in (undo_stack.undo_count_changed, undo_stack.redo_count_changed,
+                       current_context().service(AppStateTracker).signal()):
             signal.connect(outside_listener)
-        AppStateTracker().set_app_state(APP_STATE_EDITING)
+        current_context().service(AppStateTracker).set_app_state(APP_STATE_EDITING)
         outside_listener.reset_mock()
         result = unittest.TestResult()
         _Case('test_body').run(result)
         self.assertTrue(result.wasSuccessful(), result.errors + result.failures)
         self.assertEqual(observed, {'state': APP_STATE_INIT, 'outside_listener': 0})
-        self.assertEqual(AppStateTracker().app_state(), APP_STATE_INIT)
+        self.assertEqual(current_context().service(AppStateTracker).app_state(), APP_STATE_INIT)
         _change_undo_count_and_state(APP_STATE_EDITING)
         inside_listener.assert_not_called()
 
@@ -259,9 +261,9 @@ class IntraPaintTestCaseTest(unittest.TestCase):
             'cache': lambda: current_context().cache,
             'key_config': lambda: current_context().key_config,
             'a1111_config': lambda: current_context().a1111_config,
-            'UndoStack': UndoStack,
-            'AppStateTracker': AppStateTracker,
-            'HotkeyFilter': HotkeyFilter
+            'UndoStack': lambda: current_context().service(UndoStack),
+            'AppStateTracker': lambda: current_context().service(AppStateTracker),
+            'HotkeyFilter': lambda: current_context().service(HotkeyFilter)
         }
         outside = {name: getter() for name, getter in getters.items()}
         inside: dict[str, object] = {}
@@ -297,14 +299,13 @@ class IntraPaintTestCaseTest(unittest.TestCase):
         Such an attribute keeps the instance from the context installed when it was set, after `IntraPaintTestCase`
         installs the next test's context."""
         self.assertEqual(stored_service_instances(), [],
-                         'Pass configs as arguments and look services up when needed, e.g. UndoStack(), instead of '
-                         'storing them')
+                         'Pass configs and services as arguments instead of storing them')
 
     def test_stored_config_and_service_instances_found(self) -> None:
         """`stored_service_instances` reports a config or service held by a module-level or class-level attribute."""
         module = sys.modules['intrapaint.app_context']
         with patch.object(module, 'stored_config', current_context().cache, create=True), \
-                patch.object(module.AppContext, 'stored_service', UndoStack(), create=True):
+                patch.object(module.AppContext, 'stored_service', current_context().service(UndoStack), create=True):
             self.assertEqual(stored_service_instances(), ['intrapaint.app_context.AppContext.stored_service',
                                                           'intrapaint.app_context.stored_config'])
 
@@ -313,12 +314,12 @@ class IntraPaintTestCaseTest(unittest.TestCase):
         state changes don't toggle it."""
         widget = QWidget()
         self.addCleanup(widget.deleteLater)
-        old_tracker = AppStateTracker()
-        AppStateTracker().set_enabled_states(widget, [APP_STATE_EDITING])
+        old_tracker = current_context().service(AppStateTracker)
+        current_context().service(AppStateTracker).set_enabled_states(widget, [APP_STATE_EDITING])
         self.assertFalse(widget.isEnabled())
         install_test_context()
         widget.setEnabled(False)
-        AppStateTracker().set_app_state(APP_STATE_EDITING)
+        current_context().service(AppStateTracker).set_app_state(APP_STATE_EDITING)
         old_tracker.set_app_state(APP_STATE_EDITING)
         self.assertFalse(widget.isEnabled())
         del old_tracker

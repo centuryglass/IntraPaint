@@ -682,13 +682,14 @@ def tools_panel_scenes(controller: 'AppController') -> list[PanelScene]:
             for tool in controller._tool_controller.tools if tool.get_control_panel() is not None]
 
 
-def stable_diffusion_panel(webui: bool, app_config: 'AppConfig', cache: 'Cache') -> DockPanel:
+def stable_diffusion_panel(webui: bool, app_state: AppStateTracker, app_config: 'AppConfig',
+                           cache: 'Cache') -> DockPanel:
     """Returns a generation panel with a backend's Advanced section filled in, as its generator creates it."""
     # pylint: disable=import-outside-toplevel
     from intrapaint.ui.panel.generators.comfyui_advanced_controls import ComfyUIAdvancedControls
     from intrapaint.ui.panel.generators.stable_diffusion_panel import StableDiffusionPanel
     from intrapaint.ui.panel.generators.webui_advanced_controls import WebUIAdvancedControls
-    panel = StableDiffusionPanel(webui, AppStateTracker(), cache, app_config)
+    panel = StableDiffusionPanel(webui, app_state, cache, app_config)
     panel.set_advanced_content(WebUIAdvancedControls(cache) if webui else ComfyUIAdvancedControls(cache))
     return panel
 
@@ -795,9 +796,9 @@ def panel_scenes(controller: 'AppController', app_config: 'AppConfig', cache: 'C
     return [
         PanelScene('main_window', lambda c: c._window, WINDOW_SIZES, _large_screen),
         *dock_panel_scenes(),
-        PanelScene('sd_webui_panel', lambda _c: stable_diffusion_panel(True, app_config, cache)),
-        PanelScene('sd_comfyui_panel', lambda _c: stable_diffusion_panel(False, app_config, cache)),
-        PanelScene('glid_panel', lambda _c: GlidPanel(AppStateTracker(), cache, app_config)),
+        PanelScene('sd_webui_panel', lambda c: stable_diffusion_panel(True, c._app_state, app_config, cache)),
+        PanelScene('sd_comfyui_panel', lambda c: stable_diffusion_panel(False, c._app_state, app_config, cache)),
+        PanelScene('glid_panel', lambda c: GlidPanel(c._app_state, cache, app_config)),
         PanelScene('test_generator_panel', lambda _c: TestControlPanel(cache, app_config)),
         PanelScene('controlnet_webui_panel', lambda _c: controlnet_panel(True, cache, set_up_units=True)),
         PanelScene('controlnet_comfyui_panel', lambda _c: controlnet_panel(False, cache)),

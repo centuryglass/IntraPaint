@@ -15,7 +15,6 @@ from intrapaint.controller.image_generation.generated_image_batch import FullRes
 from intrapaint.controller.image_generation.generation_session import GenerationSession
 from intrapaint.controller.image_generation.test_generator import TestGenerator
 from intrapaint.controller.image_generation.variation_sweep import VariationSweep
-from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.generated_image_selector import (CURRENT_CONTENT_LABEL, GeneratedImageSelector,
                                                     LABEL_TEXT_IMAGE_OPTION, ORIGINAL_CONTENT_LABEL, SCROLL_DEBOUNCE_MS)
@@ -24,8 +23,7 @@ from intrapaint.ui.generated_selector_bars import (CANCEL_BUTTON_TEXT, CLOSE_BUT
                                                    VIEW_GRID, VIEW_SINGLE, _control_hint)
 from intrapaint.ui.window.dock_registry import DockID
 from intrapaint.ui.window.main_window import MainWindow
-from intrapaint.undo_stack import UndoStack
-from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_SELECTION
+from intrapaint.util.application_state import APP_STATE_EDITING, APP_STATE_SELECTION
 from intrapaint.util.async_task import AsyncTask
 from intrapaint.util.shared_constants import EDIT_MODE_IMG2IMG, EDIT_MODE_INPAINT
 from intrapaint.util.visual.text_drawing_utils import rich_text_key_hint
@@ -61,9 +59,9 @@ class GeneratedImageSelectorViewTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, QSize(8, 8), IMAGE_SIZE,
-                                      UndoStack(), self.app_config, self.cache)
-        session = GenerationSession(self.image_stack, AppStateTracker(), self.cache, self.app_config)
-        self.selector = GeneratedImageSelector(self.image_stack, session, HotkeyFilter(), lambda: None, self.cache,
+                                      self.undo_stack, self.app_config, self.cache)
+        session = GenerationSession(self.image_stack, self.app_state, self.cache, self.app_config)
+        self.selector = GeneratedImageSelector(self.image_stack, session, self.hotkey_filter, lambda: None, self.cache,
                                                self.app_config, self.key_config)
         self.selector.resize(400, 300)
         self.selector._zoom_to_option(0, True)
@@ -149,10 +147,10 @@ class GeneratedImageSelectorBatchTest(IntraPaintTestCase):
         cache.set(Cache.GENERATION_SIZE, IMAGE_SIZE)
         cache.set(Cache.EDIT_SIZE, IMAGE_SIZE)
         self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, QSize(8, 8), IMAGE_SIZE,
-                                      UndoStack(), self.app_config, self.cache)
+                                      self.undo_stack, self.app_config, self.cache)
         self.image_stack.load_image(_solid(QColor(200, 10, 10)))
-        session = GenerationSession(self.image_stack, AppStateTracker(), self.cache, self.app_config)
-        self.selector = GeneratedImageSelector(self.image_stack, session, HotkeyFilter(), lambda: None, self.cache,
+        session = GenerationSession(self.image_stack, self.app_state, self.cache, self.app_config)
+        self.selector = GeneratedImageSelector(self.image_stack, session, self.hotkey_filter, lambda: None, self.cache,
                                                self.app_config, self.key_config)
         self.selector.resize(400, 300)
 
@@ -417,9 +415,9 @@ class GeneratedImageSelectorWindowTest(IntraPaintTestCase):
         cache.set(Cache.GENERATION_SIZE, IMAGE_SIZE)
         cache.set(Cache.EDIT_SIZE, IMAGE_SIZE)
         self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, QSize(8, 8), IMAGE_SIZE,
-                                      UndoStack(), self.app_config, self.cache)
+                                      self.undo_stack, self.app_config, self.cache)
         self.image_stack.load_image(_solid(QColor(200, 10, 10)))
-        self.window = MainWindow(self.image_stack, AppStateTracker(), HotkeyFilter(), self.app_config, self.cache,
+        self.window = MainWindow(self.image_stack, self.app_state, self.hotkey_filter, self.app_config, self.cache,
                                  self.key_config)
         self.selector: GeneratedImageSelector = self.window._ensure_image_selector()
 
@@ -528,9 +526,9 @@ class GeneratedImageSelectorWindowTest(IntraPaintTestCase):
         """A re-opened screen is a selection screen, so editing actions follow it."""
         self._run_completed_generation()
         self.window.set_image_selector_visible(False)
-        self.assertEqual(AppStateTracker().app_state(), APP_STATE_EDITING)
+        self.assertEqual(self.app_state.app_state(), APP_STATE_EDITING)
         self.window.restore_previous_image_selection_options()
-        self.assertEqual(AppStateTracker().app_state(), APP_STATE_SELECTION)
+        self.assertEqual(self.app_state.app_state(), APP_STATE_SELECTION)
 
     def test_window_relists_availability_once_per_change(self) -> None:
         """MainWindow relays re-open availability, including the visibility it adds to the condition."""
@@ -583,11 +581,11 @@ class GeneratedImageSelectorGenerationTest(IntraPaintTestCase):
         cache.set(Cache.BATCH_COUNT, 1)
         cache.set(Cache.BATCH_SIZE, OPTION_COUNT)
         self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, QSize(8, 8), IMAGE_SIZE,
-                                      UndoStack(), self.app_config, self.cache)
+                                      self.undo_stack, self.app_config, self.cache)
         self.image_stack.load_image(_solid(QColor(10, 20, 30)))
-        self.window = MainWindow(self.image_stack, AppStateTracker(), HotkeyFilter(), self.app_config, self.cache,
+        self.window = MainWindow(self.image_stack, self.app_state, self.hotkey_filter, self.app_config, self.cache,
                                  self.key_config)
-        self.generator = TestGenerator(self.window, self.image_stack, AppStateTracker(), self.cache, self.app_config,
+        self.generator = TestGenerator(self.window, self.image_stack, self.app_state, self.cache, self.app_config,
                                        self.key_config)
         # Results reach the window through a main-thread timer, which these tests bypass:
         self.generator._cache_generated_image = self.window.generation_session.store_result  # type: ignore
@@ -648,7 +646,7 @@ class GeneratedImageSelectorGenerationTest(IntraPaintTestCase):
         self.image_stack.flush_render()
         self.assertNotEqual(self.image_stack.qimage(), before)
 
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.image_stack.flush_render()
         self.assertEqual(self.image_stack.qimage(), before)
 
@@ -669,9 +667,9 @@ class _RunScreenTestCase(IntraPaintTestCase):
         cache.set(Cache.BATCH_COUNT, 1)
         cache.set(Cache.BATCH_SIZE, self.BATCH)
         self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, QSize(8, 8), IMAGE_SIZE,
-                                      UndoStack(), self.app_config, self.cache)
+                                      self.undo_stack, self.app_config, self.cache)
         self.image_stack.load_image(_solid(QColor(10, 20, 30)))
-        self.window = MainWindow(self.image_stack, AppStateTracker(), HotkeyFilter(), self.app_config, self.cache,
+        self.window = MainWindow(self.image_stack, self.app_state, self.hotkey_filter, self.app_config, self.cache,
                                  self.key_config)
         self.session = self.window.generation_session
         self.cancel_requests: list[bool] = []
@@ -1103,9 +1101,9 @@ class GeneratedImageSelectorTypedNumberTest(_RunScreenTestCase):
 
     def test_panel_shortcut_keys_reach_the_selector(self) -> None:
         """The digits bound to panel shortcuts focus options instead of opening the hidden panels."""
-        press_key(self.window, Qt.Key.Key_1)
+        press_key(self.hotkey_filter, self.window, Qt.Key.Key_1)
         self.assertEqual(self.selector._zoom_index, 1)
-        press_key(self.window, Qt.Key.Key_2)
+        press_key(self.hotkey_filter, self.window, Qt.Key.Key_2)
         self.assertEqual(self.selector._zoom_index, 12)
         self.assertTrue(all(dock.isHidden() for dock in self.window.docks))
 
@@ -1117,10 +1115,10 @@ class GeneratedImageSelectorTypedNumberTest(_RunScreenTestCase):
         def _bound() -> bool:
             ran.append('3')
             return True
-        HotkeyFilter().register_keybinding('selector_test_digit', _bound, QKeySequence(Qt.Key.Key_3))
+        self.hotkey_filter.register_keybinding('selector_test_digit', _bound, QKeySequence(Qt.Key.Key_3))
         self.window.show()
         self.assertTrue(self.selector.isVisible())
-        press_key(self.window, Qt.Key.Key_3)
+        press_key(self.hotkey_filter, self.window, Qt.Key.Key_3)
         self.assertEqual(self.selector._zoom_index, 3)
         self.assertEqual([], ran)
 
@@ -1129,12 +1127,12 @@ class GeneratedImageSelectorGridLayoutTest(IntraPaintTestCase):
     """Tests how the grid fills the view and leaves room for the bottom row's captions."""
 
     def _selector(self, option_count: int, width: int = 1600, height: int = 900) -> GeneratedImageSelector:
-        image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, QSize(8, 8), IMAGE_SIZE, UndoStack(), self.app_config,
+        image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, QSize(8, 8), IMAGE_SIZE, self.undo_stack, self.app_config,
                                  self.cache)
         self.cache.set(Cache.BATCH_SIZE, 1)
         self.cache.set(Cache.BATCH_COUNT, option_count)
-        session = GenerationSession(image_stack, AppStateTracker(), self.cache, self.app_config)
-        selector = GeneratedImageSelector(image_stack, session, HotkeyFilter(), lambda: None, self.cache,
+        session = GenerationSession(image_stack, self.app_state, self.cache, self.app_config)
+        selector = GeneratedImageSelector(image_stack, session, self.hotkey_filter, lambda: None, self.cache,
                                           self.app_config,
                                           self.key_config)
         selector.resize(width, height)
@@ -1254,12 +1252,12 @@ class GeneratedImageSelectorOverlayTest(IntraPaintTestCase):
         cache.set(Cache.BATCH_COUNT, 1)
         cache.set(Cache.BATCH_SIZE, 2)
         self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, QSize(8, 8), IMAGE_SIZE,
-                                      UndoStack(), self.app_config, self.cache)
+                                      self.undo_stack, self.app_config, self.cache)
         self.image_stack.load_image(_gradient())
         select_rect(self.image_stack, self.SELECTION)
-        self.session = GenerationSession(self.image_stack, AppStateTracker(), self.cache, self.app_config)
-        self.selector = GeneratedImageSelector(self.image_stack, self.session, HotkeyFilter(), lambda: None, self.cache,
-                                               self.app_config, self.key_config)
+        self.session = GenerationSession(self.image_stack, self.app_state, self.cache, self.app_config)
+        self.selector = GeneratedImageSelector(self.image_stack, self.session, self.hotkey_filter, lambda: None,
+                                               self.cache, self.app_config, self.key_config)
         self.selector.resize(400, 300)
         self.session.generation_started.connect(self.selector.start_new_options)
         self.session.image_ready.connect(self.selector.add_image_option)

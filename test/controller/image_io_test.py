@@ -22,8 +22,6 @@ from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.image.open_raster import save_ora_image, MissingFontChoice
 from intrapaint.image.text_rect import TextRect
 from intrapaint.ui.modal.modal_utils import UNSAVED_SAVE, UNSAVED_DISCARD, UNSAVED_CANCEL
-from intrapaint.undo_stack import UndoStack
-from intrapaint.util.application_state import AppStateTracker
 from intrapaint.util.main_thread import is_main_thread
 from intrapaint.util.visual.image_format_utils import IMAGE_FORMATS_SUPPORTING_METADATA, IMAGE_READ_FORMATS, \
     IMAGE_WRITE_FORMATS, AnimationSaveOptions, count_image_frames, load_image_frames
@@ -43,8 +41,8 @@ class ImageIOTestCase(IntraPaintTestCase):
         super().setUp()
         size = QSize(64, 64)
         self.window = QWidget()
-        self.image_stack = ImageStack(size, size, size, size, UndoStack(), self.app_config, self.cache)
-        self.image_io = ImageIO(self.window, self.image_stack, AppStateTracker(), self.app_config, self.cache,
+        self.image_stack = ImageStack(size, size, size, size, self.undo_stack, self.app_config, self.cache)
+        self.image_io = ImageIO(self.window, self.image_stack, self.app_state, self.app_config, self.cache,
                                 lambda: None)
         self.temp_dir = tempfile.TemporaryDirectory()
         self.gif_path = os.path.join(self.temp_dir.name, 'anim.gif')
@@ -145,7 +143,7 @@ class TestImageIO(ImageIOTestCase):
         font.fromString(QFont('IntraPaint Missing Font').toString())
         text_rect.font = font
         source_stack = ImageStack(QSize(64, 64), QSize(64, 64), QSize(64, 64), QSize(64, 64),
-                                  UndoStack(), self.app_config, self.cache)
+                                  self.undo_stack, self.app_config, self.cache)
         source_stack.load_image(QImage(QSize(64, 64), QImage.Format.Format_ARGB32_Premultiplied))
         source_stack.create_text_layer(text_rect)
         save_path = os.path.join(self.temp_dir.name, 'missing_font.ora')
@@ -471,36 +469,36 @@ class TestUnsavedChanges(ImageIOTestCase):
     def test_load_is_clean_and_edit_is_modified(self) -> None:
         """Opening a file makes the document clean, and an edit makes it modified."""
         self.image_io.load(LAYER_IMAGE)
-        self.assertTrue(UndoStack().is_clean())
+        self.assertTrue(self.undo_stack.is_clean())
         self.image_stack.create_layer('edit')
-        self.assertFalse(UndoStack().is_clean())
-        UndoStack().undo()
-        self.assertTrue(UndoStack().is_clean())
+        self.assertFalse(self.undo_stack.is_clean())
+        self.undo_stack.undo()
+        self.assertTrue(self.undo_stack.is_clean())
 
     def test_ora_save_is_clean(self) -> None:
         """Saving layers to .ora makes the document clean."""
         self.image_io.load(LAYER_IMAGE)
         self.image_stack.create_layer('edit')
         self._save('saved.ora')
-        self.assertTrue(UndoStack().is_clean())
+        self.assertTrue(self.undo_stack.is_clean())
 
     def test_flat_save_of_one_layer_is_clean(self) -> None:
         """A flat save that loses no layers makes the document clean."""
         self._load_single_layer()
-        UndoStack().commit_action(lambda: None, lambda: None, 'test.edit')
-        self.assertFalse(UndoStack().is_clean())
+        self.undo_stack.commit_action(lambda: None, lambda: None, 'test.edit')
+        self.assertFalse(self.undo_stack.is_clean())
         self._save('saved.png')
-        self.assertTrue(UndoStack().is_clean())
+        self.assertTrue(self.undo_stack.is_clean())
 
     def test_flat_save_of_layers_is_modified(self) -> None:
         """A flat save that flattens layers leaves no state clean, even the one it saved from."""
         self.image_io.load(LAYER_IMAGE)
         self.assertGreater(self.image_stack.layer_stack.count, 1)
         self._save('flat.png')
-        self.assertFalse(UndoStack().is_clean())
+        self.assertFalse(self.undo_stack.is_clean())
         self.image_stack.create_layer('edit')
-        UndoStack().undo()
-        self.assertFalse(UndoStack().is_clean())
+        self.undo_stack.undo()
+        self.assertFalse(self.undo_stack.is_clean())
 
     def test_failed_save_keeps_modified(self) -> None:
         """A save whose write fails leaves the document modified."""
@@ -510,7 +508,7 @@ class TestUnsavedChanges(ImageIOTestCase):
             self.image_io.save_as(os.path.join(self.temp_dir.name, 'missing', 'bad.png'))
             self.image_io.wait_for_pending_save()
         error_dialog.reset_mock()  # Its recorded errors hold tracebacks that reach the window.
-        self.assertFalse(UndoStack().is_clean())
+        self.assertFalse(self.undo_stack.is_clean())
 
     def test_prompt_skipped_when_clean(self) -> None:
         """confirm_unsaved_changes proceeds without asking when nothing changed."""
@@ -530,7 +528,7 @@ class TestUnsavedChanges(ImageIOTestCase):
             choice.assert_called_once_with(self.window, 'layer_move_test.ora', 'Quit without saving')
             save.assert_not_called()
             self._forget_calls(choice)
-        self.assertFalse(UndoStack().is_clean())
+        self.assertFalse(self.undo_stack.is_clean())
 
     def test_prompt_save_proceeds_after_save(self) -> None:
         """Save writes the file, then lets the action proceed."""
@@ -543,7 +541,7 @@ class TestUnsavedChanges(ImageIOTestCase):
         self.assertEqual(choice.call_args.args[1], UNTITLED_FILE_NAME)
         self._forget_calls(choice)
         self.assertTrue(os.path.isfile(save_path))
-        self.assertTrue(UndoStack().is_clean())
+        self.assertTrue(self.undo_stack.is_clean())
 
     def test_prompt_save_cancelled_or_failed_stops_action(self) -> None:
         """Cancelling the save dialog, or a failed write, stops the action."""
@@ -556,7 +554,7 @@ class TestUnsavedChanges(ImageIOTestCase):
                     patch('intrapaint.controller.image_io.show_error_dialog') as error_dialog:
                 self.assertFalse(self.image_io.confirm_unsaved_changes('Quit without saving'))
             self._forget_calls(choice, open_file, error_dialog)  # Recorded errors also hold tracebacks.
-        self.assertFalse(UndoStack().is_clean())
+        self.assertFalse(self.undo_stack.is_clean())
 
     def test_reload_prompts_only_when_modified(self) -> None:
         """Reloading an unchanged file doesn't ask, and reloading an edited one does."""

@@ -15,7 +15,6 @@ from intrapaint.ui.widget.disabled_banner import DisabledBanner
 from intrapaint.ui.widget.keycap_badge import KeycapBadge
 from intrapaint.ui.widget.panel_header import HEADER_SPACING, MORE_TOOLTIP, PanelHeader, PanelPopover, RESET_TOOLTIP
 from intrapaint.ui.widget.panel_section import PanelSection
-from intrapaint.undo_stack import UndoStack
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)
@@ -375,9 +374,9 @@ class ResetConfigKeysTest(IntraPaintTestCase):
         """Keys already at their defaults report no change and record no undo step."""
         config = self.app_config
         declared, _ = self._two_int_keys(config)
-        undo_count = UndoStack().undo_count()
-        self.assertFalse(reset_config_keys(config, [declared], UndoStack()))
-        self.assertEqual(UndoStack().undo_count(), undo_count)
+        undo_count = self.undo_stack.undo_count()
+        self.assertFalse(reset_config_keys(config, [declared], self.undo_stack))
+        self.assertEqual(self.undo_stack.undo_count(), undo_count)
 
     def test_reset_is_one_undo_step(self) -> None:
         """With an undo stack, resetting several keys is one step that undo and redo both apply fully."""
@@ -385,13 +384,13 @@ class ResetConfigKeysTest(IntraPaintTestCase):
         first, second = self._two_int_keys(config)
         for key in (first, second):
             config.set(key, config.get_default(key) + 1)
-        undo_count = UndoStack().undo_count()
-        self.assertTrue(reset_config_keys(config, [first, second], UndoStack()))
-        self.assertEqual(UndoStack().undo_count(), undo_count + 1)
-        UndoStack().undo()
+        undo_count = self.undo_stack.undo_count()
+        self.assertTrue(reset_config_keys(config, [first, second], self.undo_stack))
+        self.assertEqual(self.undo_stack.undo_count(), undo_count + 1)
+        self.undo_stack.undo()
         self.assertEqual(config.get(first), config.get_default(first) + 1)
         self.assertEqual(config.get(second), config.get_default(second) + 1)
-        UndoStack().redo()
+        self.undo_stack.redo()
         self.assertEqual(config.get(first), config.get_default(first))
         self.assertEqual(config.get(second), config.get_default(second))
 

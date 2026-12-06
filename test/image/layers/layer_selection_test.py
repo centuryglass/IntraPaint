@@ -10,7 +10,6 @@ from intrapaint.image.layers.layer_content_ops import select_layers_content
 from intrapaint.image.layers.layer_selection_ops import delete_selected_layers, duplicate_selected_layers, \
     extend_layer_selection, group_selected_layers, merge_selected_layers, move_selected_layers, select_all_layers, \
     set_selected_layers_composition_mode, set_selected_layers_opacity
-from intrapaint.undo_stack import UndoStack
 from test.image.layers.image_stack_state import ImageStackOpTestCase
 
 CONFIRMATION = 'intrapaint.image.layers.layer_selection_ops.request_confirmation'
@@ -25,7 +24,7 @@ class LayerSelectionTest(ImageStackOpTestCase):
         self.top, self.group, self.inner_a, self.inner_b, self.bottom = self.add_nested_layers()
         self.image_stack.active_layer = self.top
         self.stack = self.image_stack.layer_stack
-        UndoStack().clear()
+        self.undo_stack.clear()
 
     def assert_selection(self, expected: list, active) -> None:
         """Checks the selected layers in stack order, and the active layer."""
@@ -54,28 +53,28 @@ class LayerSelectionTest(ImageStackOpTestCase):
     def test_selection_changes_are_not_undo_steps(self) -> None:
         """Selecting layers and changing the active layer record nothing, so undo leaves the selection alone."""
         self.image_stack.create_layer('new', layer_parent=self.stack, layer_index=0)
-        UndoStack().clear()
+        self.undo_stack.clear()
         self.image_stack.active_layer = self.bottom
         self.image_stack.select_layers([self.top, self.bottom], self.top)
         self.image_stack.select_layers([self.top, self.inner_a, self.bottom], self.bottom)
         self.image_stack.offset_active_selection(-1)
         select_all_layers(self.image_stack)
         extend_layer_selection(self.image_stack, 1)
-        self.assertEqual(0, UndoStack().undo_count())
+        self.assertEqual(0, self.undo_stack.undo_count())
         self.image_stack.select_layers([self.top, self.inner_a, self.bottom], self.inner_a)
         self.image_stack.create_layer('undone', layer_parent=self.stack, layer_index=0)
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assert_selection([self.top, self.inner_a, self.bottom], self.inner_a)
 
     def test_selection_changes_keep_redo(self) -> None:
         """Changing the active layer or selection between an undo and a redo leaves the redo available."""
         new_layer = self.image_stack.create_layer('new', layer_parent=self.stack, layer_index=0)
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.image_stack.active_layer = self.bottom
         self.image_stack.offset_active_selection(-1)
         self.image_stack.select_layers([self.top, self.bottom], self.top)
-        self.assertEqual(1, UndoStack().redo_count())
-        UndoStack().redo()
+        self.assertEqual(1, self.undo_stack.redo_count())
+        self.undo_stack.redo()
         self.assertIn(new_layer, self.image_stack.all_layers())
 
     def test_setting_the_active_layer_collapses_the_selection(self) -> None:
@@ -92,10 +91,10 @@ class LayerSelectionTest(ImageStackOpTestCase):
         self.image_stack.select_layers([self.top, self.inner_a, self.bottom], self.top)
         self.image_stack.remove_layer(self.group)
         self.assert_selection([self.top, self.bottom], self.top)
-        UndoStack().undo()
+        self.undo_stack.undo()
         new_layer = self.image_stack.create_layer('new', layer_parent=self.stack, layer_index=0)
         self.image_stack.select_layers([new_layer, self.top], new_layer)
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assertFalse(self.image_stack.is_layer_selected(new_layer))
         self.assertTrue(self.image_stack.is_layer_selected(self.top))
 
@@ -137,7 +136,7 @@ class LayerSelectionTest(ImageStackOpTestCase):
         self.assertEqual(['inner a', 'inner b copy', 'inner b'], [layer.name for layer in self.group.child_layers])
         copies = [self.stack.child_layers[0], self.group.child_layers[1], self.stack.child_layers[3]]
         self.assert_selection(copies, copies[0])
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assert_selection([self.top, self.inner_b, self.bottom], self.inner_b)
 
     def test_duplicate_selected_group_copies_it_once(self) -> None:
@@ -187,7 +186,7 @@ class LayerSelectionTest(ImageStackOpTestCase):
         """Undo restores the selection and active layer the command acted on."""
         self.image_stack.select_layers([self.top, self.inner_b, self.bottom], self.inner_b)
         group_selected_layers(self.image_stack)
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assert_selection([self.top, self.inner_b, self.bottom], self.inner_b)
 
     # Delete:
@@ -200,7 +199,7 @@ class LayerSelectionTest(ImageStackOpTestCase):
         self.assertEqual(['group', 'bottom'], [layer.name for layer in self.stack.child_layers])
         self.assertEqual([self.inner_b], self.group.child_layers)
         self.assert_selection([self.inner_b], self.inner_b)
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assert_selection([self.top, self.inner_a], self.inner_a)
 
     def test_delete_at_the_bottom_activates_the_layer_above(self) -> None:
@@ -216,14 +215,14 @@ class LayerSelectionTest(ImageStackOpTestCase):
     def test_delete_with_a_locked_layer_changes_nothing(self) -> None:
         """A locked layer in the selection refuses the whole delete and shows the locked-layer error."""
         self.inner_a.locked = True
-        UndoStack().clear()
+        self.undo_stack.clear()
         self.image_stack.select_layers([self.top, self.inner_a], self.top)
         before = self.capture()
         with patch('intrapaint.image.layers.layer_stack.show_error_dialog') as error_dialog:
             delete_selected_layers(self.image_stack)
         error_dialog.assert_called_once()
         self.capture().assert_matches(before, 'refused delete')
-        self.assertEqual(0, UndoStack().undo_count())
+        self.assertEqual(0, self.undo_stack.undo_count())
         self.assert_selection([self.top, self.inner_a], self.top)
 
     # Merge:
@@ -268,7 +267,7 @@ class LayerSelectionTest(ImageStackOpTestCase):
         don't change the result."""
         self.image_stack.select_layers([self.inner_a, self.bottom], self.inner_a)
         full_opacity = self.merged_result().image
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.group.opacity = 0.5
         self.group.composition_mode = CompositeMode.SCREEN
         self.image_stack.select_layers([self.inner_a, self.bottom], self.inner_a)
@@ -295,32 +294,32 @@ class LayerSelectionTest(ImageStackOpTestCase):
         """The merge is one undo step, and undo restores the selection and active layer."""
         self.image_stack.select_layers([self.top, self.inner_a, self.bottom], self.inner_a)
         self.assert_undo_redo(lambda: merge_selected_layers(self.image_stack))
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assert_selection([self.top, self.inner_a, self.bottom], self.inner_a)
 
     def test_merge_with_a_locked_layer_changes_nothing(self) -> None:
         """A locked layer in the selection refuses the whole merge and shows the locked-layer error."""
         self.inner_a.locked = True
-        UndoStack().clear()
+        self.undo_stack.clear()
         self.image_stack.select_layers([self.top, self.inner_a], self.top)
         before = self.capture()
         with patch('intrapaint.image.layers.layer_stack.show_error_dialog') as error_dialog:
             self.assertIsNone(merge_selected_layers(self.image_stack))
         error_dialog.assert_called_once()
         self.capture().assert_matches(before, 'refused merge')
-        self.assertEqual(0, UndoStack().undo_count())
+        self.assertEqual(0, self.undo_stack.undo_count())
 
     def test_cancelled_hidden_layer_prompt_changes_nothing(self) -> None:
         """Cancelling the prompt about deleting hidden layers changes nothing."""
         self.bottom.visible = False
-        UndoStack().clear()
+        self.undo_stack.clear()
         self.image_stack.select_layers([self.top, self.bottom], self.top)
         before = self.capture()
         with patch(CONFIRMATION, return_value=False) as confirmation:
             self.assertIsNone(merge_selected_layers(self.image_stack))
         confirmation.assert_called_once()
         self.capture().assert_matches(before, 'cancelled merge')
-        self.assertEqual(0, UndoStack().undo_count())
+        self.assertEqual(0, self.undo_stack.undo_count())
         self.assert_selection([self.top, self.bottom], self.top)
 
     def test_hidden_layer_prompt_lists_hidden_layers_in_selected_groups(self) -> None:
@@ -330,7 +329,7 @@ class LayerSelectionTest(ImageStackOpTestCase):
         with patch(CONFIRMATION, return_value=True) as confirmation:
             self.merged_result()
         self.assertIn('&quot;inner a&quot;', confirmation.call_args.args[2])
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.group.visible = False
         self.image_stack.select_layers([self.top, self.group], self.top)
         with patch(CONFIRMATION, return_value=True) as confirmation:
@@ -342,7 +341,7 @@ class LayerSelectionTest(ImageStackOpTestCase):
     def test_cancelled_non_destructive_merge_changes_nothing(self) -> None:
         """Merging a text layer asks once for the whole selection, and cancelling changes nothing."""
         text_layer = self.image_stack.create_text_layer(layer_parent=self.group, layer_index=0)
-        UndoStack().clear()
+        self.undo_stack.clear()
         self.image_stack.select_layers([self.top, text_layer, self.bottom], self.top)
         before = self.capture()
         with patch('intrapaint.image.layers.non_destructive_layer.request_confirmation',
@@ -350,7 +349,7 @@ class LayerSelectionTest(ImageStackOpTestCase):
             self.assertIsNone(merge_selected_layers(self.image_stack))
         confirmation.assert_called_once()
         self.capture().assert_matches(before, 'cancelled merge')
-        self.assertEqual(0, UndoStack().undo_count())
+        self.assertEqual(0, self.undo_stack.undo_count())
 
     def test_merge_one_layer_merges_down(self) -> None:
         """With one layer selected, merge selected is merge down."""
@@ -367,7 +366,7 @@ class LayerSelectionTest(ImageStackOpTestCase):
         self.assert_undo_redo(lambda: move_selected_layers(self.image_stack, self.stack, self.stack.count))
         self.assertEqual(['group', 'bottom', 'top', 'inner b'], [layer.name for layer in self.stack.child_layers])
         self.assert_selection([self.top, self.inner_b], self.inner_b)
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assert_selection([self.top, self.inner_b], self.inner_b)
 
     def test_move_selection_into_a_group(self) -> None:
@@ -389,10 +388,10 @@ class LayerSelectionTest(ImageStackOpTestCase):
     def test_move_in_place_does_nothing(self) -> None:
         """A drop that leaves the layers where they are adds no undo step."""
         self.image_stack.select_layers([self.inner_a, self.inner_b], self.inner_a)
-        UndoStack().clear()
+        self.undo_stack.clear()
         move_selected_layers(self.image_stack, self.group, 2)
         move_selected_layers(self.image_stack, self.group, 0)
-        self.assertEqual(0, UndoStack().undo_count())
+        self.assertEqual(0, self.undo_stack.undo_count())
 
     def test_drop_into_a_dragged_group_is_refused(self) -> None:
         """Dragged groups and the groups inside them can't take the drop."""
@@ -409,7 +408,7 @@ class LayerSelectionTest(ImageStackOpTestCase):
         alone, and undoes in one step that restores the selection."""
         self.inner_a.opacity = 0.25
         self.group.composition_mode = CompositeMode.MULTIPLY
-        UndoStack().clear()
+        self.undo_stack.clear()
         self.image_stack.select_layers([self.group, self.inner_a, self.bottom], self.bottom)
         set_selected_layers_opacity(self.image_stack, 0.5)
         for layer in (self.group, self.inner_a, self.bottom):
@@ -417,24 +416,24 @@ class LayerSelectionTest(ImageStackOpTestCase):
         self.assertEqual(1.0, self.inner_b.opacity)
         self.assertEqual(1.0, self.top.opacity)
         self.assertEqual(CompositeMode.MULTIPLY, self.group.composition_mode)
-        self.assertEqual(1, UndoStack().undo_count())
+        self.assertEqual(1, self.undo_stack.undo_count())
         self.image_stack.active_layer = self.top
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assertEqual([1.0, 0.25, 1.0], [self.group.opacity, self.inner_a.opacity, self.bottom.opacity])
         self.assert_selection([self.group, self.inner_a, self.bottom], self.bottom)
 
     def test_set_mode_changes_every_selected_layer(self) -> None:
         """Blend mode reaches every selected layer, leaves opacity alone, and undoes in one step."""
         self.top.opacity = 0.5
-        UndoStack().clear()
+        self.undo_stack.clear()
         self.image_stack.select_layers([self.top, self.group, self.inner_b], self.top)
         set_selected_layers_composition_mode(self.image_stack, CompositeMode.SCREEN)
         for layer in (self.top, self.group, self.inner_b):
             self.assertEqual(CompositeMode.SCREEN, layer.composition_mode, layer.name)
         self.assertEqual(CompositeMode.NORMAL, self.inner_a.composition_mode)
         self.assertEqual(0.5, self.top.opacity)
-        self.assertEqual(1, UndoStack().undo_count())
-        UndoStack().undo()
+        self.assertEqual(1, self.undo_stack.undo_count())
+        self.undo_stack.undo()
         for layer in (self.top, self.group, self.inner_b):
             self.assertEqual(CompositeMode.NORMAL, layer.composition_mode, layer.name)
 
@@ -443,12 +442,12 @@ class LayerSelectionTest(ImageStackOpTestCase):
         nothing."""
         set_selected_layers_opacity(self.image_stack, 1.0)
         set_selected_layers_composition_mode(self.image_stack, CompositeMode.NORMAL)
-        self.assertEqual(0, UndoStack().undo_count())
+        self.assertEqual(0, self.undo_stack.undo_count())
         set_selected_layers_opacity(self.image_stack, 0.3)
         set_selected_layers_composition_mode(self.image_stack, CompositeMode.DARKEN)
         self.assertEqual(0.3, self.top.opacity)
         self.assertEqual(CompositeMode.DARKEN, self.top.composition_mode)
-        self.assertEqual(2, UndoStack().undo_count())
+        self.assertEqual(2, self.undo_stack.undo_count())
 
     # Select all and extend:
 

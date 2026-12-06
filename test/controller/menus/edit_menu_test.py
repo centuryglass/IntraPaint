@@ -6,11 +6,9 @@ from PySide6.QtGui import QColor, QImage
 
 from intrapaint.controller.menu_requirements import met_requirements
 from intrapaint.controller.menus.edit_menu import EditMenu, MENU_EDIT, KEYBINDINGS_CATEGORY
-from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
-from intrapaint.undo_stack import UndoStack
 from intrapaint.ui.window.main_window import MainWindow
-from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING
+from intrapaint.util.application_state import APP_STATE_EDITING
 from test.base_test_case import IntraPaintTestCase
 
 
@@ -19,17 +17,16 @@ class EditMenuTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.app_state = AppStateTracker()
         size = QSize(8, 8)
-        self.image_stack = ImageStack(size, size, size, size, UndoStack(), self.app_config, self.cache)
+        self.image_stack = ImageStack(size, size, size, size, self.undo_stack, self.app_config, self.cache)
         image = QImage(size, QImage.Format.Format_ARGB32_Premultiplied)
         image.fill(QColor('blue'))
         self.image_stack.load_image(image)
-        self.window = MainWindow(self.image_stack, self.app_state, HotkeyFilter(), self.app_config, self.cache,
+        self.window = MainWindow(self.image_stack, self.app_state, self.hotkey_filter, self.app_config, self.cache,
                                  self.key_config)
         self.show_settings = MagicMock()
         self.menu = EditMenu(self.app_state, self.window, self.image_stack, self.window.image_panel.image_viewer,
-                             HotkeyFilter(), self.app_config, self.cache, self.key_config, self.show_settings,
+                             self.hotkey_filter, self.app_config, self.cache, self.key_config, self.show_settings,
                              lambda _widget: None)
         self.menu.build_menus()
         self.app_state.set_app_state(APP_STATE_EDITING)

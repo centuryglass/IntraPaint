@@ -8,9 +8,7 @@ from PySide6.QtCore import QPoint, QRect, Qt
 from PySide6.QtWidgets import QApplication
 
 from intrapaint.config.cache import Cache
-from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.tools.free_selection_tool import FreeSelectionTool
-from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.selection_mode import SelectionMode
 from test.base_test_case import press_key
 from test.tools.context_pin_gesture_tests import ContextPinGestureTests
@@ -34,7 +32,7 @@ class FreeSelectionToolTest(ContextPinGestureTests, SelectionToolTestCase):
     def tearDown(self) -> None:
         # Earlier tests' tools would otherwise keep their Enter and Escape bindings and claim later tests' keys
         # (#165):
-        hotkey_filter = HotkeyFilter()
+        hotkey_filter = self.hotkey_filter
         hotkey_filter.remove_keybinding('FreeSelectionTool._close_on_enter')
         hotkey_filter.remove_keybinding(f'FreeSelectionTool_{id(self.tool)}_cancel_on_escape')
         hotkey_filter.remove_keybinding(f'SelectionPanel_{id(self.tool.get_control_panel())}_try_toggle')
@@ -51,7 +49,7 @@ class FreeSelectionToolTest(ContextPinGestureTests, SelectionToolTestCase):
         """Sends a key press through the application, where HotkeyFilter handles the tool's keys. HotkeyFilter reads
         the held modifiers from the application, so they are reported there too."""
         with mock.patch.object(QApplication, 'keyboardModifiers', return_value=modifiers):
-            press_key(self.image_viewer, key, modifiers)
+            press_key(self.hotkey_filter, self.image_viewer, key, modifiers)
 
     def _set_deselect_mode(self) -> None:
         """Switches the tool to deselecting through the shared selection mode."""
@@ -62,25 +60,25 @@ class FreeSelectionToolTest(ContextPinGestureTests, SelectionToolTestCase):
         self._click_points(RECT_POINTS)
         self.assertEqual(self._path_point_count(), 4)
         self.assert_selection(self.empty)
-        self.assertEqual(UndoStack().undo_count(), 4)
-        UndoStack().undo()
+        self.assertEqual(self.undo_stack.undo_count(), 4)
+        self.undo_stack.undo()
         self.assertEqual(self._path_point_count(), 3)
 
     def test_clicking_first_point_closes_polygon(self) -> None:
         """Clicking the first point again selects the polygon's area, as one undo step that restores the open
            polygon."""
         self._click_points(RECT_POINTS)
-        UndoStack().clear()
+        self.undo_stack.clear()
         self._click_points([RECT_POINTS[0]])
         self.assertEqual(self._path_point_count(), 0)
         self.assert_one_undo_step(self.empty, rect_mask(self.IMAGE_SIZE, RECT_AREA))
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assertEqual(self._path_point_count(), 4)
 
     def test_enter_closes_polygon(self) -> None:
         """Enter closes a polygon of three or more points, as one undo step."""
         self._click_points(RECT_POINTS)
-        UndoStack().clear()
+        self.undo_stack.clear()
         self._press_key(Qt.Key.Key_Return)
         self.assertEqual(self._path_point_count(), 0)
         self.assert_one_undo_step(self.empty, rect_mask(self.IMAGE_SIZE, RECT_AREA))
@@ -116,20 +114,20 @@ class FreeSelectionToolTest(ContextPinGestureTests, SelectionToolTestCase):
     def test_polygon_leaving_image_is_clipped(self) -> None:
         """A polygon with points outside the image selects only its part inside the image, as one undo step."""
         self._click_points([QPoint(40, 30), QPoint(80, 30), QPoint(80, 60), QPoint(40, 60)])
-        UndoStack().clear()
+        self.undo_stack.clear()
         self._press_key(Qt.Key.Key_Return)
         self.assert_one_undo_step(self.empty, rect_mask(self.IMAGE_SIZE, QRect(40, 30, 24, 18)))
 
     def test_polygon_outside_image_changes_nothing(self) -> None:
         """Closing a polygon entirely outside the image clears it and leaves the selection layer untouched."""
         self._click_points([QPoint(70, 10), QPoint(90, 10), QPoint(90, 30)])
-        UndoStack().clear()
+        self.undo_stack.clear()
         initial_image = self.selection_layer.image
         self._press_key(Qt.Key.Key_Return)
         self.assertEqual(self._path_point_count(), 0)
         self.assert_images_equal(self.selection_layer.image, initial_image)
-        self.assertEqual(UndoStack().undo_count(), 1)
-        UndoStack().undo()
+        self.assertEqual(self.undo_stack.undo_count(), 1)
+        self.undo_stack.undo()
         self.assertEqual(self._path_point_count(), 3)
 
     def test_polygon_adds_to_selection(self) -> None:
@@ -140,7 +138,7 @@ class FreeSelectionToolTest(ContextPinGestureTests, SelectionToolTestCase):
         existing = rect_mask(self.IMAGE_SIZE, QRect(0, 0, 16, 16))
         self.set_selection_outside_history(existing)
         self._click_points(RECT_POINTS)
-        UndoStack().clear()
+        self.undo_stack.clear()
         self._press_key(Qt.Key.Key_Return)
         self.assert_one_undo_step(existing, existing | rect_mask(self.IMAGE_SIZE, RECT_AREA))
 
@@ -150,7 +148,7 @@ class FreeSelectionToolTest(ContextPinGestureTests, SelectionToolTestCase):
         self.set_selection_outside_history(existing)
         self._set_deselect_mode()
         self._click_points(RECT_POINTS)
-        UndoStack().clear()
+        self.undo_stack.clear()
         self._press_key(Qt.Key.Key_Return)
         self.assert_one_undo_step(existing, existing & ~rect_mask(self.IMAGE_SIZE, RECT_AREA))
 
@@ -176,7 +174,7 @@ class FreeSelectionToolTest(ContextPinGestureTests, SelectionToolTestCase):
         Enter can't carry the modifiers, since HotkeyFilter only runs a key binding whose modifiers match exactly.
         """
         self._click_points(RECT_POINTS)
-        UndoStack().clear()
+        self.undo_stack.clear()
         with mock.patch.object(QApplication, 'keyboardModifiers', return_value=modifiers):
             self.mouse_drag([RECT_POINTS[0]], modifiers=modifiers)
 
@@ -197,7 +195,7 @@ class FreeSelectionToolTest(ContextPinGestureTests, SelectionToolTestCase):
         existing = self._existing()
         self.set_selection_mode(SelectionMode.REPLACE)
         self._click_points([QPoint(70, 10), QPoint(90, 10), QPoint(90, 30)])
-        UndoStack().clear()
+        self.undo_stack.clear()
         self._press_key(Qt.Key.Key_Return)
         self.assert_one_undo_step(existing, self.empty)
 

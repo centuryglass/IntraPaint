@@ -22,7 +22,6 @@ from intrapaint.controller.menus.select_menu import MENU_SELECT
 from intrapaint.controller.menus.view_menu import MENU_VIEW
 from intrapaint.controller.menus.window_menu import MENU_WINDOW
 from intrapaint.ui.modal.settings_modal import SettingsModal
-from intrapaint.util.application_state import AppStateTracker
 from intrapaint.util.arg_parser import build_arg_parser
 from intrapaint.util.menu_builder import MENU_DATA_ATTR, IS_MENU_ACTION_ATTR, MenuPath
 from test.base_test_case import IntraPaintTestCase
@@ -103,10 +102,10 @@ class TestAppControllerMenus(IntraPaintTestCase):
         controller = self.controller
         generator: ImageGenerator
         if generator_class is SDWebUIGenerator:
-            generator = SDWebUIGenerator(controller._window, controller._image_stack, AppStateTracker(), self.cache,
+            generator = SDWebUIGenerator(controller._window, controller._image_stack, self.app_state, self.cache,
                                          self.app_config, self.key_config, self.a1111_config, self.args)
         else:
-            generator = SDComfyUIGenerator(controller._window, controller._image_stack, AppStateTracker(), self.cache,
+            generator = SDComfyUIGenerator(controller._window, controller._image_stack, self.app_state, self.cache,
                                            self.app_config, self.key_config, self.args)
         for name, value in (('configure_or_connect', True), ('init_settings', None), ('unload_settings', None),
                             ('get_control_panel', None), ('get_controlnet_panel', None),

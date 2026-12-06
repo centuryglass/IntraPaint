@@ -18,7 +18,6 @@ from intrapaint.image.layers.merge_ops import merge_all_visible, merge_group
 from intrapaint.image.layers.selection_layer import SelectionLayer
 from intrapaint.image.layers.transform_layer import TransformLayer
 from intrapaint.image.open_raster import read_ora_image
-from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.image_utils import create_transparent_image
 from test.base_test_case import IntraPaintTestCase
 
@@ -41,7 +40,7 @@ class ImageStackTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.image_stack = ImageStack(IMG_SIZE, GEN_AREA_SIZE, MIN_GEN_AREA, MAX_GEN_AREA,
-                                      UndoStack(), self.app_config, self.cache)
+                                      self.undo_stack, self.app_config, self.cache)
 
         self.generation_area_bounds_changed_mock = self.connect_mock(self.image_stack.generation_area_bounds_changed)
         self.content_changed_mock = self.connect_mock(self.image_stack.content_changed)
@@ -134,12 +133,12 @@ class ImageStackTest(IntraPaintTestCase):
         image = QImage(INIT_IMAGE)
         self.image_stack.load_image(image)
         self.image_stack.create_layer()
-        self.assertGreater(UndoStack().undo_count(), 0)
+        self.assertGreater(self.undo_stack.undo_count(), 0)
         self.size_changed_mock.reset_mock()
         self.image_stack.load_image(image)
         self.size_changed_mock.assert_not_called()
         self.assertEqual(document_changed.call_count, 2)
-        self.assertEqual(UndoStack().undo_count(), 0)
+        self.assertEqual(self.undo_stack.undo_count(), 0)
 
     def test_load_image_restarts_layer_numbering(self) -> None:
         """Each loaded image's layer gets the first default name, however many images were loaded before."""
@@ -154,26 +153,26 @@ class ImageStackTest(IntraPaintTestCase):
         self.image_stack.load_image(QImage(INIT_IMAGE))
         self.image_stack.create_layer()
         document_changed = self.connect_mock(self.image_stack.document_changed)
-        new_stack = LayerGroup('loaded', UndoStack())
-        new_stack.insert_layer(ImageLayer(QImage(INIT_IMAGE), 'loaded layer', UndoStack()), 0)
+        new_stack = LayerGroup('loaded', self.undo_stack)
+        new_stack.insert_layer(ImageLayer(QImage(INIT_IMAGE), 'loaded layer', self.undo_stack), 0)
         self.image_stack.load_layer_stack(new_stack, QImage(INIT_IMAGE).size())
         document_changed.assert_called_once()
-        self.assertEqual(UndoStack().undo_count(), 0)
+        self.assertEqual(self.undo_stack.undo_count(), 0)
 
     def test_load_layer_stack_resets_selection_transform(self) -> None:
         """Loading a layer stack clears the selection layer's transformation."""
         self.image_stack.load_image(QImage(INIT_IMAGE))
         self.image_stack.selection_layer.set_transform(QTransform().translate(7, 3))
-        new_stack = LayerGroup('loaded', UndoStack())
-        new_stack.insert_layer(ImageLayer(QImage(INIT_IMAGE), 'loaded layer', UndoStack()), 0)
+        new_stack = LayerGroup('loaded', self.undo_stack)
+        new_stack.insert_layer(ImageLayer(QImage(INIT_IMAGE), 'loaded layer', self.undo_stack), 0)
         self.image_stack.load_layer_stack(new_stack, QImage(INIT_IMAGE).size())
         self.assertTrue(self.image_stack.selection_layer.transform.isIdentity())
 
     def test_load_layer_stack_keeps_root_isolate(self) -> None:
         """Loading a layer stack copies the root group's isolate flag."""
-        new_stack = LayerGroup('loaded', UndoStack())
+        new_stack = LayerGroup('loaded', self.undo_stack)
         new_stack.set_isolate(True)
-        new_stack.insert_layer(ImageLayer(QImage(INIT_IMAGE), 'loaded layer', UndoStack()), 0)
+        new_stack.insert_layer(ImageLayer(QImage(INIT_IMAGE), 'loaded layer', self.undo_stack), 0)
         self.image_stack.load_layer_stack(new_stack, QImage(INIT_IMAGE).size())
         self.assertTrue(self.image_stack.layer_stack.isolate)
 
@@ -396,8 +395,8 @@ class ImageStackTest(IntraPaintTestCase):
         layer_image = first_image_layer.image
         layer_size = first_image_layer.size
         self.assertNotEqual(layer_image, new_content)
-        UndoStack().clear()
-        self.assertEqual(0, UndoStack().undo_count())
+        self.undo_stack.clear()
+        self.assertEqual(0, self.undo_stack.undo_count())
 
         self.assertTrue(first_image_layer.visible)
         self.assertFalse(first_image_layer.locked)
@@ -416,7 +415,7 @@ class ImageStackTest(IntraPaintTestCase):
         final_image = first_image_layer.image
         self.assertNotEqual(final_image, layer_image)
         self.assertEqual(expected_image, final_image)
-        self.assertEqual(1, UndoStack().undo_count())
+        self.assertEqual(1, self.undo_stack.undo_count())
 
     def test_merge_group(self) -> None:
         """Merge group should replace a layer group with a single image layer."""
@@ -434,7 +433,7 @@ class ImageStackTest(IntraPaintTestCase):
 
         before = self.image_stack.qimage(crop_to_image=False)
         self.image_stack.active_layer = group
-        UndoStack().clear()
+        self.undo_stack.clear()
         merge_group(self.image_stack)
         active = self.image_stack.active_layer
         self.assertIsInstance(active, ImageLayer)
@@ -442,7 +441,7 @@ class ImageStackTest(IntraPaintTestCase):
         self.assertEqual(1, self.image_stack.count)
         self.assertEqual(before, self.image_stack.qimage(crop_to_image=False))
 
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assertEqual(1, self.image_stack.count)
         self.assertIsInstance(self.image_stack.layer_stack.child_layers[0], LayerGroup)
         self.assertEqual(2, cast(LayerGroup, self.image_stack.layer_stack.child_layers[0]).count)
@@ -467,7 +466,7 @@ class ImageStackTest(IntraPaintTestCase):
             painter.end()
 
         before_visible = self.image_stack.qimage(crop_to_image=False)
-        UndoStack().clear()
+        self.undo_stack.clear()
         merge_all_visible(self.image_stack)
         self.assertEqual(2, self.image_stack.count)
         layers = self.image_stack.layer_stack.child_layers
@@ -477,7 +476,7 @@ class ImageStackTest(IntraPaintTestCase):
         self.assertEqual(layers[1].name, 'hidden')
         self.assertEqual(before_visible, self.image_stack.qimage(crop_to_image=False))
 
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assertEqual(3, self.image_stack.count)
         restored_names = [layer.name for layer in self.image_stack.layer_stack.child_layers]
         self.assertEqual(['a', 'b', 'hidden'], restored_names)
@@ -494,7 +493,7 @@ class ImageStackTest(IntraPaintTestCase):
 
         self.image_stack.remove_layer(group)
         self.assertEqual(self.image_stack.active_layer, below)
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assertEqual(self.image_stack.active_layer, inner)
 
     def test_remove_last_group_containing_active_layer(self) -> None:

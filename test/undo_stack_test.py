@@ -7,7 +7,6 @@ from unittest.mock import MagicMock
 from PySide6.QtWidgets import QApplication
 
 from intrapaint.config.application_config import AppConfig
-from intrapaint.undo_stack import UndoStack
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)
@@ -18,7 +17,6 @@ class UndoStackTestCase(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.undo_stack = UndoStack()
         self.undo_stack.clear()
         self.value = 0
 

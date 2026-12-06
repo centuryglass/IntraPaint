@@ -12,7 +12,6 @@ from intrapaint.image.layers.canvas_ops import resize_canvas, scale_all_layers
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.image.layers.image_stack_queries import selection_gen_area
 from intrapaint.image.layers.layer_resize_mode import LayerResizeMode
-from intrapaint.undo_stack import UndoStack
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)
@@ -32,11 +31,11 @@ class ContextPinsTest(IntraPaintTestCase):
         cache.set(Cache.INPAINT_FULL_RES_PADDING, 0)
         self.app_config.set(AppConfig.MASK_BLUR, 0)
         self.image_stack = ImageStack(IMAGE_SIZE, GENERATION_AREA.size(), QSize(8, 8), QSize(1024, 1024),
-                                      UndoStack(), self.app_config, self.cache)
+                                      self.undo_stack, self.app_config, self.cache)
         self.image_stack.generation_area = GENERATION_AREA
         self.selection_layer = self.image_stack.selection_layer
         self.pins_changed = self.connect_mock(self.image_stack.context_pins.changed)
-        UndoStack().clear()
+        self.undo_stack.clear()
 
     def _select(self, bounds: QRect) -> None:
         with self.selection_layer.borrow_image() as mask_image:
@@ -100,7 +99,7 @@ class ContextPinsTest(IntraPaintTestCase):
         """Adding, removing and clearing pins are each one undoable step."""
         first = QPoint(10, 10)
         second = QPoint(20, 20)
-        undo_stack = UndoStack()
+        undo_stack = self.undo_stack
         self.image_stack.context_pins.add(first)
         self.image_stack.context_pins.add(second)
         self.assertEqual(self.image_stack.context_pins.points, [first, second])
@@ -126,7 +125,7 @@ class ContextPinsTest(IntraPaintTestCase):
         self.image_stack.context_pins.add(QPoint(10, 10))
         self.image_stack.context_pins.add(QPoint(10, 10))
         self.assertEqual(self.image_stack.context_pins.points, [QPoint(10, 10)])
-        self.assertEqual(UndoStack().undo_count(), 1)
+        self.assertEqual(self.undo_stack.undo_count(), 1)
         self.assertEqual(self.pins_changed.call_count, 1)
 
     def test_select_none_keeps_pins(self) -> None:
@@ -142,7 +141,7 @@ class ContextPinsTest(IntraPaintTestCase):
         self.image_stack.context_pins.set_points(pins)
         resize_canvas(self.image_stack, QSize(300, 300), -50, -50, LayerResizeMode.RESIZE_NONE, False)
         self.assertEqual(self.image_stack.context_pins.points, [QPoint(50, 50)])
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assertEqual(self.image_stack.context_pins.points, pins)
 
     def test_scale_moves_pins(self) -> None:
@@ -151,7 +150,7 @@ class ContextPinsTest(IntraPaintTestCase):
         self.image_stack.context_pins.set_points(pins)
         scale_all_layers(self.image_stack, 256, 1024)
         self.assertEqual(self.image_stack.context_pins.points, [QPoint(5, 40), QPoint(255, 1022)])
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assertEqual(self.image_stack.context_pins.points, pins)
 
     def test_load_image_clears_pins(self) -> None:

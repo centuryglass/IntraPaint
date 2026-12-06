@@ -7,13 +7,11 @@ from PySide6.QtWidgets import QApplication
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
-from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.panel.image_panel import ImagePanel
 from intrapaint.ui.panel.image_panel import GENERATION_AREA_RULER_LANE, SELECTION_RULER_LANE, RULER_HIGHLIGHT_LANES
 from intrapaint.ui.widget.ruler import major_tick_step, minor_tick_step, tick_values, Ruler, MAJOR_TICK_LENGTH, \
     MIN_HIGHLIGHT_CONTRAST
-from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.contrast_color import contrast_ratio
 from test.base_test_case import IntraPaintTestCase
 
@@ -66,8 +64,8 @@ class ImagePanelRulerTest(IntraPaintTestCase):
         super().setUp()
         self.cache.set(Cache.IMAGE_GENERATION_AVAILABLE, True)
         self.image_stack = ImageStack(IMAGE_SIZE, QSize(256, 256), QSize(8, 8), QSize(2048, 2048),
-                                      UndoStack(), self.app_config, self.cache)
-        self.panel = ImagePanel(self.image_stack, HotkeyFilter(), self.app_config, self.cache, self.key_config,
+                                      self.undo_stack, self.app_config, self.cache)
+        self.panel = ImagePanel(self.image_stack, self.hotkey_filter, self.app_config, self.cache, self.key_config,
                                 include_rulers=True)
         self.panel.resize(PANEL_SIZE)
         self.panel.show()
@@ -97,7 +95,7 @@ class ImagePanelRulerTest(IntraPaintTestCase):
 
     def test_panels_have_no_rulers_by_default(self) -> None:
         """Rulers are opt-in, so the navigation window's panel has none."""
-        panel = ImagePanel(self.image_stack, HotkeyFilter(), self.app_config, self.cache, self.key_config)
+        panel = ImagePanel(self.image_stack, self.hotkey_filter, self.app_config, self.cache, self.key_config)
         self.assertEqual(panel.rulers, (None, None))
 
     def test_rulers_match_view_mapping(self) -> None:

@@ -20,7 +20,6 @@ from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.image.layers.layer_content_ops import select_layer_content
 from intrapaint.image.layers import selection_layer as selection_layer_module
 from intrapaint.image.layers.selection_layer import SelectionLayer
-from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.image_utils import image_data_as_numpy_8bit
 from intrapaint.util.visual.selection_mode import SelectionMode, compose_selection_path
 from intrapaint.util.visual.tile_cache import tile_keys
@@ -40,7 +39,7 @@ class SelectionLayerContentBoundsTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.image_stack = ImageStack(IMAGE_SIZE, GENERATION_AREA.size(), QSize(8, 8), QSize(1024, 1024),
-                                      UndoStack(), self.app_config, self.cache)
+                                      self.undo_stack, self.app_config, self.cache)
         self.image_stack.generation_area = GENERATION_AREA
         self.selection_layer = self.image_stack.selection_layer
 
@@ -114,9 +113,9 @@ class SelectionLayerOperationTestCase(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.image_stack = ImageStack(SMALL_SIZE, SMALL_SIZE, QSize(8, 8), QSize(64, 64),
-                                      UndoStack(), self.app_config, self.cache)
+                                      self.undo_stack, self.app_config, self.cache)
         self.selection_layer = self.image_stack.selection_layer
-        UndoStack().clear()
+        self.undo_stack.clear()
 
     def _paint(self, rect: QRect, color: QColor | Qt.GlobalColor = Qt.GlobalColor.black,
                mode: QPainter.CompositionMode = QPainter.CompositionMode.CompositionMode_Source,
@@ -450,17 +449,17 @@ class SelectionLayerUndoTest(SelectionLayerOperationTestCase):
 
     def _assert_undo_redo(self, operation: Callable[[], None], expected_after: Optional[np.ndarray] = None) -> None:
         self._paint(self.INITIAL, bounded=False)
-        UndoStack().clear()
+        self.undo_stack.clear()
         before = selection_mask(self.selection_layer)
         operation()
         after = selection_mask(self.selection_layer)
         if expected_after is not None:
             self.assert_mask_equal(after, expected_after, 'after operation:')
         self.assertFalse(np.array_equal(before, after), 'operation changed nothing')
-        self.assertEqual(UndoStack().undo_count(), 1)
-        UndoStack().undo()
+        self.assertEqual(self.undo_stack.undo_count(), 1)
+        self.undo_stack.undo()
         self.assert_selection(before, 'after undo:')
-        UndoStack().redo()
+        self.undo_stack.redo()
         self.assert_selection(after, 'after redo:')
 
     def test_select_all(self) -> None:
@@ -539,15 +538,15 @@ class SelectionLayerComposeTest(SelectionLayerOperationTestCase):
             with self.subTest(mode=mode):
                 self.selection_layer.clear(False)
                 self._paint(self.INITIAL)
-                UndoStack().clear()
+                self.undo_stack.clear()
                 before = selection_mask(self.selection_layer)
                 expected = self._expected(mode)
                 self.selection_layer.compose_path(self._shape(), mode)
                 self.assert_selection(expected, f'{mode}:')
-                self.assertEqual(UndoStack().undo_count(), 1)
-                UndoStack().undo()
+                self.assertEqual(self.undo_stack.undo_count(), 1)
+                self.undo_stack.undo()
                 self.assert_selection(before, f'{mode} after undo:')
-                UndoStack().redo()
+                self.undo_stack.redo()
                 self.assert_selection(expected, f'{mode} after redo:')
 
     def test_compose_clips_to_layer(self) -> None:
@@ -663,7 +662,7 @@ class SelectionLayerScalingTest(IntraPaintTestCase):
         The edits are ellipses because a fully selected traced area takes the rectangle shortcut without tracing.
         """
         image_stack = ImageStack(self.CANVAS_SIZE, QSize(512, 512), QSize(8, 8), QSize(8000, 8000),
-                                 UndoStack(), self.app_config, self.cache)
+                                 self.undo_stack, self.app_config, self.cache)
         selection_layer = image_stack.selection_layer
         with mock.patch.object(cv2, 'findContours', wraps=cv2.findContours) as find_contours, \
                 mock.patch('intrapaint.image.layers.selection_layer._binary_mask',
@@ -701,7 +700,7 @@ class SelectionLayerScalingTest(IntraPaintTestCase):
         """Inverting and growing small edits on a large canvas keep pixel tiles only near the edits, and growing
         re-traces only around them."""
         image_stack = ImageStack(self.CANVAS_SIZE, QSize(512, 512), QSize(8, 8), QSize(8000, 8000),
-                                 UndoStack(), self.app_config, self.cache)
+                                 self.undo_stack, self.app_config, self.cache)
         selection_layer = image_stack.selection_layer
         edits = [QRect(100 + i * 600, 100, self.EDIT_SIZE, self.EDIT_SIZE) for i in range(5)]
         for bounds in edits:
@@ -732,7 +731,7 @@ class SelectionLayerMemoryTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.image_stack = ImageStack(QSize(8000, 8000), QSize(512, 512), QSize(8, 8), QSize(8000, 8000),
-                                      UndoStack(), self.app_config, self.cache)
+                                      self.undo_stack, self.app_config, self.cache)
         self.selection_layer = self.image_stack.selection_layer
 
     def test_select_all_holds_no_pixel_tiles(self) -> None:
@@ -763,9 +762,9 @@ class SelectionLayerMemoryTest(IntraPaintTestCase):
             self.selection_layer.select_all()
             self.selection_layer.clear()
         for _ in range(10):
-            UndoStack().undo()
+            self.undo_stack.undo()
             self.assertEqual(self.selection_layer._mask.pixel_tile_count(), 0)
         for _ in range(10):
-            UndoStack().redo()
+            self.undo_stack.redo()
             self.assertEqual(self.selection_layer._mask.pixel_tile_count(), 0)
         self.assertTrue(self.selection_layer.is_empty())

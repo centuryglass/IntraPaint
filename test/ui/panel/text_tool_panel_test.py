@@ -7,13 +7,11 @@ from PySide6.QtCore import QSize
 from PySide6.QtWidgets import QApplication, QWidget
 
 from intrapaint.config.cache import Cache
-from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.text_rect import (SCALE_MODE_BOUNDS_TO_TEXT, SCALE_MODE_NONE, SCALE_MODE_TEXT_TO_BOUNDS, TextRect,
                                  TextRectKeys)
 from intrapaint.ui.input_fields.segmented_control import DisplayMode
 from intrapaint.ui.layout.panel_fit import Orientation
 from intrapaint.ui.panel.tool_control_panels.text_tool_panel import TextToolPanel
-from intrapaint.undo_stack import UndoStack
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)
@@ -25,7 +23,7 @@ class TextToolPanelTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.cache.set(Cache.TEXT_TOOL_PARAMS, '')
-        self.panel = TextToolPanel(UndoStack(), HotkeyFilter(), self.app_config, self.cache, self.key_config)
+        self.panel = TextToolPanel(self.undo_stack, self.hotkey_filter, self.app_config, self.cache, self.key_config)
 
     def _stored_scale_mode(self) -> str:
         return json.loads(self.cache.get(Cache.TEXT_TOOL_PARAMS))[TextRectKeys.AUTO_SCALE_MODE]
@@ -55,7 +53,7 @@ class TextToolPanelTest(IntraPaintTestCase):
     def test_stored_box_fit_loads(self) -> None:
         """A new panel shows the box-fit choice stored by the last one."""
         self.panel.box_fit_control.set_value(SCALE_MODE_BOUNDS_TO_TEXT)
-        self.assertEqual(TextToolPanel(UndoStack(), HotkeyFilter(), self.app_config, self.cache,
+        self.assertEqual(TextToolPanel(self.undo_stack, self.hotkey_filter, self.app_config, self.cache,
                                        self.key_config).box_fit_control.value(), SCALE_MODE_BOUNDS_TO_TEXT)
 
     def test_fit_box_resizes_the_box(self) -> None:
