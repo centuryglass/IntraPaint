@@ -37,7 +37,7 @@ class StrokePreviewTest(IntraPaintTestCase):
 
     def make_preview(self, timer: Optional[QTimer] = None) -> DrawStrokePreview:
         """Returns a visible preview of the Draw tool's settings."""
-        preview = DrawStrokePreview(Cache(), Cache.DRAW_TOOL_BRUSH_SIZE, Cache.DRAW_TOOL_OPACITY,
+        preview = DrawStrokePreview(AppConfig(), Cache(), Cache.DRAW_TOOL_BRUSH_SIZE, Cache.DRAW_TOOL_OPACITY,
                                     Cache.DRAW_TOOL_HARDNESS,
                                 Cache.LAST_BRUSH_COLOR, Cache.DRAW_TOOL_BRUSH_PATTERN, Cache.DRAW_TOOL_ANTIALIAS,
                                 render_timer=timer)
@@ -116,7 +116,7 @@ class EraserPreviewTest(IntraPaintTestCase):
 
     def make_preview(self) -> EraseStrokePreview:
         """Returns a visible preview of the Eraser's settings."""
-        preview = EraseStrokePreview(Cache(), Cache.ERASER_TOOL_SIZE, Cache.ERASER_TOOL_OPACITY,
+        preview = EraseStrokePreview(AppConfig(), Cache(), Cache.ERASER_TOOL_SIZE, Cache.ERASER_TOOL_OPACITY,
                                      Cache.ERASER_TOOL_HARDNESS,
                                      Cache.ERASER_TOOL_ANTIALIAS)
         preview.setFixedSize(PREVIEW_SIZE)
@@ -159,7 +159,7 @@ class SmudgePreviewTest(IntraPaintTestCase):
 
     def make_preview(self) -> SmudgeStrokePreview:
         """Returns a visible preview of the Smudge tool's settings."""
-        preview = SmudgeStrokePreview(Cache(), Cache.SMUDGE_TOOL_BRUSH_SIZE, Cache.SMUDGE_TOOL_OPACITY,
+        preview = SmudgeStrokePreview(AppConfig(), Cache(), Cache.SMUDGE_TOOL_BRUSH_SIZE, Cache.SMUDGE_TOOL_OPACITY,
                                       Cache.SMUDGE_TOOL_HARDNESS, Cache.SMUDGE_TOOL_ANTIALIAS)
         preview.setFixedSize(PREVIEW_SIZE)
         preview.show()
@@ -203,8 +203,9 @@ class FilterPreviewTest(ToolTestCase):
 
     def make_preview(self) -> FilterStrokePreview:
         """Returns a visible preview of the Filter tool's settings."""
-        preview = FilterStrokePreview(Cache(), self.filters, Cache.FILTER_TOOL_BRUSH_SIZE, Cache.FILTER_TOOL_OPACITY,
-                                      Cache.FILTER_TOOL_HARDNESS, Cache.FILTER_TOOL_ANTIALIAS)
+        preview = FilterStrokePreview(AppConfig(), Cache(), self.filters, Cache.FILTER_TOOL_BRUSH_SIZE,
+                                      Cache.FILTER_TOOL_OPACITY, Cache.FILTER_TOOL_HARDNESS,
+                                      Cache.FILTER_TOOL_ANTIALIAS)
         preview.setFixedSize(PREVIEW_SIZE)
         preview.show()
         preview.render_now()
@@ -261,9 +262,9 @@ class CloneStampPreviewTest(IntraPaintTestCase):
                      timer: Optional[QTimer] = None) -> CloneStampStrokePreview:
         """Returns a visible preview of the Clone stamp tool's settings in a source mode."""
         Cache().set(Cache.CLONE_STAMP_TOOL_SOURCE_MODE, mode)
-        preview = CloneStampStrokePreview(Cache(), Cache.CLONE_STAMP_TOOL_BRUSH_SIZE, Cache.CLONE_STAMP_TOOL_OPACITY,
-                                          Cache.CLONE_STAMP_TOOL_HARDNESS, Cache.CLONE_STAMP_TOOL_ANTIALIAS,
-                                          render_timer=timer)
+        preview = CloneStampStrokePreview(AppConfig(), Cache(), Cache.CLONE_STAMP_TOOL_BRUSH_SIZE,
+                                          Cache.CLONE_STAMP_TOOL_OPACITY, Cache.CLONE_STAMP_TOOL_HARDNESS,
+                                          Cache.CLONE_STAMP_TOOL_ANTIALIAS, render_timer=timer)
         preview.set_source_xy(source_xy)
         preview.setFixedSize(PREVIEW_SIZE)
         preview.show()

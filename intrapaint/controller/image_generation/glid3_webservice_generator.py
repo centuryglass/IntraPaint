@@ -43,7 +43,7 @@ class Glid3WebserviceGenerator(ImageGenerator):
     def __init__(self, window: MainWindow, image_stack: ImageStack, app_state: AppStateTracker, cache: Cache,
                  app_config: AppConfig, key_config: KeyConfig, args: Namespace) -> None:
         super().__init__(window, image_stack, app_state, cache, app_config, key_config)
-        self._server_url = args.server_url if args.server_url != '' else Cache().get(Cache.GLID_SERVER_URL)
+        self._server_url = args.server_url if args.server_url != '' else self._cache().get(Cache.GLID_SERVER_URL)
         self._fast_ngrok_connection = args.fast_ngrok_connection
         self._control_panel: Optional[GlidPanel] = None
 
@@ -77,9 +77,9 @@ class Glid3WebserviceGenerator(ImageGenerator):
             if not url_entered:
                 return False
             self._server_url = new_url
-        Cache().set(Cache.GLID_SERVER_URL, self._server_url)
-        Cache().set(Cache.GENERATION_SIZE, QSize(256, 256))
-        Cache().set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
+        self._cache().set(Cache.GLID_SERVER_URL, self._server_url)
+        self._cache().set(Cache.GENERATION_SIZE, QSize(256, 256))
+        self._cache().set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
         return True
 
     def disconnect_or_disable(self) -> None:
@@ -87,11 +87,11 @@ class Glid3WebserviceGenerator(ImageGenerator):
 
     def init_settings(self, settings_modal: SettingsModal) -> None:
         """Updates a settings modal to add settings relevant to this generator."""
-        settings_modal.load_from_config(AppConfig(), [GLID_CONFIG_CATEGORY])
+        settings_modal.load_from_config(self._app_config(), [GLID_CONFIG_CATEGORY])
 
     def refresh_settings(self, settings_modal: SettingsModal) -> None:
         """Reloads current values for this generator's settings, and updates them in the settings modal."""
-        config = AppConfig()
+        config = self._app_config()
         settings = {}
         for key in config.get_category_keys(GLID_CONFIG_CATEGORY):
             settings[key] = config.get(key)
@@ -100,7 +100,7 @@ class Glid3WebserviceGenerator(ImageGenerator):
     def update_settings(self, changed_settings: dict[str, Any]) -> None:
         """Applies any changed settings from a SettingsModal that are relevant to the image generator and require
            special handling."""
-        config = AppConfig()
+        config = self._app_config()
         glid_keys = config.get_category_keys(GLID_CONFIG_CATEGORY)
         for key, value in changed_settings.items():
             if key in glid_keys:
@@ -108,12 +108,12 @@ class Glid3WebserviceGenerator(ImageGenerator):
 
     def unload_settings(self, settings_modal: SettingsModal) -> None:
         """Unloads this generator's settings from the settings modal."""
-        settings_modal.remove_category(AppConfig(), GLID_CONFIG_CATEGORY)
+        settings_modal.remove_category(self._app_config(), GLID_CONFIG_CATEGORY)
 
     def get_control_panel(self) -> Optional[QWidget]:
         """Returns a widget with inputs for controlling this generator."""
         if self._control_panel is None:
-            self._control_panel = GlidPanel(self._app_state)
+            self._control_panel = GlidPanel(self._app_state, self._cache(), self._app_config())
             self._control_panel.generate_signal.connect(self.start_and_manage_image_generation)
         return self._control_panel
 
@@ -136,7 +136,7 @@ class Glid3WebserviceGenerator(ImageGenerator):
             raise RuntimeError('GLID-3-XL only supports inpainting')
         if source_image.hasAlphaChannel():
             source_image = source_image.convertToFormat(QImage.Format.Format_RGB32)
-        config = Cache()
+        config = self._cache()
         batch_size = config.get(Cache.BATCH_SIZE)
         batch_count = config.get(Cache.BATCH_COUNT)
         body = {

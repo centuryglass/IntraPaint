@@ -25,7 +25,8 @@ MENU_SELECT = MenuPath('select', _tr('&Select'))
 class SelectMenu(MenuBuilder):
     """Builds the Select menu in a window's menu bar."""
 
-    def __init__(self, app_state: AppStateTracker, window: MainWindow, image_stack: ImageStack) -> None:
+    def __init__(self, app_state: AppStateTracker, window: MainWindow, image_stack: ImageStack, cache: Cache,
+                 key_config: KeyConfig) -> None:
         """Prepares the menu to edit `image_stack`'s selection.
 
         Parameters
@@ -36,15 +37,20 @@ class SelectMenu(MenuBuilder):
             The window whose menu bar holds the menu.
         image_stack: ImageStack
             The image whose selection the actions edit.
+        cache: Cache
+            Holds whether image generation is available, which context pins need.
+        key_config: KeyConfig
+            Defines the actions' labels and shortcuts.
         """
-        super().__init__(app_state, KeyConfig())
+        super().__init__(app_state, key_config)
         self.menu_window = window
         self._image_stack = image_stack
+        self._cache = cache
 
     def refresh_actions(self) -> None:
         """Shows "Clear context pins" only while an image generator is loaded, since pins only apply to generation."""
         self.get_action_for_method(self.clear_context_pins).setVisible(
-            bool(Cache().get(Cache.IMAGE_GENERATION_AVAILABLE)))
+            bool(self._cache.get(Cache.IMAGE_GENERATION_AVAILABLE)))
 
     @menu_action(MENU_SELECT, 'select_all_shortcut', valid_app_states=[APP_STATE_EDITING])
     def select_all(self) -> None:
@@ -89,5 +95,5 @@ class SelectMenu(MenuBuilder):
                  valid_app_states=[APP_STATE_EDITING], separator_before=True)
     def clear_context_pins(self) -> None:
         """Removes all context pins, if an image generator is loaded."""
-        if Cache().get(Cache.IMAGE_GENERATION_AVAILABLE):
+        if self._cache.get(Cache.IMAGE_GENERATION_AVAILABLE):
             self._image_stack.context_pins.clear()

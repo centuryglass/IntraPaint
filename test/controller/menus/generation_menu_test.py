@@ -38,7 +38,7 @@ class GenerationMenuTest(IntraPaintTestCase):
         self.generator: Optional[ImageGenerator] = TestGenerator(self.window, image_stack, self.app_state, Cache(),
                                                                  AppConfig(), KeyConfig())
         self.null_generator = NullGenerator(self.window, image_stack, self.app_state, Cache(), AppConfig(), KeyConfig())
-        self.menu = GenerationMenu(self.app_state, self.window, self.generate, self.select_generator,
+        self.menu = GenerationMenu(self.app_state, self.window, KeyConfig(), self.generate, self.select_generator,
                                    lambda: self.generator)
         self.menu.build_menus()
         self.app_state.set_app_state(APP_STATE_EDITING)

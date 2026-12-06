@@ -4,7 +4,7 @@ AppController builds the main window and the controllers behind it, and wires th
 Primary responsibilities:
 
 Initialization:
-- Initialize all Config classes.
+- Receive the configs from `startup.main`, and pass them to everything it creates.
 - Initialize application image data and control structures (via ImageStack).
 - Create the main application window, connecting signal handlers and applying cached and command line arguments.
 - Create or load the initial image, depending on command line options.
@@ -40,8 +40,10 @@ import PySide6
 from PySide6.QtGui import QImage
 from PySide6.QtWidgets import QApplication, QWidget
 
+from intrapaint.config.a1111_config import A1111Config
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.config import ConfigRef
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller import color_controller
 from intrapaint.controller.autosave_controller import AutosaveController
@@ -103,20 +105,24 @@ CONFIRM_QUIT_BUTTON = _tr('Quit without saving')
 class AppController(MenuBuilder):
     """AppController coordinates IntraPaint application behavior."""
 
-    def __init__(self, args: Namespace) -> None:
-        super().__init__(AppStateTracker(), KeyConfig())
+    def __init__(self, args: Namespace, app_config: AppConfig, cache: Cache, key_config: KeyConfig,
+                 a1111_config: A1111Config) -> None:
+        """Builds the editor from the command line arguments `args`, passing the configs to everything it creates."""
+        super().__init__(AppStateTracker(), key_config)
         app = QApplication.instance() or QApplication(sys.argv)
         app.setApplicationName(APP_NAME)
         app.setApplicationDisplayName(APP_NAME)
         app.setApplicationVersion(APP_VERSION)
-        config = AppConfig()
+        config = app_config
+        # Held weakly, since the controller connects to them:
+        self._app_config = ConfigRef(app_config)
+        self._cache = ConfigRef(cache)
         self._except_hook: Optional[QtExceptHook] = None
         if config.get(AppConfig.USE_ERROR_HANDLER):
             # The hook and the other objects the controller owns hold its callbacks weakly: an owned object that holds
             # the controller makes a cycle, which leaves the whole window to the garbage collector.
             self._except_hook = QtExceptHook(extra_info_cb=held_weakly(self._environment_info))
             self._except_hook.enable()
-        cache = Cache()
         cache.apply_args(args)
 
         # Apply style and theme before creating widgets, which copy the palette and font when they're created:
@@ -132,14 +138,16 @@ class AppController(MenuBuilder):
                                                                     self._hotkey_filter, cache, config)
 
         # Initialize main window:
-        self._window = MainWindow(self._image_stack, self._app_state, self._hotkey_filter, config, cache, KeyConfig())
+        self._window = MainWindow(self._image_stack, self._app_state, self._hotkey_filter, config, cache, key_config)
         self.menu_window = self._window
-        self._settings = SettingsController(self._window, held_weakly(self._set_alt_window_fractional_bounds))
-        self._generators = GeneratorManager(self._window, self._image_stack, self._app_state, args, self._settings,
+        self._settings = SettingsController(self._window, config, cache, key_config,
                                             held_weakly(self._set_alt_window_fractional_bounds))
-        self._image_io = ImageIO(self._window, self._image_stack, self._app_state,
+        self._generators = GeneratorManager(self._window, self._image_stack, self._app_state, args, self._settings,
+                                            config, cache, key_config, a1111_config,
+                                            held_weakly(self._set_alt_window_fractional_bounds))
+        self._image_io = ImageIO(self._window, self._image_stack, self._app_state, config, cache,
                                  held_weakly(self._generators.current_generator))
-        autosave = AutosaveController(self._image_stack, self._image_io, self._app_state, self._window)
+        autosave = AutosaveController(self._image_stack, self._image_io, self._app_state, config, cache, self._window)
         self._autosave = autosave
         if self._except_hook is not None:
             self._except_hook.set_recovery(autosave.keep_for_recovery, lambda: autosave.enabled)
@@ -152,14 +160,14 @@ class AppController(MenuBuilder):
             self._window.setMaximumSize(width, height)
             self._window.setMinimumSize(width, height)
         else:
-            restore_window(self._window, Cache().get(Cache.SAVED_MAIN_WINDOW_GEOMETRY))
+            restore_window(self._window, cache.get(Cache.SAVED_MAIN_WINDOW_GEOMETRY))
         # After the geometry, so the docks fit the restored window:
-        self._window.restore_dock_state(Cache().get(Cache.SAVED_MAIN_WINDOW_STATE))
+        self._window.restore_dock_state(cache.get(Cache.SAVED_MAIN_WINDOW_STATE))
         if args.init_image is not None:
             self._image_io.load(args.init_image)
         if not self._image_stack.has_image:
             image = QImage(config.get(AppConfig.DEFAULT_IMAGE_SIZE), QImage.Format.Format_ARGB32_Premultiplied)
-            image.fill(color_controller.new_image_color(Cache()))
+            image.fill(color_controller.new_image_color(cache))
             self._image_stack.load_image(image)
 
         # Set up menus in the expected order, so menus don't need to be shown in the order they're initialized:
@@ -179,28 +187,29 @@ class AppController(MenuBuilder):
             self.add_menu(menu_path)
 
         # Set up menus:
-        self._file_menu = FileMenu(self._app_state, self._window, self._image_stack, self._image_io)
+        self._file_menu = FileMenu(self._app_state, self._window, self._image_stack, self._image_io, config, cache,
+                                   key_config)
         self._file_menu.build_menus()
         self._edit_menu = EditMenu(self._app_state, self._window, self._image_stack, self._image_viewer,
-                                   self._hotkey_filter, held_weakly(self._settings.show),
+                                   self._hotkey_filter, config, cache, key_config, held_weakly(self._settings.show),
                                    held_weakly(self._set_alt_window_centered_bounds))
         self._edit_menu.build_menus()
-        self._view_menu = ViewMenu(self._app_state, self._window, self._image_viewer)
+        self._view_menu = ViewMenu(self._app_state, self._window, self._image_viewer, config, cache, key_config)
         self._view_menu.build_menus()
-        self._image_menu = ImageMenu(self._app_state, self._window, self._image_stack, self._image_io,
-                                     held_weakly(self._generators.current_generator),
+        self._image_menu = ImageMenu(self._app_state, self._window, self._image_stack, self._image_io, config, cache,
+                                     key_config, held_weakly(self._generators.current_generator),
                                      held_weakly(self._set_alt_window_centered_bounds))
         self._image_menu.build_menus()
-        self._layer_menu = LayerMenu(self._app_state, self._window, self._image_stack)
+        self._layer_menu = LayerMenu(self._app_state, self._window, self._image_stack, key_config)
         self._layer_menu.build_menus()
-        self._select_menu = SelectMenu(self._app_state, self._window, self._image_stack)
+        self._select_menu = SelectMenu(self._app_state, self._window, self._image_stack, cache, key_config)
         self._select_menu.build_menus()
-        self._filters_menu = FiltersMenu(self._app_state, self._window, self._image_stack,
+        self._filters_menu = FiltersMenu(self._app_state, self._window, self._image_stack, cache, key_config,
                                          held_weakly(self._set_alt_window_centered_bounds))
         self._filters_menu.build_menus()
-        self._help_menu = HelpMenu(self._app_state, self._window, APP_VERSION)
+        self._help_menu = HelpMenu(self._app_state, self._window, key_config, APP_VERSION)
         self._help_menu.build_menus()
-        self._window_menu = WindowMenu(self._app_state, self._window)
+        self._window_menu = WindowMenu(self._app_state, self._window, cache, key_config)
         self._window_menu.build_menus()
         self._generation_menu = self._generators.generation_menu
         self._generation_menu.build_menus()
@@ -218,16 +227,16 @@ class AppController(MenuBuilder):
         undo_stack.undo_count_changed.connect(lambda _count: self._update_enabled_actions())  # type: ignore
         undo_stack.redo_count_changed.connect(lambda _count: self._update_enabled_actions())  # type: ignore
         undo_stack.clean_changed.connect(lambda _clean: self._update_window_title())  # type: ignore
-        Cache().connect(self._window, Cache.LAST_FILE_PATH, lambda _path: self._update_window_title())
+        cache.connect(self._window, Cache.LAST_FILE_PATH, lambda _path: self._update_window_title())
         self._update_window_title()
         # Re-checks "Reopen last generated options" whenever the stored batch changes, as well as the app state:
         self._window.previous_options_available.connect(self._refresh_enabled_actions)
         self._app_state.signal().connect(lambda _state: self._update_enabled_actions())
 
         # Set up editing tools and the dock panels:
-        self._tool_controller = ToolController(self._image_stack, self._image_viewer)
-        self._generation_area_tool = GenerationAreaTool(self._image_stack, self._image_viewer, AppConfig(), Cache(),
-                                                        KeyConfig())
+        self._tool_controller = ToolController(self._image_stack, self._image_viewer, config, cache, key_config)
+        self._generation_area_tool = GenerationAreaTool(self._image_stack, self._image_viewer, config, cache,
+                                                        key_config)
         self._generation_area_tool.control_panel.edit_resolution_requested.connect(
             self._generators.edit_generation_resolution)
         self._last_active_tool: Optional[BaseTool] = None
@@ -241,7 +250,7 @@ class AppController(MenuBuilder):
         self._generators.load_initial_generator()
         # After the generator loads, so panels start with its tools and `Cache.IMAGE_GENERATION_AVAILABLE`:
         self._window.build_panels(PanelContext(self._image_stack, self._image_viewer, self._tool_controller,
-                                               held_weakly(self._settings.show), config, cache, KeyConfig()))
+                                               held_weakly(self._settings.show), config, cache, key_config))
 
         # Restore previous active tool, save future active tool changes
         last_active_tool_key = cache.get(Cache.LAST_ACTIVE_TOOL)
@@ -317,7 +326,7 @@ class AppController(MenuBuilder):
         app.exec()
         self._autosave.shutdown()
         # Saves scheduled in the last moments before exit never got an event loop to run them:
-        for config in (AppConfig(), Cache(), KeyConfig()):
+        for config in (self._app_config(), self._cache(), self._key_config()):
             config.save_pending_changes()
 
     def _generator_changed(self, generator: ImageGenerator) -> None:
@@ -330,7 +339,7 @@ class AppController(MenuBuilder):
             self._tool_controller.add_tool(self._generation_area_tool)
         # Image panels show generation controls, and context pins show and accept edits, while this flag is set. Pins
         # are dropped when it clears:
-        Cache().set(Cache.IMAGE_GENERATION_AVAILABLE, show_image_gen_controls)
+        self._cache().set(Cache.IMAGE_GENERATION_AVAILABLE, show_image_gen_controls)
         if not show_image_gen_controls:
             self._image_stack.context_pins.clear(False)
         active_tool = self._tool_controller.active_tool
@@ -352,7 +361,7 @@ class AppController(MenuBuilder):
 
     def _update_window_title(self) -> None:
         """Shows the open file's name in the window title, marked while it has unsaved changes."""
-        file_path = Cache().get(Cache.LAST_FILE_PATH)
+        file_path = self._cache().get(Cache.LAST_FILE_PATH)
         self._window.setWindowFilePath(file_path if file_path != '' else UNTITLED_FILE_NAME)
         self._window.setWindowModified(not self._image_stack.undo_stack.is_clean())
 

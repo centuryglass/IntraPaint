@@ -7,7 +7,7 @@ from PySide6.QtWidgets import QApplication
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
-from intrapaint.config.config import Config
+from intrapaint.config.config import Config, ConfigRef
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.ui.image_viewer import ImageViewer
 from intrapaint.ui.window.main_window import MainWindow
@@ -29,22 +29,30 @@ MENU_VIEW = MenuPath('view', _tr('&View'))
 class ViewMenu(MenuBuilder):
     """Builds the View menu in a window's menu bar, and keeps its checkable entries in sync with their settings."""
 
-    def __init__(self, app_state: AppStateTracker, window: MainWindow, image_viewer: ImageViewer) -> None:
-        """Prepares the menu for `window`, whose view settings and `image_viewer` its actions change."""
-        super().__init__(app_state, KeyConfig())
+    def __init__(self, app_state: AppStateTracker, window: MainWindow, image_viewer: ImageViewer,
+                 app_config: AppConfig, cache: Cache, key_config: KeyConfig) -> None:
+        """Prepares the menu for `window`, whose view settings and `image_viewer` its actions change.
+
+        The toggles read and write `app_config` and `cache`, which the menu connects to. `key_config` defines the
+        actions' labels and shortcuts.
+        """
+        super().__init__(app_state, key_config)
         self.menu_window = window
         self._window = window
         self._image_viewer = image_viewer
-        Cache().connect(self, Cache.SHOW_CANVAS_EXTRAS, self._set_canvas_extras_shown)
-        self._set_canvas_extras_shown(Cache().get(Cache.SHOW_CANVAS_EXTRAS))
+        self._app_config = ConfigRef(app_config)
+        self._cache = ConfigRef(cache)
+        cache.connect(self, Cache.SHOW_CANVAS_EXTRAS, self._set_canvas_extras_shown)
+        self._set_canvas_extras_shown(cache.get(Cache.SHOW_CANVAS_EXTRAS))
 
     def build_menus(self, insert_before: Optional[QAction] = None) -> None:
         """Builds the menu, then shows each toggle's current state as its check mark."""
         super().build_menus(insert_before)
-        self._make_menu_action_checkable(self.toggle_rulers, AppConfig.SHOW_RULERS)
-        self._make_menu_action_checkable(self.toggle_control_hints, AppConfig.SHOW_TOOL_CONTROL_HINTS)
-        self._make_menu_action_checkable(self.toggle_selection_overlay, AppConfig.SHOW_SELECTION_OVERLAY)
-        self._make_menu_action_checkable(self.toggle_canvas_extras, Cache.SHOW_CANVAS_EXTRAS, Cache())
+        app_config = self._app_config()
+        self._make_menu_action_checkable(self.toggle_rulers, AppConfig.SHOW_RULERS, app_config)
+        self._make_menu_action_checkable(self.toggle_control_hints, AppConfig.SHOW_TOOL_CONTROL_HINTS, app_config)
+        self._make_menu_action_checkable(self.toggle_selection_overlay, AppConfig.SHOW_SELECTION_OVERLAY, app_config)
+        self._make_menu_action_checkable(self.toggle_canvas_extras, Cache.SHOW_CANVAS_EXTRAS, self._cache())
         full_screen_action = self.get_action_for_method(self.toggle_full_screen)
         full_screen_action.setCheckable(True)
         full_screen_action.setChecked(self._window.isFullScreen())
@@ -79,25 +87,26 @@ class ViewMenu(MenuBuilder):
     @menu_action(MENU_VIEW, 'toggle_rulers_shortcut', separator_before=True)
     def toggle_rulers(self) -> None:
         """Show or hide the rulers beside the image."""
-        AppConfig().set(AppConfig.SHOW_RULERS, not AppConfig().get(AppConfig.SHOW_RULERS))
+        config = self._app_config()
+        config.set(AppConfig.SHOW_RULERS, not config.get(AppConfig.SHOW_RULERS))
 
     @menu_action(MENU_VIEW, 'toggle_control_hints_shortcut', valid_app_states=[APP_STATE_EDITING])
     def toggle_control_hints(self) -> None:
         """Show or hide the active tool's control hints below the image."""
-        config = AppConfig()
+        config = self._app_config()
         config.set(AppConfig.SHOW_TOOL_CONTROL_HINTS, not config.get(AppConfig.SHOW_TOOL_CONTROL_HINTS))
 
     @menu_action(MENU_VIEW, 'toggle_selection_overlay_shortcut', valid_app_states=[APP_STATE_EDITING])
     def toggle_selection_overlay(self) -> None:
         """Show or hide the selection overlay fill, leaving the selection outline in place."""
-        config = AppConfig()
+        config = self._app_config()
         config.set(AppConfig.SHOW_SELECTION_OVERLAY, not config.get(AppConfig.SHOW_SELECTION_OVERLAY))
 
     @menu_action(MENU_VIEW, 'toggle_canvas_extras_shortcut', valid_app_states=[APP_STATE_EDITING])
     def toggle_canvas_extras(self) -> None:
         """Show or hide the markers drawn over the image. While hidden, the active tool's still show while the cursor is
         over the image."""
-        cache = Cache()
+        cache = self._cache()
         cache.set(Cache.SHOW_CANVAS_EXTRAS, not cache.get(Cache.SHOW_CANVAS_EXTRAS))
 
     @menu_action(MENU_VIEW, 'toggle_full_screen_shortcut',
@@ -109,13 +118,9 @@ class ViewMenu(MenuBuilder):
     def _set_canvas_extras_shown(self, shown: bool) -> None:
         self._image_viewer.canvas_extras.hide_mode = not shown
 
-    def _make_menu_action_checkable(self, method: Callable[..., None], config_key: str,
-                                    config: Optional[Config] = None) -> None:
-        """Shows a boolean config value as the checked state of the menu action that toggles it. The value comes from
-        `AppConfig` unless another config is given."""
+    def _make_menu_action_checkable(self, method: Callable[..., None], config_key: str, config: Config) -> None:
+        """Shows a boolean config value as the checked state of the menu action that toggles it."""
         action = self.get_action_for_method(method)
-        if config is None:
-            config = AppConfig()
         action.setCheckable(True)
         action.setChecked(config.get(config_key))
         config.connect(action, config_key, action.setChecked)

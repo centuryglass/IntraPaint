@@ -34,9 +34,9 @@ IGNORED_APPCONFIG_CATEGORIES = (QApplication.translate('config.application_confi
 DEV_APPCONFIG_CATEGORY = QApplication.translate('config.application_config', 'Developer')
 
 
-def _get_config_categories() -> list[str]:
-    """Returns the AppConfig categories the settings window shows without a generator."""
-    categories = AppConfig().get_categories()
+def _get_config_categories(app_config: AppConfig) -> list[str]:
+    """Returns the `app_config` categories the settings window shows without a generator."""
+    categories = app_config.get_categories()
     for ignored in IGNORED_APPCONFIG_CATEGORIES:
         if ignored in categories:
             categories.remove(ignored)
@@ -48,13 +48,16 @@ def _get_config_categories() -> list[str]:
 class SettingsController:
     """Builds the settings window, shows it on request, and applies the changes it saves."""
 
-    def __init__(self, window: QWidget, place_window: Callable[[QWidget], None]) -> None:
-        """Builds the settings window as a child of `window`. `place_window` sets its geometry each time it is
-        shown."""
+    def __init__(self, window: QWidget, app_config: AppConfig, cache: Cache, key_config: KeyConfig,
+                 place_window: Callable[[QWidget], None]) -> None:
+        """Builds the settings window as a child of `window`, editing `app_config` and `key_config`. `place_window`
+        sets its geometry each time it is shown."""
         self._window = window
+        self._app_config = app_config
+        self._key_config = key_config
         self._place_window = place_window
         self._generator: Optional[ImageGenerator] = None
-        self._modal = SettingsModal(window, AppConfig(), Cache(), KeyConfig())
+        self._modal = SettingsModal(window, app_config, cache, key_config)
         self._init_settings()
         self._modal.changes_saved.connect(self.update_settings)
 
@@ -84,9 +87,9 @@ class SettingsController:
 
     def refresh_settings(self) -> None:
         """Updates the window to show current config values."""
-        config = AppConfig()
+        config = self._app_config
         settings = {}
-        for category in _get_config_categories():
+        for category in _get_config_categories(config):
             for key in config.get_category_keys(category):
                 settings[key] = config.get(key)
         self._modal.update_settings(settings)
@@ -95,16 +98,16 @@ class SettingsController:
 
     def update_settings(self, changed_settings: dict) -> None:
         """Applies changes saved in the settings window to AppConfig, KeyConfig and the attached generator."""
-        app_config = AppConfig()
-        base_keys = [key for cat in _get_config_categories() for key in app_config.get_category_keys(cat)]
-        key_keys = KeyConfig().get_keys()
+        app_config = self._app_config
+        base_keys = [key for cat in _get_config_categories(app_config) for key in app_config.get_category_keys(cat)]
+        key_keys = self._key_config.get_keys()
         undo_limit_changed = AppConfig.MAX_UNDO in changed_settings \
             and changed_settings[AppConfig.MAX_UNDO] != app_config.get(AppConfig.MAX_UNDO)
         for key, value in changed_settings.items():
             if key in base_keys:
                 app_config.set(key, value)
             elif key in key_keys:
-                KeyConfig().set(key, value)
+                self._key_config.set(key, value)
         if undo_limit_changed:
             show_warning_dialog(self._window, UNDO_LIMIT_RESTART_TITLE, UNDO_LIMIT_RESTART_MESSAGE, None)
         if self._generator is not None:
@@ -112,9 +115,9 @@ class SettingsController:
 
     def _init_settings(self) -> None:
         """Loads the application's settings into the window."""
-        app_config = AppConfig()
-        self._modal.load_from_config(app_config, _get_config_categories())
-        self._modal.load_from_config(KeyConfig())
+        app_config = self._app_config
+        self._modal.load_from_config(app_config, _get_config_categories(app_config))
+        self._modal.load_from_config(self._key_config)
         pressure_curve_input = PressureCurveInput()
         curve_values = app_config.get(AppConfig.TABLET_PRESSURE_CURVE)
         try:

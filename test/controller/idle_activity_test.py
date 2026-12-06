@@ -12,6 +12,10 @@ from PySide6.QtCore import QCoreApplication, QEvent, QObject
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QApplication
 
+from intrapaint.config.a1111_config import A1111Config
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.app_controller import AppController
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.ui.graphics_items.outline import Outline
@@ -71,7 +75,7 @@ class IdleActivityTest(IntraPaintTestCase):
         args.mode = 'mock'
         args.server_url = ''
         args.fast_ngrok_connection = False
-        self.controller = AppController(args)
+        self.controller = AppController(args, AppConfig(), Cache(), KeyConfig(), A1111Config())
         self.window = self.controller._window
         self.window.show()
         AppStateTracker().set_app_state(APP_STATE_EDITING)

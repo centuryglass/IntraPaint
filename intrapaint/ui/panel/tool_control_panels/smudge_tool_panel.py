@@ -40,7 +40,7 @@ class SmudgeToolPanel(StrokeToolPanel):
     def __init__(self, app_config: AppConfig, cache: Cache, key_config: KeyConfig) -> None:
         super().__init__(StrokeBlock(app_config, cache, key_config, **SMUDGE_STROKE_KEYS.block_kwargs(),
                                      antialias_key=Cache.SMUDGE_TOOL_ANTIALIAS,
-                                     preview=SmudgeStrokePreview(cache, Cache.SMUDGE_TOOL_BRUSH_SIZE,
+                                     preview=SmudgeStrokePreview(app_config, cache, Cache.SMUDGE_TOOL_BRUSH_SIZE,
                                                                  Cache.SMUDGE_TOOL_OPACITY,
                                                                  Cache.SMUDGE_TOOL_HARDNESS,
                                                                  Cache.SMUDGE_TOOL_ANTIALIAS)), cache)

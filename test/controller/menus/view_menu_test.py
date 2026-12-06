@@ -25,7 +25,7 @@ class ViewMenuTest(IntraPaintTestCase):
         image_stack = ImageStack(size, size, size, size, UndoStack(), AppConfig(), Cache())
         self.window = MainWindow(image_stack, self.app_state, HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
         self.viewer = MagicMock()
-        self.menu = ViewMenu(self.app_state, self.window, self.viewer)
+        self.menu = ViewMenu(self.app_state, self.window, self.viewer, AppConfig(), Cache(), KeyConfig())
         self.menu.build_menus()
 
     def test_actions_in_declaration_order(self) -> None:

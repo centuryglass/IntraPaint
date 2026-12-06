@@ -16,6 +16,7 @@ from PySide6.QtWidgets import QApplication
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.image.filter.blur import BlurFilter, MODE_BOX
 from intrapaint.image.filter.brightness_contrast import BrightnessContrastFilter
 from intrapaint.image.filter.filter import ImageFilter
@@ -157,7 +158,7 @@ class MenuFilterTest(IntraPaintTestCase):
         background task runs on the calling thread.
         """
         UndoStack().clear()
-        modal = image_filter.get_filter_modal(AppStateTracker())
+        modal = image_filter.get_filter_modal(AppStateTracker(), KeyConfig())
         # pylint: disable-next=protected-access
         for field_widget, value in zip(modal._param_inputs, parameter_values, strict=True):
             field_widget.set_value(value)

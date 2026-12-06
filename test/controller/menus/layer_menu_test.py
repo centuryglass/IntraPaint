@@ -31,7 +31,7 @@ class LayerMenuTest(IntraPaintTestCase):
         image.fill(QColor('blue'))
         self.image_stack.load_image(image)
         self.window = MainWindow(self.image_stack, self.app_state, HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
-        self.menu = LayerMenu(self.app_state, self.window, self.image_stack)
+        self.menu = LayerMenu(self.app_state, self.window, self.image_stack, KeyConfig())
         self.menu.build_menus()
         self.app_state.set_app_state(APP_STATE_EDITING)
 

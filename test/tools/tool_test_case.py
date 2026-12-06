@@ -50,7 +50,8 @@ class ToolTestCase(IntraPaintTestCase):
         self.image_panel.resize(self.IMAGE_SIZE.width() + VIEW_MARGIN * 2, self.IMAGE_SIZE.height() + VIEW_MARGIN * 2)
         self.image_panel.show()
         self.image_viewer.scene_scale = 1.0
-        self.tool_controller = ToolController(self.image_stack, self.image_viewer, load_all_tools=False,
+        self.tool_controller = ToolController(self.image_stack, self.image_viewer, AppConfig(), Cache(), KeyConfig(),
+                                              load_all_tools=False,
                                               use_hotkeys=False)
 
     def tearDown(self) -> None:

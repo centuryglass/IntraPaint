@@ -38,6 +38,6 @@ class EraserToolPanel(StrokeToolPanel):
     def __init__(self, app_config: AppConfig, cache: Cache, key_config: KeyConfig) -> None:
         super().__init__(StrokeBlock(app_config, cache, key_config, **ERASER_STROKE_KEYS.block_kwargs(),
                                      antialias_key=Cache.ERASER_TOOL_ANTIALIAS,
-                                     preview=EraseStrokePreview(cache, Cache.ERASER_TOOL_SIZE,
+                                     preview=EraseStrokePreview(app_config, cache, Cache.ERASER_TOOL_SIZE,
                                                                 Cache.ERASER_TOOL_OPACITY, Cache.ERASER_TOOL_HARDNESS,
                                                                 Cache.ERASER_TOOL_ANTIALIAS)), cache)

@@ -113,7 +113,8 @@ class ImageStack(LayerStack):
 
     @property
     def app_config(self) -> AppConfig:
-        """Returns the application settings this stack reads, which `canvas_ops` and `image_stack_queries` read too."""
+        """Returns the application settings this stack reads, which `canvas_ops`, `layer_content_ops` and
+        `image_stack_queries` read too."""
         return self._app_config()
 
     @property

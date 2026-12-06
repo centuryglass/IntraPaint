@@ -46,7 +46,8 @@ class WindowConfigTest(IntraPaintTestCase):
         image_stack = ImageStack(size, size, size, size, UndoStack(), AppConfig(), Cache())
         window = MainWindow(image_stack, AppStateTracker(), HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
         window.dock(DockID.TOOLS).set_content(QLabel('tools'))
-        tool_controller = ToolController(image_stack, window.image_panel.image_viewer, use_hotkeys=False)
+        tool_controller = ToolController(image_stack, window.image_panel.image_viewer, AppConfig(), Cache(), KeyConfig(),
+                                         use_hotkeys=False)
         window.set_tool_controller(tool_controller)
         window.resize(1280, 900)
         window.show()

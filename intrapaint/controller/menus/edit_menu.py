@@ -43,8 +43,8 @@ class EditMenu(MenuBuilder):
     """
 
     def __init__(self, app_state: AppStateTracker, window: MainWindow, image_stack: ImageStack,
-                 image_viewer: ImageViewer, hotkey_filter: HotkeyFilter,
-                 show_settings: Callable[[Optional[str]], None],
+                 image_viewer: ImageViewer, hotkey_filter: HotkeyFilter, app_config: AppConfig, cache: Cache,
+                 key_config: KeyConfig, show_settings: Callable[[Optional[str]], None],
                  center_alt_window: Callable[[QWidget], None]) -> None:
         """Prepares the menu to edit `image_stack`, and binds the Edit shortcuts that text fields would otherwise take.
 
@@ -62,17 +62,25 @@ class EditMenu(MenuBuilder):
         hotkey_filter: HotkeyFilter
             Gets the Edit shortcuts. Qt binds cut, copy, clear, paste, undo and redo for text fields itself, and
             the filter makes these handlers run first, so the image gets the action when a text field can't use it.
+        app_config: AppConfig
+            Holds the stroke selection modal's settings.
+        cache: Cache
+            Holds the colors the fill and color actions use, and whether image generation is available.
+        key_config: KeyConfig
+            Defines the actions' labels and shortcuts.
         show_settings: Callable[[Optional[str]], None]
             Opens the settings window on the named category, or its first one if the category is None. The
             application's settings handler, which other code also reaches.
         center_alt_window: Callable[[QWidget], None]
             Sizes and centers a window opened from the menu.
         """
-        super().__init__(app_state, KeyConfig())
+        super().__init__(app_state, key_config)
         self.menu_window = window
         self._window = window
         self._image_stack = image_stack
         self._image_viewer = image_viewer
+        self._app_config = app_config
+        self._cache = cache
         self._show_settings = show_settings
         self._center_alt_window = center_alt_window
         # Flags for whether each action is valid for image content, so changes to the active text field don't need to
@@ -209,7 +217,7 @@ class EditMenu(MenuBuilder):
     def _paste_image_from_system_clipboard(self, image: QImage) -> None:
         """Pastes an image copied in another program into a new layer, centered on the generation area when a
         generator is active, or centered in the visible view otherwise."""
-        if Cache().get(Cache.IMAGE_GENERATION_AVAILABLE):
+        if self._cache.get(Cache.IMAGE_GENERATION_AVAILABLE):
             center = self._image_stack.generation_area.center()
         else:
             center = self._image_viewer.visible_scene_bounds.center().toPoint()
@@ -229,19 +237,19 @@ class EditMenu(MenuBuilder):
                  separator_before=True, requires={SELECTION, UNLOCKED_LAYER, PAINTABLE_LAYER})
     def fill_with_foreground(self) -> None:
         """Fill the selected area of the active layer with the foreground color."""
-        layer_content_ops.fill_selected(self._image_stack, color_controller.foreground(Cache()))
+        layer_content_ops.fill_selected(self._image_stack, color_controller.foreground(self._cache))
 
     @menu_action(MENU_EDIT, 'fill_background_shortcut', valid_app_states=[APP_STATE_EDITING],
                  requires={SELECTION, UNLOCKED_LAYER, PAINTABLE_LAYER})
     def fill_with_background(self) -> None:
         """Fill the selected area of the active layer with the background color."""
-        layer_content_ops.fill_selected(self._image_stack, color_controller.background(Cache()))
+        layer_content_ops.fill_selected(self._image_stack, color_controller.background(self._cache))
 
     @menu_action(MENU_EDIT, 'stroke_selection_shortcut', valid_app_states=[APP_STATE_EDITING],
                  requires={SELECTION, UNLOCKED_LAYER, PAINTABLE_LAYER})
     def stroke_selection(self) -> None:
         """Draw a line along the selection outline on the active layer, with options from a popup modal."""
-        stroke_modal = StrokeSelectionModal(AppConfig(), Cache(), self._window)
+        stroke_modal = StrokeSelectionModal(self._app_config, self._cache, self._window)
         self._center_alt_window(stroke_modal)
         options = stroke_modal.show_stroke_modal()
         if options is not None:
@@ -250,11 +258,11 @@ class EditMenu(MenuBuilder):
 
     def swap_colors(self) -> None:
         """Swap the foreground and background colors."""
-        color_controller.swap(Cache())
+        color_controller.swap(self._cache)
 
     def reset_colors(self) -> None:
         """Set the foreground color to black and the background color to white."""
-        color_controller.reset(Cache())
+        color_controller.reset(self._cache)
 
     @menu_action(MENU_EDIT, 'keyboard_shortcuts_shortcut', separator_before=True)
     def show_keyboard_shortcuts(self) -> None:

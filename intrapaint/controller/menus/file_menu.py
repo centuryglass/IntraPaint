@@ -41,7 +41,7 @@ class FileMenu(MenuBuilder):
     """Builds the File menu in a window's menu bar."""
 
     def __init__(self, app_state: AppStateTracker, window: MainWindow, image_stack: ImageStack,
-                 image_io: ImageIO) -> None:
+                 image_io: ImageIO, app_config: AppConfig, cache: Cache, key_config: KeyConfig) -> None:
         """Prepares the menu to open and save `image_stack` through `image_io`.
 
         Parameters
@@ -54,12 +54,20 @@ class FileMenu(MenuBuilder):
             The image New replaces and dropped files are added to.
         image_io: ImageIO
             Loads, saves and reloads the image, and asks about unsaved changes.
+        app_config: AppConfig
+            Holds the new image modal's settings and default size.
+        cache: Cache
+            Holds the new image color, the open file's path and the recent files.
+        key_config: KeyConfig
+            Defines the actions' labels and shortcuts.
         """
-        super().__init__(app_state, KeyConfig())
+        super().__init__(app_state, key_config)
         self.menu_window = window
         self._window = window
         self._image_stack = image_stack
         self._image_io = image_io
+        self._app_config = app_config
+        self._cache = cache
         self._recent_files_menu: Optional[QMenu] = None
 
     @property
@@ -77,16 +85,16 @@ class FileMenu(MenuBuilder):
     def new_image(self) -> None:
         """Open a new image creation modal."""
         self._image_io.wait_for_pending_save()
-        default_size = AppConfig().get(AppConfig.DEFAULT_IMAGE_SIZE)
+        default_size = self._app_config.get(AppConfig.DEFAULT_IMAGE_SIZE)
         generation_area_size = self._image_stack.generation_area.size() if self._image_stack.has_image else None
         clipboard_image = get_clipboard_image()
-        image_modal = NewImageModal(default_size.width(), default_size.height(), AppConfig(), Cache(),
+        image_modal = NewImageModal(default_size.width(), default_size.height(), self._app_config, self._cache,
                                     generation_area_size, None if clipboard_image is None else clipboard_image.size())
         image_size = image_modal.show_image_modal()
         if image_size and self._image_io.confirm_unsaved_changes(NEW_IMAGE_CONFIRMATION_BUTTON):
             new_image = QImage(image_size, QImage.Format.Format_ARGB32_Premultiplied)
-            new_image.fill(color_controller.new_image_color(Cache()))
-            Cache().set(Cache.LAST_FILE_PATH, '')
+            new_image.fill(color_controller.new_image_color(self._cache))
+            self._cache.set(Cache.LAST_FILE_PATH, '')
             self._image_stack.load_image(new_image)
             self._image_io.clear_metadata()
             self._app_state.set_app_state(APP_STATE_EDITING)
@@ -153,7 +161,7 @@ class FileMenu(MenuBuilder):
         menu = self._recent_files_menu
         assert menu is not None
         menu.clear()
-        paths = recent_files(Cache())
+        paths = recent_files(self._cache)
         can_open = self._app_state.app_state() in (APP_STATE_EDITING, APP_STATE_NO_IMAGE)
         for path in paths:
             action = menu.addAction(os.path.basename(path).replace('&', '&&'))
@@ -166,4 +174,5 @@ class FileMenu(MenuBuilder):
         clear_action = menu.addAction(MENU_ACTION_CLEAR_RECENT)
         assert clear_action is not None
         clear_action.setEnabled(len(paths) > 0)
-        clear_action.triggered.connect(lambda: clear_recent_files(Cache()))
+        cache = self._cache
+        clear_action.triggered.connect(lambda: clear_recent_files(cache))

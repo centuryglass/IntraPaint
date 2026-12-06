@@ -35,6 +35,18 @@ class _DependentService(metaclass=AppService):
         _closed.append('dependent')
 
 
+class _ContextArgumentService(metaclass=AppService):
+    """A service that takes the context's `_RecordingService` through `context_arguments`."""
+
+    def __init__(self, dependency: _RecordingService) -> None:
+        self.dependency = dependency
+
+    @classmethod
+    def context_arguments(cls, context: AppContext) -> tuple[_RecordingService]:
+        """Returns the context's `_RecordingService`."""
+        return (context.service(_RecordingService),)
+
+
 class AppContextTest(IntraPaintTestCase):
     """Tests `AppContext` and the `AppService` metaclass."""
 
@@ -69,6 +81,15 @@ class AppContextTest(IntraPaintTestCase):
         shutil.copyfile(os.path.join(TEST_RESOURCE_DIR, 'app_config_test.json'), json_path)
         install_context(AppContext({AppConfig: (json_path,)}))
         self.assertEqual(AppConfig().json_path, json_path)
+
+    def test_context_arguments_supply_missing_arguments(self) -> None:
+        """A class with no arguments entry is constructed with what its `context_arguments` returns, and an entry
+        overrides them."""
+        install_context(AppContext({_RecordingService: ('configured',)}))
+        self.assertIs(_ContextArgumentService().dependency, _RecordingService())
+        given = _RecordingService.create('given')
+        install_context(AppContext({_ContextArgumentService: (given,)}))
+        self.assertIs(_ContextArgumentService().dependency, given)
 
     def test_create_makes_an_instance_no_context_owns(self) -> None:
         """`create` constructs a separate instance, which the installed context never returns."""

@@ -195,7 +195,7 @@ class NavigationWindow(ImagePanel):
         self.setWindowIcon(QIcon(APP_ICON_PATH))
         self.setWindowTitle(WINDOW_TITLE)
         self._image_stack = image_stack
-        self._tool_controller = ToolController(image_stack, self.image_viewer, False, False)
+        self._tool_controller = ToolController(image_stack, self.image_viewer, app_config, cache, key_config, False, False)
         self._tool_controller.active_tool_changed.connect(self._update_tool_slot)
         self._generation_area_tool = GenerationAreaTool(image_stack, self.image_viewer, app_config, cache, key_config,
                                                         show_handles=False)

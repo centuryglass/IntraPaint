@@ -33,9 +33,11 @@ ABOUT_TEXT = _tr('<h3>IntraPaint {version}</h3>'
 class HelpMenu(MenuBuilder):
     """Builds the Help menu in a window's menu bar."""
 
-    def __init__(self, app_state: AppStateTracker, window: QMainWindow, app_version: str) -> None:
-        """Prepares the menu for `window`, whose About dialog shows `app_version`."""
-        super().__init__(app_state, KeyConfig())
+    def __init__(self, app_state: AppStateTracker, window: QMainWindow, key_config: KeyConfig,
+                 app_version: str) -> None:
+        """Prepares the menu for `window`, whose About dialog shows `app_version`. `key_config` defines the actions'
+        labels and shortcuts."""
+        super().__init__(app_state, key_config)
         self.menu_window = window
         self._app_version = app_version
 

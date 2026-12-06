@@ -26,7 +26,8 @@ class FiltersMenuTest(IntraPaintTestCase):
         image.fill(QColor('red'))
         self.image_stack.load_image(image)
         self.window = MainWindow(self.image_stack, self.app_state, HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
-        self.menu = FiltersMenu(self.app_state, self.window, self.image_stack, lambda _widget: None)
+        self.menu = FiltersMenu(self.app_state, self.window, self.image_stack, Cache(), KeyConfig(),
+                                lambda _widget: None)
         self.menu.build_menus()
 
     def test_menu_layout(self) -> None:

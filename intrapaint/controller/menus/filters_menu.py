@@ -40,7 +40,7 @@ class FiltersMenu(MenuBuilder):
     """
 
     def __init__(self, app_state: AppStateTracker, window: MainWindow, image_stack: ImageStack,
-                 center_window: Callable[[QWidget], None]) -> None:
+                 cache: Cache, key_config: KeyConfig, center_window: Callable[[QWidget], None]) -> None:
         """Prepares the menu to apply filters to `image_stack`.
 
         Parameters
@@ -51,12 +51,17 @@ class FiltersMenu(MenuBuilder):
             The window whose menu bar holds the menu.
         image_stack: ImageStack
             The image the filters edit.
+        cache: Cache
+            Holds the filter tool's filter options, which the menu sets.
+        key_config: KeyConfig
+            Defines the actions' labels and shortcuts, and the filter dialogs' key bindings.
         center_window: Callable[[QWidget], None]
             Places a filter dialog over the main window before it opens.
         """
-        super().__init__(app_state, KeyConfig())
+        super().__init__(app_state, key_config)
         self.menu_window = window
         self._image_stack = image_stack
+        self._cache = cache
         self._center_window = center_window
         self._last_filter: Optional[tuple[ImageFilter, list[Any], bool]] = None
         self._repeat_filter_action: Optional[QAction] = None
@@ -96,7 +101,7 @@ class FiltersMenu(MenuBuilder):
             filter_class_names.append(image_filter.get_name())
 
             def _open_filter_modal(filter_instance=image_filter) -> None:
-                modal = filter_instance.get_filter_modal(self._app_state)
+                modal = filter_instance.get_filter_modal(self._app_state, self._key_config())
                 modal.filter_applied.connect(lambda values: self._record_applied_filter(filter_instance, values))
                 self._center_window(modal)
                 modal.exec()
@@ -107,7 +112,7 @@ class FiltersMenu(MenuBuilder):
             self._app_state.set_enabled_states(action, [APP_STATE_EDITING])
             if filter_class is BlurFilter:
                 menu.insertSeparator(action)
-        Cache().update_options(Cache.FILTER_TOOL_SELECTED_FILTER, filter_class_names)  # type: ignore
+        self._cache.update_options(Cache.FILTER_TOOL_SELECTED_FILTER, filter_class_names)  # type: ignore
 
     def _record_applied_filter(self, image_filter: ImageFilter, param_values: list[Any]) -> None:
         """Saves a filter applied from its dialog for `repeat_last_filter`, and names it in the repeat action."""

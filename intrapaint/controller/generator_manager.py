@@ -169,7 +169,8 @@ class GeneratorManager(QObject):
     generator_changed = Signal(object)
 
     def __init__(self, window: MainWindow, image_stack: ImageStack, app_state: AppStateTracker, args: Namespace,
-                 settings: SettingsController, place_window: Callable[[QWidget], None],
+                 settings: SettingsController, app_config: AppConfig, cache: Cache, key_config: KeyConfig,
+                 a1111_config: A1111Config, place_window: Callable[[QWidget], None],
                  window_task_runner: Optional[TaskRunner] = None) -> None:
         """Builds every generator and the Generation menu. The menu is built with `generation_menu.build_menus()`,
         and no generator loads until `load_initial_generator`.
@@ -187,6 +188,15 @@ class GeneratorManager(QObject):
             read their own options from it.
         settings: SettingsController
             Shows each loaded generator's settings.
+        app_config: AppConfig
+            Passed to the generators.
+        cache: Cache
+            Holds the saved backends and the active one, and the ControlNet units the dock badge counts. Passed to the
+            generators.
+        key_config: KeyConfig
+            Defines the Generation menu's labels and shortcuts. Passed to the generators.
+        a1111_config: A1111Config
+            Passed to the WebUI generator.
         place_window: Callable[[QWidget], None]
             Sets the setup window's geometry each time it is shown.
         window_task_runner: TaskRunner, optional
@@ -203,17 +213,18 @@ class GeneratorManager(QObject):
         self._wired_panels: WeakSet[QWidget] = WeakSet()
         self._setup_window: Optional[GeneratorSetupWindow] = None
         self._window_task_runner = window_task_runner
-        cache, app_config, key_config = Cache(), AppConfig(), KeyConfig()
+        self._cache = cache
         self._generators = GeneratorSet(
             null=NullGenerator(window, image_stack, app_state, cache, app_config, key_config),
-            sd_webui=SDWebUIGenerator(window, image_stack, app_state, cache, app_config, key_config, A1111Config(),
+            sd_webui=SDWebUIGenerator(window, image_stack, app_state, cache, app_config, key_config, a1111_config,
                                       args),
             sd_comfyui=SDComfyUIGenerator(window, image_stack, app_state, cache, app_config, key_config, args),
             glid_web=Glid3WebserviceGenerator(window, image_stack, app_state, cache, app_config, key_config, args),
             glid_local=None if is_pyinstaller_bundle() else Glid3XLGenerator(window, image_stack, app_state, cache,
                                                                              app_config, key_config, args),
             test=TestGenerator(window, image_stack, app_state, cache, app_config, key_config))
-        self._generation_menu = GenerationMenu(app_state, window, held_weakly(self.start_and_manage_inpainting),
+        self._generation_menu = GenerationMenu(app_state, window, key_config,
+                                               held_weakly(self.start_and_manage_inpainting),
                                                held_weakly(self.show_generator_window),
                                                held_weakly(self.current_generator))
         window.generate_signal.connect(self.start_and_manage_inpainting)
@@ -244,7 +255,7 @@ class GeneratorManager(QObject):
 
     def load_initial_generator(self) -> None:
         """Loads the generator `choose_initial_generator` picks from the command line arguments."""
-        cache = Cache()
+        cache = self._cache
         self.load_image_generator(choose_initial_generator(self._args.mode, self._args.dev, self._generators,
                                                            is_pyinstaller_bundle(), self._args.server_url,
                                                            load_backends(cache), cache.get(Cache.ACTIVE_BACKEND)))
@@ -316,7 +327,7 @@ class GeneratorManager(QObject):
             return False
         self._generator = generator
         if isinstance(generator, SDGenerator) and generator.backend_target.active_id:
-            Cache().set(Cache.ACTIVE_BACKEND, generator.backend_target.active_id)
+            self._cache.set(Cache.ACTIVE_BACKEND, generator.backend_target.active_id)
         generator.menu_window = self._window
         self._settings.attach_generator(generator)
         generator.build_menus(insert_before=self._generation_menu.generator_anchor)
@@ -355,7 +366,7 @@ class GeneratorManager(QObject):
         if self._setup_window is None:
             legacy = [generator for generator in (generators.glid_local, generators.glid_web) if generator is not None]
             dev = [generators.test] if self._args.dev or self._generator == generators.test else []
-            self._setup_window = GeneratorSetupWindow(Cache(), [generators.sd_webui, generators.sd_comfyui], legacy,
+            self._setup_window = GeneratorSetupWindow(self._cache, [generators.sd_webui, generators.sd_comfyui], legacy,
                                                       dev, self._window_task_runner)
             self._setup_window.use_backend_requested.connect(self._use_backend_from_window)
             self._setup_window.use_generator_requested.connect(self._use_generator_from_window)
@@ -378,7 +389,7 @@ class GeneratorManager(QObject):
         generator = self._generator
         keys = generator.get_controlnet_unit_cache_keys() if isinstance(generator, SDGenerator) \
             and generator.get_controlnet_panel() is not None else []
-        cache = Cache()
+        cache = self._cache
 
         def _update(*_args) -> None:
             inpainting = cache.get(Cache.EDIT_MODE) == EDIT_MODE_INPAINT

@@ -30,7 +30,8 @@ class GenerationMenu(MenuBuilder):
     their actions to this menu through `generator_anchor`.
     """
 
-    def __init__(self, app_state: AppStateTracker, window: MainWindow, generate: Callable[[], None],
+    def __init__(self, app_state: AppStateTracker, window: MainWindow, key_config: KeyConfig,
+                 generate: Callable[[], None],
                  select_generator: Callable[[], None],
                  current_generator: Callable[[], Optional[ImageGenerator]]) -> None:
         """Prepares the menu for `window`.
@@ -42,6 +43,8 @@ class GenerationMenu(MenuBuilder):
         window: MainWindow
             The window whose menu bar holds the menu, and whose stored generated options "Reopen last generated
             options" restores.
+        key_config: KeyConfig
+            Defines the actions' labels and shortcuts.
         generate: Callable[[], None]
             Starts generation with the active generator.
         select_generator: Callable[[], None]
@@ -49,7 +52,7 @@ class GenerationMenu(MenuBuilder):
         current_generator: Callable[[], Optional[ImageGenerator]]
             Returns the active generator. Generate is disabled while it is None or the null generator.
         """
-        super().__init__(app_state, KeyConfig())
+        super().__init__(app_state, key_config)
         self.menu_window = window
         self._window = window
         self._generate = generate

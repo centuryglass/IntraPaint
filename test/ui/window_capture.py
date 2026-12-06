@@ -298,12 +298,13 @@ def _generator_setup_empty(controller: 'AppController') -> QWidget:
 
 def _filter_modal(controller: 'AppController', filter_name: str) -> QWidget:
     # pylint: disable=import-outside-toplevel,protected-access
+    from intrapaint.config.key_config import KeyConfig
     from intrapaint.image.filter.blur import BlurFilter
     from intrapaint.image.filter.rgb_color_balance import RGBColorBalanceFilter
     from intrapaint.image.filter.invert import InvertFilter
     _with_sample_image(controller)
     filter_class = {'blur': BlurFilter, 'rgb_color_balance': RGBColorBalanceFilter, 'invert': InvertFilter}[filter_name]
-    return filter_class(controller._image_stack).get_filter_modal(controller._app_state)
+    return filter_class(controller._image_stack).get_filter_modal(controller._app_state, KeyConfig())
 
 
 def _resize_canvas(controller: 'AppController') -> QWidget:

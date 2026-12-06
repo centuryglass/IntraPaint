@@ -5,6 +5,7 @@ from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QWidget
 
+from intrapaint.config.a1111_config import A1111Config
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
@@ -54,7 +55,7 @@ class AppControllerConfigTest(IntraPaintTestCase):
         Cache().set(Cache.EDIT_SIZE, EDIT_SIZE)
         Cache().set(Cache.NEW_IMAGE_USES_BACKGROUND_COLOR, False)
         Cache().set(Cache.NEW_IMAGE_BACKGROUND_COLOR, NEW_IMAGE_COLOR)
-        controller = AppController(self.args)
+        controller = AppController(self.args, AppConfig(), Cache(), KeyConfig(), A1111Config())
         image_stack = controller._image_stack  # pylint: disable=protected-access
         self.assertEqual(image_stack.size, DEFAULT_IMAGE_SIZE)
         self.assertEqual(image_stack.generation_area.size(), EDIT_SIZE)
@@ -65,7 +66,7 @@ class AppControllerConfigTest(IntraPaintTestCase):
     def test_error_handler_follows_setting(self) -> None:
         """With the error handler setting off, no exception hook is installed."""
         AppConfig().set(AppConfig.USE_ERROR_HANDLER, False)
-        controller = AppController(self.args)
+        controller = AppController(self.args, AppConfig(), Cache(), KeyConfig(), A1111Config())
         self.assertIsNone(controller._except_hook)  # pylint: disable=protected-access
 
 
@@ -76,7 +77,8 @@ class ToolControllerConfigTest(ToolTestCase):
         """The full tool set delegates to the color picker under the stored modifier only."""
         KeyConfig().set(KeyConfig.EYEDROPPER_OVERRIDE_MODIFIER, 'Alt')
         with patch.object(tool_controller, 'show_warning_dialog'):
-            controller = ToolController(self.image_stack, self.image_viewer, load_all_tools=True, use_hotkeys=False)
+            controller = ToolController(self.image_stack, self.image_viewer, AppConfig(), Cache(), KeyConfig(),
+                                            load_all_tools=True, use_hotkeys=False)
         draw_tool = controller.find_tool_by_class(DrawTool)
         eyedropper_tool = controller.find_tool_by_class(EyedropperTool)
         assert draw_tool is not None
@@ -101,7 +103,7 @@ class ViewMenuConfigTest(IntraPaintTestCase):
         window = MainWindow(image_stack, app_state, HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
         viewer = MagicMock()
         viewer.canvas_extras.hide_mode = False
-        menu = ViewMenu(app_state, window, viewer)
+        menu = ViewMenu(app_state, window, viewer, AppConfig(), Cache(), KeyConfig())
         menu.build_menus()
         for config, key, method_name in cases:
             with self.subTest(key=key):
@@ -117,7 +119,7 @@ class SettingsControllerConfigTest(IntraPaintTestCase):
         """The settings window starts with the stored application setting and keybinding."""
         AppConfig().set(AppConfig.MAX_UNDO, 17)
         KeyConfig().set(KeyConfig.ERASER_TOOL_KEY, ['Ctrl+F9'])
-        settings = SettingsController(QWidget(), lambda _window: None)
+        settings = SettingsController(QWidget(), AppConfig(), Cache(), KeyConfig(), lambda _window: None)
         inputs = settings.modal._inputs  # pylint: disable=protected-access
         self.assertEqual(inputs[AppConfig.MAX_UNDO].value(), 17)
         self.assertEqual(inputs[KeyConfig.ERASER_TOOL_KEY].value(), ['Ctrl+F9'])

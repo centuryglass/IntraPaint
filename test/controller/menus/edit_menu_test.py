@@ -31,7 +31,8 @@ class EditMenuTest(IntraPaintTestCase):
         self.window = MainWindow(self.image_stack, self.app_state, HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
         self.show_settings = MagicMock()
         self.menu = EditMenu(self.app_state, self.window, self.image_stack, self.window.image_panel.image_viewer,
-                             HotkeyFilter(), self.show_settings, lambda _widget: None)
+                             HotkeyFilter(), AppConfig(), Cache(), KeyConfig(), self.show_settings,
+                             lambda _widget: None)
         self.menu.build_menus()
         self.app_state.set_app_state(APP_STATE_EDITING)
 

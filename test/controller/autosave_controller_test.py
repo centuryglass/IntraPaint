@@ -83,8 +83,10 @@ class AutosaveControllerTest(IntraPaintTestCase):
                                       AppConfig(), Cache())
         self.image_stack.load_image(_solid_image(QColor(Qt.GlobalColor.white)))
         self.window = QWidget()
-        self.image_io = ImageIO(self.window, self.image_stack, AppStateTracker(), lambda: None)
-        self.controller = AutosaveController(self.image_stack, self.image_io, AppStateTracker(), self.window, self.root)
+        self.image_io = ImageIO(self.window, self.image_stack, AppStateTracker(), AppConfig(), Cache(),
+                                lambda: None)
+        self.controller = AutosaveController(self.image_stack, self.image_io, AppStateTracker(), AppConfig(), Cache(),
+                                             self.window, self.root)
 
     def tearDown(self) -> None:
         self.controller.shutdown()

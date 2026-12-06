@@ -27,7 +27,7 @@ class WindowMenuTest(IntraPaintTestCase):
         size = QSize(512, 512)
         image_stack = ImageStack(size, size, size, size, UndoStack(), AppConfig(), Cache())
         self.window = MainWindow(image_stack, self.app_state, HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
-        self.menu = WindowMenu(self.app_state, self.window)
+        self.menu = WindowMenu(self.app_state, self.window, Cache(), KeyConfig())
         self.menu.build_menus()
 
     def _layout_entries(self) -> list[str]:

@@ -6,6 +6,7 @@ from PySide6.QtCore import QSize
 from PySide6.QtGui import QColor, QImage
 from PySide6.QtWidgets import QWidget
 
+from intrapaint.config.a1111_config import A1111Config
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
@@ -193,9 +194,9 @@ class GeneratorManagerTest(IntraPaintTestCase):
         args.server_url = ''
         args.fast_ngrok_connection = False
         self.placed: list[QWidget] = []
-        self.settings = SettingsController(self.window, self.placed.append)
-        self.manager = GeneratorManager(self.window, image_stack, self.app_state, args, self.settings,
-                                        self.placed.append)
+        self.settings = SettingsController(self.window, AppConfig(), Cache(), KeyConfig(), self.placed.append)
+        self.manager = GeneratorManager(self.window, image_stack, self.app_state, args, self.settings, AppConfig(),
+                                        Cache(), KeyConfig(), A1111Config(), self.placed.append)
         self.manager.generation_menu.build_menus()
         self.loaded: list[Optional[ImageGenerator]] = []
         self.manager.generator_changed.connect(self.loaded.append)

@@ -217,8 +217,10 @@ def main(argv: Optional[list[str]] = None) -> int:
     app = QApplication.instance() or QApplication(sys.argv)
     # The context that owns every global service (intrapaint/app_context.py). Services construct on first use, which
     # needs the QApplication.
-    if installed_context() is None:
-        install_context(AppContext())
+    context = installed_context()
+    if context is None:
+        context = AppContext()
+        install_context(context)
 
     # close pyinstaller splash screen, if running from bundled executable:
     try:
@@ -240,17 +242,22 @@ def main(argv: Optional[list[str]] = None) -> int:
         from intrapaint.config.application_config import AppConfig
         from intrapaint.config.cache import Cache
         from intrapaint.ui.metadata_mode import run_metadata_mode
-        return run_metadata_mode(app, args.metadata or '', args.print_metadata, AppConfig(), Cache())
+        return run_metadata_mode(app, args.metadata or '', args.print_metadata, context.service(AppConfig),
+                                 context.service(Cache))
 
     splash_screen = _show_splash_screen(app)
     _add_glid_import_paths()
 
     # libmypaint loads before the imports below, since importing the MyPaint brush tool reads its setting table:
+    from intrapaint.config.a1111_config import A1111Config
     from intrapaint.config.application_config import AppConfig
+    from intrapaint.config.cache import Cache
     from intrapaint.config.key_config import KeyConfig
     from intrapaint.image.mypaint.libmypaint import init_libmypaint
-    init_libmypaint(AppConfig())
-    KeyConfig().validate_keybindings(AppConfig())
+    app_config, cache = context.service(AppConfig), context.service(Cache)
+    key_config, a1111_config = context.service(KeyConfig), context.service(A1111Config)
+    init_libmypaint(app_config)
+    key_config.validate_keybindings(app_config)
 
     # These imports need to be delayed until after QApplication creation, logging setup, translation, and import path
     # tweaks.
@@ -259,7 +266,7 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     event_filter = _install_window_event_filter(app) if args.dev else None
     try:
-        controller = AppController(args)
+        controller = AppController(args, app_config, cache, key_config, a1111_config)
         splash_screen.finish(controller.menu_window)
         controller.start_app()
     except Exception as err:

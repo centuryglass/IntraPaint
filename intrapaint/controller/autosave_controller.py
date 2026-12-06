@@ -23,6 +23,7 @@ from PySide6.QtWidgets import QApplication, QWidget
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.config import ConfigRef
 from intrapaint.controller.image_io import ImageIO
 from intrapaint.image.brush.layer_brush import LayerBrush
 from intrapaint.image.layers.image_stack import ImageStack
@@ -96,8 +97,8 @@ class AutosaveController(QObject):
     All methods run on the GUI thread. Only `write_recovery` runs on a worker.
     """
 
-    def __init__(self, image_stack: ImageStack, image_io: ImageIO, app_state: AppStateTracker,
-                 window: Optional[QWidget], root: Optional[str] = None) -> None:
+    def __init__(self, image_stack: ImageStack, image_io: ImageIO, app_state: AppStateTracker, app_config: AppConfig,
+                 cache: Cache, window: Optional[QWidget], root: Optional[str] = None) -> None:
         """Starts tracking changes to the document.
 
         Parameters
@@ -108,6 +109,10 @@ class AutosaveController(QObject):
             Supplies the metadata saved with the document, and reports finished saves.
         app_state: AppStateTracker
             Autosave waits while it reads `APP_STATE_LOADING`.
+        app_config: AppConfig
+            Holds the autosave settings, which the controller connects to.
+        cache: Cache
+            Holds the open file's path, saved with each recovery copy.
         window: Optional[QWidget]
             Parent of the recovery prompt.
         root: Optional[str]
@@ -118,6 +123,8 @@ class AutosaveController(QObject):
         self._image_io = image_io
         self._app_state = app_state
         self._window = window
+        self._app_config = ConfigRef(app_config)
+        self._cache = cache
         self._root = root
         self._session_dir: Optional[str] = None
         self._generation = 0
@@ -156,14 +163,13 @@ class AutosaveController(QObject):
             return (lambda: None) if controller is None else controller.save_started()
 
         image_io.on_save_started = _on_save_started
-        config = AppConfig()
-        config.connect(self, AppConfig.AUTOSAVE_ENABLED, self._enabled_changed)
+        app_config.connect(self, AppConfig.AUTOSAVE_ENABLED, self._enabled_changed)
         self._document_replaced()
 
     @property
     def enabled(self) -> bool:
         """Returns whether autosave is turned on in settings."""
-        return bool(AppConfig().get(AppConfig.AUTOSAVE_ENABLED))
+        return bool(self._app_config().get(AppConfig.AUTOSAVE_ENABLED))
 
     @property
     def session_dir(self) -> Optional[str]:
@@ -234,7 +240,7 @@ class AutosaveController(QObject):
 
         After `keep_for_recovery` succeeds the folder stays, so `offer_recovery` offers it on the next launch.
         """
-        AppConfig().disconnect(self, AppConfig.AUTOSAVE_ENABLED)
+        self._app_config().disconnect(self, AppConfig.AUTOSAVE_ENABLED)
         if self._keep_session:
             self._idle_timer.stop()
             self._max_timer.stop()
@@ -270,9 +276,10 @@ class AutosaveController(QObject):
             return
         self._change_count += 1
         self._dirty = True
-        self._idle_timer.start(AppConfig().get(AppConfig.AUTOSAVE_IDLE_SECONDS) * 1000)
+        app_config = self._app_config()
+        self._idle_timer.start(app_config.get(AppConfig.AUTOSAVE_IDLE_SECONDS) * 1000)
         if not self._max_timer.isActive():
-            self._max_timer.start(AppConfig().get(AppConfig.AUTOSAVE_MAX_INTERVAL_SECONDS) * 1000)
+            self._max_timer.start(app_config.get(AppConfig.AUTOSAVE_MAX_INTERVAL_SECONDS) * 1000)
 
     def _document_replaced(self) -> None:
         """Deletes the copy of the replaced document. The new one matches its file, or is blank."""
@@ -367,7 +374,7 @@ class AutosaveController(QObject):
         for _ in range(2):
             snapshot = self._capture_snapshot(_capture_pixels)
             write, missing = plan_recovery_write(snapshot, self._session_dir, self._generation, self._layer_files,
-                                                 Cache().get(Cache.LAST_FILE_PATH),
+                                                 self._cache.get(Cache.LAST_FILE_PATH),
                                                  self._image_stack.generation_area, thumbnail)
             if len(missing) == 0:
                 self._generation += 1

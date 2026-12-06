@@ -44,7 +44,8 @@ class ImageIOTestCase(IntraPaintTestCase):
         size = QSize(64, 64)
         self.window = QWidget()
         self.image_stack = ImageStack(size, size, size, size, UndoStack(), AppConfig(), Cache())
-        self.image_io = ImageIO(self.window, self.image_stack, AppStateTracker(), lambda: None)
+        self.image_io = ImageIO(self.window, self.image_stack, AppStateTracker(), AppConfig(), Cache(),
+                                lambda: None)
         self.temp_dir = tempfile.TemporaryDirectory()
         self.gif_path = os.path.join(self.temp_dir.name, 'anim.gif')
         frames = [Image.new('RGBA', (16, 16), color) for color in self.COLORS]

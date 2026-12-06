@@ -171,8 +171,8 @@ class ImageIO:
     hands to a worker, which uses copies made beforehand.
     """
 
-    def __init__(self, window: QWidget, image_stack: ImageStack, app_state: AppStateTracker,
-                 get_generator: Callable[[], Optional[ImageGenerator]]) -> None:
+    def __init__(self, window: QWidget, image_stack: ImageStack, app_state: AppStateTracker, app_config: AppConfig,
+                 cache: Cache, get_generator: Callable[[], Optional[ImageGenerator]]) -> None:
         """Creates the helper.
 
         Parameters
@@ -183,12 +183,19 @@ class ImageIO:
             The image data to load into and save from.
         app_state: AppStateTracker
             Set to `APP_STATE_EDITING` once a load or restore finishes.
+        app_config: AppConfig
+            Holds the save warning and metadata settings.
+        cache: Cache
+            Holds the open file's path, the recent files, the save options, and the generation options that loading an
+            image's metadata sets.
         get_generator: Callable[[], Optional[ImageGenerator]]
             Returns the active image generator, which decides whether saving offers to store generation metadata.
         """
         self._window = window
         self._image_stack = image_stack
         self._app_state = app_state
+        self._app_config = app_config
+        self._cache = cache
         self._get_generator = get_generator
         self._metadata = ImageMetadata()
         self._pending_save: Optional[AsyncTask] = None
@@ -220,13 +227,12 @@ class ImageIO:
         Save then writes to the path the document came from.
         """
         self.metadata = restored.metadata
-        Cache().set(Cache.LAST_FILE_PATH, restored.original_path)
+        self._cache.set(Cache.LAST_FILE_PATH, restored.original_path)
         self._app_state.set_app_state(APP_STATE_EDITING)
 
-    @staticmethod
-    def file_name() -> str:
+    def file_name(self) -> str:
         """Returns the name of the open file, or `UNTITLED_FILE_NAME` if it was never saved."""
-        file_path = Cache().get(Cache.LAST_FILE_PATH)
+        file_path = self._cache.get(Cache.LAST_FILE_PATH)
         return UNTITLED_FILE_NAME if file_path == '' else os.path.basename(file_path)
 
     def confirm_unsaved_changes(self, discard_label: str) -> bool:
@@ -251,7 +257,7 @@ class ImageIO:
 
     def save(self) -> None:
         """Saves the edited image, only opening the save dialog if no previous image path is cached."""
-        image_path = Cache().get(Cache.LAST_FILE_PATH)
+        image_path = self._cache.get(Cache.LAST_FILE_PATH)
         if not os.path.isfile(image_path):
             image_path = None
         self.save_as(file_path=image_path)
@@ -291,7 +297,7 @@ class ImageIO:
                 self._pending_save = None
             if len(errors) == 0 and os.path.isfile(file_path):
                 self._saves_succeeded += 1
-                cache = Cache()
+                cache = self._cache
                 cache.set(Cache.LAST_FILE_PATH, file_path)
                 add_recent_file(cache, file_path)
                 if on_saved is not None:
@@ -344,7 +350,7 @@ class ImageIO:
     def _save_losses(self, file_format: str, image: QImage, saved_images: list[QImage],
                      is_animation: bool) -> list[SaveLoss]:
         """Lists what saving as `file_format` loses, for the losses whose warning is enabled."""
-        config = AppConfig()
+        config = self._app_config
         format_str = f'.{file_format.lower()}'
         losses: list[SaveLoss] = []
         if (config.get(AppConfig.WARN_BEFORE_LAYERLESS_SAVE) and not is_animation
@@ -385,7 +391,7 @@ class ImageIO:
 
     def save_as(self, file_path: Optional[str] = None) -> None:
         """Open a save dialog, and save the edited image to disk, preserving any metadata."""
-        cache = Cache()
+        cache = self._cache
         error_handled = False
         # Plain saves reuse the remembered animation options, Save As asks:
         ask_about_animation = not isinstance(file_path, str)
@@ -428,13 +434,13 @@ class ImageIO:
                 if not self._metadata_will_be_saved():
                     update_metadata = request_confirmation(self._window, TITLE_CONFIRM_METADATA_INIT,
                                                            MESSAGE_CONFIRM_METADATA_INIT,
-                                                           AppConfig.ALWAYS_INIT_METADATA_ON_SAVE, AppConfig(),
+                                                           AppConfig.ALWAYS_INIT_METADATA_ON_SAVE, self._app_config,
                                                            QMessageBox.StandardButton.Yes,
                                                            QMessageBox.StandardButton.No)
                 elif not self._metadata_is_latest():
                     update_metadata = request_confirmation(self._window, TITLE_CONFIRM_METADATA_UPDATE,
                                                            MESSAGE_CONFIRM_METADATA_UPDATE,
-                                                           AppConfig.ALWAYS_UPDATE_METADATA_ON_SAVE, AppConfig(),
+                                                           AppConfig.ALWAYS_UPDATE_METADATA_ON_SAVE, self._app_config,
                                                            QMessageBox.StandardButton.Yes,
                                                            QMessageBox.StandardButton.No)
                 else:
@@ -451,7 +457,7 @@ class ImageIO:
                     animation_frames = render_frames(self._image_stack)
                 saved_images = [image] if animation_frames is None else [frame.image for frame in animation_frames]
                 losses = self._save_losses(file_format, image, saved_images, animation_options is not None)
-                choice = request_save_loss_choice(self._window, losses, animation_options is None, AppConfig())
+                choice = request_save_loss_choice(self._window, losses, animation_options is None, self._app_config)
                 if choice == CANCEL:
                     error_handled = True  # Nothing was written, and canceling isn't an error.
                     return
@@ -493,7 +499,7 @@ class ImageIO:
                 """Warns after the write about metadata loss that only the write itself can discover."""
                 if len(metadata_fallback_used) > 0:
                     show_warning_dialog(self._window, METADATA_NOT_SAVED_TITLE, _metadata_loss_message(),
-                                        AppConfig.WARN_BEFORE_SAVE_WITHOUT_METADATA, AppConfig())
+                                        AppConfig.WARN_BEFORE_SAVE_WITHOUT_METADATA, self._app_config)
 
             self._start_save(file_path, _write_flat_image, on_saved, _warn_if_metadata_fallback_used)
             error_handled = True  # The write's own handler reports any failure.
@@ -516,7 +522,7 @@ class ImageIO:
         `reload` passes False because it asks before calling.
         """
         self.wait_for_pending_save()
-        cache = Cache()
+        cache = self._cache
         if file_path is None:
             self._window.setUpdatesEnabled(False)
             selected_path = open_image_file(self._window)
@@ -608,12 +614,11 @@ class ImageIO:
             logger.warning(f'image parameters do not match expected patterns, cannot be used. parameters:{params}')
             return
         logger.info('Detected saved image gen data, applying to UI')
-        apply_to_cache(Cache(), params, LOAD_APPLIED_FIELDS)
+        apply_to_cache(self._cache, params, LOAD_APPLIED_FIELDS)
 
-    @staticmethod
-    def _remember_animation_options(frames: list[ImageFrame], file_info: dict[str, Any]) -> None:
+    def _remember_animation_options(self, frames: list[ImageFrame], file_info: dict[str, Any]) -> None:
         """Fills the animation save options from an opened animation's first frame duration and loop count."""
-        cache = Cache()
+        cache = self._cache
         cache.set(Cache.ANIMATION_SAVE_AS_ANIMATION, True)
         if frames[0].duration_ms is not None:
             cache.set(Cache.ANIMATION_FRAME_DURATION, min(frames[0].duration_ms, ANIMATION_MAX_FRAME_MS))
@@ -639,7 +644,7 @@ class ImageIO:
 
     def reload(self) -> None:
         """Reload the edited image from disk, first offering to save unsaved changes."""
-        file_path = Cache().get(Cache.LAST_FILE_PATH)
+        file_path = self._cache.get(Cache.LAST_FILE_PATH)
         if file_path == '':
             show_error_dialog(self._window, RELOAD_ERROR_TITLE, RELOAD_ERROR_MESSAGE_NO_IMAGE)
             return
@@ -661,7 +666,7 @@ class ImageIO:
         params = self.metadata.a1111_parameters()
         if params is None:
             params = A1111Parameters()
-        update_from_cache(Cache(), params, METADATA_UPDATE_FIELDS)
+        update_from_cache(self._cache, params, METADATA_UPDATE_FIELDS)
         return params.serialize()
 
     def _metadata_is_latest(self) -> bool:

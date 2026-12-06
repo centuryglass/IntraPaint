@@ -44,7 +44,8 @@ class DockRailTest(IntraPaintTestCase):
         self.window = MainWindow(image_stack, AppStateTracker(), HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
         self.window.dock(DockID.TOOLS).set_content(QLabel('tools'))
         self.window.dock(DockID.GENERATION).set_content(QLabel('generation'))
-        self.tool_controller = ToolController(image_stack, self.window.image_panel.image_viewer, use_hotkeys=False)
+        self.tool_controller = ToolController(image_stack, self.window.image_panel.image_viewer, AppConfig(), Cache(),
+                                              KeyConfig(), use_hotkeys=False)
         self.window.set_tool_controller(self.tool_controller)
         self.window.resize(1280, 720)
         self.window.show()
