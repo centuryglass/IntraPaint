@@ -35,14 +35,14 @@ class StartupTest(IntraPaintTestCase):
         """`--metadata IMAGE --print` prints the image's metadata and returns 0, with no window."""
         image_path = os.path.join(TEST_RESOURCE_DIR, 'test_images', 'circle-10px.png')
         with patch('intrapaint.ui.metadata_mode.print_metadata') as print_metadata:
-            result = startup.main(['--metadata', image_path, '--print'])
+            result = startup.main(['--metadata', image_path, '--print'], self.services)
         self.assertEqual(0, result)
         print_metadata.assert_called_once_with(image_path)
 
     def test_print_without_an_image_fails(self) -> None:
         """`--print` with no image returns exit code 2."""
         with contextlib.redirect_stderr(io.StringIO()):
-            self.assertEqual(2, startup.main(['--metadata', '--print']))
+            self.assertEqual(2, startup.main(['--metadata', '--print'], self.services))
 
     def test_parser_defaults(self) -> None:
         """The parser's `--mode` defaults to auto and `--metadata` defaults to off."""

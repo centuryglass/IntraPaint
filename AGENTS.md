@@ -84,16 +84,17 @@ pip install -r requirements-dev.txt   # for development: adds the test, lint and
   bindings), `filter/`, `brush/`.
 - **`intrapaint/tools/`:** the editing tools (brush, selection, text, shapes, fill, etc.).
 - **`intrapaint/ui/`:** Qt UI: `window/`, `panel/`, `modal/`, `widget/`, `input_fields/`, `layout/`, `graphics_items/`.
-- **The configs and global services belong to the installed `AppContext`** (`intrapaint/app_context.py`).
-  - It holds the configs as `app_config`, `cache`, `key_config` and `a1111_config`, which code receives as
-    arguments ("Config system (important)").
-  - The global services are `UndoStack`, `AppStateTracker` and `HotkeyFilter`. `UndoStack()` and the other accessors
-    return the installed context's instance and take no arguments.
-  - Every test installs a new context, so a module-level or class-level attribute must not hold a config or service,
-    and `test/base_test_case_test.py` fails on one.
-  - Code under `intrapaint/` reaches the undo stack through the `ImageStack` or layer it works on, never `UndoStack()`
-    (`UndoStack`'s docstring). Only `AppController` calls `AppStateTracker()` and `HotkeyFilter()`, and other code
-    receives them (`AppStateTracker`'s and `HotkeyFilter`'s docstrings).
+- **The configs and app-wide services belong to an `AppServices`** (`intrapaint/app_services.py`), and code receives
+  them as arguments.
+  - It holds the configs as `app_config`, `cache`, `key_config` and `a1111_config` ("Config system (important)"),
+    and the services as `undo_stack`, `app_state` and `hotkey_filter`.
+  - `startup.main` creates the application's `AppServices` and passes its members to `AppController`, which passes
+    them on. Nothing reaches an instance through a global.
+  - Every test gets a new `AppServices` and closes it afterwards, so a module-level or class-level attribute must not
+    hold a config or service, and `test/base_test_case_test.py` fails on one.
+  - Code under `intrapaint/` reaches the undo stack through the `ImageStack` or layer it works on (`UndoStack`'s
+    docstring), and receives the app state tracker and hotkey filter (`AppStateTracker`'s and `HotkeyFilter`'s
+    docstrings).
 - **On-canvas markers register with `ImageViewer.canvas_extras`** (`intrapaint/ui/canvas_extras.py`), which groups them by
   category so each category can be hidden. A tool that adds a marker to the viewer's scene registers it there.
 - **`intrapaint/util/`:** helpers, including `visual/image_fill` (Cython-compiled).
@@ -111,9 +112,9 @@ Config is JSON-backed and typed, with `get()` / `set()` / `connect()` (signal on
   - `key_config_definitions.json` → `KeyConfig` (keybindings)
   - `a1111_setting_definitions.json` → `A1111Config`
 - **Code receives the configs it reads as arguments,** as in `app_config.get(AppConfig.MAX_UNDO)`. `startup.main` takes
-  them from the `AppContext` it installs and passes them to `AppController`, which passes them on; tests read them from
+  them from the `AppServices` it creates and passes them to `AppController`, which passes them on; tests read them from
   `IntraPaintTestCase`'s `app_config`, `cache`, `key_config` and `a1111_config`. The config classes have no shared
-  instance, and `test/config_accessor_calls_test.py` fails on a call like `AppConfig()`.
+  instance, and `test/service_accessor_calls_test.py` fails on a call like `AppConfig()`.
 - A missing key raises `KeyError` at runtime. `config_for_key` (`intrapaint/config/config_from_key.py`) returns which
   of the given configs defines a key.
 - **Saved files are sparse and versioned.** A config file holds only entries that differ from their definition's
@@ -207,8 +208,8 @@ comments and docstrings you write or touch, to this file, and to new docs under 
   `conftest.py`:
   - forces Qt's offscreen platform before PySide6 loads, so no display is required. Override with
     `QT_QPA_PLATFORM=xcb pytest ...` to watch a test render.
-  - installs an `AppContext` whose configs load temporary copies of `test/resources/*_test.json` before collection,
-    so tests can't rewrite the committed fixtures.
+  - loads libmypaint and the fixture appearance from temporary copies of `test/resources/*_test.json` before
+    collection, so tests can't rewrite the committed fixtures.
   - applies the fixture's style, theme and font size (`intrapaint/ui/theme.py`), and on Linux hides the system's fonts
     from Qt, so text metrics and palette colors are the same on every machine. A test that switches theme restores
     `THEME_INK` afterwards.
@@ -229,10 +230,10 @@ comments and docstrings you write or touch, to this file, and to new docs under 
     `intrapaint/ui/theme.py`, `intrapaint/resources/`, `conftest.py`, `test/base_test_case.py`, `requirements*.txt`),
     when changing the cycle check (`test/qt_cycles.py`), and when the scope is unclear.
 - **Tests extend `IntraPaintTestCase`** (`test/base_test_case.py`), in files named `<name>_test.py` under `test/`. Its
-  `setUp` and `tearDown` install a fresh `AppContext` (`install_test_context`), so every test gets new global
-  services, and `setUp` changes to the project root. Tests share one process, so a test that changes other global
-  state restores it. `tearDown` deletes every parentless widget the test created, so a widget shared between tests is
-  created in `setUpClass`.
+  `setUp` creates a fresh `AppServices` as `services` and `tearDown` closes it, so every test gets new configs and
+  services, read through properties like `self.undo_stack`. `setUp` also changes to the project root. Tests share one
+  process, so a test that changes other global state restores it. `tearDown` deletes every parentless widget the test
+  created, so a widget shared between tests is created in `setUpClass`.
 - **A test fails when it leaves Qt objects in reference cycles** (checked on Python 3.13 only), so a change in
   `intrapaint/` that adds a cycle fails the tests that reach it. `test/qt_cycles.py` describes the check and its report
   of the code in each cycle.

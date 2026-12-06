@@ -80,7 +80,8 @@ class TestAppControllerMenus(IntraPaintTestCase):
         args.server_url = ''
         args.fast_ngrok_connection = False
         self.args = args
-        self.controller = AppController(args, self.app_config, self.cache, self.key_config, self.a1111_config)
+        self.controller = AppController(args, self.app_config, self.cache, self.key_config, self.a1111_config,
+                                        self.undo_stack, self.app_state, self.hotkey_filter)
 
     def test_menu_bar_structure(self):
         """The menu bar's menus, order, separators, submenus and checkable entries match the snapshot."""
@@ -226,7 +227,8 @@ class TestAppControllerLayerSelectionMenus(IntraPaintTestCase):
         args.mode = 'mock'
         args.server_url = ''
         args.fast_ngrok_connection = False
-        self.controller = AppController(args, self.app_config, self.cache, self.key_config, self.a1111_config)
+        self.controller = AppController(args, self.app_config, self.cache, self.key_config, self.a1111_config,
+                                        self.undo_stack, self.app_state, self.hotkey_filter)
         self.image_stack = self.controller._image_stack
         root = self.image_stack.layer_stack
         self.lower = self.image_stack.create_layer('lower', layer_parent=root, layer_index=0)

@@ -62,7 +62,7 @@ class StrokePreview(BrushPreview):
         self._hardness_key = hardness_key
         self._antialias_key = antialias_key
         # Scratch layers record into this private history, so a preview can't touch the document's:
-        self._scratch_undo_stack = UndoStack.create(app_config)
+        self._scratch_undo_stack = UndoStack(app_config)
         super().__init__(cache, (size_key, opacity_key, hardness_key, antialias_key, *extra_keys), parent,
                          render_timer)
         self.setMinimumSize(PREVIEW_MIN_SIZE)

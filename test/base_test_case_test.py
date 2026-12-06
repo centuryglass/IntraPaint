@@ -17,9 +17,8 @@ from intrapaint.config.application_config import AppConfig
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.undo_stack import UndoStack
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_INIT, APP_STATE_LOADING
-from intrapaint.app_context import current_context
 from test.base_test_case import (IntraPaintTestCase, PROJECT_ROOT, assert_image_matches_golden, assert_images_equal,
-                                 assert_json_matches_snapshot, install_test_context, press_key,
+                                 assert_json_matches_snapshot, create_test_services, press_key,
                                  stored_service_instances, tested_image_path)
 
 IMAGE_SIZE = QSize(8, 4)
@@ -150,179 +149,153 @@ class ImagesEqualTest(unittest.TestCase):
 
 
 class IntraPaintTestCaseTest(unittest.TestCase):
-    """Tests that IntraPaintTestCase resets shared state around each test."""
+    """Tests that IntraPaintTestCase gives each test fresh configs and services, and closes them afterwards."""
 
-    def test_state_reset_before_and_after(self) -> None:
-        """Config values and undo history changed outside a test, or inside one, don't outlive it."""
-        default_max_undo = current_context().app_config.get(AppConfig.MAX_UNDO)
-        observed: dict[str, object] = {}
+    def test_state_reset_between_tests(self) -> None:
+        """Config values and undo history a test changes and saves don't reach the next test."""
+        observed: list[dict[str, object]] = []
 
         class _Case(IntraPaintTestCase):
             def test_body(self) -> None:
-                """Records the state the test starts in, then changes it."""
-                observed['max_undo'] = self.app_config.get(AppConfig.MAX_UNDO)
-                observed['undo_count'] = self.undo_stack.undo_count()
-                observed['cwd'] = os.getcwd()
-                self.app_config.set(AppConfig.MAX_UNDO, default_max_undo + 2)
+                """Records the state the test starts in, then changes and saves it."""
+                observed.append({'max_undo': self.app_config.get(AppConfig.MAX_UNDO),
+                                 'undo_count': self.undo_stack.undo_count(), 'cwd': os.getcwd()})
+                self.app_config.set(AppConfig.MAX_UNDO, self.app_config.get(AppConfig.MAX_UNDO) + 1)
+                self.app_config._write_to_json()  # pylint: disable=protected-access
                 self.undo_stack.commit_action(lambda: None, lambda: None, 'test.inside')
 
-        current_context().app_config.set(AppConfig.MAX_UNDO, default_max_undo + 1)
-        current_context().service(UndoStack).commit_action(lambda: None, lambda: None, 'test.outside')
-        result = unittest.TestResult()
-        _Case('test_body').run(result)
-        self.assertTrue(result.wasSuccessful(), result.errors + result.failures)
-        self.assertEqual(observed, {'max_undo': default_max_undo, 'undo_count': 0, 'cwd': PROJECT_ROOT})
-        self.assertEqual(current_context().app_config.get(AppConfig.MAX_UNDO), default_max_undo)
-        self.assertEqual(current_context().service(UndoStack).undo_count(), 0)
+        for _ in range(2):
+            result = unittest.TestResult()
+            _Case('test_body').run(result)
+            self.assertTrue(result.wasSuccessful(), result.errors + result.failures)
+        self.assertEqual(observed[0], observed[1])
+        self.assertEqual(observed[0]['undo_count'], 0)
+        self.assertEqual(observed[0]['cwd'], PROJECT_ROOT)
 
-    def test_hotkeys_reset_before_and_after(self) -> None:
-        """Hotkey bindings and modifier connections made outside a test, or inside one, don't outlive it, and a
-        replaced filter no longer sees key presses."""
+    def test_hotkeys_dropped_after_test(self) -> None:
+        """A test's hotkey bindings and modifier connections don't outlive it, and its closed filter no longer sees
+        key presses."""
         widget = QWidget()
+        filters: list[HotkeyFilter] = []
         observed: dict[str, int] = {}
-        filters: dict[str, HotkeyFilter] = {}
-
-        def _press_key_and_change_modifiers() -> None:
-            press_key(current_context().service(HotkeyFilter), widget, Qt.Key.Key_F12)
-            for hotkey_filter in filters.values():
-                hotkey_filter.modifiers_changed.emit(Qt.KeyboardModifier.ShiftModifier)
-
-        outside_hotkey = MagicMock(return_value=True)
-        outside_listener = MagicMock()
-        inside_hotkey = MagicMock(return_value=True)
-        inside_listener = MagicMock()
+        hotkey = MagicMock(return_value=True)
+        listener = MagicMock()
 
         class _Case(IntraPaintTestCase):
-            def test_body(self) -> None:
-                """Checks that earlier bindings are gone, then adds its own."""
-                _press_key_and_change_modifiers()
-                observed['outside_hotkey'] = outside_hotkey.call_count
-                observed['outside_listener'] = outside_listener.call_count
-                hotkey_filter = self.hotkey_filter
-                filters['inside'] = hotkey_filter
-                hotkey_filter.register_keybinding('test.inside', inside_hotkey, QKeySequence(Qt.Key.Key_F12))
-                hotkey_filter.modifiers_changed.connect(inside_listener)
-                hotkey_filter.set_default_focus(widget)
+            def test_bind(self) -> None:
+                """Binds a key and a modifier listener on the test's filter."""
+                filters.append(self.hotkey_filter)
+                self.hotkey_filter.register_keybinding('test.bound', hotkey, QKeySequence(Qt.Key.Key_F12))
+                self.hotkey_filter.modifiers_changed.connect(listener)
+                self.hotkey_filter.set_default_focus(widget)
 
-        filters['outside'] = current_context().service(HotkeyFilter)
-        filters['outside'].register_keybinding('test.outside', outside_hotkey, QKeySequence(Qt.Key.Key_F12))
-        filters['outside'].modifiers_changed.connect(outside_listener)
-        result = unittest.TestResult()
-        _Case('test_body').run(result)
-        self.assertTrue(result.wasSuccessful(), result.errors + result.failures)
-        self.assertEqual(observed, {'outside_hotkey': 0, 'outside_listener': 0})
-        _press_key_and_change_modifiers()
-        inside_hotkey.assert_not_called()
-        inside_listener.assert_not_called()
-        self.assertIsNone(filters['inside'].default_focus())
+            def test_press(self) -> None:
+                """Presses the bound key and changes modifiers, recording whether the earlier bindings ran."""
+                press_key(self.hotkey_filter, widget, Qt.Key.Key_F12)
+                filters[0].modifiers_changed.emit(Qt.KeyboardModifier.ShiftModifier)
+                observed['hotkey'] = hotkey.call_count
+                observed['listener'] = listener.call_count
+
+        for name in ('test_bind', 'test_press'):
+            result = unittest.TestResult()
+            _Case(name).run(result)
+            self.assertTrue(result.wasSuccessful(), result.errors + result.failures)
+        self.assertEqual(observed, {'hotkey': 0, 'listener': 0})
+        self.assertIsNone(filters[0].default_focus())
         filters.clear()
-        del widget  # Empties the cell that _Case and _press_key_and_change_modifiers share.
+        del widget  # Empties the cell that _Case shares.
 
-    def test_state_signals_reset_before_and_after(self) -> None:
-        """Undo count and app state connections made outside a test, or inside one, don't outlive it, and each test
-        starts in the initial app state."""
-        observed: dict[str, object] = {}
-        outside_listener = MagicMock()
-        inside_listener = MagicMock()
-
-        def _change_undo_count_and_state(new_state: str) -> None:
-            current_context().service(UndoStack).commit_action(lambda: None, lambda: None, 'test.signals')
-            current_context().service(UndoStack).undo()
-            current_context().service(AppStateTracker).set_app_state(new_state)
+    def test_state_signals_dropped_after_test(self) -> None:
+        """A test's undo count and app state connections don't outlive it, and each test starts in the initial app
+        state."""
+        observed: list[str] = []
+        services: list[tuple[UndoStack, AppStateTracker]] = []
+        listener = MagicMock()
 
         class _Case(IntraPaintTestCase):
             def test_body(self) -> None:
-                """Checks that earlier connections are gone, then adds its own."""
-                observed['state'] = self.app_state.app_state()
-                _change_undo_count_and_state(APP_STATE_LOADING)
-                observed['outside_listener'] = outside_listener.call_count
+                """Records the starting state, then connects to the state signals and changes the state."""
+                observed.append(self.app_state.app_state())
+                services.append((self.undo_stack, self.app_state))
                 for signal in (self.undo_stack.undo_count_changed, self.undo_stack.redo_count_changed,
                                self.app_state.signal()):
-                    signal.connect(inside_listener)
+                    signal.connect(listener)
+                self.app_state.set_app_state(APP_STATE_EDITING)
 
-        undo_stack = current_context().service(UndoStack)
-        for signal in (undo_stack.undo_count_changed, undo_stack.redo_count_changed,
-                       current_context().service(AppStateTracker).signal()):
-            signal.connect(outside_listener)
-        current_context().service(AppStateTracker).set_app_state(APP_STATE_EDITING)
-        outside_listener.reset_mock()
-        result = unittest.TestResult()
-        _Case('test_body').run(result)
-        self.assertTrue(result.wasSuccessful(), result.errors + result.failures)
-        self.assertEqual(observed, {'state': APP_STATE_INIT, 'outside_listener': 0})
-        self.assertEqual(current_context().service(AppStateTracker).app_state(), APP_STATE_INIT)
-        _change_undo_count_and_state(APP_STATE_EDITING)
-        inside_listener.assert_not_called()
+        for _ in range(2):
+            result = unittest.TestResult()
+            _Case('test_body').run(result)
+            self.assertTrue(result.wasSuccessful(), result.errors + result.failures)
+        self.assertEqual(observed, [APP_STATE_INIT, APP_STATE_INIT])
+        listener.reset_mock()
+        undo_stack, app_state = services[0]
+        undo_stack.commit_action(lambda: None, lambda: None, 'test.signals')
+        undo_stack.undo()
+        app_state.set_app_state(APP_STATE_LOADING)
+        listener.assert_not_called()
+        services.clear()
 
     def test_each_test_gets_fresh_services(self) -> None:
-        """A test's configs and global services are new instances, which none from outside it is."""
-        getters: dict[str, Callable[[], object]] = {
-            'app_config': lambda: current_context().app_config,
-            'cache': lambda: current_context().cache,
-            'key_config': lambda: current_context().key_config,
-            'a1111_config': lambda: current_context().a1111_config,
-            'UndoStack': lambda: current_context().service(UndoStack),
-            'AppStateTracker': lambda: current_context().service(AppStateTracker),
-            'HotkeyFilter': lambda: current_context().service(HotkeyFilter)
-        }
-        outside = {name: getter() for name, getter in getters.items()}
-        inside: dict[str, object] = {}
+        """Each test's configs and services are new instances."""
+        names = ('app_config', 'cache', 'key_config', 'a1111_config', 'undo_stack', 'app_state', 'hotkey_filter')
+        runs: list[dict[str, object]] = []
 
         class _Case(IntraPaintTestCase):
             def test_body(self) -> None:
                 """Records the test's config and service instances."""
-                inside.update({name: getter() for name, getter in getters.items()})
+                runs.append({name: getattr(self, name) for name in names})
 
-        result = unittest.TestResult()
-        _Case('test_body').run(result)
-        self.assertTrue(result.wasSuccessful(), result.errors + result.failures)
-        after = {name: getter() for name, getter in getters.items()}
-        for name in getters:
+        for _ in range(2):
+            result = unittest.TestResult()
+            _Case('test_body').run(result)
+            self.assertTrue(result.wasSuccessful(), result.errors + result.failures)
+        for name in names:
             with self.subTest(service=name):
-                self.assertIsNot(inside[name], outside[name])
-                self.assertIsNot(after[name], inside[name])
-                self.assertIsNot(after[name], outside[name])
-        outside.clear()
-        inside.clear()
+                self.assertIsNot(runs[0][name], runs[1][name])
+        runs.clear()
 
-    def test_test_context_loads_fresh_fixture_copies(self) -> None:
-        """A config change saved in one test context doesn't reach the next one's file."""
-        default_max_undo = current_context().app_config.get(AppConfig.MAX_UNDO)
-        current_context().app_config.set(AppConfig.MAX_UNDO, default_max_undo + 1)
-        current_context().app_config._write_to_json()  # pylint: disable=protected-access
-        install_test_context()
-        self.assertEqual(current_context().app_config.get(AppConfig.MAX_UNDO), default_max_undo)
+    def test_test_services_load_fresh_fixture_copies(self) -> None:
+        """A config change one `AppServices` saves doesn't reach the next one's file."""
+        services = create_test_services()
+        default_max_undo = services.app_config.get(AppConfig.MAX_UNDO)
+        services.app_config.set(AppConfig.MAX_UNDO, default_max_undo + 1)
+        services.app_config._write_to_json()  # pylint: disable=protected-access
+        services.close()
+        services = create_test_services()
+        self.addCleanup(services.close)
+        self.assertEqual(services.app_config.get(AppConfig.MAX_UNDO), default_max_undo)
 
     def test_no_stored_service_instances(self) -> None:
-        """No module-level or class-level attribute under `intrapaint/` holds a config or global service instance.
+        """No module-level or class-level attribute under `intrapaint/` holds a config or service instance.
 
-        Such an attribute keeps the instance from the context installed when it was set, after `IntraPaintTestCase`
-        installs the next test's context."""
+        Such an attribute keeps the instance after the `AppServices` that built it is closed."""
         self.assertEqual(stored_service_instances(), [],
                          'Pass configs and services as arguments instead of storing them')
 
     def test_stored_config_and_service_instances_found(self) -> None:
         """`stored_service_instances` reports a config or service held by a module-level or class-level attribute."""
-        module = sys.modules['intrapaint.app_context']
-        with patch.object(module, 'stored_config', current_context().cache, create=True), \
-                patch.object(module.AppContext, 'stored_service', current_context().service(UndoStack), create=True):
-            self.assertEqual(stored_service_instances(), ['intrapaint.app_context.AppContext.stored_service',
-                                                          'intrapaint.app_context.stored_config'])
+        services = create_test_services()
+        self.addCleanup(services.close)
+        module = sys.modules['intrapaint.app_services']
+        with patch.object(module, 'stored_config', services.cache, create=True), \
+                patch.object(module.AppServices, 'stored_service', services.undo_stack, create=True):
+            self.assertEqual(stored_service_instances(), ['intrapaint.app_services.AppServices.stored_service',
+                                                          'intrapaint.app_services.stored_config'])
 
     def test_app_state_widget_connections_dropped(self) -> None:
-        """A widget registered through set_enabled_states is disconnected when the next context is installed, so later
+        """A widget registered through set_enabled_states is disconnected when its `AppServices` closes, so later
         state changes don't toggle it."""
         widget = QWidget()
         self.addCleanup(widget.deleteLater)
-        old_tracker = current_context().service(AppStateTracker)
-        current_context().service(AppStateTracker).set_enabled_states(widget, [APP_STATE_EDITING])
+        services = create_test_services()
+        tracker = services.app_state
+        tracker.set_enabled_states(widget, [APP_STATE_EDITING])
         self.assertFalse(widget.isEnabled())
-        install_test_context()
+        services.close()
         widget.setEnabled(False)
-        current_context().service(AppStateTracker).set_app_state(APP_STATE_EDITING)
-        old_tracker.set_app_state(APP_STATE_EDITING)
+        tracker.set_app_state(APP_STATE_EDITING)
         self.assertFalse(widget.isEnabled())
-        del old_tracker
+        del tracker
 
     def test_widgets_created_in_test_are_deleted(self) -> None:
         """Parentless widgets a test creates are deleted after it, including one that Python can't collect, while

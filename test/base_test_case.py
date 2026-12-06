@@ -1,7 +1,7 @@
 """Shared base class and helpers for IntraPaint tests.
 
-- `IntraPaintTestCase` installs a fresh `AppContext` (`install_test_context`) before and after every test, so each
-  test gets new global services.
+- `IntraPaintTestCase` creates a fresh `AppServices` (`create_test_services`) for every test and closes it afterwards,
+  so each test gets new configs and services.
 - `assert_image_matches_golden` compares a rendered image to a committed golden image. It's the one code path for
   golden images.
 - `assert_images_equal` compares two images the test produced, saving both to a temporary directory on failure.
@@ -34,7 +34,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLayoutItem, QWidget
 from shiboken6 import getAllValidWrappers
 
-from intrapaint.app_context import AppContext, AppService, current_context, install_context
+from intrapaint.app_services import AppServices
 from intrapaint.config.a1111_config import A1111Config
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
@@ -107,16 +107,17 @@ def release_held_input() -> None:
         widget.deleteLater()
 
 
-# The committed config fixtures each test context's configs load copies of, in `AppContext`'s argument order:
+# The committed config fixtures each test's configs load copies of, in `AppServices`'s argument order:
 CONFIG_FIXTURES = ('app_config_test.json', 'cache_test.json', 'key_config_test.json')
 _config_copy_dir: Optional[str] = None
 
 
-def install_test_context() -> AppContext:
-    """Installs and returns a fresh `AppContext` whose configs load new copies of the `CONFIG_FIXTURES` files.
+def create_test_services() -> AppServices:
+    """Returns a new `AppServices` whose configs load new copies of the `CONFIG_FIXTURES` files. The caller closes it.
 
-    The copies are rewritten for every context, in one temporary directory, so a test that saves config changes can't
-    change the committed fixtures or what the next test loads. `remove_test_config_copies` deletes the directory.
+    The copies are rewritten for every call, in one temporary directory, so a test that saves config changes can't
+    change the committed fixtures or what the next test loads. Close the previous `AppServices` first, since it may
+    still save to the same copies. `remove_test_config_copies` deletes the directory.
     """
     global _config_copy_dir  # pylint: disable=global-statement
     if _config_copy_dir is None:
@@ -126,13 +127,11 @@ def install_test_context() -> AppContext:
         copy_path = os.path.join(_config_copy_dir, file_name)
         shutil.copyfile(os.path.join(TEST_RESOURCE_DIR, file_name), copy_path)
         copy_paths.append(copy_path)
-    context = AppContext(*copy_paths)
-    install_context(context)
-    return context
+    return AppServices(*copy_paths)
 
 
 def remove_test_config_copies() -> None:
-    """Deletes the directory of config copies `install_test_context` writes to."""
+    """Deletes the directory of config copies `create_test_services` writes to."""
     global _config_copy_dir  # pylint: disable=global-statement
     if _config_copy_dir is not None:
         shutil.rmtree(_config_copy_dir, ignore_errors=True)
@@ -150,29 +149,29 @@ def import_src_modules() -> None:
 
 
 def stored_service_instances() -> list[str]:
-    """Returns the module-level and class-level attributes under `intrapaint/` that hold a config or global service
+    """Returns the module-level and class-level attributes under `intrapaint/` that hold a config or service
     instance, by name.
 
-    Such an attribute keeps the instance of the context that was installed when it was set, after a new context
-    replaces it."""
+    Such an attribute keeps an instance after the `AppServices` that built it is closed, so later tests would share a
+    closed instance."""
     import_src_modules()
     found: list[str] = []
     for module_name, module in list(sys.modules.items()):
         if not module_name.startswith('intrapaint.'):
             continue
         for name, member in list(vars(module).items()):
-            if _is_context_instance(member):
+            if _is_service_instance(member):
                 found.append(f'{module_name}.{name}')
             elif isinstance(member, type) and member.__module__ == module_name:
                 found.extend(f'{module_name}.{member.__qualname__}.{attribute}'
                              for attribute, value in list(vars(member).items())
-                             if _is_context_instance(value))
+                             if _is_service_instance(value))
     return sorted(found)
 
 
-def _is_context_instance(value: object) -> bool:
-    """Returns whether `value` is a config or global service instance, which only an `AppContext` may hold."""
-    return isinstance(value, Config) or isinstance(type(value), AppService)
+def _is_service_instance(value: object) -> bool:
+    """Returns whether `value` is a config or app-wide service instance, which only an `AppServices` may hold."""
+    return isinstance(value, (Config, UndoStack, AppStateTracker, HotkeyFilter))
 
 
 def parentless_widgets() -> set[QWidget]:
@@ -346,14 +345,14 @@ def layout_item_wrapper_count() -> int:
 class IntraPaintTestCase(unittest.TestCase):
     """Base class for IntraPaint tests, keeping tests independent of the order they run in.
 
-    A fresh `AppContext` is installed before each test (`install_test_context`), so it gets new config, undo history,
-    app state and hotkey services loaded from the test config fixtures. Another is installed after it, closing the
-    test's services, so it can't leave state or connections behind for tests that don't use this class. Widgets with
-    no parent that the test created are deleted after it, with their children, and the system clipboard is cleared. The working directory is the project
-    root during every test, since resources and the config definitions load from paths relative to it.
+    Each test gets a fresh `AppServices` as `services` (`create_test_services`), with new configs loaded from the test
+    config fixtures and a new undo history, app state and hotkey filter. It is closed after the test, so the test can't
+    leave state or connections behind, and released after the test's cleanups. Widgets with no parent that the test created are deleted after it, with their
+    children, and the system clipboard is cleared. The working directory is the project root during every test, since
+    resources and the config definitions load from paths relative to it.
 
-    `app_config`, `cache`, `key_config` and `a1111_config` return the installed context's configs, and `undo_stack`,
-    `app_state` and `hotkey_filter` its services.
+    `app_config`, `cache`, `key_config`, `a1111_config`, `undo_stack`, `app_state` and `hotkey_filter` return the
+    members of `services`. `replace_services` swaps in a fresh `AppServices` mid-test.
 
     A test fails if it changes the application's font, style, stylesheet or palette without restoring them, since every
     later test's layout depends on them. The fixture appearance is reapplied after such a test.
@@ -367,13 +366,16 @@ class IntraPaintTestCase(unittest.TestCase):
     def setUp(self) -> None:
         super().setUp()
         os.chdir(PROJECT_ROOT)
-        install_test_context()
+        self.services = create_test_services()
+        # Registered first, so it runs after every other cleanup. A closed undo stack still holds its history, which
+        # must not outlive the test:
+        self.addCleanup(delattr, self, 'services')
         self._existing_widgets = parentless_widgets()
         self._layout_item_wrappers = layout_item_wrapper_count()
         self._appearance = app_appearance()
 
     def tearDown(self) -> None:
-        install_test_context()
+        self.services.close()
         # Clipboard content set from Python must not outlive the test: the offscreen platform deletes it after the
         # interpreter shuts down, which crashes the test process on exit.
         QApplication.clipboard().clear()
@@ -385,7 +387,9 @@ class IntraPaintTestCase(unittest.TestCase):
         changed_appearance = [key for key, value in app_appearance().items() if value != self._appearance[key]]
         del self._appearance
         if len(changed_appearance) > 0:
-            apply_fixture_appearance(self.app_config)
+            fixture_services = create_test_services()
+            apply_fixture_appearance(fixture_services.app_config)
+            fixture_services.close()
         held = held_input()
         if len(held) > 0:
             release_held_input()
@@ -397,38 +401,45 @@ class IntraPaintTestCase(unittest.TestCase):
 
     @property
     def app_config(self) -> AppConfig:
-        """The installed context's `AppConfig`, loaded from a copy of the fixture."""
-        return current_context().app_config
+        """The test's `AppConfig`, loaded from a copy of the fixture."""
+        return self.services.app_config
 
     @property
     def cache(self) -> Cache:
-        """The installed context's `Cache`, loaded from a copy of the fixture."""
-        return current_context().cache
+        """The test's `Cache`, loaded from a copy of the fixture."""
+        return self.services.cache
 
     @property
     def key_config(self) -> KeyConfig:
-        """The installed context's `KeyConfig`, loaded from a copy of the fixture."""
-        return current_context().key_config
+        """The test's `KeyConfig`, loaded from a copy of the fixture."""
+        return self.services.key_config
 
     @property
     def a1111_config(self) -> A1111Config:
-        """The installed context's `A1111Config`."""
-        return current_context().a1111_config
+        """The test's `A1111Config`."""
+        return self.services.a1111_config
 
     @property
     def undo_stack(self) -> UndoStack:
-        """The installed context's `UndoStack`, empty when the test starts."""
-        return current_context().service(UndoStack)
+        """The test's `UndoStack`, empty when the test starts."""
+        return self.services.undo_stack
 
     @property
     def app_state(self) -> AppStateTracker:
-        """The installed context's `AppStateTracker`."""
-        return current_context().service(AppStateTracker)
+        """The test's `AppStateTracker`."""
+        return self.services.app_state
 
     @property
     def hotkey_filter(self) -> HotkeyFilter:
-        """The installed context's `HotkeyFilter`."""
-        return current_context().service(HotkeyFilter)
+        """The test's `HotkeyFilter`."""
+        return self.services.hotkey_filter
+
+    def replace_services(self) -> AppServices:
+        """Closes the test's `services`, dropping every connection to them, and returns the fresh `AppServices` that
+        replaces them."""
+        self.services.close()
+        self.services = create_test_services()
+        return self.services
 
     def connect_mock(self, signal: SignalInstance) -> MagicMock:
         """Returns a MagicMock connected to `signal`, disconnected and cleared when the test ends.
