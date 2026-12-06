@@ -228,7 +228,9 @@ class _QuickStrokeCardTestBase(ToolTestCase):
             self.assertIsNone(pair)
             return
         assert pair is not None
-        with mock.patch('intrapaint.ui.widget.color_pair_widget.ColorDialog.show_color_dialog', return_value=None):
+        # A plain function, since a MagicMock keeps its call's config arguments in a reference cycle:
+        with mock.patch('intrapaint.ui.widget.color_pair_widget.ColorDialog.show_color_dialog',
+                        new=lambda *_args: None):
             pair.select_foreground()
         self.assertFalse(card.isVisible())
 
