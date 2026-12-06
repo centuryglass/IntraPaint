@@ -354,6 +354,7 @@ def _image_scale(controller: 'AppController', multi_layer: bool) -> QWidget:
 
 def _lora_window(_controller: 'AppController') -> QWidget:
     # pylint: disable=import-outside-toplevel
+    from intrapaint.config.cache import Cache
     from intrapaint.ui.window.extra_network_window import ExtraNetworkWindow
     names = ('add_detail', 'lcm_lora_sdxl', 'watercolor_style_v2', 'film_grain', 'detail_tweaker_xl')
     loras = [{'name': name, 'alias': name, 'path': f'/models/Lora/{name}.safetensors', 'metadata': '{}'}
@@ -383,6 +384,7 @@ def _prompt_styles_cache() -> Iterator[None]:
 
 def _prompt_styles(_controller: 'AppController') -> QWidget:
     # pylint: disable=import-outside-toplevel,protected-access
+    from intrapaint.config.cache import Cache
     from intrapaint.ui.window.prompt_style_window import PromptStyleWindow
     window = PromptStyleWindow(Cache(), save_enabled=True)
     window._style_list.setCurrentRow(0)
@@ -391,6 +393,7 @@ def _prompt_styles(_controller: 'AppController') -> QWidget:
 
 def _metadata_window(_controller: 'AppController') -> QWidget:
     # pylint: disable=import-outside-toplevel
+    from intrapaint.config.cache import Cache
     from intrapaint.image.image_metadata import ImageMetadata
     from intrapaint.ui.window.metadata_window import MetadataWindow
     parameters = ('a lighthouse at dusk\nNegative prompt: blurry\n'
@@ -443,6 +446,7 @@ def _layout_name(_controller: 'AppController') -> QWidget:
 @contextmanager
 def _saved_layouts() -> Iterator[None]:
     # pylint: disable=import-outside-toplevel
+    from intrapaint.config.cache import Cache
     from intrapaint.ui.window import saved_layouts
     names = ('Inpainting', 'Painting', 'Wide monitor')
     existing = set(saved_layouts.layout_names(Cache()))
@@ -459,6 +463,7 @@ def _saved_layouts() -> Iterator[None]:
 
 def _manage_layouts(_controller: 'AppController') -> QWidget:
     # pylint: disable=import-outside-toplevel
+    from intrapaint.config.cache import Cache
     from intrapaint.ui.modal.manage_layouts_modal import ManageLayoutsModal
     return ManageLayoutsModal(lambda _name: None, Cache())
 
