@@ -19,7 +19,6 @@ class LayerMenuTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.app_state = self.app_state
         size = QSize(8, 8)
         self.image_stack = ImageStack(size, size, size, size, self.undo_stack, self.app_config, self.cache)
         image = QImage(size, QImage.Format.Format_ARGB32_Premultiplied)

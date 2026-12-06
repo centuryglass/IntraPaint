@@ -17,7 +17,6 @@ class LayerStackTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.undo_stack = self.undo_stack
         self.layer_stack = LayerStack('masks', self.undo_stack)
         self.root = self.layer_stack.layer_stack
 

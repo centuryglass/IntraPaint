@@ -16,7 +16,6 @@ class ViewMenuTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.app_state = self.app_state
         size = QSize(512, 512)
         image_stack = ImageStack(size, size, size, size, self.undo_stack, self.app_config, self.cache)
         self.window = MainWindow(image_stack, self.app_state, self.hotkey_filter, self.app_config, self.cache,
