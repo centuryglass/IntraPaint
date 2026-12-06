@@ -8726,12 +8726,17 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     </message>
     <message>
         <location filename="../../ui/panel/tool_control_panels/fill_tool_panel.py"/>
+        <source>Gradient</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/fill_tool_panel.py"/>
         <source>How closely a color must match the clicked color to be filled. 0 fills only exact matches. Shared with the magic wand.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../ui/panel/tool_control_panels/fill_tool_panel.py"/>
-        <source>Fill with the gradient below instead of a solid color, stretched over the filled area</source>
+        <source>Fill with the gradient in the Gradient section instead of a solid color, stretched over the filled area</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -9830,6 +9835,11 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/widget/gradient_editor.py"/>
         <source>Reflect</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/widget/gradient_editor.py"/>
+        <source>{kind}, {angle}{suffix}</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
