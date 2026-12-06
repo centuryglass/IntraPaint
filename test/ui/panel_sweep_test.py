@@ -46,7 +46,7 @@ def sweep_scenes(controller, app_config: AppConfig, cache: Cache) -> list[PanelS
     """
     return [scene for scene in panel_scenes(controller, app_config, cache)
             if scene.fixed_sizes is None and not scene.name.endswith('_controls') and scene.name != 'tools_panel'] \
-        + tools_panel_scenes(controller, app_config, cache)
+        + tools_panel_scenes(controller)
 
 
 # Every sweep scene's name, in `sweep_scenes` order. Test names come from this list, since building the scenes needs an
