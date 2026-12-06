@@ -9,7 +9,6 @@ from intrapaint.tools.text_tool import TextTool, MIN_DRAG_SIZE
 from intrapaint.ui.input_fields.geometry_block import HEIGHT, WIDTH, X, Y
 from intrapaint.ui.graphics_items.placement_outline import PlacementOutline
 from intrapaint.ui.panel.tool_control_panels.text_tool_panel import TextToolPanel
-from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.geometry_utils import panel_position
 from test.tools.tool_test_case import ToolTestCase
 
@@ -28,7 +27,7 @@ class TextToolTest(ToolTestCase):
         self.activate_tool(self.tool)
         self.panel: TextToolPanel = self.tool._control_panel
         self.outline: PlacementOutline = self.tool._placement_outline
-        UndoStack().clear()
+        self.undo_stack.clear()
 
     def _drag_new_layer(self) -> TextLayer:
         self.mouse_drag([DRAG_START, (DRAG_START + DRAG_END) / 2, DRAG_END])
@@ -65,8 +64,8 @@ class TextToolTest(ToolTestCase):
         self.assertIs(self.tool._text_layer, layer)
         self.assertTrue(self.outline.isVisible())
         self.assert_panel_matches_layer(layer)
-        self.assertEqual(UndoStack().undo_count(), 1)
-        UndoStack().undo()
+        self.assertEqual(self.undo_stack.undo_count(), 1)
+        self.undo_stack.undo()
         self.assertEqual(self.image_stack.text_layers, [])
         self.assertIs(self.image_stack.active_layer, previous_active)
         self.assertIsNone(self.tool._text_layer)
@@ -77,14 +76,14 @@ class TextToolTest(ToolTestCase):
         self.mouse_drag([DRAG_START])
         self.mouse_drag([DRAG_START, DRAG_START + QPoint(MIN_DRAG_SIZE, MIN_DRAG_SIZE)])
         self.assertEqual(self.image_stack.text_layers, [])
-        self.assertEqual(UndoStack().undo_count(), 0)
+        self.assertEqual(self.undo_stack.undo_count(), 0)
 
     def test_thin_drag_creates_nothing(self) -> None:
         """A drag that is wide or tall but not both, leaving zero width or height, creates no layer."""
         self.mouse_drag([DRAG_START, DRAG_START + QPoint(100, 0)])
         self.mouse_drag([DRAG_START, DRAG_START + QPoint(0, 100)])
         self.assertEqual(self.image_stack.text_layers, [])
-        self.assertEqual(UndoStack().undo_count(), 0)
+        self.assertEqual(self.undo_stack.undo_count(), 0)
 
     def test_click_selects_layer(self) -> None:
         """Clicking an inactive text layer makes it active and loads it into the panel without editing either layer."""
@@ -113,14 +112,14 @@ class TextToolTest(ToolTestCase):
         """Text typed into the panel goes to the active layer, and edits until the text box loses focus are one undo
         step."""
         layer = self._drag_new_layer()
-        UndoStack().clear()
+        self.undo_stack.clear()
         self.panel._text_box.setPlainText('Hello')
         self.panel._text_box.setPlainText('Hello world')
         self.panel._text_box.focus_lost.emit()
         self.assertEqual(layer.text_rect.text, 'Hello world')
         self.assertEqual(layer.name, '"Hello worl..."')
-        self.assertEqual(UndoStack().undo_count(), 1)
-        UndoStack().undo()
+        self.assertEqual(self.undo_stack.undo_count(), 1)
+        self.undo_stack.undo()
         self.assertEqual(layer.text_rect.text, '')
 
     def test_undo_updates_panel(self) -> None:
@@ -132,12 +131,12 @@ class TextToolTest(ToolTestCase):
         text_rect.size = QSize(60, 30)
         self.panel.text_rect = text_rect
         self.assertEqual(layer.size, QSize(60, 30))
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assert_panel_matches_layer(layer)
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assert_panel_matches_layer(layer)
         self.assertEqual(layer.text_rect.text, '')
-        UndoStack().redo()
+        self.undo_stack.redo()
         self.assert_panel_matches_layer(layer)
         self.assertEqual(layer.text_rect.text, 'Hello')
 
@@ -154,13 +153,13 @@ class TextToolTest(ToolTestCase):
     def test_panel_offset_moves_layer(self) -> None:
         """The panel's X and Y fields move the layer and its outline, one undo step per field."""
         layer = self._drag_new_layer()
-        UndoStack().clear()
+        self.undo_stack.clear()
         self.panel.geometry_block.field(X).set_value(10)
         self.panel.geometry_block.field(Y).set_value(20)
         self.assertEqual(layer.offset, QPointF(10, 20))
         self.assert_panel_matches_layer(layer)
-        self.assertEqual(UndoStack().undo_count(), 2)
-        UndoStack().undo()
+        self.assertEqual(self.undo_stack.undo_count(), 2)
+        self.undo_stack.undo()
         self.assertEqual(layer.offset, QPointF(10, DRAG_START.y()))
         self.assert_panel_matches_layer(layer)
 
@@ -177,17 +176,17 @@ class TextToolTest(ToolTestCase):
     def test_drag_move_is_one_undo_step(self) -> None:
         """One drag that moves the active layer adds one undo entry."""
         self._drag_new_layer()
-        UndoStack().clear()
+        self.undo_stack.clear()
         start = DRAG_START + QPoint(20, 20)
         self.mouse_drag([start, start + QPoint(5, 5), start + QPoint(20, 30)])
-        self.assertEqual(UndoStack().undo_count(), 1)
+        self.assertEqual(self.undo_stack.undo_count(), 1)
 
     def test_layer_transform_updates_panel(self) -> None:
         """Moving the layer outside the tool, and undoing the move, updates the panel's offset."""
         layer = self._drag_new_layer()
         layer.transform = QTransform.fromTranslate(5, 6)
         self.assert_panel_matches_layer(layer)
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assertEqual(self.panel.offset, DRAG_START)
 
     def test_locked_layer_disables_controls(self) -> None:

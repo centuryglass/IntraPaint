@@ -4,11 +4,8 @@ from PySide6.QtGui import QColor, QImage
 
 from intrapaint.config.cache import Cache
 from intrapaint.controller.menus.filters_menu import FiltersMenu, MENU_FILTERS
-from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.window.main_window import MainWindow
-from intrapaint.undo_stack import UndoStack
-from intrapaint.util.application_state import AppStateTracker
 from test.base_test_case import IntraPaintTestCase
 
 
@@ -17,13 +14,13 @@ class FiltersMenuTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.app_state = AppStateTracker()
+        self.app_state = self.app_state
         size = QSize(8, 8)
-        self.image_stack = ImageStack(size, size, size, size, UndoStack(), self.app_config, self.cache)
+        self.image_stack = ImageStack(size, size, size, size, self.undo_stack, self.app_config, self.cache)
         image = QImage(size, QImage.Format.Format_ARGB32_Premultiplied)
         image.fill(QColor('red'))
         self.image_stack.load_image(image)
-        self.window = MainWindow(self.image_stack, self.app_state, HotkeyFilter(), self.app_config, self.cache,
+        self.window = MainWindow(self.image_stack, self.app_state, self.hotkey_filter, self.app_config, self.cache,
                                  self.key_config)
         self.menu = FiltersMenu(self.app_state, self.window, self.image_stack, self.cache, self.key_config,
                                 lambda _widget: None)

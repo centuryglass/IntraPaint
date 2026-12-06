@@ -10,12 +10,9 @@ from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.controller.generation_area_controller import GenerationAreaController, apply_generation_area_frame, \
     record_generation_area_size
-from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
-from intrapaint.undo_stack import UndoStack
 from intrapaint.util.generation_area_utils import RESOLUTION_RULE_MATCH_AREA, RESOLUTION_RULE_MATCH_AREA_UPSCALED, \
     RESOLUTION_RULE_MANUAL, FOLLOW_SELECTION_MINIMAL, FOLLOW_SELECTION_CENTER, FOLLOW_SELECTION_OFF
-from intrapaint.util.application_state import AppStateTracker
 from intrapaint.util.shared_constants import EDIT_MODE_INPAINT, EDIT_MODE_TXT2IMG
 from test.base_test_case import IntraPaintTestCase
 
@@ -30,12 +27,12 @@ class GenerationAreaControllerTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.image_stack = ImageStack(IMAGE_SIZE, INITIAL_AREA_SIZE, QSize(8, 8), QSize(10240, 10240), UndoStack(),
+        self.image_stack = ImageStack(IMAGE_SIZE, INITIAL_AREA_SIZE, QSize(8, 8), QSize(10240, 10240), self.undo_stack,
                                       self.app_config, self.cache)
         self.cache.set(Cache.GENERATION_RESOLUTION_RULE, RESOLUTION_RULE_MATCH_AREA_UPSCALED)
         self.app_config.set(AppConfig.GENERATION_RESOLUTION_MIN_SIDE, 512)
         self.cache.set(Cache.GENERATION_SIZE, QSize(640, 640))
-        self.controller = GenerationAreaController(self.image_stack, AppStateTracker(), HotkeyFilter(), self.cache,
+        self.controller = GenerationAreaController(self.image_stack, self.app_state, self.hotkey_filter, self.cache,
                                                    self.app_config)
 
     def _set_area_size(self, size: QSize) -> None:
@@ -81,7 +78,7 @@ class GenerationAreaControllerTest(IntraPaintTestCase):
     def test_undo_restores_resolution(self) -> None:
         """Undoing an area size change restores the matching resolution."""
         self._set_area_size(QSize(768, 768))
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assertEqual(self.image_stack.generation_area.size(), INITIAL_AREA_SIZE)
         self.assertEqual(self.cache.get(Cache.GENERATION_SIZE), INITIAL_AREA_SIZE)
 
@@ -131,15 +128,15 @@ class FollowSelectionTest(IntraPaintTestCase):
         cache.set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
         cache.set(Cache.INPAINT_FULL_RES, True)
         cache.set(Cache.INPAINT_FULL_RES_PADDING, 0)
-        self.image_stack = ImageStack(IMAGE_SIZE, FOLLOW_AREA.size(), QSize(8, 8), QSize(10240, 10240), UndoStack(),
+        self.image_stack = ImageStack(IMAGE_SIZE, FOLLOW_AREA.size(), QSize(8, 8), QSize(10240, 10240), self.undo_stack,
                                       self.app_config, self.cache)
         self.image_stack.generation_area = FOLLOW_AREA
         self.selection_layer = self.image_stack.selection_layer
-        self.controller = GenerationAreaController(self.image_stack, AppStateTracker(), HotkeyFilter(), self.cache,
+        self.controller = GenerationAreaController(self.image_stack, self.app_state, self.hotkey_filter, self.cache,
                                                    self.app_config)
         self.controller.generation_area_visible = True
         self.controller.follow_selection()
-        UndoStack().clear()
+        self.undo_stack.clear()
 
     def _select(self, bounds: QRect) -> None:
         with self.selection_layer.borrow_image() as mask_image:
@@ -231,22 +228,22 @@ class FollowSelectionTest(IntraPaintTestCase):
         """Undo first reverts the follow move, then the selection edit."""
         self._select(QRect(400, 150, 20, 20))
         self._settle()
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assertEqual(self.image_stack.generation_area, FOLLOW_AREA)
         self.assertEqual(self.selection_layer.get_selection_bounds(), QRect(400, 150, 20, 20))
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assertIsNone(self.selection_layer.get_selection_bounds())
 
     def test_undo_and_redo_never_move_area(self) -> None:
         """Selection changes made by undo or redo don't move the area."""
         self._select(QRect(400, 150, 20, 20))
         self._settle()
-        UndoStack().undo()
+        self.undo_stack.undo()
         self._settle()
-        UndoStack().undo()
+        self.undo_stack.undo()
         self._settle()
         self.assertEqual(self.image_stack.generation_area, FOLLOW_AREA)
-        UndoStack().redo()
+        self.undo_stack.redo()
         self._settle()
         self.assertEqual(self.image_stack.generation_area, FOLLOW_AREA)
         self.assertEqual(self.selection_layer.get_selection_bounds(), QRect(400, 150, 20, 20))

@@ -9,7 +9,6 @@ from PySide6.QtWidgets import QApplication, QGraphicsItem, QGraphicsRectItem, QG
 
 from intrapaint.config.cache import Cache
 
-from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.tools.draw_tool import DrawTool
 from intrapaint.tools.free_selection_tool import FreeSelectionTool
@@ -19,7 +18,6 @@ from intrapaint.tools.text_tool import TextTool
 from intrapaint.ui.canvas_extras import CanvasExtras, CanvasExtraCategory
 from intrapaint.ui.graphics_items.context_pin_item import ContextPinItem
 from intrapaint.ui.image_viewer import ImageViewer
-from intrapaint.undo_stack import UndoStack
 from test.base_test_case import IntraPaintTestCase
 from test.ui.canvas_extras_helpers import hide_category, move_cursor_over
 from test.tools.tool_test_case import ToolTestCase
@@ -160,13 +158,13 @@ class ImageViewerCanvasExtrasTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.image_stack = ImageStack(QSize(64, 64), QSize(64, 64), QSize(8, 8), QSize(64, 64),
-                                      UndoStack(), self.app_config, self.cache)
+                                      self.undo_stack, self.app_config, self.cache)
         image = QImage(64, 64, QImage.Format.Format_ARGB32_Premultiplied)
         image.fill(QColor(Qt.GlobalColor.red))
         self.image_stack.create_layer(image_data=image)
         self.image_stack.generation_area = QRect(8, 8, 32, 32)
         self.image_stack.context_pins.set_points([QPoint(4, 4)])
-        self.viewer = ImageViewer(None, self.image_stack, HotkeyFilter(), self.app_config, self.cache,
+        self.viewer = ImageViewer(None, self.image_stack, self.hotkey_filter, self.app_config, self.cache,
                                   use_keybindings=False)
         self.extras = self.viewer.canvas_extras
 

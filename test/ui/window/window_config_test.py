@@ -9,12 +9,9 @@ from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.tool_controller import ToolController
-from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.window.dock_registry import DockID
 from intrapaint.ui.window.main_window import MainWindow
-from intrapaint.undo_stack import UndoStack
-from intrapaint.util.application_state import AppStateTracker
 from test.base_test_case import IntraPaintTestCase
 from test.ui.window.procedural_layout import use_procedural_layout
 
@@ -43,8 +40,8 @@ class WindowConfigTest(IntraPaintTestCase):
 
     def _build_window(self) -> tuple[MainWindow, ToolController]:
         size = QSize(64, 64)
-        image_stack = ImageStack(size, size, size, size, UndoStack(), self.app_config, self.cache)
-        window = MainWindow(image_stack, AppStateTracker(), HotkeyFilter(), self.app_config, self.cache,
+        image_stack = ImageStack(size, size, size, size, self.undo_stack, self.app_config, self.cache)
+        window = MainWindow(image_stack, self.app_state, self.hotkey_filter, self.app_config, self.cache,
                             self.key_config)
         window.dock(DockID.TOOLS).set_content(QLabel('tools'))
         tool_controller = ToolController(image_stack, window.image_panel.image_viewer, self.app_config, self.cache,

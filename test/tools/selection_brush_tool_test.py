@@ -14,7 +14,6 @@ from intrapaint.image.layers.selection_layer import SelectionLayer
 from intrapaint.tools.context_pin_dragger import CONTEXT_PIN_CONTROL_HINT
 from intrapaint.tools.selection_brush_tool import SelectionBrushTool
 from intrapaint.util.visual.selection_mode import SelectionMode
-from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.image_utils import image_data_as_numpy_8bit
 from test.tools.tool_test_case import ToolTestCase
 
@@ -33,7 +32,7 @@ class SelectionBrushToolTest(ToolTestCase):
         self.tool = self.activate_tool(SelectionBrushTool(self.image_stack, self.image_viewer,
                                                           self.app_config, self.cache, self.key_config))
         self.selection_layer = self.image_stack.selection_layer
-        UndoStack().clear()
+        self.undo_stack.clear()
 
     def _marker_head_offset(self) -> int:
         """Returns how many image pixels above a pin, at 1:1 scale, its drawn marker's head is."""
@@ -44,7 +43,7 @@ class SelectionBrushToolTest(ToolTestCase):
         self.mouse_drag([QPoint(100, 100)], RIGHT)
         self.assertEqual(self.image_stack.context_pins.points, [QPoint(100, 100)])
         self.assertTrue(self.selection_layer.is_empty())
-        self.assertEqual(UndoStack().undo_count(), 1)
+        self.assertEqual(self.undo_stack.undo_count(), 1)
         self.assertEqual(len(self.image_viewer._context_pin_items), 1)  # pylint: disable=protected-access
 
     def test_no_pin_editing_or_hint_without_generator(self) -> None:
@@ -60,15 +59,15 @@ class SelectionBrushToolTest(ToolTestCase):
         self.mouse_drag([QPoint(200, 200)], RIGHT)
         self.mouse_drag([QPoint(100, 100), QPoint(150, 150)], RIGHT)
         self.assertEqual(self.image_stack.context_pins.points, [QPoint(100, 100)])
-        self.assertEqual(UndoStack().undo_count(), 0)
+        self.assertEqual(self.undo_stack.undo_count(), 0)
 
     def test_right_click_on_pin_removes_it(self) -> None:
         """A right-click on a pin's needle tip removes the pin, as one undo step."""
         self.image_stack.context_pins.set_points([QPoint(100, 100)], False)
         self.mouse_drag([QPoint(101, 99)], RIGHT)
         self.assertEqual(self.image_stack.context_pins.points, [])
-        self.assertEqual(UndoStack().undo_count(), 1)
-        UndoStack().undo()
+        self.assertEqual(self.undo_stack.undo_count(), 1)
+        self.undo_stack.undo()
         self.assertEqual(self.image_stack.context_pins.points, [QPoint(100, 100)])
 
     def test_right_click_on_marker_head_removes_pin(self) -> None:
@@ -88,8 +87,8 @@ class SelectionBrushToolTest(ToolTestCase):
         self.mouse_drag([QPoint(100, 100), QPoint(110, 105), QPoint(130, 120)], RIGHT)
         self.assertEqual(self.image_stack.context_pins.points, [QPoint(130, 120)])
         self.assertTrue(self.selection_layer.is_empty())
-        self.assertEqual(UndoStack().undo_count(), 1)
-        UndoStack().undo()
+        self.assertEqual(self.undo_stack.undo_count(), 1)
+        self.undo_stack.undo()
         self.assertEqual(self.image_stack.context_pins.points, [])
 
     def test_drag_existing_pin(self) -> None:
@@ -97,8 +96,8 @@ class SelectionBrushToolTest(ToolTestCase):
         self.image_stack.context_pins.set_points([QPoint(100, 100), QPoint(300, 300)], False)
         self.mouse_drag([QPoint(100, 100), QPoint(120, 110), QPoint(150, 120)], RIGHT)
         self.assertCountEqual(self.image_stack.context_pins.points, [QPoint(300, 300), QPoint(150, 120)])
-        self.assertEqual(UndoStack().undo_count(), 1)
-        UndoStack().undo()
+        self.assertEqual(self.undo_stack.undo_count(), 1)
+        self.undo_stack.undo()
         self.assertEqual(self.image_stack.context_pins.points, [QPoint(100, 100), QPoint(300, 300)])
 
     def test_drag_by_marker_head_keeps_grab_offset(self) -> None:
@@ -125,8 +124,8 @@ class SelectionBrushToolTest(ToolTestCase):
         self.image_stack.context_pins.set_points([QPoint(20, 100)], False)
         self.mouse_drag([QPoint(20, 100), QPoint(5, 100), QPoint(-20, 100)], RIGHT)
         self.assertEqual(self.image_stack.context_pins.points, [])
-        self.assertEqual(UndoStack().undo_count(), 1)
-        UndoStack().undo()
+        self.assertEqual(self.undo_stack.undo_count(), 1)
+        self.undo_stack.undo()
         self.assertEqual(self.image_stack.context_pins.points, [QPoint(20, 100)])
 
     def test_missed_release_finishes_drag(self) -> None:
@@ -135,7 +134,7 @@ class SelectionBrushToolTest(ToolTestCase):
         self.mouse_move(QPoint(130, 100), RIGHT)
         self.mouse_move(QPoint(160, 100), Qt.MouseButton.NoButton)
         self.assertEqual(self.image_stack.context_pins.points, [QPoint(130, 100)])
-        self.assertEqual(UndoStack().undo_count(), 1)
+        self.assertEqual(self.undo_stack.undo_count(), 1)
 
     def test_left_click_selects(self) -> None:
         """The left button selects as before and adds no pin."""
@@ -154,17 +153,17 @@ class SelectionBrushToolTest(ToolTestCase):
         painter.fillRect(rect, Qt.GlobalColor.red)
         painter.end()
         self.selection_layer.image = image
-        UndoStack().clear()
+        self.undo_stack.clear()
         return self._selection_mask()
 
     def _stroke_only_mask(self, points: list[QPoint]) -> np.ndarray:
         """Returns the pixels one stroke selects on an empty selection, then restores the empty selection."""
         self.selection_layer.clear(False)
-        UndoStack().clear()
+        self.undo_stack.clear()
         self.mouse_drag(points)
         mask = self._selection_mask()
         self.selection_layer.clear(False)
-        UndoStack().clear()
+        self.undo_stack.clear()
         return mask
 
     def test_replace_mode_stroke_replaces_selection(self) -> None:
@@ -175,10 +174,10 @@ class SelectionBrushToolTest(ToolTestCase):
         self.set_selection_mode(SelectionMode.REPLACE)
         self.mouse_drag(points)
         np.testing.assert_array_equal(self._selection_mask(), stroke)
-        self.assertEqual(UndoStack().undo_count(), 1)
-        UndoStack().undo()
+        self.assertEqual(self.undo_stack.undo_count(), 1)
+        self.undo_stack.undo()
         np.testing.assert_array_equal(self._selection_mask(), existing)
-        UndoStack().redo()
+        self.undo_stack.redo()
         np.testing.assert_array_equal(self._selection_mask(), stroke)
 
     def test_intersect_mode_stroke_keeps_overlap(self) -> None:
@@ -192,8 +191,8 @@ class SelectionBrushToolTest(ToolTestCase):
         self.assertTrue(expected.any())
         self.assertFalse(np.array_equal(expected, stroke))
         np.testing.assert_array_equal(self._selection_mask(), expected)
-        self.assertEqual(UndoStack().undo_count(), 1)
-        UndoStack().undo()
+        self.assertEqual(self.undo_stack.undo_count(), 1)
+        self.undo_stack.undo()
         np.testing.assert_array_equal(self._selection_mask(), existing)
 
     def test_add_mode_stroke_keeps_existing_selection(self) -> None:
@@ -215,7 +214,7 @@ class SelectionBrushToolTest(ToolTestCase):
         with self._with_modifiers(ALT):
             self.mouse_drag(points, modifiers=ALT)
         np.testing.assert_array_equal(self._selection_mask(), existing & ~stroke)
-        self.assertEqual(UndoStack().undo_count(), 1)
+        self.assertEqual(self.undo_stack.undo_count(), 1)
 
     def test_alt_pressed_again_fixes_angle(self) -> None:
         """Alt held at the press fixes the stroke's angle once it is released and pressed again during the stroke."""
@@ -288,7 +287,7 @@ class SelectionBrushStrokeTest(ToolTestCase):
         brush = self.tool.brush
         assert isinstance(brush, QtPaintBrush)
         self.brush = brush
-        UndoStack().clear()
+        self.undo_stack.clear()
 
     def _set_deselect_mode(self) -> None:
         """Switches the tool to erasing selection through the shared selection mode."""
@@ -297,7 +296,7 @@ class SelectionBrushStrokeTest(ToolTestCase):
     def _select_all(self) -> QImage:
         """Selects the whole image outside the undo history, and returns the selection layer image."""
         self.selection_layer.select_all()
-        UndoStack().clear()
+        self.undo_stack.clear()
         return self.selection_layer.image
 
     def _brush_stroke(self, points: list[tuple[int, int, float]]) -> QImage:
@@ -335,10 +334,10 @@ class SelectionBrushStrokeTest(ToolTestCase):
            and its outline."""
         stroke_image = self.selection_layer.image
         outline = _outline_points(self.selection_layer)
-        self.assertEqual(UndoStack().undo_count(), 1)
-        UndoStack().undo()
+        self.assertEqual(self.undo_stack.undo_count(), 1)
+        self.undo_stack.undo()
         self.assert_images_equal(self.selection_layer.image, initial_image)
-        UndoStack().redo()
+        self.undo_stack.redo()
         self.assert_images_equal(self.selection_layer.image, stroke_image)
         self.assertCountEqual(_outline_points(self.selection_layer), outline)
 
@@ -348,7 +347,7 @@ class SelectionBrushStrokeTest(ToolTestCase):
         self.mouse_drag(CURVE_POINTS)
         self.assert_selection_state('hard_select')
         self.assert_one_undo_step(initial_image)
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assertTrue(self.selection_layer.is_empty())
         self.assertEqual(self.selection_layer.outline, [])
         self.assertIsNone(self.selection_layer.get_selection_bounds())
@@ -364,7 +363,7 @@ class SelectionBrushStrokeTest(ToolTestCase):
         self._soften_brush()
         self.mouse_drag(CURVE_POINTS)
         self.assert_selection_state('hard_select')
-        self.assertEqual(UndoStack().undo_count(), 1)
+        self.assertEqual(self.undo_stack.undo_count(), 1)
 
     def test_hard_stroke_deselects(self) -> None:
         """In deselect mode, a drag with the hard brush clears selection along the stroke, as one undo step."""
@@ -381,7 +380,7 @@ class SelectionBrushStrokeTest(ToolTestCase):
         self._soften_brush()
         self.mouse_drag(CURVE_POINTS)
         self.assert_selection_state('hard_deselect')
-        self.assertEqual(UndoStack().undo_count(), 1)
+        self.assertEqual(self.undo_stack.undo_count(), 1)
 
     def test_stroke_leaving_image_selects(self) -> None:
         """A stroke that leaves and re-enters the image selects only inside it, as one undo step."""
@@ -404,8 +403,8 @@ class SelectionBrushStrokeTest(ToolTestCase):
         first_image = self.selection_layer.image
         first_outline = _outline_points(self.selection_layer)
         self.mouse_drag([QPoint(30, 100), QPoint(80, 90), QPoint(140, 110)])
-        self.assertEqual(UndoStack().undo_count(), 2)
-        UndoStack().undo()
+        self.assertEqual(self.undo_stack.undo_count(), 2)
+        self.undo_stack.undo()
         self.assert_images_equal(self.selection_layer.image, first_image)
         self.assertCountEqual(_outline_points(self.selection_layer), first_outline)
 
@@ -415,7 +414,7 @@ class SelectionBrushStrokeTest(ToolTestCase):
         self.brush.brush_size = 24
         self._brush_stroke([(20 + i * 6, 64, 0.2 + i * 0.04) for i in range(21)])
         self.assert_selection_state('pressure_select')
-        self.assertEqual(UndoStack().undo_count(), 1)
+        self.assertEqual(self.undo_stack.undo_count(), 1)
 
     def test_pressure_ignored_for_opacity_and_hardness(self) -> None:
         """On the selection layer, pressure changes size only, even with pressure_opacity and pressure_hardness on.
@@ -431,7 +430,7 @@ class SelectionBrushStrokeTest(ToolTestCase):
         line = [(20 + i * 10, 64) for i in range(13)]
         self.brush.brush_size = 32
         pressure_image = self._brush_stroke([(x, y, 0.5) for x, y in line])
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.brush.pressure_size = True
         self.brush.pressure_opacity = False
         self.brush.pressure_hardness = False

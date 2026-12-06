@@ -7,14 +7,12 @@ from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import QApplication
 
 from intrapaint.config.application_config import AppConfig
-from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.canvas_extras import CanvasExtraCategory
 from intrapaint.ui.panel.image_panel import ImagePanel, MENU_ACTION_CLEAR_GUIDES, MENU_ACTION_LOCK_GUIDES
 from intrapaint.ui.widget.guide_handle_bar import GuideHandleBar, GuideHandleStrip, MENU_ACTION_DELETE_GUIDE
 from intrapaint.ui.widget.ruler import Ruler
 from intrapaint.ui.widget.ruler_guides import RulerGuides
-from intrapaint.undo_stack import UndoStack
 from test.base_test_case import IntraPaintTestCase
 from test.ui.canvas_extras_helpers import hide_category
 
@@ -94,8 +92,8 @@ class GuidePanelTestCase(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.image_stack = ImageStack(IMAGE_SIZE, QSize(256, 256), QSize(8, 8), QSize(2048, 2048),
-                                      UndoStack(), self.app_config, self.cache)
-        self.panel = ImagePanel(self.image_stack, HotkeyFilter(), self.app_config, self.cache, self.key_config,
+                                      self.undo_stack, self.app_config, self.cache)
+        self.panel = ImagePanel(self.image_stack, self.hotkey_filter, self.app_config, self.cache, self.key_config,
                                 include_rulers=True)
         self.panel.resize(PANEL_SIZE)
         self.panel.show()

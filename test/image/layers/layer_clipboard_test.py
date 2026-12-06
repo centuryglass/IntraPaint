@@ -16,7 +16,6 @@ from intrapaint.image.layers.layer import Layer
 from intrapaint.image.layers.layer_content_ops import clear_selected
 from intrapaint.image.layers.text_layer import TextLayer
 from intrapaint.image.text_rect import TextRect
-from intrapaint.undo_stack import UndoStack
 from test.image.layers.image_stack_state import ImageStackOpTestCase, masked_to_rect, noise_image, select_rect
 from test.render_assertions import full_render
 
@@ -55,7 +54,7 @@ class CopyPasteTest(ImageStackOpTestCase):
         """Copies source's selected content and pastes it above the top layer, checking the pasted layer renders the
         pixels source rendered inside the selection."""
         expected = masked_to_rect(self.render_alone(source), SELECTED)
-        UndoStack().clear()
+        self.undo_stack.clear()
         before = self.capture()
         self.image_stack.clipboard.copy_selected(source)
         self.capture().assert_matches(before, 'copy')
@@ -76,7 +75,7 @@ class CopyPasteTest(ImageStackOpTestCase):
         expected = masked_to_rect(full_render(self.image_stack), SELECTED)
         copied = self.image_stack.clipboard.copy_merged()
         self.assertIsNotNone(copied)
-        UndoStack().clear()
+        self.undo_stack.clear()
         self.image_stack.active_layer = self.top
         pasted = self.paste()
         self.assertEqual(CompositeMode.NORMAL, pasted.composition_mode)
@@ -93,7 +92,7 @@ class CopyPasteTest(ImageStackOpTestCase):
         select_rect(self.image_stack, QRect(-10, -10, 20, 18))
         expected = masked_to_rect(full_render(self.image_stack), QRect(0, 0, 10, 8))
         self.assertIsNotNone(self.image_stack.clipboard.copy_merged())
-        UndoStack().clear()
+        self.undo_stack.clear()
         self.image_stack.active_layer = self.top
         pasted = self.paste()
         for layer in list(self.stack.child_layers):
@@ -125,7 +124,7 @@ class CopyPasteTest(ImageStackOpTestCase):
         """A pasted layer keeps the copied layer's opacity and composite mode, in every mode."""
         for mode in CompositeMode:
             with self.subTest(mode=mode.name):
-                UndoStack().clear()
+                self.undo_stack.clear()
                 self.setUp()
                 self.top.set_opacity(0.5)
                 self.top.set_composition_mode(mode)
@@ -161,11 +160,11 @@ class CopyPasteTest(ImageStackOpTestCase):
 
     def test_paste_nothing_copied(self) -> None:
         """Paste does nothing before anything is copied."""
-        UndoStack().clear()
+        self.undo_stack.clear()
         before = self.capture()
         self.image_stack.clipboard.paste()
         self.capture().assert_matches(before, 'paste')
-        self.assertEqual(0, UndoStack().undo_count())
+        self.assertEqual(0, self.undo_stack.undo_count())
 
     def test_cut_returns_removed_content(self) -> None:
         """A cut returns the content it removed, matching what paste puts in the new layer."""
@@ -259,11 +258,11 @@ class CopyPasteTest(ImageStackOpTestCase):
         """Declining to convert a text layer cancels the cut, and keeps the earlier copy for paste."""
         text_layer = self._add_text_layer()
         self.image_stack.clipboard.copy_selected(self.top)
-        UndoStack().clear()
+        self.undo_stack.clear()
         before = self.capture()
         self.assertIsNone(self.image_stack.clipboard.cut_selected(text_layer))
         self.capture().assert_matches(before, 'declined cut')
-        self.assertEqual(0, UndoStack().undo_count())
+        self.assertEqual(0, self.undo_stack.undo_count())
         self.image_stack.active_layer = self.top
         pasted = self.paste()
         self.assertEqual(SELECTED.intersected(self.top.transformed_bounds), pasted.transformed_bounds)
@@ -274,11 +273,11 @@ class CopyPasteTest(ImageStackOpTestCase):
         returns None."""
         text_layer = self._add_text_layer()
         select_rect(self.image_stack, QRect(28, 20, 4, 4))
-        UndoStack().clear()
+        self.undo_stack.clear()
         before = self.capture()
         self.assertIsNone(self.image_stack.clipboard.cut_selected(text_layer))
         self.capture().assert_matches(before, 'empty cut')
-        self.assertEqual(0, UndoStack().undo_count())
+        self.assertEqual(0, self.undo_stack.undo_count())
         confirm.assert_not_called()
 
     @staticmethod

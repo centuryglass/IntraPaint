@@ -10,7 +10,6 @@ from intrapaint.controller import color_controller
 from intrapaint.image.layers.image_layer import ImageLayer
 from intrapaint.tools.fill_tool import FillTool
 from intrapaint.ui.input_fields.fill_style_combo_box import BRUSH_PATTERN_DENSE_4
-from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.gradient import Gradient, GradientKind
 from intrapaint.util.visual.image_utils import image_data_as_numpy_8bit_readonly
 from test.tools.eyedropper_tool_test import solid_image
@@ -74,7 +73,7 @@ class FillToolTest(ToolTestCase):
         self.fill_tool = FillTool(self.image_stack, self.app_config, self.cache, self.key_config)
         self.tool_controller.add_tool(self.fill_tool)
         self.activate_tool(self.fill_tool)
-        UndoStack().clear()
+        self.undo_stack.clear()
 
     def tearDown(self) -> None:
         self.assert_valid_premultiplied(self.layer.image)
@@ -118,7 +117,7 @@ class FillToolTest(ToolTestCase):
         painter.fillRect(island, BASE_COLOR)
         painter.end()
         self.layer.image = image
-        UndoStack().clear()
+        self.undo_stack.clear()
         self.mouse_drag([SEED_POINT])
         self.assert_filled_exactly(self.layer, image, region_mask(self.IMAGE_SIZE, BASE_RECT))
 
@@ -134,15 +133,15 @@ class FillToolTest(ToolTestCase):
         """Each fill adds one undo entry, and undoing them in turn restores each earlier image."""
         initial_image = self.layer.image
         self.mouse_drag([SEED_POINT])
-        self.assertEqual(UndoStack().undo_count(), 1)
+        self.assertEqual(self.undo_stack.undo_count(), 1)
         after_first = self.layer.image
         self.mouse_drag([FAR_RECT.center()])
-        self.assertEqual(UndoStack().undo_count(), 2)
-        UndoStack().undo()
+        self.assertEqual(self.undo_stack.undo_count(), 2)
+        self.undo_stack.undo()
         self.assert_images_equal(self.layer.image, after_first)
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assert_images_equal(self.layer.image, initial_image)
-        UndoStack().redo()
+        self.undo_stack.redo()
         self.assert_images_equal(self.layer.image, after_first)
 
     def test_right_click_does_not_fill(self) -> None:
@@ -150,12 +149,12 @@ class FillToolTest(ToolTestCase):
         initial_image = self.layer.image
         self.mouse_drag([SEED_POINT], Qt.MouseButton.RightButton)
         self.assert_images_equal(self.layer.image, initial_image)
-        self.assertEqual(UndoStack().undo_count(), 0)
+        self.assertEqual(self.undo_stack.undo_count(), 0)
 
     def test_opaque_fill_replaces_translucent_region(self) -> None:
         """An opaque fill color covers partly transparent pixels completely."""
         self.layer.image = solid_image(self.IMAGE_SIZE, QColor(255, 0, 0, 128))
-        UndoStack().clear()
+        self.undo_stack.clear()
         initial_image = self.layer.image
         self.mouse_drag([SEED_POINT])
         self.assert_filled_exactly(self.layer, initial_image, region_mask(self.IMAGE_SIZE, QRect(QPoint(), self.IMAGE_SIZE)))
@@ -164,7 +163,7 @@ class FillToolTest(ToolTestCase):
         """A translucent fill color blends with the opaque pixels under it and leaves them opaque."""
         color_controller.set_foreground(self.cache, QColor(0, 0, 255, 128))
         self.layer.image = solid_image(self.IMAGE_SIZE, QColor(255, 0, 0))
-        UndoStack().clear()
+        self.undo_stack.clear()
         self.mouse_drag([SEED_POINT])
         pixels = image_data_as_numpy_8bit_readonly(self.layer.image)
         blended = QColor(self.layer.image.pixelColor(SEED_POINT))
@@ -180,7 +179,7 @@ class FillToolTest(ToolTestCase):
         fill_color = QColor(255, 128, 0, 128)
         color_controller.set_foreground(self.cache, fill_color)
         self.layer.image = solid_image(self.IMAGE_SIZE, QColor(Qt.GlobalColor.transparent))
-        UndoStack().clear()
+        self.undo_stack.clear()
         initial_image = self.layer.image
         self.mouse_drag([SEED_POINT])
         self.assert_filled_exactly(self.layer, initial_image, region_mask(self.IMAGE_SIZE, QRect(QPoint(), self.IMAGE_SIZE)),
@@ -190,7 +189,7 @@ class FillToolTest(ToolTestCase):
     def test_transparent_region_fills(self) -> None:
         """Fully transparent pixels form one region that fills like any other color."""
         self.layer.image = solid_image(self.IMAGE_SIZE, QColor(Qt.GlobalColor.transparent))
-        UndoStack().clear()
+        self.undo_stack.clear()
         initial_image = self.layer.image
         self.mouse_drag([SEED_POINT])
         self.assert_filled_exactly(self.layer, initial_image, region_mask(self.IMAGE_SIZE, QRect(QPoint(), self.IMAGE_SIZE)))
@@ -200,7 +199,7 @@ class FillToolTest(ToolTestCase):
         top = self.image_stack.create_layer(image_data=solid_image(self.IMAGE_SIZE, QColor(Qt.GlobalColor.transparent)))
         self.image_stack.active_layer = top
         lower_image = self.layer.image
-        UndoStack().clear()
+        self.undo_stack.clear()
         initial_image = top.image
         self.mouse_drag([SEED_POINT])
         self.assert_filled_exactly(top, initial_image, region_mask(self.IMAGE_SIZE, QRect(QPoint(), self.IMAGE_SIZE)))
@@ -214,12 +213,12 @@ class FillToolTest(ToolTestCase):
         self.image_stack.active_layer = top
         self.image_stack.flush_render()
         lower_image = self.layer.image
-        UndoStack().clear()
+        self.undo_stack.clear()
         initial_image = top.image
         self.mouse_drag([SEED_POINT])
         self.assert_filled_exactly(top, initial_image, region_mask(self.IMAGE_SIZE, BASE_RECT))
         self.assert_images_equal(self.layer.image, lower_image)
-        self.assertEqual(UndoStack().undo_count(), 1)
+        self.assertEqual(self.undo_stack.undo_count(), 1)
 
     def test_sample_merged_with_transformed_active_layer(self) -> None:
         """Sample-merged regions map into a transformed active layer's own coordinates."""
@@ -228,7 +227,7 @@ class FillToolTest(ToolTestCase):
         top.transform = QTransform.fromTranslate(4, 0)
         self.image_stack.active_layer = top
         self.image_stack.flush_render()
-        UndoStack().clear()
+        self.undo_stack.clear()
         initial_image = top.image
         # Image x 4-7 is BASE_RECT and image x 8-11 is NEAR_RECT, so layer x 0-3 is the region:
         self.mouse_drag([QPoint(5, 2)])
@@ -239,7 +238,7 @@ class FillToolTest(ToolTestCase):
         """A click on a translated layer fills the region under the clicked image point, in layer coordinates."""
         self.layer.transform = QTransform.fromTranslate(4, 0)
         self.image_stack.flush_render()
-        UndoStack().clear()
+        self.undo_stack.clear()
         initial_image = self.layer.image
         # Image point (14, 3) is layer point (10, 3), inside NEAR_RECT:
         self.mouse_drag([QPoint(14, 3)])
@@ -249,7 +248,7 @@ class FillToolTest(ToolTestCase):
         """A click on a scaled layer fills the region under the clicked image point, in layer coordinates."""
         self.layer.transform = QTransform.fromScale(0.5, 0.5)
         self.image_stack.flush_render()
-        UndoStack().clear()
+        self.undo_stack.clear()
         initial_image = self.layer.image
         # Image point (6, 3) is layer point (12, 6), inside FAR_RECT:
         self.mouse_drag([QPoint(6, 3)])
@@ -259,11 +258,11 @@ class FillToolTest(ToolTestCase):
         """A click on an image point outside the active layer's bounds changes nothing."""
         self.layer.transform = QTransform.fromTranslate(8, 0)
         self.image_stack.flush_render()
-        UndoStack().clear()
+        self.undo_stack.clear()
         initial_image = self.layer.image
         self.mouse_drag([QPoint(3, 3)])
         self.assert_images_equal(self.layer.image, initial_image)
-        self.assertEqual(UndoStack().undo_count(), 0)
+        self.assertEqual(self.undo_stack.undo_count(), 0)
 
     def _select(self, rect: QRect) -> None:
         selection_layer = self.image_stack.selection_layer
@@ -272,7 +271,7 @@ class FillToolTest(ToolTestCase):
         painter.fillRect(rect, QColor(255, 0, 0))
         painter.end()
         selection_layer.image = image
-        UndoStack().clear()
+        self.undo_stack.clear()
 
     def test_paint_selection_only_limits_fill_to_selection(self) -> None:
         """With PAINT_SELECTION_ONLY on, the fill covers only the selected part of the region."""
@@ -321,7 +320,7 @@ class FillToolTest(ToolTestCase):
             self.mouse_drag([SEED_POINT])
         mock_error.assert_called_once()
         self.assert_images_equal(self.layer.image, initial_image)
-        self.assertEqual(UndoStack().undo_count(), 0)
+        self.assertEqual(self.undo_stack.undo_count(), 0)
 
     def test_pattern_fills_part_of_region(self) -> None:
         """A brush pattern fills a strict, non-empty subset of the region and nothing outside it."""
@@ -339,13 +338,13 @@ class FillToolTest(ToolTestCase):
     def test_locked_layer_refuses_fill(self) -> None:
         """A click on a locked layer shows an error and changes nothing."""
         self.layer.locked = True
-        UndoStack().clear()
+        self.undo_stack.clear()
         initial_image = self.layer.image
         with patch('intrapaint.tools.base_tool.show_error_dialog') as mock_error:
             self.mouse_drag([SEED_POINT])
         mock_error.assert_called_once()
         self.assert_images_equal(self.layer.image, initial_image)
-        self.assertEqual(UndoStack().undo_count(), 0)
+        self.assertEqual(self.undo_stack.undo_count(), 0)
         self.layer.locked = False
 
     def test_layer_in_hidden_group_refuses_fill(self) -> None:

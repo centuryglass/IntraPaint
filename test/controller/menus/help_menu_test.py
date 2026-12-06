@@ -5,7 +5,6 @@ from PySide6.QtWidgets import QMainWindow, QMessageBox
 
 from intrapaint.controller.menus.help_menu import HelpMenu, MENU_HELP, HELP_INDEX_LINK, ISSUES_LINK, RELEASES_LINK, \
     LICENSE_LINK
-from intrapaint.util.application_state import AppStateTracker
 from test.base_test_case import IntraPaintTestCase
 
 VERSION = 'v0.0.0-test'
@@ -17,7 +16,7 @@ class HelpMenuTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.window = QMainWindow()
-        self.menu = HelpMenu(AppStateTracker(), self.window, self.key_config, VERSION)
+        self.menu = HelpMenu(self.app_state, self.window, self.key_config, VERSION)
         self.menu.build_menus()
 
     def test_actions_in_declaration_order(self) -> None:

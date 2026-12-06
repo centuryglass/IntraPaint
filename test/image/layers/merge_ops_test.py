@@ -15,7 +15,6 @@ from intrapaint.image.layers.image_layer import ImageLayer
 from intrapaint.image.layers.merge_ops import flatten_layer, layer_is_flat, merge_all_visible, merge_group, \
     merge_layer_down
 from intrapaint.image.text_rect import TextRect
-from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.image_utils import (image_content_bounds, image_data_as_numpy_8bit,
                                                 image_data_as_numpy_8bit_readonly)
 from test.image.layers.image_stack_state import CANVAS_SIZE, ImageStackOpTestCase, noise_image
@@ -45,12 +44,12 @@ class MergeTestCase(ImageStackOpTestCase):
 
     def assert_blocked(self, operation, error_dialog: MagicMock) -> None:
         """Checks that operation shows one error and changes nothing."""
-        UndoStack().clear()
+        self.undo_stack.clear()
         before = self.capture()
         operation()
         error_dialog.assert_called_once()
         self.capture().assert_matches(before, 'blocked merge')
-        self.assertEqual(0, UndoStack().undo_count())
+        self.assertEqual(0, self.undo_stack.undo_count())
 
 
 class MergeLayerDownTest(MergeTestCase):
@@ -74,7 +73,7 @@ class MergeLayerDownTest(MergeTestCase):
         """The top layer's opacity and composite mode apply when merging onto the bottom layer."""
         for mode in CompositeMode:
             with self.subTest(mode=mode.name):
-                UndoStack().clear()
+                self.undo_stack.clear()
                 self.setUp()
                 self.top.set_composition_mode(mode)
                 self.top.set_opacity(0.6)
@@ -85,7 +84,7 @@ class MergeLayerDownTest(MergeTestCase):
         self.base.set_opacity(0.5)
         self.assert_composite_kept(lambda: merge_layer_down(self.image_stack, self.top))
         self.assertEqual(1.0, self.base.opacity)
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assertEqual(0.5, self.base.opacity)
 
     def test_merge_down_onto_translucent_alpha_locked_base(self) -> None:
@@ -123,18 +122,18 @@ class MergeLayerDownTest(MergeTestCase):
         text_layer = self.image_stack.create_text_layer(_text_data(), self.image_stack.layer_stack, 0)
         self.assert_composite_kept(lambda: merge_layer_down(self.image_stack, text_layer))
         self.assertEqual([], self.image_stack.text_layers)
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assertIs(text_layer, self.image_stack.layer_stack.child_layers[0])
 
     @patch(CONFIRM_RENDER_TEXT, return_value=False)
     def test_merge_text_layer_down_cancelled(self, _) -> None:
         """Declining to convert a text layer cancels the merge."""
         text_layer = self.image_stack.create_text_layer(_text_data(), self.image_stack.layer_stack, 0)
-        UndoStack().clear()
+        self.undo_stack.clear()
         before = self.capture()
         merge_layer_down(self.image_stack, text_layer)
         self.capture().assert_matches(before, 'cancelled merge')
-        self.assertEqual(0, UndoStack().undo_count())
+        self.assertEqual(0, self.undo_stack.undo_count())
 
     @patch(ERROR_DIALOG)
     def test_merge_down_hidden_blocked(self, error_dialog) -> None:
@@ -151,11 +150,11 @@ class MergeLayerDownTest(MergeTestCase):
         group = self.add_group('group')
         self.image_stack.move_layer(group, self.image_stack.layer_stack, 1)
         self.add_layer('child', 3, parent=group)
-        UndoStack().clear()
+        self.undo_stack.clear()
         before = self.capture()
         merge_layer_down(self.image_stack, group)
         self.capture().assert_matches(before, 'merging group down')
-        self.assertEqual(0, UndoStack().undo_count())
+        self.assertEqual(0, self.undo_stack.undo_count())
 
     @patch(ERROR_DIALOG)
     def test_merge_down_onto_locked_blocked(self, error_dialog) -> None:
@@ -173,11 +172,11 @@ class MergeLayerDownTest(MergeTestCase):
 
     def test_merge_down_bottom_layer_does_nothing(self) -> None:
         """Merging the bottom layer of a group does nothing."""
-        UndoStack().clear()
+        self.undo_stack.clear()
         before = self.capture()
         merge_layer_down(self.image_stack, self.base)
         self.capture().assert_matches(before, 'merging bottom layer')
-        self.assertEqual(0, UndoStack().undo_count())
+        self.assertEqual(0, self.undo_stack.undo_count())
 
     def test_merge_down_in_group(self) -> None:
         """Merging inside a group merges onto the layer below within the group."""
@@ -218,7 +217,7 @@ class MergeGroupTest(MergeTestCase):
         """Child opacity and composite modes are applied by the merge."""
         for mode in CompositeMode:
             with self.subTest(mode=mode.name):
-                UndoStack().clear()
+                self.undo_stack.clear()
                 self.setUp()
                 self.child_a.set_composition_mode(mode)
                 self.child_a.set_opacity(0.7)
@@ -228,7 +227,7 @@ class MergeGroupTest(MergeTestCase):
         """Group opacity applies to the merged layer's pixels, for isolated and non-isolated groups."""
         for isolate in (False, True):
             with self.subTest(isolate=isolate):
-                UndoStack().clear()
+                self.undo_stack.clear()
                 self.setUp()
                 self.group.set_isolate(isolate)
                 self.group.set_opacity(0.5)
@@ -257,12 +256,12 @@ class MergeGroupTest(MergeTestCase):
 
     def test_merge_layer_stack_does_nothing(self) -> None:
         """merge_group ignores the root layer stack and non-group layers."""
-        UndoStack().clear()
+        self.undo_stack.clear()
         before = self.capture()
         merge_group(self.image_stack, self.image_stack.layer_stack)
         merge_group(self.image_stack, self.child_a)
         self.capture().assert_matches(before, 'ignored merge')
-        self.assertEqual(0, UndoStack().undo_count())
+        self.assertEqual(0, self.undo_stack.undo_count())
 
     def test_flatten_image_layer(self) -> None:
         """Flattening a translucent, transformed layer over an opaque layer bakes its opacity and transform in."""
@@ -312,7 +311,7 @@ class MergeGroupTest(MergeTestCase):
         self.assert_composite_kept(lambda: flatten_layer(self.image_stack, text_layer))
         self.assertEqual([], self.image_stack.text_layers)
         self.assertIsInstance(self.image_stack.layer_stack.child_layers[0], ImageLayer)
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assertIs(text_layer, self.image_stack.layer_stack.child_layers[0])
 
     def test_flatten_over_translucent_layer(self) -> None:
@@ -373,11 +372,11 @@ class MergeAllVisibleTest(MergeTestCase):
     def test_merge_all_visible_hidden_child_cancelled(self, _) -> None:
         """Declining to delete a hidden child cancels the merge."""
         self.child_base.set_visible(False)
-        UndoStack().clear()
+        self.undo_stack.clear()
         before = self.capture()
         merge_all_visible(self.image_stack)
         self.capture().assert_matches(before, 'cancelled merge')
-        self.assertEqual(0, UndoStack().undo_count())
+        self.assertEqual(0, self.undo_stack.undo_count())
 
     @patch(ERROR_DIALOG)
     def test_merge_all_visible_locked_blocked(self, error_dialog) -> None:
@@ -391,7 +390,7 @@ class MergeAllVisibleTest(MergeTestCase):
         text_layer = self.image_stack.create_text_layer(_text_data(), self.image_stack.layer_stack, 0)
         self.assert_composite_kept(lambda: merge_all_visible(self.image_stack))
         self.assertEqual([], self.image_stack.text_layers)
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assertIs(text_layer, self.image_stack.layer_stack.child_layers[0])
 
 

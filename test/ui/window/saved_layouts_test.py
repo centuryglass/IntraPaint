@@ -6,14 +6,11 @@ from unittest.mock import patch
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtWidgets import QApplication, QLabel
 
-from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.window import saved_layouts
 from intrapaint.ui.window.dock_registry import DockID
 from intrapaint.ui.window.dock_state import read_dock_groups
 from intrapaint.ui.window.main_window import MainWindow, DOCK_STATE_VERSION
-from intrapaint.undo_stack import UndoStack
-from intrapaint.util.application_state import AppStateTracker
 from test.base_test_case import IntraPaintTestCase
 from test.ui.window.procedural_layout import use_procedural_layout
 
@@ -88,9 +85,9 @@ class ApplyDockStateTest(IntraPaintTestCase):
         self.addCleanup(screen_patch.stop)
         use_procedural_layout(self)
         test_size = QSize(64, 64)
-        self.image_stack = ImageStack(test_size, test_size, test_size, test_size, UndoStack(), self.app_config,
+        self.image_stack = ImageStack(test_size, test_size, test_size, test_size, self.undo_stack, self.app_config,
                                       self.cache)
-        self.window = MainWindow(self.image_stack, AppStateTracker(), HotkeyFilter(), self.app_config, self.cache,
+        self.window = MainWindow(self.image_stack, self.app_state, self.hotkey_filter, self.app_config, self.cache,
                                  self.key_config)
         for dock in (self.window.dock(DockID.TOOLS), self.window.dock(DockID.GENERATION), self.window.dock(DockID.LAYERS),
                      self.window.dock(DockID.COLOR), self.window.dock(DockID.NAVIGATION)):

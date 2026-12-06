@@ -16,7 +16,6 @@ from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.image.metadata_file import read_file_metadata, write_file_metadata, metadata_write_method, \
     MetadataWriteMethod, save_metadata_copy, png_with_metadata, jpeg_with_metadata
 from intrapaint.image.open_raster import save_ora_image, read_ora_image
-from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.image_format_utils import save_image_with_metadata
 from test.base_test_case import IntraPaintTestCase
 from test.image.image_metadata_test import photo_metadata
@@ -246,7 +245,7 @@ class MetadataFileTest(IntraPaintTestCase):
         """An .ora file's metadata is replaced without loading it, and every other archive member is unchanged."""
         path = self._path('layers.ora')
         image_stack = ImageStack(QSize(*SIZE), QSize(8, 8), QSize(8, 8), QSize(64, 64),
-                                 UndoStack(), self.app_config, self.cache)
+                                 self.undo_stack, self.app_config, self.cache)
         layer_image = QImage(QSize(*SIZE), QImage.Format.Format_ARGB32_Premultiplied)
         layer_image.fill(QColor(10, 20, 30))
         image_stack.create_layer('one', layer_image)
@@ -272,7 +271,7 @@ class MetadataFileTest(IntraPaintTestCase):
         self.assertTrue(all(name in ('extended_data.xml', 'META-INF/metadata.xml') or name.startswith(
             'data/extensions/metadata/') for name in changed), changed)
         reloaded_stack = ImageStack(QSize(1, 1), QSize(8, 8), QSize(8, 8), QSize(64, 64),
-                                    UndoStack(), self.app_config, self.cache)
+                                    self.undo_stack, self.app_config, self.cache)
         reloaded = read_ora_image(reloaded_stack, path)
         self.assertEqual(EDITED, reloaded.parameters)
         self.assertEqual((300, 300), reloaded.format_info['dpi'])

@@ -18,7 +18,6 @@ from intrapaint.image.filter.saturation import SaturationFilter
 from intrapaint.image.filter.sharpen import SharpenFilter
 from intrapaint.image.layers.image_layer import ImageLayer
 from intrapaint.image.layers.image_stack import ImageStack
-from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.image_utils import image_data_as_numpy_8bit, create_transparent_image
 from test.image.brush.brush_test_case import BrushTestCase, LAYER_SIZE, brush_test_pattern, opacity_gradient_image, \
     line_points, rect_mask
@@ -45,8 +44,8 @@ class FilterBrushTest(BrushTestCase):
         super().setUp()
         # Filters only use the image stack when applied from the menu:
         self.image_stack = ImageStack(LAYER_SIZE, LAYER_SIZE, QSize(8, 8), QSize(1024, 1024),
-                                      UndoStack(), self.app_config, self.cache)
-        self.layer = ImageLayer(brush_test_pattern(), 'filter test layer', UndoStack())
+                                      self.undo_stack, self.app_config, self.cache)
+        self.layer = ImageLayer(brush_test_pattern(), 'filter test layer', self.undo_stack)
         self.brush = FilterBrush(BlurFilter(self.image_stack), self.layer)
         self.brush.brush_size = 24
         self.brush.opacity = 1.0
@@ -286,16 +285,16 @@ class FilterBrushTest(BrushTestCase):
         self.brush.antialiasing = True
         self.use_filter(BlurFilter(self.image_stack), [MODE_GAUSSIAN, 4.0])
         buffered_image = self.stroke(zigzag_points())
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assert_images_equal(self.layer.image, brush_test_pattern())
         flushed_image = self.stroke(zigzag_points(), flush_after_each_point=True)
         self.assert_images_equal(flushed_image, buffered_image)
 
     def test_undo_restores_layer(self) -> None:
         """Each filter stroke is one undo step, and undoing it restores the layer."""
-        UndoStack().clear()
+        self.undo_stack.clear()
         image = self.stroke(zigzag_points())
         self.assertNotEqual(image, brush_test_pattern())
-        self.assertEqual(UndoStack().undo_count(), 1)
-        UndoStack().undo()
+        self.assertEqual(self.undo_stack.undo_count(), 1)
+        self.undo_stack.undo()
         self.assert_images_equal(self.layer.image, brush_test_pattern())

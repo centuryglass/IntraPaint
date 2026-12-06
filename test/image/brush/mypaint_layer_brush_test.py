@@ -9,7 +9,6 @@ from intrapaint.image.brush.mypaint_layer_brush import MyPaintLayerBrush
 from intrapaint.image.layers.image_layer import ImageLayer
 from intrapaint.image.mypaint.mypaint_brush import MyPaintBrush
 from intrapaint.image.mypaint.libmypaint import TILE_DIM
-from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.image_utils import image_data_as_numpy_8bit_readonly
 from intrapaint.util.visual.image_utils import create_transparent_image
 from test.image.brush.brush_test_case import BrushTestCase, LAYER_SIZE, StrokePoint, brush_test_pattern, \
@@ -46,7 +45,7 @@ class MyPaintLayerBrushTest(BrushTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.layer = ImageLayer(brush_test_pattern(), 'mypaint test layer', UndoStack())
+        self.layer = ImageLayer(brush_test_pattern(), 'mypaint test layer', self.undo_stack)
         self.brush = MyPaintLayerBrush(self.layer)
         self.brush.brush_path = BULK_BRUSH
         self.brush.brush_size = 20

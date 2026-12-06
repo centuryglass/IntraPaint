@@ -9,7 +9,6 @@ from PySide6.QtWidgets import QApplication
 from intrapaint.config.cache import Cache
 from intrapaint.tools.shape_selection_tool import ShapeSelectionTool
 from intrapaint.ui.panel.tool_control_panels.shape_selection_panel import ShapeSelectionPanel
-from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.selection_mode import SelectionMode
 from intrapaint.util.visual.shape_mode import ShapeMode
 from test.base_test_case import press_key
@@ -72,7 +71,7 @@ class ShapeSelectionToolTest(ContextPinGestureTests, SelectionToolTestCase):
         """A drag entirely outside the image selects nothing and records no undo step."""
         self.mouse_drag([QPoint(70, 10), QPoint(80, 20), QPoint(90, 30)])
         self.assert_selection(self.empty)
-        self.assertEqual(UndoStack().undo_count(), 0)
+        self.assertEqual(self.undo_stack.undo_count(), 0)
 
     def assert_square_from(self, corner: QPoint) -> None:
         """Asserts the selection is one square anchored at a corner, added as one undo step."""
@@ -97,7 +96,7 @@ class ShapeSelectionToolTest(ContextPinGestureTests, SelectionToolTestCase):
         with mock.patch.object(QApplication, 'keyboardModifiers', return_value=SHIFT):
             self.mouse_drag([QPoint(10, 8), QPoint(25, 12), QPoint(40, 16)], modifiers=SHIFT)
         self.assert_selection(rect_mask(self.IMAGE_SIZE, QRect(10, 8, 30, 8)))
-        UndoStack().clear()
+        self.undo_stack.clear()
         self.set_selection_outside_history(self.empty)
         with mock.patch.object(QApplication, 'keyboardModifiers', return_value=SHIFT):
             self.mouse_press(QPoint(10, 8), modifiers=SHIFT)
@@ -155,8 +154,8 @@ class ShapeSelectionToolTest(ContextPinGestureTests, SelectionToolTestCase):
         first = rect_mask(self.IMAGE_SIZE, QRect(2, 2, 10, 10))
         self.mouse_drag([QPoint(30, 20), QPoint(40, 40)])
         self.assert_selection(first | rect_mask(self.IMAGE_SIZE, QRect(30, 20, 10, 20)))
-        self.assertEqual(UndoStack().undo_count(), 2)
-        UndoStack().undo()
+        self.assertEqual(self.undo_stack.undo_count(), 2)
+        self.undo_stack.undo()
         self.assert_selection(first)
 
     def test_tool_action_hotkey_cycles_selection_mode(self) -> None:
@@ -168,7 +167,7 @@ class ShapeSelectionToolTest(ContextPinGestureTests, SelectionToolTestCase):
 
     def _press_key(self, key: Qt.Key, modifiers: Qt.KeyboardModifier = Qt.KeyboardModifier.NoModifier) -> None:
         with mock.patch.object(QApplication, 'keyboardModifiers', return_value=modifiers):
-            press_key(self.image_viewer, key, modifiers)
+            press_key(self.hotkey_filter, self.image_viewer, key, modifiers)
 
     def test_repeating_the_tool_key_toggles_the_shape(self) -> None:
         """Pressing the shape selection tool's key while the tool is active switches between rectangle and

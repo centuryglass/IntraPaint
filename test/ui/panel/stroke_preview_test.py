@@ -21,7 +21,6 @@ from intrapaint.ui.panel.tool_control_panels.stroke_preview import (DrawStrokePr
                                                                     FilterStrokePreview, SmudgeStrokePreview,
                                                                     StrokePreview)
 from intrapaint.ui.panel.tool_control_panels.preview_backdrop import backdrop_image
-from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.keycap import keycap_colors
 from test.base_test_case import IntraPaintTestCase, TEST_RESOURCE_DIR
 from test.tools.tool_test_case import ToolTestCase
@@ -75,9 +74,9 @@ class StrokePreviewTest(IntraPaintTestCase):
     def test_rendering_leaves_undo_history_alone(self) -> None:
         """The scratch layer's edits are not recorded."""
         preview = self.make_preview()
-        before = UndoStack().undo_count()
+        before = self.undo_stack.undo_count()
         preview.render_now()
-        self.assertEqual(UndoStack().undo_count(), before)
+        self.assertEqual(self.undo_stack.undo_count(), before)
 
     def test_background_contrasts_with_the_brush_color(self) -> None:
         """The background is whichever of the panel background and keycap fill contrasts more with the brush color."""
@@ -310,9 +309,9 @@ class CloneStampPreviewTest(IntraPaintTestCase):
 
     def test_rendering_leaves_undo_history_alone(self) -> None:
         """The scratch layer's edits are not recorded."""
-        before = UndoStack().undo_count()
+        before = self.undo_stack.undo_count()
         self.make_preview(SOURCE_MODE_DYNAMIC_OFFSET)
-        self.assertEqual(UndoStack().undo_count(), before)
+        self.assertEqual(self.undo_stack.undo_count(), before)
 
     def test_golden_images(self) -> None:
         """The render matches a golden image for each source mode, and for an offset with a vertical part."""

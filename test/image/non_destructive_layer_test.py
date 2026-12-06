@@ -23,7 +23,6 @@ from intrapaint.image.ora_extensions import (OraWriteContext, OraReadContext, Do
                                       unregister_layer_loader, register_document_extension,
                                       unregister_document_extension)
 from intrapaint.undo_stack import UndoStack
-from intrapaint.util.application_state import AppStateTracker
 from intrapaint.util.async_task import AsyncTask
 from test.base_test_case import IntraPaintTestCase
 from test.image.layers.image_stack_state import select_rect
@@ -81,7 +80,7 @@ class NonDestructiveGateTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.image_stack = ImageStack(STACK_SIZE, STACK_SIZE, QSize(8, 8), QSize(1024, 1024),
-                                      UndoStack(), self.app_config, self.cache)
+                                      self.undo_stack, self.app_config, self.cache)
         backdrop = QImage(STACK_SIZE, QImage.Format.Format_ARGB32_Premultiplied)
         backdrop.fill(QColor(200, 0, 0))
         self.backdrop = self.image_stack.create_layer('backdrop', backdrop, layer_index=0)
@@ -153,7 +152,7 @@ class NonDestructiveGateTest(IntraPaintTestCase):
 
         def _apply() -> None:
             with patch.object(AsyncTask, 'start', AsyncTask.run):
-                image_filter.apply_filter([], AppStateTracker())
+                image_filter.apply_filter([], self.app_state)
 
         self._assert_gated(_apply)
 
@@ -164,9 +163,9 @@ class OraExtensionTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.image_stack = ImageStack(STACK_SIZE, STACK_SIZE, QSize(8, 8), QSize(1024, 1024),
-                                      UndoStack(), self.app_config, self.cache)
+                                      self.undo_stack, self.app_config, self.cache)
         self.loaded_stack = ImageStack(STACK_SIZE, STACK_SIZE, QSize(8, 8), QSize(1024, 1024),
-                                       UndoStack(), self.app_config, self.cache)
+                                       self.undo_stack, self.app_config, self.cache)
         self.image_stack.create_layer('backdrop', QImage(STACK_SIZE, QImage.Format.Format_ARGB32_Premultiplied),
                                       layer_index=0)
 
@@ -273,7 +272,7 @@ class OraExtensionTest(IntraPaintTestCase):
             with self.subTest(path=path), self.assertRaises(ValueError):
                 context.write_file(path, b'')
         with tempfile.TemporaryDirectory() as temp_dir:
-            read_context = OraReadContext(temp_dir, UndoStack())
+            read_context = OraReadContext(temp_dir, self.undo_stack)
             self.assertIsNone(read_context.read_file('../escape'))
             self.assertIsNone(read_context.read_file('data/missing.txt'))
 

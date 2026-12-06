@@ -4,7 +4,6 @@ from PySide6.QtGui import QKeyEvent
 
 from intrapaint.config.cache import Cache
 from intrapaint.tools.generation_area_tool import GenerationAreaTool
-from intrapaint.undo_stack import UndoStack
 from test.tools.tool_test_case import ToolTestCase
 
 START_AREA = QRect(100, 100, 200, 100)
@@ -26,7 +25,7 @@ class GenerationAreaToolTestBase(ToolTestCase):
                                        show_handles=self.SHOW_HANDLES)
         self.tool_controller.add_tool(self.tool)
         self.activate_tool(self.tool)
-        UndoStack().clear()
+        self.undo_stack.clear()
 
 
 class GenerationAreaToolMoveTest(GenerationAreaToolTestBase):
@@ -64,10 +63,10 @@ class GenerationAreaToolMoveTest(GenerationAreaToolTestBase):
         first_drag_area = self.image_stack.generation_area
         self.mouse_drag([QPoint(200, 150), QPoint(200, 160), QPoint(200, 170)])
         self.assertEqual(self.image_stack.generation_area, QRect(120, 120, 200, 100))
-        self.assertEqual(UndoStack().undo_count(), 2)
-        UndoStack().undo()
+        self.assertEqual(self.undo_stack.undo_count(), 2)
+        self.undo_stack.undo()
         self.assertEqual(self.image_stack.generation_area, first_drag_area)
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assertEqual(self.image_stack.generation_area, START_AREA)
 
 
@@ -124,14 +123,14 @@ class GenerationAreaToolHandleTest(GenerationAreaToolTestBase):
         self.assertEqual(self.image_stack.generation_area, START_AREA)
         self.mouse_release(QPoint(300, 200))
         self.assertEqual(self.image_stack.generation_area, START_AREA)
-        self.assertEqual(UndoStack().undo_count(), 0)
+        self.assertEqual(self.undo_stack.undo_count(), 0)
 
     def test_resize_is_one_undo_step_and_records_frame(self) -> None:
         """A handle drag undoes in one step and adds the finished size to the recent frames."""
         self.mouse_drag([QPoint(300, 200), QPoint(350, 250), QPoint(400, 300)], modifiers=SHIFT)
-        self.assertEqual(UndoStack().undo_count(), 1)
+        self.assertEqual(self.undo_stack.undo_count(), 1)
         self.assertIn('300x200', self.cache.get(Cache.RECENT_GENERATION_AREA_SIZES))
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assertEqual(self.image_stack.generation_area, START_AREA)
 
     def test_hover_cursor(self) -> None:

@@ -18,7 +18,6 @@ from intrapaint.image.layers.layer_content_ops import StrokePosition, fill_selec
     selection_space_to_layer, stroke_selection
 from intrapaint.image.layers.text_layer import TextLayer
 from intrapaint.image.text_rect import TextRect
-from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.image_utils import create_transparent_image, image_data_as_numpy_8bit
 from intrapaint.util.visual.selection_mode import SelectionMode
 from test.image.layers.image_stack_state import ImageStackOpTestCase, StackState, MIN_GEN_AREA, MAX_GEN_AREA
@@ -45,7 +44,7 @@ class FillStrokeSelectionTest(ImageStackOpTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.image_stack = ImageStack(CANVAS, CANVAS, MIN_GEN_AREA, MAX_GEN_AREA, UndoStack(), self.app_config,
+        self.image_stack = ImageStack(CANVAS, CANVAS, MIN_GEN_AREA, MAX_GEN_AREA, self.undo_stack, self.app_config,
                                       self.cache)
         image = create_transparent_image(LAYER_SIZE)
         painter = QPainter(image)
@@ -65,7 +64,7 @@ class FillStrokeSelectionTest(ImageStackOpTestCase):
             painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Clear)
             painter.fillRect(HOLE, Qt.GlobalColor.transparent)
             painter.end()
-        UndoStack().clear()
+        self.undo_stack.clear()
 
     def assert_only_layer_changed(self, before: StackState, after: StackState, changed: ImageLayer) -> None:
         """Asserts that every layer but `changed` has the same pixels and properties before and after."""
@@ -112,14 +111,14 @@ class FillStrokeSelectionTest(ImageStackOpTestCase):
                 original = image_data_as_numpy_8bit(self.painted.image).copy()
                 stroke_selection(self.image_stack, STROKE_COLOR, STROKE_WIDTH, position)
                 changed = (image_data_as_numpy_8bit(self.painted.image) != original).any(axis=2)
-                UndoStack().undo()
+                self.undo_stack.undo()
                 self.assertTrue(changed.any())
                 self.assertFalse((changed & ~allowed).any())
 
     def test_fill_keeps_alpha_lock(self) -> None:
         """Filling an alpha-locked layer recolors its opaque half and leaves its transparent half transparent."""
         self.painted.alpha_locked = True
-        UndoStack().clear()
+        self.undo_stack.clear()
         alpha_before = image_data_as_numpy_8bit(self.painted.image)[:, :, 3].copy()
         fill_selected(self.image_stack, QColor(255, 0, 0))
         pixels = image_data_as_numpy_8bit(self.painted.image)
@@ -131,26 +130,26 @@ class FillStrokeSelectionTest(ImageStackOpTestCase):
         """Fill and stroke do nothing while a group is active."""
         group = self.add_group('group')
         self.image_stack.active_layer = group
-        UndoStack().clear()
+        self.undo_stack.clear()
         before = self.capture()
         fill_selected(self.image_stack, FILL_COLOR)
         stroke_selection(self.image_stack, STROKE_COLOR, STROKE_WIDTH, StrokePosition.CENTER)
         self.capture().assert_matches(before, 'group')
-        self.assertEqual(0, UndoStack().undo_count())
+        self.assertEqual(0, self.undo_stack.undo_count())
 
     def test_text_layer_renders_to_image_when_confirmed(self) -> None:
         """Filling a text layer asks to render it to an image layer, and does nothing if declined."""
         text_layer = self.image_stack.create_text_layer(TextRect('text'), self.image_stack.layer_stack, 0)
         self.image_stack.active_layer = text_layer
-        UndoStack().clear()
+        self.undo_stack.clear()
         with patch(CONFIRM_RENDER_TEXT, return_value=False):
             fill_selected(self.image_stack, FILL_COLOR)
         self.assertIs(text_layer, self.image_stack.active_layer)
-        self.assertEqual(0, UndoStack().undo_count())
+        self.assertEqual(0, self.undo_stack.undo_count())
         with patch(CONFIRM_RENDER_TEXT, return_value=True):
             fill_selected(self.image_stack, FILL_COLOR)
         self.assertNotIsInstance(self.image_stack.active_layer, TextLayer)
-        self.assertEqual(1, UndoStack().undo_count())
+        self.assertEqual(1, self.undo_stack.undo_count())
 
 
 # Selections in canvas coordinates: touching two canvas edges, inside the canvas, and nothing.
@@ -218,7 +217,7 @@ class CroppedSelectionReadTest(ImageStackOpTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.image_stack = ImageStack(CANVAS, CANVAS, MIN_GEN_AREA, MAX_GEN_AREA, UndoStack(), self.app_config,
+        self.image_stack = ImageStack(CANVAS, CANVAS, MIN_GEN_AREA, MAX_GEN_AREA, self.undo_stack, self.app_config,
                                       self.cache)
         self.painted = self.add_layer('painted', 2, LAYER_SIZE)
         self.group = self.add_group('group')
@@ -234,7 +233,7 @@ class CroppedSelectionReadTest(ImageStackOpTestCase):
         for rect in rects:
             selection_layer.compose_path(self._rect_path(rect.translated(-selection_layer.position)),
                                          SelectionMode.ADD)
-        UndoStack().clear()
+        self.undo_stack.clear()
 
     @staticmethod
     def _rect_path(rect: QRect) -> QPainterPath:
@@ -263,7 +262,7 @@ class CroppedSelectionReadTest(ImageStackOpTestCase):
             expected = _full_read_fill(self.image_stack, self.painted, FILL_COLOR)
             fill_selected(self.image_stack, FILL_COLOR)
             self.assert_images_equal(self.painted.image, expected)
-            UndoStack().undo()
+            self.undo_stack.undo()
 
     def test_stroke_matches_full_read(self) -> None:
         """Each stroke position paints the same pixels as a stroke over the whole selection image, with narrow and
@@ -274,5 +273,5 @@ class CroppedSelectionReadTest(ImageStackOpTestCase):
                     expected = _full_read_stroke(self.image_stack, self.painted, width, position)
                     stroke_selection(self.image_stack, STROKE_COLOR, width, position)
                     self.assert_images_equal(self.painted.image, expected, f'{position.value}, width {width}')
-                    if UndoStack().undo_count() > 0:
-                        UndoStack().undo()
+                    if self.undo_stack.undo_count() > 0:
+                        self.undo_stack.undo()

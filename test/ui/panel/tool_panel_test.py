@@ -8,7 +8,6 @@ from PySide6.QtWidgets import QApplication, QLabel, QScrollArea, QWidget
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
-from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.tools.draw_tool import DrawTool
 from intrapaint.tools.eyedropper_tool import EyedropperTool
@@ -22,7 +21,6 @@ from intrapaint.ui.panel.tool_panel import (ToolPanel, ButtonLayout, BUTTON_SPAC
                                             SIDE_BUTTON_FORMS, STRIP_BUTTON_FORMS, STRIP_MAX_COLUMNS,
                                             STRIP_NARROW_COLUMNS, strip_button_layout)
 from intrapaint.ui.widget.panel_section import PanelSection
-from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.key_hint_text import key_hint_text
 from test.base_test_case import IntraPaintTestCase
 from test.ui.panel_capture import tell_orientation
@@ -83,9 +81,10 @@ class ToolPanelTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         test_size = QSize(512, 512)
-        self._image_stack = ImageStack(test_size, test_size, test_size, test_size, UndoStack(), self.app_config,
+        self._image_stack = ImageStack(test_size, test_size, test_size, test_size, self.undo_stack, self.app_config,
                                        self.cache)
-        self._image_panel = ImagePanel(self._image_stack, HotkeyFilter(), self.app_config, self.cache, self.key_config)
+        self._image_panel = ImagePanel(self._image_stack, self.hotkey_filter, self.app_config, self.cache,
+                                       self.key_config)
         self._tool_panel = ToolPanel(self.app_config, self.cache, self.key_config)
         self._tool_panel.show()
 

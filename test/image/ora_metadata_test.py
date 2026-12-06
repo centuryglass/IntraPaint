@@ -19,7 +19,6 @@ from intrapaint.image.open_raster import (save_ora_image, read_ora_image, MIMETY
                                    EXTENDED_DATA_XML_FILE_NAME, METADATA_TAG)
 from intrapaint.image.ora_extensions import DocumentExtension, register_document_extension, METADATA_EXTENSION_NAME
 from intrapaint.image.ora_metadata import XMP_ARCHIVE_PATH, EXIF_ARCHIVE_PATH, IPTC_ARCHIVE_PATH, decode_dpi
-from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.image_format_utils import load_image, save_image_with_metadata
 from test.base_test_case import IntraPaintTestCase
 from test.image.image_metadata_test import photo_metadata, PHOTO_XMP, _exif
@@ -62,11 +61,13 @@ class OraMetadataTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self._temp_dir = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
-        self.image_stack = ImageStack(IMG_SIZE, IMG_SIZE, IMG_SIZE, IMG_SIZE, UndoStack(), self.app_config, self.cache)
+        self.image_stack = ImageStack(IMG_SIZE, IMG_SIZE, IMG_SIZE, IMG_SIZE, self.undo_stack, self.app_config,
+                                      self.cache)
         image = QImage(IMG_SIZE, QImage.Format.Format_ARGB32_Premultiplied)
         image.fill(QColor(20, 120, 220))
         self.image_stack.load_image(image)
-        self.loaded_stack = ImageStack(IMG_SIZE, IMG_SIZE, IMG_SIZE, IMG_SIZE, UndoStack(), self.app_config, self.cache)
+        self.loaded_stack = ImageStack(IMG_SIZE, IMG_SIZE, IMG_SIZE, IMG_SIZE, self.undo_stack, self.app_config,
+                                       self.cache)
 
     def tearDown(self) -> None:
         self._temp_dir.cleanup()

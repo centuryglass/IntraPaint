@@ -9,7 +9,6 @@ from PySide6.QtWidgets import QApplication
 
 from intrapaint.config.cache import Cache
 from intrapaint.tools.magic_wand_tool import MagicWandTool
-from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.magic_wand_area import FillArea
 from intrapaint.util.visual.selection_mode import SelectionMode
 from intrapaint.util.visual.image_utils import image_data_as_numpy_8bit
@@ -57,7 +56,7 @@ class MagicWandToolTest(ContextPinGestureTests, SelectionToolTestCase):
         self.tool = self.activate_tool(MagicWandTool(self.image_stack, self.image_viewer,
                                                      self.app_config, self.cache, self.key_config))
         self.empty = np.zeros((self.IMAGE_SIZE.height(), self.IMAGE_SIZE.width()), dtype=bool)
-        UndoStack().clear()
+        self.undo_stack.clear()
 
     def _mask(self, *rects: QRect) -> np.ndarray:
         mask = self.empty.copy()
@@ -86,7 +85,7 @@ class MagicWandToolTest(ContextPinGestureTests, SelectionToolTestCase):
     def test_by_color_samples_offset_layer_at_click(self) -> None:
         """On a layer moved right, color select mode matches the color of the layer pixel under the click."""
         self.layer.set_transform(QTransform.fromTranslate(8, 0))
-        UndoStack().clear()
+        self.undo_stack.clear()
         self.cache.set(Cache.SELECTION_FILL_AREA, FillArea.BY_COLOR.value)
         self.mouse_drag([QPoint(STRIPE.x() + 8 + 1, 4)])
         self.assert_one_undo_step(self.empty, self._mask(STRIPE.translated(8, 0)))
@@ -95,7 +94,7 @@ class MagicWandToolTest(ContextPinGestureTests, SelectionToolTestCase):
         """On a layer moved right, the flood fill starts at the layer pixel under the click and selects in image
            coordinates."""
         self.layer.set_transform(QTransform.fromTranslate(8, 0))
-        UndoStack().clear()
+        self.undo_stack.clear()
         self.mouse_drag([QPoint(12, 4)])
         self.assert_one_undo_step(self.empty, self._mask(LEFT_OF_STRIPE.translated(8, 0)))
 
@@ -108,11 +107,11 @@ class MagicWandToolTest(ContextPinGestureTests, SelectionToolTestCase):
         bar_pixels[20:28, :, :] = 255
         self.image_stack.create_layer(image_data=bar)
         self.image_stack.active_layer = self.layer
-        UndoStack().clear()
+        self.undo_stack.clear()
 
         self.mouse_drag([QPoint(4, 4)])
         self.assert_selection(self._mask(LEFT_OF_STRIPE))
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.cache.set(Cache.SAMPLE_MERGED, True)
         self.mouse_drag([QPoint(4, 4)])
         self.assert_selection(self._mask(QRect(0, 0, 16, 20)))
@@ -146,7 +145,7 @@ class MagicWandToolTest(ContextPinGestureTests, SelectionToolTestCase):
             with mock.patch.object(QApplication, 'keyboardModifiers', return_value=modifier):
                 self.mouse_drag([QPoint(4, 4)], modifiers=modifier)
             self.assert_selection(self.empty)
-            self.assertEqual(UndoStack().undo_count(), 0)
+            self.assertEqual(self.undo_stack.undo_count(), 0)
 
     def _click_with(self, modifier: Qt.KeyboardModifier) -> None:
         with mock.patch.object(QApplication, 'keyboardModifiers', return_value=modifier):
@@ -209,6 +208,6 @@ class MagicWandToolTest(ContextPinGestureTests, SelectionToolTestCase):
         self.mouse_drag([QPoint(4, 4)])
         self.mouse_drag([QPoint(40, 4)])
         self.assert_selection(self._mask(LEFT_OF_STRIPE, WHITE_AREA) & ~self._mask(ISLAND))
-        self.assertEqual(UndoStack().undo_count(), 2)
-        UndoStack().undo()
+        self.assertEqual(self.undo_stack.undo_count(), 2)
+        self.undo_stack.undo()
         self.assert_selection(self._mask(LEFT_OF_STRIPE))

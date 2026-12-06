@@ -6,7 +6,6 @@ from PySide6.QtCore import QRect, QRectF, QSize
 from PySide6.QtGui import QImage
 
 from intrapaint.config.cache import Cache
-from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.image_utils import image_data_as_numpy_8bit
 from test.tools.tool_test_case import ToolTestCase
 
@@ -50,7 +49,7 @@ class SelectionToolTestCase(ToolTestCase):
         self.selection_layer = self.image_stack.selection_layer
         assert self.selection_layer.position.isNull()
         assert self.selection_layer.size == self.IMAGE_SIZE
-        UndoStack().clear()
+        self.undo_stack.clear()
 
     def selection_mask(self) -> np.ndarray:
         """Returns the selection layer as a boolean height x width mask of selected pixels."""
@@ -64,7 +63,7 @@ class SelectionToolTestCase(ToolTestCase):
         np_image[:, :, :] = 0
         np_image[mask] = (0, 0, 255, 255)  # BGRA red
         self.selection_layer.image = image
-        UndoStack().clear()
+        self.undo_stack.clear()
         self.assert_masks_equal(self.selection_mask(), mask)
 
     def assert_masks_equal(self, actual: np.ndarray, expected: np.ndarray) -> None:
@@ -101,9 +100,9 @@ class SelectionToolTestCase(ToolTestCase):
            and its outline."""
         self.assert_selection(after)
         outline = _outline_points(self.selection_layer.outline)
-        self.assertEqual(UndoStack().undo_count(), 1)
-        UndoStack().undo()
+        self.assertEqual(self.undo_stack.undo_count(), 1)
+        self.undo_stack.undo()
         self.assert_selection(before)
-        UndoStack().redo()
+        self.undo_stack.redo()
         self.assert_selection(after)
         self.assertCountEqual(_outline_points(self.selection_layer.outline), outline)

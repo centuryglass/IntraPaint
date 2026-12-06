@@ -17,8 +17,7 @@ from intrapaint.image.layers.image_stack_queries import selection_gen_area
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.controller.image_generation.apply_option import ApplyResult
 from intrapaint.image.composite_mode import CompositeMode
-from intrapaint.undo_stack import UndoStack
-from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_LOADING, APP_STATE_SELECTION
+from intrapaint.util.application_state import APP_STATE_EDITING, APP_STATE_LOADING, APP_STATE_SELECTION
 from intrapaint.util.async_task import AsyncTask
 from intrapaint.util.shared_constants import EDIT_MODE_INPAINT, EDIT_MODE_TXT2IMG
 from test.base_test_case import IntraPaintTestCase
@@ -42,10 +41,10 @@ class GenerationSessionTest(IntraPaintTestCase):
         super().setUp()
         self.cache.set(Cache.GENERATION_SIZE, IMAGE_SIZE)
         self.cache.set(Cache.EDIT_SIZE, IMAGE_SIZE)
-        self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, QSize(8, 8), IMAGE_SIZE, UndoStack(),
+        self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, QSize(8, 8), IMAGE_SIZE, self.undo_stack,
                                       self.app_config, self.cache)
         self.image_stack.load_image(_solid(QColor(200, 10, 10)))
-        self.session = GenerationSession(self.image_stack, AppStateTracker(), self.cache, self.app_config)
+        self.session = GenerationSession(self.image_stack, self.app_state, self.cache, self.app_config)
         self.availability: list[bool] = []
         self.session.previous_options_available.connect(self.availability.append)
 
@@ -183,20 +182,20 @@ class GenerationSessionTest(IntraPaintTestCase):
         """Choosing a generated option writes it to the active layer and leaves the selection state."""
         self.cache.set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)  # inpainting would clip the option by the empty selection
         self._begin_with_results()
-        AppStateTracker().set_app_state(APP_STATE_SELECTION)
+        self.app_state.set_app_state(APP_STATE_SELECTION)
         outcome = self.session.choose(1, 'Option 1')
         self.image_stack.flush_render()
         assert outcome is not None
         self.assertEqual(outcome.result, ApplyResult.APPLIED)
-        self.assertEqual(AppStateTracker().app_state(), APP_STATE_EDITING)
+        self.assertEqual(self.app_state.app_state(), APP_STATE_EDITING)
         self.assertEqual(self.image_stack.qimage_generation_area_content().pixelColor(5, 5), QColor(0, 255, 0))
 
     def test_choose_original_applies_nothing(self) -> None:
         """Choosing option zero leaves the image alone and still returns to editing."""
         self._begin_with_results()
-        AppStateTracker().set_app_state(APP_STATE_SELECTION)
+        self.app_state.set_app_state(APP_STATE_SELECTION)
         self.assertIsNone(self.session.choose(0, 'Original'))
-        self.assertEqual(AppStateTracker().app_state(), APP_STATE_EDITING)
+        self.assertEqual(self.app_state.app_state(), APP_STATE_EDITING)
 
     def test_choose_reports_locked_layer_fallback(self) -> None:
         """A locked target layer sends the option to a new layer and the outcome says why."""
@@ -248,11 +247,11 @@ class LimitedContextFullImageTest(IntraPaintTestCase):
         cache.set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
         cache.set(Cache.INPAINT_FULL_RES, True)
         cache.set(Cache.INPAINT_FULL_RES_PADDING, 2)
-        self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, QSize(8, 8), IMAGE_SIZE, UndoStack(),
+        self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, QSize(8, 8), IMAGE_SIZE, self.undo_stack,
                                       self.app_config, self.cache)
         self.image_stack.load_image(_solid(QColor(200, 10, 10)))
         select_rect(self.image_stack, QRect(QPoint(8, 8), QSize(8, 8)))
-        self.session = GenerationSession(self.image_stack, AppStateTracker(), self.cache, self.app_config)
+        self.session = GenerationSession(self.image_stack, self.app_state, self.cache, self.app_config)
 
     def _crop(self) -> QRect:
         crop = selection_gen_area(self.image_stack)
@@ -327,10 +326,10 @@ class GenerationSessionGenerateTest(IntraPaintTestCase):
         cache = self.cache
         cache.set(Cache.BATCH_COUNT, 1)
         cache.set(Cache.BATCH_SIZE, 2)
-        self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, QSize(8, 8), IMAGE_SIZE, UndoStack(),
+        self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, QSize(8, 8), IMAGE_SIZE, self.undo_stack,
                                       self.app_config, self.cache)
         self.image_stack.load_image(_solid(QColor(200, 10, 10)))
-        self.session = GenerationSession(self.image_stack, AppStateTracker(), self.cache, self.app_config)
+        self.session = GenerationSession(self.image_stack, self.app_state, self.cache, self.app_config)
         self.events: list[str] = []
         self.session.generation_started.connect(lambda _mask: self.events.append('started'))
         self.session.generation_finished.connect(lambda: self.events.append('finished'))
@@ -358,7 +357,7 @@ class GenerationSessionGenerateTest(IntraPaintTestCase):
         self.assertTrue(self._run(_action))
         self.assertEqual(self.events, ['started', 'finished', 'image 0', 'ended'])
         self.assertFalse(self.session.generating)
-        self.assertEqual(AppStateTracker().app_state(), APP_STATE_LOADING)
+        self.assertEqual(self.app_state.app_state(), APP_STATE_LOADING)
 
     def test_failure_is_reported_and_allows_a_new_run(self) -> None:
         """An exception from the action emits `generation_failed`, and the next request starts."""

@@ -6,7 +6,6 @@ from PySide6.QtGui import QColor, QImage
 
 from intrapaint.image.brush.qt_paint_brush import QtPaintBrush
 from intrapaint.image.layers.image_layer import ImageLayer
-from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.image_utils import image_data_as_numpy_8bit, create_transparent_image
 from test.image.brush.brush_test_case import BrushTestCase, LAYER_SIZE, StrokePoint, brush_test_pattern, \
     opacity_gradient_image, line_points, rect_mask
@@ -29,7 +28,7 @@ class QtPaintEraserTest(BrushTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.layer = ImageLayer(brush_test_pattern(), 'eraser test layer', UndoStack())
+        self.layer = ImageLayer(brush_test_pattern(), 'eraser test layer', self.undo_stack)
         self.brush = QtPaintBrush(self.layer)
         self.brush.eraser = True
         self.brush.brush_size = 16
@@ -177,7 +176,7 @@ class QtPaintEraserTest(BrushTestCase):
         points: list[StrokePoint] = [(x, y, 0.3 + 0.7 * ((i % 5) / 4))
                                      for i, (x, y, *_) in enumerate(zigzag_points())]
         buffered_image = self.stroke(points)
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assert_images_equal(self.layer.image, brush_test_pattern())
         flushed_image = self.stroke(points, flush_after_each_point=True)
         self.assert_images_equal(flushed_image, buffered_image)
@@ -211,9 +210,9 @@ class QtPaintEraserTest(BrushTestCase):
 
     def test_undo_restores_layer(self) -> None:
         """Each erase stroke is one undo step, and undoing it restores the layer."""
-        UndoStack().clear()
+        self.undo_stack.clear()
         image = self.stroke(zigzag_points())
         self.assertNotEqual(image, brush_test_pattern())
-        self.assertEqual(UndoStack().undo_count(), 1)
-        UndoStack().undo()
+        self.assertEqual(self.undo_stack.undo_count(), 1)
+        self.undo_stack.undo()
         self.assert_images_equal(self.layer.image, brush_test_pattern())

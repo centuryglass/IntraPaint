@@ -10,7 +10,6 @@ from intrapaint.image.animation import (frame_layer_name, load_frames_as_image, 
                                         frame_duration_from_name, render_frames)
 from intrapaint.image.layers.image_layer import ImageLayer
 from intrapaint.image.layers.image_stack import ImageStack
-from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.image_format_utils import ImageFrame
 from test.base_test_case import IntraPaintTestCase
 
@@ -37,7 +36,7 @@ class AnimationTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.image_stack = ImageStack(IMG_SIZE, GEN_AREA_SIZE, MIN_GEN_AREA, MAX_GEN_AREA,
-                                      UndoStack(), self.app_config, self.cache)
+                                      self.undo_stack, self.app_config, self.cache)
 
     def _frame_layers_bottom_up(self) -> list[ImageLayer]:
         layers = sorted(self.image_stack.top_level_layers, key=lambda layer: layer.z_value)
@@ -71,9 +70,9 @@ class AnimationTest(IntraPaintTestCase):
         """Loading frames replaces the document, so nothing from the previous image can be undone."""
         self.image_stack.load_image(QImage(QSize(10, 10), QImage.Format.Format_ARGB32_Premultiplied))
         self.image_stack.create_layer()
-        self.assertGreater(UndoStack().undo_count(), 0)
+        self.assertGreater(self.undo_stack.undo_count(), 0)
         load_frames_as_image(self.image_stack, FRAMES)
-        self.assertEqual(UndoStack().undo_count(), 0)
+        self.assertEqual(self.undo_stack.undo_count(), 0)
 
     def test_add_frame_layers(self) -> None:
         """Frames are added above the existing layer in frame order, with only the first frame visible."""

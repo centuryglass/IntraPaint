@@ -3,7 +3,6 @@ from PySide6.QtCore import QPoint, Qt
 
 from intrapaint.config.cache import Cache
 from intrapaint.tools.context_pin_dragger import CONTEXT_PIN_CONTROL_HINT
-from intrapaint.undo_stack import UndoStack
 
 RIGHT = Qt.MouseButton.RightButton
 
@@ -22,8 +21,8 @@ class ContextPinGestureTests:
         self.mouse_drag([QPoint(20, 20)], RIGHT)
         self.assertEqual(self.image_stack.context_pins.points, [QPoint(20, 20)])
         self.assertTrue(self.selection_layer.is_empty())
-        self.assertEqual(UndoStack().undo_count(), 1)
-        UndoStack().undo()
+        self.assertEqual(self.undo_stack.undo_count(), 1)
+        self.undo_stack.undo()
         self.assertEqual(self.image_stack.context_pins.points, [])
 
     def test_right_drag_moves_existing_pin(self) -> None:
@@ -32,8 +31,8 @@ class ContextPinGestureTests:
         self.mouse_drag([QPoint(20, 20), QPoint(30, 25), QPoint(40, 10)], RIGHT)
         self.assertCountEqual(self.image_stack.context_pins.points, [QPoint(50, 40), QPoint(40, 10)])
         self.assertTrue(self.selection_layer.is_empty())
-        self.assertEqual(UndoStack().undo_count(), 1)
-        UndoStack().undo()
+        self.assertEqual(self.undo_stack.undo_count(), 1)
+        self.undo_stack.undo()
         self.assertCountEqual(self.image_stack.context_pins.points, [QPoint(20, 20), QPoint(50, 40)])
 
     def test_right_click_on_pin_removes_it(self) -> None:
@@ -41,8 +40,8 @@ class ContextPinGestureTests:
         self.image_stack.context_pins.set_points([QPoint(20, 20)], False)
         self.mouse_drag([QPoint(20, 20)], RIGHT)
         self.assertEqual(self.image_stack.context_pins.points, [])
-        self.assertEqual(UndoStack().undo_count(), 1)
-        UndoStack().undo()
+        self.assertEqual(self.undo_stack.undo_count(), 1)
+        self.undo_stack.undo()
         self.assertEqual(self.image_stack.context_pins.points, [QPoint(20, 20)])
 
     def test_release_off_image_deletes_pin(self) -> None:
@@ -50,8 +49,8 @@ class ContextPinGestureTests:
         self.image_stack.context_pins.set_points([QPoint(20, 20)], False)
         self.mouse_drag([QPoint(20, 20), QPoint(5, 20), QPoint(-20, 20)], RIGHT)
         self.assertEqual(self.image_stack.context_pins.points, [])
-        self.assertEqual(UndoStack().undo_count(), 1)
-        UndoStack().undo()
+        self.assertEqual(self.undo_stack.undo_count(), 1)
+        self.undo_stack.undo()
         self.assertEqual(self.image_stack.context_pins.points, [QPoint(20, 20)])
 
     def test_no_pin_editing_or_hint_without_generator(self) -> None:
@@ -65,7 +64,7 @@ class ContextPinGestureTests:
         self.image_stack.context_pins.set_points([QPoint(30, 30)], False)
         self.mouse_drag([QPoint(30, 30), QPoint(40, 40)], RIGHT)
         self.assertEqual(self.image_stack.context_pins.points, [QPoint(30, 30)])
-        self.assertEqual(UndoStack().undo_count(), 0)
+        self.assertEqual(self.undo_stack.undo_count(), 0)
 
     def test_left_button_adds_no_pin(self) -> None:
         """The left button never touches context pins."""

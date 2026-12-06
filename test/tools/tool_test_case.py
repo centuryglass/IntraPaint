@@ -9,12 +9,10 @@ from PySide6.QtWidgets import QApplication
 
 from intrapaint.config.cache import Cache
 from intrapaint.controller.tool_controller import ToolController
-from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.tools.base_tool import BaseTool
 from intrapaint.ui.image_viewer import MIN_OUTLINE_PIXEL_SIZE
 from intrapaint.ui.panel.image_panel import ImagePanel
-from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.selection_mode import SelectionMode
 from test.base_test_case import IntraPaintTestCase
 
@@ -40,9 +38,9 @@ class ToolTestCase(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.image_stack = ImageStack(self.IMAGE_SIZE, self.IMAGE_SIZE, self.IMAGE_SIZE, self.IMAGE_SIZE,
-                                      UndoStack(), self.app_config, self.cache)
-        self.image_panel = ImagePanel(self.image_stack, HotkeyFilter(), self.app_config, self.cache, self.key_config,
-                                      include_zoom_controls=False,
+                                      self.undo_stack, self.app_config, self.cache)
+        self.image_panel = ImagePanel(self.image_stack, self.hotkey_filter, self.app_config, self.cache,
+                                      self.key_config, include_zoom_controls=False,
                                       use_keybindings=False, include_rulers=self.INCLUDE_RULERS)
         self.image_viewer = self.image_panel.image_viewer
         self.image_panel.resize(self.IMAGE_SIZE.width() + VIEW_MARGIN * 2, self.IMAGE_SIZE.height() + VIEW_MARGIN * 2)

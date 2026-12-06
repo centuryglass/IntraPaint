@@ -6,7 +6,6 @@ from PySide6.QtGui import QImage
 
 from intrapaint.image.brush.clone_stamp_brush import CloneStampBrush
 from intrapaint.image.layers.image_layer import ImageLayer
-from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.image_utils import image_data_as_numpy_8bit, NpUInt8Array
 from test.image.brush.brush_test_case import BrushTestCase, StrokePoint, brush_test_pattern, \
     opacity_gradient_image, line_points, rect_mask
@@ -46,7 +45,7 @@ class CloneStampBrushTest(BrushTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.layer = ImageLayer(brush_test_pattern(), 'clone stamp test layer', UndoStack())
+        self.layer = ImageLayer(brush_test_pattern(), 'clone stamp test layer', self.undo_stack)
         self.brush = CloneStampBrush(self.layer)
         self.brush.brush_size = 16
         self.brush.opacity = 1.0
@@ -266,12 +265,12 @@ class CloneStampBrushTest(BrushTestCase):
 
     def assert_stroke_is_one_undo_step(self) -> None:
         """Draws a stroke, checking that it is one undo step and that undoing it restores the layer."""
-        UndoStack().clear()
+        self.undo_stack.clear()
         self.use_soft_brush()
         image = self.stroke(zigzag_points())
         self.assertNotEqual(image, brush_test_pattern())
-        self.assertEqual(UndoStack().undo_count(), 1)
-        UndoStack().undo()
+        self.assertEqual(self.undo_stack.undo_count(), 1)
+        self.undo_stack.undo()
         self.assert_images_equal(self.layer.image, brush_test_pattern())
 
     def test_offset_undo_restores_layer(self) -> None:
@@ -288,7 +287,7 @@ class CloneStampBrushTest(BrushTestCase):
         self.use_soft_brush()
         points = zigzag_points()
         buffered_image = self.stroke(points)
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assert_images_equal(self.layer.image, brush_test_pattern())
         flushed_image = self.stroke(points, flush_after_each_point=True)
         self.assert_images_equal(flushed_image, buffered_image)

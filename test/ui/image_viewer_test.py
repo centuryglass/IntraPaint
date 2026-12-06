@@ -10,14 +10,12 @@ import shiboken6
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
-from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.canvas_extras import CanvasExtraCategory
 from intrapaint.ui.graphics_items.context_pin_item import marker_size_for_view, DEFAULT_MARKER_SIZE, MIN_MARKER_SIZE, \
     MAX_MARKER_SIZE, MARKER_REFERENCE_VIEW_SIDE
 from intrapaint.ui.image_viewer import ImageViewer, color_under_overlay, IMAGE_BORDER_COLOR, IMAGE_BORDER_OPACITY
 from intrapaint.ui.ink_style import ink_colors
-from intrapaint.undo_stack import UndoStack
 from intrapaint.util.generation_area_utils import RESOLUTION_RULE_MANUAL, RESOLUTION_RULE_MATCH_AREA
 from test.base_test_case import IntraPaintTestCase
 from test.ui.canvas_extras_helpers import hide_category
@@ -31,7 +29,7 @@ class ImageViewerContextPinTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.image_stack = ImageStack(QSize(64, 64), QSize(64, 64), QSize(8, 8), QSize(64, 64),
-                                      UndoStack(), self.app_config, self.cache)
+                                      self.undo_stack, self.app_config, self.cache)
         self.selection_layer = self.image_stack.selection_layer
 
     @staticmethod
@@ -41,14 +39,16 @@ class ImageViewerContextPinTest(IntraPaintTestCase):
     def test_viewer_created_after_pins_draws_them(self) -> None:
         """A viewer created while pins exist, like a navigation panel opened later, draws markers for them."""
         self.image_stack.context_pins.set_points([QPoint(5, 5), QPoint(20, 40)])
-        viewer = ImageViewer(None, self.image_stack, HotkeyFilter(), self.app_config, self.cache, use_keybindings=False)
+        viewer = ImageViewer(None, self.image_stack, self.hotkey_filter, self.app_config, self.cache,
+                             use_keybindings=False)
         self.assertEqual(self._marker_count(viewer), 2)
 
     def test_markers_follow_stored_generation_availability(self) -> None:
         """A viewer created while a generator is available shows its pin markers."""
         self.cache.set(Cache.IMAGE_GENERATION_AVAILABLE, True)
         self.image_stack.context_pins.set_points([QPoint(5, 5)])
-        viewer = ImageViewer(None, self.image_stack, HotkeyFilter(), self.app_config, self.cache, use_keybindings=False)
+        viewer = ImageViewer(None, self.image_stack, self.hotkey_filter, self.app_config, self.cache,
+                             use_keybindings=False)
         self.assertEqual(self._marker_count(viewer), 1)
         # pylint: disable=protected-access
         self.assertTrue(all(item.isVisible() for item in viewer._context_pin_items))
@@ -57,7 +57,8 @@ class ImageViewerContextPinTest(IntraPaintTestCase):
 
     def test_markers_follow_pin_changes(self) -> None:
         """Markers are added and removed as pins change."""
-        viewer = ImageViewer(None, self.image_stack, HotkeyFilter(), self.app_config, self.cache, use_keybindings=False)
+        viewer = ImageViewer(None, self.image_stack, self.hotkey_filter, self.app_config, self.cache,
+                             use_keybindings=False)
         self.assertEqual(self._marker_count(viewer), 0)
         self.image_stack.context_pins.add(QPoint(5, 5))
         self.assertEqual(self._marker_count(viewer), 1)
@@ -67,7 +68,8 @@ class ImageViewerContextPinTest(IntraPaintTestCase):
     def test_marker_size_follows_view_size(self) -> None:
         """Resizing the view rescales existing markers, within the size limits."""
         self.image_stack.context_pins.set_points([QPoint(5, 5)])
-        viewer = ImageViewer(None, self.image_stack, HotkeyFilter(), self.app_config, self.cache, use_keybindings=False)
+        viewer = ImageViewer(None, self.image_stack, self.hotkey_filter, self.app_config, self.cache,
+                             use_keybindings=False)
         viewer.resize(MARKER_REFERENCE_VIEW_SIDE * 2, MARKER_REFERENCE_VIEW_SIDE)
         viewer.resizeEvent(None)
         self.assertEqual(viewer.context_pin_marker_size, DEFAULT_MARKER_SIZE)
@@ -84,10 +86,10 @@ class ImageViewerManualResolutionLabelTest(IntraPaintTestCase):
         super().setUp()
         self.cache.set(Cache.GENERATION_RESOLUTION_RULE, RESOLUTION_RULE_MATCH_AREA)
         self.image_stack = ImageStack(QSize(512, 512), QSize(256, 256), QSize(8, 8), QSize(512, 512),
-                                      UndoStack(), self.app_config, self.cache)
+                                      self.undo_stack, self.app_config, self.cache)
         self.image_stack.create_layer('Background')
         self.image_stack.generation_area = QRect(128, 128, 256, 256)
-        self.viewer = ImageViewer(None, self.image_stack, HotkeyFilter(), self.app_config, self.cache,
+        self.viewer = ImageViewer(None, self.image_stack, self.hotkey_filter, self.app_config, self.cache,
                                   use_keybindings=False)
         self.viewer.resize(600, 600)
         self.viewer.resizeEvent(None)
@@ -111,7 +113,8 @@ class ImageViewerManualResolutionLabelTest(IntraPaintTestCase):
         """A viewer built while the Manual rule and a resolution are stored labels the area with that resolution."""
         self.cache.set(Cache.GENERATION_RESOLUTION_RULE, RESOLUTION_RULE_MANUAL)
         self.cache.set(Cache.GENERATION_SIZE, QSize(768, 512))
-        viewer = ImageViewer(None, self.image_stack, HotkeyFilter(), self.app_config, self.cache, use_keybindings=False)
+        viewer = ImageViewer(None, self.image_stack, self.hotkey_filter, self.app_config, self.cache,
+                             use_keybindings=False)
         viewer.resize(600, 600)
         viewer.set_generation_area_visible(True)
         self.assertTrue(viewer.manual_resolution_label.isVisible())
@@ -154,8 +157,8 @@ class ImageViewerSurroundTest(IntraPaintTestCase):
     def test_background_fills_with_canvas_surround(self) -> None:
         """Drawing the background fills the exposed area with the canvas surround color, before the image's tiles."""
         image_stack = ImageStack(QSize(64, 64), QSize(64, 64), QSize(8, 8), QSize(64, 64),
-                                 UndoStack(), self.app_config, self.cache)
-        viewer = ImageViewer(None, image_stack, HotkeyFilter(), self.app_config, self.cache, use_keybindings=False)
+                                 self.undo_stack, self.app_config, self.cache)
+        viewer = ImageViewer(None, image_stack, self.hotkey_filter, self.app_config, self.cache, use_keybindings=False)
         image = QImage(QSize(32, 32), QImage.Format.Format_ARGB32_Premultiplied)
         image.fill(0)
         painter = QPainter(image)
@@ -168,8 +171,8 @@ class ImageViewerSurroundTest(IntraPaintTestCase):
     def test_background_plain_surround_while_veil_hidden(self) -> None:
         """While canvas extras hide the image border veil, the background fills with the plain canvas surround."""
         image_stack = ImageStack(QSize(64, 64), QSize(64, 64), QSize(8, 8), QSize(64, 64),
-                                 UndoStack(), self.app_config, self.cache)
-        viewer = ImageViewer(None, image_stack, HotkeyFilter(), self.app_config, self.cache, use_keybindings=False)
+                                 self.undo_stack, self.app_config, self.cache)
+        viewer = ImageViewer(None, image_stack, self.hotkey_filter, self.app_config, self.cache, use_keybindings=False)
         hide_category(viewer.canvas_extras, viewer, CanvasExtraCategory.CANVAS)
         image = QImage(QSize(32, 32), QImage.Format.Format_ARGB32_Premultiplied)
         image.fill(0)
@@ -182,8 +185,8 @@ class ImageViewerSurroundTest(IntraPaintTestCase):
         """The transparency tiles cover the image and stop at its edge, so none show around it while the image
         outline is hidden."""
         image_stack = ImageStack(QSize(64, 64), QSize(64, 64), QSize(8, 8), QSize(64, 64),
-                                 UndoStack(), self.app_config, self.cache)
-        viewer = ImageViewer(None, image_stack, HotkeyFilter(), self.app_config, self.cache, use_keybindings=False)
+                                 self.undo_stack, self.app_config, self.cache)
+        viewer = ImageViewer(None, image_stack, self.hotkey_filter, self.app_config, self.cache, use_keybindings=False)
         viewer.resize(128, 128)
         viewer.show()
         viewer.reset_scale()
@@ -240,9 +243,9 @@ class ImageViewerLifetimeTest(IntraPaintTestCase):
     def test_delete_releases_scene_and_layer_items(self) -> None:
         """Deleting a viewer deletes its scene and disconnects its layer items, so layer changes don't reach them."""
         image_stack = ImageStack(QSize(64, 64), QSize(64, 64), QSize(8, 8), QSize(64, 64),
-                                 UndoStack(), self.app_config, self.cache)
+                                 self.undo_stack, self.app_config, self.cache)
         layer = image_stack.create_layer()
-        viewer = ImageViewer(None, image_stack, HotkeyFilter(), self.app_config, self.cache, use_keybindings=False)
+        viewer = ImageViewer(None, image_stack, self.hotkey_filter, self.app_config, self.cache, use_keybindings=False)
         scene = viewer.scene()
         layer_items = list(viewer._layer_items.values())  # pylint: disable=protected-access
         self.assertNotEqual(layer_items, [])
@@ -262,9 +265,9 @@ class ImageViewerOutsideHatchingTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.image_stack = ImageStack(QSize(64, 64), QSize(64, 64), QSize(8, 8), QSize(64, 64),
-                                      UndoStack(), self.app_config, self.cache)
+                                      self.undo_stack, self.app_config, self.cache)
         self.layer = self.image_stack.create_layer('Layer')
-        self.viewer = ImageViewer(None, self.image_stack, HotkeyFilter(), self.app_config, self.cache,
+        self.viewer = ImageViewer(None, self.image_stack, self.hotkey_filter, self.app_config, self.cache,
                                   use_keybindings=False)
         self.hatching = self.viewer.outside_hatching
 
@@ -400,8 +403,8 @@ class ImageViewerDropRoutingTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.image_stack = ImageStack(QSize(64, 64), QSize(64, 64), QSize(8, 8), QSize(64, 64),
-                                      UndoStack(), self.app_config, self.cache)
-        self.viewer = ImageViewer(None, self.image_stack, HotkeyFilter(), self.app_config, self.cache,
+                                      self.undo_stack, self.app_config, self.cache)
+        self.viewer = ImageViewer(None, self.image_stack, self.hotkey_filter, self.app_config, self.cache,
                                   use_keybindings=False)
         self.window = QMainWindow()
         self.window.setCentralWidget(self.viewer)
@@ -434,7 +437,7 @@ class ImageViewerDropRoutingTest(IntraPaintTestCase):
     def test_claimed_drag_is_accepted_by_the_view(self) -> None:
         """A drag that `accepts_mime_data` claims is accepted at the view, which stops the
         drag's parent walk before it reaches the window."""
-        claiming = _DropClaimingViewer(None, self.image_stack, HotkeyFilter(), self.app_config, self.cache,
+        claiming = _DropClaimingViewer(None, self.image_stack, self.hotkey_filter, self.app_config, self.cache,
                                        use_keybindings=False)
         window = QMainWindow()
         window.setCentralWidget(claiming)

@@ -8,7 +8,6 @@ from PySide6.QtWidgets import QApplication
 
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.image.layers.image_stack_queries import image_stack_color_at_point, layers_at_point
-from intrapaint.undo_stack import UndoStack
 from test.base_test_case import IntraPaintTestCase
 
 IMG_SIZE = QSize(512, 512)
@@ -24,7 +23,7 @@ class ColorAtPointTest(IntraPaintTestCase):
     def test_color_at_point_outside_canvas(self) -> None:
         """Points outside the canvas sample layer content that extends past it, and are black outside all content."""
         image_stack = ImageStack(QSize(100, 100), QSize(100, 100), MIN_GEN_AREA, MAX_GEN_AREA,
-                                 UndoStack(), self.app_config, self.cache)
+                                 self.undo_stack, self.app_config, self.cache)
         layer_image = QImage(QSize(300, 300), QImage.Format.Format_ARGB32_Premultiplied)
         layer_image.fill(Qt.GlobalColor.blue)
         layer = image_stack.create_layer('oversized', layer_image)
@@ -44,9 +43,9 @@ class LayersAtPointTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        UndoStack().clear()
+        self.undo_stack.clear()
         self.image_stack = ImageStack(IMG_SIZE, GEN_AREA_SIZE, MIN_GEN_AREA, MAX_GEN_AREA,
-                                      UndoStack(), self.app_config, self.cache)
+                                      self.undo_stack, self.app_config, self.cache)
 
     def _layer(self, name: str, size: int = 100, offset: tuple[int, int] = (0, 0), color=Qt.GlobalColor.red):
         image = QImage(size, size, QImage.Format.Format_ARGB32_Premultiplied)

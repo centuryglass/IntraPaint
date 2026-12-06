@@ -15,8 +15,6 @@ from intrapaint.controller.image_generation.sd_generator import SDGenerator
 from intrapaint.controller.image_generation.test_generator import TestGenerator
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.window.generator_setup_window import GeneratorSetupWindow
-from intrapaint.undo_stack import UndoStack
-from intrapaint.util.application_state import AppStateTracker
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)
@@ -41,11 +39,11 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         size = QSize(64, 64)
-        image_stack = ImageStack(size, size, size, size, UndoStack(), self.app_config, self.cache)
+        image_stack = ImageStack(size, size, size, size, self.undo_stack, self.app_config, self.cache)
         main_window = MagicMock()
-        self.null_generator = NullGenerator(main_window, image_stack, AppStateTracker(), self.cache, self.app_config,
+        self.null_generator = NullGenerator(main_window, image_stack, self.app_state, self.cache, self.app_config,
                                             self.key_config)
-        self.test_generator = TestGenerator(main_window, image_stack, AppStateTracker(), self.cache, self.app_config,
+        self.test_generator = TestGenerator(main_window, image_stack, self.app_state, self.cache, self.app_config,
                                             self.key_config)
         self.comfyui = SavedBackend.create(KIND_COMFYUI, 'http://box:8188')
         self.webui = SavedBackend.create(KIND_WEBUI, 'http://other:7861')

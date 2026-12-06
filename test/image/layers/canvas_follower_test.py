@@ -9,7 +9,6 @@ from PySide6.QtGui import QImage, QTransform
 from intrapaint.image.layers import canvas_ops
 from intrapaint.image.layers.layer_group import LayerGroup
 from intrapaint.image.layers.layer_resize_mode import LayerResizeMode
-from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.geometry_utils import map_rect_precise
 from test.image.layers.image_stack_state import CANVAS_SIZE, ImageStackOpTestCase
 
@@ -54,19 +53,19 @@ class CanvasFollowerTest(ImageStackOpTestCase):
         self.add_layer('layer', 1)
         self.follower = FakeFollower()
         self.image_stack.add_canvas_follower(self.follower)
-        UndoStack().clear()
+        self.undo_stack.clear()
 
     def _check(self, operation: Callable[[], None], transform: QTransform, new_size: QSize) -> None:
         """Runs operation as one undo step, and checks the follower against transform under undo and redo."""
         expected = map_rect_precise(TRACKED_RECT, transform)
         operation()
-        self.assertEqual(1, UndoStack().undo_count())
+        self.assertEqual(1, self.undo_stack.undo_count())
         for cycle in range(2):
             self.assertEqual(expected, self.follower.rect, f'cycle {cycle}')
             self.assertEqual(QRect(QPoint(), new_size), self.follower.last_bounds)
-            UndoStack().undo()
+            self.undo_stack.undo()
             self.assertEqual(TRACKED_RECT, self.follower.rect, f'undo {cycle}')
-            UndoStack().redo()
+            self.undo_stack.redo()
 
     def test_resize_canvas(self) -> None:
         """Resizing the canvas translates followers by the content offset."""
@@ -85,8 +84,8 @@ class CanvasFollowerTest(ImageStackOpTestCase):
         with self.subTest('horizontal'):
             self._check(lambda: canvas_ops.flip_image(self.image_stack, True),
                         QTransform(-1, 0, 0, 1, WIDTH, 0), CANVAS_SIZE)
-        UndoStack().undo()
-        UndoStack().clear()
+        self.undo_stack.undo()
+        self.undo_stack.clear()
         with self.subTest('vertical'):
             self._check(lambda: canvas_ops.flip_image(self.image_stack, False),
                         QTransform(1, 0, 0, -1, 0, HEIGHT), CANVAS_SIZE)
@@ -99,8 +98,8 @@ class CanvasFollowerTest(ImageStackOpTestCase):
                                          (270, QTransform(0, -1, 1, 0, 0, WIDTH), turned)):
             with self.subTest(degrees=degrees):
                 self._check(lambda d=degrees: canvas_ops.rotate_image(self.image_stack, d), transform, size)
-            UndoStack().undo()
-            UndoStack().clear()
+            self.undo_stack.undo()
+            self.undo_stack.clear()
 
     def test_scale(self) -> None:
         """Scaling the image scales followers, with and without a resampling mode for image layers."""
@@ -110,15 +109,15 @@ class CanvasFollowerTest(ImageStackOpTestCase):
             with self.subTest(mode=mode):
                 self._check(lambda m=mode: canvas_ops.scale_all_layers(self.image_stack, size.width(),
                                                                        size.height(), m), transform, size)
-            UndoStack().undo()
-            UndoStack().clear()
+            self.undo_stack.undo()
+            self.undo_stack.clear()
 
     def test_load_resets_followers(self) -> None:
         """Loading an image or a layer stack resets followers for the new size."""
         image = QImage(QSize(20, 10), QImage.Format.Format_ARGB32_Premultiplied)
         self.image_stack.load_image(image)
         self.assertIsNone(self.follower.rect)
-        self.image_stack.load_layer_stack(LayerGroup('loaded', UndoStack()), QSize(12, 8))
+        self.image_stack.load_layer_stack(LayerGroup('loaded', self.undo_stack), QSize(12, 8))
         self.assertEqual([QSize(20, 10), QSize(12, 8)], self.follower.reset_sizes)
 
     def test_removed_follower_stops_following(self) -> None:

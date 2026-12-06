@@ -23,7 +23,7 @@ class HotkeyFilterTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.action = MagicMock(return_value=True)
-        HotkeyFilter().register_keybinding(BINDING_ID, self.action, QKeySequence(Qt.Key.Key_F12))
+        self.hotkey_filter.register_keybinding(BINDING_ID, self.action, QKeySequence(Qt.Key.Key_F12))
         self.widget = QWidget()
         self.widget.winId()  # Creates the QWindow.
         window = self.widget.windowHandle()
@@ -45,39 +45,39 @@ class HotkeyFilterTest(IntraPaintTestCase):
 
     def test_key_sent_to_widget_skips_bindings(self) -> None:
         """A key press sent straight to a widget doesn't pass through a QWindow, so no binding sees it."""
-        HotkeyFilter().watch_window(self.window)
+        self.hotkey_filter.watch_window(self.window)
         QApplication.sendEvent(self.widget, _key_press())
         self.action.assert_not_called()
 
     def test_watching_twice_runs_binding_once(self) -> None:
         """Watching a window again doesn't install the filter a second time."""
-        HotkeyFilter().watch_window(self.window)
-        HotkeyFilter().watch_window(self.window)
+        self.hotkey_filter.watch_window(self.window)
+        self.hotkey_filter.watch_window(self.window)
         self.action.return_value = False
         QApplication.sendEvent(self.window, _key_press())
         self.action.assert_called_once()
 
     def test_key_claim_skips_bindings(self) -> None:
         """A claim that returns True lets the key through with no binding run, and removing it restores the binding."""
-        HotkeyFilter().watch_window(self.window)
+        self.hotkey_filter.watch_window(self.window)
         claimed: list[Qt.Key] = []
 
         def _claims(event: QKeyEvent) -> bool:
             claimed.append(Qt.Key(event.key()))
             return True
-        HotkeyFilter().register_key_claim('hotkey_filter_test_claim', _claims)
+        self.hotkey_filter.register_key_claim('hotkey_filter_test_claim', _claims)
         QApplication.sendEvent(self.window, _key_press())
         self.assertEqual([Qt.Key.Key_F12], claimed)
         self.action.assert_not_called()
-        HotkeyFilter().remove_keybinding('hotkey_filter_test_claim')
+        self.hotkey_filter.remove_keybinding('hotkey_filter_test_claim')
         self.assertTrue(QApplication.sendEvent(self.window, _key_press()))
         self.action.assert_called_once()
         self.assertEqual([Qt.Key.Key_F12], claimed)
 
     def test_key_claim_that_declines_keeps_bindings(self) -> None:
         """A claim that returns False leaves the bindings to run."""
-        HotkeyFilter().watch_window(self.window)
-        HotkeyFilter().register_key_claim('hotkey_filter_test_claim', lambda _event: False)
+        self.hotkey_filter.watch_window(self.window)
+        self.hotkey_filter.register_key_claim('hotkey_filter_test_claim', lambda _event: False)
         self.assertTrue(QApplication.sendEvent(self.window, _key_press()))
         self.action.assert_called_once()
 
@@ -90,7 +90,7 @@ class HotkeyFilterTest(IntraPaintTestCase):
         target = QWidget(main)
         for widget in (floating, main):
             widget.show()
-        hotkeys = HotkeyFilter()
+        hotkeys = self.hotkey_filter
         hotkeys.set_default_focus(target)
         escape = QKeyEvent(QEvent.Type.KeyPress, Qt.Key.Key_Escape, Qt.KeyboardModifier.NoModifier)
         # Offscreen windows never become active, so report the field as focused directly.
@@ -102,7 +102,7 @@ class HotkeyFilterTest(IntraPaintTestCase):
     def test_modifiers_in_key_sequence_are_required(self) -> None:
         """A binding registered as 'Shift+Z' runs only while Shift is held, and leaves plain Z unbound."""
         action = MagicMock(return_value=True)
-        hotkeys = HotkeyFilter()
+        hotkeys = self.hotkey_filter
         hotkeys.register_keybinding('hotkey_filter_test_shift_z', action, QKeySequence('Shift+Z'))
         z_press = QKeyEvent(QEvent.Type.KeyPress, Qt.Key.Key_Z, Qt.KeyboardModifier.NoModifier)
         for held, expect_handled in ((Qt.KeyboardModifier.NoModifier, False),
@@ -120,7 +120,7 @@ class HotkeyFilterZoomKeyTest(IntraPaintTestCase):
         super().setUp()
         self.zoom_out = MagicMock(return_value=True)
         self.zoom_in = MagicMock(return_value=True)
-        hotkeys = HotkeyFilter()
+        hotkeys = self.hotkey_filter
         hotkeys.register_config_keybinding('zoom_key_test_out', self.zoom_out, KeyConfig.ZOOM_OUT)
         hotkeys.register_config_keybinding('zoom_key_test_in', self.zoom_in, KeyConfig.ZOOM_IN)
         self.widget = QWidget()
@@ -134,7 +134,7 @@ class HotkeyFilterZoomKeyTest(IntraPaintTestCase):
         # Offscreen key events don't update the application's focus or modifier state, so report them directly.
         with patch.object(QApplication, 'keyboardModifiers', new=staticmethod(lambda: modifiers)), \
                 patch.object(QApplication, 'focusWidget', new=staticmethod(lambda: focused)):
-            HotkeyFilter().eventFilter(self.window, QKeyEvent(QEvent.Type.KeyPress, key, modifiers))
+            self.hotkey_filter.eventFilter(self.window, QKeyEvent(QEvent.Type.KeyPress, key, modifiers))
 
     def test_minus_zooms_out_unless_typing(self) -> None:
         """Minus zooms out with no text field focused, and types into the focused field otherwise."""
@@ -161,7 +161,7 @@ class HotkeyFilterHeldKeyTest(IntraPaintTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.changes: list[bool] = []
-        self.filter = HotkeyFilter()
+        self.filter = self.hotkey_filter
         self.filter.register_held_key('held_key_test', self.changes.append, KeyConfig.PAN_VIEW_KEY)
         self.widget = QWidget()
         self.widget.winId()  # Creates the QWindow.
@@ -221,7 +221,7 @@ class HotkeyFilterConfigRebindTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.filter = HotkeyFilter()
+        self.filter = self.hotkey_filter
 
     def tearDown(self) -> None:
         self.filter.remove_keybinding('rebind_test')
@@ -292,11 +292,11 @@ class HotkeyFilterNumberFieldTest(IntraPaintTestCase):
         for key in (Qt.Key.Key_Right, Qt.Key.Key_F2, Qt.Key.Key_Space):
             action = MagicMock(return_value=True)
             self.bindings[key] = action
-            HotkeyFilter().register_keybinding(f'number_field_test_{key}', action, QKeySequence(key))
+            self.hotkey_filter.register_keybinding(f'number_field_test_{key}', action, QKeySequence(key))
 
     def _press(self, key: Qt.Key, focused: QWidget | None) -> None:
         with patch.object(QApplication, 'focusWidget', new=staticmethod(lambda: focused)):
-            press_key(self.parent_widget, key)
+            press_key(self.hotkey_filter, self.parent_widget, key)
 
     def test_focused_field_keeps_its_keys(self) -> None:
         """A focused field takes Right, F2 and Space from their bindings, and the key reaches its own handler."""

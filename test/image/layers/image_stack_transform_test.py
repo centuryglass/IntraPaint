@@ -9,7 +9,6 @@ from PySide6.QtGui import QImage, QTransform
 from intrapaint.image.layers.canvas_ops import flip_image, rotate_image
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.image.layers.transform_layer import TransformLayer
-from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.geometry_utils import map_rect_precise
 from intrapaint.util.visual.image_utils import image_data_as_numpy_8bit
 from test.image.layers.image_stack_state import CANVAS_SIZE, ImageStackOpTestCase, select_rect
@@ -102,7 +101,7 @@ class TransformImageTest(ImageStackOpTestCase):
         self.assertEqual([pixel_map(pin) for pin in PINS], stack.context_pins.points)
         self.assertEqual(_mapped_rect(GENERATION_AREA, pixel_map), stack.generation_area)
 
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assertEqual(before.size, stack.size)
         self.assertEqual(PINS, stack.context_pins.points)
         self.assertEqual(GENERATION_AREA, stack.generation_area)

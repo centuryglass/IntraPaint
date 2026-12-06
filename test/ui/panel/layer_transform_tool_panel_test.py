@@ -5,13 +5,11 @@ import sys
 from PySide6.QtCore import QPoint, QSize
 from PySide6.QtWidgets import QApplication
 
-from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.button_weight import ButtonWeight, button_weight
 from intrapaint.ui.input_fields.geometry_block import FIELD_NAMES, HEIGHT, SCALE_X, SCALE_Y, WIDTH
 from intrapaint.ui.layout.panel_fit import Orientation
 from intrapaint.ui.panel.tool_control_panels.layer_transform_tool_panel import LayerTransformToolPanel
-from intrapaint.undo_stack import UndoStack
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)
@@ -24,9 +22,9 @@ class LayerTransformToolPanelTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, IMAGE_SIZE, IMAGE_SIZE, UndoStack(), self.app_config,
+        self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, IMAGE_SIZE, IMAGE_SIZE, self.undo_stack, self.app_config,
                                       self.cache)
-        self.panel = LayerTransformToolPanel(self.image_stack, HotkeyFilter(), self.key_config)
+        self.panel = LayerTransformToolPanel(self.image_stack, self.hotkey_filter, self.key_config)
         self.lock_changes: list[bool] = []
         self.panel.preserve_aspect_ratio_changed.connect(self.lock_changes.append)
 

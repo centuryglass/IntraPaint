@@ -11,7 +11,6 @@ from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.image.layers.layer_group import LayerGroup
 from intrapaint.image.layers.text_layer import TextLayer, MAX_NAME_LENGTH_BEFORE_TRUNC
 from intrapaint.image.text_rect import TextRect, DEFAULT_SIZE
-from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.image_utils import image_content_bounds, image_is_fully_transparent
 from intrapaint.util.visual.text_drawing_utils import find_text_size
 from test.base_test_case import IntraPaintTestCase
@@ -46,7 +45,7 @@ class TextLayerGeometryTest(IntraPaintTestCase):
 
     def test_default_size(self) -> None:
         """A text layer created without text data takes TextRect's default size and has empty text."""
-        layer = TextLayer(None, UndoStack())
+        layer = TextLayer(None, self.undo_stack)
         self.assertEqual(layer.size, DEFAULT_SIZE)
         self.assertEqual(layer.bounds, QRect(QPoint(), DEFAULT_SIZE))
         self.assertEqual(layer.text_rect.text, '')
@@ -54,13 +53,13 @@ class TextLayerGeometryTest(IntraPaintTestCase):
 
     def test_size_follows_text_rect(self) -> None:
         """Layer size is the text rect's size, and the rendered image matches it."""
-        layer = TextLayer(_text_rect(), UndoStack())
+        layer = TextLayer(_text_rect(), self.undo_stack)
         self.assertEqual(layer.size, LAYER_SIZE)
         self.assertEqual(layer.get_qimage().size(), LAYER_SIZE)
 
     def test_empty_text_renders_transparent(self) -> None:
         """Empty text keeps the layer size and renders nothing."""
-        layer = TextLayer(_text_rect(''), UndoStack())
+        layer = TextLayer(_text_rect(''), self.undo_stack)
         self.assertEqual(layer.size, LAYER_SIZE)
         self.assertTrue(image_is_fully_transparent(layer.get_qimage()))
 
@@ -69,22 +68,22 @@ class TextLayerGeometryTest(IntraPaintTestCase):
         text_rect = _text_rect('')
         text_rect.fill_background = True
         text_rect.background_color = QColor(Qt.GlobalColor.white)
-        layer = TextLayer(text_rect, UndoStack())
+        layer = TextLayer(text_rect, self.undo_stack)
         self.assertEqual(_content_bounds(layer), QRect(QPoint(), LAYER_SIZE))
 
     def test_name_from_text(self) -> None:
         """The layer name is the quoted text, truncated past MAX_NAME_LENGTH_BEFORE_TRUNC characters."""
-        self.assertEqual(TextLayer(_text_rect('Short'), UndoStack()).name, '"Short"')
+        self.assertEqual(TextLayer(_text_rect('Short'), self.undo_stack).name, '"Short"')
         long_text = 'x' * (MAX_NAME_LENGTH_BEFORE_TRUNC + 5)
-        self.assertEqual(TextLayer(_text_rect(long_text), UndoStack()).name,
+        self.assertEqual(TextLayer(_text_rect(long_text), self.undo_stack).name,
                          f'"{"x" * MAX_NAME_LENGTH_BEFORE_TRUNC}..."')
 
     def test_horizontal_alignment(self) -> None:
         """Text sits against the edge it is aligned to, and centered text is about equally far from both."""
         width = LAYER_SIZE.width()
-        left = _content_bounds(TextLayer(_text_rect('Hi', alignment=Qt.AlignmentFlag.AlignLeft), UndoStack()))
-        right = _content_bounds(TextLayer(_text_rect('Hi', alignment=Qt.AlignmentFlag.AlignRight), UndoStack()))
-        center = _content_bounds(TextLayer(_text_rect('Hi', alignment=Qt.AlignmentFlag.AlignHCenter), UndoStack()))
+        left = _content_bounds(TextLayer(_text_rect('Hi', alignment=Qt.AlignmentFlag.AlignLeft), self.undo_stack))
+        right = _content_bounds(TextLayer(_text_rect('Hi', alignment=Qt.AlignmentFlag.AlignRight), self.undo_stack))
+        center = _content_bounds(TextLayer(_text_rect('Hi', alignment=Qt.AlignmentFlag.AlignHCenter), self.undo_stack))
         for bounds in (left, right, center):
             self.assertFalse(bounds.isEmpty())
         self.assertLessEqual(left.left(), ALIGN_MARGIN)
@@ -99,8 +98,8 @@ class TextLayerGeometryTest(IntraPaintTestCase):
         """Bottom-aligned text sits below top-aligned text, against the bottom edge."""
         height = 120
         size = QSize(LAYER_SIZE.width(), height)
-        top = _content_bounds(TextLayer(_text_rect('Hi', size, Qt.AlignmentFlag.AlignTop), UndoStack()))
-        bottom = _content_bounds(TextLayer(_text_rect('Hi', size, Qt.AlignmentFlag.AlignBottom), UndoStack()))
+        top = _content_bounds(TextLayer(_text_rect('Hi', size, Qt.AlignmentFlag.AlignTop), self.undo_stack))
+        bottom = _content_bounds(TextLayer(_text_rect('Hi', size, Qt.AlignmentFlag.AlignBottom), self.undo_stack))
         self.assertLess(top.bottom(), height // 2)
         self.assertGreater(bottom.top(), height // 2)
         self.assertGreaterEqual(bottom.bottom(), height - 1 - ALIGN_MARGIN)
@@ -109,15 +108,15 @@ class TextLayerGeometryTest(IntraPaintTestCase):
         """Alignment moves text within the layer without changing the layer's size."""
         for alignment in (Qt.AlignmentFlag.AlignLeft, Qt.AlignmentFlag.AlignRight, Qt.AlignmentFlag.AlignCenter,
                           Qt.AlignmentFlag.AlignBottom):
-            self.assertEqual(TextLayer(_text_rect('Hi', alignment=alignment), UndoStack()).size, LAYER_SIZE,
+            self.assertEqual(TextLayer(_text_rect('Hi', alignment=alignment), self.undo_stack).size, LAYER_SIZE,
                              str(alignment))
 
     def test_multi_line_text_is_taller(self) -> None:
         """Each added line of text extends the drawn content downward."""
         size = QSize(LAYER_SIZE.width(), 150)
-        one_line = _content_bounds(TextLayer(_text_rect('Line', size), UndoStack()))
-        two_lines = _content_bounds(TextLayer(_text_rect('Line\nLine', size), UndoStack()))
-        three_lines = _content_bounds(TextLayer(_text_rect('Line\nLine\nLine', size), UndoStack()))
+        one_line = _content_bounds(TextLayer(_text_rect('Line', size), self.undo_stack))
+        two_lines = _content_bounds(TextLayer(_text_rect('Line\nLine', size), self.undo_stack))
+        three_lines = _content_bounds(TextLayer(_text_rect('Line\nLine\nLine', size), self.undo_stack))
         self.assertEqual(one_line.top(), two_lines.top())
         self.assertGreater(two_lines.bottom(), one_line.bottom())
         self.assertGreater(three_lines.bottom(), two_lines.bottom())
@@ -127,16 +126,16 @@ class TextLayerGeometryTest(IntraPaintTestCase):
         """With scale_bounds_to_text set, layer size is find_text_size's result for the text and font."""
         text_rect = _text_rect('Hi')
         text_rect.scale_bounds_to_text = True
-        one_line_size = TextLayer(text_rect, UndoStack()).size
+        one_line_size = TextLayer(text_rect, self.undo_stack).size
         self.assertEqual(one_line_size, find_text_size('Hi', text_rect.font))
 
         text_rect.text = 'Hi\nHi'
-        two_line_size = TextLayer(text_rect, UndoStack()).size
+        two_line_size = TextLayer(text_rect, self.undo_stack).size
         self.assertEqual(two_line_size.width(), one_line_size.width())
         self.assertEqual(two_line_size.height(), one_line_size.height() * 2)
 
         text_rect.text = 'Hi Hi Hi'
-        self.assertGreater(TextLayer(text_rect, UndoStack()).size.width(), one_line_size.width())
+        self.assertGreater(TextLayer(text_rect, self.undo_stack).size.width(), one_line_size.width())
 
     def test_bounds_scaled_to_empty_text(self) -> None:
         """Empty text scaled to bounds still gets a non-empty layer, one line high."""
@@ -144,7 +143,7 @@ class TextLayerGeometryTest(IntraPaintTestCase):
         text_rect.scale_bounds_to_text = True
         line_height = text_rect.size.height()
         text_rect.text = ''
-        layer = TextLayer(text_rect, UndoStack())
+        layer = TextLayer(text_rect, self.undo_stack)
         self.assertFalse(layer.bounds.isEmpty())
         self.assertEqual(layer.size.height(), line_height)
 
@@ -152,17 +151,17 @@ class TextLayerGeometryTest(IntraPaintTestCase):
         """With scale_bounds_to_text set, a larger font makes a larger layer."""
         text_rect = _text_rect('Hi')
         text_rect.scale_bounds_to_text = True
-        small_size = TextLayer(text_rect, UndoStack()).size
+        small_size = TextLayer(text_rect, self.undo_stack).size
         font = text_rect.font
         font.setPixelSize(40)
         text_rect.font = font
-        large_size = TextLayer(text_rect, UndoStack()).size
+        large_size = TextLayer(text_rect, self.undo_stack).size
         self.assertGreater(large_size.width(), small_size.width())
         self.assertGreater(large_size.height(), small_size.height())
 
     def test_image_data_cannot_be_set(self) -> None:
         """Writing image data to a text layer raises, since it must be converted to an image layer first."""
-        layer = TextLayer(_text_rect(), UndoStack())
+        layer = TextLayer(_text_rect(), self.undo_stack)
         with self.assertRaises(RuntimeError):
             layer.set_qimage(QImage(LAYER_SIZE, QImage.Format.Format_ARGB32_Premultiplied))
         with self.assertRaises(RuntimeError):
@@ -174,7 +173,7 @@ class TextLayerEditTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.layer = TextLayer(_text_rect('First'), UndoStack())
+        self.layer = TextLayer(_text_rect('First'), self.undo_stack)
 
     def _edited(self, text: str = 'Second', size: QSize = QSize(120, 40)) -> TextRect:
         text_rect = self.layer.text_rect
@@ -199,7 +198,7 @@ class TextLayerEditTest(IntraPaintTestCase):
         self.assertEqual(self.layer.get_qimage().size(), QSize(120, 40))
         self.assertEqual(self.layer.name, '"Second"')
         self.assertEqual([text_rect.text for text_rect in emitted], ['Second'])
-        self.assertEqual(UndoStack().undo_count(), 0)
+        self.assertEqual(self.undo_stack.undo_count(), 0)
 
     def test_text_edit_signals_content_change_once(self) -> None:
         """A same-size text edit reports the layer bounds as changed once, and an edit to a hidden layer reports
@@ -219,18 +218,18 @@ class TextLayerEditTest(IntraPaintTestCase):
         emitted: list[TextRect] = []
         self.layer.text_data_changed.connect(emitted.append)
         self.layer.text_rect = self.layer.text_rect
-        self.assertEqual(UndoStack().undo_count(), 0)
+        self.assertEqual(self.undo_stack.undo_count(), 0)
         self.assertEqual(emitted, [])
 
     def test_text_rect_undo_redo(self) -> None:
         """The text_rect property adds one undo entry, and undo and redo restore text, size and name."""
         self.layer.text_rect = self._edited()
-        self.assertEqual(UndoStack().undo_count(), 1)
-        UndoStack().undo()
+        self.assertEqual(self.undo_stack.undo_count(), 1)
+        self.undo_stack.undo()
         self.assertEqual(self.layer.text_rect.text, 'First')
         self.assertEqual(self.layer.size, LAYER_SIZE)
         self.assertEqual(self.layer.name, '"First"')
-        UndoStack().redo()
+        self.undo_stack.redo()
         self.assertEqual(self.layer.text_rect.text, 'Second')
         self.assertEqual(self.layer.size, QSize(120, 40))
         self.assertEqual(self.layer.name, '"Second"')
@@ -260,19 +259,19 @@ class TextLayerEditTest(IntraPaintTestCase):
             change(text_rect)
             self.layer.text_rect = text_rect
             self.assertNotEqual(self.layer.text_rect.serialize(), original, change.__name__)
-            UndoStack().undo()
+            self.undo_stack.undo()
             self.assertEqual(self.layer.text_rect.serialize(), original, change.__name__)
 
     def test_edits_inside_gesture_merge(self) -> None:
         """Text edits inside one gesture merge into one entry that restores the original."""
-        UndoStack().begin_gesture('test.typing')
+        self.undo_stack.begin_gesture('test.typing')
         for text in ('S', 'Se', 'Sec'):
             self.layer.text_rect = self._edited(text)
-        UndoStack().end_gesture()
-        self.assertEqual(UndoStack().undo_count(), 1)
-        UndoStack().undo()
+        self.undo_stack.end_gesture()
+        self.assertEqual(self.undo_stack.undo_count(), 1)
+        self.undo_stack.undo()
         self.assertEqual(self.layer.text_rect.text, 'First')
-        UndoStack().redo()
+        self.undo_stack.redo()
         self.assertEqual(self.layer.text_rect.text, 'Sec')
 
     def test_save_and_restore_state(self) -> None:
@@ -293,14 +292,14 @@ class TextLayerTransformTest(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, IMAGE_SIZE, IMAGE_SIZE, UndoStack(), self.app_config,
+        self.image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, IMAGE_SIZE, IMAGE_SIZE, self.undo_stack, self.app_config,
                                       self.cache)
         text_rect = _text_rect('Text')
         text_rect.fill_background = True
         text_rect.background_color = QColor(Qt.GlobalColor.white)
         self.layer = self.image_stack.create_text_layer(text_rect)
         self.layer.set_transform(QTransform.fromTranslate(20, 30))
-        UndoStack().clear()
+        self.undo_stack.clear()
 
     def test_offset_is_translation(self) -> None:
         """offset reads the transform's translation, and setting it moves the layer without other changes."""
@@ -308,7 +307,7 @@ class TextLayerTransformTest(IntraPaintTestCase):
         self.layer.offset = QPointF(5, 6)
         self.assertEqual(self.layer.transform, QTransform.fromTranslate(5, 6))
         self.assertEqual(self.layer.transformed_bounds, QRect(QPoint(5, 6), LAYER_SIZE))
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assertEqual(self.layer.offset, QPointF(20, 30))
 
     def test_offset_keeps_rotation(self) -> None:
@@ -328,7 +327,7 @@ class TextLayerTransformTest(IntraPaintTestCase):
         self.assertEqual(bounds.size(), LAYER_SIZE.transposed())
         self.assertLessEqual((bounds.center() - center).manhattanLength(), 2)
         self.assertEqual(self.layer.size, LAYER_SIZE)
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assertEqual(self.layer.transform, QTransform.fromTranslate(20, 30))
 
     def test_flip_keeps_bounds(self) -> None:
@@ -391,7 +390,7 @@ class TextLayerTransformTest(IntraPaintTestCase):
         self.assertEqual(image_layer.transformed_bounds, self.layer.transformed_bounds)
         self.assertEqual(self.image_stack.qimage(crop_to_image=False), before)
 
-        UndoStack().undo()
+        self.undo_stack.undo()
         self.assertEqual(self.image_stack.text_layers, [self.layer])
         self.assertEqual(parent.get_layer_index(self.layer), index)
         self.assertIs(self.image_stack.active_layer, self.layer)

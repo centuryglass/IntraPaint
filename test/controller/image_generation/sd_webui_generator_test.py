@@ -20,8 +20,6 @@ from intrapaint.config.saved_backends import BackendTarget, KIND_WEBUI, SavedBac
 from intrapaint.controller.image_generation.sd_adapters.soft_inpainting_adapter import save_parameter_defs, save_value
 from intrapaint.controller.image_generation.sd_webui_generator import SDWebUIGenerator
 from intrapaint.controller.image_generation.variation_sweep import VariationSweep
-from intrapaint.undo_stack import UndoStack
-from intrapaint.util.application_state import AppStateTracker
 from intrapaint.util.shared_constants import EDIT_MODE_TXT2IMG, EDIT_MODE_IMG2IMG, EDIT_MODE_INPAINT
 from test.controller.image_generation.fake_sd_backend import image_to_base64_png
 from test.controller.image_generation.sd_generator_test_case import SdGeneratorTestCase, TEST_SEED, \
@@ -66,7 +64,7 @@ class SDWebUIGeneratorTest(SdGeneratorTestCase):
         backend.route('GET', Endpoints.UPSCALERS, [{'name': name, 'model_name': None, 'model_path': None, 'model_url': None, 'scale': 4.0}
                                    for name in UPSCALER_NAMES])
 
-        self.generator = SDWebUIGenerator(None, self.image_stack, AppStateTracker(),  # type: ignore
+        self.generator = SDWebUIGenerator(None, self.image_stack, self.app_state,  # type: ignore
                                           self.cache, self.app_config, self.key_config, self.a1111_config,
                                           self.server_args())
         self.capture_generated_images(self.generator)
@@ -290,13 +288,13 @@ class SDWebUIGeneratorTest(SdGeneratorTestCase):
         self.cache.set(Cache.SCALING_MODE, 'R-ESRGAN 4x+')
         source_layer = self.image_stack.active_layer
         source_layer.locked = True
-        UndoStack().clear()
+        self.undo_stack.clear()
         initial_transform = source_layer.transform
         self.run_upscale(UPSCALE_SIZE)
         self.assertEqual(self.image_stack.size, UPSCALE_SIZE)
         self.assertEqual(source_layer.transform, initial_transform)
         self.assertEqual(self.image_stack.active_layer.size, UPSCALE_SIZE)
-        self.assertEqual(UndoStack().undo_count(), 1)
+        self.assertEqual(self.undo_stack.undo_count(), 1)
 
     def test_upscale_stable_diffusion(self) -> None:
         """Stable Diffusion upscaling sends img2img with a tile ControlNet unit and the Ultimate SD Upscale script."""

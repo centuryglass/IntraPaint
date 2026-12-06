@@ -13,7 +13,6 @@ from intrapaint.ui.input_fields.geometry_block import HEIGHT, WIDTH, X, Y
 from intrapaint.ui.layout.panel_fit import Orientation
 from intrapaint.ui.panel.tool_control_panels.generation_area_tool_panel import (GenerationAreaToolPanel,
                                                                                 EMPTY_SLOT_TEXT, RECENT_FRAME_COUNT)
-from intrapaint.undo_stack import UndoStack
 from intrapaint.util.generation_area_utils import RESOLUTION_RULE_MANUAL, RESOLUTION_RULE_MATCH_AREA
 from intrapaint.util.visual.key_hint_text import key_hint_text
 from test.base_test_case import IntraPaintTestCase
@@ -31,7 +30,7 @@ class GenerationAreaToolPanelTest(IntraPaintTestCase):
         super().setUp()
         self.cache.set(Cache.RECENT_GENERATION_AREA_SIZES, [])
         self.image_stack = ImageStack(IMAGE_SIZE, QSize(384, 384), QSize(8, 8), MAX_AREA_SIZE,
-                                      UndoStack(), self.app_config, self.cache)
+                                      self.undo_stack, self.app_config, self.cache)
         self.panel = GenerationAreaToolPanel(self.image_stack, self.app_config, self.cache, self.key_config)
         self.geometry = self.panel.geometry_block
 

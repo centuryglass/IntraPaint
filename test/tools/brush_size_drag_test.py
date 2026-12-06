@@ -20,7 +20,6 @@ from intrapaint.tools.mypaint_brush_tool import MyPaintBrushTool
 from intrapaint.tools.selection_brush_tool import SelectionBrushTool
 from intrapaint.tools.smudge_tool import SmudgeTool
 from intrapaint.ui.image_viewer import ImageViewer
-from intrapaint.undo_stack import UndoStack
 from test.base_test_case import press_key
 from test.image.brush.brush_test_case import brush_test_pattern
 from test.tools.tool_test_case import ToolTestCase
@@ -46,7 +45,7 @@ class _BrushSizeDragTestBase(ToolTestCase):
         self.tool = self.activate_tool(tool_class(self.image_stack, self.image_viewer, self.app_config, self.cache,
                                                   self.key_config))
         self.tool.set_brush_size(20)
-        UndoStack().clear()
+        self.undo_stack.clear()
 
     def _size_drag(self, end: QPoint, release: bool = True) -> None:
         """Presses at CENTER with the right button and the size drag modifier, and moves to `end`."""
@@ -59,7 +58,7 @@ class _BrushSizeDragTestBase(ToolTestCase):
     def _press_escape(self) -> None:
         """Presses Escape with the modifier still held. HotkeyFilter reads held modifiers from the application."""
         with mock.patch.object(QApplication, 'keyboardModifiers', return_value=ALT):
-            press_key(self.image_viewer, Qt.Key.Key_Escape, ALT)
+            press_key(self.hotkey_filter, self.image_viewer, Qt.Key.Key_Escape, ALT)
 
     def _assert_size(self, expected: int) -> None:
         self.assertEqual(self.cache.get(self.SIZE_KEY), expected)
@@ -96,7 +95,7 @@ class _BrushSizeDragTestBase(ToolTestCase):
         self.mouse_release(QPoint(CENTER.x() + 50, CENTER.y() + 20), RIGHT, ALT)
         self.assertEqual(self.layer.image, initial_image)
         self.assertEqual(self.image_stack.selection_layer.image, initial_selection)
-        self.assertEqual(UndoStack().undo_count(), 0)
+        self.assertEqual(self.undo_stack.undo_count(), 0)
 
     def test_escape_restores_size(self) -> None:
         """Escape mid-drag restores the size from before the drag, and the rest of the drag changes nothing."""
