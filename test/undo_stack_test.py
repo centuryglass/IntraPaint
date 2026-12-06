@@ -17,7 +17,6 @@ class UndoStackTestCase(IntraPaintTestCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.undo_stack = self.undo_stack
         self.undo_stack.clear()
         self.value = 0
 
