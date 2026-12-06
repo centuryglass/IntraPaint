@@ -8,6 +8,9 @@ from PySide6.QtCore import QMimeData, QPoint, QSize, QUrl, Qt
 from PySide6.QtGui import QColor, QDragEnterEvent, QDropEvent, QImage
 from PySide6.QtWidgets import QApplication
 
+from intrapaint.config.a1111_config import A1111Config
+from intrapaint.config.application_config import AppConfig
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.config.cache import Cache
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.controller.app_controller import AppController
@@ -29,7 +32,7 @@ class TestRecentFilesAndDrops(IntraPaintTestCase):
         args.mode = 'mock'
         args.server_url = ''
         args.fast_ngrok_connection = False
-        self.controller = AppController(args)
+        self.controller = AppController(args, AppConfig(), Cache(), KeyConfig(), A1111Config())
         self.window = self.controller._window
         self.temp_dir = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp_dir.cleanup)

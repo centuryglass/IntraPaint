@@ -41,7 +41,8 @@ class LayerMenu(MenuBuilder):
     `update_required_actions`, which it builds on.
     """
 
-    def __init__(self, app_state: AppStateTracker, window: MainWindow, image_stack: ImageStack) -> None:
+    def __init__(self, app_state: AppStateTracker, window: MainWindow, image_stack: ImageStack,
+                 key_config: KeyConfig) -> None:
         """Prepares the menu to edit the layers of `image_stack`.
 
         Parameters
@@ -53,8 +54,10 @@ class LayerMenu(MenuBuilder):
             in.
         image_stack: ImageStack
             The image whose layers the actions edit.
+        key_config: KeyConfig
+            Defines the actions' labels and shortcuts.
         """
-        super().__init__(app_state, KeyConfig())
+        super().__init__(app_state, key_config)
         self.menu_window = window
         self._image_stack = image_stack
 
@@ -78,9 +81,10 @@ class LayerMenu(MenuBuilder):
             delete_action.setText(delete_layers_text(selected_count))
             delete_action.setEnabled(self._state_is_valid(self.delete_layer) and selection_editable)
         else:
-            copy_action.setText(KeyConfig().get_label(KeyConfig.COPY_LAYER_SHORTCUT))
-            merge_down_action.setText(KeyConfig().get_label(KeyConfig.MERGE_LAYER_DOWN_SHORTCUT))
-            delete_action.setText(KeyConfig().get_label(KeyConfig.DELETE_LAYER_SHORTCUT))
+            key_config = self._key_config()
+            copy_action.setText(key_config.get_label(KeyConfig.COPY_LAYER_SHORTCUT))
+            merge_down_action.setText(key_config.get_label(KeyConfig.MERGE_LAYER_DOWN_SHORTCUT))
+            delete_action.setText(key_config.get_label(KeyConfig.DELETE_LAYER_SHORTCUT))
             # "Merge down" should also check the next layer:
             if merge_down_action.isEnabled():
                 next_layer = self._image_stack.next_layer(active_layer)

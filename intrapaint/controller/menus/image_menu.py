@@ -40,6 +40,7 @@ class ImageMenu(MenuBuilder):
     """Builds the Image menu in a window's menu bar. The metadata window belongs here, since this menu opens it."""
 
     def __init__(self, app_state: AppStateTracker, window: MainWindow, image_stack: ImageStack, image_io: ImageIO,
+                 app_config: AppConfig, cache: Cache, key_config: KeyConfig,
                  current_generator: Callable[[], Optional[ImageGenerator]],
                  center_window: Callable[[QWidget], None]) -> None:
         """Prepares the menu to edit `image_stack` and the metadata `image_io` saves.
@@ -54,15 +55,24 @@ class ImageMenu(MenuBuilder):
             The image the actions edit.
         image_io: ImageIO
             Holds the metadata the metadata window edits.
+        app_config: AppConfig
+            Holds the resize and scale modals' settings.
+        cache: Cache
+            Holds the modals' last values, the scaling mode, the open file's path, and whether image generation is
+            available.
+        key_config: KeyConfig
+            Defines the actions' labels and shortcuts.
         current_generator: Callable[[], Optional[ImageGenerator]]
             Returns the active generator, which may replace the scale action's resampling.
         center_window: Callable[[QWidget], None]
             Places a modal over the main window before it opens.
         """
-        super().__init__(app_state, KeyConfig())
+        super().__init__(app_state, key_config)
         self.menu_window = window
         self._image_stack = image_stack
         self._image_io = image_io
+        self._app_config = app_config
+        self._cache = cache
         self._current_generator = current_generator
         self._center_window = center_window
         self._metadata_window: Optional[MetadataWindow] = None
@@ -71,12 +81,12 @@ class ImageMenu(MenuBuilder):
         """Shows "Crop image to generation area" only while an image generator is loaded, since the generation area
         is hidden without one."""
         self.get_action_for_method(self.crop_image_to_gen_area).setVisible(
-            bool(Cache().get(Cache.IMAGE_GENERATION_AVAILABLE)))
+            bool(self._cache.get(Cache.IMAGE_GENERATION_AVAILABLE)))
 
     @menu_action(MENU_IMAGE, 'resize_canvas_shortcut', valid_app_states=[APP_STATE_EDITING])
     def resize_canvas(self) -> None:
         """Crop or extend the edited image without scaling its contents based on user input into a popup modal."""
-        resize_modal = ResizeCanvasModal(self._image_stack, AppConfig(), Cache())
+        resize_modal = ResizeCanvasModal(self._image_stack, self._app_config, self._cache)
         self._center_window(resize_modal)
         new_size, offset = resize_modal.show_resize_modal()
         if new_size is None or offset is None:
@@ -90,7 +100,7 @@ class ImageMenu(MenuBuilder):
         height = self._image_stack.height
         # TODO: more consideration re. scaling with multiple layers
         is_multi_layer = False  # (len(self._image_stack.image_layers) + len(self._image_stack.text_layers)) > 1
-        scale_modal = ImageScaleModal(width, height, AppConfig(), Cache(), is_multi_layer)
+        scale_modal = ImageScaleModal(width, height, self._app_config, self._cache, is_multi_layer)
         self._center_window(scale_modal)
         new_size = scale_modal.show_image_modal()
         if new_size is not None:
@@ -155,7 +165,8 @@ class ImageMenu(MenuBuilder):
             undo_stack = UndoStackRef(self._image_stack.undo_stack)  # The window is this menu's, so not `self`.
             file_hooks = EditorFileHooks(has_unsaved_edits=lambda: not undo_stack().is_clean(),
                                          wait_for_save=held_weakly(self._image_io.wait_for_pending_save))
-            self._metadata_window = MetadataWindow(metadata, Cache(), lambda: Cache().get(Cache.LAST_FILE_PATH),
+            cache = self._cache
+            self._metadata_window = MetadataWindow(metadata, cache, lambda: cache.get(Cache.LAST_FILE_PATH),
                                                    file_hooks=file_hooks)
             self._metadata_window.metadata_applied.connect(self._apply_edited_metadata)
             self._image_io.on_metadata_replaced = self._metadata_window.set_metadata
@@ -171,5 +182,5 @@ class ImageMenu(MenuBuilder):
 
     def _scale(self, new_size: QSize) -> None:
         """Scales every layer to `new_size` with the configured scaling mode."""
-        scaling_mode = PIL_SCALING_MODES.get(Cache().get(Cache.SCALING_MODE), None)
+        scaling_mode = PIL_SCALING_MODES.get(self._cache.get(Cache.SCALING_MODE), None)
         canvas_ops.scale_all_layers(self._image_stack, new_size.width(), new_size.height(), scaling_mode)

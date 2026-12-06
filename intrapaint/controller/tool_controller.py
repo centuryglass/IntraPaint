@@ -9,6 +9,7 @@ from PySide6.QtWidgets import QApplication, QLineEdit, QTextEdit, QPlainTextEdit
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.config import ConfigRef
 from intrapaint.config.config_entry import RangeKey
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.image.layers.image_stack import ImageStack
@@ -67,11 +68,13 @@ class ToolController(QObject):
     tool_removed = Signal(QObject)
     active_tool_changed = Signal(QObject)
 
-    def __init__(self, image_stack: ImageStack, image_viewer: ImageViewer, load_all_tools: bool = True,
-                 use_hotkeys: bool = True):
+    def __init__(self, image_stack: ImageStack, image_viewer: ImageViewer, app_config: AppConfig, cache: Cache,
+                 key_config: KeyConfig, load_all_tools: bool = True, use_hotkeys: bool = True):
         """Installs itself as an event handler within an image viewer, and registers keys with the viewer's
-        `hotkey_filter`."""
+        `hotkey_filter`. The tools it loads read `app_config`, `cache` and `key_config`."""
         super().__init__()
+        self._cache = ConfigRef(cache)
+        self._key_config = key_config
         self._use_hotkeys = use_hotkeys
         self._image_viewer = image_viewer
         self._hotkey_filter = image_viewer.hotkey_filter
@@ -86,13 +89,12 @@ class ToolController(QObject):
         image_viewer.installEventFilter(self)
         self._hotkey_filter.modifiers_changed.connect(self._handle_modifier_delegation)
         self.active_tool_changed.connect(self._update_canvas_extras)
-        Cache().connect(self, Cache.PAINT_SELECTION_ONLY, self._update_canvas_extras)
+        cache.connect(self, Cache.PAINT_SELECTION_ONLY, self._update_canvas_extras)
 
         if not load_all_tools:
             return
 
         # Set up tools, passing the configs they read:
-        app_config, cache, key_config = AppConfig(), Cache(), KeyConfig()
         if MyPaintBrushTool is not None:
             brush_tool = MyPaintBrushTool(image_stack, image_viewer, app_config, cache, key_config)
             self.add_tool(brush_tool)
@@ -124,7 +126,7 @@ class ToolController(QObject):
         if FillTool is None or MagicWandTool is None:
             logger.warning(FILL_TOOLS_UNAVAILABLE_LOG)
 
-        eyedropper_modifier = KeyConfig().get_modifier(KeyConfig.EYEDROPPER_OVERRIDE_MODIFIER)
+        eyedropper_modifier = key_config.get_modifier(KeyConfig.EYEDROPPER_OVERRIDE_MODIFIER)
         if eyedropper_modifier != Qt.KeyboardModifier.NoModifier:
             for tool in (brush_tool, fill_tool, draw_tool, shape_tool, text_tool):
                 if tool is not None:
@@ -313,7 +315,7 @@ class ToolController(QObject):
         platforms turn modifier + vertical scroll into horizontal scroll.
         Raising context above zero turns on the limit to the selection.
         """
-        if not KeyConfig().modifier_held(KeyConfig.PADDING_SCROLL_MODIFIER, held_modifiers=event.modifiers()):
+        if not self._key_config.modifier_held(KeyConfig.PADDING_SCROLL_MODIFIER, held_modifiers=event.modifiers()):
             self._context_scroll_remainder = 0
             return False
         delta = event.angleDelta().y() if event.angleDelta().y() != 0 else event.angleDelta().x()
@@ -324,7 +326,7 @@ class ToolController(QObject):
         if notches == 0:
             return True
         self._context_scroll_remainder -= notches * WHEEL_NOTCH_DELTA
-        cache = Cache()
+        cache = self._cache()
         step = cache.get(Cache.INPAINT_FULL_RES_PADDING, RangeKey.STEP) * QApplication.wheelScrollLines()
         context = clamp(cache.get(Cache.INPAINT_FULL_RES_PADDING) + notches * step,
                         cache.get(Cache.INPAINT_FULL_RES_PADDING, RangeKey.MIN),

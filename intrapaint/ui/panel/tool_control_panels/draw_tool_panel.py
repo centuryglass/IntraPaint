@@ -23,7 +23,7 @@ class DrawToolPanel(StrokeToolPanel):
         super().__init__(StrokeBlock(app_config, cache, key_config, **DRAW_STROKE_KEYS.block_kwargs(),
                                      pattern_key=Cache.DRAW_TOOL_BRUSH_PATTERN,
                                      antialias_key=Cache.DRAW_TOOL_ANTIALIAS,
-                                     preview=DrawStrokePreview(cache, Cache.DRAW_TOOL_BRUSH_SIZE,
+                                     preview=DrawStrokePreview(app_config, cache, Cache.DRAW_TOOL_BRUSH_SIZE,
                                                                Cache.DRAW_TOOL_OPACITY, Cache.DRAW_TOOL_HARDNESS,
                                                                Cache.LAST_BRUSH_COLOR, Cache.DRAW_TOOL_BRUSH_PATTERN,
                                                                Cache.DRAW_TOOL_ANTIALIAS)), cache)

@@ -34,7 +34,8 @@ class ToolControllerTest(ToolTestCase):
     def _load_all_tools(self) -> ToolController:
         """Builds a ToolController that loads the full tool set, without the libmypaint warning dialog."""
         with patch.object(tool_controller, 'show_warning_dialog'):
-            return ToolController(self.image_stack, self.image_viewer, load_all_tools=True, use_hotkeys=False)
+            return ToolController(self.image_stack, self.image_viewer, AppConfig(), Cache(), KeyConfig(),
+                                  load_all_tools=True, use_hotkeys=False)
 
     def test_loads_fill_tools(self) -> None:
         """With image_fill available, both fill tools are loaded."""

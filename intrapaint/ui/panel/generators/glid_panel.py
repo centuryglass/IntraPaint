@@ -11,6 +11,7 @@ from PySide6.QtWidgets import QApplication, QPlainTextEdit, QSizePolicy
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.config.config import ConfigRef
 from intrapaint.ui.layout.dock_panel import PanelLayout
 from intrapaint.ui.layout.label_column_layout import normalize_row_label
 from intrapaint.ui.layout.panel_fit import REQUIRED
@@ -51,7 +52,10 @@ PROMPT_BOX_PADDING = 12
 class GlidPanel(GenerateFooterPanel):
     """Control panel widget for GLID-3-XL inpainting."""
 
-    def __init__(self, app_state: AppStateTracker) -> None:
+    def __init__(self, app_state: AppStateTracker, cache: Cache, app_config: AppConfig) -> None:
+        # `build` runs in the superclass constructor and needs these:
+        self._cache = ConfigRef(cache)
+        self._app_config = ConfigRef(app_config)
         super().__init__(PANEL_TITLE)
         app_state.set_enabled_states(self, [APP_STATE_EDITING])
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Expanding)
@@ -68,14 +72,14 @@ class GlidPanel(GenerateFooterPanel):
         return self.fontMetrics().lineSpacing() * PROMPT_LINES + PROMPT_BOX_PADDING
 
     def _prompt_box(self, key: str) -> QPlainTextEdit:
-        box = create_control_widget(Cache(), key, multi_line=True)
+        box = create_control_widget(self._cache(), key, multi_line=True)
         assert isinstance(box, QPlainTextEdit)
         box.setMaximumHeight(self._prompt_box_height())
         box.setMinimumHeight(self._prompt_box_height())
         return box
 
     def _build_prompt_section(self, ui: PanelLayout) -> None:
-        cache = Cache()
+        cache = self._cache()
         section = ui.section(SECTION_TITLE_PROMPT)
         self._prompt_textbox = self._prompt_box(Cache.PROMPT)
         section.add(self._prompt_textbox, REQUIRED)
@@ -93,7 +97,7 @@ class GlidPanel(GenerateFooterPanel):
         return ' '.join(textbox.toPlainText().split())
 
     def _build_sampling_section(self, ui: PanelLayout) -> None:
-        cache = Cache()
+        cache = self._cache()
         section = ui.section(SECTION_TITLE_SAMPLING, collapsible=True, priority=SAMPLING_PRIORITY)
         self._guidance_scale_field = config_slider_field(cache, Cache.GUIDANCE_SCALE)
         self._skip_steps_field = config_slider_field(cache, Cache.SKIP_STEPS)
@@ -113,7 +117,7 @@ class GlidPanel(GenerateFooterPanel):
             self._batch_count_field.valueChanged)
 
     def _build_scaling_section(self, ui: PanelLayout) -> None:
-        config = AppConfig()
+        config = self._app_config()
         section = ui.section(SECTION_TITLE_SCALING, collapsible=True, priority=SCALING_PRIORITY)
         self._upscale_mode_list = option_combo_box(config, AppConfig.PIL_UPSCALE_MODE)
         self._downscale_mode_list = option_combo_box(config, AppConfig.PIL_DOWNSCALE_MODE)

@@ -785,7 +785,7 @@ def panel_scenes(controller: 'AppController') -> list[PanelScene]:
         *dock_panel_scenes(),
         PanelScene('sd_webui_panel', lambda _c: stable_diffusion_panel(True)),
         PanelScene('sd_comfyui_panel', lambda _c: stable_diffusion_panel(False)),
-        PanelScene('glid_panel', lambda _c: GlidPanel(AppStateTracker())),
+        PanelScene('glid_panel', lambda _c: GlidPanel(AppStateTracker(), Cache(), AppConfig())),
         PanelScene('test_generator_panel', lambda _c: TestControlPanel(Cache(), AppConfig())),
         PanelScene('controlnet_webui_panel', lambda _c: controlnet_panel(True, set_up_units=True)),
         PanelScene('controlnet_comfyui_panel', lambda _c: controlnet_panel(False)),
@@ -796,10 +796,14 @@ def panel_scenes(controller: 'AppController') -> list[PanelScene]:
 def mock_app_controller() -> 'AppController':
     """Returns a new AppController in mock mode."""
     # pylint: disable=import-outside-toplevel
+    from intrapaint.config.a1111_config import A1111Config
+    from intrapaint.config.application_config import AppConfig
+    from intrapaint.config.cache import Cache
+    from intrapaint.config.key_config import KeyConfig
     from intrapaint.controller.app_controller import AppController
     from intrapaint.util.arg_parser import build_arg_parser
     args = build_arg_parser(include_edit_params=False).parse_args([])
     args.mode = 'mock'
     args.server_url = ''
     args.fast_ngrok_connection = False
-    return AppController(args)
+    return AppController(args, AppConfig(), Cache(), KeyConfig(), A1111Config())

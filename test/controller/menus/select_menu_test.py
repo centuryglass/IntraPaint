@@ -26,7 +26,7 @@ class SelectMenuTest(IntraPaintTestCase):
         image.fill(QColor('blue'))
         self.image_stack.load_image(image)
         self.window = MainWindow(self.image_stack, self.app_state, HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
-        self.menu = SelectMenu(self.app_state, self.window, self.image_stack)
+        self.menu = SelectMenu(self.app_state, self.window, self.image_stack, Cache(), KeyConfig())
         self.menu.build_menus()
         self.selection = self.image_stack.selection_layer
 

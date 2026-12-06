@@ -10,6 +10,8 @@ from PySide6.QtGui import QAction, QColor, QImage, QTransform
 from PySide6.QtWidgets import QApplication, QStyleFactory, QWidget
 from shiboken6 import delete, isValid
 
+from intrapaint.config.a1111_config import A1111Config
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.controller.app_controller import AppController
@@ -77,7 +79,7 @@ class TestAppController(IntraPaintTestCase):
         self.args.mode = 'mock'
         self.args.server_url = ''
         self.args.fast_ngrok_connection = False
-        self.controller = AppController(self.args)
+        self.controller = AppController(self.args, AppConfig(), Cache(), KeyConfig(), A1111Config())
 
     def test_text_field_tracker_is_deleted_with_the_window(self):
         """The text field tracker's focus and clipboard connections end when the window is deleted."""
@@ -151,7 +153,7 @@ class TestAppController(IntraPaintTestCase):
         AppConfig().set('font_point_size', QApplication.instance().font().pointSize() + 10)
         self.assertNotEqual(AppConfig().get('font_point_size'), QApplication.instance().font().pointSize())
         try:
-            self.controller = AppController(self.args)
+            self.controller = AppController(self.args, AppConfig(), Cache(), KeyConfig(), A1111Config())
             self.assertTrue(MockQDarkTheme.setup_theme.called)
             self.assertFalse(MockQtMaterial.apply_stylesheet.called)
             self.assertEqual(AppConfig().get('font_point_size'), QApplication.instance().font().pointSize())
@@ -171,7 +173,7 @@ class TestAppController(IntraPaintTestCase):
         AppConfig().set('font_point_size', QApplication.instance().font().pointSize() + 10)
         self.assertNotEqual(AppConfig().get('font_point_size'), QApplication.instance().font().pointSize())
         try:
-            self.controller = AppController(self.args)
+            self.controller = AppController(self.args, AppConfig(), Cache(), KeyConfig(), A1111Config())
             self.assertFalse(MockQDarkTheme.setup_theme.called)
             self.assertTrue(MockQtMaterial.apply_stylesheet.called)
             self.assertEqual(AppConfig().get('font_point_size'), QApplication.instance().font().pointSize())
@@ -217,7 +219,7 @@ class TestAppController(IntraPaintTestCase):
 
     # TODO: Fix issues with MenuBuilder mocking that are breaking this test case.
     def test_start_app(self):
-        self.controller = AppController(self.args)
+        self.controller = AppController(self.args, AppConfig(), Cache(), KeyConfig(), A1111Config())
         timer = QTimer()
         timer.setInterval(1000)
         timer.setSingleShot(True)
@@ -335,7 +337,7 @@ class TestRestorePreviousChoicesAction(IntraPaintTestCase):
         args.mode = 'mock'
         args.server_url = ''
         args.fast_ngrok_connection = False
-        self.controller = AppController(args)
+        self.controller = AppController(args, AppConfig(), Cache(), KeyConfig(), A1111Config())
         self.window = self.controller._window
         self.image_stack = self.controller._image_stack
         self.image_stack.load_image(self._image(QColor(10, 20, 30)))
@@ -414,7 +416,7 @@ class TestLayerGroupTransformMenu(IntraPaintTestCase):
         args.mode = 'mock'
         args.server_url = ''
         args.fast_ngrok_connection = False
-        self.controller = AppController(args)
+        self.controller = AppController(args, AppConfig(), Cache(), KeyConfig(), A1111Config())
         self.image_stack = self.controller._image_stack
         self.group = self.image_stack.create_layer_group('group')
         self.child = self.image_stack.create_layer('child', layer_parent=self.group, layer_index=0)
@@ -448,7 +450,7 @@ class TestAppControllerLifetime(IntraPaintTestCase):
         args.mode = 'mock'
         args.server_url = ''
         args.fast_ngrok_connection = False
-        controller = AppController(args)
+        controller = AppController(args, AppConfig(), Cache(), KeyConfig(), A1111Config())
         image_stack = controller._image_stack
         layer = image_stack.create_layer('outside', layer_index=0)
         layer.set_size(QSize(40, 20))

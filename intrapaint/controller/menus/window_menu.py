@@ -39,11 +39,13 @@ MESSAGE_LAYOUT_ERROR = _tr('The layout "{layout_name}" could not be restored. It
 class WindowMenu(MenuBuilder):
     """Builds the Window menu in a window's menu bar, and lists the window's saved panel layouts in it."""
 
-    def __init__(self, app_state: AppStateTracker, window: MainWindow) -> None:
-        """Prepares the menu for `window`, whose panels and layouts it controls."""
-        super().__init__(app_state, KeyConfig())
+    def __init__(self, app_state: AppStateTracker, window: MainWindow, cache: Cache, key_config: KeyConfig) -> None:
+        """Prepares the menu for `window`, whose panels and layouts it controls. `cache` holds the saved layouts, and
+        `key_config` defines the actions' labels and shortcuts."""
+        super().__init__(app_state, key_config)
         self.menu_window = window
         self._window = window
+        self._cache = cache
 
     def build_menus(self, insert_before: Optional[QAction] = None) -> None:
         """Builds the menu, then adds the panel toggles above its actions and the move-to-edge entries below."""
@@ -58,16 +60,16 @@ class WindowMenu(MenuBuilder):
                  valid_app_states=[APP_STATE_EDITING, APP_STATE_NO_IMAGE])
     def save_panel_layout(self) -> None:
         """Save the current panel arrangement under a name chosen by the user."""
-        name = prompt_layout_name(self._window, TITLE_SAVE, saved_layouts.default_layout_name(Cache()),
-                                  set(saved_layouts.layout_names(Cache())))
+        name = prompt_layout_name(self._window, TITLE_SAVE, saved_layouts.default_layout_name(self._cache),
+                                  set(saved_layouts.layout_names(self._cache)))
         if name is not None:
-            saved_layouts.save_layout(Cache(), name, self._window.save_dock_state())
+            saved_layouts.save_layout(self._cache, name, self._window.save_dock_state())
 
     @menu_action(MENU_WINDOW_LAYOUTS, 'manage_dock_layouts_shortcut',
                  valid_app_states=[APP_STATE_EDITING, APP_STATE_NO_IMAGE])
     def manage_panel_layouts(self) -> None:
         """Open the dialog for applying, renaming and deleting saved panel layouts."""
-        ManageLayoutsModal(self._apply_saved_layout, Cache(), self._window).exec()
+        ManageLayoutsModal(self._apply_saved_layout, self._cache, self._window).exec()
 
     @menu_action(MENU_WINDOW, 'reset_dock_layout_shortcut',
                  valid_app_states=[APP_STATE_EDITING, APP_STATE_NO_IMAGE])
@@ -78,7 +80,7 @@ class WindowMenu(MenuBuilder):
     def _apply_saved_layout(self, name: str) -> None:
         """Applies a saved layout, showing an error if its text can't be restored."""
         try:
-            applied = self._window.apply_dock_state(saved_layouts.get_layout_state(Cache(), name))
+            applied = self._window.apply_dock_state(saved_layouts.get_layout_state(self._cache, name))
         except KeyError:
             applied = False
         if not applied:
@@ -92,7 +94,7 @@ class WindowMenu(MenuBuilder):
             if action.property(LAYOUT_ACTION_PROPERTY):
                 menu.removeAction(action)
                 action.deleteLater()
-        names = saved_layouts.layout_names(Cache())
+        names = saved_layouts.layout_names(self._cache)
         if len(names) == 0:
             return
         separator = menu.addSeparator()

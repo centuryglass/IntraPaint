@@ -29,7 +29,8 @@ class FileMenuTest(IntraPaintTestCase):
         self.image_stack.load_image(image)
         self.window = MainWindow(self.image_stack, self.app_state, HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
         self.image_io = MagicMock()
-        self.menu = FileMenu(self.app_state, self.window, self.image_stack, self.image_io)
+        self.menu = FileMenu(self.app_state, self.window, self.image_stack, self.image_io, AppConfig(), Cache(),
+                             KeyConfig())
         self.menu.build_menus()
 
     def test_menu_layout(self) -> None:

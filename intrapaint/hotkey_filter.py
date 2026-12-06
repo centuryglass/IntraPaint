@@ -8,7 +8,8 @@ from PySide6.QtGui import QKeyEvent, QKeySequence, QGuiApplication, QWindow
 from PySide6.QtWidgets import (QApplication, QWidget, QTextEdit, QLineEdit, QPlainTextEdit, QAbstractSpinBox, QComboBox,
                                QAbstractButton, QAbstractSlider, QAbstractItemView, QKeySequenceEdit)
 
-from intrapaint.app_context import QObjectService
+from intrapaint.app_context import AppContext, QObjectService
+from intrapaint.config.config import ConfigRef
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.ui.input_fields.number_field import NumberField
 from intrapaint.ui.widget.color_picker.gradient_slider import GradientSlider
@@ -83,9 +84,12 @@ class HotkeyFilter(QObject, metaclass=QObjectService):
         predicate: Callable[[], bool]
         held: bool = False
 
-    def __init__(self) -> None:
-        """Registers and handles application-level hotkeys."""
+    def __init__(self, key_config: KeyConfig) -> None:
+        """Registers and handles application-level hotkeys, with the bindings `key_config` defines."""
         super().__init__()
+        # Held weakly, since the filter connects to key_config:
+        self._key_config = ConfigRef(key_config)
+        self._closed = False
         self._bindings: dict[Qt.Key | int, list[HotkeyFilter.KeyBinding]] = {}
         self._held_bindings: list[HotkeyFilter.HeldKeyBinding] = []
         self._key_claims: dict[str, Callable[[QKeyEvent], bool]] = {}
@@ -102,11 +106,17 @@ class HotkeyFilter(QObject, metaclass=QObjectService):
         self.watch_window(QGuiApplication.focusWindow())
         self._stale_source_types: set[str] = set()
 
+    @classmethod
+    def context_arguments(cls, context: AppContext) -> tuple[KeyConfig]:
+        """Returns the constructor arguments for `context`'s instance: its `KeyConfig`."""
+        return (context.service(KeyConfig),)
+
     def close(self) -> None:
         """Stops filtering every window's events and drops all bindings and connections. `AppContext.close` calls this.
 
         A replaced filter left installed would still run the earlier context's bindings.
         """
+        self._closed = True
         self._hotkey_timer.stop()
         app = QApplication.instance()
         if isinstance(app, QGuiApplication):
@@ -193,8 +203,12 @@ class HotkeyFilter(QObject, metaclass=QObjectService):
         """Removes all keybindings and key claims with the given ID string, releasing held keys among them.
 
         Also ends the ID's `KeyConfig` connections, so a later change to the config key doesn't re-register them.
+        Does nothing after `close`, which already dropped them, and whose context's `KeyConfig` may be gone. Widgets
+        remove their bindings when destroyed, which can be after the context closes.
         """
-        KeyConfig().disconnect_all(str_id)
+        if self._closed:
+            return
+        self._key_config().disconnect_all(str_id)
         self._key_claims.pop(str_id, None)
         for held_binding in [binding for binding in self._held_bindings if binding.str_id == str_id]:
             self._held_bindings.remove(held_binding)
@@ -221,7 +235,7 @@ class HotkeyFilter(QObject, metaclass=QObjectService):
         config_key: str
             Key string for the appropriate key or keys.
         """
-        bindings = KeyConfig().get(config_key)
+        bindings = self._key_config().get(config_key)
         assert isinstance(bindings, list)
         for binding_str in bindings:
             try:
@@ -239,7 +253,7 @@ class HotkeyFilter(QObject, metaclass=QObjectService):
             # Remove and replace bindings when the config key changes:
             self.remove_keybinding(_id)
             self.register_config_keybinding(str_id, _action, _config_key)
-        KeyConfig().connect(str_id, config_key, _update_config)
+        self._key_config().connect(str_id, config_key, _update_config)
 
     def register_held_key(self, str_id: str, on_change: Callable[[bool], None], config_key: str,
                           predicate: Optional[Callable[[], bool]] = None) -> None:
@@ -260,7 +274,7 @@ class HotkeyFilter(QObject, metaclass=QObjectService):
         predicate: Callable[[], bool], optional
             Whether a press may start a hold. Defaults to always.
         """
-        bindings = KeyConfig().get(config_key)
+        bindings = self._key_config().get(config_key)
         assert isinstance(bindings, list)
         for binding_str in bindings:
             try:
@@ -284,7 +298,7 @@ class HotkeyFilter(QObject, metaclass=QObjectService):
             # Remove and replace bindings when the config key changes:
             self.remove_keybinding(_id)
             self.register_held_key(_id, _on_change, _config_key, _predicate)
-        KeyConfig().connect(str_id, config_key, _update_config)
+        self._key_config().connect(str_id, config_key, _update_config)
 
     def _release_held_keys(self) -> None:
         """Ends every key hold that is in progress."""
@@ -364,7 +378,7 @@ class HotkeyFilter(QObject, metaclass=QObjectService):
             for control_binding in text_control_bindings:
                 if is_text_control_event:
                     break
-                for binding_string in KeyConfig().get(control_binding):
+                for binding_string in self._key_config().get(control_binding):
                     try:
                         binding_key, binding_modifiers = get_key_with_modifiers(binding_string)
                     except ValueError:

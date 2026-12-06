@@ -30,10 +30,11 @@ class ImageMenuTest(IntraPaintTestCase):
         image.setPixelColor(0, 0, QColor('red'))
         self.image_stack.load_image(image)
         self.window = MainWindow(self.image_stack, self.app_state, HotkeyFilter(), AppConfig(), Cache(), KeyConfig())
-        self.image_io = ImageIO(self.window, self.image_stack, self.app_state, lambda: None)
+        self.image_io = ImageIO(self.window, self.image_stack, self.app_state, AppConfig(), Cache(),
+                                lambda: None)
         self.generator = None
-        self.menu = ImageMenu(self.app_state, self.window, self.image_stack, self.image_io, lambda: self.generator,
-                              lambda _widget: None)
+        self.menu = ImageMenu(self.app_state, self.window, self.image_stack, self.image_io, AppConfig(), Cache(),
+                              KeyConfig(), lambda: self.generator, lambda _widget: None)
         self.menu.build_menus()
 
     def test_menu_layout(self) -> None:

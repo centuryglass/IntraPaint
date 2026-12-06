@@ -78,15 +78,16 @@ class ImageFilter:
         """Given a set of valid parameters, estimate how far each pixel's influence extends in the final image."""
         return 0.0
 
-    def get_filter_modal(self, app_state: AppStateTracker) -> ImageFilterModal:
-        """Creates and returns a modal widget that applies the filter to the edited image, updating `app_state`."""
+    def get_filter_modal(self, app_state: AppStateTracker, key_config: KeyConfig) -> ImageFilterModal:
+        """Creates and returns a modal widget that applies the filter to the edited image, updating `app_state`.
+        `key_config` defines the modal's key bindings."""
         self.selection_only = not self._image_stack.selection_layer.empty
         modal = ImageFilterModal(self.get_name(),
                                  self.get_modal_description(),
                                  self.get_parameters(),
                                  self.prepare_preview,
                                  partial(self.apply_filter, app_state=app_state),
-                                 KeyConfig(),
+                                 key_config,
                                  self.selection_only,
                                  self.active_layer_only,
                                  self.prepare_original_preview)

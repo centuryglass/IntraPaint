@@ -50,7 +50,8 @@ class AppContext:
     ----------
     arguments: Mapping[type, tuple], optional
         Constructor arguments for service classes, such as `{AppConfig: (json_path,)}`. A class with no entry is
-        constructed with its defaults.
+        constructed with the arguments its `context_arguments(context)` classmethod returns, if it defines one, and
+        with its defaults otherwise.
     """
 
     def __init__(self, arguments: Optional[Mapping[type, tuple[Any, ...]]] = None) -> None:
@@ -65,7 +66,11 @@ class AppContext:
                 raise RuntimeError(f'Requested {service_class.__name__} from a closed AppContext')
             assert isinstance(service_class, AppService), f'{service_class.__name__} is not an AppService class'
             # Construction can request other services, which then precede this one in `_services` and close after it.
-            instance = service_class.create(*self._arguments.get(service_class, ()))
+            arguments = self._arguments.get(service_class)
+            if arguments is None:
+                context_arguments = getattr(service_class, 'context_arguments', None)
+                arguments = () if context_arguments is None else context_arguments(self)
+            instance = service_class.create(*arguments)
             self._services.setdefault(service_class, instance)
         return self._services[service_class]
 

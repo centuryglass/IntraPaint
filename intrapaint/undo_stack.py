@@ -8,7 +8,7 @@ from PySide6.QtCore import QObject, Signal, SignalInstance, SIGNAL, QCoreApplica
 from PySide6.QtGui import QUndoStack, QUndoCommand
 from shiboken6 import isValid
 
-from intrapaint.app_context import AppService
+from intrapaint.app_context import AppContext, AppService
 from intrapaint.config.application_config import AppConfig
 
 logger = logging.getLogger(__name__)
@@ -86,8 +86,10 @@ class UndoStack(metaclass=AppService):
     no state clean. Undoing or redoing back to the clean state makes the document clean again.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, app_config: AppConfig) -> None:
+        """Creates an empty history, holding at most `app_config`'s `AppConfig.MAX_UNDO` entries."""
         self._stack = QUndoStack()
+        self._app_config = app_config
         self._open_group_depth = 0
         self._gesture_open = False
         self._gesture_type = ''
@@ -345,9 +347,14 @@ class UndoStack(metaclass=AppService):
             if self._signal_manager.receivers(SIGNAL(signature)) > 0:
                 signal.disconnect()
 
+    @classmethod
+    def context_arguments(cls, context: AppContext) -> tuple[AppConfig]:
+        """Returns the constructor arguments for `context`'s instance: its `AppConfig`."""
+        return (context.service(AppConfig),)
+
     def _apply_undo_limit(self) -> None:
         # QUndoStack treats a limit of 0 as unlimited, so the smallest history is one entry.
-        self._stack.setUndoLimit(max(AppConfig().get(AppConfig.MAX_UNDO), 1))
+        self._stack.setUndoLimit(max(self._app_config.get(AppConfig.MAX_UNDO), 1))
 
     def _emit_count_changes(self, *_args) -> None:
         # At interpreter exit Qt deletes the QUndoStack, and its destructor clears the history and emits indexChanged

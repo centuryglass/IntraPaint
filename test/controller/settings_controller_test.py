@@ -5,6 +5,7 @@ from unittest.mock import patch
 from PySide6.QtWidgets import QWidget
 
 from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.settings_controller import SettingsController, DEV_APPCONFIG_CATEGORY
 from intrapaint.ui.modal.settings_modal import SettingsModal
@@ -37,7 +38,7 @@ class SettingsControllerTest(IntraPaintTestCase):
         super().setUp()
         self.window = QWidget()
         self.placed: list[QWidget] = []
-        self.settings = SettingsController(self.window, self.placed.append)
+        self.settings = SettingsController(self.window, AppConfig(), Cache(), KeyConfig(), self.placed.append)
 
     def test_loads_app_and_key_settings(self) -> None:
         """The window shows the AppConfig and KeyConfig categories, without the developer category outside --dev."""

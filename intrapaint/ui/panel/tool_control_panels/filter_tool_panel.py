@@ -52,7 +52,8 @@ class FilterToolPanel(StrokeToolPanel):
                                      hardness_key=Cache.FILTER_TOOL_HARDNESS,
                                      pressure_hardness_key=Cache.FILTER_TOOL_PRESSURE_HARDNESS,
                                      antialias_key=Cache.FILTER_TOOL_ANTIALIAS,
-                                     preview=FilterStrokePreview(cache, filter_list, Cache.FILTER_TOOL_BRUSH_SIZE,
+                                     preview=FilterStrokePreview(app_config, cache, filter_list,
+                                                                 Cache.FILTER_TOOL_BRUSH_SIZE,
                                                                  Cache.FILTER_TOOL_OPACITY,
                                                                  Cache.FILTER_TOOL_HARDNESS,
                                                                  Cache.FILTER_TOOL_ANTIALIAS)), cache)

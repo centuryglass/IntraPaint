@@ -18,6 +18,7 @@ from PySide6.QtCore import QLineF, QPoint, QPointF, QRectF, QSize, Qt, QTimer
 from PySide6.QtGui import QColor, QImage, QPainter, QPen, QPolygonF
 from PySide6.QtWidgets import QWidget
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.image.brush.clone_stamp_brush import CloneStampBrush
 from intrapaint.image.layers.image_layer import ImageLayer
@@ -85,11 +86,11 @@ class CloneStampStrokePreview(StrokePreview):
     """Previews clone stamping in the source mode in `Cache`, with the panel's source X/Y passed to
     `set_source_xy`."""
 
-    def __init__(self, cache: Cache, size_key: str, opacity_key: Optional[str], hardness_key: Optional[str],
-                 antialias_key: Optional[str] = None, parent: Optional[QWidget] = None,
+    def __init__(self, app_config: AppConfig, cache: Cache, size_key: str, opacity_key: Optional[str],
+                 hardness_key: Optional[str], antialias_key: Optional[str] = None, parent: Optional[QWidget] = None,
                  render_timer: Optional[QTimer] = None) -> None:
         self._source_xy = QPoint()
-        super().__init__(cache, size_key, opacity_key, hardness_key, antialias_key,
+        super().__init__(app_config, cache, size_key, opacity_key, hardness_key, antialias_key,
                          (Cache.CLONE_STAMP_TOOL_SOURCE_MODE,), parent, render_timer)
 
     def set_source_xy(self, source_xy: QPoint) -> None:

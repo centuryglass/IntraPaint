@@ -14,6 +14,7 @@ from PySide6.QtCore import QPointF, QSize, Qt, QTimer
 from PySide6.QtGui import QBrush, QColor, QImage, QPainter, QPalette
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.image.brush.filter_brush import FilterBrush
 from intrapaint.image.brush.qt_paint_brush import QtPaintBrush
@@ -52,15 +53,16 @@ class StrokePreview(BrushPreview):
     list the `Cache` keys they add in `extra_keys` and their values in `_inputs`.
     """
 
-    def __init__(self, cache: Cache, size_key: str, opacity_key: Optional[str], hardness_key: Optional[str],
-                 antialias_key: Optional[str] = None, extra_keys: tuple[Optional[str], ...] = (),
-                 parent: Optional[QWidget] = None, render_timer: Optional[QTimer] = None) -> None:
+    def __init__(self, app_config: AppConfig, cache: Cache, size_key: str, opacity_key: Optional[str],
+                 hardness_key: Optional[str], antialias_key: Optional[str] = None,
+                 extra_keys: tuple[Optional[str], ...] = (), parent: Optional[QWidget] = None,
+                 render_timer: Optional[QTimer] = None) -> None:
         self._size_key = size_key
         self._opacity_key = opacity_key
         self._hardness_key = hardness_key
         self._antialias_key = antialias_key
         # Scratch layers record into this private history, so a preview can't touch the document's:
-        self._scratch_undo_stack = UndoStack.create()
+        self._scratch_undo_stack = UndoStack.create(app_config)
         super().__init__(cache, (size_key, opacity_key, hardness_key, antialias_key, *extra_keys), parent,
                          render_timer)
         self.setMinimumSize(PREVIEW_MIN_SIZE)
@@ -128,13 +130,14 @@ class StrokePreview(BrushPreview):
 class DrawStrokePreview(StrokePreview):
     """Previews painting: the stroke in the tool's color and pattern, over the preview background."""
 
-    def __init__(self, cache: Cache, size_key: str, opacity_key: Optional[str], hardness_key: Optional[str],
-                 color_key: Optional[str], pattern_key: Optional[str] = None, antialias_key: Optional[str] = None,
-                 parent: Optional[QWidget] = None, render_timer: Optional[QTimer] = None) -> None:
+    def __init__(self, app_config: AppConfig, cache: Cache, size_key: str, opacity_key: Optional[str],
+                 hardness_key: Optional[str], color_key: Optional[str], pattern_key: Optional[str] = None,
+                 antialias_key: Optional[str] = None, parent: Optional[QWidget] = None,
+                 render_timer: Optional[QTimer] = None) -> None:
         self._color_key = color_key
         self._pattern_key = pattern_key
-        super().__init__(cache, size_key, opacity_key, hardness_key, antialias_key, (color_key, pattern_key), parent,
-                         render_timer)
+        super().__init__(app_config, cache, size_key, opacity_key, hardness_key, antialias_key,
+                         (color_key, pattern_key), parent, render_timer)
 
     def _color(self) -> QColor:
         color = QColor(self.palette().color(QPalette.ColorRole.Text))
@@ -210,11 +213,11 @@ class FilterStrokePreview(StrokePreview):
     """Previews filtering: a `FilterBrush` applies the selected filter and its cached parameters along the stroke
     over the shared sample backdrop."""
 
-    def __init__(self, cache: Cache, filters: list[ImageFilter], size_key: str, opacity_key: Optional[str],
-                 hardness_key: Optional[str], antialias_key: Optional[str] = None, parent: Optional[QWidget] = None,
-                 render_timer: Optional[QTimer] = None) -> None:
+    def __init__(self, app_config: AppConfig, cache: Cache, filters: list[ImageFilter], size_key: str,
+                 opacity_key: Optional[str], hardness_key: Optional[str], antialias_key: Optional[str] = None,
+                 parent: Optional[QWidget] = None, render_timer: Optional[QTimer] = None) -> None:
         self._filters = filters
-        super().__init__(cache, size_key, opacity_key, hardness_key, antialias_key,
+        super().__init__(app_config, cache, size_key, opacity_key, hardness_key, antialias_key,
                          (Cache.FILTER_TOOL_SELECTED_FILTER, Cache.FILTER_TOOL_CACHED_PARAMETERS), parent,
                          render_timer)
 

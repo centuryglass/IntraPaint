@@ -12,6 +12,9 @@ from unittest.mock import patch
 from PySide6.QtCore import QRect, QSize
 from PySide6.QtGui import QImage
 
+from intrapaint.config.a1111_config import A1111Config
+from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.config.application_config import AppConfig
 from intrapaint.controller.app_controller import AppController
 from intrapaint.controller.generator_manager import GENERATION_MODE_TEST
@@ -83,7 +86,7 @@ class AppHarness:
         args.mode = mode
         args.server_url = ''
         args.fast_ngrok_connection = False
-        self._controller = AppController(args)
+        self._controller = AppController(args, AppConfig(), Cache(), KeyConfig(), A1111Config())
         settle()
 
     @property

@@ -40,8 +40,9 @@ class CloneStampToolPanel(StrokeToolPanel):
     source_xy_change = Signal(QPoint)
 
     def __init__(self, app_config: AppConfig, cache: Cache, key_config: KeyConfig) -> None:
-        preview = CloneStampStrokePreview(cache, Cache.CLONE_STAMP_TOOL_BRUSH_SIZE, Cache.CLONE_STAMP_TOOL_OPACITY,
-                                          Cache.CLONE_STAMP_TOOL_HARDNESS, Cache.CLONE_STAMP_TOOL_ANTIALIAS)
+        preview = CloneStampStrokePreview(app_config, cache, Cache.CLONE_STAMP_TOOL_BRUSH_SIZE,
+                                          Cache.CLONE_STAMP_TOOL_OPACITY, Cache.CLONE_STAMP_TOOL_HARDNESS,
+                                          Cache.CLONE_STAMP_TOOL_ANTIALIAS)
         super().__init__(StrokeBlock(app_config, cache, key_config, size_key=Cache.CLONE_STAMP_TOOL_BRUSH_SIZE,
                                      pressure_size_key=Cache.CLONE_STAMP_TOOL_PRESSURE_SIZE,
                                      opacity_key=Cache.CLONE_STAMP_TOOL_OPACITY,
