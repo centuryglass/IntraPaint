@@ -312,7 +312,7 @@ class PanelDock(QDockWidget):
         """Closes the dock if it is showing, or opens it in its group and focuses it. Returns whether the key was
         used.
 
-        The key is left unused while the generated image selector hides every dock, so the selector receives it.
+        The key is left unused while the generated image selector shows, so the selector receives it.
         """
         if self._content is None or self._app_state.app_state() == APP_STATE_SELECTION:
             return False
