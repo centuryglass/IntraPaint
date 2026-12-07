@@ -164,9 +164,12 @@ Interface theme names, such as "IntraPaint Ink", are also kept.
 
 ## 待解决问题 / Open questions
 
-目前没有待解决问题；先前的问题都已在各自词条中决定。母语审校者请先复核低置信度词条，以及标注「需母语者确认」的说明（如 Isolation「隔离」、Bicubic「双三次」）。
+- Tool control hints 目前作「工具控制提示」。批次 6 的审校模型认为「操作提示」比「控制提示」更自然（画布栏按钮的提示「此工具的控制提示」也随词表使用「控制」）。是否改为「工具操作提示」，需母语者决定；决定前沿用现有译法。
+- Tool control hints is 工具控制提示. Batch 6's reviewing model found 操作提示 more natural than 控制提示 (the canvas bar button's tooltip, 此工具的控制提示, follows the glossary's 控制). Whether to change it to 工具操作提示 needs a native speaker's decision; the current rendering stands until then.
 
-No questions are open; the earlier ones are decided in their rows. A native-speaking reviewer should first re-check the low-confidence rows and the notes marked "needs a native check" (such as Isolation 隔离 and Bicubic 双三次).
+母语审校者请先复核上述问题、低置信度词条，以及标注「需母语者确认」的说明（如 Isolation「隔离」、Bicubic「双三次」）。
+
+A native-speaking reviewer should first check the question above, the low-confidence rows and the notes marked "needs a native check" (such as Isolation 隔离 and Bicubic 双三次).
 
 [kk-layers]: https://docs.krita.org/zh_CN/user_manual/layers_and_masks.html
 [kk-sel]: https://docs.krita.org/zh_CN/user_manual/selections.html
