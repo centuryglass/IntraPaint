@@ -11697,11 +11697,6 @@ Click to pick, or press Esc to cancel</source>
     </message>
     <message>
         <location filename="../../ui/window/main_window.py"/>
-        <source>Inpainting failure</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/main_window.py"/>
         <source>Generation stopped before any images were ready.</source>
         <translation type="unfinished"></translation>
     </message>

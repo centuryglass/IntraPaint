@@ -60,6 +60,7 @@ from intrapaint.util.application_state import (AppStateTracker, APP_STATE_LOADIN
                                                APP_STATE_EDITING, APP_STATE_SELECTION)
 from intrapaint.util.visual.display_size import get_screen_size
 from intrapaint.util.shared_constants import TIMELAPSE_MODE_FLAG, APP_ICON_PATH
+from intrapaint.util.shared_text import GENERATE_ERROR_TITLE
 from intrapaint.util.validation import layout_debug
 from intrapaint.util.visual.image_format_utils import IMAGE_READ_FORMATS
 
@@ -75,7 +76,6 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
 
 
 DEFAULT_LOADING_MESSAGE = _tr('Loading...')
-GENERATE_ERROR_TITLE_UNEXPECTED = _tr('Inpainting failure')
 TOAST_GENERATION_STOPPED_EMPTY = _tr('Generation stopped before any images were ready.')
 TOAST_GENERATION_EMPTY = _tr('Generation finished without any images.')
 
@@ -479,7 +479,7 @@ class MainWindow(QMainWindow):
     def _on_generation_failed(self, err: BaseException) -> None:
         """Shows the error. `_on_generation_ended` closes the selection screen if no option arrived."""
         self.set_is_loading(False)
-        show_error_dialog(self, GENERATE_ERROR_TITLE_UNEXPECTED, err)
+        show_error_dialog(self, GENERATE_ERROR_TITLE, err)
 
     def _on_generation_ended(self) -> None:
         """Lets the selection screen drop the placeholders no image arrived for, and closes it if none arrived.
