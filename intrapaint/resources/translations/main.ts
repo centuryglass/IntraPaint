@@ -380,7 +380,7 @@
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
-        <source>Preview AI-generated image options at their original size, instead of the size they would be scaled to if inserted into the generation area..</source>
+        <source>Preview AI-generated image options at their original size, instead of the size they would be scaled to if inserted into the generation area.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -390,7 +390,7 @@
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
-        <source>Use OpenGL to accelerate image rendering.  Currently somewhat buggy, breaks several layer rendering modes.</source>
+        <source>Use OpenGL to accelerate image rendering. Currently somewhat buggy, breaks several layer rendering modes.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -480,7 +480,7 @@
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
-        <source>In inpainting mode, how the generation area moves after the selection or context pins change. 'Minimal move' moves it only as far as needed to contain the selection, its context pins and inpaint context. 'Center on selection' centers it on them. 'Off' leaves it in place. The area is never resized, and undo and redo never move it.</source>
+        <source>In inpainting mode, how the generation area moves after the selection or context pins change. 'Minimal move' moves it only as far as needed to contain the selection, its context pins and inpaint context. 'Center' centers it on them. 'Off' leaves it in place. The area is never resized, and undo and redo never move it.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -535,7 +535,7 @@
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
-        <source>Colors saved in the color picker's Palettes tab, at most 64.</source>
+        <source>Colors listed in the color panel's Saved section, at most 64.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -740,7 +740,7 @@
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
-        <source>Show a warning popup when saving an image in a format requires a specific resolution.</source>
+        <source>Show a warning popup when saving an image in a format that requires a specific resolution.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -770,7 +770,7 @@
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
-        <source>Always save metadata when no previous metadata exists(confirm), never do that(cancel), or ask every time(always_ask).</source>
+        <source>When saving an image that has no image generation metadata, whether to add the current generation parameters: always, never, or ask every time.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -795,7 +795,7 @@
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
-        <source>Always update metadata when images are saved(confirm), never do that(cancel), or ask every time(always_ask).</source>
+        <source>When saving an image whose image generation metadata is out of date, whether to update it with the current generation parameters: always, never, or ask every time.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
