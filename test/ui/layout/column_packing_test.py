@@ -121,6 +121,15 @@ class SectionPackerTest(IntraPaintTestCase):
         self.assertEqual(len(owner.packer.plan), 3)
         self.assertEqual(owner.packer.budget(), 10000)
 
+    def test_base_measurement_uses_its_budget(self) -> None:
+        """A budget given to `base_measurement` replaces the owner's while the block runs."""
+        owner = _PackingOwner(0)
+        with owner.packer.base_measurement(10000):
+            self.assertEqual(owner.packer.budget(), 10000)
+            owner.pack()
+        self.assertEqual(owner.packer.plan, [tuple(owner.sections)])
+        self.assertEqual(owner.packer.budget(), 0)
+
     def test_hidden_sections_take_no_column(self) -> None:
         """A hidden section is left out of the plan."""
         owner = _PackingOwner(0)

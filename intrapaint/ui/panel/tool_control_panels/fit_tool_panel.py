@@ -10,7 +10,8 @@ that expands the section or hides it closes the popover and returns the body.
 
 A subclass whose strip stacks sections in columns (`intrapaint.ui.layout.column_packing`) uses `_packer`: it passes its
 sections to `_packer.watch` once, calls `_packer.pack` when it arranges a strip and `_packer.release` when it arranges a
-side panel. The column budget is the planned height, and `fit_base_size` measures with every section in its own column.
+side panel. The column budget is the planned height. `fit_base_size` stacks a strip's sections in columns as tall as
+the strip is with every section in its own column, so the strip's minimum width counts each column once.
 A subclass whose sections are packed by a child widget passes that child's packer to `__init__`, and gives it the
 budget.
 """
@@ -46,9 +47,28 @@ class FitToolPanel(QWidget):
         self._section_popover: Optional[SectionPopover] = None
 
     def fit_base_size(self, orientation: Orientation) -> QSize:
-        """Returns the minimum size with required items in their smallest forms, optional items left out, and every
-        packed section in its own column, and keeps that arrangement until the next `set_fit_space`."""
+        """Returns the minimum size with required items in their smallest forms and optional items left out, and keeps
+        that arrangement until the next `set_fit_space`. See `_packed_base_size` for a strip's packed sections."""
+        return self._packed_base_size(orientation)
+
+    def _packed_base_size(self, orientation: Orientation) -> QSize:
+        """Returns the planner's base size, with a strip's packed sections stacked in columns no taller than the strip
+        is with each section in its own column, and keeps that arrangement.
+
+        Stacking narrows the strip without raising its height. A subclass whose columns get less than the layout's
+        height can still come out taller, and then keeps every section in its own column.
+        """
         assert self._planner is not None
+        with self._packer.base_measurement():
+            single = self._planner.base_size(orientation)
+        if orientation != Orientation.STRIP:
+            return single
+        layout = self.layout()
+        margins = layout.contentsMargins() if layout is not None else QMargins()
+        with self._packer.base_measurement(single.height() - margins.top() - margins.bottom()):
+            stacked = self._planner.base_size(orientation)
+        if stacked.height() <= single.height():
+            return stacked
         with self._packer.base_measurement():
             return self._planner.base_size(orientation)
 

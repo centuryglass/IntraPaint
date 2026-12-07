@@ -300,7 +300,7 @@ class ColorControlPanel(FitToolPanel):
         try:
             for orientation in Orientation:
                 self._ring_side = None
-                self._base_sizes[orientation] = self._planner.base_size(orientation)
+                self._base_sizes[orientation] = self._packed_base_size(orientation)
         finally:
             self._planning = False
             self._orientation = orientation_in_use

@@ -126,8 +126,8 @@ class SectionPacker:
     - `pack` measures the shown sections with `fresh_minimum_size`, splits them into columns that fit `budget()` with
       `pack_columns`, and moves them into the columns. Hidden sections take no column.
     - `budget()` returns the height a column has, or zero before the owner's first plan, which gives every section its
-      own column. Inside `base_measurement` the budget is zero, so a base size measured there doesn't depend on
-      earlier plans.
+      own column. Inside `base_measurement` the budget is the one that call gives, zero by default, so a base size
+      measured there doesn't depend on earlier plans.
     - Opening or closing a section passed to `watch` calls `replan`, in either orientation. A strip's columns depend on
       the sections' heights, and a side panel's plan depends on the room the sections leave.
 
@@ -141,7 +141,8 @@ class SectionPacker:
         self._packing = False
         # Whether the columns are in the owner's layout as the current plan has them:
         self._placed = False
-        self._base_depth = 0
+        # The budgets of the `base_measurement` blocks running, innermost last:
+        self._base_budgets: list[int] = []
 
     @property
     def packing(self) -> bool:
@@ -163,17 +164,19 @@ class SectionPacker:
         return self._columns.holds(widget)
 
     def budget(self) -> int:
-        """Returns the height a column has: zero inside `base_measurement`, and otherwise the owner's budget."""
-        return 0 if self._base_depth > 0 else self._budget()
+        """Returns the height a column has: the innermost `base_measurement`'s budget inside one, and otherwise the
+        owner's budget."""
+        return self._base_budgets[-1] if self._base_budgets else self._budget()
 
     @contextmanager
-    def base_measurement(self) -> Iterator[None]:
-        """Packs every section into its own column while the block runs."""
-        self._base_depth += 1
+    def base_measurement(self, budget: int = 0) -> Iterator[None]:
+        """Packs sections into columns of `budget` height while the block runs, whatever the owner's budget is. The
+        default of zero gives every section its own column."""
+        self._base_budgets.append(budget)
         try:
             yield
         finally:
-            self._base_depth -= 1
+            self._base_budgets.pop()
 
     def watch(self, section: PanelSection) -> None:
         """Plans again when the section opens or closes."""

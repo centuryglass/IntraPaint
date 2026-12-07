@@ -105,6 +105,18 @@ class PanelSectionTest(IntraPaintTestCase):
         self.assertFalse(button.isHidden())
 
 
+    def test_header_minimum_fits_the_whole_title(self) -> None:
+        """A header's minimum width grows with its title, so a layout never gives it less than the whole title, and a
+        collapsed section's summary adds nothing to it."""
+        short = PanelSection('Size', QLabel('body'))
+        long = PanelSection('Size and resolution', QLabel('body'))
+        short_width = short.header_button.minimumSizeHint().width()
+        self.assertGreater(long.header_button.minimumSizeHint().width(), short_width)
+        self.assertGreater(short_width, short.header_button.fontMetrics().horizontalAdvance('Size'))
+        short.set_summary('512 x 512, batch 4')
+        short.set_expanded(False)
+        self.assertEqual(short.header_button.minimumSizeHint().width(), short_width)
+
     def test_detached_body_still_counts_toward_the_sections_size(self) -> None:
         """While the body is detached, the section's size hints include it as long as the section isn't collapsed, and
         restoring the body removes the stand-in."""

@@ -2,25 +2,24 @@
   "minimum": {
     "problems": [],
     "size": [
-      184,
+      229,
       176
     ]
   },
   "narrow": {
     "problems": [
-      "overlap: ColorPickerHeader/ColorPairWidget and ColorPickerHeader/HexField share 15x25",
-      "overlap: ColorPickerHeader/HexField and ColorPickerHeader/QToolButton share 27x25",
-      "squeezed: ColorPickerHeader is 92x48, minimum 182x48",
-      "clipped: ColorPickerHeader/HexField shows 59x25 of 90x25",
-      "clipped: ColorPickerHeader/QToolButton shows 26x31 of 27x31",
-      "squeezed: ColorPickerHeader/QToolButton is 27x31, minimum 32x31",
-      "squeezed: QWidget is 92x122, minimum 184x122",
-      "squeezed: QWidget/PanelSection[3] is 92x26, minimum 184x26",
-      "squeezed: QWidget/PanelSection[3]/QPushButton 'Save' is 34x25, minimum 80x25",
-      "squeezed: QWidget/PanelSection[3]/QPushButton 'Remove' is 34x25, minimum 80x25"
+      "overlap: ColorPickerHeader/ColorPairWidget and ColorPickerHeader/HexField share 7x25",
+      "overlap: ColorPickerHeader/HexField and ColorPickerHeader/QToolButton share 32x25",
+      "squeezed: ColorPickerHeader is 114x48, minimum 182x48",
+      "clipped: ColorPickerHeader/HexField shows 73x25 of 90x25",
+      "squeezed: QWidget is 114x122, minimum 229x122",
+      "squeezed: QWidget/PanelSection[3] is 114x26, minimum 229x26",
+      "squeezed: QWidget/PanelSection[3]/_HeaderButton 'Saved' is 57x26, minimum 61x26",
+      "squeezed: QWidget/PanelSection[3]/QPushButton 'Save' is 25x25, minimum 80x25",
+      "squeezed: QWidget/PanelSection[3]/QPushButton 'Remove' is 24x25, minimum 80x25"
     ],
     "size": [
-      92,
+      114,
       176
     ]
   },
@@ -35,15 +34,15 @@
     "problems": [
       "squeezed: ColorPickerHeader is 229x41, minimum 182x48",
       "clipped: ColorPickerHeader/ColorPairWidget shows 48x41 of 48x48",
-      "squeezed: QWidget is 229x41, minimum 184x122",
-      "squeezed: QWidget/PanelSection[0] is 229x6, minimum 20x26",
-      "squeezed: QWidget/PanelSection[0]/_HeaderButton 'Wheel' is 225x6, minimum 16x26",
-      "squeezed: QWidget/PanelSection[1] is 229x6, minimum 20x26",
-      "squeezed: QWidget/PanelSection[1]/_HeaderButton 'Sliders' is 225x6, minimum 16x26",
-      "squeezed: QWidget/PanelSection[2] is 229x6, minimum 20x26",
-      "squeezed: QWidget/PanelSection[2]/_HeaderButton 'Recent' is 225x6, minimum 16x26",
-      "squeezed: QWidget/PanelSection[3] is 229x5, minimum 184x26",
-      "squeezed: QWidget/PanelSection[3]/_HeaderButton 'Saved' is 61x5, minimum 16x26",
+      "squeezed: QWidget is 229x41, minimum 229x122",
+      "squeezed: QWidget/PanelSection[0] is 229x6, minimum 67x26",
+      "squeezed: QWidget/PanelSection[0]/_HeaderButton 'Wheel' is 225x6, minimum 63x26",
+      "squeezed: QWidget/PanelSection[1] is 229x6, minimum 70x26",
+      "squeezed: QWidget/PanelSection[1]/_HeaderButton 'Sliders' is 225x6, minimum 66x26",
+      "squeezed: QWidget/PanelSection[2] is 229x6, minimum 71x26",
+      "squeezed: QWidget/PanelSection[2]/_HeaderButton 'Recent' is 225x6, minimum 67x26",
+      "squeezed: QWidget/PanelSection[3] is 229x5, minimum 229x26",
+      "squeezed: QWidget/PanelSection[3]/_HeaderButton 'Saved' is 61x5, minimum 61x26",
       "squeezed: QWidget/PanelSection[3]/QPushButton 'Save' is 80x5, minimum 80x25",
       "squeezed: QWidget/PanelSection[3]/QPushButton 'Remove' is 80x5, minimum 80x25"
     ],
@@ -54,44 +53,48 @@
   },
   "strip_minimum": {
     "problems": [
-      "squeezed: ColorPickerHeader is 89x116, minimum 90x116",
-      "clipped: ColorPickerHeader/HexField shows 89x25 of 90x25",
-      "squeezed: QWidget is 89x176, minimum 184x162",
-      "squeezed: QWidget/QWidget[0] is 89x176, minimum 184x162",
-      "squeezed: QWidget/QWidget[0]/PanelSection[3] is 89x46, minimum 184x46",
-      "squeezed: QWidget/QWidget[0]/PanelSection[3]/QPushButton 'Save' is 33x25, minimum 80x25",
+      "squeezed: QWidget is 133x176, minimum 229x162",
+      "squeezed: QWidget/QWidget[0] is 133x176, minimum 229x162",
+      "squeezed: QWidget/QWidget[0]/PanelSection[3] is 133x46, minimum 229x46",
+      "squeezed: QWidget/QWidget[0]/PanelSection[3]/QPushButton 'Save' is 32x25, minimum 80x25",
       "squeezed: QWidget/QWidget[0]/PanelSection[3]/QPushButton 'Remove' is 32x25, minimum 80x25"
     ],
     "size": [
-      184,
+      229,
       176
     ]
   },
   "strip_narrow": {
     "problems": [
-      "squeezed: ColorPickerHeader is 43x116, minimum 90x116",
-      "clipped: ColorPickerHeader/ColorPairWidget shows 43x48 of 48x48",
-      "clipped: ColorPickerHeader/HexField shows 43x25 of 90x25",
-      "squeezed: QWidget is 43x176, minimum 184x162",
-      "squeezed: QWidget/QWidget[0] is 43x176, minimum 184x162",
-      "squeezed: QWidget/QWidget[0]/PanelSection[3] is 43x46, minimum 184x46",
-      "squeezed: QWidget/QWidget[0]/PanelSection[3]/SavedColorsPanel is 43x20, minimum 59x20",
-      "squeezed: QWidget/QWidget[0]/PanelSection[3]/SavedColorsPanel/SwatchScrollArea is 43x20, minimum 59x20",
+      "squeezed: ColorPickerHeader is 54x116, minimum 90x116",
+      "clipped: ColorPickerHeader/HexField shows 54x25 of 90x25",
+      "squeezed: QWidget is 54x176, minimum 229x162",
+      "squeezed: QWidget/QWidget[0] is 54x176, minimum 229x162",
+      "squeezed: QWidget/QWidget[0]/PanelSection[0] is 54x26, minimum 67x26",
+      "squeezed: QWidget/QWidget[0]/PanelSection[0]/_HeaderButton 'Wheel' is 50x26, minimum 63x26",
+      "squeezed: QWidget/QWidget[0]/PanelSection[1] is 54x26, minimum 70x26",
+      "squeezed: QWidget/QWidget[0]/PanelSection[1]/_HeaderButton 'Sliders' is 50x26, minimum 66x26",
+      "squeezed: QWidget/QWidget[0]/PanelSection[2] is 54x46, minimum 71x46",
+      "squeezed: QWidget/QWidget[0]/PanelSection[2]/_HeaderButton 'Recent' is 50x26, minimum 67x26",
+      "squeezed: QWidget/QWidget[0]/PanelSection[3] is 54x46, minimum 229x46",
+      "squeezed: QWidget/QWidget[0]/PanelSection[3]/_HeaderButton 'Saved' is 27x26, minimum 61x26",
+      "squeezed: QWidget/QWidget[0]/PanelSection[3]/SavedColorsPanel is 54x20, minimum 59x20",
+      "squeezed: QWidget/QWidget[0]/PanelSection[3]/SavedColorsPanel/SwatchScrollArea is 54x20, minimum 59x20",
       "squeezed: QWidget/QWidget[0]/PanelSection[3]/QPushButton 'Save' is 10x25, minimum 80x25",
       "squeezed: QWidget/QWidget[0]/PanelSection[3]/QPushButton 'Remove' is 9x25, minimum 80x25"
     ],
     "size": [
-      92,
+      114,
       176
     ]
   },
   "strip_preferred": {
     "problems": [
-      "squeezed: QWidget is 133x176, minimum 184x162",
-      "squeezed: QWidget/QWidget[0] is 133x176, minimum 184x162",
-      "squeezed: QWidget/QWidget[0]/PanelSection[3] is 133x46, minimum 184x46",
-      "squeezed: QWidget/QWidget[0]/PanelSection[3]/QPushButton 'Save' is 55x25, minimum 80x25",
-      "squeezed: QWidget/QWidget[0]/PanelSection[3]/QPushButton 'Remove' is 54x25, minimum 80x25"
+      "squeezed: QWidget is 133x176, minimum 229x162",
+      "squeezed: QWidget/QWidget[0] is 133x176, minimum 229x162",
+      "squeezed: QWidget/QWidget[0]/PanelSection[3] is 133x46, minimum 229x46",
+      "squeezed: QWidget/QWidget[0]/PanelSection[3]/QPushButton 'Save' is 32x25, minimum 80x25",
+      "squeezed: QWidget/QWidget[0]/PanelSection[3]/QPushButton 'Remove' is 32x25, minimum 80x25"
     ],
     "size": [
       229,
@@ -103,11 +106,19 @@
       "overlap: ColorPickerHeader/ColorPairWidget and ColorPickerHeader/HexField share 48x16",
       "squeezed: ColorPickerHeader is 90x88, minimum 90x116",
       "squeezed: ColorPickerHeader/QToolButton is 32x25, minimum 32x31",
-      "squeezed: QWidget is 133x88, minimum 210x78",
-      "squeezed: QWidget/QWidget[1] is 107x88, minimum 184x78",
-      "squeezed: QWidget/QWidget[1]/PanelSection[1] is 107x26, minimum 184x26",
-      "squeezed: QWidget/QWidget[1]/PanelSection[1]/QPushButton 'Save' is 42x25, minimum 80x25",
-      "squeezed: QWidget/QWidget[1]/PanelSection[1]/QPushButton 'Remove' is 41x25, minimum 80x25"
+      "squeezed: QWidget is 133x88, minimum 305x78",
+      "squeezed: QWidget/QWidget[0] is 64x88, minimum 70x58",
+      "squeezed: QWidget/QWidget[0]/PanelSection[0] is 64x26, minimum 67x26",
+      "squeezed: QWidget/QWidget[0]/PanelSection[0]/_HeaderButton 'Wheel' is 60x26, minimum 63x26",
+      "squeezed: QWidget/QWidget[0]/PanelSection[1] is 64x26, minimum 70x26",
+      "squeezed: QWidget/QWidget[0]/PanelSection[1]/_HeaderButton 'Sliders' is 60x26, minimum 66x26",
+      "squeezed: QWidget/QWidget[1] is 63x88, minimum 229x78",
+      "squeezed: QWidget/QWidget[1]/PanelSection[0] is 63x46, minimum 71x46",
+      "squeezed: QWidget/QWidget[1]/PanelSection[0]/_HeaderButton 'Recent' is 59x26, minimum 67x26",
+      "squeezed: QWidget/QWidget[1]/PanelSection[1] is 63x26, minimum 229x26",
+      "squeezed: QWidget/QWidget[1]/PanelSection[1]/_HeaderButton 'Saved' is 32x26, minimum 61x26",
+      "squeezed: QWidget/QWidget[1]/PanelSection[1]/QPushButton 'Save' is 12x25, minimum 80x25",
+      "squeezed: QWidget/QWidget[1]/PanelSection[1]/QPushButton 'Remove' is 11x25, minimum 80x25"
     ],
     "size": [
       229,
@@ -116,14 +127,14 @@
   },
   "strip_tall": {
     "problems": [
-      "squeezed: QWidget is 133x1200, minimum 184x422",
-      "squeezed: QWidget/QWidget[0] is 133x1200, minimum 184x422",
+      "squeezed: QWidget is 133x1200, minimum 229x422",
+      "squeezed: QWidget/QWidget[0] is 133x1200, minimum 229x422",
       "squeezed: QWidget/QWidget[0]/PanelSection[1] is 133x166, minimum 171x166",
       "squeezed: QWidget/QWidget[0]/PanelSection[1]/ColorSliderBlock is 133x140, minimum 171x140",
       "squeezed: QWidget/QWidget[0]/PanelSection[1]/ColorSliderBlock/SegmentedControl/QComboBox is 133x24, minimum 67x25",
-      "squeezed: QWidget/QWidget[0]/PanelSection[3] is 133x372, minimum 184x46",
-      "squeezed: QWidget/QWidget[0]/PanelSection[3]/QPushButton 'Save' is 55x25, minimum 80x25",
-      "squeezed: QWidget/QWidget[0]/PanelSection[3]/QPushButton 'Remove' is 54x25, minimum 80x25"
+      "squeezed: QWidget/QWidget[0]/PanelSection[3] is 133x372, minimum 229x46",
+      "squeezed: QWidget/QWidget[0]/PanelSection[3]/QPushButton 'Save' is 32x25, minimum 80x25",
+      "squeezed: QWidget/QWidget[0]/PanelSection[3]/QPushButton 'Remove' is 32x25, minimum 80x25"
     ],
     "size": [
       229,

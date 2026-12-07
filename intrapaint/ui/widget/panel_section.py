@@ -19,10 +19,12 @@
 - The section holds no config. The owner stores `is_expanded` per section by connecting `expanded_changed`, and calls
   `set_expanded` to restore it.
 """
+import math
 from typing import Callable, Optional
 
 from PySide6.QtCore import QEvent, QRect, QSize, Qt, Signal
-from PySide6.QtGui import QFont, QFontMetrics, QKeyEvent, QPainter, QPainterPath, QPaintEvent, QPalette, QPen
+from PySide6.QtGui import (QFont, QFontMetrics, QFontMetricsF, QKeyEvent, QPainter, QPainterPath, QPaintEvent, QPalette,
+                           QPen)
 from PySide6.QtWidgets import QAbstractButton, QHBoxLayout, QSizePolicy, QVBoxLayout, QWidget
 
 from intrapaint.ui.ink_style import caution_color
@@ -103,12 +105,14 @@ class _HeaderButton(QAbstractButton):
 
     def sizeHint(self) -> QSize:
         """Returns the chevron and title width at the header height."""
-        title_width = QFontMetrics(self._title_font()).horizontalAdvance(self.text())
-        return QSize(int(CHEVRON_MARGIN * 2 + CHEVRON_SIZE + TEXT_GAP + title_width), self._height())
+        return self.minimumSizeHint()
 
     def minimumSizeHint(self) -> QSize:
-        """Returns room for the chevron alone, so a narrow panel can clip the title instead of widening."""
-        return QSize(int(CHEVRON_MARGIN * 2 + CHEVRON_SIZE), self._height())
+        """Returns the chevron and full title width at the header height, so planners never elide the title to give
+        its width to other content. Only the summary elides."""
+        # Painting elides against the unrounded advance, so a rounded-down width would elide the title at this size:
+        title_width = math.ceil(QFontMetricsF(self._title_font()).horizontalAdvance(self.text()))
+        return QSize(math.ceil(CHEVRON_MARGIN * 2 + CHEVRON_SIZE + TEXT_GAP) + title_width, self._height())
 
     def paintEvent(self, _event: Optional[QPaintEvent]) -> None:  # pylint: disable=invalid-name
         """Draws the chevron, title and summary in palette colors, with a focus underline for keyboard focus."""

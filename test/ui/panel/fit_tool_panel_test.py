@@ -1,8 +1,8 @@
-"""Tests the section popovers FitToolPanel gives its subclasses."""
+"""Tests the section popovers FitToolPanel gives its subclasses, and its strip base size."""
 from typing import Optional
 
 from PySide6.QtCore import QSize
-from PySide6.QtWidgets import QVBoxLayout, QWidget
+from PySide6.QtWidgets import QBoxLayout, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
 from intrapaint.ui.layout.panel_fit import FitItem, FitPlanner, Orientation, Placement
 from intrapaint.ui.panel.tool_control_panels.fit_tool_panel import FitToolPanel
@@ -70,3 +70,48 @@ class FitToolPanelPopoverTest(IntraPaintTestCase):
         self.assertFalse(popover.isVisible())
         self.assertFalse(self.panel.section.is_collapsed())
         self.assertTrue(self.panel.section.body.isAncestorOf(self.panel.body))
+
+
+class _StripPanel(FitToolPanel):
+    """A strip with a fixed-height widget beside three collapsed sections that it packs into columns."""
+
+    def __init__(self, fixed_height: int) -> None:
+        super().__init__()
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        fixed = QWidget()
+        fixed.setFixedSize(50, fixed_height)
+        layout.addWidget(fixed)
+        holder = QWidget()
+        self.section_layout = QBoxLayout(QBoxLayout.Direction.LeftToRight, holder)
+        self.section_layout.setContentsMargins(0, 0, 0, 0)
+        layout.addWidget(holder)
+        self.sections = [PanelSection(title, QLabel(title), expanded=False) for title in ('First', 'Second', 'Third')]
+        for section in self.sections:
+            self.section_layout.addWidget(section)
+            self._packer.watch(section)
+        self._planner = FitPlanner([FitItem(1)], self._apply_fit, self._measure_fit)
+
+    def _apply_fit(self, orientation: Orientation, _placement: Placement) -> None:
+        self._orientation = orientation
+        self._arrange_box_sections(self.section_layout, self.sections, orientation)
+
+
+class FitToolPanelBaseSizeTest(IntraPaintTestCase):
+    """A strip's base size stacks its sections in columns no taller than the strip already is."""
+
+    def test_sections_stack_within_the_strips_height(self) -> None:
+        """Beside a widget tall enough for every header, the sections share one column."""
+        header_height = PanelSection('First', QLabel()).minimumSizeHint().height()
+        panel = _StripPanel(header_height * 4)
+        size = panel.fit_base_size(Orientation.STRIP)
+        self.assertEqual(size.height(), header_height * 4)
+        self.assertEqual(len(panel._packer.plan), 1)  # pylint: disable=protected-access
+
+    def test_sections_that_would_raise_the_height_keep_their_own_columns(self) -> None:
+        """Beside a widget no taller than one header, each section keeps its own column, and the height stays."""
+        header_height = PanelSection('First', QLabel()).minimumSizeHint().height()
+        panel = _StripPanel(header_height)
+        size = panel.fit_base_size(Orientation.STRIP)
+        self.assertEqual(size.height(), header_height)
+        self.assertEqual(len(panel._packer.plan), 3)  # pylint: disable=protected-access
