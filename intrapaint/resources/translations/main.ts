@@ -10292,7 +10292,7 @@ Click to pick, or press Esc to cancel</source>
     </message>
     <message>
         <location filename="../../ui/window/found_backends_card.py"/>
-        <source>Add</source>
+        <source>Add to list</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

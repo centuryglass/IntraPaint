@@ -295,7 +295,7 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
                 patch(f'{WINDOW_MODULE}.find_local_backends', new=_find_local_backends):
             window.scan_for_backends()
         self.assertEqual(shown_while_scanning, [(running, 'Scanning...')])
-        self.assertEqual([button.text() for button in card.result_buttons()], ['Use', 'Add', 'Add'])
+        self.assertEqual([button.text() for button in card.result_buttons()], ['Use', 'Add to list', 'Add to list'])
         self.assertEqual([result.kind for result in card.results], [KIND_COMFYUI, KIND_WEBUI, KIND_COMFYUI])
         self.assertEqual(card.message(), '')
         self._scan(window, [], [])
