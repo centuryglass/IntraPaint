@@ -569,7 +569,7 @@
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Controls how pen tablet pressure values are applied. The x-axis represents the pressure value reported by the drawing tablet, and the y-axis represents the actual pressure value IntraPaint will register when it receives that value.</source>
-        <translation>控制如何应用数位板的笔压值。X 轴表示数位板报告的压力值，Y 轴表示 IntraPaint 收到该值时实际记录的压力值。</translation>
+        <translation>控制如何应用数位板的笔压值。X 轴表示数位板报告的笔压值，Y 轴表示 IntraPaint 收到该值时实际采用的笔压值。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
@@ -869,17 +869,17 @@
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Periodically save a copy of the open image, and offer to restore it if IntraPaint closes without quitting normally. The copy is deleted when you quit, save, or open another image.</source>
-        <translation>定期保存当前打开图像的副本，并在 IntraPaint 未正常退出而关闭时提供恢复。退出、保存或打开其他图像时会删除该副本。</translation>
+        <translation>定期保存当前打开图像的副本，并在 IntraPaint 未正常退出而关闭时询问是否恢复该副本。退出、保存或打开其他图像时会删除该副本。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Autosave after idle seconds:</source>
-        <translation>空闲多少秒后自动保存：</translation>
+        <translation>空闲后自动保存（秒）：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Seconds without changes before the recovery copy is updated.</source>
-        <translation>无更改持续多少秒后更新恢复副本。</translation>
+        <translation>连续无更改达到此秒数后，更新恢复副本。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
@@ -889,7 +889,7 @@
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Longest time between recovery copy updates while you keep editing without a pause. Updates still wait for the current brush stroke or image generation to finish.</source>
-        <translation>持续编辑不停顿时，两次更新恢复副本之间的最长间隔。更新仍会等待当前笔画或图像生成完成。</translation>
+        <translation>持续编辑不停顿时，两次更新恢复副本之间的最长间隔。更新仍会等待当前笔触或图像生成完成。</translation>
     </message>
 </context>
 <context>
