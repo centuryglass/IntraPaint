@@ -36,24 +36,24 @@
   },
   "estimates": {
     "nvidia": {
-      "download_bytes": 1,
-      "disk_bytes": 1
+      "download_bytes": 5000000000,
+      "disk_bytes": 11000000000
     },
     "amd": {
-      "download_bytes": 1,
-      "disk_bytes": 1
+      "download_bytes": 8000000000,
+      "disk_bytes": 25500000000
     },
     "intel_arc": {
-      "download_bytes": 1,
-      "disk_bytes": 1
+      "download_bytes": 3500000000,
+      "disk_bytes": 13000000000
     },
     "apple_silicon": {
-      "download_bytes": 1,
-      "disk_bytes": 1
+      "download_bytes": 1500000000,
+      "disk_bytes": 4500000000
     },
     "cpu": {
-      "download_bytes": 1,
-      "disk_bytes": 1
+      "download_bytes": 1500000000,
+      "disk_bytes": 4500000000
     }
   }
 }

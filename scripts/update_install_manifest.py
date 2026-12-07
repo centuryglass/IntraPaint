@@ -1,4 +1,4 @@
-"""Updates the pins in `intrapaint/resources/install_manifest.json`, filling in a `uv` release's URLs, sizes and SHA-256s.
+"""Updates the pins in `intrapaint/resources/install_manifest.json`, reading uv builds from its GitHub release.
 
 Each `uv` build's checksum comes from the `<asset>.sha256` file the release publishes beside it, and its size from the
 asset's `Content-Length`, so a bump is never copied by hand. The other pins are set as given. The script validates the

@@ -827,4 +827,5 @@ Developer tools: builds, CI checks, code generation and UI captures. None of the
   the editing state.
 - `scripts/timelapse.sh`: Record timelapse videos with ffmpeg, running IntraPaint with animations turned off to suppress
   excess frame updates.
-- `scripts/update_install_manifest.py`:
+- `scripts/update_install_manifest.py`: Updates the pins in `intrapaint/resources/install_manifest.json`, reading uv
+  builds from its GitHub release.
