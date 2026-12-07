@@ -48,6 +48,9 @@ class ImagePanel(QWidget):
     A panel with rulers owns a `RulerGuides` and draws its guide lines in the viewer. While the rulers are hidden, the
     guide lines stay and their handles move to `GuideHandleStrip`s over the viewer's top and left edges. Any guide
     outside the image is removed when the image size changes.
+
+    While the viewer is rotated or flipped, the rulers and handle strips both hide, leaving `AppConfig.SHOW_RULERS`
+    unchanged, so no guide can be created or moved. The guide lines are scene items, so they turn with the image.
     """
 
     navigation_window_requested = Signal()
@@ -166,7 +169,8 @@ class ImagePanel(QWidget):
         selection_layer = self._image_stack.selection_layer
         selection_layer.content_changed.connect(self._update_ruler_highlights)
         selection_layer.visibility_changed.connect(self._update_ruler_highlights)
-        self._update_ruler_visibility(app_config.get(AppConfig.SHOW_RULERS))
+        self._image_viewer.rotation_changed.connect(self._update_ruler_visibility)
+        self._update_ruler_visibility()
         self._update_ruler_highlights()
         return grid_widget
 
@@ -175,12 +179,16 @@ class ImagePanel(QWidget):
         """Returns the (horizontal, vertical) rulers, or Nones if this panel has no rulers."""
         return self._horizontal_ruler, self._vertical_ruler
 
-    def _update_ruler_visibility(self, visible: bool) -> None:
+    def _update_ruler_visibility(self, _changed_value: object = None) -> None:
+        """Shows the rulers if `AppConfig.SHOW_RULERS` is set, and the handle strips if it isn't. While the viewer is
+        rotated or flipped, both hide."""
+        rulers_shown = self._app_config().get(AppConfig.SHOW_RULERS)
+        rotated = self._image_viewer.is_rotated
         for ruler_widget in (self._horizontal_ruler, self._vertical_ruler, self._ruler_corner):
             if ruler_widget is not None:
-                ruler_widget.setVisible(visible)
+                ruler_widget.setVisible(rulers_shown and not rotated)
         for strip in self._handle_strips:
-            strip.shown = not visible
+            strip.shown = not rulers_shown and not rotated
 
     @property
     def guide_handle_strips(self) -> tuple[GuideHandleStrip, ...]:

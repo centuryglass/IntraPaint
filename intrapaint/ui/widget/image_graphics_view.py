@@ -5,7 +5,8 @@ from weakref import ref
 
 from PySide6.QtCore import Qt, QObject, QPoint, QPointF, QRect, QRectF, QSize, QMarginsF, Signal, QEvent, QMimeData
 from PySide6.QtGui import (QPixmap, QImage, QPainter, QPen, QTransform, QResizeEvent, QMouseEvent, QCursor, QWheelEvent,
-                           QEnterEvent, QSurfaceFormat, QDragEnterEvent, QDragMoveEvent, QDragLeaveEvent, QDropEvent)
+                           QEnterEvent, QSurfaceFormat, QDragEnterEvent, QDragMoveEvent, QDragLeaveEvent, QDropEvent,
+                           QPolygon, QPolygonF)
 from PySide6.QtOpenGLWidgets import QOpenGLWidget
 from PySide6.QtWidgets import QWidget, QGraphicsView, QGraphicsScene, QSizePolicy
 
@@ -21,6 +22,10 @@ MAX_IMAGE_ZOOM = 64.0
 ZOOM_FACTOR = 1.1
 # Pixels moved by the "move more" keys:
 MOVE_MORE_STEPS = 10
+# Degrees turned by one view rotation step:
+VIEW_ROTATION_STEP = 15.0
+# Rotated content sizes within this of a whole pixel round to it, so quarter turns don't gain a pixel from float error:
+_SIZE_ROUNDING_TOLERANCE = 1e-6
 
 
 def _whole_indent(scroll: float) -> float:
@@ -28,6 +33,16 @@ def _whole_indent(scroll: float) -> float:
     toward zero lands on that pixel despite float error."""
     nearest = round(scroll)
     return nearest + (0.25 if nearest >= 0 else -0.25)
+
+
+def normalize_view_angle(degrees: float) -> float:
+    """Returns an angle in degrees as its equivalent in (-180, 180]."""
+    angle = math.fmod(degrees, 360.0)
+    if angle <= -180.0:
+        angle += 360.0
+    elif angle > 180.0:
+        angle -= 360.0
+    return round(angle, 9) + 0.0  # Adding 0.0 turns -0.0 into 0.0.
 
 
 class ImageGraphicsView(QGraphicsView):
@@ -39,6 +54,8 @@ class ImageGraphicsView(QGraphicsView):
     view_changed = Signal()
     # Emitted with the cursor's widget position whenever set_cursor_pos runs, or None when the cursor leaves.
     cursor_moved = Signal(object)
+    # Emitted after view_rotation or view_flipped changes. view_changed is emitted as well.
+    rotation_changed = Signal()
 
     def __init__(self, hotkey_filter: HotkeyFilter, app_config: AppConfig, parent: Optional[QWidget] = None,
                  use_keybindings=True) -> None:
@@ -60,6 +77,9 @@ class ImageGraphicsView(QGraphicsView):
 
         self._default_content_scale = 1.0
         self._content_scale_adjustment = 0.0
+        # View-only rotation in clockwise degrees, applied after the horizontal flip:
+        self._view_rotation = 0.0
+        self._view_flipped = False
         self._widget_drag_point: Optional[QPoint] = None
         # Space-held panning: whether the pan key is down, whether a left-button drag started while it was, and the
         # cursor to restore when the hold ends:
@@ -117,7 +137,7 @@ class ImageGraphicsView(QGraphicsView):
                 def _pan(x=dx, y=dy) -> bool:
                     if not self.isVisible():
                         return False
-                    self.offset = QPointF(self.offset.x() + x, self.offset.y() + y)
+                    self.offset = self.offset + self._widget_delta_to_scene(QPointF(x, y))
                     return True
                 binding_id = f'ImageGraphicsView_{id(self)}_{pan_key}'
                 hotkey_filter.register_config_keybinding(binding_id, _pan, pan_key)
@@ -190,21 +210,32 @@ class ImageGraphicsView(QGraphicsView):
         return self.mapToScene(view_point)
 
     def scene_rect_to_widget_rect(self, scene_rect: QRectF) -> QRect:
-        """Maps a rectangle from scene to widget coordinates."""
-        return QRect(self.scene_point_to_widget(scene_rect.topLeft()),
-                     self.scene_point_to_widget(scene_rect.bottomRight()))
+        """Maps a rectangle from scene to widget coordinates. While the view is rotated, this returns the bounding rect
+        of the mapped rectangle."""
+        corners = (scene_rect.topLeft(), scene_rect.topRight(), scene_rect.bottomRight(), scene_rect.bottomLeft())
+        return QPolygon([self.scene_point_to_widget(corner) for corner in corners]).boundingRect()
 
     def widget_rect_to_scene_rect(self, widget_rect: QRect) -> QRectF:
-        """Maps a rectangle from widget to scene coordinates."""
-        top_left = widget_rect.topLeft()
-        bottom_right = QPoint(top_left.x() + widget_rect.width(), top_left.y() + widget_rect.height())
-        return QRectF(self.widget_point_to_scene(top_left), self.widget_point_to_scene(bottom_right))
+        """Maps a rectangle from widget to scene coordinates. While the view is rotated, this returns the bounding rect
+        of the mapped rectangle."""
+        return self._widget_rect_to_scene_polygon(widget_rect).boundingRect()
+
+    def _widget_rect_to_scene_polygon(self, widget_rect: QRect) -> QPolygonF:
+        """Maps a widget rectangle's corners to the scene, counting its right and bottom edges as exclusive."""
+        left, top = widget_rect.x(), widget_rect.y()
+        right, bottom = left + widget_rect.width(), top + widget_rect.height()
+        return QPolygonF([self.widget_point_to_scene(QPoint(x, y))
+                          for x, y in ((left, top), (right, top), (right, bottom), (left, bottom))])
+
+    @property
+    def visible_scene_polygon(self) -> QPolygonF:
+        """Returns the widget's four corners in scene coordinates, which outline the scene area the view shows."""
+        return self._widget_rect_to_scene_polygon(self.rect())
 
     @property
     def visible_scene_bounds(self) -> QRectF:
-        """Returns the actual scene bounds currently shown within the image view."""
-        widget_bounds = self.rect()
-        return self.widget_rect_to_scene_rect(widget_bounds)
+        """Returns the bounding rect of the scene area shown within the image view."""
+        return self.visible_scene_polygon.boundingRect()
 
     @property
     def widget_content_bounds(self) -> QRect:
@@ -285,8 +316,86 @@ class ImageGraphicsView(QGraphicsView):
 
     @property
     def is_at_default_view(self) -> bool:
-        """Returns whether the scale and offsets are both at default values."""
+        """Returns whether the scale and offsets are both at default values, so that reset_scale would change nothing.
+        The view rotation and flip are ignored, since reset_scale keeps them."""
         return self._content_scale_adjustment == 0.0 and self._center == self._content_center()
+
+    @property
+    def view_rotation(self) -> float:
+        """Returns the view's clockwise rotation in degrees, in (-180, 180]. Rotation changes only how the scene is
+        shown."""
+        return self._view_rotation
+
+    @view_rotation.setter
+    def view_rotation(self, degrees: float) -> None:
+        """Rotates the view about its center to `degrees` clockwise, keeping the scale and the scene point at the
+        center."""
+        self._set_rotation(normalize_view_angle(degrees), self._view_flipped)
+
+    @property
+    def view_flipped(self) -> bool:
+        """Returns whether the view mirrors the scene horizontally, before applying view_rotation."""
+        return self._view_flipped
+
+    @view_flipped.setter
+    def view_flipped(self, flipped: bool) -> None:
+        """Mirrors the view horizontally or restores it, keeping the scale and the scene point at the center."""
+        self._set_rotation(self._view_rotation, flipped)
+
+    @property
+    def is_rotated(self) -> bool:
+        """Returns whether the view is rotated or flipped."""
+        return self._view_rotation != 0.0 or self._view_flipped
+
+    def rotate_view(self, step: float) -> None:
+        """Rotates the view by `step` degrees, clockwise when positive."""
+        self.view_rotation = self._view_rotation + step
+
+    def reset_rotation(self) -> None:
+        """Clears the view rotation and flip."""
+        self._set_rotation(0.0, False)
+
+    def _set_rotation(self, degrees: float, flipped: bool) -> None:
+        """Applies a normalized rotation and flip, keeping scene_scale and the center scene point, and emits
+        rotation_changed if either changed."""
+        if degrees == self._view_rotation and flipped == self._view_flipped:
+            return
+        scale = self.scene_scale
+        self._view_rotation = degrees
+        self._view_flipped = flipped
+        if self._content_size.width() > 0 and self._content_size.height() > 0:
+            # Set the new default scale first, so _update_scale_and_transform sees no scale change:
+            self._default_content_scale = self._default_scale_and_placement()[0]
+            self._content_scale_adjustment = scale - self._default_content_scale
+        self._update_scale_and_transform()
+        self.rotation_changed.emit()
+
+    def _rotation_transform(self) -> QTransform:
+        """Returns the view's flip followed by its rotation, with no scale or translation."""
+        transform = QTransform.fromScale(-1.0 if self._view_flipped else 1.0, 1.0)
+        return transform * QTransform().rotate(self._view_rotation)
+
+    def _widget_delta_to_scene(self, widget_delta: QPointF) -> QPointF:
+        """Maps a widget-space distance through the inverse of the view's rotation and flip, without scaling it."""
+        if not self.is_rotated:
+            return QPointF(widget_delta)
+        inverse, _ = self._rotation_transform().inverted()
+        return inverse.map(QPointF(widget_delta))
+
+    def _rotated_size(self, size: QSize) -> QSize:
+        """Returns the size of the bounding box of a rectangle of `size` turned by the view rotation, rounded up."""
+        if self._view_rotation == 0.0:
+            return QSize(size)
+        bounds = self._rotation_transform().mapRect(QRectF(QPointF(), size.toSizeF()))
+        return QSize(math.ceil(bounds.width() - _SIZE_ROUNDING_TOLERANCE),
+                     math.ceil(bounds.height() - _SIZE_ROUNDING_TOLERANCE))
+
+    def _default_scale_and_placement(self) -> tuple[float, QRect]:
+        """Returns the scale that fits the rotated content inside the widget, leaving `self._border_size()` px empty,
+        and the widget rectangle the rotated content's bounding box fills at that scale."""
+        rotated_size = self._rotated_size(self._content_size)
+        placement = get_scaled_placement(self.size(), rotated_size, self._border_size())
+        return placement.width() / rotated_size.width(), placement
 
     @property
     def content_size(self) -> Optional[QSize]:
@@ -325,7 +434,8 @@ class ImageGraphicsView(QGraphicsView):
             fixed_widget_pos = self.widget_content_bounds.toRectF().center()
         self._content_scale_adjustment = new_scale - self._default_content_scale
         widget_center = QPointF(self.width() / 2, self.height() / 2)
-        self.center_on_point(fixed_scene_pos + (widget_center - fixed_widget_pos) / new_scale)
+        scene_delta = self._widget_delta_to_scene(widget_center - fixed_widget_pos) / new_scale
+        self.center_on_point(fixed_scene_pos + scene_delta)
         self.scale_changed.emit(new_scale)
 
     def scale_without_fixed_scene_point(self, new_scale: float) -> None:
@@ -360,13 +470,12 @@ class ImageGraphicsView(QGraphicsView):
         self.resetCachedContent()
 
     def drawBackground(self, painter: Optional[QPainter], unused_rect: QRectF) -> None:
-        """Renders any background image behind all scene contents."""
-        if painter is None or self._background is None or self._content_rect is None:
+        """Renders any background image behind all scene contents, covering the content's scene bounds."""
+        if painter is None or self._background is None or self._content_size.isEmpty():
             return
-        content_rect = self.mapToScene(self._content_rect).boundingRect()
-        if self._background is not None:
-            painter.drawPixmap(content_rect, self._background, QRectF(self._background.rect()))
-        border_size = float(self._border_size())
+        content_rect = QRectF(QPointF(), self._content_size.toSizeF())
+        painter.drawPixmap(content_rect, self._background, QRectF(self._background.rect()))
+        border_size = float(self._border_size()) / self.scene_scale
         margins = QMarginsF(border_size, border_size, border_size, border_size)
         border_rect = content_rect.marginsAdded(margins)
         painter.setPen(QPen(contrast_color(self), 4, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap,
@@ -377,35 +486,49 @@ class ImageGraphicsView(QGraphicsView):
         if self._content_size.width() <= 0 or self._content_size.height() <= 0:
             # Nothing to fit until content_size is set; the setter runs this again.
             return
-        # Calculate default scale: Scene content is centered in the widget, and scaled evenly to the largest size with
-        # the same aspect ratio that would fit within the widget bounds while leaving `self._border_size()` px empty:
-        border_size = self._border_size()
-        content_size = self._content_size
-        self._content_rect = get_scaled_placement(self.size(), content_size, border_size)
+        # Calculate default scale: Scene content is centered in the widget, and its rotated bounding box is scaled
+        # evenly to the largest size with the same aspect ratio that would fit within the widget bounds while leaving
+        # `self._border_size()` px empty:
+        new_scale, self._content_rect = self._default_scale_and_placement()
         displayed_content_size = self._content_rect.size()
-        new_scale = displayed_content_size.width() / content_size.width()
         scale_changed = new_scale != self._default_content_scale
         self._default_content_scale = new_scale
 
         # Apply scale changes and offset on top of the default scale. This approach means that changes to content size
         # will adjust the overall scale, while leaving the offset relative to the default scale unchanged:
         adjusted_scale = self._default_content_scale + self._content_scale_adjustment
+        rotation = self._rotation_transform()
+        transform = rotation * QTransform.fromScale(adjusted_scale, adjusted_scale)
+        inverse, _ = transform.inverted()
 
-        # Size the scene rect to the displayed content, so it always fits the viewport and never scrolls:
-        scene_window_width = displayed_content_size.width() / adjusted_scale
-        scene_window_height = displayed_content_size.height() / adjusted_scale
-        # QGraphicsView centers a scene rect that fits the viewport, truncating the indent to whole pixels. Snapping
-        # the rect's center so that indent is already whole puts _center within half a pixel of the widget center:
+        # Size the scene rect so that its mapped bounding box fits within the displayed content bounds, so it always
+        # fits the viewport and never scrolls:
+        if self._view_rotation % 90.0 == 0.0:
+            quarter_turned = self._view_rotation % 180.0 != 0.0
+            scene_window_width = (displayed_content_size.height() if quarter_turned
+                                  else displayed_content_size.width()) / adjusted_scale
+            scene_window_height = (displayed_content_size.width() if quarter_turned
+                                   else displayed_content_size.height()) / adjusted_scale
+        else:
+            radians = math.radians(self._view_rotation)
+            spread = abs(math.cos(radians)) + abs(math.sin(radians))
+            scene_window_width = min(displayed_content_size.width(),
+                                     displayed_content_size.height()) / (adjusted_scale * spread)
+            scene_window_height = scene_window_width
+        # QGraphicsView centers a scene rect that fits the viewport by the center of its mapped bounding box,
+        # truncating the indent to whole pixels. Snapping the mapped center so that indent is already whole puts
+        # _center within half a pixel of the widget center:
         viewport = self.viewport()
         half_width, half_height = viewport.width() / 2, viewport.height() / 2
-        rect_center_x = (_whole_indent(self._center.x() * adjusted_scale - half_width) + half_width) / adjusted_scale
-        rect_center_y = (_whole_indent(self._center.y() * adjusted_scale - half_height) + half_height) / adjusted_scale
-        content_rect_f = QRectF(rect_center_x - scene_window_width / 2,
-                                rect_center_y - scene_window_height / 2,
+        mapped_center = transform.map(self._center)
+        rect_center = inverse.map(QPointF(_whole_indent(mapped_center.x() - half_width) + half_width,
+                                          _whole_indent(mapped_center.y() - half_height) + half_height))
+        content_rect_f = QRectF(rect_center.x() - scene_window_width / 2,
+                                rect_center.y() - scene_window_height / 2,
                                 scene_window_width, scene_window_height)
         if content_rect_f != self._scene.sceneRect():
             self._scene.setSceneRect(content_rect_f)
-        self.setTransform(QTransform.fromScale(adjusted_scale, adjusted_scale))
+        self.setTransform(transform)
         if scale_changed:
             self.scale_changed.emit(adjusted_scale)
         offset = self.offset.toPoint()
@@ -532,13 +655,10 @@ class ImageGraphicsView(QGraphicsView):
     def _pan_to(self, mouse_pt: QPoint) -> bool:
         """Pans by the distance the mouse has moved since the last pan step, returning whether the view moved."""
         assert self._widget_drag_point is not None
-        scale = self.scene_scale
-        x_off = (self._widget_drag_point.x() - mouse_pt.x()) / scale
-        y_off = (self._widget_drag_point.y() - mouse_pt.y()) / scale
-        distance = math.sqrt(x_off**2 + y_off**2)
-        if distance < 1:
+        scene_delta = self._widget_delta_to_scene(QPointF(self._widget_drag_point - mouse_pt)) / self.scene_scale
+        if math.hypot(scene_delta.x(), scene_delta.y()) < 1:
             return False
-        self.offset = QPointF(self.offset.x() + x_off, self.offset.y() + y_off)
+        self.offset = self.offset + scene_delta
         self._widget_drag_point = mouse_pt
         return True
 
@@ -675,9 +795,10 @@ class ImageGraphicsView(QGraphicsView):
     def zoom_to_bounds(self, bounds: QRect) -> None:
         """Adjust viewport scale and offset to center a selected area in the view."""
         self.reset_scale()  # Reset zoom without clearing 'follow_generation_area' flag.
-        margin = max(int(bounds.width() / 20), int(bounds.height() / 20), 10)
-        self._content_scale_adjustment = (get_scaled_placement(self.size(), bounds.size(), 0).width()
-                                          / (bounds.width() + margin)) - self._default_content_scale
+        rotated_size = self._rotated_size(bounds.size())
+        margin = max(int(rotated_size.width() / 20), int(rotated_size.height() / 20), 10)
+        self._content_scale_adjustment = (get_scaled_placement(self.size(), rotated_size, 0).width()
+                                          / (rotated_size.width() + margin)) - self._default_content_scale
         # QRect.center() sits half a pixel before the middle of an even-sized rectangle, so use the float rectangle:
         self.center_on_point(QRectF(bounds).center())
         self.scale_changed.emit(self.scene_scale)

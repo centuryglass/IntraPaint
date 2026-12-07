@@ -1,5 +1,6 @@
 """Tests the navigation panel's layout and mode toggle, the floating window's zoom controls as it resizes, and the
 zoom tool's context pin editing and viewport gestures."""
+import math
 import os
 from unittest import mock
 
@@ -166,9 +167,22 @@ class NavigationPanelTest(IntraPaintTestCase):
         """The viewer highlights the region the main view shows, as the main view pans and zooms."""
         self.main_viewer.scene_scale = 3.0
         self.main_viewer.offset = QPoint(40, 20)
-        self.assertEqual(self.panel.image_viewer.viewport_highlight, self.main_viewer.visible_scene_bounds)
+        self.assertEqual(self.panel.image_viewer.viewport_highlight, self.main_viewer.visible_scene_polygon)
         if 'NAV_RENDER_DIR' in os.environ:
             self.panel.grab().save(os.path.join(os.environ['NAV_RENDER_DIR'], 'nav_highlight.png'))
+
+    def test_highlight_is_rotated_view_polygon(self) -> None:
+        """While the main view is rotated, the highlight is its visible area as a turned quadrilateral, and the
+        navigation viewer stays unrotated."""
+        self.main_viewer.scene_scale = 3.0
+        self.main_viewer.view_rotation = 30.0
+        highlight = self.panel.image_viewer.viewport_highlight
+        assert highlight is not None
+        self.assertEqual(highlight, self.main_viewer.visible_scene_polygon)
+        self.assertEqual(highlight.size(), 4)
+        edge = highlight[1] - highlight[0]
+        self.assertAlmostEqual(math.degrees(math.atan2(edge.y(), edge.x())), -30.0, delta=0.5)
+        self.assertFalse(self.panel.image_viewer.is_rotated)
 
     def test_viewer_fits_image_aspect_ratio(self) -> None:
         """The viewer takes the image's aspect ratio in both orientations."""
