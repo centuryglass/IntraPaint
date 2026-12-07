@@ -20,6 +20,7 @@ from PySide6.QtGui import QIcon, QPaintEvent, QPainter, QPainterPath, QPalette, 
 from PySide6.QtWidgets import (QApplication, QFrame, QHBoxLayout, QLabel, QStyle, QStyleOptionToolButton,
                                QToolButton, QVBoxLayout, QWidget)
 
+from intrapaint.ui.layout.panel_fit import set_own_side_width
 from intrapaint.ui.widget.elided_label import ElidedLabel
 from intrapaint.ui.widget.keycap_badge import KeycapBadge
 from intrapaint.ui.widget.shortcut_tooltip import shortcut_tooltip_text
@@ -243,6 +244,8 @@ class PanelHeader(QWidget):
     def __init__(self, name: str, icon: Optional[QIcon] = None, key_text: str = '',
                  parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
+        # The header spans its panel, with the title at the left and the commands at the right:
+        set_own_side_width(self)
         self._icon_label = _IconLabel()
         self._icon_label.setFixedSize(ICON_SIZE, ICON_SIZE)
         self._icon_label.setAlignment(Qt.AlignmentFlag.AlignCenter)

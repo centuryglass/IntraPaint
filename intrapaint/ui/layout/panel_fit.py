@@ -2,8 +2,8 @@
 
 A panel never measures the window. Its host reports an `Orientation` and the size the panel fills, and the panel shows
 as much as fits there. Width thresholds live in this module and scale with the application font
-(`strip_section_min_width`, `strip_section_max_width`, `field_max_width`), so a larger `AppConfig.FONT_POINT_SIZE`
-widens them with the text.
+(`strip_section_min_width`, `strip_section_max_width`, `side_column_max_width`, `field_max_width`), so a larger
+`AppConfig.FONT_POINT_SIZE` widens them with the text.
 `doc/agents/panel_layout.md` lists what a planned layout has to do.
 
 - Orientation comes from the space a panel fills: a panel taller than wide is a side panel, a wide one is a strip,
@@ -50,6 +50,9 @@ class Orientation(Enum):
 # Pixel margin against flicker when dragging across a boundary. It doesn't depend on text, so it doesn't scale:
 HYSTERESIS = 6
 
+# The largest maximum size Qt allows, which leaves a widget's size unlimited:
+QWIDGETSIZE_MAX = 16777215
+
 # Width constants in pixels at the reference font size, where `_font_scale` is 1:
 _REFERENCE_POINT_SIZE = 10.0
 _STRIP_SECTION_MIN_WIDTH = 240
@@ -75,6 +78,46 @@ def strip_section_min_width() -> int:
 def strip_section_max_width() -> int:
     """Returns the widest a strip section is laid out, scaled with the application font."""
     return round(_STRIP_SECTION_MAX_WIDTH * _font_scale())
+
+
+def side_column_max_width() -> int:
+    """Returns the widest a side panel's column of content is laid out, scaled with the application font.
+
+    It matches `strip_section_max_width()`, so a section is as wide in a side panel as in a strip. Content meant to fill
+    a side panel's width, or to set its own, opts out with `set_own_side_width`.
+    """
+    return strip_section_max_width()
+
+
+def cap_side_column(widget: QWidget) -> None:
+    """Caps a side panel's section or column at `side_column_max_width()`, or at its minimum width if that is wider.
+    A widget marked with `set_own_side_width` keeps the maximum width it has.
+
+    A capped widget sits at the left of a box or grid layout cell with no horizontal alignment. One with a horizontal
+    alignment shrinks to its preferred width instead. The minimum width is measured now, so call it again after a change that widens the content.
+    """
+    if has_own_side_width(widget):
+        return
+    widget.setMaximumWidth(QWIDGETSIZE_MAX)
+    widget.setMaximumWidth(max(side_column_max_width(), fresh_minimum_size(widget).width()))
+
+
+OWN_SIDE_WIDTH_PROPERTY = 'own_side_width'
+
+
+def set_own_side_width(widget: QWidget, own: bool = True) -> None:
+    """Marks a section or control that sets its own width in a side panel, such as a prompt box or a list that fills
+    the panel's width.
+
+    `cap_side_column` leaves a marked widget's maximum width as it is. Layout checks don't count it or anything in it
+    as stretched (`find_arrangement_problems` in `test/ui/panel_capture.py`).
+    """
+    widget.setProperty(OWN_SIDE_WIDTH_PROPERTY, own)
+
+
+def has_own_side_width(widget: QWidget) -> bool:
+    """Returns whether `set_own_side_width` marked a widget."""
+    return bool(widget.property(OWN_SIDE_WIDTH_PROPERTY))
 
 
 def field_max_width() -> int:

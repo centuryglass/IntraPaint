@@ -14,7 +14,7 @@ from intrapaint.config.cache import Cache
 from intrapaint.config.config import ConfigRef
 from intrapaint.ui.layout.dock_panel import PanelLayout
 from intrapaint.ui.layout.label_column_layout import normalize_row_label
-from intrapaint.ui.layout.panel_fit import REQUIRED
+from intrapaint.ui.layout.panel_fit import REQUIRED, set_own_side_width
 from intrapaint.ui.panel.generators.generator_panel import GenerateFooterPanel
 from intrapaint.ui.panel.generators.stable_diffusion_panel import LabeledRows, config_slider_field, option_combo_box
 from intrapaint.ui.widget.panel_section import PanelSection
@@ -81,6 +81,8 @@ class GlidPanel(GenerateFooterPanel):
     def _build_prompt_section(self, ui: PanelLayout) -> None:
         cache = self._cache()
         section = ui.section(SECTION_TITLE_PROMPT)
+        # The prompt boxes fill a side panel's width:
+        set_own_side_width(section.widget)
         self._prompt_textbox = self._prompt_box(Cache.PROMPT)
         section.add(self._prompt_textbox, REQUIRED)
         self._negative_textbox = self._prompt_box(Cache.NEGATIVE_PROMPT)

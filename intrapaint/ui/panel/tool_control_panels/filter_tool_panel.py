@@ -14,8 +14,7 @@ from intrapaint.ui.input_fields.check_box import CheckBox
 from intrapaint.ui.input_fields.segmented_control import DisplayMode, MAX_SEGMENTS, Segment, SegmentedControl
 from intrapaint.ui.input_fields.slider_field import number_field_for_parameter
 from intrapaint.ui.layout.label_column_layout import normalize_row_label
-from intrapaint.ui.panel.tool_control_panels.stroke_block import (FIELD_COLUMN_MAX_WIDTH, StrokeBlock, StrokeToolPanel,
-                                                                tool_section)
+from intrapaint.ui.panel.tool_control_panels.stroke_block import StrokeBlock, StrokeToolPanel, tool_section
 from intrapaint.ui.panel.tool_control_panels.stroke_preview import FilterStrokePreview
 from intrapaint.util.parameter import Parameter, ParamType, TYPE_FLOAT, TYPE_INT, TYPE_STR
 from intrapaint.util.shared_constants import ICON_SIZE
@@ -82,8 +81,6 @@ class FilterToolPanel(StrokeToolPanel):
         cache.connect(self, Cache.FILTER_TOOL_CACHED_PARAMETERS, self._update_filter_param_slot)
         # The section goes in after the first parameters, so no layout caches a size hint without them:
         self._section = tool_section(SECTION_TITLE, self._filter_row(), self._parameter_container)
-        self._column_width = max(FIELD_COLUMN_MAX_WIDTH, self._section.minimumSizeHint().width())
-        self._section.setMaximumWidth(self._column_width)
         self.add_tool_section(self._section)
 
     def _filter_row(self) -> QWidget:

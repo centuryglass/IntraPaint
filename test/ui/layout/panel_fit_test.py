@@ -1,17 +1,18 @@
 """Tests the fit planner with a fake measure, orientation from a dock's area, the widget helpers that bind the
-planner to real content, and field width caps."""
+planner to real content, field width caps and the side column cap."""
 import sys
 import warnings
 from typing import Sequence
 
 from PySide6.QtCore import QSize, Qt
-from PySide6.QtWidgets import QApplication, QComboBox, QLineEdit, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QApplication, QComboBox, QHBoxLayout, QLineEdit, QPushButton, QVBoxLayout, QWidget
 
 from intrapaint.ui.layout.panel_fit import (field_max_width, limit_field_width, strip_section_max_width,
                                      strip_section_min_width, HYSTERESIS, REQUIRED, FitItem, FitPlanner, Orientation,
                                      Placement, base_placement, field_width_cap, fresh_minimum_size,
                                      orientation_for_dock, orientation_for_size, plan_fit, plan_orientation,
-                                     set_field_width_cap)
+                                     set_field_width_cap, cap_side_column, set_own_side_width, side_column_max_width)
+from intrapaint.ui.widget.panel_section import PanelSection
 from test.base_test_case import IntraPaintTestCase
 from test.ui.panel_capture import find_arrangement_problems
 
@@ -431,6 +432,62 @@ class FieldWidthCapTest(IntraPaintTestCase):
         self.assertEqual([], self._stretched())
 
 
+class SideColumnCapTest(IntraPaintTestCase):
+    """Tests `cap_side_column`, `set_own_side_width` and the stretched check for sections and buttons."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.panel = QWidget()
+        layout = QVBoxLayout(self.panel)
+        layout.setContentsMargins(0, 0, 0, 0)
+        self.button = QPushButton('Select all')
+        self.section = PanelSection('Selection', self.button)
+        layout.addWidget(self.section)
+        self.panel.resize(side_column_max_width() + 200, 200)
+        self.panel.show()
+
+    def _stretched(self) -> list[str]:
+        layout = self.panel.layout()
+        assert layout is not None
+        layout.activate()
+        return [problem for problem in find_arrangement_problems(self.panel) if problem.startswith('stretched')]
+
+    def test_uncapped_section_is_stretched(self) -> None:
+        """A section spanning a panel wider than the side column counts as stretched, and so does its content."""
+        self.assertEqual(side_column_max_width() + 200, self.section.width())
+        self.assertTrue(any('Select all' in problem for problem in self._stretched()))
+
+    def test_capped_section_sits_left(self) -> None:
+        """A capped section takes the column width at the panel's left edge, with spare width after it."""
+        cap_side_column(self.section)
+        self.assertEqual([], self._stretched())
+        self.assertEqual((0, side_column_max_width()), (self.section.x(), self.section.width()))
+
+    def test_cap_widens_to_the_minimum(self) -> None:
+        """A section whose content needs more than the column width is capped at its minimum width, and isn't
+        stretched there."""
+        row = QWidget()
+        row_layout = QHBoxLayout(row)
+        for index in range(8):
+            row_layout.addWidget(QPushButton(f'Button {index}'))
+        section = PanelSection('Wide', row)
+        self.panel.layout().addWidget(section)
+        self.panel.resize(fresh_minimum_size(section).width() + 200, 400)
+        cap_side_column(self.section)
+        cap_side_column(section)
+        self.assertGreater(section.maximumWidth(), side_column_max_width())
+        self.assertEqual(fresh_minimum_size(section).width(), section.maximumWidth())
+        self.assertEqual([], self._stretched())
+
+    def test_own_width(self) -> None:
+        """A marked section keeps its own maximum width, and nothing in it counts as stretched."""
+        set_own_side_width(self.section)
+        self.section.setMaximumWidth(side_column_max_width() + 100)
+        cap_side_column(self.section)
+        self.assertEqual(side_column_max_width() + 100, self.section.maximumWidth())
+        self.assertEqual([], self._stretched())
+
+
 class FontScaledWidthTest(IntraPaintTestCase):
     """Tests that the width constants follow the application font."""
 
@@ -449,10 +506,10 @@ class FontScaledWidthTest(IntraPaintTestCase):
         QApplication.setFont(font)
 
     def test_reference_size_keeps_base_values(self) -> None:
-        """At 10pt the widths are 240, 300 and 300."""
+        """At 10pt the widths are 240, 300, 300 and 300."""
         self._set_point_size(10)
-        self.assertEqual((240, 300, 300),
-                         (strip_section_min_width(), strip_section_max_width(), field_max_width()))
+        self.assertEqual((240, 300, 300, 300), (strip_section_min_width(), strip_section_max_width(),
+                                                side_column_max_width(), field_max_width()))
 
     def test_widths_grow_with_font(self) -> None:
         """A larger font widens every threshold, and a smaller one narrows them."""

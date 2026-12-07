@@ -41,7 +41,8 @@ from intrapaint.ui.input_fields.size_field import SizeField
 from intrapaint.ui.input_fields.slider_field import SliderField
 from intrapaint.ui.layout.dock_panel import QWIDGETSIZE_MAX, DockPanel, PanelDivider, PanelLayout
 from intrapaint.ui.layout.label_column_layout import LabelColumnLayout, normalize_row_label
-from intrapaint.ui.layout.panel_fit import (REQUIRED, FitItem, Orientation, fresh_minimum_size, limit_field_width)
+from intrapaint.ui.layout.panel_fit import (REQUIRED, FitItem, Orientation, fresh_minimum_size, limit_field_width,
+                                            set_own_side_width, strip_section_max_width)
 from intrapaint.ui.panel.generators.field_pair import FieldPair
 from intrapaint.ui.panel.generators.prompt_boxes import PromptBoxes
 from intrapaint.ui.panel.generators.soft_inpainting_controls import SoftInpaintingControls
@@ -112,8 +113,6 @@ SUMMARY_SAMPLING_FIXED_SEED = _tr('seed {seed}, {sampler}', 'Sampling section su
 SUMMARY_SIZE = _tr('{width} x {height}, count {count}', 'Size and batch section summary')
 SUMMARY_ADVANCED_DEFAULT = _tr('defaults')
 
-# The widest the pinned prompt column of a strip grows:
-PROMPT_COLUMN_MAX_WIDTH = 300
 # The widest the action block grows as a strip's trailing column. The block stacks its field pairs there, so each field
 # takes the column's full width:
 ACTION_COLUMN_MAX_WIDTH = 240
@@ -442,6 +441,8 @@ class StableDiffusionPanel(DockPanel):
     def _build_prompt_section(self, ui: PanelLayout, cache: Cache) -> None:
         section = ui.section(SECTION_TITLE_PROMPT)
         self._prompt_section = section
+        # The prompt boxes fill a side panel's width:
+        set_own_side_width(section.widget)
         # Replaces the pinned column's divider in a side panel, where Prompt sits at the top of the scrolled sections:
         self._prompt_divider = PanelDivider(Qt.Orientation.Horizontal)
         self._prompt_divider.hide()
@@ -873,7 +874,7 @@ class StableDiffusionPanel(DockPanel):
             self.pinned_layout.insertWidget(1, prompt, stretch=1)
             prompt.setMinimumWidth(0)
             prompt.setMaximumWidth(QWIDGETSIZE_MAX)
-            self.pinned_layout.parentWidget().setMaximumWidth(PROMPT_COLUMN_MAX_WIDTH)
+            self.pinned_layout.parentWidget().setMaximumWidth(strip_section_max_width())
         else:
             self.section_layout.insertWidget(0, prompt)
             self.section_layout.insertWidget(1, self._prompt_divider)
@@ -903,7 +904,7 @@ class StableDiffusionPanel(DockPanel):
     def header_width(self, available: QSize) -> int:
         """Returns the prompt column's widest width in a strip, and the available width in a side panel."""
         if self.orientation == Orientation.STRIP:
-            return min(available.width(), PROMPT_COLUMN_MAX_WIDTH)
+            return min(available.width(), strip_section_max_width())
         return available.width()
 
     def fit_finished(self, orientation: Orientation) -> None:

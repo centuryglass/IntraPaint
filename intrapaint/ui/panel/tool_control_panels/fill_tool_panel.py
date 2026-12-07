@@ -17,7 +17,6 @@ from PySide6.QtWidgets import QApplication, QBoxLayout, QCheckBox, QWidget
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
-from intrapaint.ui.input_fields.number_field import MAX_WIDTH as NUMBER_FIELD_MAX_WIDTH
 from intrapaint.ui.input_fields.slider_field import SliderField
 from intrapaint.ui.layout.label_column_layout import normalize_row_label
 from intrapaint.ui.layout.panel_fit import FitItem, FitPlanner, Orientation, Placement
@@ -93,8 +92,6 @@ class FillToolPanel(FitToolPanel):
                                     Cache.FILL_TOOL_BRUSH_PATTERN, self,
                                     Cache.FILL_TOOL_USE_GRADIENT)
         assert paint_row is not None
-        # Keeps the Pattern dropdown's right edge level with the Color threshold slider's:
-        paint_row.setMaximumWidth(NUMBER_FIELD_MAX_WIDTH)
         self._threshold_field = build_threshold_field(cache, self)
         sample_merged_checkbox = build_sample_merged_checkbox(cache)
         gradient_checkbox = create_control_widget(cache, Cache.FILL_TOOL_USE_GRADIENT)
@@ -102,7 +99,6 @@ class FillToolPanel(FitToolPanel):
         gradient_checkbox.setToolTip(GRADIENT_TOOLTIP)
         self._gradient_checkbox = gradient_checkbox
         self._gradient_editor = GradientEditor(app_config, cache, self)
-        self._gradient_editor.setMaximumWidth(NUMBER_FIELD_MAX_WIDTH)
         self._gradient_section = tool_section(GRADIENT_SECTION_TITLE, self._gradient_editor)
         self._gradient_section.add_header_widget(GradientSwatch(cache))
         self._gradient_section.setVisible(cache.get(Cache.FILL_TOOL_USE_GRADIENT))

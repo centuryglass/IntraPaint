@@ -38,7 +38,8 @@ from intrapaint.image.layers.layer import Layer
 from intrapaint.image.layers.layer_selection_ops import delete_selected_layers, duplicate_selected_layers, \
     merge_selected_layers
 from intrapaint.ui.layout.dock_panel import QWIDGETSIZE_MAX, DockPanel
-from intrapaint.ui.layout.panel_fit import REQUIRED, strip_section_max_width, FitItem, Orientation, fresh_minimum_size
+from intrapaint.ui.layout.panel_fit import (REQUIRED, strip_section_max_width, FitItem, Orientation, fresh_minimum_size,
+                                            set_own_side_width)
 from intrapaint.ui.panel.layer_ui.layer_list import LayerList
 from intrapaint.ui.panel.layer_ui.layer_menu import delete_layers_text, duplicate_layers_text, merge_layers_text
 from intrapaint.ui.panel.layer_ui.layer_properties import LayerProperties
@@ -165,6 +166,8 @@ class LayerPanel(DockPanel):
         self._properties = LayerProperties(image_stack)
         self._layer_list = LayerList(image_stack, key_config)
         self._content = QWidget()
+        # The layer list fills a side panel's width, under the selected layer's controls:
+        set_own_side_width(self._content)
         self._content_layout = QGridLayout(self._content)
         self._content_layout.setContentsMargins(0, 0, 0, 0)
         self._body_layout.insertWidget(0, self._content, stretch=1)

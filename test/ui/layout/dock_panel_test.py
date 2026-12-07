@@ -12,7 +12,7 @@ from PySide6.QtWidgets import QApplication, QCheckBox, QLineEdit, QPushButton, Q
 
 from intrapaint.ui.layout.dock_panel import DockPanel, PanelLayout
 from intrapaint.ui.layout.panel_fit import (HYSTERESIS, REQUIRED, strip_section_max_width, strip_section_min_width,
-                                            Orientation)
+                                            Orientation, set_own_side_width, side_column_max_width)
 from intrapaint.ui.widget.panel_section import HEADER_HEIGHT
 from test.base_test_case import IntraPaintTestCase, TEST_RESOURCE_DIR
 from test.ui.panel_capture import PanelHost, find_layout_problems, tell_orientation
@@ -258,6 +258,21 @@ class DockPanelTest(IntraPaintTestCase):
         self.assertEqual(self.panel.orientation, STRIP)
         self._host(SIDE, QSize(500, 600))
         self.assertEqual(self.panel.orientation, SIDE)
+
+    def test_side_sections_stop_at_the_column_width(self) -> None:
+        """A wide side panel caps each section at the side column width, at its left edge, except a section marked
+        with `set_own_side_width`, which fills the width. A strip gives the marked section the strip cap."""
+        stroke, advanced = self.panel.sections
+        set_own_side_width(advanced.widget)
+        width = side_column_max_width() + 300
+        self._host(SIDE, QSize(width, 900))
+        self.panel.show()
+        self.assertEqual(SIDE, self.panel.orientation)
+        self.assertEqual(side_column_max_width(), stroke.widget.width())
+        self.assertEqual(stroke.widget.x(), advanced.widget.x())
+        self.assertGreater(advanced.widget.width(), side_column_max_width())
+        self._host(STRIP, QSize(1400, 182))
+        self.assertLessEqual(advanced.widget.width(), strip_section_max_width())
 
     def test_short_strip_collapses_header_into_the_row(self) -> None:
         """A strip too short for the header hides it and moves the More button to the top of the row's end, and both

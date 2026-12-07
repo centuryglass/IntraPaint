@@ -373,11 +373,11 @@ class LayerTransformToolPanel(FitToolPanel):
             grid.setColumnStretch(column, 0 if beside and column == 1 else 1)
         grid.setColumnStretch(used_columns, 0)
         self._preview_box.setVisible(preview)
-        self._cap_width(self._geometry)
+        self._cap_width(self._geometry, strip)
         if beside:
             self._actions.setMaximumWidth(self._actions.sizeHint().width())
         else:
-            self._cap_width(self._actions)
+            self._cap_width(self._actions, strip)
 
     def _arrange_actions(self, column: bool) -> None:
         """Puts Revert and Clear transform in a row, or a column, with spare room between them."""

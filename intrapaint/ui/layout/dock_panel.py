@@ -13,7 +13,8 @@ so their state survives.
 - The header is a required item. A strip too short for it hides it and moves its More button to the top of the row's
   end. A subclass that hides the header in a side panel gets the More button in the top-right corner, in a top margin
   raised to the button's height (`finish_placement`).
-- A footer set with `set_footer` stays below the scrolled content, and counts toward the panel's minimum size.
+- A footer set with `set_footer` stays below the scrolled content, and counts toward the panel's minimum size. A side
+  panel caps it like a section.
 - A subclass can fill a pinned column (`pinned_layout`) that stays left of content that scrolls sideways, and a
   trailing column (`trailing_layout`) that stays right of it. While the pinned column shows, the footer sits under it.
   Each column scrolls vertically when the panel is too short for it, except a trailing column set not to with
@@ -28,7 +29,8 @@ so their state survives.
   fills by the section's `priority`, among the controls' priorities, so the section collapses after the optional
   controls it outranks have moved to More. Controls in a collapsed section cost no room and stay placed. A section
   whose controls are all required collapses only if declared `collapsible`.
-- Side panels stack sections in one column and scroll vertically. Spare height goes under the sections, except what
+- Side panels stack sections in one column and scroll vertically. Each placement caps the sections with
+  `cap_side_column`, so spare width goes right of them. Spare height goes under the sections, except what
   `set_section_growth` lets their vertically expanding controls take first. Strip panels put sections in fixed-width
   columns and scroll horizontally. Both also scroll along the other axis when content can't shrink to fit, so nothing
   is cut off out of reach.
@@ -55,16 +57,15 @@ from intrapaint.ui.ink_style import InkStyle
 from intrapaint.ui.layout.bordered_widget import DEFAULT_LINE_WIDTH
 from intrapaint.ui.layout.column_packing import PackedColumns, SectionPacker
 from intrapaint.ui.layout.flow_layout import FlowWidget
-from intrapaint.ui.layout.panel_fit import (REQUIRED, strip_section_max_width, strip_section_min_width, FitItem,
-                                            FitPlanner, Orientation, Placement, cross_extent, fresh_minimum_size,
-                                            held_weakly, scroll_extent)
+from intrapaint.ui.layout.panel_fit import (QWIDGETSIZE_MAX, REQUIRED, strip_section_max_width,
+                                            strip_section_min_width, FitItem, FitPlanner, Orientation, Placement,
+                                            cap_side_column, cross_extent, fresh_minimum_size, held_weakly,
+                                            scroll_extent)
 from intrapaint.ui.widget.panel_header import PanelHeader
 from intrapaint.ui.widget.panel_section import PanelSection
 from intrapaint.ui.widget.section_popover import SectionPopover
 from intrapaint.util.layout import add_layout
 from intrapaint.util.visual.key_hint_text import KeyHintSource
-
-QWIDGETSIZE_MAX = 16777215
 
 # The header's forms:
 HEADER_SHOWN = 0
@@ -991,6 +992,12 @@ class DockPanel(QWidget):
         self._overflow = []
         for section in self._layout_model.sections:
             self._overflow.extend(section.place(self._overflow_layout))
+            if orientation == Orientation.SIDE:
+                cap_side_column(section.widget)
+        if self._footer is not None:
+            self._footer.setMaximumWidth(QWIDGETSIZE_MAX)
+            if orientation == Orientation.SIDE:
+                cap_side_column(self._footer)
         self.finish_placement()
 
     def _popover_section(self) -> Optional[DockSection]:

@@ -14,8 +14,7 @@ from intrapaint.ui.layout.panel_fit import Orientation
 from intrapaint.ui.panel.tool_control_panels.clone_stamp_preview import (CloneStampStrokePreview,
                                                                          SOURCE_MODE_DYNAMIC_OFFSET,
                                                                          SOURCE_MODE_FIXED_OFFSET, SOURCE_MODE_STATIC)
-from intrapaint.ui.panel.tool_control_panels.stroke_block import (FIELD_COLUMN_MAX_WIDTH, StrokeBlock, StrokeToolPanel,
-                                                                tool_section)
+from intrapaint.ui.panel.tool_control_panels.stroke_block import StrokeBlock, StrokeToolPanel, tool_section
 from intrapaint.util.shared_constants import INT_MAX, INT_MIN
 
 # The `QCoreApplication.translate` context for strings in this file
@@ -82,8 +81,6 @@ class CloneStampToolPanel(StrokeToolPanel):
         assert isinstance(sample_merged_checkbox, QCheckBox)
         sample_merged_checkbox.setToolTip(SAMPLE_MERGED_TOOLTIP)
         self._section = tool_section(SOURCE_SECTION_TITLE, self._source_mode_control, fields, sample_merged_checkbox)
-        self._column_width = max(FIELD_COLUMN_MAX_WIDTH, self._section.minimumSizeHint().width())
-        self._section.setMaximumWidth(self._column_width)
         self.add_tool_section(self._section)
 
         def _source_mode_update(source_mode: str) -> None:
