@@ -410,8 +410,9 @@ PyMarkdown can make itself. It runs on every change, including Markdown-only one
   - scope changes: work split off, dropped or deferred.
 
   Leave out progress narration, drafts, options nobody seriously considered, and anything the PR description says.
-  Post at most one comment per issue per session, when the session's work on it ends, with the footer in "What an AI
-  agent writes".
+- **Expand or correct your own comment by editing it while it is still the latest one on the issue.** Once anyone has
+  commented after it, post a new comment saying what changed, since an edit notifies no one and can leave a reply
+  answering text that is gone.
 - **Open issues are usually already in context.** The `SessionStart` hook runs `scripts/issues.py`, which writes
   `.claude/cache/issues/` and prints its `index.md`. `index.md` lists open issues and only counts closed ones.
   `closed.md` lists the closed ones, and every issue has its own file; read them when a closed issue matters. The
