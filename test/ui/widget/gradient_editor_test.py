@@ -1,9 +1,10 @@
-"""Tests GradientEditor: stop edits, controls and the color pair reset all write Cache.GRADIENT, and saved gradients
-load into the key the editor edits."""
+"""Tests GradientEditor: stop edits, controls and the color pair reset all write Cache.GRADIENT, the stop color dialog
+edits a stop live, and saved gradients load into the key the editor edits."""
 from unittest.mock import patch
 
 from PySide6.QtCore import QMimeData, QPoint, QPointF, Qt
 from PySide6.QtGui import QColor, QDrag, QDropEvent
+from PySide6.QtWidgets import QWidget
 from PySide6.QtTest import QTest
 
 from intrapaint.config.application_config import AppConfig
@@ -13,11 +14,11 @@ from intrapaint.controller.gradient_controller import MAX_SAVED_GRADIENTS
 from intrapaint.ui.input_fields.geometry_block import DEGREE_SUFFIX
 from intrapaint.ui.widget.gradient_editor import (GRADIENT_MIME_TYPE, SAVE_GRADIENT_FULL_TOOLTIP, GradientEditor,
                                                   GradientSwatch, GradientSwatchGrid, gradient_summary)
+from intrapaint.ui.widget.panel_header import PanelPopover
 from intrapaint.util.visual.gradient import MIN_STOPS, Gradient, GradientKind, GradientSpread
 from test.base_test_case import IntraPaintTestCase
 from test.ui.widget.color_picker_test_utils import move, press, release
 
-DIALOG_PATH = 'intrapaint.ui.widget.gradient_editor.ColorDialog.show_color_dialog'
 FOREGROUND = QColor(255, 0, 0)
 BACKGROUND = QColor(0, 0, 255)
 EDITOR_WIDTH = 210
@@ -97,25 +98,6 @@ class GradientEditorTest(IntraPaintTestCase):
         QTest.mouseMove(self.bar, away)
         QTest.mouseRelease(self.bar, Qt.MouseButton.LeftButton, pos=away)
         self.assertEqual(len(_cached(self.cache).stops), MIN_STOPS)
-
-    def test_stop_color_button_sets_selected_stop(self) -> None:
-        """The stop color button opens the color dialog and applies its color to the selected stop."""
-        self.bar.set_selected(1)
-        chosen = QColor(0, 255, 0)
-        with patch(DIALOG_PATH, return_value=chosen) as mock_dialog:
-            self.editor.stop_color_button.click()
-        mock_dialog.assert_called_once()
-        self.assertEqual(mock_dialog.call_args.args[0], BACKGROUND)
-        mock_dialog.reset_mock()  # Its recorded call holds the configs, which test/qt_cycles.py would count.
-        gradient = _cached(self.cache)
-        self.assertFalse(gradient.follows_color_pair)
-        self.assertEqual(list(gradient.stops), [(0.0, FOREGROUND), (1.0, chosen)])
-
-    def test_cancelled_color_dialog_changes_nothing(self) -> None:
-        """Cancelling the color dialog leaves the gradient following the color pair."""
-        with patch(DIALOG_PATH, new=lambda *_args: None):
-            self.editor.stop_color_button.click()
-        self.assertEqual(self.cache.get(Cache.GRADIENT), '')
 
     def test_reset_restores_color_pair(self) -> None:
         """The reset button makes the stops follow the color pair again, keeping the type, angle and spread."""
@@ -201,6 +183,122 @@ class GradientEditorTest(IntraPaintTestCase):
         self.assertFalse(menu.actions()[0].isEnabled())
         menu.deleteLater()
 
+
+
+class StopColorDialogTest(IntraPaintTestCase):
+    """Tests the stop color dialog: live edits, OK and Cancel, following the selected stop, and the pinned popover."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.cache.set(Cache.GRADIENT, '')
+        color_controller.set_foreground(self.cache, FOREGROUND, commit=False)
+        color_controller.set_background(self.cache, BACKGROUND, commit=False)
+        self.owner = QWidget()
+        self.owner.resize(300, 300)
+        self.owner.show()
+        self.popover = PanelPopover(self.owner)
+        self.editor = GradientEditor(self.app_config, self.cache)
+        self.popover.set_content(self.editor)
+        self.popover.popup_below(self.owner, align_left=True)
+
+    def tearDown(self) -> None:
+        self.editor.end_stop_color_session()
+        self.popover.hide()
+        self.owner.hide()
+        super().tearDown()
+
+    def _open(self, stop: int = 1) -> QWidget:
+        self.editor.stop_bar.set_selected(stop)
+        self.editor.stop_color_button.click()
+        dialog = self.editor.stop_color_dialog
+        assert dialog is not None
+        return dialog
+
+    def test_dialog_edits_the_stop_live_beside_the_pinned_popover(self) -> None:
+        """The dialog isn't modal, the popover stays open, and each color it selects reaches the cache."""
+        geometry = self.popover.geometry()
+        dialog = self._open()
+        self.assertTrue(dialog.isVisible())
+        self.assertFalse(dialog.isModal())
+        self.assertIs(dialog.parentWidget(), self.owner)
+        self.assertTrue(self.popover.pinned)
+        self.assertTrue(self.popover.isVisible())
+        self.assertIs(self.popover.content, self.editor)
+        self.assertLessEqual(abs(self.popover.x() - geometry.x()) + abs(self.popover.y() - geometry.y()), 4)
+        self.assertEqual(dialog.comparison.original, BACKGROUND)
+        green = QColor(0, 255, 0)
+        dialog.selected_color = green
+        self.assertEqual(list(_cached(self.cache).stops), [(0.0, FOREGROUND), (1.0, green)])
+
+    def test_ok_keeps_the_edits_and_unpins(self) -> None:
+        dialog = self._open()
+        dialog.selected_color = QColor(0, 255, 0)
+        edited = self.cache.get(Cache.GRADIENT)
+        dialog.accept()
+        self.assertIsNone(self.editor.stop_color_dialog)
+        self.assertEqual(self.cache.get(Cache.GRADIENT), edited)
+        self.assertFalse(self.popover.pinned)
+        self.assertTrue(self.popover.isVisible())
+
+    def test_cancel_restores_the_gradient(self) -> None:
+        """Cancel restores the gradient the dialog opened on, even after edits to several stops."""
+        dialog = self._open()
+        dialog.selected_color = QColor(0, 255, 0)
+        self.editor.stop_bar.set_selected(0)
+        dialog.selected_color = QColor(255, 255, 0)
+        dialog.reject()
+        self.assertEqual(self.cache.get(Cache.GRADIENT), '')
+        self.assertFalse(self.popover.pinned)
+
+    def test_selecting_a_stop_loads_it_into_the_dialog(self) -> None:
+        """Selecting another stop shows its color as the original and changes no stop."""
+        dialog = self._open(1)
+        self.editor.stop_bar.set_selected(0)
+        self.assertEqual(dialog.selected_color, FOREGROUND)
+        self.assertEqual(dialog.comparison.original, FOREGROUND)
+        self.assertEqual(self.cache.get(Cache.GRADIENT), '')
+
+    def test_button_raises_the_open_dialog(self) -> None:
+        dialog = self._open()
+        self.editor.stop_color_button.click()
+        self.assertIs(self.editor.stop_color_dialog, dialog)
+
+    def test_reset_closes_the_dialog(self) -> None:
+        self._open().selected_color = QColor(0, 255, 0)
+        self.editor.reset_button.click()
+        self.assertIsNone(self.editor.stop_color_dialog)
+        self.assertTrue(_cached(self.cache).follows_color_pair)
+
+    def test_saved_gradient_closes_the_dialog(self) -> None:
+        self._open().selected_color = QColor(0, 255, 0)
+        saved = Gradient(angle=30.0)
+        self.editor.saved_panel.gradient_clicked.emit(saved)
+        self.assertIsNone(self.editor.stop_color_dialog)
+        self.assertEqual(self.cache.get(Cache.GRADIENT), saved.serialize())
+
+    def test_key_change_keeps_the_edits(self) -> None:
+        self._open().selected_color = QColor(0, 255, 0)
+        edited = self.cache.get(Cache.GRADIENT)
+        self.editor.set_key(Cache.GRADIENT_SECONDARY)
+        self.assertIsNone(self.editor.stop_color_dialog)
+        self.assertEqual(self.cache.get(Cache.GRADIENT), edited)
+
+    def test_hiding_the_owner_closes_popover_and_dialog(self) -> None:
+        """A pinned popover hides with its owner, and the editor, hidden, ends the session keeping its edits."""
+        green = QColor(0, 255, 0)
+        self._open().selected_color = green
+        edited = self.cache.get(Cache.GRADIENT)
+        self.owner.hide()
+        self.assertFalse(self.popover.isVisible())
+        self.editor.end_stop_color_session_if_hidden()
+        self.assertIsNone(self.editor.stop_color_dialog)
+        self.assertEqual(self.cache.get(Cache.GRADIENT), edited)
+
+    def test_visible_editor_keeps_the_session(self) -> None:
+        """The deferred hide check leaves the dialog open while the editor shows, as after a body moves."""
+        self._open()
+        self.editor.end_stop_color_session_if_hidden()
+        self.assertIsNotNone(self.editor.stop_color_dialog)
 
 class GradientSummaryTest(IntraPaintTestCase):
     """Tests gradient_summary and GradientSwatch."""

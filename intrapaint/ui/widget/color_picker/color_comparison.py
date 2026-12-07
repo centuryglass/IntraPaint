@@ -45,6 +45,11 @@ class ColorComparison(QWidget):
         """Returns the starting color's bounds, in widget coordinates."""
         return QRect(0, 0, self.width() // 2, self.height())
 
+    @property
+    def original(self) -> QColor:
+        """The starting color."""
+        return QColor(self._original)
+
     def set_original(self, color: QColor) -> None:
         """Sets the starting color."""
         self._original = QColor(color)
