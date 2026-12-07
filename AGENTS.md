@@ -418,7 +418,8 @@ PyMarkdown can make itself. It runs on every change, including Markdown-only one
   Post at most one comment per issue per session, when the session's work on it ends, with the footer in "An issue or
   comment an AI agent writes".
 - **Open issues are usually already in context.** The `SessionStart` hook runs `scripts/issues.py`, which writes
-  `.claude/cache/issues/` and prints its `index.md`. `index.md` lists open issues and only counts closed ones.
+  `.claude/cache/issues/` and prints its `index.md`. `index.md` lists open issues and only counts closed ones. A
+  sub-issue that isn't `ready` shows only as a count on its parent's line, and the parent's file lists it.
   `closed.md` lists the closed ones, and every issue has its own file; read them when a closed issue matters. The
   cache is generated and gitignored; never edit it or treat it as the source of truth.
 - **If the hook produced nothing, build the cache by hand.** The hook can't run in a multi-repo session, one started

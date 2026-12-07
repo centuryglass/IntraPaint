@@ -5,10 +5,12 @@ Open work lives in GitHub issues (AGENTS.md, "Tracking open work"). The cache is
 on every run. Session hooks put `index.md` into an agent's context, so closed issues appear there only as a count. It is always a copy, never the
 source of truth. `index.md` groups open issues by their state and kind labels (AGENTS.md, "Tracking open work") and
 lists first any issue whose labels are not an allowed combination, so a mislabeled issue shows up in every session until
-it is fixed.
+it is fixed. A sub-issue of an open issue is listed only on its parent's line, as a count, unless it is `ready` or
+mislabeled; the parent's own file lists its open sub-issues.
 
 Three input modes, because callers have different GitHub access:
-- `--fetch` runs `gh issue list`, for a machine where `gh` is installed and authenticated.
+- `--fetch` runs `gh issue list`, for a machine where `gh` is installed and authenticated. `gh issue list` can't
+  return parent issues, so it also reads them from the REST API through `gh api`; if that fails, nothing is folded.
 - `--fetch-api` calls the GitHub REST API with the standard library, so it needs no `gh` binary. The repository is
   public, so no token is required, but unauthenticated requests share GitHub's 60/hour-per-IP limit, which a cloud
   container's egress IP may already have spent. A token raises the limit to 5000/hour. The first one set is used:
@@ -67,7 +69,32 @@ def fetch_with_gh() -> str:
     owner, repo = origin_repo()
     command = ['gh', 'issue', 'list', '--repo', f'{owner}/{repo}', '--state', 'all', '--limit', '500',
                '--json', GH_FIELDS]
-    return subprocess.run(command, cwd=PROJECT_DIR, capture_output=True, text=True, check=True).stdout
+    issues = parse_issues(subprocess.run(command, cwd=PROJECT_DIR, capture_output=True, text=True, check=True).stdout)
+    parents = fetch_parents_with_gh(owner, repo)
+    for issue in issues:
+        if issue.get('number') in parents:
+            issue['parent_issue_url'] = parents[issue['number']]
+    return json.dumps(issues)
+
+
+def fetch_parents_with_gh(owner: str, repo: str) -> dict[int, str]:
+    """Returns {issue number: parent issue API url} for open sub-issues, or {} when `gh api` fails."""
+    parents: dict[int, str] = {}
+    page = 1
+    while True:
+        command = ['gh', 'api', f'repos/{owner}/{repo}/issues?state=open&per_page={PAGE_SIZE}&page={page}',
+                   '--jq', '[.[] | {number, parent_issue_url}]']
+        try:
+            batch = json.loads(subprocess.run(command, cwd=PROJECT_DIR, capture_output=True, text=True,
+                                              check=True).stdout)
+        except (OSError, ValueError, subprocess.CalledProcessError):
+            return {}
+        for item in batch:
+            if item.get('parent_issue_url'):
+                parents[item['number']] = item['parent_issue_url']
+        if len(batch) < PAGE_SIZE:
+            return parents
+        page += 1
 
 
 def origin_repo() -> tuple[str, str]:
@@ -134,6 +161,7 @@ def fetch_with_api() -> str:
                 'body': issue.get('body'),
                 'updatedAt': issue.get('updated_at'),
                 'url': issue.get('html_url'),
+                'parent_issue_url': issue.get('parent_issue_url'),
                 'comments': fetch_issue_comments(issue['comments_url'], headers) if issue.get('comments') else []
             })
         if len(batch) < PAGE_SIZE:
@@ -154,6 +182,15 @@ def labels_of(issue: dict[str, Any]) -> list[str]:
     """Returns an issue's label names, whether labels are strings or {name} objects."""
     names = [label if isinstance(label, str) else (label or {}).get('name', '') for label in issue.get('labels') or []]
     return [name for name in names if name]
+
+
+def parent_of(issue: dict[str, Any]) -> int | None:
+    """Returns the number of an issue's parent issue, from the REST API's `parent_issue_url` or a `parent` object."""
+    parent = issue.get('parent')
+    if isinstance(parent, dict) and isinstance(parent.get('number'), int):
+        return parent['number']
+    match = re.search(r'/issues/(\d+)$', str(issue.get('parent_issue_url') or ''))
+    return int(match.group(1)) if match else None
 
 
 def state_of(issue: dict[str, Any]) -> str:
@@ -192,8 +229,8 @@ def issue_filename(issue: dict[str, Any]) -> str:
     return f'{number}-{title_slug}.md'
 
 
-def issue_markdown(issue: dict[str, Any]) -> str:
-    """Returns the cache file contents for one issue."""
+def issue_markdown(issue: dict[str, Any], open_children: list[dict[str, Any]]) -> str:
+    """Returns the cache file contents for one issue, listing its open sub-issues."""
     number = issue.get('number')
     title = issue.get('title') or ''
     labels = ', '.join(labels_of(issue))
@@ -206,7 +243,14 @@ def issue_markdown(issue: dict[str, Any]) -> str:
         lines.append(f'- url: {url}')
     if updated:
         lines.append(f'- updated: {updated}')
+    parent = parent_of(issue)
+    if parent is not None:
+        lines.append(f'- parent: #{parent}')
     lines += ['', '---', '', issue.get('body') or '_no description_', '']
+    if open_children:
+        lines += ['', '---', '', '## Open sub-issues', '']
+        lines += [issue_line(child) for child in open_children]
+        lines.append('')
     comments = comments_of(issue)
     if comments:
         lines += ['', '---', '', '## Comments', '']
@@ -218,13 +262,34 @@ def issue_markdown(issue: dict[str, Any]) -> str:
     return '\n'.join(lines)
 
 
-def issue_line(issue: dict[str, Any]) -> str:
-    """Returns one issue's entry in an index file."""
+def issue_line(issue: dict[str, Any], open_children: list[dict[str, Any]] | None = None) -> str:
+    """Returns one issue's entry in an index file, naming its parent and counting its open sub-issues by section."""
     number = issue.get('number')
     title = issue.get('title') or ''
     labels = ', '.join(labels_of(issue))
     label_text = f' _({labels})_' if labels else ''
-    return f'- [#{number}]({issue_filename(issue)}) {title}{label_text}'
+    parent = parent_of(issue)
+    children_text = f' - sub-issue of #{parent}' if parent is not None else ''
+    if open_children:
+        counts: dict[str, int] = {}
+        for child in open_children:
+            key = section_of(child) or 'uncategorized'
+            counts[key] = counts.get(key, 0) + 1
+        breakdown = ', '.join(f'{count} {key}' for key, count in counts.items())
+        noun = 'sub-issue' if len(open_children) == 1 else 'sub-issues'
+        children_text += f' - {len(open_children)} open {noun}: {breakdown}'
+    return f'- [#{number}]({issue_filename(issue)}) {title}{label_text}{children_text}'
+
+
+def open_children_of(open_issues: list[dict[str, Any]]) -> dict[int, list[dict[str, Any]]]:
+    """Returns {issue number: its open sub-issues}, keyed only by open parents."""
+    open_numbers = {issue.get('number') for issue in open_issues}
+    children: dict[int, list[dict[str, Any]]] = {}
+    for issue in open_issues:
+        parent = parent_of(issue)
+        if parent in open_numbers:
+            children.setdefault(parent, []).append(issue)
+    return children
 
 
 def section_of(issue: dict[str, Any]) -> str | None:
@@ -251,16 +316,20 @@ def index_markdown(open_issues: list[dict[str, Any]], closed_count: int, out: st
              'anything here, and make changes on GitHub itself.', '',
              f'{len(open_issues)} open, {closed_count} closed. Closed issues are listed in `{out}/closed.md`, and every',
              f'issue, open or closed, has its own file in `{out}/`.', '']
+    children = open_children_of(open_issues)
+    folded = {child.get('number') for child_list in children.values() for child in child_list
+              if section_of(child) not in (None, 'ready')}
     uncategorized = [issue for issue in open_issues if section_of(issue) is None]
     if uncategorized:
         lines += ['## Uncategorized', '',
                   'Each open issue needs an allowed combination of state and kind labels (AGENTS.md,',
                   '"Tracking open work"). Fix these on GitHub.', '']
-        lines += [issue_line(issue) for issue in uncategorized]
+        lines += [issue_line(issue, children.get(issue.get('number'))) for issue in uncategorized]
         lines.append('')
     for key, heading in SECTIONS:
         lines += [f'## {heading}', '']
-        lines += [issue_line(issue) for issue in open_issues if section_of(issue) == key] or ['_none_']
+        lines += [issue_line(issue, children.get(issue.get('number'))) for issue in open_issues
+                  if section_of(issue) == key and issue.get('number') not in folded] or ['_none_']
         lines.append('')
     return '\n'.join(lines)
 
@@ -311,9 +380,10 @@ def main() -> None:
         index_file.write(index_markdown(open_issues, len(closed_issues), args.out.replace(os.sep, '/')))
     with open(os.path.join(out_dir, 'closed.md'), 'w', encoding='utf-8') as closed_file:
         closed_file.write(closed_markdown(closed_issues))
+    children = open_children_of(open_issues)
     for issue in issues:
         with open(os.path.join(out_dir, issue_filename(issue)), 'w', encoding='utf-8') as issue_file:
-            issue_file.write(issue_markdown(issue))
+            issue_file.write(issue_markdown(issue, children.get(issue.get('number'), [])))
     print(f'{len(issues)} issues written to {args.out} ({len(open_issues)} open)')
 
 
