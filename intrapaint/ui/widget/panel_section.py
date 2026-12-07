@@ -23,7 +23,8 @@ import math
 from typing import Callable, Optional
 
 from PySide6.QtCore import QEvent, QRect, QSize, Qt, Signal
-from PySide6.QtGui import QFont, QFontMetrics, QFontMetricsF, QKeyEvent, QPainter, QPainterPath, QPaintEvent, QPalette, QPen
+from PySide6.QtGui import (QFont, QFontMetrics, QFontMetricsF, QKeyEvent, QPainter, QPainterPath, QPaintEvent, QPalette,
+                           QPen)
 from PySide6.QtWidgets import QAbstractButton, QHBoxLayout, QSizePolicy, QVBoxLayout, QWidget
 
 from intrapaint.ui.ink_style import caution_color
