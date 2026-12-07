@@ -376,26 +376,36 @@ PyMarkdown can make itself. It runs on every change, including Markdown-only one
 
 - **Open work lives only in [GitHub issues](https://github.com/centuryglass/IntraPaint/issues).** Nothing in the repo
   tracks tasks.
-- **Every open issue has exactly one category label,** which says what can happen to it next. `area: ...`,
-  `documentation` and `low priority` go alongside it.
+- **Every open issue has a state label, a kind label, or both,** which together say what can happen to it next.
+  `area: ...`, `documentation` and `low priority` go alongside them.
 
-  | Label | Meaning |
+  | State | Meaning |
   | --- | --- |
-  | `bug` | Something broken. A fix too big for one PR becomes a `project`. |
-  | `needs planning` | Wanted, but open questions remain. The plan is worked out in the issue's comments. |
-  | `ready` | Fits one PR, can start now, and has no open questions. Any agent can follow it without major judgment calls. |
-  | `project` | The parent of multi-PR work. Each step is a sub-issue with its own category. |
-  | `someday` | A long-term idea that isn't practical now. The maintainer reviews these from time to time. |
+  | `ready` | An agent told to finish the issue can open a PR that closes it without asking the maintainer anything. |
+  | `needs planning` | Its direction is set, and the next step is a plan, which may need the maintainer's input. |
+  | `someday` | A long-term idea that isn't practical now, or too vague to plan yet. The maintainer reviews these. |
 
-  - A new issue is `needs planning` unless it is a bug or already meets `ready`. File `someday` only when the
-    maintainer frames the idea that way.
+  | Kind | Meaning | Allowed states |
+  | --- | --- | --- |
+  | *none* | One piece of work. | Exactly one state. |
+  | `bug` | Something broken. | `ready`, `needs planning`, or none while the cause or the fix's direction is unknown. |
+  | `project` | The parent of multi-PR work. Each step is a sub-issue with its own labels. | `needs planning` until its steps are listed, then none. |
+
+  Any other combination is a labeling error, and `scripts/issues.py` lists it under "Uncategorized".
+
+  - A new issue is `needs planning` unless it already meets `ready`, or is a bug whose fix has no direction yet. One
+    that will clearly take several PRs also gets `project`. File `someday` only when the maintainer frames the idea
+    that way.
+  - The plan is worked out in the issue's comments. A project's plan is its list of steps: it leaves
+    `needs planning` once its body lists every step as a sub-issue, even if some steps still need planning.
+  - An issue labeled `project` that planning shows fits one PR loses the label.
   - A project's step is `ready` only once it can start. Until then it is `needs planning`.
   - A found bug that isn't a same-pass fix opens a `bug` issue: what was observed, how to reproduce it, and what is
     ruled out.
-- **A `ready` or `project` issue's body is its spec.** It gives the goal, the files and symbols to change, the steps,
-  the tests to run or add, the acceptance criteria, the PR type ("Working with GitHub"), and the commit it was written
-  against.
-  - When planning settles, rewrite the body as the spec. Then change the label, and post one comment saying what was
+- **A `ready` issue's body is its spec, and so is a project's once it leaves `needs planning`.** It gives the goal, the
+  files and symbols to change, the steps, the tests to run or add, the acceptance criteria, the PR type ("Working with
+  GitHub"), and the commit it was written against.
+  - When planning settles, rewrite the body as the spec. Then change the labels, and post one comment saying what was
     decided and what was ruled out.
   - The spec keeps the task's intent: the goal and why it is wanted, even when the original wording goes.
   - Before following a `ready` issue, check that the code still matches what it describes. If it has moved on, set
