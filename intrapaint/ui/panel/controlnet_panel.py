@@ -198,9 +198,25 @@ def preprocessor_display_name(full_name: str) -> str:
     return display_name
 
 
-def unit_control_type(unit: ControlNetUnit, control_types: dict[str, ControlTypeDef]) -> str:
+def preprocessor_item_label(preprocessor: ControlNetPreprocessor) -> str:
+    """Returns the label a preprocessor's item shows: the server's label, or else its name without a 'Preprocessor'
+    suffix. Two preprocessors can share a server label, so find an item by its `ControlNetPreprocessor` data."""
+    return preprocessor.display_name if preprocessor.display_name != '' \
+        else preprocessor_display_name(preprocessor.name)
+
+
+def preprocessor_label(name: str, preprocessors: list[ControlNetPreprocessor]) -> str:
+    """Returns the item label of the preprocessor in `preprocessors` named `name`, or the name without a
+    'Preprocessor' suffix if none has it."""
+    typedef = next((preprocessor for preprocessor in preprocessors if preprocessor.name == name), None)
+    return preprocessor_item_label(typedef) if typedef is not None else preprocessor_display_name(name)
+
+
+def unit_control_type(unit: ControlNetUnit, control_types: dict[str, ControlTypeDef],
+                      preprocessors: list[ControlNetPreprocessor]) -> str:
     """Returns a short name for what a unit controls: the first control type other than "All" that lists its
-    preprocessor, or else its model, or else the preprocessor's display name. A unit with neither returns ''."""
+    preprocessor, or else its model, or else the preprocessor's item label (`preprocessor_label`). A unit with neither
+    returns ''."""
     preprocessor = unit.preprocessor.typedef.name if unit.preprocessor is not None else None
     model = unit.model.full_model_name if unit.model is not None else None
     for listed_key, listed in (('module_list', preprocessor), ('model_list', model)):
@@ -210,7 +226,7 @@ def unit_control_type(unit: ControlNetUnit, control_types: dict[str, ControlType
             listed_names = control_type[listed_key]  # type: ignore[literal-required]
             if type_name != DEFAULT_CONTROL_TYPE and listed in listed_names:
                 return type_name
-    return preprocessor_display_name(preprocessor) if preprocessor is not None else ''
+    return preprocessor_label(preprocessor, preprocessors) if preprocessor is not None else ''
 
 
 def _load_saved_unit(cache: Cache, cache_key: str) -> SavedControlNetUnit:
@@ -402,8 +418,12 @@ class ControlNetPanel(DockPanel):
         section = ui.section(SECTION_TITLE_PREPROCESSOR, collapsible=True, priority=PREPROCESSOR_PRIORITY)
         self._preprocessor_section = section
         self._control_type_combobox = _shrinking_combo_box()
-        for control in self._control_types:
-            self._control_type_combobox.addItem(control)
+        for control_name, control_type in self._control_types.items():
+            self._control_type_combobox.addItem(control_name)
+            description = control_type.get('description', '')
+            if description != '':
+                self._control_type_combobox.setItemData(self._control_type_combobox.count() - 1, description,
+                                                        Qt.ItemDataRole.ToolTipRole)
         self._preprocessor_combobox = _shrinking_combo_box()
         self._model_combobox = _shrinking_combo_box()
         self._preview_button = QPushButton(BUTTON_TEXT_PREVIEW)
@@ -548,7 +568,7 @@ class ControlNetPanel(DockPanel):
         with signals_blocked(self._control_type_combobox):
             self._control_type_combobox.setCurrentIndex(self._control_type_combobox.findText(state.control_type))
         self._load_control_type(state.control_type)
-        module_idx = self._preprocessor_combobox.findText(preprocessor_display_name(self._preprocessor_name()))
+        module_idx = self._preprocessor_index(self._preprocessor_name())
         if module_idx >= 0:
             with signals_blocked(self._preprocessor_combobox):
                 self._preprocessor_combobox.setCurrentIndex(module_idx)
@@ -633,8 +653,8 @@ class ControlNetPanel(DockPanel):
 
     def _update_off_summary(self) -> None:
         unit = self._control_unit
-        control_type = unit_control_type(unit, self._control_types)
-        preprocessor = preprocessor_display_name(self._preprocessor_name())
+        control_type = unit_control_type(unit, self._control_types, self._preprocessors)
+        preprocessor = self._preprocessor_label()
         first_line = preprocessor if control_type in ('', preprocessor) \
             else SUMMARY_OFF_TYPE.format(control_type=control_type, preprocessor=preprocessor)
         lines = [first_line,
@@ -662,7 +682,7 @@ class ControlNetPanel(DockPanel):
         """Sets a unit's title, tooltip and on/off dot, on its tab and its unit list row, and the skipped unit note
         when the unit is selected."""
         state = self._units[index]
-        control_type = unit_control_type(state.saved.unit, self._control_types)
+        control_type = unit_control_type(state.saved.unit, self._control_types, self._preprocessors)
         number = str(index + 1)
         named = control_type != '' and (state.saved.enabled or not self._is_default(state))
         title = TAB_TITLE.format(unit_number=number, control_type=control_type) if named else number
@@ -768,7 +788,7 @@ class ControlNetPanel(DockPanel):
         return QFileInfo(path).fileName() if path != '' else SUMMARY_NO_IMAGE
 
     def _preprocessor_summary(self) -> str:
-        return SUMMARY_PREPROCESSOR.format(preprocessor=preprocessor_display_name(self._preprocessor_name()),
+        return SUMMARY_PREPROCESSOR.format(preprocessor=self._preprocessor_label(),
                                            model=self._selected_model().display_name)
 
     def _strength_summary(self) -> str:
@@ -810,6 +830,18 @@ class ControlNetPanel(DockPanel):
         """Returns the selected preprocessor's name, or `PREPROCESSOR_NONE` if there isn't one."""
         preprocessor = self._control_unit.preprocessor
         return PREPROCESSOR_NONE if preprocessor is None else preprocessor.typedef.name
+
+    def _preprocessor_label(self) -> str:
+        """Returns the selected preprocessor's item label (`preprocessor_label`)."""
+        return preprocessor_label(self._preprocessor_name(), self._preprocessors)
+
+    def _preprocessor_index(self, name: str) -> int:
+        """Returns the index of the preprocessor item named `name`, or -1 if the list doesn't have it."""
+        for index in range(self._preprocessor_combobox.count()):
+            typedef = self._preprocessor_combobox.itemData(index)
+            if isinstance(typedef, ControlNetPreprocessor) and typedef.name == name:
+                return index
+        return -1
 
     def _selected_model(self) -> ControlNetModel:
         """Returns the selected model, or the `CONTROLNET_MODEL_NONE` model if there isn't one."""
@@ -859,6 +891,9 @@ class ControlNetPanel(DockPanel):
                         else '~')
             for control_model in models:
                 self._model_combobox.addItem(control_model.display_name, userData=control_model.full_model_name)
+                if control_model.description != '':
+                    self._model_combobox.setItemData(self._model_combobox.count() - 1, control_model.description,
+                                                     Qt.ItemDataRole.ToolTipRole)
             previous_model = self._selected_model()
             selected_model = previous_model
             if selected_model not in models or selected_model.full_model_name == CONTROLNET_MODEL_NONE:
@@ -883,8 +918,10 @@ class ControlNetPanel(DockPanel):
             for preprocessor in all_preprocessors:
                 if preprocessor.name not in category_preprocessor_names:
                     continue
-                display_name = preprocessor_display_name(preprocessor.name)
-                self._preprocessor_combobox.addItem(display_name, userData=preprocessor)
+                self._preprocessor_combobox.addItem(preprocessor_item_label(preprocessor), userData=preprocessor)
+                if preprocessor.description != '':
+                    self._preprocessor_combobox.setItemData(self._preprocessor_combobox.count() - 1,
+                                                            preprocessor.description, Qt.ItemDataRole.ToolTipRole)
             previous_name = self._preprocessor_name()
             selected_preprocessor = previous_name
             if selected_preprocessor not in category_preprocessor_names \
@@ -892,8 +929,7 @@ class ControlNetPanel(DockPanel):
                 selected_preprocessor = control_type['default_option']
                 if selected_preprocessor not in category_preprocessor_names:
                     selected_preprocessor = PREPROCESSOR_NONE
-            preprocessor_index = self._preprocessor_combobox.findText(
-                preprocessor_display_name(selected_preprocessor))
+            preprocessor_index = self._preprocessor_index(selected_preprocessor)
             if preprocessor_index < 0:
                 preprocessor_options = [self._preprocessor_combobox.itemData(i).name
                                         for i in range(self._preprocessor_combobox.count())]

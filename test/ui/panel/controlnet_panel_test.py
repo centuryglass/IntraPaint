@@ -1,10 +1,10 @@
 """Tests the ControlNet panel's use of the library's ControlNet types and the saved unit format."""
 from typing import Any
 
-from PySide6.QtCore import QPoint, QSize
+from PySide6.QtCore import QPoint, QSize, Qt
 from PySide6.QtGui import QImage
 from sd_backend_client import CONTROLNET_MODEL_NONE, PREPROCESSOR_NONE, PREPROCESSOR_RES_PARAM_KEY, \
-    ControlNetPreprocessor, ParameterDef, PreprocessorParams
+    ControlNetModel, ControlNetPreprocessor, ParameterDef, PreprocessorParams
 
 from intrapaint.config.cache import Cache
 from intrapaint.controller.image_generation.sd_adapters.controlnet_adapter import CONTROLNET_REUSE_IMAGE_CODE, \
@@ -12,7 +12,7 @@ from intrapaint.controller.image_generation.sd_adapters.controlnet_adapter impor
 from intrapaint.ui.input_fields.slider_field import SliderField
 from intrapaint.ui.layout.panel_fit import Orientation
 from intrapaint.ui.panel.controlnet_panel import (ControlNetPanel, SOURCE_GENERATION_AREA_VALUE,
-                                                  SOURCE_IMAGE_FILE_VALUE, preprocessor_display_name)
+                                                  SOURCE_IMAGE_FILE_VALUE)
 from intrapaint.ui.widget.parameter_def_widget import (create_parameter_field, create_parameter_widget, parameter_label,
                                                        parameter_tooltip)
 from intrapaint.util.shared_constants import EDIT_MODE_IMG2IMG, EDIT_MODE_INPAINT
@@ -21,7 +21,11 @@ from test.ui.panel_capture import PanelHost
 
 CANNY = 'canny'
 CANNY_MODEL = 'control_canny'
+CANNY_DESCRIPTION = 'Traces sharp edges.'
 DEPTH = 'depth'
+# A label the server gives both depth preprocessors:
+DEPTH_LABEL = 'Depth map'
+DEPTH_LERES = 'depth_leres'
 DEPTH_MODEL = 'control_depth'
 INPAINT = 'InpaintPreprocessor'
 # A strip with room for the preview's column, the size the strip layout issue showed:
@@ -32,23 +36,25 @@ CACHE_KEY = CACHE_KEYS[0]
 
 def _preprocessors() -> list[ControlNetPreprocessor]:
     return [ControlNetPreprocessor(name=PREPROCESSOR_NONE),
-            ControlNetPreprocessor(name=CANNY, parameters=[
+            ControlNetPreprocessor(name=CANNY, description=CANNY_DESCRIPTION, parameters=[
                 ParameterDef(key=PREPROCESSOR_RES_PARAM_KEY, default_value=512, display_name='Resolution',
                              min_val=64, max_val=2048, step_val=8),
                 ParameterDef(key='low_threshold', default_value=100, description='Lower bound',
                              min_val=0, max_val=255, step_val=1)]),
-            ControlNetPreprocessor(name=DEPTH),
+            ControlNetPreprocessor(name=DEPTH, display_name=DEPTH_LABEL),
+            ControlNetPreprocessor(name=DEPTH_LERES, display_name=DEPTH_LABEL),
             ControlNetPreprocessor(name=INPAINT, model_free=True)]
 
 
 def _control_types() -> dict[str, Any]:
-    return {'All': {'module_list': [PREPROCESSOR_NONE, CANNY, DEPTH, INPAINT],
+    return {'All': {'module_list': [PREPROCESSOR_NONE, CANNY, DEPTH, DEPTH_LERES, INPAINT],
                     'model_list': [CONTROLNET_MODEL_NONE, CANNY_MODEL, DEPTH_MODEL],
                     'default_option': CANNY, 'default_model': CANNY_MODEL},
             'Canny': {'module_list': [PREPROCESSOR_NONE, CANNY], 'model_list': [CONTROLNET_MODEL_NONE, CANNY_MODEL],
-                      'default_option': CANNY, 'default_model': CANNY_MODEL},
-            'Depth': {'module_list': [PREPROCESSOR_NONE, DEPTH], 'model_list': [CONTROLNET_MODEL_NONE, DEPTH_MODEL],
-                      'default_option': DEPTH, 'default_model': DEPTH_MODEL}}
+                      'default_option': CANNY, 'default_model': CANNY_MODEL, 'description': 'Follows edges.'},
+            'Depth': {'module_list': [PREPROCESSOR_NONE, DEPTH, DEPTH_LERES],
+                      'model_list': [CONTROLNET_MODEL_NONE, DEPTH_MODEL],
+                      'default_option': DEPTH, 'default_model': DEPTH_MODEL, 'description': ''}}
 
 
 class ControlNetPanelTest(IntraPaintTestCase):
@@ -75,7 +81,7 @@ class ControlNetPanelTest(IntraPaintTestCase):
         """Saves a unit that is off and uses Depth with a weight of 0.6 and an image file."""
         panel = self._panel()
         panel.tab_bar.setCurrentIndex(index)
-        panel._preprocessor_combobox.setCurrentIndex(panel._preprocessor_combobox.findText(DEPTH))
+        panel._preprocessor_combobox.setCurrentIndex(panel._preprocessor_index(DEPTH))
         panel._model_combobox.setCurrentIndex(panel._model_combobox.findData(DEPTH_MODEL))
         panel._control_strength_slider.set_value(0.6)
         panel._image_source.set_value(SOURCE_IMAGE_FILE_VALUE)
@@ -212,7 +218,7 @@ class ControlNetPanelTest(IntraPaintTestCase):
         """Choosing the "None" preprocessor leaves the unit without a preprocessor."""
         panel = self._panel()
         panel._enabled_checkbox.setChecked(True)
-        index = panel._preprocessor_combobox.findText(PREPROCESSOR_NONE)
+        index = panel._preprocessor_index(PREPROCESSOR_NONE)
         panel._preprocessor_combobox.setCurrentIndex(index)
         self.assertIsNone(panel._control_unit.preprocessor)
         self.assertFalse(panel._preview_button.isEnabled())
@@ -253,7 +259,7 @@ class ControlNetPanelTest(IntraPaintTestCase):
         unit_list.setCurrentRow(1)
         self.assertEqual(panel.unit_index, 1)
         self.assertEqual(panel.tab_bar.currentIndex(), 1)
-        self.assertEqual(panel._preprocessor_combobox.currentText(), DEPTH)
+        self.assertEqual(panel._preprocessor_combobox.currentData().name, DEPTH)
         panel.tab_bar.setCurrentIndex(0)
         self.assertEqual(unit_list.currentRow(), 0)
         host.capture(QSize(STRIP_SIZE.height(), STRIP_SIZE.width()), Orientation.SIDE)
@@ -299,7 +305,7 @@ class ControlNetPanelTest(IntraPaintTestCase):
     def test_inpainting_unit_marked_skipped_outside_inpaint_mode(self) -> None:
         """An inpainting unit that is on gets the skipped tooltip and note while the edit mode isn't Inpaint."""
         panel = self._panel()
-        panel._preprocessor_combobox.setCurrentIndex(panel._preprocessor_combobox.findText(preprocessor_display_name(INPAINT)))
+        panel._preprocessor_combobox.setCurrentIndex(panel._preprocessor_index(INPAINT))
         panel._enabled_checkbox.setChecked(True)
         self.assertEqual(panel.tab_bar.tabToolTip(0), 'Unit 1: on')
         self.assertTrue(panel._skipped_note.isHidden())
@@ -326,9 +332,51 @@ class ControlNetPanelTest(IntraPaintTestCase):
         self.assertEqual(self._saved(0).unit.control_strength, 1.5)
         self.assertEqual(panel.unit_index, 1)
         self.assertEqual(panel._control_strength_slider.value(), 0.6)
-        self.assertEqual(panel._preprocessor_combobox.currentText(), DEPTH)
+        self.assertEqual(panel._preprocessor_combobox.currentData().name, DEPTH)
         panel.tab_bar.setCurrentIndex(0)
         self.assertEqual(panel._control_strength_slider.value(), 1.5)
+
+    def test_items_show_descriptions_as_tooltips(self) -> None:
+        """Control type, preprocessor and model items show their descriptions as tooltips, and an item with an empty
+        description shows none."""
+        panel = self._panel()
+        tooltip = Qt.ItemDataRole.ToolTipRole
+        control_types = panel._control_type_combobox
+        self.assertEqual(control_types.itemData(control_types.findText('Canny'), tooltip), 'Follows edges.')
+        for type_name in ('All', 'Depth'):
+            self.assertIsNone(control_types.itemData(control_types.findText(type_name), tooltip), type_name)
+        self.assertEqual(panel._preprocessor_combobox.itemData(panel._preprocessor_index(CANNY), tooltip),
+                         CANNY_DESCRIPTION)
+        self.assertIsNone(panel._preprocessor_combobox.itemData(panel._preprocessor_index(DEPTH), tooltip))
+        models = panel._model_combobox
+        canny_model_description = ControlNetModel(CANNY_MODEL).description
+        self.assertNotEqual(canny_model_description, '')
+        self.assertEqual(models.itemData(models.findData(CANNY_MODEL), tooltip), canny_model_description)
+        self.assertIsNone(models.itemData(models.findData(CONTROLNET_MODEL_NONE), tooltip))
+
+    def test_preprocessors_show_the_server_label(self) -> None:
+        """A preprocessor is labeled with the server's label, or else its name without a "Preprocessor" suffix, and
+        the section summary shows the same label."""
+        panel = self._panel()
+        preprocessors = panel._preprocessor_combobox
+        self.assertEqual(preprocessors.itemText(panel._preprocessor_index(DEPTH)), DEPTH_LABEL)
+        self.assertEqual(preprocessors.itemText(panel._preprocessor_index(INPAINT)), 'Inpaint')
+        preprocessors.setCurrentIndex(panel._preprocessor_index(DEPTH))
+        self.assertTrue(panel._preprocessor_section.widget.summary().startswith(DEPTH_LABEL))
+
+    def test_preprocessors_sharing_a_label_reload(self) -> None:
+        """A saved unit using the second of two preprocessors with the same label reloads that preprocessor."""
+        panel = self._panel()
+        panel._control_type_combobox.setCurrentText('Depth')
+        panel._preprocessor_combobox.setCurrentIndex(panel._preprocessor_index(DEPTH_LERES))
+        panel._save_data_to_cache()
+        panel.deleteLater()
+        preprocessor = self._saved().unit.preprocessor
+        assert preprocessor is not None
+        self.assertEqual(preprocessor.typedef.name, DEPTH_LERES)
+        reloaded = self._panel()
+        self.assertEqual(reloaded._preprocessor_combobox.currentData().name, DEPTH_LERES)
+        self.assertEqual(reloaded._preprocessor_combobox.currentText(), DEPTH_LABEL)
 
     def test_off_unit_shows_summary_until_edited(self) -> None:
         """An off unit with settings shows a summary in place of its sections, and Edit settings opens them."""
@@ -339,7 +387,7 @@ class ControlNetPanelTest(IntraPaintTestCase):
         self.assertFalse(panel._off_summary.isHidden())
         self.assertTrue(all(section.isHidden() for section in sections))
         self.assertEqual([line.full_text for line in panel._off_summary_lines],
-                         ['Depth · depth', 'depth', 'Weight 0.60, steps 0.00-1.00', 'Image file: pose.png'])
+                         ['Depth · Depth map', 'depth', 'Weight 0.60, steps 0.00-1.00', 'Image file: pose.png'])
         panel._edit_settings_button.click()
         self.assertTrue(panel._off_summary.isHidden())
         self.assertFalse(any(section.isHidden() for section in sections))
