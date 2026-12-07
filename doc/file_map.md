@@ -105,8 +105,16 @@ Installing the Stable Diffusion backends IntraPaint can generate with.
 
 - `intrapaint/controller/image_generation/backend_install/backend_launcher.py`: Starts and stops the ComfyUI installs
   that saved backends describe, one `ManagedComfyUI` per saved entry.
+- `intrapaint/controller/image_generation/backend_install/comfy_cli_engine.py`: Installs ComfyUI with comfy-cli, under a
+  Python that a pinned `uv` downloads, on every platform `uv` has a build for.
 - `intrapaint/controller/image_generation/backend_install/download.py`: Downloads one file resumably and installs it
   only once its SHA-256 matches.
+- `intrapaint/controller/image_generation/backend_install/install_engine.py`: The interface every backend installer
+  implements, and the plan that says what an install would do before it runs.
+- `intrapaint/controller/image_generation/backend_install/install_manifest.py`: Loads and validates the bundled install
+  manifest, the pinned upstream downloads and versions installers use.
+- `intrapaint/controller/image_generation/backend_install/machine_profile.py`: Detects the operating system, CPU
+  architecture and GPUs that decide which backend installs this computer can run.
 - `intrapaint/controller/image_generation/backend_install/managed_comfyui.py`: Runs a ComfyUI install that IntraPaint
   launches itself, reporting its output and state as Qt signals.
 
@@ -819,3 +827,5 @@ Developer tools: builds, CI checks, code generation and UI captures. None of the
   the editing state.
 - `scripts/timelapse.sh`: Record timelapse videos with ffmpeg, running IntraPaint with animations turned off to suppress
   excess frame updates.
+- `scripts/update_install_manifest.py`: Updates the pins in `intrapaint/resources/install_manifest.json`, reading uv
+  builds from its GitHub release.

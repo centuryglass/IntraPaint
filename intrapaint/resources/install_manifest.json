@@ -1,0 +1,59 @@
+{
+  "manifest_version": 1,
+  "uv": {
+    "version": "0.13.13",
+    "builds": {
+      "windows-x86_64": {
+        "url": "https://github.com/astral-sh/uv/releases/download/0.13.13/uv-x86_64-pc-windows-msvc.zip",
+        "sha256": "b656d0fee47bfac6d2656743c74131b248aaadcfa7359fa0b0c05b07d8ed576a",
+        "size": 15732878
+      },
+      "linux-x86_64": {
+        "url": "https://github.com/astral-sh/uv/releases/download/0.13.13/uv-x86_64-unknown-linux-gnu.tar.gz",
+        "sha256": "f5721ccf97321af0b405ca7d615a830a332848e3dfb293bcd93e95c829ab37a9",
+        "size": 17316400
+      },
+      "linux-aarch64": {
+        "url": "https://github.com/astral-sh/uv/releases/download/0.13.13/uv-aarch64-unknown-linux-gnu.tar.gz",
+        "sha256": "0fde2c32458c8679c6abfd391a99a3c313527d777859ac2331aa9882bff0aa9e",
+        "size": 16264870
+      },
+      "macos-aarch64": {
+        "url": "https://github.com/astral-sh/uv/releases/download/0.13.13/uv-aarch64-apple-darwin.tar.gz",
+        "sha256": "9e859ab62a9ad9a37ad8f33bb6982fd1529f1d6cd166355b77eb30fec703a5e5",
+        "size": 14775736
+      }
+    }
+  },
+  "python": {
+    "version": "3.13.18"
+  },
+  "comfy_cli": {
+    "version": "1.29.0"
+  },
+  "comfyui": {
+    "version": "0.47.3"
+  },
+  "estimates": {
+    "nvidia": {
+      "download_bytes": 5000000000,
+      "disk_bytes": 11000000000
+    },
+    "amd": {
+      "download_bytes": 8000000000,
+      "disk_bytes": 25500000000
+    },
+    "intel_arc": {
+      "download_bytes": 3500000000,
+      "disk_bytes": 13000000000
+    },
+    "apple_silicon": {
+      "download_bytes": 1500000000,
+      "disk_bytes": 4500000000
+    },
+    "cpu": {
+      "download_bytes": 1500000000,
+      "disk_bytes": 4500000000
+    }
+  }
+}
