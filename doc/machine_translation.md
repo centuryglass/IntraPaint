@@ -121,8 +121,8 @@ A Term, English term or Chosen rendering cell is a list of items:
 
 A model from a different family than the one that wrote the glossary reviews it, following "Reviewing as a model"
 with each glossary row as the unit under review. The reviewer also re-reads every Source link and reports a link that
-is dead or doesn't use the term. Disagreements go to the open questions list, and low-confidence terms are
-re-researched.
+is dead or doesn't use the term. Disagreements are settled as "Settling a convention finding" describes, and
+low-confidence terms are re-researched.
 
 A native speaker with Stable Diffusion experience is the better reviewer whenever one is available.
 
@@ -173,25 +173,42 @@ findings and how each was resolved, and names the UI sheets checked (step 6).
 
 ### 5. Batch review
 
-A model from a different family than the translator reviews each batch, following "Reviewing as a model". It gets
-the English and per-language glossaries, the batch's source strings with their translations, and the code that uses
-them. It does not get the translator's notes or reasoning, so it judges the translation rather than the argument for
-it.
+A model from a different family than the translator reviews each batch, following "Reviewing as a model". It runs as
+an agent in a checkout of the batch branch, so it can read the glossaries, the code that uses each string and the
+batches before it. It is not given the translator's notes or reasoning, or the batch PR's description, so it judges
+the translation rather than the argument for it.
 
 The translator, or the agent running the batch, answers every finding:
 
 - **Accepted** findings are fixed in the batch.
 - **Rejected** findings get a one-line reason. A rejected meaning finding is settled by reading the code again with
   the reviewer's reason in hand. If it is still unclear, the string is flagged (step 4).
-- **Glossary disagreements** go to the per-language glossary's open questions, and the glossary rendering stands
-  until the question is decided.
+- **Convention findings** are settled outside the batch ("Settling a convention finding"). The batch keeps the
+  current rendering until then, so the file stays consistent.
 
 The review table and the answers go in the batch PR, in a collapsed `<details>` section.
 
-When the agent running the batch can't call a model from another family, it writes a review packet, and the
-maintainer gives the packet to the reviewing model and posts the table it returns on the batch PR. The packet holds
-"Reviewing as a model", the two glossaries, and for each string its context, source, translation and the code lines
-that use it, with no translator notes. The PR stays a draft until the review is answered.
+When the agent running the batch can't call a model from another family, the maintainer runs the reviewing model on
+the batch branch with "Reviewing as a model" as its instructions, and posts the table it returns on the batch PR. The
+PR stays a draft until the review is answered.
+
+#### Settling a convention finding
+
+A convention finding disputes a rendering that the glossary or earlier batches already use ("Reviewing as a model").
+It is settled once for the whole file, never string by string inside a batch.
+
+- **Its standing depends on where the convention came from.** A glossary row with a Source link is overturned only by
+  stronger evidence of real usage. A rendering an earlier batch chose without a glossary row has only the weight of
+  that batch's choice, and needs no more than a better argument.
+- **When the finding's evidence doesn't settle it,** a third model, from a family other than the reviewer's and
+  where possible the translator's, gets both renderings unlabeled, with the source string, the code that uses it and
+  the glossary row if there is one. It picks one and says why. It is not told which rendering is current.
+- **An accepted finding** becomes its own PR, or an issue when it waits on other work, that changes the glossary and
+  every affected string together. A rendering with no glossary row gets one in that PR.
+- **A rejected finding** is recorded with its reason in the Notes of the rendering's glossary row, so later reviewers
+  see it was considered. A rendering with no glossary row gets one.
+- **A finding only a native speaker can settle** goes to the per-language glossary's open questions, and the current
+  rendering stands until it is decided.
 
 ### Reviewing as a model
 
@@ -211,6 +228,20 @@ tend to say yes. For every unit under review (a translated string, or a glossary
 | Mechanics | A placeholder, tag, line break or accelerator differs from the source, or punctuation, spacing or the accelerator form breaks the style section. |
 | Register | The wording is unnatural, too literal, or in a different register than the style section asks for. |
 | Length | A compact control (button, label, combo box item, column header) gets a translation much longer than the source. |
+| Convention | A rendering the glossary or earlier batches use is worse than an alternative, though the unit follows it. |
+
+**Precedent decides a finding's category, never whether it is reported.** A rendering that a reviewer considers
+better than an established one is a Convention finding, at whatever confidence the evidence supports. Consistency with
+earlier batches shows a rendering is consistent, not that it is right, so it is no reason to drop the finding. Report
+the finding instead of describing it in prose. A Convention finding gives, in its Problem cell:
+
+- the back-translation of the proposed rendering, beside the current one in the Back-translation column;
+- the evidence for it: links to localized UIs or community usage in the format of the glossary's Source column, or
+  the reason no such source exists;
+- how many existing strings use the current rendering (`grep` on the `.ts` file is enough).
+
+Its Suggested fix is the proposed rendering. A Convention finding is reported once, on the first unit that uses the
+rendering, rather than on every unit.
 
 The table has these columns, with one row per unit and one finding per row (repeat the unit for a second finding):
 
