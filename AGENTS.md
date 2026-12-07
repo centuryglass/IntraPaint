@@ -61,8 +61,13 @@ pip install -r requirements-dev.txt   # for development: adds the test, lint and
 
 - On launch, `IntraPaint.py` auto-builds the Cython `image_fill` module if it's missing. To build it manually:
   `python setup.py build_ext --inplace`. The build output is gitignored; don't commit it.
-- Dependency versions are pinned exactly. Dependabot proposes bumps for most of them; numpy, setuptools and
-  pyinstaller are bumped by hand with `pur` (`.github/dependabot.yml` explains why).
+- **`requirements.txt` pins dependency versions exactly,** and is the lock for checkouts, CI and bundles.
+  `pyproject.toml` holds the version ranges `pip install .` resolves, and `test/pyproject_dependencies_test.py` fails
+  when a pin leaves its range. Dependabot proposes bumps for most of them; numpy, setuptools and pyinstaller are
+  bumped by hand with `pur` (`.github/dependabot.yml` explains why).
+- **`pip install .` installs two launchers for `intrapaint.startup:main`:** `intrapaint`, which runs without a console
+  on Windows, and `intrapaint-cli`, which prints there. `setup.py` builds `image_fill` and picks the building
+  platform's `intrapaint/lib/` binaries. CI's `pip-install` job launch-tests an installed wheel.
 - AI features need a running Stable Diffusion client (ComfyUI / Forge / A1111) with `--api` enabled. Without one, all
   manual editing tools still work.
 - `IntraPaint_server.py` is a separate, legacy GLID-3-XL generation server (see "Legacy / don't-touch").

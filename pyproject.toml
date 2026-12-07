@@ -1,4 +1,53 @@
-# Tool configuration only. There is no [project] or [build-system] table yet, so `pip install .` is unchanged.
+# Package metadata for `pip install .`, plus tool configuration. setup.py adds the Cython extension and the platform's
+# package data.
+
+[build-system]
+requires = ["setuptools>=84.1.0,<85", "Cython>=3.3.2,<4"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "intrapaint"
+# Matches APP_VERSION in intrapaint/controller/app_controller.py.
+version = "1.5.0"
+description = "Digital painting and image editing, with AI image generation and inpainting through Stable Diffusion"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "GPL-3.0-only"
+license-files = ["LICENSE"]
+# Ranges around the exact pins in requirements.txt, which test/pyproject_dependencies_test.py keeps in step: from the
+# pin to the next major version, or to the next minor version for PySide6 and 0.x packages. IntraPaint carries
+# workarounds for specific Qt versions, so a new Qt minor version needs checking first.
+dependencies = [
+    "PySide6>=6.12.1,<6.13",
+    "numpy>=2.4.6,<3",
+    "opencv-python-headless>=5.1.0.95,<6",
+    "pillow>=13.0.0,<14",
+    "requests>=2.34.2,<3",
+    "websocket-client>=1.9.2,<2",
+    "platformdirs>=4.14.9,<5",
+    "pydantic>=2.14.4,<3",
+    "sd-backend-client>=0.8.0,<0.9",
+    "jeepney>=0.9.0,<0.10; sys_platform == 'linux'",
+]
+
+[project.optional-dependencies]
+themes = ["qt-material>=2.14,<3", "pyqtdarktheme>=0.1.7,<0.2"]
+
+[project.urls]
+Homepage = "https://github.com/centuryglass/IntraPaint"
+Issues = "https://github.com/centuryglass/IntraPaint/issues"
+Changelog = "https://github.com/centuryglass/IntraPaint/blob/master/doc/CHANGELOG.md"
+
+# On Windows a gui-scripts launcher runs under pythonw, with no console window and no stdout or stderr, so
+# `intrapaint-cli` is the one for --help, --metadata IMAGE --print and --verbose. On Linux and macOS they are the same.
+[project.gui-scripts]
+intrapaint = "intrapaint.startup:main"
+
+[project.scripts]
+intrapaint-cli = "intrapaint.startup:main"
+
+[tool.setuptools.packages.find]
+include = ["intrapaint", "intrapaint.*"]
 
 [tool.pytest.ini_options]
 # Only scan the test directory. This keeps pytest out of intrapaint/ (which contains production modules such

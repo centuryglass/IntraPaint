@@ -5,6 +5,8 @@ output
 output_npy
 *.pt
 guided_diffusion.egg-info
+# Written by setuptools when `pip install .` or `pip wheel .` builds from the checkout
+intrapaint.egg-info/
 condaStart
 config.json
 tamint-transformers
