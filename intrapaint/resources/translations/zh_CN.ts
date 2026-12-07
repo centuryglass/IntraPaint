@@ -2263,47 +2263,47 @@
     <message>
         <location filename="../../config/config.py"/>
         <source>Config definition file not found at {definition_path}</source>
-        <translation type="unfinished"></translation>
+        <translation>未找到配置定义文件：{definition_path}</translation>
     </message>
     <message>
         <location filename="../../config/config.py"/>
         <source>Config value definition for {key} had invalid data type {value_type}</source>
-        <translation type="unfinished"></translation>
+        <translation>配置项 {key} 的定义使用了无效的数据类型 {value_type}</translation>
     </message>
     <message>
         <location filename="../../config/config.py"/>
         <source>Loading {key} failed: {err}</source>
-        <translation type="unfinished"></translation>
+        <translation>加载 {key} 失败：{err}</translation>
     </message>
     <message>
         <location filename="../../config/config.py"/>
         <source>Reading JSON config definitions failed: {err}</source>
-        <translation type="unfinished"></translation>
+        <translation>读取 JSON 配置定义失败：{err}</translation>
     </message>
     <message>
         <location filename="../../config/config.py"/>
         <source>Reading JSON config values failed: {err}</source>
-        <translation type="unfinished"></translation>
+        <translation>读取 JSON 配置值失败：{err}</translation>
     </message>
     <message>
         <location filename="../../config/config.py"/>
         <source>Tried to access unknown config value "{key}"</source>
-        <translation type="unfinished"></translation>
+        <translation>尝试访问未知的配置项“{key}”</translation>
     </message>
     <message>
         <location filename="../../config/config.py"/>
         <source>Tried to track fixed options for key "{key}", which does not have a fixed list of options.</source>
-        <translation type="unfinished"></translation>
+        <translation>尝试跟踪配置项“{key}”的固定选项，但该配置项没有固定的选项列表。</translation>
     </message>
     <message>
         <location filename="../../config/config.py"/>
         <source>Tried to add duplicate config entry for key "{key}"</source>
-        <translation type="unfinished"></translation>
+        <translation>尝试为配置项“{key}”添加重复的条目</translation>
     </message>
     <message>
         <location filename="../../config/config.py"/>
         <source>{path} was written by a newer version of IntraPaint (config version {version}). Its values will load, but changes won't be saved.</source>
-        <translation type="unfinished"></translation>
+        <translation>“{path}”由较新版本的 IntraPaint 写入（配置版本 {version}）。其中的值会正常加载，但更改不会被保存。</translation>
     </message>
 </context>
 <context>
@@ -2311,22 +2311,22 @@
     <message>
         <location filename="../../config/config_entry.py"/>
         <source>Tried to read {key}.{inner_key} from type {type_name}</source>
-        <translation type="unfinished"></translation>
+        <translation>尝试从类型 {type_name} 中读取 {key}.{inner_key}</translation>
     </message>
     <message>
         <location filename="../../config/config_entry.py"/>
         <source>Config value "{key}" does not have an associated options list</source>
-        <translation type="unfinished"></translation>
+        <translation>配置项“{key}”没有关联的选项列表</translation>
     </message>
     <message>
         <location filename="../../config/config_entry.py"/>
         <source>unexpected type:</source>
-        <translation type="unfinished"></translation>
+        <translation>意外的类型：</translation>
     </message>
     <message>
         <location filename="../../config/config_entry.py"/>
         <source>{key}: missing value</source>
-        <translation type="unfinished"></translation>
+        <translation>{key}：缺少值</translation>
     </message>
 </context>
 <context>
@@ -4163,7 +4163,7 @@
     <message>
         <location filename="../../controller/app_controller.py"/>
         <source>Quit without saving</source>
-        <translation type="unfinished"></translation>
+        <translation>不保存并退出</translation>
     </message>
     <message numerus="yes">
         <source>ControlNet: %n of {enabled} enabled unit(s) skipped. Inpainting units only apply in Inpaint mode.</source>
@@ -5650,7 +5650,7 @@ Choose "No" to open only the first frame.</source>
     <message>
         <location filename="../../controller/menus/edit_menu.py"/>
         <source>&amp;Edit</source>
-        <translation type="unfinished"></translation>
+        <translation>编辑(&amp;E)</translation>
     </message>
 </context>
 <context>
@@ -5658,22 +5658,22 @@ Choose "No" to open only the first frame.</source>
     <message>
         <location filename="../../controller/menus/file_menu.py"/>
         <source>&amp;File</source>
-        <translation type="unfinished"></translation>
+        <translation>文件(&amp;F)</translation>
     </message>
     <message>
         <location filename="../../controller/menus/file_menu.py"/>
         <source>Open recent</source>
-        <translation type="unfinished"></translation>
+        <translation>最近打开</translation>
     </message>
     <message>
         <location filename="../../controller/menus/file_menu.py"/>
         <source>Clear recent files</source>
-        <translation type="unfinished"></translation>
+        <translation>清空最近文件列表</translation>
     </message>
     <message>
         <location filename="../../controller/menus/file_menu.py"/>
         <source>Create without saving</source>
-        <translation type="unfinished"></translation>
+        <translation>不保存并新建</translation>
     </message>
 </context>
 <context>
@@ -5681,12 +5681,12 @@ Choose "No" to open only the first frame.</source>
     <message>
         <location filename="../../controller/menus/filters_menu.py"/>
         <source>Fil&amp;ters</source>
-        <translation type="unfinished"></translation>
+        <translation>滤镜(&amp;T)</translation>
     </message>
     <message>
         <location filename="../../controller/menus/filters_menu.py"/>
         <source>Repeat {filter_name}</source>
-        <translation type="unfinished"></translation>
+        <translation>重复“{filter_name}”</translation>
     </message>
 </context>
 <context>
@@ -5694,7 +5694,7 @@ Choose "No" to open only the first frame.</source>
     <message>
         <location filename="../../controller/menus/generation_menu.py"/>
         <source>&amp;Generation</source>
-        <translation type="unfinished"></translation>
+        <translation>生成(&amp;G)</translation>
     </message>
 </context>
 <context>
@@ -5707,12 +5707,12 @@ Choose "No" to open only the first frame.</source>
     <message>
         <location filename="../../controller/menus/help_menu.py"/>
         <source>About IntraPaint</source>
-        <translation type="unfinished"></translation>
+        <translation>关于 IntraPaint</translation>
     </message>
     <message>
         <location filename="../../controller/menus/help_menu.py"/>
         <source>&lt;h3&gt;IntraPaint {version}&lt;/h3&gt;&lt;p&gt;An image editor that combines digital painting tools with AI image generation and inpainting.&lt;/p&gt;&lt;p&gt;Free software, released under the &lt;a href="{license_link}"&gt;GNU General Public License v3&lt;/a&gt;.&lt;/p&gt;&lt;p&gt;&lt;a href="{project_link}"&gt;Project page&lt;/a&gt; - &lt;a href="{issues_link}"&gt;Report a bug&lt;/a&gt;&lt;/p&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;h3&gt;IntraPaint {version}&lt;/h3&gt;&lt;p&gt;一款将数字绘画工具与 AI 图像生成和局部重绘相结合的图像编辑器。&lt;/p&gt;&lt;p&gt;自由软件，以 &lt;a href="{license_link}"&gt;GNU 通用公共许可证第 3 版&lt;/a&gt;发布。&lt;/p&gt;&lt;p&gt;&lt;a href="{project_link}"&gt;项目主页&lt;/a&gt; - &lt;a href="{issues_link}"&gt;报告错误&lt;/a&gt;&lt;/p&gt;</translation>
     </message>
 </context>
 <context>
@@ -5720,12 +5720,12 @@ Choose "No" to open only the first frame.</source>
     <message>
         <location filename="../../controller/menus/image_menu.py"/>
         <source>&amp;Image</source>
-        <translation type="unfinished"></translation>
+        <translation>图像(&amp;I)</translation>
     </message>
     <message>
         <location filename="../../controller/menus/image_menu.py"/>
         <source>Transform</source>
-        <translation type="unfinished"></translation>
+        <translation>变换</translation>
     </message>
 </context>
 <context>
@@ -5733,17 +5733,17 @@ Choose "No" to open only the first frame.</source>
     <message>
         <location filename="../../controller/menus/layer_menu.py"/>
         <source>&amp;Layer</source>
-        <translation type="unfinished"></translation>
+        <translation>图层(&amp;L)</translation>
     </message>
     <message>
         <location filename="../../controller/menus/layer_menu.py"/>
         <source>Stack</source>
-        <translation type="unfinished"></translation>
+        <translation>堆叠</translation>
     </message>
     <message>
         <location filename="../../controller/menus/layer_menu.py"/>
         <source>Transform</source>
-        <translation type="unfinished"></translation>
+        <translation>变换</translation>
     </message>
 </context>
 <context>
@@ -5751,7 +5751,7 @@ Choose "No" to open only the first frame.</source>
     <message>
         <location filename="../../controller/menus/select_menu.py"/>
         <source>&amp;Select</source>
-        <translation type="unfinished"></translation>
+        <translation>选择(&amp;S)</translation>
     </message>
 </context>
 <context>
@@ -5759,7 +5759,7 @@ Choose "No" to open only the first frame.</source>
     <message>
         <location filename="../../controller/menus/view_menu.py"/>
         <source>&amp;View</source>
-        <translation type="unfinished"></translation>
+        <translation>视图(&amp;V)</translation>
     </message>
 </context>
 <context>
@@ -5767,22 +5767,22 @@ Choose "No" to open only the first frame.</source>
     <message>
         <location filename="../../controller/menus/window_menu.py"/>
         <source>&amp;Window</source>
-        <translation type="unfinished"></translation>
+        <translation>窗口(&amp;W)</translation>
     </message>
     <message>
         <location filename="../../controller/menus/window_menu.py"/>
         <source>Layouts</source>
-        <translation type="unfinished"></translation>
+        <translation>布局</translation>
     </message>
     <message>
         <location filename="../../controller/menus/window_menu.py"/>
         <source>Layout not applied</source>
-        <translation type="unfinished"></translation>
+        <translation>未能应用布局</translation>
     </message>
     <message>
         <location filename="../../controller/menus/window_menu.py"/>
         <source>The layout "{layout_name}" could not be restored. It may be corrupt or saved by an older version. Delete it in Manage layouts.</source>
-        <translation type="unfinished"></translation>
+        <translation>无法恢复布局“{layout_name}”。它可能已损坏，或由旧版本保存。请在“管理布局”中将其删除。</translation>
     </message>
 </context>
 <context>
@@ -5816,47 +5816,47 @@ Choose "No" to open only the first frame.</source>
     <message>
         <location filename="../../util/qtexcepthook.py"/>
         <source>Unexpected error</source>
-        <translation type="unfinished"></translation>
+        <translation>意外错误</translation>
     </message>
     <message>
         <location filename="../../util/qtexcepthook.py"/>
         <source>&lt;big&gt;&lt;b&gt;IntraPaint hit an unexpected error.&lt;/b&gt;&lt;/big&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;big&gt;&lt;b&gt;IntraPaint 遇到了意外错误。&lt;/b&gt;&lt;/big&gt;</translation>
     </message>
     <message>
         <location filename="../../util/qtexcepthook.py"/>
         <source>You can keep working, but please report it on the &lt;a href="{issues_url}"&gt;GitHub issues page&lt;/a&gt;.&lt;br&gt;&lt;br&gt;"Open issue on GitHub" copies the error details and opens a new issue: paste the details into its description. If you can, also attach the log file:&lt;br&gt;{log_path}</source>
-        <translation type="unfinished"></translation>
+        <translation>可以继续工作，但请在 &lt;a href="{issues_url}"&gt;GitHub 问题页面&lt;/a&gt;报告此错误。&lt;br&gt;&lt;br&gt;“在 GitHub 上提交问题”会复制错误详情并打开一个新问题：请将详情粘贴到问题描述中。如果可以，也请附上日志文件：&lt;br&gt;{log_path}</translation>
     </message>
     <message>
         <location filename="../../util/qtexcepthook.py"/>
         <source>Open issue on GitHub</source>
-        <translation type="unfinished"></translation>
+        <translation>在 GitHub 上提交问题</translation>
     </message>
     <message>
         <location filename="../../util/qtexcepthook.py"/>
         <source>Copy details</source>
-        <translation type="unfinished"></translation>
+        <translation>复制详情</translation>
     </message>
     <message>
         <location filename="../../util/qtexcepthook.py"/>
         <source>Details copied</source>
-        <translation type="unfinished"></translation>
+        <translation>已复制详情</translation>
     </message>
     <message>
         <location filename="../../util/qtexcepthook.py"/>
         <source>Quit</source>
-        <translation type="unfinished"></translation>
+        <translation>退出</translation>
     </message>
     <message>
         <location filename="../../util/qtexcepthook.py"/>
         <source>Quit (your work can be recovered next launch)</source>
-        <translation type="unfinished"></translation>
+        <translation>退出（下次启动时可以恢复工作）</translation>
     </message>
     <message>
         <location filename="../../util/qtexcepthook.py"/>
         <source>Quit (unsaved changes will be lost)</source>
-        <translation type="unfinished"></translation>
+        <translation>退出（未保存的更改将丢失）</translation>
     </message>
 </context>
 <context>
@@ -7570,12 +7570,12 @@ Choose "No" to open only the first frame.</source>
     <message>
         <location filename="../../ui/modal/animation_save_modal.py"/>
         <source>Save animation</source>
-        <translation type="unfinished"></translation>
+        <translation>保存动画</translation>
     </message>
     <message>
         <location filename="../../ui/modal/animation_save_modal.py"/>
         <source>Each top-level layer is saved as one frame, with the bottom layer first. A frame lasts as long as the "(120ms)" tag at the end of its layer name says.</source>
-        <translation type="unfinished"></translation>
+        <translation>每个顶层图层保存为一帧，最底部的图层为第一帧。每帧的持续时间由其图层名称末尾的“(120ms)”标记决定。</translation>
     </message>
 </context>
 <context>
@@ -7591,7 +7591,7 @@ Choose "No" to open only the first frame.</source>
     <message>
         <location filename="../../ui/modal/dialog_footer.py"/>
         <source>Cancel</source>
-        <translation type="unfinished"></translation>
+        <translation>取消</translation>
     </message>
 </context>
 <context>
@@ -7599,37 +7599,37 @@ Choose "No" to open only the first frame.</source>
     <message>
         <location filename="../../ui/modal/image_filter_modal.py"/>
         <source>Change selected areas only</source>
-        <translation type="unfinished"></translation>
+        <translation>仅更改选中的区域</translation>
     </message>
     <message>
         <location filename="../../ui/modal/image_filter_modal.py"/>
         <source>Change active layer only</source>
-        <translation type="unfinished"></translation>
+        <translation>仅更改当前图层</translation>
     </message>
     <message>
         <location filename="../../ui/modal/image_filter_modal.py"/>
         <source>Scope</source>
-        <translation type="unfinished"></translation>
+        <translation>作用范围</translation>
     </message>
     <message>
         <location filename="../../ui/modal/image_filter_modal.py"/>
         <source>Apply {filter_name}</source>
-        <translation type="unfinished"></translation>
+        <translation>应用“{filter_name}”</translation>
     </message>
     <message>
         <location filename="../../ui/modal/image_filter_modal.py"/>
         <source>Hold to compare</source>
-        <translation type="unfinished"></translation>
+        <translation>按住以对比</translation>
     </message>
     <message>
         <location filename="../../ui/modal/image_filter_modal.py"/>
         <source>Hold to show the original image.</source>
-        <translation type="unfinished"></translation>
+        <translation>按住以显示原始图像。</translation>
     </message>
     <message>
         <location filename="../../ui/modal/image_filter_modal.py"/>
         <source>Hold to show the original image. Holding {key} does the same.</source>
-        <translation type="unfinished"></translation>
+        <translation>按住以显示原始图像。按住 {key} 键效果相同。</translation>
     </message>
 </context>
 <context>
@@ -7637,102 +7637,102 @@ Choose "No" to open only the first frame.</source>
     <message>
         <location filename="../../ui/modal/image_scale_modal.py"/>
         <source>Scale image</source>
-        <translation type="unfinished"></translation>
+        <translation>缩放图像</translation>
     </message>
     <message>
         <location filename="../../ui/modal/image_scale_modal.py"/>
         <source>Basic</source>
-        <translation type="unfinished"></translation>
+        <translation>基本</translation>
     </message>
     <message>
         <location filename="../../ui/modal/image_scale_modal.py"/>
         <source>Scale with a basic image scaling algorithm.</source>
-        <translation type="unfinished"></translation>
+        <translation>使用基本的图像缩放算法进行缩放。</translation>
     </message>
     <message>
         <location filename="../../ui/modal/image_scale_modal.py"/>
         <source>Generator</source>
-        <translation type="unfinished"></translation>
+        <translation>生成器</translation>
     </message>
     <message>
         <location filename="../../ui/modal/image_scale_modal.py"/>
         <source>Scale with one of the image generator's scaling modes.</source>
-        <translation type="unfinished"></translation>
+        <translation>使用图像生成器提供的缩放方式之一进行缩放。</translation>
     </message>
     <message>
         <location filename="../../ui/modal/image_scale_modal.py"/>
         <source>AI upscaling</source>
-        <translation type="unfinished"></translation>
+        <translation>AI 放大</translation>
     </message>
     <message>
         <location filename="../../ui/modal/image_scale_modal.py"/>
         <source>Upscale with Stable Diffusion, adding detail while scaling.</source>
-        <translation type="unfinished"></translation>
+        <translation>使用 Stable Diffusion 放大，在缩放的同时添加细节。</translation>
     </message>
     <message>
         <location filename="../../ui/modal/image_scale_modal.py"/>
         <source>Scaling algorithm:</source>
-        <translation type="unfinished"></translation>
+        <translation>缩放算法：</translation>
     </message>
     <message>
         <location filename="../../ui/modal/image_scale_modal.py"/>
         <source>Upscale method:</source>
-        <translation type="unfinished"></translation>
+        <translation>放大方法：</translation>
     </message>
     <message>
         <location filename="../../ui/modal/image_scale_modal.py"/>
         <source>Assisting upscale method:</source>
-        <translation type="unfinished"></translation>
+        <translation>辅助放大方法：</translation>
     </message>
     <message>
         <location filename="../../ui/modal/image_scale_modal.py"/>
         <source>Size</source>
-        <translation type="unfinished"></translation>
+        <translation>大小</translation>
     </message>
     <message>
         <location filename="../../ui/modal/image_scale_modal.py"/>
         <source>AI upscaling settings</source>
-        <translation type="unfinished"></translation>
+        <translation>AI 放大设置</translation>
     </message>
     <message>
         <location filename="../../ui/modal/image_scale_modal.py"/>
         <source>Pixels</source>
-        <translation type="unfinished"></translation>
+        <translation>像素</translation>
     </message>
     <message>
         <location filename="../../ui/modal/image_scale_modal.py"/>
         <source>Enter the new size in pixels.</source>
-        <translation type="unfinished"></translation>
+        <translation>以像素为单位输入新的大小。</translation>
     </message>
     <message>
         <location filename="../../ui/modal/image_scale_modal.py"/>
         <source>Percent</source>
-        <translation type="unfinished"></translation>
+        <translation>百分比</translation>
     </message>
     <message>
         <location filename="../../ui/modal/image_scale_modal.py"/>
         <source>Enter the new size as a percentage of the current size.</source>
-        <translation type="unfinished"></translation>
+        <translation>以当前大小的百分比输入新的大小。</translation>
     </message>
     <message>
         <location filename="../../ui/modal/image_scale_modal.py"/>
         <source>New size: {width} x {height} px, {memory} per layer</source>
-        <translation type="unfinished"></translation>
+        <translation>新大小：{width} x {height} px，每个图层 {memory}</translation>
     </message>
     <message>
         <location filename="../../ui/modal/image_scale_modal.py"/>
         <source>Tile ControlNet model:</source>
-        <translation type="unfinished"></translation>
+        <translation>ControlNet Tile 模型：</translation>
     </message>
     <message>
         <location filename="../../ui/modal/image_scale_modal.py"/>
         <source>An optional ControlNet Tile model for stabilizing Stable Diffusion upscaling.</source>
-        <translation type="unfinished"></translation>
+        <translation>可选的 ControlNet Tile 模型，用于让 Stable Diffusion 放大的结果更稳定。</translation>
     </message>
     <message>
         <location filename="../../ui/modal/image_scale_modal.py"/>
         <source>Tile ControlNet preprocessor:</source>
-        <translation type="unfinished"></translation>
+        <translation>ControlNet Tile 预处理器：</translation>
     </message>
 </context>
 <context>
@@ -7740,37 +7740,37 @@ Choose "No" to open only the first frame.</source>
     <message>
         <location filename="../../ui/modal/layout_name_modal.py"/>
         <source>Save panel layout</source>
-        <translation type="unfinished"></translation>
+        <translation>保存面板布局</translation>
     </message>
     <message>
         <location filename="../../ui/modal/layout_name_modal.py"/>
         <source>Rename panel layout</source>
-        <translation type="unfinished"></translation>
+        <translation>重命名面板布局</translation>
     </message>
     <message>
         <location filename="../../ui/modal/layout_name_modal.py"/>
         <source>Layout name:</source>
-        <translation type="unfinished"></translation>
+        <translation>布局名称：</translation>
     </message>
     <message>
         <location filename="../../ui/modal/layout_name_modal.py"/>
         <source>Save layout</source>
-        <translation type="unfinished"></translation>
+        <translation>保存布局</translation>
     </message>
     <message>
         <location filename="../../ui/modal/layout_name_modal.py"/>
         <source>Enter a name for the layout.</source>
-        <translation type="unfinished"></translation>
+        <translation>请输入布局名称。</translation>
     </message>
     <message>
         <location filename="../../ui/modal/layout_name_modal.py"/>
         <source>Replace layout?</source>
-        <translation type="unfinished"></translation>
+        <translation>替换布局？</translation>
     </message>
     <message>
         <location filename="../../ui/modal/layout_name_modal.py"/>
         <source>A layout named "{layout_name}" already exists. Replace it?</source>
-        <translation type="unfinished"></translation>
+        <translation>已存在名为“{layout_name}”的布局。是否替换？</translation>
     </message>
 </context>
 <context>
@@ -7811,37 +7811,37 @@ Choose "No" to open only the first frame.</source>
     <message>
         <location filename="../../ui/modal/manage_layouts_modal.py"/>
         <source>Manage panel layouts</source>
-        <translation type="unfinished"></translation>
+        <translation>管理面板布局</translation>
     </message>
     <message>
         <location filename="../../ui/modal/manage_layouts_modal.py"/>
         <source>Apply layout</source>
-        <translation type="unfinished"></translation>
+        <translation>应用布局</translation>
     </message>
     <message>
         <location filename="../../ui/modal/manage_layouts_modal.py"/>
         <source>Rename</source>
-        <translation type="unfinished"></translation>
+        <translation>重命名</translation>
     </message>
     <message>
         <location filename="../../ui/modal/manage_layouts_modal.py"/>
         <source>Delete</source>
-        <translation type="unfinished"></translation>
+        <translation>删除</translation>
     </message>
     <message>
         <location filename="../../ui/modal/manage_layouts_modal.py"/>
         <source>Close</source>
-        <translation type="unfinished"></translation>
+        <translation>关闭</translation>
     </message>
     <message>
         <location filename="../../ui/modal/manage_layouts_modal.py"/>
         <source>Delete layout?</source>
-        <translation type="unfinished"></translation>
+        <translation>删除布局？</translation>
     </message>
     <message>
         <location filename="../../ui/modal/manage_layouts_modal.py"/>
         <source>Delete the layout "{layout_name}"?</source>
-        <translation type="unfinished"></translation>
+        <translation>是否删除布局“{layout_name}”？</translation>
     </message>
 </context>
 <context>
@@ -7849,34 +7849,36 @@ Choose "No" to open only the first frame.</source>
     <message>
         <location filename="../../ui/modal/missing_font_modal.py"/>
         <source>Font not installed</source>
-        <translation type="unfinished"></translation>
+        <translation>字体未安装</translation>
     </message>
     <message>
         <location filename="../../ui/modal/missing_font_modal.py"/>
         <source>Saved</source>
-        <translation type="unfinished"></translation>
+        <translation>保存时的外观</translation>
     </message>
     <message>
         <location filename="../../ui/modal/missing_font_modal.py"/>
         <source>With {fallback_family}</source>
-        <translation type="unfinished"></translation>
+        <translation>改用 {fallback_family}</translation>
     </message>
     <message>
         <location filename="../../ui/modal/missing_font_modal.py"/>
         <source>Convert to image layers</source>
-        <translation type="unfinished"></translation>
+        <translation>转换为图像图层</translation>
     </message>
     <message>
         <location filename="../../ui/modal/missing_font_modal.py"/>
         <source>Use {fallback_family}</source>
-        <translation type="unfinished"></translation>
+        <translation>使用 {fallback_family}</translation>
     </message>
     <message numerus="yes">
         <location filename="../../ui/modal/missing_font_modal.py"/>
         <source>%n text layer(s) use the font "{family}", which isn't installed.
 
 Convert to image layers to keep the saved appearance, which can no longer be edited as text. Use {fallback_family} to keep the text editable, drawn with a different font.</source>
-        <translation type="unfinished"><numerusform></numerusform></translation>
+        <translation><numerusform>%n 个文字图层使用了字体“{family}”，但该字体未安装。
+
+“转换为图像图层”会保留保存时的外观，但之后无法再作为文字编辑。“使用 {fallback_family}”会保留文字的可编辑性，但改用其他字体绘制。</numerusform></translation>
     </message>
 </context>
 <context>
@@ -7884,92 +7886,92 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     <message>
         <location filename="../../ui/modal/modal_utils.py"/>
         <source>Open Image</source>
-        <translation type="unfinished"></translation>
+        <translation>打开图像</translation>
     </message>
     <message>
         <location filename="../../ui/modal/modal_utils.py"/>
         <source>Open Images as Layers</source>
-        <translation type="unfinished"></translation>
+        <translation>将图像作为图层打开</translation>
     </message>
     <message>
         <location filename="../../ui/modal/modal_utils.py"/>
         <source>Save Image</source>
-        <translation type="unfinished"></translation>
+        <translation>保存图像</translation>
     </message>
     <message>
         <location filename="../../ui/modal/modal_utils.py"/>
         <source>Open failed</source>
-        <translation type="unfinished"></translation>
+        <translation>打开失败</translation>
     </message>
     <message>
         <location filename="../../ui/modal/modal_utils.py"/>
         <source>Images and IntraPaint projects</source>
-        <translation type="unfinished"></translation>
+        <translation>图像和 IntraPaint 项目</translation>
     </message>
     <message>
         <location filename="../../ui/modal/modal_utils.py"/>
         <source>Images</source>
-        <translation type="unfinished"></translation>
+        <translation>图像</translation>
     </message>
     <message>
         <location filename="../../ui/modal/modal_utils.py"/>
         <source>Don't show this again</source>
-        <translation type="unfinished"></translation>
+        <translation>不再显示</translation>
     </message>
     <message>
         <location filename="../../ui/modal/modal_utils.py"/>
         <source>Remember my choice</source>
-        <translation type="unfinished"></translation>
+        <translation>记住此选择</translation>
     </message>
     <message>
         <location filename="../../ui/modal/modal_utils.py"/>
         <source>Restore unsaved work?</source>
-        <translation type="unfinished"></translation>
+        <translation>恢复未保存的工作？</translation>
     </message>
     <message>
         <location filename="../../ui/modal/modal_utils.py"/>
         <source>IntraPaint closed without quitting normally while editing "{file_path}". A recovery copy was saved at {saved_time}.</source>
-        <translation type="unfinished"></translation>
+        <translation>IntraPaint 在编辑“{file_path}”时未正常退出。已于 {saved_time} 保存了一份恢复副本。</translation>
     </message>
     <message>
         <location filename="../../ui/modal/modal_utils.py"/>
         <source>IntraPaint closed without quitting normally while editing an image that was never saved. A recovery copy was saved at {saved_time}.</source>
-        <translation type="unfinished"></translation>
+        <translation>IntraPaint 在编辑一张从未保存过的图像时未正常退出。已于 {saved_time} 保存了一份恢复副本。</translation>
     </message>
     <message>
         <location filename="../../ui/modal/modal_utils.py"/>
         <source>Restore opens the copy. Discard deletes it. Later keeps it and asks again the next time IntraPaint starts.</source>
-        <translation type="unfinished"></translation>
+        <translation>“恢复”会打开该副本。“丢弃”会删除它。“稍后”会保留它，并在下次启动 IntraPaint 时再次询问。</translation>
     </message>
     <message>
         <location filename="../../ui/modal/modal_utils.py"/>
         <source>Restore</source>
-        <translation type="unfinished"></translation>
+        <translation>恢复</translation>
     </message>
     <message>
         <location filename="../../ui/modal/modal_utils.py"/>
         <source>Discard</source>
-        <translation type="unfinished"></translation>
+        <translation>丢弃</translation>
     </message>
     <message>
         <location filename="../../ui/modal/modal_utils.py"/>
         <source>Later</source>
-        <translation type="unfinished"></translation>
+        <translation>稍后</translation>
     </message>
     <message>
         <location filename="../../ui/modal/modal_utils.py"/>
         <source>Save changes to "{file_name}"?</source>
-        <translation type="unfinished"></translation>
+        <translation>是否保存对“{file_name}”的更改？</translation>
     </message>
     <message>
         <location filename="../../ui/modal/modal_utils.py"/>
         <source>Changes you haven't saved will be lost.</source>
-        <translation type="unfinished"></translation>
+        <translation>未保存的更改将会丢失。</translation>
     </message>
     <message>
         <location filename="../../ui/modal/modal_utils.py"/>
         <source>Save</source>
-        <translation type="unfinished"></translation>
+        <translation>保存</translation>
     </message>
 </context>
 <context>
@@ -7977,97 +7979,97 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     <message>
         <location filename="../../ui/modal/new_image_modal.py"/>
         <source>Create new image</source>
-        <translation type="unfinished"></translation>
+        <translation>新建图像</translation>
     </message>
     <message>
         <location filename="../../ui/modal/new_image_modal.py"/>
         <source>Create</source>
-        <translation type="unfinished"></translation>
+        <translation>创建</translation>
     </message>
     <message>
         <location filename="../../ui/modal/new_image_modal.py"/>
         <source>Size</source>
-        <translation type="unfinished"></translation>
+        <translation>大小</translation>
     </message>
     <message>
         <location filename="../../ui/modal/new_image_modal.py"/>
         <source>{width} x {height} px, {memory} per layer</source>
-        <translation type="unfinished"></translation>
+        <translation>{width} x {height} px，每个图层 {memory}</translation>
     </message>
     <message>
         <location filename="../../ui/modal/new_image_modal.py"/>
         <source>Size presets</source>
-        <translation type="unfinished"></translation>
+        <translation>预设大小</translation>
     </message>
     <message>
         <location filename="../../ui/modal/new_image_modal.py"/>
         <source>Background</source>
-        <translation type="unfinished"></translation>
+        <translation>背景</translation>
     </message>
     <message>
         <location filename="../../ui/modal/new_image_modal.py"/>
         <source>Default image size ({width} x {height})</source>
-        <translation type="unfinished"></translation>
+        <translation>默认图像大小（{width} x {height}）</translation>
     </message>
     <message>
         <location filename="../../ui/modal/new_image_modal.py"/>
         <source>Use the default image size from the application settings.</source>
-        <translation type="unfinished"></translation>
+        <translation>使用应用程序设置中的默认图像大小。</translation>
     </message>
     <message>
         <location filename="../../ui/modal/new_image_modal.py"/>
         <source>Generation resolution ({width} x {height})</source>
-        <translation type="unfinished"></translation>
+        <translation>生成分辨率（{width} x {height}）</translation>
     </message>
     <message>
         <location filename="../../ui/modal/new_image_modal.py"/>
         <source>Use the size that images are generated at.</source>
-        <translation type="unfinished"></translation>
+        <translation>使用生成图像时采用的大小。</translation>
     </message>
     <message>
         <location filename="../../ui/modal/new_image_modal.py"/>
         <source>Generation area ({width} x {height})</source>
-        <translation type="unfinished"></translation>
+        <translation>生成区域（{width} x {height}）</translation>
     </message>
     <message>
         <location filename="../../ui/modal/new_image_modal.py"/>
         <source>Use the size of the current image generation area.</source>
-        <translation type="unfinished"></translation>
+        <translation>使用当前图像生成区域的大小。</translation>
     </message>
     <message>
         <location filename="../../ui/modal/new_image_modal.py"/>
         <source>Clipboard image ({width} x {height})</source>
-        <translation type="unfinished"></translation>
+        <translation>剪贴板图像（{width} x {height}）</translation>
     </message>
     <message>
         <location filename="../../ui/modal/new_image_modal.py"/>
         <source>Use the size of the image on the clipboard.</source>
-        <translation type="unfinished"></translation>
+        <translation>使用剪贴板中图像的大小。</translation>
     </message>
     <message>
         <location filename="../../ui/modal/new_image_modal.py"/>
         <source>Transparent</source>
-        <translation type="unfinished"></translation>
+        <translation>透明</translation>
     </message>
     <message>
         <location filename="../../ui/modal/new_image_modal.py"/>
         <source>White</source>
-        <translation type="unfinished"></translation>
+        <translation>白色</translation>
     </message>
     <message>
         <location filename="../../ui/modal/new_image_modal.py"/>
         <source>Black</source>
-        <translation type="unfinished"></translation>
+        <translation>黑色</translation>
     </message>
     <message>
         <location filename="../../ui/modal/new_image_modal.py"/>
         <source>Background color</source>
-        <translation type="unfinished"></translation>
+        <translation>背景色</translation>
     </message>
     <message>
         <location filename="../../ui/modal/new_image_modal.py"/>
         <source>Custom color...</source>
-        <translation type="unfinished"></translation>
+        <translation>自定义颜色...</translation>
     </message>
 </context>
 <context>
@@ -8075,48 +8077,49 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     <message>
         <location filename="../../ui/modal/resize_canvas_modal.py"/>
         <source>Resize image canvas</source>
-        <translation type="unfinished"></translation>
+        <translation>调整图像画布大小</translation>
     </message>
     <message>
         <location filename="../../ui/modal/resize_canvas_modal.py"/>
         <source>Size and position</source>
-        <translation type="unfinished"></translation>
+        <translation>大小和位置</translation>
     </message>
     <message>
         <location filename="../../ui/modal/resize_canvas_modal.py"/>
         <source>Layers</source>
-        <translation type="unfinished"></translation>
+        <translation>图层</translation>
     </message>
     <message>
         <location filename="../../ui/modal/resize_canvas_modal.py"/>
         <source>Drag the preview to move the image.</source>
-        <translation type="unfinished"></translation>
+        <translation>拖动预览以移动图像。</translation>
     </message>
     <message>
         <location filename="../../ui/modal/resize_canvas_modal.py"/>
         <source>X-offset</source>
-        <translation type="unfinished"></translation>
+        <translation>X 偏移</translation>
     </message>
     <message>
         <location filename="../../ui/modal/resize_canvas_modal.py"/>
         <source>Y-offset</source>
-        <translation type="unfinished"></translation>
+        <translation>Y 偏移</translation>
     </message>
     <message>
         <location filename="../../ui/modal/resize_canvas_modal.py"/>
         <source>Horizontal offset of the image within the resized canvas</source>
-        <translation type="unfinished"></translation>
+        <translation>图像在调整大小后的画布中的水平偏移</translation>
     </message>
     <message>
         <location filename="../../ui/modal/resize_canvas_modal.py"/>
         <source>Vertical offset of the image within the resized canvas</source>
-        <translation type="unfinished"></translation>
+        <translation>图像在调整大小后的画布中的垂直偏移</translation>
     </message>
     <message>
         <location filename="../../ui/modal/resize_canvas_modal.py"/>
         <source>New size: {width} x {height} px ({width_change} x {height_change})
 {memory} per layer</source>
-        <translation type="unfinished"></translation>
+        <translation>新大小：{width} x {height} px（{width_change} x {height_change}）
+每个图层 {memory}</translation>
     </message>
 </context>
 <context>
@@ -8124,37 +8127,37 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     <message>
         <location filename="../../ui/modal/save_loss_modal.py"/>
         <source>Save will lose data</source>
-        <translation type="unfinished"></translation>
+        <translation>保存将丢失数据</translation>
     </message>
     <message>
         <location filename="../../ui/modal/save_loss_modal.py"/>
         <source>Saving in this format will lose the following:</source>
-        <translation type="unfinished"></translation>
+        <translation>以此格式保存将丢失以下内容：</translation>
     </message>
     <message>
         <location filename="../../ui/modal/save_loss_modal.py"/>
         <source>Don't warn about this again</source>
-        <translation type="unfinished"></translation>
+        <translation>不再显示此警告</translation>
     </message>
     <message>
         <location filename="../../ui/modal/save_loss_modal.py"/>
         <source>Save as .ora</source>
-        <translation type="unfinished"></translation>
+        <translation>另存为 .ora</translation>
     </message>
     <message>
         <location filename="../../ui/modal/save_loss_modal.py"/>
         <source>Save anyway</source>
-        <translation type="unfinished"></translation>
+        <translation>仍然保存</translation>
     </message>
     <message>
         <location filename="../../ui/modal/save_loss_modal.py"/>
         <source>Cancel</source>
-        <translation type="unfinished"></translation>
+        <translation>取消</translation>
     </message>
     <message>
         <location filename="../../ui/modal/save_loss_modal.py"/>
         <source>Details</source>
-        <translation type="unfinished"></translation>
+        <translation>详情</translation>
     </message>
 </context>
 <context>
@@ -8162,32 +8165,32 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     <message>
         <location filename="../../ui/modal/settings_controls.py"/>
         <source>Ask</source>
-        <translation type="unfinished"></translation>
+        <translation>询问</translation>
     </message>
     <message>
         <location filename="../../ui/modal/settings_controls.py"/>
         <source>Always</source>
-        <translation type="unfinished"></translation>
+        <translation>总是</translation>
     </message>
     <message>
         <location filename="../../ui/modal/settings_controls.py"/>
         <source>Never</source>
-        <translation type="unfinished"></translation>
+        <translation>从不</translation>
     </message>
     <message>
         <location filename="../../ui/modal/settings_controls.py"/>
         <source>Minimal move</source>
-        <translation type="unfinished"></translation>
+        <translation>最小移动</translation>
     </message>
     <message>
         <location filename="../../ui/modal/settings_controls.py"/>
         <source>Center</source>
-        <translation type="unfinished"></translation>
+        <translation>居中</translation>
     </message>
     <message>
         <location filename="../../ui/modal/settings_controls.py"/>
         <source>Off</source>
-        <translation type="unfinished"></translation>
+        <translation>关闭</translation>
     </message>
 </context>
 <context>
@@ -8195,77 +8198,77 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     <message>
         <location filename="../../ui/modal/settings_modal.py"/>
         <source>Settings</source>
-        <translation type="unfinished"></translation>
+        <translation>设置</translation>
     </message>
     <message>
         <location filename="../../ui/modal/settings_modal.py"/>
         <source>Settings file locations</source>
-        <translation type="unfinished"></translation>
+        <translation>设置文件位置</translation>
     </message>
     <message>
         <location filename="../../ui/modal/settings_modal.py"/>
         <source>IntraPaint saves its settings to these files. This section is only for reference, their locations cannot be changed here.</source>
-        <translation type="unfinished"></translation>
+        <translation>IntraPaint 将设置保存到这些文件中。此部分仅供参考，无法在此更改文件的位置。</translation>
     </message>
     <message>
         <location filename="../../ui/modal/settings_modal.py"/>
         <source>Save</source>
-        <translation type="unfinished"></translation>
+        <translation>保存</translation>
     </message>
     <message>
         <location filename="../../ui/modal/settings_modal.py"/>
         <source>Search settings</source>
-        <translation type="unfinished"></translation>
+        <translation>搜索设置</translation>
     </message>
     <message>
         <location filename="../../ui/modal/settings_modal.py"/>
         <source>No settings match the search.</source>
-        <translation type="unfinished"></translation>
+        <translation>没有与搜索匹配的设置。</translation>
     </message>
     <message>
         <location filename="../../ui/modal/settings_modal.py"/>
         <source>Restore defaults</source>
-        <translation type="unfinished"></translation>
+        <translation>恢复默认值</translation>
     </message>
     <message>
         <location filename="../../ui/modal/settings_modal.py"/>
         <source>Set every setting in this section back to its default value. Nothing changes until you click Save.</source>
-        <translation type="unfinished"></translation>
+        <translation>将此部分的所有设置恢复为默认值。点击“保存”后才会生效。</translation>
     </message>
     <message>
         <location filename="../../ui/modal/settings_modal.py"/>
         <source>Open folder</source>
-        <translation type="unfinished"></translation>
+        <translation>打开文件夹</translation>
     </message>
     <message>
         <location filename="../../ui/modal/settings_modal.py"/>
         <source>Show the folder containing this file</source>
-        <translation type="unfinished"></translation>
+        <translation>显示包含此文件的文件夹</translation>
     </message>
     <message>
         <location filename="../../ui/modal/settings_modal.py"/>
         <source>Reset to default: {default}</source>
-        <translation type="unfinished"></translation>
+        <translation>重置为默认值：{default}</translation>
     </message>
     <message>
         <location filename="../../ui/modal/settings_modal.py"/>
         <source>Reset {setting} to default</source>
-        <translation type="unfinished"></translation>
+        <translation>将“{setting}”重置为默认值</translation>
     </message>
     <message>
         <location filename="../../ui/modal/settings_modal.py"/>
         <source>Enabled</source>
-        <translation type="unfinished"></translation>
+        <translation>已启用</translation>
     </message>
     <message>
         <location filename="../../ui/modal/settings_modal.py"/>
         <source>Disabled</source>
-        <translation type="unfinished"></translation>
+        <translation>已禁用</translation>
     </message>
     <message>
         <location filename="../../ui/modal/settings_modal.py"/>
         <source>(empty)</source>
-        <translation type="unfinished"></translation>
+        <translation>（空）</translation>
     </message>
 </context>
 <context>
@@ -8273,52 +8276,52 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     <message>
         <location filename="../../ui/modal/stroke_selection_modal.py"/>
         <source>Stroke selection</source>
-        <translation type="unfinished"></translation>
+        <translation>描边选区</translation>
     </message>
     <message>
         <location filename="../../ui/modal/stroke_selection_modal.py"/>
         <source>Color:</source>
-        <translation type="unfinished"></translation>
+        <translation>颜色：</translation>
     </message>
     <message>
         <location filename="../../ui/modal/stroke_selection_modal.py"/>
         <source>Select color</source>
-        <translation type="unfinished"></translation>
+        <translation>选择颜色</translation>
     </message>
     <message>
         <location filename="../../ui/modal/stroke_selection_modal.py"/>
         <source>Select the color of the line</source>
-        <translation type="unfinished"></translation>
+        <translation>选择线条的颜色</translation>
     </message>
     <message>
         <location filename="../../ui/modal/stroke_selection_modal.py"/>
         <source>Inside</source>
-        <translation type="unfinished"></translation>
+        <translation>内部</translation>
     </message>
     <message>
         <location filename="../../ui/modal/stroke_selection_modal.py"/>
         <source>Centered</source>
-        <translation type="unfinished"></translation>
+        <translation>居中</translation>
     </message>
     <message>
         <location filename="../../ui/modal/stroke_selection_modal.py"/>
         <source>Outside</source>
-        <translation type="unfinished"></translation>
+        <translation>居外</translation>
     </message>
     <message>
         <location filename="../../ui/modal/stroke_selection_modal.py"/>
         <source>Draw the line inside the selection edge.</source>
-        <translation type="unfinished"></translation>
+        <translation>在选区边缘的内侧绘制线条。</translation>
     </message>
     <message>
         <location filename="../../ui/modal/stroke_selection_modal.py"/>
         <source>Center the line on the selection edge.</source>
-        <translation type="unfinished"></translation>
+        <translation>以选区边缘为中心绘制线条。</translation>
     </message>
     <message>
         <location filename="../../ui/modal/stroke_selection_modal.py"/>
         <source>Draw the line outside the selection edge.</source>
-        <translation type="unfinished"></translation>
+        <translation>在选区边缘的外侧绘制线条。</translation>
     </message>
 </context>
 <context>
@@ -8326,62 +8329,62 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     <message>
         <location filename="../../ui/modal/variation_sweep_modal.py"/>
         <source>Test {parameter} variations</source>
-        <translation type="unfinished"></translation>
+        <translation>测试“{parameter}”的不同取值</translation>
     </message>
     <message>
         <location filename="../../ui/modal/variation_sweep_modal.py"/>
         <source>From:</source>
-        <translation type="unfinished"></translation>
+        <translation>从：</translation>
     </message>
     <message>
         <location filename="../../ui/modal/variation_sweep_modal.py"/>
         <source>To:</source>
-        <translation type="unfinished"></translation>
+        <translation>到：</translation>
     </message>
     <message>
         <location filename="../../ui/modal/variation_sweep_modal.py"/>
         <source>Values:</source>
-        <translation type="unfinished"></translation>
+        <translation>取值数量：</translation>
     </message>
     <message>
         <location filename="../../ui/modal/variation_sweep_modal.py"/>
         <source>Images per value:</source>
-        <translation type="unfinished"></translation>
+        <translation>每个取值的图像数：</translation>
     </message>
     <message>
         <location filename="../../ui/modal/variation_sweep_modal.py"/>
         <source>Every value uses seed {seed}, so only {parameter} changes between them.</source>
-        <translation type="unfinished"></translation>
+        <translation>每个取值都使用随机种子 {seed}，因此各取值之间只有“{parameter}”不同。</translation>
     </message>
     <message>
         <location filename="../../ui/modal/variation_sweep_modal.py"/>
         <source>Each value gets the same images: image 1 of every value uses seed {seed}, image 2 uses the next seed, and so on.</source>
-        <translation type="unfinished"></translation>
+        <translation>每个取值生成同一组图像：每个取值的第 1 张图像使用随机种子 {seed}，第 2 张使用下一个随机种子，依此类推。</translation>
     </message>
     <message>
         <location filename="../../ui/modal/variation_sweep_modal.py"/>
         <source>Options to test:</source>
-        <translation type="unfinished"></translation>
+        <translation>要测试的选项：</translation>
     </message>
     <message>
         <location filename="../../ui/modal/variation_sweep_modal.py"/>
         <source>Values: {values}</source>
-        <translation type="unfinished"></translation>
+        <translation>取值：{values}</translation>
     </message>
     <message>
         <location filename="../../ui/modal/variation_sweep_modal.py"/>
         <source>That is more than {limit} images. Test fewer values or fewer images per value.</source>
-        <translation type="unfinished"></translation>
+        <translation>图像数量超过了 {limit} 张。请减少取值数量或每个取值的图像数。</translation>
     </message>
     <message numerus="yes">
         <location filename="../../ui/modal/variation_sweep_modal.py"/>
         <source>Generate %n image(s)</source>
-        <translation type="unfinished"><numerusform></numerusform></translation>
+        <translation><numerusform>生成 %n 张图像</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../ui/modal/variation_sweep_modal.py"/>
         <source>%n image(s) in total.</source>
-        <translation type="unfinished"><numerusform></numerusform></translation>
+        <translation><numerusform>共 %n 张图像。</numerusform></translation>
     </message>
 </context>
 <context>
@@ -9046,22 +9049,22 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     <message>
         <location filename="../../ui/panel/image_panel.py"/>
         <source>Hide rulers</source>
-        <translation type="unfinished"></translation>
+        <translation>隐藏标尺</translation>
     </message>
     <message>
         <location filename="../../ui/panel/image_panel.py"/>
         <source>Highlight generation area and selection</source>
-        <translation type="unfinished"></translation>
+        <translation>高亮显示生成区域和选区</translation>
     </message>
     <message>
         <location filename="../../ui/panel/image_panel.py"/>
         <source>Lock guides</source>
-        <translation type="unfinished"></translation>
+        <translation>锁定参考线</translation>
     </message>
     <message>
         <location filename="../../ui/panel/image_panel.py"/>
         <source>Clear guides</source>
-        <translation type="unfinished"></translation>
+        <translation>清除参考线</translation>
     </message>
 </context>
 <context>
@@ -10510,107 +10513,107 @@ Turns red when the text does not fit.</source>
     <message>
         <location filename="../../ui/widget/canvas_bar.py"/>
         <source>Zoom</source>
-        <translation type="unfinished"></translation>
+        <translation>缩放</translation>
     </message>
     <message>
         <location filename="../../ui/widget/canvas_bar.py"/>
         <source>Zoom in</source>
-        <translation type="unfinished"></translation>
+        <translation>放大</translation>
     </message>
     <message>
         <location filename="../../ui/widget/canvas_bar.py"/>
         <source>Zoom out</source>
-        <translation type="unfinished"></translation>
+        <translation>缩小</translation>
     </message>
     <message>
         <location filename="../../ui/widget/canvas_bar.py"/>
         <source>Reset view</source>
-        <translation type="unfinished"></translation>
+        <translation>重置视图</translation>
     </message>
     <message>
         <location filename="../../ui/widget/canvas_bar.py"/>
         <source>Restore default image zoom and offset</source>
-        <translation type="unfinished"></translation>
+        <translation>恢复图像的默认缩放和偏移</translation>
     </message>
     <message>
         <location filename="../../ui/widget/canvas_bar.py"/>
         <source>Rulers</source>
-        <translation type="unfinished"></translation>
+        <translation>标尺</translation>
     </message>
     <message>
         <location filename="../../ui/widget/canvas_bar.py"/>
         <source>Show rulers</source>
-        <translation type="unfinished"></translation>
+        <translation>显示标尺</translation>
     </message>
     <message>
         <location filename="../../ui/widget/canvas_bar.py"/>
         <source>Right-click for ruler highlight options</source>
-        <translation type="unfinished"></translation>
+        <translation>右键单击可设置标尺的高亮选项</translation>
     </message>
     <message>
         <location filename="../../ui/widget/canvas_bar.py"/>
         <source>Selection overlay</source>
-        <translation type="unfinished"></translation>
+        <translation>选区叠加层</translation>
     </message>
     <message>
         <location filename="../../ui/widget/canvas_bar.py"/>
         <source>Show selection overlay</source>
-        <translation type="unfinished"></translation>
+        <translation>显示选区叠加层</translation>
     </message>
     <message>
         <location filename="../../ui/widget/canvas_bar.py"/>
         <source>When hidden, only the selection outline is drawn</source>
-        <translation type="unfinished"></translation>
+        <translation>隐藏时只绘制选区轮廓</translation>
     </message>
     <message>
         <location filename="../../ui/widget/canvas_bar.py"/>
         <source>Extras</source>
-        <translation type="unfinished"></translation>
+        <translation>辅助标记</translation>
     </message>
     <message>
         <location filename="../../ui/widget/canvas_bar.py"/>
         <source>Show canvas extras</source>
-        <translation type="unfinished"></translation>
+        <translation>显示画布辅助标记</translation>
     </message>
     <message>
         <location filename="../../ui/widget/canvas_bar.py"/>
         <source>While hidden, markers the active tool uses still show while the cursor is over the image</source>
-        <translation type="unfinished"></translation>
+        <translation>隐藏时，光标位于图像上方时仍会显示当前工具使用的标记</translation>
     </message>
     <message>
         <location filename="../../ui/widget/canvas_bar.py"/>
         <source>Navigation window</source>
-        <translation type="unfinished"></translation>
+        <translation>导航窗口</translation>
     </message>
     <message>
         <location filename="../../ui/widget/canvas_bar.py"/>
         <source>Controls for this tool</source>
-        <translation type="unfinished"></translation>
+        <translation>此工具的操作提示</translation>
     </message>
     <message>
         <location filename="../../ui/widget/canvas_bar.py"/>
         <source>More view options</source>
-        <translation type="unfinished"></translation>
+        <translation>更多视图选项</translation>
     </message>
     <message>
         <location filename="../../ui/widget/canvas_bar.py"/>
         <source>Highlight generation area and selection</source>
-        <translation type="unfinished"></translation>
+        <translation>高亮显示生成区域和选区</translation>
     </message>
     <message>
         <location filename="../../ui/widget/canvas_bar.py"/>
         <source>Tool control hints</source>
-        <translation type="unfinished"></translation>
+        <translation>工具控制提示</translation>
     </message>
     <message>
         <location filename="../../ui/widget/canvas_bar.py"/>
         <source>Show tool control hints</source>
-        <translation type="unfinished"></translation>
+        <translation>显示工具控制提示</translation>
     </message>
     <message>
         <location filename="../../ui/widget/canvas_bar.py"/>
         <source>Hide tool control hints</source>
-        <translation type="unfinished"></translation>
+        <translation>隐藏工具控制提示</translation>
     </message>
 </context>
 <context>
@@ -10959,12 +10962,12 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/widget/panel_header.py"/>
         <source>Reset to defaults</source>
-        <translation type="unfinished"></translation>
+        <translation>重置为默认值</translation>
     </message>
     <message>
         <location filename="../../ui/widget/panel_header.py"/>
         <source>More</source>
-        <translation type="unfinished"></translation>
+        <translation>更多</translation>
     </message>
 </context>
 <context>
@@ -11173,22 +11176,22 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/dock_menu.py"/>
         <source>Tab with</source>
-        <translation type="unfinished"></translation>
+        <translation>合并为标签页</translation>
     </message>
     <message>
         <location filename="../../ui/window/dock_menu.py"/>
         <source>Split beside</source>
-        <translation type="unfinished"></translation>
+        <translation>并排放置</translation>
     </message>
     <message>
         <location filename="../../ui/window/dock_menu.py"/>
         <source>Move to edge</source>
-        <translation type="unfinished"></translation>
+        <translation>移到边缘</translation>
     </message>
     <message>
         <location filename="../../ui/window/dock_menu.py"/>
         <source>Move all panels to edge</source>
-        <translation type="unfinished"></translation>
+        <translation>将所有面板移到边缘</translation>
     </message>
     <message>
         <location filename="../../ui/window/dock_menu.py"/>
@@ -11203,7 +11206,7 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/dock_menu.py"/>
         <source>Hide panel</source>
-        <translation type="unfinished"></translation>
+        <translation>隐藏面板</translation>
     </message>
     <message>
         <location filename="../../ui/window/dock_menu.py"/>
@@ -11213,32 +11216,32 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/dock_menu.py"/>
         <source>Left</source>
-        <translation type="unfinished"></translation>
+        <translation>左侧</translation>
     </message>
     <message>
         <location filename="../../ui/window/dock_menu.py"/>
         <source>Right</source>
-        <translation type="unfinished"></translation>
+        <translation>右侧</translation>
     </message>
     <message>
         <location filename="../../ui/window/dock_menu.py"/>
         <source>Top</source>
-        <translation type="unfinished"></translation>
+        <translation>顶部</translation>
     </message>
     <message>
         <location filename="../../ui/window/dock_menu.py"/>
         <source>Bottom</source>
-        <translation type="unfinished"></translation>
+        <translation>底部</translation>
     </message>
     <message>
         <location filename="../../ui/window/dock_menu.py"/>
         <source>Above</source>
-        <translation type="unfinished"></translation>
+        <translation>上方</translation>
     </message>
     <message>
         <location filename="../../ui/window/dock_menu.py"/>
         <source>Below</source>
-        <translation type="unfinished"></translation>
+        <translation>下方</translation>
     </message>
 </context>
 <context>
@@ -11246,7 +11249,7 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/dock_notch.py"/>
         <source>Drag to move panel</source>
-        <translation type="unfinished"></translation>
+        <translation>拖动以移动面板</translation>
     </message>
 </context>
 <context>
@@ -11254,12 +11257,12 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/dock_rail.py"/>
         <source>Generate</source>
-        <translation type="unfinished"></translation>
+        <translation>生成</translation>
     </message>
     <message>
         <location filename="../../ui/window/dock_rail.py"/>
         <source>Start image generation</source>
-        <translation type="unfinished"></translation>
+        <translation>开始图像生成</translation>
     </message>
 </context>
 <context>
@@ -11267,32 +11270,32 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/dock_registry.py"/>
         <source>Tools</source>
-        <translation type="unfinished"></translation>
+        <translation>工具</translation>
     </message>
     <message>
         <location filename="../../ui/window/dock_registry.py"/>
         <source>Image Generation</source>
-        <translation type="unfinished"></translation>
+        <translation>图像生成</translation>
     </message>
     <message>
         <location filename="../../ui/window/dock_registry.py"/>
         <source>ControlNet</source>
-        <translation type="unfinished"></translation>
+        <translation>ControlNet</translation>
     </message>
     <message>
         <location filename="../../ui/window/dock_registry.py"/>
         <source>Layers</source>
-        <translation type="unfinished"></translation>
+        <translation>图层</translation>
     </message>
     <message>
         <location filename="../../ui/window/dock_registry.py"/>
         <source>Color</source>
-        <translation type="unfinished"></translation>
+        <translation>颜色</translation>
     </message>
     <message>
         <location filename="../../ui/window/dock_registry.py"/>
         <source>Navigation</source>
-        <translation type="unfinished"></translation>
+        <translation>导航</translation>
     </message>
 </context>
 <context>
@@ -11343,12 +11346,12 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/floating_title_bar.py"/>
         <source>Dock panel</source>
-        <translation type="unfinished"></translation>
+        <translation>停靠面板</translation>
     </message>
     <message>
         <location filename="../../ui/window/floating_title_bar.py"/>
         <source>Hide panel</source>
-        <translation type="unfinished"></translation>
+        <translation>隐藏面板</translation>
     </message>
 </context>
 <context>
@@ -11693,22 +11696,22 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/main_window.py"/>
         <source>Loading...</source>
-        <translation type="unfinished"></translation>
+        <translation>正在加载...</translation>
     </message>
     <message>
         <location filename="../../ui/window/main_window.py"/>
         <source>Inpainting failure</source>
-        <translation type="unfinished"></translation>
+        <translation>局部重绘失败</translation>
     </message>
     <message>
         <location filename="../../ui/window/main_window.py"/>
         <source>Generation stopped before any images were ready.</source>
-        <translation type="unfinished"></translation>
+        <translation>生成在任何图像完成之前就已停止。</translation>
     </message>
     <message>
         <location filename="../../ui/window/main_window.py"/>
         <source>Generation finished without any images.</source>
-        <translation type="unfinished"></translation>
+        <translation>生成已结束，但没有得到任何图像。</translation>
     </message>
 </context>
 <context>
@@ -12144,72 +12147,72 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/navigation_window.py"/>
         <source>Navigate</source>
-        <translation type="unfinished"></translation>
+        <translation>导航</translation>
     </message>
     <message>
         <location filename="../../ui/window/navigation_window.py"/>
         <source>Move view</source>
-        <translation type="unfinished"></translation>
+        <translation>移动视图</translation>
     </message>
     <message>
         <location filename="../../ui/window/navigation_window.py"/>
         <source>Left-click to pan, Shift + left-click to draw viewport</source>
-        <translation type="unfinished"></translation>
+        <translation>左键单击以平移，Shift + 左键单击以绘制视口</translation>
     </message>
     <message>
         <location filename="../../ui/window/navigation_window.py"/>
         <source>Move gen. area</source>
-        <translation type="unfinished"></translation>
+        <translation>移动生成区域</translation>
     </message>
     <message>
         <location filename="../../ui/window/navigation_window.py"/>
         <source>View</source>
-        <translation type="unfinished"></translation>
+        <translation>视图</translation>
     </message>
     <message>
         <location filename="../../ui/window/navigation_window.py"/>
         <source>Gen. area</source>
-        <translation type="unfinished"></translation>
+        <translation>生成区域</translation>
     </message>
     <message>
         <location filename="../../ui/window/navigation_window.py"/>
         <source>Reset view</source>
-        <translation type="unfinished"></translation>
+        <translation>重置视图</translation>
     </message>
     <message>
         <location filename="../../ui/window/navigation_window.py"/>
         <source>Zoom {percent}%</source>
-        <translation type="unfinished"></translation>
+        <translation>缩放 {percent}%</translation>
     </message>
     <message>
         <location filename="../../ui/window/navigation_window.py"/>
         <source>Drag: pan</source>
-        <translation type="unfinished"></translation>
+        <translation>拖动：平移</translation>
     </message>
     <message>
         <location filename="../../ui/window/navigation_window.py"/>
         <source>Shift+drag: draw new view</source>
-        <translation type="unfinished"></translation>
+        <translation>Shift+拖动：绘制新视图</translation>
     </message>
     <message>
         <location filename="../../ui/window/navigation_window.py"/>
         <source>Right-click: add, move or remove context pins</source>
-        <translation type="unfinished"></translation>
+        <translation>右键单击：添加、移动或删除周边范围锚点</translation>
     </message>
     <message>
         <location filename="../../ui/window/navigation_window.py"/>
         <source>Drag: move area</source>
-        <translation type="unfinished"></translation>
+        <translation>拖动：移动区域</translation>
     </message>
     <message>
         <location filename="../../ui/window/navigation_window.py"/>
         <source>Right-drag: resize area</source>
-        <translation type="unfinished"></translation>
+        <translation>右键拖动：调整区域大小</translation>
     </message>
     <message>
         <location filename="../../ui/window/navigation_window.py"/>
         <source>, </source>
-        <translation type="unfinished"></translation>
+        <translation>；</translation>
     </message>
 </context>
 <context>
