@@ -87,26 +87,26 @@
         <location filename="../../controller/settings_controller.py"/>
         <location filename="../config/application_config_definitions.json"/>
         <source>GLID-3-XL</source>
-        <translation type="unfinished"></translation>
+        <translation>GLID-3-XL</translation>
     </message>
     <message>
         <location filename="../../controller/image_generation/sd_generator.py"/>
         <location filename="../../controller/settings_controller.py"/>
         <location filename="../config/application_config_definitions.json"/>
         <source>Stable Diffusion</source>
-        <translation type="unfinished"></translation>
+        <translation>Stable Diffusion</translation>
     </message>
     <message>
         <location filename="../../controller/settings_controller.py"/>
         <location filename="../config/application_config_definitions.json"/>
         <source>Developer</source>
-        <translation type="unfinished"></translation>
+        <translation>开发者</translation>
     </message>
     <message>
         <location filename="../../ui/modal/settings_modal.py"/>
         <location filename="../config/application_config_definitions.json"/>
         <source>Files</source>
-        <translation type="unfinished"></translation>
+        <translation>文件</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
@@ -131,7 +131,7 @@
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Appearance</source>
-        <translation type="unfinished"></translation>
+        <translation>外观</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
@@ -141,12 +141,12 @@
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Qt style to use for the user interface</source>
-        <translation type="unfinished"></translation>
+        <translation>用户界面使用的 Qt 样式</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Fusion</source>
-        <translation type="unfinished"></translation>
+        <translation>Fusion</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
@@ -161,12 +161,12 @@
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>intrapaint_ink</source>
-        <translation type="unfinished"></translation>
+        <translation>intrapaint_ink</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>None</source>
-        <translation type="unfinished"></translation>
+        <translation>无</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
@@ -181,712 +181,715 @@
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Rounded menus and tooltips:</source>
-        <translation type="unfinished"></translation>
+        <translation>圆角菜单和工具提示：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>With the IntraPaint Ink theme, draw menus and tooltips with rounded corners and a shadow. This needs a compositing window manager: turn it off if they show black corners on X11 (may require restart).</source>
-        <translation type="unfinished"></translation>
+        <translation>使用 IntraPaint Ink 主题时，以圆角和阴影绘制菜单与工具提示。此功能需要支持合成的窗口管理器：如果在 X11 上出现黑色边角，请将其关闭（可能需要重启）。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Font size:</source>
-        <translation type="unfinished"></translation>
+        <translation>字号：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Font point size to use for user interface text (may require restart)</source>
-        <translation type="unfinished"></translation>
+        <translation>用户界面文字的字号，以磅为单位（可能需要重启）</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Tab font size:</source>
-        <translation type="unfinished"></translation>
+        <translation>标签字号：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Font point size to use for panel rail labels (may require restart)</source>
-        <translation type="unfinished"></translation>
+        <translation>面板栏标签的字号，以磅为单位（可能需要重启）</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Key hint font size:</source>
-        <translation type="unfinished"></translation>
+        <translation>按键提示字号：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Font point size to use for key hint labels.</source>
-        <translation type="unfinished"></translation>
+        <translation>按键提示标签的字号，以磅为单位。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Per-tool brush crosshairs:</source>
-        <translation type="unfinished"></translation>
+        <translation>按工具区分画笔十字准线：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Give each variable-size brush tool its own crosshair shape, so the active tool can be told apart at the pointer. Turn this off to use the same crosshair for all of them.</source>
-        <translation type="unfinished"></translation>
+        <translation>为每个可变大小的画笔工具使用不同形状的十字准线，以便在指针处分辨当前工具。关闭后，这些工具都使用相同的十字准线。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Maximum recent tool icons:</source>
-        <translation type="unfinished"></translation>
+        <translation>最近使用工具图标的最大数量：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Most recent-tool buttons to show in the panel rail. Fewer show when the window is too short for them.</source>
-        <translation type="unfinished"></translation>
+        <translation>面板栏中最多显示的最近使用工具按钮数。窗口高度不足时会显示得更少。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Layout</source>
-        <translation type="unfinished"></translation>
+        <translation>布局</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Show active tool control hints:</source>
-        <translation type="unfinished"></translation>
+        <translation>显示当前工具控制提示：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Show control hints for the active tool below the image.</source>
-        <translation type="unfinished"></translation>
+        <translation>在图像下方显示当前工具的控制提示。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Show rulers:</source>
-        <translation type="unfinished"></translation>
+        <translation>显示标尺：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Show rulers with image pixel coordinates above and to the left of the image.</source>
-        <translation type="unfinished"></translation>
+        <translation>在图像上方和左侧显示标有图像像素坐标的标尺。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Highlight generation area and selection on rulers:</source>
-        <translation type="unfinished"></translation>
+        <translation>在标尺上高亮显示生成区域和选区：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Mark the generation area and the selection's bounds with bars along the rulers.</source>
-        <translation type="unfinished"></translation>
+        <translation>沿标尺用色条标出生成区域和选区的边界。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Ruler generation area color:</source>
-        <translation type="unfinished"></translation>
+        <translation>标尺生成区域颜色：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Color of the generation area's bar on the rulers. Leave empty to use the theme's accent color. The selection's bar uses the selection overlay color. Both are drawn opaque, lightened or darkened as needed to stand out against the ruler.</source>
-        <translation type="unfinished"></translation>
+        <translation>标尺上生成区域色条的颜色。留空则使用主题的强调色。选区色条使用选区叠加层颜色。两者都以不透明方式绘制，并按需调亮或调暗，以便在标尺上清晰可见。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Ruler font size:</source>
-        <translation type="unfinished"></translation>
+        <translation>标尺字号：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Font point size for ruler labels. The rulers' thickness scales with it.</source>
-        <translation type="unfinished"></translation>
+        <translation>标尺标签的字号，以磅为单位。标尺的粗细随之缩放。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Animate selected content outlines</source>
-        <translation type="unfinished"></translation>
+        <translation>动画显示选中内容的轮廓</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Enable or disable animated selection outlines</source>
-        <translation type="unfinished"></translation>
+        <translation>启用或禁用选区轮廓动画</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Animate area outlines and preview lines</source>
-        <translation type="unfinished"></translation>
+        <translation>动画显示区域轮廓和预览线</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Enable or disable animation on the generation area outline, selected content area outline, and line previews.</source>
-        <translation type="unfinished"></translation>
+        <translation>启用或禁用生成区域轮廓、选中内容区域轮廓和线条预览的动画。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Use a static loading indicator:</source>
-        <translation type="unfinished"></translation>
+        <translation>使用静态加载指示器：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Show a still frame for the whole load instead of an animated loading indicator.</source>
-        <translation type="unfinished"></translation>
+        <translation>加载期间始终显示静止画面，而不是动画加载指示器。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Show selected content overlay:</source>
-        <translation type="unfinished"></translation>
+        <translation>显示选区叠加层：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Fill selected image areas with the selection overlay. When off, only the selection outline is drawn, which stays animated if outline animation is on.</source>
-        <translation type="unfinished"></translation>
+        <translation>用选区叠加层填充选中的图像区域。关闭时只绘制选区轮廓；如果开启了轮廓动画，轮廓仍保持动画。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Animate selected content overlay:</source>
-        <translation type="unfinished"></translation>
+        <translation>选区叠加层动画：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Enable or disable selection overlay animation</source>
-        <translation type="unfinished"></translation>
+        <translation>启用或禁用选区叠加层动画</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Selection overlay color:</source>
-        <translation type="unfinished"></translation>
+        <translation>选区叠加层颜色：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Overlay color used to highlight selected image areas</source>
-        <translation type="unfinished"></translation>
+        <translation>用于高亮显示选中图像区域的叠加层颜色</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Show selections in generated image options:</source>
-        <translation type="unfinished"></translation>
+        <translation>在生成图像选项中显示选区：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Draw the selection borders when choosing inpainted image options.</source>
-        <translation type="unfinished"></translation>
+        <translation>选择局部重绘的图像选项时，绘制选区边框。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Show generated images zoomed to changes:</source>
-        <translation type="unfinished"></translation>
+        <translation>显示生成图像时缩放到更改区域：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>When zooming in on individual inpainting options, focus the change region.</source>
-        <translation type="unfinished"></translation>
+        <translation>放大查看单个局部重绘选项时，聚焦到更改区域。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Show generated image options at original size</source>
-        <translation type="unfinished"></translation>
+        <translation>以原始大小显示生成图像选项</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Preview AI-generated image options at their original size, instead of the size they would be scaled to if inserted into the generation area.</source>
-        <translation type="unfinished"></translation>
+        <translation>以原始大小预览 AI 生成图像选项，而不是插入生成区域时会缩放到的大小。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>OpenGL acceleration:</source>
-        <translation type="unfinished"></translation>
+        <translation>OpenGL 加速：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Use OpenGL to accelerate image rendering. Currently somewhat buggy, breaks several layer rendering modes.</source>
-        <translation type="unfinished"></translation>
+        <translation>使用 OpenGL 加速图像渲染。目前存在一些问题，会使几种图层渲染模式失效。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Default image size:</source>
-        <translation type="unfinished"></translation>
+        <translation>默认图像大小：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Default size when creating new images</source>
-        <translation type="unfinished"></translation>
+        <translation>新建图像时的默认大小</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Editing</source>
-        <translation type="unfinished"></translation>
+        <translation>编辑</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Size</source>
-        <translation type="unfinished"></translation>
+        <translation>大小</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Maximum image size:</source>
-        <translation type="unfinished"></translation>
+        <translation>最大图像大小：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Maximum size to allow when creating or resizing images</source>
-        <translation type="unfinished"></translation>
+        <translation>新建图像或调整图像大小时允许的最大尺寸</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Maximum generation area size:</source>
-        <translation type="unfinished"></translation>
+        <translation>最大生成区域大小：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Maximum size in pixels of the generation area</source>
-        <translation type="unfinished"></translation>
+        <translation>生成区域的最大大小（像素）</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Minimum generation area size:</source>
-        <translation type="unfinished"></translation>
+        <translation>最小生成区域大小：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Minimum size in pixels of the generation area</source>
-        <translation type="unfinished"></translation>
+        <translation>生成区域的最小大小（像素）</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Maximum generation resolution:</source>
-        <translation type="unfinished"></translation>
+        <translation>最大生成分辨率：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>The largest generation resolution, in pixels, that the "Match area, upscale small areas" rule scales a small generation area up to. Areas larger than this keep their own size.</source>
-        <translation type="unfinished"></translation>
+        <translatorcomment>glossary: not "Scale" - "scales a small generation area up" means enlarging it, which the glossary renders as Upscale (放大).</translatorcomment>
+        <translation>“匹配区域并放大小区域”规则把较小的生成区域放大到的最大生成分辨率（像素）。大于此值的区域保持自身大小。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Minimum generation resolution:</source>
-        <translation type="unfinished"></translation>
+        <translation>最小生成分辨率：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Minimum size in pixels allowed for AI image generation</source>
-        <translation type="unfinished"></translation>
+        <translation>AI 图像生成允许的最小大小（像素）</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Minimum upscaled resolution side:</source>
-        <translation type="unfinished"></translation>
+        <translation>放大后的最小短边：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>With the 'Match area, upscale small areas' resolution rule, generation areas with a shorter side below this size are scaled up by a whole-number factor until the shorter side reaches it.</source>
-        <translation type="unfinished"></translation>
+        <translatorcomment>glossary: not "Scale" - "scaled up" means enlarging, which the glossary renders as Upscale (放大).</translatorcomment>
+        <translation>使用“匹配区域并放大小区域”分辨率规则时，短边小于此值的生成区域会按整数倍放大，直到短边达到此值。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Generation area follows selection:</source>
-        <translation type="unfinished"></translation>
+        <translation>生成区域跟随选区：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>In inpainting mode, how the generation area moves after the selection or context pins change. 'Minimal move' moves it only as far as needed to contain the selection, its context pins and inpaint context. 'Center' centers it on them. 'Off' leaves it in place. The area is never resized, and undo and redo never move it.</source>
-        <translation type="unfinished"></translation>
+        <translation>局部重绘模式下，选区或周边范围锚点改变后生成区域如何移动。“最小移动”只把它移动到恰好能容纳选区、其周边范围锚点和局部重绘周边范围的位置。“居中”使它以这些内容为中心。“关闭”使它保持不动。区域大小从不改变，撤销和重做也从不移动它。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Minimal move</source>
-        <translation type="unfinished"></translation>
+        <translation>最小移动</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Center on selection</source>
-        <translation type="unfinished"></translation>
+        <translation>以选区为中心</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Off</source>
-        <translation type="unfinished"></translation>
+        <translation>关闭</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Label the generation area under the Manual resolution rule</source>
-        <translation type="unfinished"></translation>
+        <translation>在“手动”分辨率规则下标注生成区域</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>While the resolution rule is 'Manual', show the generation resolution in a label on the generation area's top edge. The rule is saved between sessions, so the label keeps a resolution that no longer follows the generation area in view.</source>
-        <translation type="unfinished"></translation>
+        <translation>分辨率规则为“手动”时，在生成区域的上边缘用标签显示生成分辨率。该规则在重启后仍会保留，因此这个标签让不再跟随生成区域的分辨率始终可见。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Favorite MyPaint brushes:</source>
-        <translation type="unfinished"></translation>
+        <translation>收藏的 MyPaint 画笔：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Brushes to list in the 'Favorites' tab of the brush selection window</source>
-        <translation type="unfinished"></translation>
+        <translatorcomment>glossary: not "Selection" - the brush selection window chooses brushes, not an image selection (选区).</translatorcomment>
+        <translation>画笔选择窗口的“收藏”标签页中列出的画笔</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Maximum undo count:</source>
-        <translation type="unfinished"></translation>
+        <translation>最大撤销次数：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Number of actions that can be reversed using the 'undo' option. Changes apply after restarting IntraPaint.</source>
-        <translation type="unfinished"></translation>
+        <translation>可以用“撤销”撤回的操作数量。更改在重启 IntraPaint 后生效。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Saved colors:</source>
-        <translation type="unfinished"></translation>
+        <translation>已保存颜色：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Colors listed in the color panel's Saved section, at most 64.</source>
-        <translation type="unfinished"></translation>
+        <translation>颜色面板“已保存”部分中列出的颜色，最多 64 个。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Upscale mode:</source>
-        <translation type="unfinished"></translation>
+        <translation>放大模式：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Upscaling mode used when the inpainting resolution doesn't match the generation area size.</source>
-        <translation type="unfinished"></translation>
+        <translation>局部重绘分辨率与生成区域大小不一致时使用的放大模式。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Downscale mode:</source>
-        <translation type="unfinished"></translation>
+        <translation>缩小模式：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Downscaling mode used when the inpainting resolution doesn't match the generation area size.</source>
-        <translation type="unfinished"></translation>
+        <translation>局部重绘分辨率与生成区域大小不一致时使用的缩小模式。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Pen tablet pressure curve:</source>
-        <translation type="unfinished"></translation>
+        <translation>数位板笔压曲线：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Controls how pen tablet pressure values are applied. The x-axis represents the pressure value reported by the drawing tablet, and the y-axis represents the actual pressure value IntraPaint will register when it receives that value.</source>
-        <translation type="unfinished"></translation>
+        <translation>控制如何应用数位板的笔压值。X 轴表示数位板报告的笔压值，Y 轴表示 IntraPaint 收到该值时实际采用的笔压值。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Drawing tablet settings</source>
-        <translation type="unfinished"></translation>
+        <translation>数位板设置</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Describe model (WebUI only):</source>
-        <translation type="unfinished"></translation>
+        <translation>反推提示词模型（仅限 WebUI）：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Model used when auto-generating appropriate prompts using the Describe action. Supported values will vary based on what extensions you've installed into the Stable Diffusion WebUI, but 'clip' should always be accepted.</source>
-        <translation type="unfinished"></translation>
+        <translation>用“反推提示词”自动生成合适的提示词时使用的模型。支持的值取决于 Stable Diffusion WebUI 中安装的扩展，但“clip”应始终可用。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Blend inpainting past the selection:</source>
-        <translation type="unfinished"></translation>
+        <translation>局部重绘融合到选区之外：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Let the soft edge of inpainted content extend past the selection edge, by the reach of the mask blur. When off, inpainting never changes pixels outside the selection.</source>
-        <translation type="unfinished"></translation>
+        <translation>让局部重绘内容的柔和边缘超出选区边缘，超出的范围等于蒙版模糊的范围。关闭时，局部重绘从不更改选区外的像素。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Mask blur:</source>
-        <translation type="unfinished"></translation>
+        <translation>蒙版模糊：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>How much to blur the inpainting mask, in pixels at the generation resolution, so generated content blends smoothly into the original image.</source>
-        <translation type="unfinished"></translation>
+        <translation>局部重绘蒙版的模糊程度，以生成分辨率下的像素为单位，使生成的内容与原图平滑融合。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Clear context pins after generating</source>
-        <translation type="unfinished"></translation>
+        <translation>生成后清除周边范围锚点</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Remove all context pins when a generated image is applied to the image.</source>
-        <translation type="unfinished"></translation>
+        <translation>将生成的图像应用到图像时，删除所有周边范围锚点。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>GLID-3-XL model path:</source>
-        <translation type="unfinished"></translation>
+        <translation>GLID-3-XL 模型路径：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Path to the main GLID-3-XL model file</source>
-        <translation type="unfinished"></translation>
+        <translation>GLID-3-XL 主模型文件的路径</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Models</source>
-        <translation type="unfinished"></translation>
+        <translation>模型</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>BERT model path:</source>
-        <translation type="unfinished"></translation>
+        <translation>BERT 模型路径：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Path to the BERT language model file</source>
-        <translation type="unfinished"></translation>
+        <translation>BERT 语言模型文件的路径</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>GLID-3-XL VAE model path:</source>
-        <translation type="unfinished"></translation>
+        <translation>GLID-3-XL VAE 模型路径：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Path to the VAE latent image encoding/decoding model file</source>
-        <translation type="unfinished"></translation>
+        <translation>VAE 潜空间图像编码/解码模型文件的路径</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>CLIP model name:</source>
-        <translation type="unfinished"></translation>
+        <translation>CLIP 模型名称：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Name of the CLIP language model to use.</source>
-        <translation type="unfinished"></translation>
+        <translation>要使用的 CLIP 语言模型的名称。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Enable global error handler:</source>
-        <translation type="unfinished"></translation>
+        <translation>启用全局错误处理程序：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Attempt to catch and report global application errors instead of crashing. Disabling this makes it easier to debug certain errors.</source>
-        <translation type="unfinished"></translation>
+        <translation>尝试捕获并报告全局应用程序错误，而不是直接崩溃。禁用此项更便于调试某些错误。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Warn about keybinding issues:</source>
-        <translation type="unfinished"></translation>
+        <translation>快捷键有问题时警告：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Show an alert when keybinding issues are found on startup.</source>
-        <translation type="unfinished"></translation>
+        <translation>启动时发现快捷键问题时显示提醒。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Alerts</source>
-        <translation type="unfinished"></translation>
+        <translation>提醒</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Warn when saving without layers:</source>
-        <translation type="unfinished"></translation>
+        <translation>保存会丢失图层时警告：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Show a warning popup when saving a multi-layer image in a format that discards layer data.</source>
-        <translation type="unfinished"></translation>
+        <translation>以会丢弃图层数据的格式保存多图层图像时，弹出警告。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Warn when saving without transparency:</source>
-        <translation type="unfinished"></translation>
+        <translation>保存会丢失透明度时警告：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Show a warning popup when saving an image with transparency in a format that doesn't support it.</source>
-        <translation type="unfinished"></translation>
+        <translation>以不支持透明度的格式保存带透明度的图像时，弹出警告。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Warn when saving without metadata:</source>
-        <translation type="unfinished"></translation>
+        <translation>保存会丢失元数据时警告：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Show a warning popup when saving an image in a format that discards metadata.</source>
-        <translation type="unfinished"></translation>
+        <translation>以会丢弃元数据的格式保存图像时，弹出警告。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Warn when saving drops EXIF, XMP, IPTC or comments:</source>
-        <translation type="unfinished"></translation>
+        <translation>保存会丢失 EXIF、XMP、IPTC 或注释时警告：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Show a warning popup, listing what would be lost, when saving an image in a format that can't keep all of its metadata.</source>
-        <translation type="unfinished"></translation>
+        <translation>以无法保留全部元数据的格式保存图像时，弹出警告并列出将丢失的内容。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Warn when saving in a format that cannot be loaded:</source>
-        <translation type="unfinished"></translation>
+        <translation>以无法读取的格式保存时警告：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Show a warning popup when saving an image in a format that can't be loaded.</source>
-        <translation type="unfinished"></translation>
+        <translation>以无法读取的格式保存图像时，弹出警告。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Warn when saving in a format that changes image size:</source>
-        <translation type="unfinished"></translation>
+        <translation>以会改变图像大小的格式保存时警告：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Show a warning popup when saving an image in a format that requires a specific resolution.</source>
-        <translation type="unfinished"></translation>
+        <translation>以要求特定分辨率的格式保存图像时，弹出警告。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Warn when saving in a format that removes color:</source>
-        <translation type="unfinished"></translation>
+        <translation>以会去除颜色的格式保存时警告：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Show a warning popup when saving an image in a format that does not support color.</source>
-        <translation type="unfinished"></translation>
+        <translation>以不支持彩色的格式保存图像时，弹出警告。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Warn when loading libmypaint fails:</source>
-        <translation type="unfinished"></translation>
+        <translation>libmypaint 加载失败时警告：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Show a warning popup when the brush tool cannot be used because of missing libraries.</source>
-        <translation type="unfinished"></translation>
+        <translation>因缺少库而无法使用画笔工具时，弹出警告。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Always save metadata:</source>
-        <translation type="unfinished"></translation>
+        <translation>总是保存元数据：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>When saving an image that has no image generation metadata, whether to add the current generation parameters: always, never, or ask every time.</source>
-        <translation type="unfinished"></translation>
+        <translation>保存没有图像生成元数据的图像时，是否添加当前的生成参数：总是、从不或每次询问。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>confirm</source>
-        <translation type="unfinished"></translation>
+        <translation>确认</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>cancel</source>
-        <translation type="unfinished"></translation>
+        <translation>取消</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>always_ask</source>
-        <translation type="unfinished"></translation>
+        <translation>每次询问</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Always update metadata:</source>
-        <translation type="unfinished"></translation>
+        <translation>总是更新元数据：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>When saving an image whose image generation metadata is out of date, whether to update it with the current generation parameters: always, never, or ask every time.</source>
-        <translation type="unfinished"></translation>
+        <translation>保存图像生成元数据已过时的图像时，是否用当前的生成参数更新元数据：总是、从不或每次询问。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Warn when cropping deletes layers:</source>
-        <translation type="unfinished"></translation>
+        <translation>裁剪会删除图层时警告：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Warn when cropping the image or a layer group deletes one or more layers.</source>
-        <translation type="unfinished"></translation>
+        <translation>裁剪图像或图层组会删除一个或多个图层时发出警告。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Warn when layer lock or visibility forces new layer creation</source>
-        <translation type="unfinished"></translation>
+        <translation>图层锁定或可见性导致新建图层时警告</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Warn when image generation creates a new layer because it cannot insert into the active layer.</source>
-        <translation type="unfinished"></translation>
+        <translation>图像生成因无法插入当前图层而新建图层时发出警告。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Added font directory:</source>
-        <translation type="unfinished"></translation>
+        <translation>附加字体目录：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Directory to search for additional font files to load</source>
-        <translation type="unfinished"></translation>
+        <translation>搜索并加载附加字体文件的目录</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Added MyPaint brush directory:</source>
-        <translation type="unfinished"></translation>
+        <translation>附加 MyPaint 画笔目录：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Directory to search for additional MyPaint brush files to load</source>
-        <translation type="unfinished"></translation>
+        <translation>搜索并加载附加 MyPaint 画笔文件的目录</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>libmypaint library directory:</source>
-        <translation type="unfinished"></translation>
+        <translation>libmypaint 库目录：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Directory to search for libmypaint library files if unable to load default libraries</source>
-        <translation type="unfinished"></translation>
+        <translation>无法加载默认库时，搜索 libmypaint 库文件的目录</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Stable Diffusion backend directory:</source>
-        <translation type="unfinished"></translation>
+        <translation>Stable Diffusion 后端目录：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Directory where IntraPaint installs Stable Diffusion backends. Installs can take many gigabytes, so this can be on another drive.</source>
-        <translation type="unfinished"></translation>
+        <translation>IntraPaint 安装 Stable Diffusion 后端的目录。安装可能占用数 GB 甚至更多空间，因此可以设在其他磁盘上。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Autosave a recovery copy:</source>
-        <translation type="unfinished"></translation>
+        <translation>自动保存恢复副本：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Periodically save a copy of the open image, and offer to restore it if IntraPaint closes without quitting normally. The copy is deleted when you quit, save, or open another image.</source>
-        <translation type="unfinished"></translation>
+        <translation>定期保存当前打开图像的副本，并在 IntraPaint 未正常退出而关闭时询问是否恢复该副本。退出、保存或打开其他图像时会删除该副本。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Autosave after idle seconds:</source>
-        <translation type="unfinished"></translation>
+        <translation>空闲后自动保存（秒）：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Seconds without changes before the recovery copy is updated.</source>
-        <translation type="unfinished"></translation>
+        <translation>连续无更改达到此秒数后，更新恢复副本。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Autosave at least every N seconds:</source>
-        <translation type="unfinished"></translation>
+        <translation>至少每隔 N 秒自动保存：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Longest time between recovery copy updates while you keep editing without a pause. Updates still wait for the current brush stroke or image generation to finish.</source>
-        <translation type="unfinished"></translation>
+        <translation>持续编辑不停顿时，两次更新恢复副本之间的最长间隔。更新仍会等待当前笔触或图像生成完成。</translation>
     </message>
 </context>
 <context>
