@@ -172,9 +172,11 @@ class MainWindow(QMainWindow):
         self._central_widget.addWidget(self._main_widget)
         self.setCentralWidget(self._central_widget)
         self._central_widget.setCurrentWidget(self._main_widget)
-        # The dock layout from before the image selector hid the docks:
+        # The dock layout from before the image selector opened, which `save_dock_state` saves while it shows:
         self._dock_state_before_selector: Optional[QByteArray] = None
         self._docks_open_before_selector: list[PanelDock] = []
+        # The size of each open docked dock before the image selector hid it, for `_restore_dock_sizes`:
+        self._dock_sizes_before_selector: dict[PanelDock, QSize] = {}
 
         # Loading indicator:
         self._is_loading = False
@@ -515,6 +517,11 @@ class MainWindow(QMainWindow):
 
         Showing it displays whichever batch the selector holds. To pick the batch, call `show_generated_options` or
         `restore_previous_image_selection_options` instead.
+
+        While it shows, docked docks are hidden so it fills the window, and open floating docks stay open but disabled,
+        so the layout can't change under it. Hiding a floating dock would let a Wayland compositor re-place its window
+        when it shows again, so neither path hides a floating dock or calls `restoreState`, which hides and re-shows
+        every floating dock.
         """
         is_visible = self.is_image_selector_visible()
         if visible == is_visible:
@@ -524,8 +531,13 @@ class MainWindow(QMainWindow):
             self._app_state.set_app_state(APP_STATE_SELECTION)
             self._dock_state_before_selector = self._save_state_with_waiting_docks()
             self._docks_open_before_selector = [dock for dock in self.docks if not dock.isHidden()]
-            for dock in self.docks:
-                dock.hide()
+            self._dock_sizes_before_selector = {dock: dock.size() for dock in self._docks_open_before_selector
+                                                if not dock.isFloating()}
+            for dock in self._docks_open_before_selector:
+                if dock.isFloating():
+                    dock.setEnabled(False)
+                else:
+                    dock.hide()
             self._rails.set_suspended(True)
             self._central_widget.addWidget(selector)
             self._central_widget.setCurrentWidget(selector)
@@ -541,14 +553,25 @@ class MainWindow(QMainWindow):
             self._rails.set_suspended(False)
             # Hidden docks keep their place, so showing them again brings the layout back without rebuilding it:
             for dock in self._docks_open_before_selector:
-                if dock.is_available:
+                dock.setEnabled(True)
+                if dock.isHidden() and dock.is_available:
                     dock.show()
-            # Qt forgets split sizes while every dock in an area is hidden, so the saved sizes are put back:
-            if self._dock_state_before_selector is not None:
-                self._restore_layout(self._dock_state_before_selector)
+            self._restore_dock_sizes(self._dock_sizes_before_selector)
             self._dock_state_before_selector = None
             self._docks_open_before_selector = []
+            self._dock_sizes_before_selector = {}
         self._report_previous_options_available()
+
+    def _restore_dock_sizes(self, sizes: dict[PanelDock, QSize]) -> None:
+        """Resizes each open docked dock among `sizes` to its size there.
+
+        Qt forgets the splits between an area's docks while all of them are hidden, and keeps only the area's depth.
+        """
+        docks = [dock for dock in sizes if not dock.isHidden() and not dock.isFloating()]
+        if len(docks) == 0:
+            return
+        self.resizeDocks(docks, [sizes[dock].width() for dock in docks], Qt.Orientation.Horizontal)
+        self.resizeDocks(docks, [sizes[dock].height() for dock in docks], Qt.Orientation.Vertical)
 
     def show_generated_options(self, paste_mask: Optional[QImage] = None) -> None:
         """Shows the selection screen for a generation that is starting, with placeholders for the results.
