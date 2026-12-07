@@ -53,7 +53,7 @@ class SavedColorsPanel(QWidget):
     """Saved color swatches in a scrolling grid, with buttons that save or remove the current color.
 
     With `inline_controls` false, the count label and buttons stay out of the panel's layout, for an owner that shows
-    them elsewhere, such as in a section header. `summary_changed` carries the count text for that owner.
+    them elsewhere, such as the count in a section header. `summary_changed` carries the count text for that owner.
     """
 
     color_clicked = Signal(QColor)

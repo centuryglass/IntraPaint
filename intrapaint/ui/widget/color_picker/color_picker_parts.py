@@ -23,8 +23,8 @@ class ColorPickerParts(QObject):
     """The color picker's parts, kept on one color.
 
     `swatch_widget` goes at the start of the header: the panel passes its color pair, the dialog its color comparison.
-    With `section_controls`, the saved colors panel and recent colors row leave their labels and buttons to the owner's
-    section headers.
+    With `section_controls`, the saved colors panel and recent colors row leave their labels to the owner's section
+    headers, and the saved colors panel leaves its Save and Remove buttons for the owner to place.
     """
 
     color_selected = Signal(QColor)

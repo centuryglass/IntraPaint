@@ -6,6 +6,8 @@ panels:
   strip stacks it in the first column.
 - Each section is optional. A plan opens each section that fits, in the order Wheel, Sliders, Recent, Saved, and
   collapses the rest to their summaries. A click on a collapsed section's header opens its body in a popover.
+- The Saved section shows Save and Remove below its swatches, in every arrangement, so its header is no wider than
+  its title and summary.
 - A side panel stacks the sections. A strip packs them into columns (`intrapaint.ui.layout.column_packing`).
 - Plans measure the ring at its minimum size. Once a plan is applied, the ring grows to the largest size that still
   fits, up to a strip column's width (`strip_section_max_width`), and the saved colors take the height left after that.
@@ -154,22 +156,18 @@ class ColorControlPanel(FitToolPanel):
         self._sliders_section = PanelSection(SLIDERS_SECTION_TITLE, parts.slider_block)
         parts.slider_block.setMaximumWidth(strip_section_max_width())
         self._recent_section = PanelSection(RECENT_SECTION_TITLE, parts.recent_colors_row)
-        # The Saved tab shows Save and Remove below the saved colors, while the section has them in its header:
-        self._saved_tab_buttons = QWidget()
-        self._saved_tab_buttons_layout = QHBoxLayout(self._saved_tab_buttons)
-        self._saved_tab_buttons_layout.setContentsMargins(0, 0, 0, 0)
-        self._saved_tab_buttons.hide()
-        saved_body: QWidget = parts.saved_colors_panel
-        if standalone:
-            saved_body = QWidget()
-            saved_layout = QVBoxLayout(saved_body)
-            saved_layout.setContentsMargins(0, 0, 0, 0)
-            saved_layout.addWidget(parts.saved_colors_panel)
-            saved_layout.addWidget(self._saved_tab_buttons)
-            saved_layout.addStretch(1)
+        saved_buttons = QWidget()
+        saved_buttons_layout = QHBoxLayout(saved_buttons)
+        saved_buttons_layout.setContentsMargins(0, 0, 0, 0)
+        saved_buttons_layout.addWidget(parts.saved_colors_panel.save_button)
+        saved_buttons_layout.addWidget(parts.saved_colors_panel.remove_button)
+        saved_body = QWidget()
+        saved_layout = QVBoxLayout(saved_body)
+        saved_layout.setContentsMargins(0, 0, 0, 0)
+        saved_layout.addWidget(parts.saved_colors_panel)
+        saved_layout.addWidget(saved_buttons)
+        saved_layout.addStretch(1)
         self._saved_section = PanelSection(SAVED_SECTION_TITLE, saved_body)
-        self._saved_section.add_header_widget(parts.saved_colors_panel.save_button)
-        self._saved_section.add_header_widget(parts.saved_colors_panel.remove_button)
         self._sections = (self._wheel_section, self._sliders_section, self._recent_section, self._saved_section)
         self._tab_pages = (self._wheel_section, self._sliders_section, self._saved_section)
         if self._tab_bar is not None:
@@ -397,28 +395,18 @@ class ColorControlPanel(FitToolPanel):
         return placement[TABS_INDEX] is not None and (placement[0] is None or placement[1] is None)
 
     def _show_tabs(self, shown: bool) -> None:
-        """Switches between tabs and sections: the section headers, where Save and Remove sit, and the sections' order,
-        which puts Recent after the tab pages."""
+        """Switches between tabs and sections: the section headers, and the sections' order, which puts Recent after
+        the tab pages."""
         if shown == self._tabs_shown or self._tab_bar is None:
             return
         self._tabs_shown = shown
         self._tab_bar.setVisible(shown)
-        buttons = (self._parts.saved_colors_panel.save_button, self._parts.saved_colors_panel.remove_button)
         for section in self._sections:
             section.set_header_visible(not shown)
-        if shown:
-            for button in buttons:
-                self._saved_section.remove_header_widget(button)
-                self._saved_tab_buttons_layout.addWidget(button)
-                button.show()
-        else:
-            for button in buttons:
-                self._saved_tab_buttons_layout.removeWidget(button)
-                self._saved_section.add_header_widget(button)
+        if not shown:
             for page in self._tab_pages:
                 page.setMinimumSize(0, 0)
                 page.show()
-        self._saved_tab_buttons.setVisible(shown)
         self._take_items(self._section_layout)
         order = (self._wheel_section, self._sliders_section, self._saved_section, self._recent_section) if shown \
             else self._sections
