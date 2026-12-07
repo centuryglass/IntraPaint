@@ -94,7 +94,8 @@ def cap_side_column(widget: QWidget) -> None:
     A widget marked with `set_own_side_width` keeps the maximum width it has.
 
     A capped widget sits at the left of a box or grid layout cell with no horizontal alignment. One with a horizontal
-    alignment shrinks to its preferred width instead. The minimum width is measured now, so call it again after a change that widens the content.
+    alignment shrinks to its preferred width instead. The minimum width is measured now, so call it again after a
+    change that widens the content.
     """
     if has_own_side_width(widget):
         return
