@@ -8,9 +8,10 @@ from PySide6.QtCore import QPoint, QRect
 from PySide6.QtGui import QPainter, QImage
 
 from intrapaint.image.brush.qt_paint_brush import QtPaintBrush
+from intrapaint.image.brush.sample_source import copy_with_transparency
 from intrapaint.image.layers.image_layer import ImageLayer
-from intrapaint.util.visual.image_utils import create_transparent_image, image_data_as_numpy_8bit, numpy_bounds_index, \
-    NpAnyArray, np_composite_with_mask
+from intrapaint.util.visual.image_utils import image_data_as_numpy_8bit, numpy_bounds_index, NpAnyArray, \
+    np_composite_with_mask
 
 
 class CloneStampBrush(QtPaintBrush):
@@ -59,21 +60,14 @@ class CloneStampBrush(QtPaintBrush):
             self._draw_segment_with_offset_source(segment_image, layer_image, bounds)
 
     def _get_stamp_source_image(self, source_bounds: QRect) -> tuple[QImage, NpAnyArray]:
-        layer = self.layer
-        assert layer is not None
-        if layer.bounds.contains(source_bounds):
-            sample_source = self._prev_image_buffer.copy(source_bounds)
-            np_source = image_data_as_numpy_8bit(sample_source)
+        """Returns the content to clone within source_bounds, from the sample source or else the layer at stroke start,
+           transparent where the source has none."""
+        sample_source = self.sample_source
+        if sample_source is None:
+            source_image = copy_with_transparency(self._prev_image_buffer, source_bounds)
         else:
-            sample_source = create_transparent_image(source_bounds.size())
-            np_source = image_data_as_numpy_8bit(sample_source)
-            overlap = layer.bounds.intersected(source_bounds)
-            if not overlap.isEmpty():
-                sample_intersect_bounds = overlap.translated(-source_bounds.x(), -source_bounds.y())
-                sample_source_intersect = numpy_bounds_index(np_source, sample_intersect_bounds)
-                prev_image_intersect = numpy_bounds_index(image_data_as_numpy_8bit(self._prev_image_buffer), overlap)
-                sample_source_intersect[:, :, :] = prev_image_intersect[:, :, :]
-        return sample_source, np_source
+            source_image = sample_source.sample(source_bounds)
+        return source_image, image_data_as_numpy_8bit(source_image)
 
     def _draw_segment_with_offset_source(self, segment_image: QImage, layer_image: QImage, bounds: QRect) -> None:
         if self._source_offset is None or self._source_offset.isNull():

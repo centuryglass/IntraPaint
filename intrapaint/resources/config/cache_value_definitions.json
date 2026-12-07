@@ -731,6 +731,15 @@
         "default": true,
         "saved": true
     },
+    "clone_stamp_tool_sample_merged": {
+        "label": "Sample merged",
+        "category": "Cache",
+        "subcategory": "Clone Stamp Tool",
+        "description": "If checked, the clone stamp copies from every visible layer combined, not just the current layer.",
+        "type": "bool",
+        "default": false,
+        "saved": true
+    },
     "clone_stamp_tool_source_mode": {
         "label": "Source mode:",
         "category": "Cache",

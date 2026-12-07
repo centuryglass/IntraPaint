@@ -2,11 +2,12 @@
 from typing import Optional
 
 from PySide6.QtCore import QPoint, Signal
-from PySide6.QtWidgets import QApplication, QGridLayout, QWidget
+from PySide6.QtWidgets import QApplication, QCheckBox, QGridLayout, QWidget
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
+from intrapaint.ui.input_fields.field_factory import create_control_widget
 from intrapaint.ui.input_fields.number_field import NumberField
 from intrapaint.ui.input_fields.segmented_control import DisplayMode, Segment, SegmentedControl
 from intrapaint.ui.layout.panel_fit import Orientation
@@ -31,6 +32,9 @@ LABEL_TEXT_OFFSET_X = _tr('Offset X')
 LABEL_TEXT_OFFSET_Y = _tr('Offset Y')
 LABEL_TEXT_POSITION_X = _tr('Source X')
 LABEL_TEXT_POSITION_Y = _tr('Source Y')
+SAMPLE_MERGED_TOOLTIP = _tr('Clone from all visible layers. Paint on an empty layer to retouch without changing the '
+                            'original. On a layer with content, the stroke copies other layers\' content into it. The '
+                            'result matches the image only on a full-opacity layer with normal blending.')
 
 
 class CloneStampToolPanel(StrokeToolPanel):
@@ -74,7 +78,10 @@ class CloneStampToolPanel(StrokeToolPanel):
         fields_layout.addWidget(self._y_field, 1, 0)
         self._fields_layout = fields_layout
         self._y_beside_x = False
-        self._section = tool_section(SOURCE_SECTION_TITLE, self._source_mode_control, fields)
+        sample_merged_checkbox = create_control_widget(cache, Cache.CLONE_STAMP_TOOL_SAMPLE_MERGED)
+        assert isinstance(sample_merged_checkbox, QCheckBox)
+        sample_merged_checkbox.setToolTip(SAMPLE_MERGED_TOOLTIP)
+        self._section = tool_section(SOURCE_SECTION_TITLE, self._source_mode_control, fields, sample_merged_checkbox)
         self._column_width = max(FIELD_COLUMN_MAX_WIDTH, self._section.minimumSizeHint().width())
         self._section.setMaximumWidth(self._column_width)
         self.add_tool_section(self._section)

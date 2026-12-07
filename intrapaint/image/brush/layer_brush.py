@@ -6,6 +6,7 @@ from weakref import WeakSet
 from PySide6.QtCore import QTimer
 from PySide6.QtGui import QColor, QImage
 
+from intrapaint.image.brush.sample_source import SampleSource
 from intrapaint.image.layers.image_layer import ImageLayer
 from intrapaint.ui.modal.modal_utils import show_error_dialog
 from intrapaint.util.shared_text import (ERROR_MESSAGE_LAYER_NONE, ERROR_MESSAGE_LAYER_HIDDEN,
@@ -59,6 +60,7 @@ class LayerBrush:
         self._color = QColor(0, 0, 0)
         self._brush_size = 1
         self._drawing = False
+        self._sample_source: Optional[SampleSource] = None
         if layer is not None:
             self.connect_to_layer(layer)
 
@@ -116,6 +118,20 @@ class LayerBrush:
         return self._layer
 
     @property
+    def sample_source(self) -> Optional[SampleSource]:
+        """Where brushes that copy image content read it from. None means the brush's own layer.
+
+        Each stroke takes a new snapshot from the source when it starts. A source set mid-stroke snapshots at once.
+        """
+        return self._sample_source
+
+    @sample_source.setter
+    def sample_source(self, source: Optional[SampleSource]) -> None:
+        self._sample_source = source
+        if source is not None and self._drawing and self._layer is not None:
+            source.snapshot(self._layer)
+
+    @property
     def input_mask(self) -> Optional[QImage]:
         """Access the optional input mask image."""
         return self._mask
@@ -128,6 +144,8 @@ class LayerBrush:
             self.end_stroke()
         self._drawing = True
         LayerBrush._drawing_brushes.add(self)
+        if self._sample_source is not None:
+            self._sample_source.snapshot(self._layer)
 
     def stroke_to(self, x: float, y: float, pressure: Optional[float], x_tilt: Optional[float],
                   y_tilt: Optional[float]) -> None:

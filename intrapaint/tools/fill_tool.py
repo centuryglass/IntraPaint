@@ -3,7 +3,7 @@ from typing import Optional
 
 import numpy as np
 from PySide6.QtCore import Qt, QPoint, QRect, QRectF
-from PySide6.QtGui import QImage, QIcon, QCursor, QMouseEvent, QColor, QPainter, QTransform, QBrush
+from PySide6.QtGui import QImage, QIcon, QCursor, QMouseEvent, QColor, QPainter, QBrush
 from PySide6.QtWidgets import QWidget, QApplication
 
 from intrapaint.config.application_config import AppConfig
@@ -11,6 +11,7 @@ from intrapaint.config.cache import Cache
 from intrapaint.config.config import ConfigRef
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller import color_controller
+from intrapaint.image.brush.sample_source import MergedSampleSource
 from intrapaint.image.layers.image_layer import ImageLayer
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.image.layers.layer import Layer
@@ -94,16 +95,9 @@ class FillTool(BaseTool):
             if not layer.bounds.contains(layer_point):
                 return True
             if self._sample_merged:
-                merged_image_bounds = self._image_stack.merged_layer_bounds
-                full_image = self._image_stack.qimage(crop_to_image=False)
-                projected_image_content = create_transparent_image(layer.size)
-                painter = QPainter(projected_image_content)
-                transform = QTransform.fromTranslate(merged_image_bounds.x(),
-                                                     merged_image_bounds.y()) * layer.transform.inverted()[0]
-                painter.setTransform(transform)
-                painter.drawImage(0, 0, full_image)
-                painter.end()
-                fill_image = projected_image_content
+                merged_source = MergedSampleSource(self._image_stack)
+                merged_source.snapshot(layer)
+                fill_image = merged_source.sample(layer.bounds)
                 layer_image = layer.image
             else:
                 fill_image = layer.image

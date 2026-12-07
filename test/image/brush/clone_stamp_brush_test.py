@@ -1,14 +1,16 @@
-"""Tests CloneStampBrush output in both source modes against golden images, and checks properties that must hold for
-   any clone stroke."""
+"""Tests CloneStampBrush output in both source modes against golden images, checks properties that must hold for
+   any clone stroke, and checks cloning from every visible layer through a MergedSampleSource."""
 import numpy as np
-from PySide6.QtCore import QPoint, QRect
-from PySide6.QtGui import QImage
+from PySide6.QtCore import QPoint, QRect, QSize
+from PySide6.QtGui import QImage, QTransform, QColor
 
 from intrapaint.image.brush.clone_stamp_brush import CloneStampBrush
+from intrapaint.image.brush.sample_source import MergedSampleSource
 from intrapaint.image.layers.image_layer import ImageLayer
-from intrapaint.util.visual.image_utils import image_data_as_numpy_8bit, NpUInt8Array
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.util.visual.image_utils import image_data_as_numpy_8bit, NpUInt8Array, create_transparent_image
 from test.image.brush.brush_test_case import BrushTestCase, StrokePoint, brush_test_pattern, \
-    opacity_gradient_image, line_points, rect_mask
+    opacity_gradient_image, line_points, rect_mask, LAYER_SIZE
 from test.image.brush.qt_paint_brush_test import zigzag_points
 
 GOLDEN_DIR = 'test/resources/test_images/clone_stamp'
@@ -17,6 +19,8 @@ GOLDEN_DIR = 'test/resources/test_images/clone_stamp'
 SOURCE_OFFSET = QPoint(15, 25)
 # Fixed source point at the corner of brush_test_pattern's transparent and half-transparent bands:
 SOURCE_POS = QPoint(124, 100)
+# Opaque blue as stored in ARGB32 pixel bytes:
+BLUE_BGRA = (255, 0, 0, 255)
 
 
 def offset_source(initial_image: QImage, offset: QPoint) -> NpUInt8Array:
@@ -300,3 +304,92 @@ class CloneStampBrushTest(BrushTestCase):
         """Fixed-source output doesn't depend on when buffered input is drawn."""
         self.brush.source_pos = SOURCE_POS
         self.assert_mid_stroke_draws_match_one_draw_at_end()
+
+
+class CloneStampMergedSampleTest(BrushTestCase):
+    """Drives CloneStampBrush on an empty layer above a content layer, sampling every visible layer."""
+
+    brush: CloneStampBrush
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.image_stack = ImageStack(LAYER_SIZE, LAYER_SIZE, QSize(8, 8), QSize(1024, 1024), self.undo_stack,
+                                      self.app_config, self.cache)
+        self.content_layer = self.image_stack.create_layer('content', brush_test_pattern())
+        self.brush = CloneStampBrush()
+        self.brush.brush_size = 16
+        self.brush.opacity = 1.0
+        self.brush.hardness = 1.0
+        self.brush.antialiasing = False
+        self.brush.source_offset = SOURCE_OFFSET
+        self.brush.sample_source = MergedSampleSource(self.image_stack)
+        self.use_empty_layer(LAYER_SIZE)
+
+    def use_empty_layer(self, size: QSize, transform: QTransform | None = None) -> None:
+        """Adds a transparent layer above the content layer and connects the brush to it."""
+        self.layer = self.image_stack.create_layer('empty', create_transparent_image(size), transform=transform)
+        self.image_stack.active_layer = self.layer
+        self.brush.connect_to_layer(self.layer)
+
+    def assert_cloned(self, image: QImage, expected: NpUInt8Array) -> None:
+        """Asserts that the stroke changed some pixels, and that each matches expected."""
+        changed = changed_pixels(image, create_transparent_image(image.size()))
+        self.assertTrue(np.any(changed))
+        np.testing.assert_array_equal(image_data_as_numpy_8bit(image)[changed], expected[changed])
+
+    def test_offset_stroke_on_empty_layer_reproduces_lower_layer(self) -> None:
+        """An offset-mode stroke on an empty layer copies the content layer below from the source offset."""
+        image = self.stroke(zigzag_points())
+        self.assert_cloned(image, offset_source(brush_test_pattern(), SOURCE_OFFSET))
+
+    def test_fixed_source_stroke_on_empty_layer_reproduces_lower_layer(self) -> None:
+        """A fixed-source stamp on an empty layer copies the content layer's patch around the source point."""
+        self.brush.source_pos = QPoint(30, 30)
+        image = self.stroke([(40, 60)])
+        np_initial = image_data_as_numpy_8bit(brush_test_pattern())
+        np_image = image_data_as_numpy_8bit(image)
+        changed = changed_pixels(image, create_transparent_image(image.size()))
+        self.assertTrue(np.any(changed[52:68, 32:48]))
+        np.testing.assert_array_equal(np_image[52:68, 32:48][changed[52:68, 32:48]],
+                                      np_initial[22:38, 22:38][changed[52:68, 32:48]])
+
+    def test_source_outside_active_layer_clones_merged_content(self) -> None:
+        """A source outside the active layer's bounds clones the content there, not transparency."""
+        self.image_stack.remove_layer(self.layer)
+        self.use_empty_layer(QSize(64, 64))
+        self.brush.source_offset = QPoint(100, 0)
+        image = self.stroke(line_points(QPoint(10, 30), QPoint(40, 30), 8))
+        np_pattern = image_data_as_numpy_8bit(brush_test_pattern())
+        self.assert_cloned(image, np_pattern[:64, 100:164])
+
+    def test_translated_layer_samples_image_position(self) -> None:
+        """On a translated layer, the source is read at the image position the layer's pixels cover."""
+        self.image_stack.remove_layer(self.layer)
+        self.use_empty_layer(QSize(64, 64), QTransform.fromTranslate(50, 20))
+        self.brush.source_offset = QPoint(10, 5)
+        image = self.stroke(line_points(QPoint(10, 30), QPoint(40, 30), 8))
+        np_pattern = image_data_as_numpy_8bit(brush_test_pattern())
+        self.assert_cloned(image, np_pattern[25:89, 60:124])
+
+    def test_scaled_layer_samples_through_inverse_transform(self) -> None:
+        """On a scaled layer, a layer-local source offset is read through the layer's transform."""
+        self.image_stack.remove_layer(self.content_layer)
+        # Red on the left half of the image, blue on the right:
+        halves = QImage(LAYER_SIZE, QImage.Format.Format_ARGB32_Premultiplied)
+        halves.fill(QColor(255, 0, 0))
+        image_data_as_numpy_8bit(halves)[:, LAYER_SIZE.width() // 2:] = BLUE_BGRA
+        self.content_layer = self.image_stack.create_layer('content', halves)
+        self.image_stack.remove_layer(self.layer)
+        self.use_empty_layer(QSize(48, 48), QTransform.fromScale(2, 2))
+        self.brush.source_offset = QPoint(30, 0)
+        # Layer x 20 maps to image x 40 in the red half, and its source at layer x 50 maps to image x 100, which is
+        # blue. Read as an image offset, the source would be at image x 70, which is red.
+        image = self.stroke([(20, 20)])
+        np_image = image_data_as_numpy_8bit(image)
+        self.assertEqual(tuple(np_image[20, 20]), BLUE_BGRA)
+
+    def test_sample_source_none_reads_own_layer(self) -> None:
+        """With no sample source, a stroke on an empty layer clones only its own transparent pixels."""
+        self.brush.sample_source = None
+        image = self.stroke(zigzag_points())
+        self.assert_images_equal(image, create_transparent_image(LAYER_SIZE))
