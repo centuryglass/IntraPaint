@@ -11700,11 +11700,6 @@ Click to pick, or press Esc to cancel</source>
     </message>
     <message>
         <location filename="../../ui/window/main_window.py"/>
-        <source>Inpainting failure</source>
-        <translation>局部重绘失败</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/main_window.py"/>
         <source>Generation stopped before any images were ready.</source>
         <translation>生成在任何图像完成之前就已停止。</translation>
     </message>
@@ -11712,6 +11707,10 @@ Click to pick, or press Esc to cancel</source>
         <location filename="../../ui/window/main_window.py"/>
         <source>Generation finished without any images.</source>
         <translation>生成已结束，但没有得到任何图像。</translation>
+    </message>
+    <message>
+        <source>Inpainting failure</source>
+        <translation type="vanished">局部重绘失败</translation>
     </message>
 </context>
 <context>
