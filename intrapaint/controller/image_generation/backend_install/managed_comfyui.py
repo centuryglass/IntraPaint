@@ -26,11 +26,14 @@ DEFAULT_STOP_GRACE_SECONDS = 10.0
 # The grace period `stop_blocking` gives the process when IntraPaint quits, before killing it:
 QUIT_STOP_GRACE_SECONDS = 3.0
 
-# Keys of the `install` dict a saved backend entry holds for an install IntraPaint can launch:
+# Keys of the `install` dict a saved backend entry holds for an install on this computer. An install IntraPaint can
+# launch has every key. One it can't, such as a WebUI or another app's ComfyUI, has only the path and owner:
 INSTALL_PATH_KEY = 'path'
 INSTALL_LAUNCH_COMMAND_KEY = 'launch_command'
 INSTALL_PORT_KEY = 'port'
 INSTALL_OWNER_KEY = 'owner'
+"""An `InstallOwner` value, or for an install another app manages, that app's `sd_backend_client.InstallOwner`
+value."""
 # Boolean switches in the same dict. A missing or non-bool value reads as on (`install_switch`):
 INSTALL_START_WITH_APP_KEY = 'start_with_intrapaint'
 """Whether IntraPaint starts the install at startup when its backend doesn't answer."""

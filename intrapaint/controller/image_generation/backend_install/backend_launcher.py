@@ -14,7 +14,8 @@ from sd_backend_client import ManagedState
 
 from intrapaint.config.saved_backends import KIND_COMFYUI, SavedBackend
 from intrapaint.controller.image_generation.backend_install.managed_comfyui import DEFAULT_READY_TIMEOUT_SECONDS, \
-    INSTALL_START_WITH_APP_KEY, INSTALL_STOP_ON_EXIT_KEY, ManagedComfyUI, WaitResult, install_switch
+    INSTALL_LAUNCH_COMMAND_KEY, INSTALL_START_WITH_APP_KEY, INSTALL_STOP_ON_EXIT_KEY, ManagedComfyUI, WaitResult, \
+    install_switch
 from intrapaint.ui.layout.panel_fit import held_weakly
 from intrapaint.util.main_thread import assert_main_thread
 
@@ -60,7 +61,7 @@ class BackendLauncher(QObject):
         return entry.install is not None and install_switch(entry.install, INSTALL_START_WITH_APP_KEY)
 
     def is_launchable(self, entry: SavedBackend) -> bool:
-        """Returns whether an entry is ComfyUI with an install this class can run."""
+        """Returns whether an entry is ComfyUI with an install this class can run, one with a launch command."""
         return self._managed_for(entry) is not None
 
     def is_starting(self, entry_id: str) -> bool:
@@ -125,7 +126,7 @@ class BackendLauncher(QObject):
 
     def _managed_for(self, entry: SavedBackend) -> Optional[ManagedComfyUI]:
         """Returns the entry's `ManagedComfyUI`, built on first use. A changed install rebuilds it unless it runs."""
-        if entry.kind != KIND_COMFYUI or entry.install is None:
+        if entry.kind != KIND_COMFYUI or entry.install is None or INSTALL_LAUNCH_COMMAND_KEY not in entry.install:
             return None
         managed = self._managed.get(entry.id)
         if managed is not None and (self._installs[entry.id] == entry.install or managed.is_running

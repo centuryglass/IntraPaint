@@ -1,0 +1,101 @@
+"""Tests `backend_detection`: listing detection results, checking a saved backend, and saving a chosen result."""
+from pathlib import Path
+from unittest.mock import patch
+
+from sd_backend_client import BackendKind, DetectedServer, Finding, FindingCode, InstallOwner
+
+from intrapaint.config.saved_backends import KIND_COMFYUI, KIND_WEBUI, load_backends
+from intrapaint.controller.image_generation.backend_detection import check_backend, entry_install_path, \
+    install_url, save_found
+from intrapaint.controller.image_generation.backend_install.managed_comfyui import INSTALL_LAUNCH_COMMAND_KEY, \
+    INSTALL_OWNER_KEY, INSTALL_PORT_KEY
+from test.base_test_case import IntraPaintTestCase
+from test.controller.image_generation.detection_fixtures import comfyui_install, forge_install, found, server
+
+MODULE = 'intrapaint.controller.image_generation.backend_detection'
+
+
+class BackendDetectionTest(IntraPaintTestCase):
+    """Covers the functions the backend window calls, with detection results built in place."""
+
+    def test_running_backends_sort_first(self) -> None:
+        """Running installs and servers come before installs that aren't running, keeping detection's order."""
+        running = comfyui_install('/a')
+        running.server = server('http://localhost:8188')
+        results = found(forge_install('/b'), running, servers=(server('http://localhost:7860', BackendKind.WEBUI),))
+        self.assertEqual([(result.kind, result.url, result.is_running) for result in results],
+                         [(KIND_COMFYUI, 'http://localhost:8188', True), (KIND_WEBUI, 'http://localhost:7860', True),
+                          (KIND_WEBUI, 'http://127.0.0.1:7860', False)])
+
+    def test_unknown_server_kind(self) -> None:
+        """A server that answered as neither kind is listed at a default URL, as that URL's kind, and dropped
+        elsewhere."""
+        refused = DetectedServer('http://localhost:7860', None, findings=[Finding(FindingCode.API_DISABLED)])
+        elsewhere = DetectedServer('http://localhost:9000', None)
+        results = found(servers=(refused, elsewhere))
+        self.assertEqual([(result.kind, result.url) for result in results], [(KIND_WEBUI, 'http://localhost:7860')])
+        self.assertEqual([finding.code for finding in results[0].findings], [FindingCode.API_DISABLED])
+
+    def test_install_url_reads_port(self) -> None:
+        """An install's URL uses its `--port`, in either form, or its kind's default port."""
+        self.assertEqual(install_url(comfyui_install()), 'http://127.0.0.1:8188')
+        self.assertEqual(install_url(comfyui_install(launch_command=['python', 'main.py', '--port', '8190'])),
+                         'http://127.0.0.1:8190')
+        self.assertEqual(install_url(forge_install(launch_args=['--api', '--port=7870'])), 'http://127.0.0.1:7870')
+        self.assertEqual(install_url(forge_install()), 'http://127.0.0.1:7860')
+
+    def test_launchable(self) -> None:
+        """Only a ComfyUI install the user set up, with a launch command, is launchable."""
+        self.assertTrue(found(comfyui_install())[0].is_launchable)
+        self.assertFalse(found(comfyui_install(owner=InstallOwner.STABILITY_MATRIX))[0].is_launchable)
+        self.assertFalse(found(forge_install())[0].is_launchable)
+
+    def test_save_running_server(self) -> None:
+        """A running server is saved by URL once, except at its kind's local default URL."""
+        local, other = found(servers=(server('http://localhost:8188'), server('http://localhost:8190')))
+        self.assertEqual(save_found(self.cache, local, ''), 'local:comfyui')
+        self.assertEqual(load_backends(self.cache), [])
+        key = save_found(self.cache, other, '')
+        self.assertEqual(save_found(self.cache, other, ''), key)
+        self.assertEqual([(entry.id, entry.url, entry.install) for entry in load_backends(self.cache)],
+                         [(key, 'http://localhost:8190', None)])
+
+    def test_save_launchable_install(self) -> None:
+        """A launchable ComfyUI is saved with its launch command and port, once per folder."""
+        result = found(comfyui_install(launch_command=['python', 'main.py', '--port', '8190']))[0]
+        key = save_found(self.cache, result, 'ComfyUI (ComfyUI)')
+        self.assertEqual(save_found(self.cache, result, 'Another name'), key)
+        entry = load_backends(self.cache)[0]
+        assert entry.install is not None
+        self.assertEqual((entry.id, entry.name, entry.url), (key, 'ComfyUI (ComfyUI)', 'http://127.0.0.1:8190'))
+        self.assertEqual(entry_install_path(entry), '/home/user/ComfyUI')
+        self.assertEqual((entry.install[INSTALL_LAUNCH_COMMAND_KEY], entry.install[INSTALL_PORT_KEY],
+                          entry.install[INSTALL_OWNER_KEY]), (['python', 'main.py', '--port', '8190'], 8190, 'user'))
+
+    def test_save_install_that_is_not_launched(self) -> None:
+        """A WebUI or another app's ComfyUI is saved with only its folder and owner, so it is never launched."""
+        for install, owner in ((forge_install(), 'user'),
+                               (comfyui_install(owner=InstallOwner.STABILITY_MATRIX), 'stability_matrix')):
+            with self.subTest(owner=owner):
+                key = save_found(self.cache, found(install)[0], 'name')
+                entry = next(entry for entry in load_backends(self.cache) if entry.id == key)
+                self.assertEqual(entry.install, {'path': str(install.path), INSTALL_OWNER_KEY: owner})
+
+    def test_check_backend(self) -> None:
+        """A check reports whether the URL answered, the install's findings, then the server's, and a missing
+        install folder as `ENTRY_POINT_MISSING`."""
+        refused = DetectedServer('http://box:7860', None, findings=[Finding(FindingCode.AUTH_REQUIRED)])
+        with patch(f'{MODULE}.probe_server', return_value=None):
+            result = check_backend('http://box:8188', None)
+        self.assertEqual((result.reached, result.findings, result.install), (False, [], None))
+        missing = str(Path(self.id()).with_name('missing-install'))
+        install = comfyui_install(findings=[Finding(FindingCode.NO_MODELS)])
+        with patch(f'{MODULE}.probe_server', return_value=refused), \
+                patch(f'{MODULE}.inspect_own_install', side_effect=[None, install]):
+            result = check_backend('http://box:7860', missing)
+            self.assertEqual([finding.code for finding in result.findings],
+                             [FindingCode.ENTRY_POINT_MISSING, FindingCode.AUTH_REQUIRED])
+            result = check_backend('http://box:7860', '/home/user/ComfyUI')
+        self.assertEqual([finding.code for finding in result.findings],
+                         [FindingCode.NO_MODELS, FindingCode.AUTH_REQUIRED])
+        self.assertIs(result.install, install)

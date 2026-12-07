@@ -1,14 +1,17 @@
-"""Tests `GeneratorSetupWindow`'s list, backend page and add page, with network checks run in place."""
+"""Tests `GeneratorSetupWindow`'s list, backend page and add page, with network checks and detection run in place."""
 import sys
 from typing import Any, Callable
 from unittest.mock import MagicMock, patch
 
-from PySide6.QtCore import QSize
+from PySide6.QtCore import QSize, QUrl
 from PySide6.QtWidgets import QApplication
+from sd_backend_client import Finding, FindingCode, InstallOwner
 
 from intrapaint.config.cache import Cache
 from intrapaint.config.saved_backends import BackendTarget, KIND_COMFYUI, KIND_WEBUI, SavedBackend, find_by_url, \
     load_backends
+from intrapaint.controller.image_generation.backend_detection import CheckResult, FoundBackend
+from intrapaint.controller.image_generation.backend_install.backend_launcher import BackendLauncher
 from intrapaint.controller.image_generation.backend_status import BackendState, BackendStatus, DetectedBackend
 from intrapaint.controller.image_generation.null_generator import NullGenerator
 from intrapaint.controller.image_generation.sd_generator import SDGenerator
@@ -16,6 +19,7 @@ from intrapaint.controller.image_generation.test_generator import TestGenerator
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.window.generator_setup_window import GeneratorSetupWindow
 from test.base_test_case import IntraPaintTestCase
+from test.controller.image_generation.detection_fixtures import comfyui_install, forge_install, found, server
 
 app = QApplication.instance() or QApplication(sys.argv)
 
@@ -247,14 +251,162 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
         self.assertEqual(self._window().row_key_for_generator(self.test_generator), '')
 
     def test_polls_only_while_visible(self) -> None:
-        """Showing the window starts a status round and the polling timer, and hiding it stops the timer."""
+        """Showing the window starts a status round, the polling timer and the selected backend's check, and hiding it
+        stops the timer."""
         window = self._window((self.comfyui,))
         rounds: list[bool] = []
         window._task_runner = lambda _work, _done: rounds.append(True)  # pylint: disable=protected-access
         window.show()
-        self.assertEqual(rounds, [True])
+        self.assertEqual(rounds, [True, True])
         self.assertTrue(window._poll_timer.isActive())  # pylint: disable=protected-access
         window.poll_status()
-        self.assertEqual(rounds, [True], 'A round started while one was running')
+        window.check_selected()
+        self.assertEqual(rounds, [True, True], 'A round or check started while one was running')
         window.hide()
         self.assertFalse(window._poll_timer.isActive())  # pylint: disable=protected-access
+        rounds.clear()
+        window.show_add_page()
+        window.show()
+        self.assertEqual(rounds, [True], 'Showing the add page started no scan, beside the unfinished status round')
+
+    def _scan(self, window: GeneratorSetupWindow, quick: list[FoundBackend], full: list[FoundBackend]) -> None:
+        """Runs a scan in which the default URLs return `quick` and the full scan `full`."""
+        window.show_add_page()
+        with patch(f'{WINDOW_MODULE}.probe_local_servers', return_value=quick), \
+                patch(f'{WINDOW_MODULE}.find_local_backends', return_value=full):
+            window.scan_for_backends()
+
+    def _check(self, window: GeneratorSetupWindow, result: CheckResult) -> None:
+        """Checks the selected backend, finding `result`."""
+        with patch(f'{WINDOW_MODULE}.check_backend', return_value=result):
+            window.check_selected()
+
+    def test_scan_shows_quick_results_then_all(self) -> None:
+        """A scan lists the default URLs' servers under "Scanning...", then every result, running ones first."""
+        window = self._window()
+        card = window.found_card()
+        running = found(servers=(server('http://localhost:8188'),))
+        shown_while_scanning = []
+
+        def _find_local_backends() -> list[FoundBackend]:
+            shown_while_scanning.append((card.results, card.message()))
+            return found(forge_install(), comfyui_install(), servers=(server('http://localhost:8188'),))
+        with patch(f'{WINDOW_MODULE}.probe_local_servers', return_value=running), \
+                patch(f'{WINDOW_MODULE}.find_local_backends', new=_find_local_backends):
+            window.scan_for_backends()
+        self.assertEqual(shown_while_scanning, [(running, 'Scanning...')])
+        self.assertEqual([button.text() for button in card.result_buttons()], ['Use', 'Add to list', 'Add to list'])
+        self.assertEqual([result.kind for result in card.results], [KIND_COMFYUI, KIND_WEBUI, KIND_COMFYUI])
+        self.assertEqual(card.message(), '')
+        self._scan(window, [], [])
+        self.assertEqual(card.message(), 'No ComfyUI, Forge or A1111 install found.')
+
+    def test_choosing_results_saves_entries(self) -> None:
+        """Choosing a running server uses it, and choosing an install saves it and shows its page."""
+        window = self._window()
+        used: list[BackendTarget] = []
+        window.use_backend_requested.connect(used.append)
+        results = found(forge_install(), comfyui_install(), servers=(server('http://localhost:8188'),))
+        self._scan(window, [], results)
+        buttons = window.found_card().result_buttons()
+        buttons[0].click()
+        self.assertEqual((window.selected_key, load_backends(self.cache)), ('local:comfyui', []))
+        self.assertEqual(used, [BackendTarget.local_default(KIND_COMFYUI)])
+        names = []
+        for button in buttons[1:]:
+            window.show_add_page()
+            button.click()
+            names.append(self._rows_entry(window).name)
+        self.assertEqual(names, ['Forge (stable-diffusion-webui-forge)', 'ComfyUI (ComfyUI)'])
+        launcher = BackendLauncher()
+        self.assertEqual([launcher.is_launchable(entry) for entry in load_backends(self.cache)], [False, True])
+        self.assertEqual(len(used), 1)
+        launcher.deleteLater()
+
+    def _rows_entry(self, window: GeneratorSetupWindow) -> SavedBackend:
+        return next(entry for entry in load_backends(self.cache) if entry.id == window.selected_key)
+
+    def test_owned_install_is_connect_only(self) -> None:
+        """Another app's install says to start it from that app, and is saved without a launch command."""
+        window = self._window()
+        self._scan(window, [], found(comfyui_install('/sm/Packages/ComfyUI', InstallOwner.STABILITY_MATRIX)))
+        card = window.found_card()
+        row = card._rows[0]  # pylint: disable=protected-access
+        self.assertEqual(row.title.full_text, 'ComfyUI · Stability Matrix install')
+        self.assertIn('start it from Stability Matrix', row.subtitle.full_text)
+        card.result_buttons()[0].click()
+        entry = self._rows_entry(window)
+        self.assertEqual(entry.name, 'ComfyUI (Stability Matrix)')
+        self.assertNotIn('launch_command', entry.install or {})
+
+    def test_choose_folder(self) -> None:
+        """"Choose folder..." lists what the folder holds first, or says it holds nothing.
+
+        `choose_folder` is replaced by plain functions: a mock would keep the window it is passed in a cycle."""
+        window = self._window()
+        self._scan(window, [], found(comfyui_install()))
+        card = window.found_card()
+        with patch(f'{WINDOW_MODULE}.choose_folder', new=lambda _parent: '/drive/forge'), \
+                patch(f'{WINDOW_MODULE}.find_in_folder', return_value=found(forge_install('/drive/forge'))):
+            card._folder_button.click()  # pylint: disable=protected-access
+        self.assertEqual([result.kind for result in card.results], [KIND_WEBUI, KIND_COMFYUI])
+        with patch(f'{WINDOW_MODULE}.choose_folder', new=lambda _parent: '/empty'), \
+                patch(f'{WINDOW_MODULE}.find_in_folder', return_value=[]):
+            card._folder_button.click()  # pylint: disable=protected-access
+        self.assertEqual(card.message(), 'No ComfyUI, Forge or A1111 install in /empty.')
+        with patch(f'{WINDOW_MODULE}.choose_folder', new=lambda _parent: ''), \
+                patch(f'{WINDOW_MODULE}.find_in_folder') as find:
+            card._folder_button.click()  # pylint: disable=protected-access
+        find.assert_not_called()
+
+    def test_unreachable_remote_shows_listen_hint(self) -> None:
+        """A remote backend where nothing answers asks whether it was started with --listen, with a Retry that
+        checks again."""
+        window = self._window((self.comfyui,))
+        self._check(window, CheckResult(False))
+        checks = window.shown_checks()
+        self.assertEqual(checks[0].title, 'Nothing answers at box:8188')
+        self.assertIn('--listen', checks[0].detail)
+        with patch(f'{WINDOW_MODULE}.check_backend', return_value=CheckResult(True)) as check, \
+                patch(f'{WINDOW_MODULE}.probe_backend', return_value=BackendStatus(BackendState.REACHABLE)):
+            window.check_action_buttons()[0].click()
+        check.assert_called_once_with(self.comfyui.url, None)
+        self.assertEqual(window.shown_checks(), [])
+
+    def test_check_actions(self) -> None:
+        """A check's buttons copy the launch line, and open the install folder or the guide."""
+        forge = found(forge_install('/drive/forge', ['--listen']))[0]
+        window = self._window()
+        self._scan(window, [], [forge])
+        window.found_card().result_buttons()[0].click()
+        install = forge.install
+        assert install is not None
+        result = CheckResult(True, [*install.findings, Finding(FindingCode.CPU_ONLY_TORCH, {'torch_version': '2'})],
+                             install)
+        with patch(f'{WINDOW_MODULE}.check_backend', return_value=result) as check, \
+                patch('intrapaint.ui.window.backend_checks.Path.is_dir', return_value=True):
+            window.check_selected()
+        check.assert_called_once_with('http://127.0.0.1:7860', '/drive/forge')
+        self.assertEqual([check.title for check in window.shown_checks()],
+                         ['The API is turned off', 'Generation will be very slow',
+                          "The install's files are in place"])
+        opened: list[QUrl] = []
+        with patch(f'{WINDOW_MODULE}.open_url', opened.append):
+            for button in window.check_action_buttons():
+                button.click()
+        clipboard = QApplication.clipboard()
+        assert clipboard is not None
+        self.assertIn('--listen --api', clipboard.text())
+        self.assertEqual([url.toString() for url in opened], [
+            'https://github.com/centuryglass/IntraPaint/blob/master/doc/stable_diffusion_setup.md'])
+
+    def test_checks_follow_selection(self) -> None:
+        """Each backend's page shows its own checks, and a starting install shows none."""
+        window = self._window((self.comfyui, self.webui))
+        self._check(window, CheckResult(False))
+        window.select_row(self.webui.id)
+        self.assertEqual(window.shown_checks(), [])
+        window.select_row(self.comfyui.id)
+        self.assertEqual(len(window.shown_checks()), 1)
+        window.show_launch_started(self.comfyui.id)
+        self.assertEqual(window.shown_checks(), [])

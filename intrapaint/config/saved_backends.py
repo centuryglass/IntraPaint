@@ -1,7 +1,8 @@
 """Stable Diffusion servers IntraPaint remembers in `Cache.BACKENDS`, and the server a generator connects to.
 
-A local server at its kind's default port is never saved: several installs can share that port, so each session finds
-whichever one answers there by probing. Every other URL is saved as its own `SavedBackend`.
+A local server at its kind's default port is never saved by URL alone: several installs can share that port, so each
+session finds whichever one answers there by probing. Every other URL is saved as its own `SavedBackend`, and so is
+an install on this computer, whatever its URL, since its folder tells it apart.
 """
 import logging
 import uuid

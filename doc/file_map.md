@@ -71,6 +71,8 @@ Image generator backends behind `ImageGenerator`, and the session that applies t
 
 - `intrapaint/controller/image_generation/apply_option.py`: Writes a generated image option into the image stack. Shared
   by every route that applies an option.
+- `intrapaint/controller/image_generation/backend_detection.py`: Finds Stable Diffusion backends on this computer,
+  checks a saved one, and saves the one the user picks.
 - `intrapaint/controller/image_generation/backend_status.py`: Checks whether a Stable Diffusion server answers, and
   which kind it is, without ever asking for a login.
 - `intrapaint/controller/image_generation/generated_image_batch.py`: One batch of generated image options, with the
@@ -614,6 +616,8 @@ Widgets shared across panels and windows: panel parts, color controls, labels, r
   shipped default.
 - `intrapaint/ui/widget/shortcut_tooltip.py`: Adds a configurable key binding to a widget's tooltip, and keeps it
   current when the binding changes.
+- `intrapaint/ui/widget/status_dot.py`: A small filled circle in a status color, and the status colors the theme has no
+  role for.
 - `intrapaint/ui/widget/summary_button.py`: A push button with a title and a one-line summary beneath it, for a primary
   action that may grow tall.
 - `intrapaint/ui/widget/tool_button.py`: Displays a tool icon and label, indicates if the tool is selected, and can be
@@ -649,6 +653,9 @@ Color picker components that a panel or dialog arranges to fit its space.
 
 The main window and its dock system, and the secondary windows such as navigation and metadata.
 
+- `intrapaint/ui/window/backend_checks.py`: The setup checks on a backend's page: each detection finding as a one-line
+  problem with its fix and actions.
+- `intrapaint/ui/window/backend_list_widgets.py`: The backend window's list rows, badges and status strip.
 - `intrapaint/ui/window/default_layouts.py`: Bundled dock layouts `MainWindow.reset_dock_layout` picks between by window
   size.
 - `intrapaint/ui/window/dock_groups.py`: Main window dock tab groups, which show one dock at a time with the edge rails
@@ -670,6 +677,8 @@ The main window and its dock system, and the secondary windows such as navigatio
 - `intrapaint/ui/window/floating_edge.py`: The outline of a floating `PanelDock`, drawn over the dock's content.
 - `intrapaint/ui/window/floating_title_bar.py`: The title bar of a floating `PanelDock`: its rail button, its title
   note, then buttons to dock and close it.
+- `intrapaint/ui/window/found_backends_card.py`: The add page's "Found on this computer" card: backends that detection
+  found, each with a button that saves it.
 - `intrapaint/ui/window/generator_setup_window.py`: The backend window: saved Stable Diffusion servers, their live
   status, and a page for adding a server.
 - `intrapaint/ui/window/main_window.py`: The primary image editing window: the canvas in the center, with every other
