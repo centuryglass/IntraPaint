@@ -8,16 +8,16 @@ A swatch click emits `color_clicked`, which the picker treats as a committed cho
 """
 from typing import Optional
 
-from PySide6.QtCore import Qt, Signal, QPoint, QSize
+from PySide6.QtCore import Qt, Signal, QPoint
 from PySide6.QtGui import QColor
-from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QMenu, QApplication, \
-    QScrollArea, QFrame
+from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QMenu, QApplication
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.config import ConfigRef
 from intrapaint.controller import color_controller
-from intrapaint.ui.widget.color_picker.color_swatch_grid import ColorSwatchGrid, SWATCH_SIZE, SWATCH_SPACING
+from intrapaint.ui.widget.color_picker.color_swatch_grid import ColorSwatchGrid
+from intrapaint.ui.widget.swatch_grid import SwatchScrollArea
 from intrapaint.util.layout import add_layout
 
 # The saved colors scroll once they need more rows than MAX_VISIBLE_ROWS, and the layout may shrink the grid's visible
@@ -49,45 +49,6 @@ RECENT_COLORS_TOOLTIP = _tr('Colors you chose most recently, newest first. Click
                             'to the saved colors.')
 
 
-class _GridScrollArea(QScrollArea):
-    """Scrolls a swatch grid, showing every row up to MAX_VISIBLE_ROWS and shrinking to MIN_VISIBLE_ROWS. An empty
-    grid keeps one row, so there is somewhere to drop a color."""
-
-    def __init__(self, grid: ColorSwatchGrid) -> None:
-        super().__init__()
-        self._grid = grid
-        self.setWidgetResizable(True)
-        self.setFrameShape(QFrame.Shape.NoFrame)
-        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.setWidget(grid)
-
-    def sizeHint(self) -> QSize:
-        """Asks for the full maximum height, so layouts show every row they have room for."""
-        return QSize(super().sizeHint().width(), self.maximumHeight())
-
-    def minimumSizeHint(self) -> QSize:
-        """Asks for the minimum height update_height_limits sets, which can be below a scroll area's usual minimum."""
-        return QSize(super().minimumSizeHint().width(), self.minimumHeight())
-
-    def resizeEvent(self, event) -> None:
-        """Updates the height limits for the new width."""
-        super().resizeEvent(event)
-        self.update_height_limits()
-
-    def update_height_limits(self) -> None:
-        """Sets the height limits from the grid's rows at the current width."""
-        content_height = self._grid.heightForWidth(max(self.viewport().width(), SWATCH_SIZE))
-        row_step = SWATCH_SIZE + SWATCH_SPACING
-        content_height = max(content_height, SWATCH_SIZE)
-        maximum = min(content_height, MAX_VISIBLE_ROWS * row_step - SWATCH_SPACING)
-        minimum = min(content_height, MIN_VISIBLE_ROWS * row_step - SWATCH_SPACING)
-        if maximum != self.maximumHeight() or minimum != self.minimumHeight():
-            self.setMaximumHeight(maximum)
-            self.setMinimumHeight(minimum)
-            # The size hint follows the maximum height, so layouts need to re-read it.
-            self.updateGeometry()
-
-
 class SavedColorsPanel(QWidget):
     """Saved color swatches in a scrolling grid, with buttons that save or remove the current color.
 
@@ -114,7 +75,7 @@ class SavedColorsPanel(QWidget):
         self._grid.customContextMenuRequested.connect(self._show_context_menu)
         self._grid.color_clicked.connect(self.color_clicked)
         self._label.setBuddy(self._grid)
-        self._scroll_area = _GridScrollArea(self._grid)
+        self._scroll_area = SwatchScrollArea(self._grid, MAX_VISIBLE_ROWS, MIN_VISIBLE_ROWS)
         layout.addWidget(self._scroll_area)
 
         self._save_button = QPushButton(SAVE_BUTTON_LABEL)
@@ -137,7 +98,7 @@ class SavedColorsPanel(QWidget):
         return self._grid
 
     @property
-    def scroll_area(self) -> QScrollArea:
+    def scroll_area(self) -> SwatchScrollArea:
         """The scroll area holding the grid."""
         return self._scroll_area
 

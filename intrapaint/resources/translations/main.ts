@@ -540,6 +540,16 @@
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
+        <source>Saved gradients:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/application_config_definitions.json"/>
+        <source>Gradients listed under the gradient editor, as JSON, at most 32.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/application_config_definitions.json"/>
         <source>Upscale mode:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9905,6 +9915,36 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/widget/gradient_editor.py"/>
         <source>{kind}, {angle}{suffix}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/widget/gradient_editor.py"/>
+        <source>Click a saved gradient to use it, or drag to reorder them. Right-click a gradient to remove it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/widget/gradient_editor.py"/>
+        <source>Save</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/widget/gradient_editor.py"/>
+        <source>Add the current gradient to the saved gradients</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/widget/gradient_editor.py"/>
+        <source>The saved gradients are full. Remove one to save another.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/widget/gradient_editor.py"/>
+        <source>Remove</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/widget/gradient_editor.py"/>
+        <source>Remove the current gradient from the saved gradients</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
