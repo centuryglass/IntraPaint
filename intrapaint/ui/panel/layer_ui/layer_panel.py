@@ -211,6 +211,8 @@ class LayerPanel(DockPanel):
                              self._move_down_button, self._merge_down_button, self._delete_button]
         # Planning picks a larger form where there is room, so the panel starts with the one that needs the least:
         self._apply_bar_form(len(BAR_FORMS) - 1)
+        # The bar spans the layer list above it, with Delete apart at its right end:
+        set_own_side_width(self._button_bar)
         self.set_footer(self._button_bar)
         self._build_more_content()
 
