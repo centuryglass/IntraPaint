@@ -15,7 +15,8 @@ class ShapeDragTool(BaseTool):
     """Base for tools that drag out a rectangle, ellipse or other shape, and act on it when the drag ends.
 
     A left-button drag draws the shape with `_selection_handler`. Subclasses override `_can_start_drag` and
-    `_prepare_drag` to check and set up a drag at the press, and `_finish_drag` to act on the finished shape.
+    `_prepare_drag` to check and set up a drag at the press, `_drag_moved` to follow the shape as it changes, and
+    `_finish_drag` to act on the finished shape.
     """
 
     def __init__(self, activation_config_key: str, label_text: str, tooltip_text: str, icon: QIcon,
@@ -35,6 +36,9 @@ class ShapeDragTool(BaseTool):
     def _prepare_drag(self) -> None:
         """Called at the press that starts a drag, before the shape starts."""
 
+    def _drag_moved(self) -> None:
+        """Called after the drag's shape starts and after each change to it, while `_selection_handler` holds it."""
+
     def _finish_drag(self, shape: QPolygonF) -> None:
         """Acts on a finished drag's shape, in image coordinates."""
 
@@ -46,6 +50,7 @@ class ShapeDragTool(BaseTool):
         self._prepare_drag()
         self._selection_handler.start_selection(image_coordinates)
         self._dragging = True
+        self._drag_moved()
         return True
 
     def mouse_move(self, event: Optional[QMouseEvent], image_coordinates: QPoint) -> bool:
@@ -55,6 +60,7 @@ class ShapeDragTool(BaseTool):
             return False
         if event.buttons() == Qt.MouseButton.LeftButton:
             self._selection_handler.drag_to(image_coordinates)
+            self._drag_moved()
         else:
             self._end_drag(image_coordinates)
         return True

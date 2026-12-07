@@ -1084,7 +1084,17 @@
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
-        <source>The gradient shared by every tool that paints gradients, as JSON. Empty for the default gradient.</source>
+        <source>The main shared gradient, used by the fill tool and shape fills, as JSON. Empty for the default gradient.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/cache_value_definitions.json"/>
+        <source>Secondary gradient</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/cache_value_definitions.json"/>
+        <source>The second shared gradient, used by shape outlines, as JSON. Empty for the default gradient.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1484,7 +1494,7 @@
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
-        <source>Where the shape outline color comes from: the foreground color, or the custom line color.</source>
+        <source>Where the shape outline color comes from: the foreground color, the custom line color, or the secondary gradient.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1495,6 +1505,11 @@
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Custom color</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/cache_value_definitions.json"/>
+        <source>From gradient</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1559,12 +1574,32 @@
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
-        <source>Where the shape fill color comes from: the background color, the foreground color, or the custom fill color.</source>
+        <source>Where the shape fill color comes from: the background color, the foreground color, the custom fill color, or the main gradient.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>From background</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/cache_value_definitions.json"/>
+        <source>Gradient target</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/cache_value_definitions.json"/>
+        <source>Which gradient the shape tool's Gradient section edits while both the outline and fill use one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/cache_value_definitions.json"/>
+        <source>OUTLINE</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/cache_value_definitions.json"/>
+        <source>FILL</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -10007,6 +10042,26 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
         <location filename="../../ui/panel/tool_control_panels/shape_tool_panel.py"/>
         <source>Fill</source>
         <translation>填充</translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/shape_tool_panel.py"/>
+        <source>Gradient</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/shape_tool_panel.py"/>
+        <source>{target}: {gradient}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/shape_tool_panel.py"/>
+        <source>Which gradient the editor changes: the outline's or the fill's</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/shape_tool_panel.py"/>
+        <source>Edit this gradient in the Gradient section</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../ui/panel/tool_control_panels/shape_tool_panel.py"/>

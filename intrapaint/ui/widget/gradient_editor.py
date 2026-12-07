@@ -1,8 +1,9 @@
-"""Edits the shared gradient in `Cache.GRADIENT`: a stop bar, the selected stop's color, type, angle and spread.
+"""Edits a shared gradient in `Cache`: a stop bar, the selected stop's color, type, angle and spread.
 
-Every tool that paints gradients shows this editor over the same cache value, so a change in one tool's panel shows in
-the others. Editing a stop while the gradient follows the color pair first fixes the pair's current colors in the
-stops (`Gradient.frozen`).
+The editor edits one gradient key at a time, `Cache.GRADIENT` unless given another (`GradientEditor.set_key`). Every
+panel that shows the editor over the same key shares that gradient, so a change in one tool's panel shows in the others.
+Editing a stop while the gradient follows the color pair first fixes the pair's current colors in the stops
+(`Gradient.frozen`).
 
 A tool's collapsed Gradient section shows the same gradient in short: `gradient_summary` for its summary text, and a
 `GradientSwatch` in its header.
@@ -76,8 +77,8 @@ ANGLE_MAX = 360
 SUMMARY_WITH_ANGLE = _tr('{kind}, {angle}{suffix}')
 
 
-def _shared_gradient(cache: Cache) -> Gradient:
-    return Gradient.deserialize(cache.get(Cache.GRADIENT))
+def _shared_gradient(cache: Cache, key: str) -> Gradient:
+    return Gradient.deserialize(cache.get(key))
 
 
 def gradient_summary(gradient: Gradient) -> str:
@@ -102,15 +103,32 @@ def paint_gradient_bar(painter: QPainter, bar_rect: QRectF, gradient: Gradient, 
 
 
 class GradientSwatch(QWidget):
-    """A small preview of the gradient in `Cache.GRADIENT`, for a Gradient section's header. It draws the stops as a
-    left-to-right bar, whatever the gradient's type, and repaints when the gradient or the color pair changes."""
+    """A small preview of a gradient key, `Cache.GRADIENT` by default, for a Gradient section's header. It draws the
+    stops as a left-to-right bar, whatever the gradient's type, and repaints when the gradient or the color pair
+    changes."""
 
-    def __init__(self, cache: Cache, parent: Optional[QWidget] = None) -> None:
+    def __init__(self, cache: Cache, parent: Optional[QWidget] = None, key: str = Cache.GRADIENT) -> None:
         super().__init__(parent)
         self._cache = ConfigRef(cache)
+        self._key = key
         self.setFixedSize(SWATCH_WIDTH, SWATCH_HEIGHT)
-        for key in (Cache.GRADIENT, Cache.LAST_BRUSH_COLOR, Cache.BACKGROUND_COLOR):
-            cache.connect(self, key, self._repaint)
+        for color_key in (key, Cache.LAST_BRUSH_COLOR, Cache.BACKGROUND_COLOR):
+            cache.connect(self, color_key, self._repaint)
+
+    @property
+    def key(self) -> str:
+        """The gradient key the swatch shows."""
+        return self._key
+
+    def set_key(self, key: str) -> None:
+        """Shows another gradient key."""
+        if key == self._key:
+            return
+        cache = self._cache()
+        cache.disconnect(self, self._key)
+        self._key = key
+        cache.connect(self, key, self._repaint)
+        self.update()
 
     def _repaint(self, _value: str) -> None:
         self.update()
@@ -119,7 +137,7 @@ class GradientSwatch(QWidget):
         """Draws the gradient bar."""
         cache = self._cache()
         painter = QPainter(self)
-        paint_gradient_bar(painter, QRectF(self.rect().adjusted(0, 0, -1, -1)), _shared_gradient(cache),
+        paint_gradient_bar(painter, QRectF(self.rect().adjusted(0, 0, -1, -1)), _shared_gradient(cache, self._key),
                            color_controller.foreground(cache), color_controller.background(cache),
                            self.palette().color(QPalette.ColorRole.Dark))
         painter.end()
@@ -341,12 +359,15 @@ class GradientStopBar(QWidget):
 
 
 class GradientEditor(QWidget):
-    """Edits `Cache.GRADIENT`: stops, the selected stop's color, type, angle, spread, and a reset to the color pair."""
+    """Edits a gradient key, `Cache.GRADIENT` unless `key` names another: stops, the selected stop's color, type,
+    angle, spread, and a reset to the color pair."""
 
-    def __init__(self, app_config: AppConfig, cache: Cache, parent: Optional[QWidget] = None) -> None:
+    def __init__(self, app_config: AppConfig, cache: Cache, parent: Optional[QWidget] = None,
+                 key: str = Cache.GRADIENT) -> None:
         super().__init__(parent)
         self._app_config = app_config
         self._cache = ConfigRef(cache)
+        self._key = key
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
 
@@ -393,10 +414,25 @@ class GradientEditor(QWidget):
         self._reset_button.clicked.connect(self.reset_to_color_pair)
         layout.addWidget(self._reset_button)
 
-        self._load(_shared_gradient(cache))
-        cache.connect(self, Cache.GRADIENT, self._cache_gradient_changed)
+        self._load(_shared_gradient(cache, key))
+        cache.connect(self, key, self._cache_gradient_changed)
         cache.connect(self, Cache.LAST_BRUSH_COLOR, self._colors_changed)
         cache.connect(self, Cache.BACKGROUND_COLOR, self._colors_changed)
+
+    @property
+    def key(self) -> str:
+        """The gradient key the editor edits."""
+        return self._key
+
+    def set_key(self, key: str) -> None:
+        """Edits another gradient key, loading its gradient."""
+        if key == self._key:
+            return
+        cache = self._cache()
+        cache.disconnect(self, self._key)
+        self._key = key
+        cache.connect(self, key, self._cache_gradient_changed)
+        self._load(_shared_gradient(cache, key))
 
     @property
     def stop_bar(self) -> GradientStopBar:
@@ -461,8 +497,8 @@ class GradientEditor(QWidget):
         self._load(gradient)
         serialized = gradient.serialize()
         cache = self._cache()
-        if cache.get(Cache.GRADIENT) != serialized:
-            cache.set(Cache.GRADIENT, serialized)
+        if cache.get(self._key) != serialized:
+            cache.set(self._key, serialized)
 
     def _load(self, gradient: Gradient) -> None:
         """Shows a gradient in every control, without writing it back."""
@@ -481,7 +517,7 @@ class GradientEditor(QWidget):
         self._update_stop_color_button()
 
     def _cache_gradient_changed(self, _serialized: str) -> None:
-        self._load(_shared_gradient(self._cache()))
+        self._load(_shared_gradient(self._cache(), self._key))
 
     def _selection_changed(self, _index: int) -> None:
         self._update_stop_color_button()

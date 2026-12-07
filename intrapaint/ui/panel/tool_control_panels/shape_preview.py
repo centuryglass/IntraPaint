@@ -3,13 +3,13 @@
 The shape is drawn over a transparency tile background.
 
 `ShapePreview` is a `BrushPreview` over the shape tool's `Cache` values. It draws with `QPainter` and the same pen and
-brush settings the shape tool reads, so it shows what a drag would paint. The shape tool's `Cache` color sources are
-resolved by `intrapaint.controller.color_controller`.
+brush settings the shape tool reads, and paints through `paint_shape` as the tool does, so it shows what a drag would
+paint. The shape tool's `Cache` color sources are resolved by `intrapaint.controller.color_controller`.
 """
 from collections.abc import Hashable
 from typing import Optional
 
-from PySide6.QtCore import QRect, QRectF, QSize, Qt, QTimer
+from PySide6.QtCore import QPoint, QRect, QRectF, QSize, Qt, QTimer
 from PySide6.QtGui import QBrush, QImage, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
@@ -40,7 +40,8 @@ def _cache_keys() -> tuple[str, ...]:
             Cache.SHAPE_TOOL_LINE_WIDTH, Cache.SHAPE_TOOL_LINE_STYLE, Cache.SHAPE_TOOL_DASH_PATTERN,
             Cache.SHAPE_TOOL_LINE_JOIN_STYLE, Cache.SHAPE_TOOL_LINE_COLOR, Cache.SHAPE_TOOL_LINE_SOURCE,
             Cache.SHAPE_TOOL_FILL_COLOR, Cache.SHAPE_TOOL_FILL_SOURCE, Cache.SHAPE_TOOL_FILL_PATTERN,
-            Cache.SHAPE_TOOL_ANTIALIAS, Cache.LAST_BRUSH_COLOR, Cache.BACKGROUND_COLOR)
+            Cache.SHAPE_TOOL_ANTIALIAS, Cache.LAST_BRUSH_COLOR, Cache.BACKGROUND_COLOR, Cache.GRADIENT,
+            Cache.GRADIENT_SECONDARY)
 
 
 def parse_dash_pattern(pattern_str: str) -> list[float]:
@@ -79,6 +80,59 @@ def shape_brush(cache: Cache) -> QBrush:
     return brush
 
 
+def fitted_shape_brush(cache: Cache, brush: QBrush, bounds: QRectF) -> QBrush:
+    """Returns the brush that fills a shape with these bounds: the main gradient fitted to them while the fill source is
+    Gradient, or else `brush`. A gradient brush has no pattern, so `paint_shape` applies the pattern separately."""
+    gradient = color_controller.shape_fill_gradient(cache)
+    if gradient is None:
+        return brush
+    return gradient.brush(bounds, color_controller.foreground(cache), color_controller.background(cache))
+
+
+def fitted_shape_pen(cache: Cache, pen: QPen, bounds: QRectF) -> QPen:
+    """Returns the pen that outlines a shape with these bounds: `pen` with the secondary gradient as its brush, fitted
+    to the bounds grown by half the line width, while the line source is Gradient, or else `pen`."""
+    gradient = color_controller.shape_line_gradient(cache)
+    if gradient is None:
+        return pen
+    fitted = QPen(pen)
+    margin = pen.width() / 2
+    fitted.setBrush(gradient.brush(bounds.adjusted(-margin, -margin, margin, margin),
+                                   color_controller.foreground(cache), color_controller.background(cache)))
+    return fitted
+
+
+def paint_shape(painter: QPainter, path: QPainterPath, cache: Cache, pen: QPen, brush: QBrush) -> None:
+    """Fills and outlines a path as the shape tool does, with `pen` and `brush` from `shape_pen` and `shape_brush` and
+    gradients fitted to the path's bounds. The painter's antialiasing hint applies.
+
+    A patterned gradient fill is painted into a temporary image covering the path's bounds and masked with the pattern.
+    The pattern is aligned to the painter's logical origin.
+    """
+    bounds = path.boundingRect()
+    fill_brush = fitted_shape_brush(cache, brush, bounds)
+    if fill_brush.gradient() is not None and brush.style() != Qt.BrushStyle.SolidPattern:
+        image_bounds = bounds.toAlignedRect()
+        if not image_bounds.isEmpty():
+            image = QImage(image_bounds.size(), QImage.Format.Format_ARGB32_Premultiplied)
+            image.fill(Qt.GlobalColor.transparent)
+            image_painter = QPainter(image)
+            image_painter.setRenderHints(painter.renderHints())
+            image_painter.translate(-image_bounds.x(), -image_bounds.y())
+            image_painter.fillPath(path, fill_brush)
+            image_painter.resetTransform()
+            image_painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationIn)
+            image_painter.setBrushOrigin(-image_bounds.x(), -image_bounds.y())
+            image_painter.fillRect(QRect(QPoint(), image_bounds.size()), QBrush(Qt.GlobalColor.black, brush.style()))
+            image_painter.end()
+            painter.drawImage(image_bounds.topLeft(), image)
+    else:
+        painter.fillPath(path, fill_brush)
+    if pen.width() > 0:
+        painter.setPen(fitted_shape_pen(cache, pen, bounds))
+        painter.drawPath(path)
+
+
 class ShapePreview(BrushPreview):
     """Previews the shape the tool would draw: its type, outline and fill, over a transparency tile background.
 
@@ -108,7 +162,8 @@ class ShapePreview(BrushPreview):
                 cache.get(Cache.SHAPE_TOOL_STAR_INNER_POINT_FRACTION), pen.width(), int(pen.style().value),
                 tuple(pen.dashPattern()), int(pen.joinStyle().value), pen.color().name(pen.color().NameFormat.HexArgb),
                 int(brush.style().value), brush.color().name(brush.color().NameFormat.HexArgb),
-                bool(cache.get(Cache.SHAPE_TOOL_ANTIALIAS)))
+                bool(cache.get(Cache.SHAPE_TOOL_ANTIALIAS)), cache.get(Cache.SHAPE_TOOL_LINE_SOURCE),
+                cache.get(Cache.SHAPE_TOOL_FILL_SOURCE), cache.get(Cache.GRADIENT), cache.get(Cache.GRADIENT_SECONDARY))
 
     def _render(self, size: QSize) -> QImage:
         """Draws the sample shape with the shape tool's pen and brush over the transparency tiles."""
@@ -126,11 +181,7 @@ class ShapePreview(BrushPreview):
         brush = shape_brush(cache)
         bounds = self._shape_bounds(size, pen.width())
         if bounds.width() > 0 and bounds.height() > 0:
-            path = self._shape_path(mode, bounds)
-            painter.fillPath(path, brush)
-            if pen.width() > 0:
-                painter.setPen(pen)
-                painter.drawPath(path)
+            paint_shape(painter, self._shape_path(mode, bounds), cache, pen, brush)
         painter.end()
         return image
 

@@ -197,7 +197,15 @@
     "gradient": {
         "label": "Gradient",
         "category": "Cache",
-        "description": "The gradient shared by every tool that paints gradients, as JSON. Empty for the default gradient.",
+        "description": "The main shared gradient, used by the fill tool and shape fills, as JSON. Empty for the default gradient.",
+        "type": "string",
+        "default": "",
+        "saved": true
+    },
+    "gradient_secondary": {
+        "label": "Secondary gradient",
+        "category": "Cache",
+        "description": "The second shared gradient, used by shape outlines, as JSON. Empty for the default gradient.",
         "type": "string",
         "default": "",
         "saved": true
@@ -779,12 +787,13 @@
         "label": "Line color source:",
         "category": "Cache",
         "subcategory": "Shape Tool",
-        "description": "Where the shape outline color comes from: the foreground color, or the custom line color.",
+        "description": "Where the shape outline color comes from: the foreground color, the custom line color, or the secondary gradient.",
         "type": "string",
         "default": "From foreground",
         "options": [
             "From foreground",
-            "Custom color"
+            "Custom color",
+            "From gradient"
         ],
         "saved": true,
         "translate": false
@@ -852,13 +861,28 @@
         "label": "Fill color source:",
         "category": "Cache",
         "subcategory": "Shape Tool",
-        "description": "Where the shape fill color comes from: the background color, the foreground color, or the custom fill color.",
+        "description": "Where the shape fill color comes from: the background color, the foreground color, the custom fill color, or the main gradient.",
         "type": "string",
         "default": "From background",
         "options": [
             "From background",
             "From foreground",
-            "Custom color"
+            "Custom color",
+            "From gradient"
+        ],
+        "saved": true,
+        "translate": false
+    },
+    "shape_tool_gradient_target": {
+        "label": "Gradient target",
+        "category": "Cache",
+        "subcategory": "Shape Tool",
+        "description": "Which gradient the shape tool's Gradient section edits while both the outline and fill use one.",
+        "type": "string",
+        "default": "FILL",
+        "options": [
+            "OUTLINE",
+            "FILL"
         ],
         "saved": true,
         "translate": false
