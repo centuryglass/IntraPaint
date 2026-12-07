@@ -8,7 +8,7 @@ import logging
 import math
 from dataclasses import dataclass, field, replace
 from enum import Enum
-from typing import Any
+from typing import Any, Optional
 
 from PySide6.QtCore import QPointF, QRectF
 from PySide6.QtGui import QBrush, QColor, QConicalGradient, QGradient, QLinearGradient, QRadialGradient, QTransform
@@ -134,12 +134,12 @@ class Gradient:
         return brush
 
     def serialize(self) -> str:
-        """Returns the gradient as a JSON string, for a gradient key in `Cache`."""
+        """Returns the gradient as a JSON string, for a gradient key in `Cache`. Equal gradients give equal strings."""
         return json.dumps({
             'kind': self.kind.value,
-            'stops': [[position, color.name(QColor.NameFormat.HexArgb)] for position, color in self.stops],
+            'stops': [[float(position), color.name(QColor.NameFormat.HexArgb)] for position, color in self.stops],
             'follows_color_pair': self.follows_color_pair,
-            'angle': self.angle,
+            'angle': float(self.angle),
             'spread': self.spread.value
         })
 
@@ -152,6 +152,16 @@ class Gradient:
         """
         if serialized == '':
             return Gradient()
+        gradient = Gradient.try_deserialize(serialized)
+        if gradient is None:
+            logger.warning(f'Using the default gradient, could not read "{serialized}"')
+            return Gradient()
+        return gradient
+
+    @staticmethod
+    def try_deserialize(serialized: str) -> Optional['Gradient']:
+        """Returns the gradient a `serialize` string describes, or None without logging if it is malformed or empty.
+        Callers that read many values, such as the saved gradients, skip the bad ones quietly."""
         try:
             data: Any = json.loads(serialized)
             stops = []
@@ -163,6 +173,5 @@ class Gradient:
                 raise ValueError(f'angle {angle} is not finite')
             return Gradient(GradientKind(data['kind']), tuple(stops), bool(data['follows_color_pair']), angle,
                             GradientSpread(data['spread']))
-        except (ValueError, TypeError, KeyError) as err:
-            logger.warning(f'Using the default gradient, could not read "{serialized}": {err}')
-            return Gradient()
+        except (ValueError, TypeError, KeyError):
+            return None

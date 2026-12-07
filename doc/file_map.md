@@ -58,6 +58,8 @@ Coordinators that connect the image model, tools, UI, config and generators arou
   generation area position in step with the image.
 - `intrapaint/controller/generator_manager.py`: Owns the image generators: picks one at startup, switches between them,
   and owns the generator setup window.
+- `intrapaint/controller/gradient_controller.py`: The saved gradient list, `AppConfig.SAVED_GRADIENTS`, shared by every
+  gradient editor.
 - `intrapaint/controller/image_io.py`: ImageIO owns opening and saving image files for the application.
 - `intrapaint/controller/menu_requirements.py`: Names the image-state requirements menu actions declare with
   `@menu_action(requires=...)`, and computes them.
@@ -628,6 +630,8 @@ Widgets shared across panels and windows: panel parts, color controls, labels, r
   role for.
 - `intrapaint/ui/widget/summary_button.py`: A push button with a title and a one-line summary beneath it, for a primary
   action that may grow tall.
+- `intrapaint/ui/widget/swatch_grid.py`: A wrapping grid of clickable, draggable swatches, and a scroll area that shows
+  a few of its rows.
 - `intrapaint/ui/widget/tool_button.py`: Displays a tool icon and label, indicates if the tool is selected, and can be
   clicked to select its tool.
 
@@ -645,7 +649,8 @@ Color picker components that a panel or dialog arranges to fit its space.
   ring and square, sliders, saved and recent colors.
 - `intrapaint/ui/widget/color_picker/color_slider_block.py`: Gradient sliders with spin boxes that edit a color in RGB,
   HSV or OKLCH, and its alpha.
-- `intrapaint/ui/widget/color_picker/color_swatch_grid.py`: A wrapping grid of clickable color swatches.
+- `intrapaint/ui/widget/color_picker/color_swatch_grid.py`: A wrapping grid of clickable color swatches, built on
+  `SwatchGrid`.
 - `intrapaint/ui/widget/color_picker/gradient_slider.py`: A horizontal slider whose track shows a color gradient.
 - `intrapaint/ui/widget/color_picker/hex_field.py`: An editable hex color field.
 - `intrapaint/ui/widget/color_picker/okhsv_ring_square.py`: An OKHSV hue ring around an OKHSV saturation/value square.

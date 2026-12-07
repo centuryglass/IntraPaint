@@ -50,6 +50,7 @@ class AppConfigKeys:
     RULER_FONT_SIZE: Final = 'ruler_font_size'
     RULER_GENERATION_AREA_COLOR: Final = 'ruler_generation_area_color'
     SAVED_COLORS: Final = 'saved_colors'
+    SAVED_GRADIENTS: Final = 'saved_gradients'
     SELECTION_COLOR: Final = 'selection_color'
     SELECTION_SCREEN_ZOOMS_TO_CHANGED: Final = 'selection_screen_zooms_to_changed'
     SHOW_MANUAL_RESOLUTION_LABEL: Final = 'show_manual_resolution_label'

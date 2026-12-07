@@ -180,6 +180,7 @@ Check **Gradient**, below "Only inside selection", to fill with a gradient inste
 - **Spread dropdown**: What linear and radial gradients do past their ends: keep the end color (Pad), start over (Repeat), or run backwards (Reflect).
 - **Angle**: The direction of a linear gradient, or where a conical gradient starts, in degrees counterclockwise. At 90 degrees, a linear gradient runs from bottom to top.
 - **Foreground to background button**: By default, the gradient runs from the foreground color to the background color, and follows them when they change. Editing any stop fixes the current colors in place. This button goes back to following the foreground and background colors.
+- **Saved gradients**: A row of saved gradients below the other controls. Click one to use it. **Save** adds the current gradient to the end of the row, and **Remove** takes it out again. Drag a saved gradient to move it within the row, or right-click it and choose **Remove**. A saved gradient that follows the foreground and background colors keeps following them when you use it. The row holds up to 32 gradients, and the fill tool and the shape tool share it, so a gradient saved in one tool can be used in the other, including as the shape outline's gradient. IntraPaint remembers saved gradients between sessions.
 
 While **Gradient** is checked, the Pattern dropdown's icons show the current gradient, so you can check its angle and colors before filling.
 

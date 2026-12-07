@@ -8,8 +8,9 @@ from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.ui.panel.color_panel import ColorControlPanel
 from intrapaint.controller.color_controller import MAX_SAVED_COLORS
-from intrapaint.ui.widget.color_picker.color_swatch_grid import ColorSwatchGrid, SWATCH_SIZE, SWATCH_SPACING
+from intrapaint.ui.widget.color_picker.color_swatch_grid import ColorSwatchGrid, SWATCH_SIZE
 from intrapaint.ui.widget.color_picker.saved_colors_panel import MAX_VISIBLE_ROWS, SAVE_BUTTON_FULL_TOOLTIP
+from intrapaint.ui.widget.swatch_grid import SWATCH_SPACING
 from test.base_test_case import IntraPaintTestCase
 from test.ui.widget.color_picker_test_utils import press, move, release, SignalRecorder
 

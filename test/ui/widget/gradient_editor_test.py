@@ -1,16 +1,21 @@
-"""Tests GradientEditor: stop edits, controls and the color pair reset all write Cache.GRADIENT."""
+"""Tests GradientEditor: stop edits, controls and the color pair reset all write Cache.GRADIENT, and saved gradients
+load into the key the editor edits."""
 from unittest.mock import patch
 
-from PySide6.QtCore import QPoint, Qt
-from PySide6.QtGui import QColor
+from PySide6.QtCore import QMimeData, QPoint, QPointF, Qt
+from PySide6.QtGui import QColor, QDrag, QDropEvent
 from PySide6.QtTest import QTest
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
-from intrapaint.controller import color_controller
+from intrapaint.controller import color_controller, gradient_controller
+from intrapaint.controller.gradient_controller import MAX_SAVED_GRADIENTS
 from intrapaint.ui.input_fields.geometry_block import DEGREE_SUFFIX
-from intrapaint.ui.widget.gradient_editor import GradientEditor, GradientSwatch, gradient_summary
+from intrapaint.ui.widget.gradient_editor import (GRADIENT_MIME_TYPE, SAVE_GRADIENT_FULL_TOOLTIP, GradientEditor,
+                                                  GradientSwatch, GradientSwatchGrid, gradient_summary)
 from intrapaint.util.visual.gradient import MIN_STOPS, Gradient, GradientKind, GradientSpread
 from test.base_test_case import IntraPaintTestCase
+from test.ui.widget.color_picker_test_utils import move, press, release
 
 DIALOG_PATH = 'intrapaint.ui.widget.gradient_editor.ColorDialog.show_color_dialog'
 FOREGROUND = QColor(255, 0, 0)
@@ -236,3 +241,123 @@ class GradientSummaryTest(IntraPaintTestCase):
         swatch.set_key(Cache.GRADIENT)
         self.assertEqual(swatch.key, Cache.GRADIENT)
         self.assertTrue(_left_is_red())
+
+
+def _fixed(angle: float) -> Gradient:
+    """Returns a red-to-blue gradient with fixed stops, told apart from the others by its angle."""
+    return Gradient(stops=((0.0, FOREGROUND), (1.0, BACKGROUND)), follows_color_pair=False, angle=angle)
+
+
+def _swatch_center(grid: GradientSwatchGrid, index: int) -> QPointF:
+    return QPointF(grid.swatch_rect(index).center())
+
+
+def _drop(grid: GradientSwatchGrid, mime_data: QMimeData, point: QPointF) -> None:
+    event = QDropEvent(point, Qt.DropAction.MoveAction, mime_data, Qt.MouseButton.LeftButton,
+                       Qt.KeyboardModifier.NoModifier)
+    grid.dropEvent(event)
+
+
+class SavedGradientsTest(IntraPaintTestCase):
+    """Tests the saved gradients in GradientEditor."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.cache.set(Cache.GRADIENT, '')
+        self.cache.set(Cache.GRADIENT_SECONDARY, '')
+        self.app_config.set(AppConfig.SAVED_GRADIENTS, [_fixed(10.0).serialize(), Gradient().serialize()])
+        color_controller.set_foreground(self.cache, FOREGROUND, commit=False)
+        color_controller.set_background(self.cache, BACKGROUND, commit=False)
+        self.editor = GradientEditor(self.app_config, self.cache)
+        self.saved = self.editor.saved_panel
+        self.grid = self.saved.grid
+        self.grid.resize(EDITOR_WIDTH, 100)
+
+    def _click(self, index: int) -> None:
+        point = _swatch_center(self.grid, index)
+        press(self.grid, point)
+        release(self.grid, point)
+
+    def test_click_loads_into_the_edited_key(self) -> None:
+        """Clicking a saved gradient sets the key the editor edits, for either key, and leaves the other alone."""
+        self._click(0)
+        self.assertEqual(self.cache.get(Cache.GRADIENT), _fixed(10.0).serialize())
+        self.assertEqual(self.editor.angle_field.value(), 10)
+        self.editor.set_key(Cache.GRADIENT_SECONDARY)
+        self._click(0)
+        self.assertEqual(self.cache.get(Cache.GRADIENT_SECONDARY), _fixed(10.0).serialize())
+        self._click(1)
+        self.assertTrue(Gradient.deserialize(self.cache.get(Cache.GRADIENT_SECONDARY)).follows_color_pair)
+        self.assertEqual(self.cache.get(Cache.GRADIENT), _fixed(10.0).serialize())
+
+    def test_buttons_follow_the_current_gradient(self) -> None:
+        """Save is enabled for an unsaved gradient and Remove for a saved one, and each changes the list."""
+        self.cache.set(Cache.GRADIENT, _fixed(45.0).serialize())
+        self.assertTrue(self.saved.save_button.isEnabled())
+        self.assertFalse(self.saved.remove_button.isEnabled())
+        self.saved.save_button.click()
+        self.assertEqual(self.app_config.get(AppConfig.SAVED_GRADIENTS)[-1], _fixed(45.0).serialize())
+        self.assertEqual(len(self.grid.gradients()), 3)
+        self.assertFalse(self.saved.save_button.isEnabled())
+        self.assertTrue(self.saved.remove_button.isEnabled())
+        self.saved.remove_button.click()
+        self.assertEqual([gradient.angle for gradient in self.grid.gradients()], [10.0, 0.0])
+        self.assertTrue(self.saved.save_button.isEnabled())
+
+    def test_full_list_disables_save(self) -> None:
+        """A full list disables saving a new gradient, with a tooltip saying why."""
+        self.app_config.set(AppConfig.SAVED_GRADIENTS,
+                            [_fixed(float(angle)).serialize() for angle in range(MAX_SAVED_GRADIENTS)])
+        self.cache.set(Cache.GRADIENT, _fixed(-1.0).serialize())
+        self.assertFalse(self.saved.save_button.isEnabled())
+        self.assertEqual(self.saved.save_button.toolTip(), SAVE_GRADIENT_FULL_TOOLTIP)
+
+    def test_current_gradient_is_highlighted(self) -> None:
+        """The swatch matching the edited gradient gets the highlight border."""
+        self.cache.set(Cache.GRADIENT, _fixed(10.0).serialize())
+        image = self.grid.grab().toImage()
+        highlight = self.grid.palette().highlight().color()
+        rect = self.grid.swatch_rect(0)
+        self.assertEqual(image.pixelColor(rect.left() + 1, rect.center().y()).rgb(), highlight.rgb())
+        other = self.grid.swatch_rect(1)
+        self.assertNotEqual(image.pixelColor(other.left() + 1, other.center().y()).rgb(), highlight.rgb())
+
+    def test_drag_carries_gradient_and_drop_reorders(self) -> None:
+        """Dragging a swatch carries its gradient without clicking it, and dropping it moves it in the list."""
+        dragged: list[QMimeData] = []
+
+        def _exec(drag: QDrag, *_args) -> Qt.DropAction:
+            mime_data = QMimeData()
+            mime_data.setData(GRADIENT_MIME_TYPE, drag.mimeData().data(GRADIENT_MIME_TYPE))
+            dragged.append(mime_data)
+            return Qt.DropAction.MoveAction
+
+        with patch.object(QDrag, 'exec', _exec):
+            press(self.grid, _swatch_center(self.grid, 0))
+            move(self.grid, _swatch_center(self.grid, 1))
+            release(self.grid, _swatch_center(self.grid, 1))
+        self.assertEqual(self.cache.get(Cache.GRADIENT), '')
+        self.assertEqual(len(dragged), 1)
+        end = QPointF(self.grid.swatch_rect(1).right() + 2, self.grid.swatch_rect(1).center().y())
+        _drop(self.grid, dragged[0], end)
+        self.assertEqual(self.app_config.get(AppConfig.SAVED_GRADIENTS),
+                         [Gradient().serialize(), _fixed(10.0).serialize()])
+
+    def test_unreadable_drop_is_ignored(self) -> None:
+        """A drop without a readable gradient changes nothing."""
+        mime_data = QMimeData()
+        mime_data.setData(GRADIENT_MIME_TYPE, b'not json')
+        _drop(self.grid, mime_data, QPointF(0, 2))
+        self.assertEqual(len(gradient_controller.saved_gradients(self.app_config)), 2)
+
+    def test_swatch_uses_the_color_pair(self) -> None:
+        """A saved gradient that follows the color pair draws with the current colors, and repaints when they
+        change."""
+        rect = self.grid.swatch_rect(1)
+
+        def _left() -> QColor:
+            return self.grid.grab().toImage().pixelColor(rect.left() + 3, rect.center().y())
+
+        self.assertGreater(_left().red(), _left().blue())
+        color_controller.set_foreground(self.cache, QColor(0, 255, 0), commit=False)
+        self.assertGreater(_left().green(), _left().red())

@@ -383,6 +383,14 @@
         "default": [],
         "saved": true
     },
+    "saved_gradients": {
+        "label": "Saved gradients:",
+        "category": "Editing",
+        "description": "Gradients listed under the gradient editor, as JSON, at most 32.",
+        "type": "list",
+        "default": [],
+        "saved": true
+    },
     "pil_upscale_mode": {
         "label": "Upscale mode:",
         "category": "Editing",

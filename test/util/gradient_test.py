@@ -26,7 +26,8 @@ class GradientTest(IntraPaintTestCase):
             self.assertEqual(Gradient.deserialize(''), Gradient())
 
     def test_malformed_input_returns_default(self) -> None:
-        """Unreadable or invalid strings log a warning and return the default gradient."""
+        """Unreadable or invalid strings log a warning, and return the default gradient, or None from the strict
+        parser."""
         valid = Gradient(GradientKind.CONICAL, follows_color_pair=False).serialize()
         malformed = ['not json', '[]', '{}', valid.replace('conical', 'spiral'),
                      valid.replace('"angle": 0.0', '"angle": "up"'),
@@ -40,6 +41,13 @@ class GradientTest(IntraPaintTestCase):
             with self.subTest(serialized=serialized):
                 with self.assertLogs('intrapaint.util.visual.gradient', level='WARNING'):
                     self.assertEqual(Gradient.deserialize(serialized), Gradient())
+                self.assertIsNone(Gradient.try_deserialize(serialized))
+
+    def test_try_deserialize_reads_valid_input(self) -> None:
+        """The strict parser reads a valid string, and rejects the empty string the cache uses for the default."""
+        gradient = Gradient(GradientKind.LINEAR, ((0.0, QColor(1, 2, 3)), (1.0, QColor(4, 5, 6))), False, 90.0)
+        self.assertEqual(Gradient.try_deserialize(gradient.serialize()), gradient)
+        self.assertIsNone(Gradient.try_deserialize(''))
 
     def test_linear_endpoints_at_zero_degrees(self) -> None:
         """At 0 degrees, a linear gradient runs from the left edge to the right edge through the center."""
