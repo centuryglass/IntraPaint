@@ -5826,7 +5826,7 @@ Choose "No" to open only the first frame.</source>
     <message>
         <location filename="../../util/qtexcepthook.py"/>
         <source>You can keep working, but please report it on the &lt;a href="{issues_url}"&gt;GitHub issues page&lt;/a&gt;.&lt;br&gt;&lt;br&gt;"Open issue on GitHub" copies the error details and opens a new issue: paste the details into its description. If you can, also attach the log file:&lt;br&gt;{log_path}</source>
-        <translation>可以继续工作，但请在 &lt;a href="{issues_url}"&gt;GitHub 问题页面&lt;/a&gt;报告此错误。&lt;br&gt;&lt;br&gt;“在 GitHub 上提交问题”会复制错误详情并打开一个新问题：请将详情粘贴到问题描述中。如果可以，也请附上日志文件：&lt;br&gt;{log_path}</translation>
+        <translation>可以继续工作，但请在 &lt;a href="{issues_url}"&gt;GitHub 问题页面&lt;/a&gt;报告此错误。&lt;br&gt;&lt;br&gt;“在 GitHub 上提交问题”会复制错误详情并创建一个新问题：请将详情粘贴到问题描述中。如果可以，也请附上日志文件：&lt;br&gt;{log_path}</translation>
     </message>
     <message>
         <location filename="../../util/qtexcepthook.py"/>
@@ -7624,12 +7624,12 @@ Choose "No" to open only the first frame.</source>
     <message>
         <location filename="../../ui/modal/image_filter_modal.py"/>
         <source>Hold to show the original image.</source>
-        <translation>按住以显示原始图像。</translation>
+        <translation>按住以显示原图。</translation>
     </message>
     <message>
         <location filename="../../ui/modal/image_filter_modal.py"/>
         <source>Hold to show the original image. Holding {key} does the same.</source>
-        <translation>按住以显示原始图像。按住 {key} 键效果相同。</translation>
+        <translation>按住以显示原图。按住 {key} 键效果相同。</translation>
     </message>
 </context>
 <context>
@@ -8223,7 +8223,7 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     <message>
         <location filename="../../ui/modal/settings_modal.py"/>
         <source>No settings match the search.</source>
-        <translation>没有与搜索匹配的设置。</translation>
+        <translation>未找到匹配的设置。</translation>
     </message>
     <message>
         <location filename="../../ui/modal/settings_modal.py"/>
@@ -10578,7 +10578,7 @@ Turns red when the text does not fit.</source>
     <message>
         <location filename="../../ui/widget/canvas_bar.py"/>
         <source>While hidden, markers the active tool uses still show while the cursor is over the image</source>
-        <translation>隐藏时，光标位于图像上方时仍会显示当前工具使用的标记</translation>
+        <translation>隐藏时，只要光标位于图像上，仍会显示当前工具使用的标记</translation>
     </message>
     <message>
         <location filename="../../ui/widget/canvas_bar.py"/>
@@ -10588,7 +10588,7 @@ Turns red when the text does not fit.</source>
     <message>
         <location filename="../../ui/widget/canvas_bar.py"/>
         <source>Controls for this tool</source>
-        <translation>此工具的操作提示</translation>
+        <translation>此工具的控制提示</translation>
     </message>
     <message>
         <location filename="../../ui/widget/canvas_bar.py"/>
@@ -11181,7 +11181,7 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/dock_menu.py"/>
         <source>Split beside</source>
-        <translation>并排放置</translation>
+        <translation>拆分到旁边</translation>
     </message>
     <message>
         <location filename="../../ui/window/dock_menu.py"/>
@@ -11701,7 +11701,7 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/main_window.py"/>
         <source>Generation stopped before any images were ready.</source>
-        <translation>生成在任何图像完成之前就已停止。</translation>
+        <translation>生成已停止，没有任何图像完成。</translation>
     </message>
     <message>
         <location filename="../../ui/window/main_window.py"/>
