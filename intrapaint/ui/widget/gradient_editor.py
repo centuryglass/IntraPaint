@@ -3,7 +3,8 @@
 The editor edits one gradient key at a time, `Cache.GRADIENT` unless given another (`GradientEditor.set_key`). Every
 panel that shows the editor over the same key shares that gradient, so a change in one tool's panel shows in the others.
 Editing a stop while the gradient follows the color pair first fixes the pair's current colors in the stops
-(`Gradient.frozen`).
+(`Gradient.frozen`). The Stop color button opens a color dialog that isn't modal and edits the selected stop live
+(`GradientEditor.choose_stop_color`).
 
 A tool's collapsed Gradient section shows the same gradient in short: `gradient_summary` for its summary text, and a
 `GradientSwatch` in its header.
@@ -15,11 +16,11 @@ loaded into another.
 from dataclasses import replace
 from typing import Optional
 
-from PySide6.QtCore import QMimeData, QPoint, QPointF, QRect, QRectF, QSize, Qt, Signal
-from PySide6.QtGui import (QAction, QColor, QContextMenuEvent, QDrag, QIcon, QKeyEvent, QLinearGradient, QMouseEvent,
-                           QPainter, QPaintEvent, QPalette, QPen, QPixmap, QPolygonF)
-from PySide6.QtWidgets import (QApplication, QComboBox, QHBoxLayout, QMenu, QPushButton, QSizePolicy, QToolButton,
-                               QVBoxLayout, QWidget)
+from PySide6.QtCore import QMimeData, QPoint, QPointF, QRect, QRectF, QSize, Qt, QTimer, Signal
+from PySide6.QtGui import (QAction, QColor, QContextMenuEvent, QDrag, QHideEvent, QIcon, QKeyEvent, QLinearGradient,
+                           QMouseEvent, QPainter, QPaintEvent, QPalette, QPen, QPixmap, QPolygonF)
+from PySide6.QtWidgets import (QApplication, QComboBox, QDialog, QHBoxLayout, QMenu, QPushButton, QSizePolicy,
+                               QToolButton, QVBoxLayout, QWidget)
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
@@ -29,6 +30,7 @@ from intrapaint.ui.input_fields.geometry_block import DEGREE_SUFFIX
 from intrapaint.ui.input_fields.slider_field import SliderField
 from intrapaint.ui.layout.label_column_layout import LabelColumnLayout
 from intrapaint.ui.modal.color_dialog import ColorDialog
+from intrapaint.ui.widget.panel_header import PanelPopover
 from intrapaint.ui.widget.swatch_grid import SwatchGrid, SwatchScrollArea
 from intrapaint.util.layout import add_layout
 from intrapaint.util.shared_constants import RESOURCES_DIR, SMALL_ICON_SIZE
@@ -559,6 +561,15 @@ class GradientEditor(QWidget):
         self._app_config = app_config
         self._cache = ConfigRef(cache)
         self._key = key
+        self._stop_dialog: Optional[ColorDialog] = None
+        self._stop_dialog_original = ''
+        self._pinned_popover: Optional[PanelPopover] = None
+        self._loading_stop_dialog = False
+        # Owned by the editor, so a pending check dies with it:
+        self._hide_check_timer = QTimer(self)
+        self._hide_check_timer.setSingleShot(True)
+        self._hide_check_timer.setInterval(0)
+        self._hide_check_timer.timeout.connect(self.end_stop_color_session_if_hidden)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
 
@@ -623,6 +634,7 @@ class GradientEditor(QWidget):
         """Edits another gradient key, loading its gradient."""
         if key == self._key:
             return
+        self.end_stop_color_session()
         cache = self._cache()
         cache.disconnect(self, self._key)
         self._key = key
@@ -674,22 +686,110 @@ class GradientEditor(QWidget):
         """The gradient the editor shows."""
         return self._stop_bar.gradient
 
+    @property
+    def stop_color_dialog(self) -> Optional[ColorDialog]:
+        """The open stop color dialog, if any (`choose_stop_color`)."""
+        return self._stop_dialog
+
     def choose_stop_color(self) -> None:
-        """Opens the color dialog for the selected stop, and applies the color chosen."""
+        """Opens a color dialog that edits the selected stop's color live, or raises the one already open.
+
+        - The dialog isn't modal, and a popover holding the editor is pinned while it is open, so the gradient stays in
+          view and the main window stays usable.
+        - Selecting another stop loads its color into the dialog.
+        - OK keeps the edits. Cancel restores the gradient the dialog opened on.
+        - Resetting to the color pair, loading a saved gradient, `set_key` and hiding the editor close the dialog and
+          keep the edits (`end_stop_color_session`).
+        """
+        if self._stop_dialog is not None:
+            self._stop_dialog.raise_()
+            self._stop_dialog.activateWindow()
+            return
         cache = self._cache()
-        foreground, background = color_controller.foreground(cache), color_controller.background(cache)
-        gradient = self.gradient.frozen(foreground, background)
+        window: Optional[QWidget] = self.window()
+        if isinstance(window, PanelPopover):
+            # A popup closes as soon as another window shows:
+            window.set_pinned(True)
+            self._pinned_popover = window
+            owner = window.parentWidget()
+            window = None if owner is None else owner.window()
+        self._stop_dialog_original = cache.get(self._key)
+        dialog = ColorDialog(self._app_config, cache, window)
+        dialog.setModal(False)
+        self._stop_dialog = dialog
+        self._load_stop_into_dialog()
+        dialog.color_picker.color_selected.connect(self._stop_dialog_color_selected)
+        dialog.finished.connect(self._stop_dialog_finished)
+        dialog.show()
+
+    def end_stop_color_session(self) -> None:
+        """Closes the stop color dialog, if open, keeping its edits."""
+        if self._stop_dialog is not None:
+            self._stop_dialog.accept()
+
+    def end_stop_color_session_if_hidden(self) -> None:
+        """Closes the stop color dialog, keeping its edits, if the editor is hidden.
+
+        `hideEvent` defers this, because a section popover hides the editor while moving it to or from its section.
+        """
+        if not self.isVisible():
+            self.end_stop_color_session()
+
+    def hideEvent(self, event: Optional[QHideEvent]) -> None:  # pylint: disable=invalid-name
+        """Schedules `end_stop_color_session_if_hidden` while the stop color dialog is open."""
+        super().hideEvent(event)
+        if self._stop_dialog is not None:
+            self._hide_check_timer.start()
+
+    def _selected_stop_color(self) -> QColor:
+        cache = self._cache()
+        stops = self.gradient.frozen(color_controller.foreground(cache), color_controller.background(cache)).stops
+        return QColor(stops[self._stop_bar.selected][1])
+
+    def _load_stop_into_dialog(self) -> None:
+        """Shows the selected stop's color in the open dialog as both its original and its current color."""
+        dialog = self._stop_dialog
+        assert dialog is not None
+        color = self._selected_stop_color()
+        self._loading_stop_dialog = True
+        try:
+            dialog.selected_color = color
+            dialog.comparison.set_original(color)
+            dialog.comparison.set_color(color)
+        finally:
+            self._loading_stop_dialog = False
+
+    def _stop_dialog_color_selected(self, color: QColor) -> None:
+        if self._loading_stop_dialog:
+            return
+        cache = self._cache()
+        gradient = self.gradient.frozen(color_controller.foreground(cache), color_controller.background(cache))
         index = self._stop_bar.selected
-        position, color = gradient.stops[index]
-        selection = ColorDialog.show_color_dialog(color, self._app_config, cache)
-        if selection is None or selection == color:
+        position, stop_color = gradient.stops[index]
+        if stop_color == color:
             return
         stops = list(gradient.stops)
-        stops[index] = (position, QColor(selection))
+        stops[index] = (position, QColor(color))
         self._save(replace(gradient, stops=tuple(stops)))
+
+    def _stop_dialog_finished(self, result: int) -> None:
+        dialog = self._stop_dialog
+        if dialog is None:
+            return
+        self._stop_dialog = None
+        if result != QDialog.DialogCode.Accepted:
+            cache = self._cache()
+            if cache.get(self._key) != self._stop_dialog_original:
+                cache.set(self._key, self._stop_dialog_original)
+        popover = self._pinned_popover
+        self._pinned_popover = None
+        if popover is not None:
+            popover.set_pinned(False)
+        dialog.deleteLater()
 
     def reset_to_color_pair(self) -> None:
         """Sets the stops to follow the color pair, keeping the type, angle and spread."""
+        self.end_stop_color_session()
         default = Gradient()
         self._save(replace(self.gradient, stops=default.stops, follows_color_pair=True))
 
@@ -721,10 +821,13 @@ class GradientEditor(QWidget):
         self._load(_shared_gradient(self._cache(), self._key))
 
     def _saved_gradient_clicked(self, gradient: Gradient) -> None:
+        self.end_stop_color_session()
         self._save(gradient)
 
     def _selection_changed(self, _index: int) -> None:
         self._update_stop_color_button()
+        if self._stop_dialog is not None:
+            self._load_stop_into_dialog()
 
     def _colors_changed(self, _color: str) -> None:
         self._stop_bar.update()

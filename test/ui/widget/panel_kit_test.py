@@ -2,9 +2,9 @@
 the reset helper. Events are synthesized and nothing waits on the event loop."""
 import sys
 
-from PySide6.QtCore import QObject, QPoint, QRect, Signal
+from PySide6.QtCore import QObject, QPoint, QRect, Qt, Signal
 from PySide6.QtGui import QColor, QImage
-from PySide6.QtWidgets import QApplication, QLabel, QLineEdit, QPushButton, QWidget
+from PySide6.QtWidgets import QApplication, QDialog, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.ui.button_weight import ButtonWeight, button_weight, set_button_weight
@@ -15,6 +15,7 @@ from intrapaint.ui.widget.disabled_banner import DisabledBanner
 from intrapaint.ui.widget.keycap_badge import KeycapBadge
 from intrapaint.ui.widget.panel_header import HEADER_SPACING, MORE_TOOLTIP, PanelHeader, PanelPopover, RESET_TOOLTIP
 from intrapaint.ui.widget.panel_section import PanelSection
+from intrapaint.ui.widget.section_popover import SectionPopover
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)
@@ -412,3 +413,57 @@ def _has_options(config: AppConfig, key: str) -> bool:
         return len(config.get_options(key)) > 0
     except RuntimeError:
         return False
+
+
+class PinnedPopoverTest(IntraPaintTestCase):
+    """Tests `PanelPopover.set_pinned` on a section popover: it survives another window showing, and hides with its
+    owner."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.owner = QWidget()
+        QVBoxLayout(self.owner)
+        self.body = QLabel('body')
+        self.section = PanelSection('Section', self.body, expanded=False)
+        self.owner.layout().addWidget(self.section)
+        self.owner.resize(200, 200)
+        self.owner.show()
+        self.popover = SectionPopover(self.owner)
+        self.popover.open_section(self.section)
+
+    def tearDown(self) -> None:
+        self.popover.set_pinned(False)
+        self.popover.hide()
+        self.owner.hide()
+        super().tearDown()
+
+    def test_pinned_popover_stays_open_beside_a_dialog(self) -> None:
+        """A pinned popover keeps its section's body and its place while a dialog shows, and unpins to a popup."""
+        geometry = self.popover.geometry()
+        self.popover.set_pinned(True)
+        self.assertTrue(self.popover.isVisible())
+        self.assertIs(self.popover.section, self.section)
+        self.assertIs(self.popover.content, self.body)
+        self.assertLessEqual(abs(self.popover.x() - geometry.x()) + abs(self.popover.y() - geometry.y()), 4)
+        dialog = QDialog(self.owner)
+        dialog.show()
+        self.assertTrue(self.popover.isVisible())
+        dialog.hide()
+        self.popover.set_pinned(False)
+        self.assertEqual(self.popover.windowType(), Qt.WindowType.Popup)
+        self.assertTrue(self.popover.isVisible())
+        self.assertIs(self.popover.content, self.body)
+
+    def test_unpinned_popover_closes_when_a_dialog_shows(self) -> None:
+        """Without a pin, a dialog closes the popover and the body returns to its section."""
+        dialog = QDialog(self.owner)
+        dialog.show()
+        self.assertFalse(self.popover.isVisible())
+        self.assertIsNone(self.popover.section)
+        dialog.hide()
+
+    def test_pinned_popover_hides_with_its_owner(self) -> None:
+        self.popover.set_pinned(True)
+        self.owner.hide()
+        self.assertFalse(self.popover.isVisible())
+        self.assertIsNone(self.popover.section)

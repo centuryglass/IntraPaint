@@ -15,7 +15,7 @@ The description is optional and drawn dim.
 """
 from typing import Optional
 
-from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QRectF, QSize, Qt, Signal
+from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, QRect, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import QIcon, QPaintEvent, QPainter, QPainterPath, QPalette, QPen, QResizeEvent
 from PySide6.QtWidgets import (QApplication, QFrame, QHBoxLayout, QLabel, QStyle, QStyleOptionToolButton,
                                QToolButton, QVBoxLayout, QWidget)
@@ -108,7 +108,11 @@ class GlyphButton(QToolButton):
 
 
 class PanelPopover(QFrame):
-    """A frameless popup window holding one widget, which closes on any click outside it."""
+    """A frameless popup window holding one widget, which closes on any click outside it.
+
+    A popup also closes whenever another window shows. Content that opens a window beside it, such as a color dialog
+    that isn't modal, pins the popover first (`set_pinned`).
+    """
 
     closed = Signal()
 
@@ -119,6 +123,46 @@ class PanelPopover(QFrame):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(POPOVER_MARGIN, POPOVER_MARGIN, POPOVER_MARGIN, POPOVER_MARGIN)
         self._content: Optional[QWidget] = None
+        self._pinned = False
+        self._changing_flags = False
+
+    @property
+    def pinned(self) -> bool:
+        """Whether the popover stays open when other windows show or take focus (`set_pinned`)."""
+        return self._pinned
+
+    def set_pinned(self, pinned: bool) -> None:
+        """Makes the popover a frameless tool window that stays open, or a popup again.
+
+        - The change keeps the popover's place and visibility, and doesn't emit `closed`.
+        - A pinned popover hides when its parent widget hides, so it never outlives the panel it belongs to.
+        """
+        if pinned == self._pinned:
+            return
+        self._pinned = pinned
+        parent = self.parentWidget()
+        if parent is not None:
+            if pinned:
+                parent.installEventFilter(self)
+            else:
+                parent.removeEventFilter(self)
+        visible = self.isVisible()
+        geometry = self.geometry()
+        flags = (Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint) if pinned else Qt.WindowType.Popup
+        self._changing_flags = True
+        try:
+            self.setWindowFlags(flags)
+            if visible:
+                self.setGeometry(geometry)
+                self.show()
+        finally:
+            self._changing_flags = False
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # pylint: disable=invalid-name
+        """Hides a pinned popover when its parent hides."""
+        if self._pinned and watched is self.parentWidget() and event.type() == QEvent.Type.Hide:
+            self.hide()
+        return super().eventFilter(watched, event)
 
     @property
     def content(self) -> Optional[QWidget]:
@@ -144,9 +188,10 @@ class PanelPopover(QFrame):
         draw_dock_frame(self)
 
     def hideEvent(self, event) -> None:  # pylint: disable=invalid-name
-        """Emits `closed`."""
+        """Emits `closed`, except while `set_pinned` changes the window flags."""
         super().hideEvent(event)
-        self.closed.emit()
+        if not self._changing_flags:
+            self.closed.emit()
 
     def popup_below(self, anchor: QWidget, align_left: bool = False, height: Optional[int] = None) -> None:
         """Shows the popover under `anchor`, with its right edge aligned to the anchor's, or its left edge with
