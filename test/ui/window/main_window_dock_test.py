@@ -347,21 +347,46 @@ class MainWindowDockTest(IntraPaintTestCase):
         self.assertFalse(restored.dock(DockID.CONTROLNET).isHidden())
 
     def test_image_selector_hides_docks_and_restores_layout(self) -> None:
-        """The image selector hides every dock, and closing it brings back the layout from before."""
+        """The image selector hides every docked dock, and closing it brings back the layout from before, splits
+        included."""
         window = self.window
-        window.dock(DockID.GENERATION).open_in_group()
+        generation, layers = window.dock(DockID.GENERATION), window.dock(DockID.LAYERS)
+        generation.open_in_group()
         window.layout().activate()
-        showing_geometry = window.dock(DockID.GENERATION).geometry()
+        window.resizeDocks([generation, layers], [150, 450], Qt.Orientation.Vertical)
+        window.layout().activate()
+        showing_geometry = {dock.objectName(): dock.geometry() for dock in (generation, layers)}
         window.set_image_selector_visible(True)
         for dock in window.docks:
             self.assertTrue(dock.isHidden(), dock.objectName())
-        self.assertTrue(window.dock(DockID.CONTROLNET).isHidden())
         window.set_image_selector_visible(False)
         window.layout().activate()
-        self.assertEqual(self._open_docks(window),
-                         {window.dock(DockID.GENERATION).objectName(), window.dock(DockID.LAYERS).objectName()})
-        self.assertTrue(window.dock(DockID.GENERATION).is_showing)
-        self.assertEqual(window.dock(DockID.GENERATION).geometry(), showing_geometry)
+        self.assertEqual(self._open_docks(window), {generation.objectName(), layers.objectName()})
+        self.assertTrue(generation.is_showing)
+        self.assertEqual({dock.objectName(): dock.geometry() for dock in (generation, layers)}, showing_geometry)
+
+    def test_image_selector_keeps_floating_docks_open_and_disabled(self) -> None:
+        """An open floating dock stays open and in place while the image selector shows, disabled, and is enabled
+        again when it closes. It is never hidden, so a Wayland compositor can't re-place its window."""
+        window = self.window
+        window.show()
+        floating = window.dock(DockID.COLOR)
+        floating.setFloating(True)
+        floating.show()
+        floating.move(floating.pos() + QPoint(40, 30))
+        geometry = floating.geometry()
+        visibility: list[bool] = []
+        floating.visibilityChanged.connect(visibility.append)
+        window.set_image_selector_visible(True)
+        self.assertFalse(floating.isHidden())
+        self.assertFalse(floating.isEnabled())
+        self.assertTrue(window.dock(DockID.LAYERS).isHidden())
+        window.set_image_selector_visible(False)
+        self.assertTrue(floating.isFloating())
+        self.assertTrue(floating.isEnabled())
+        self.assertEqual(floating.geometry(), geometry)
+        self.assertEqual(visibility, [])
+        self.assertFalse(window.dock(DockID.LAYERS).isHidden())
 
     def test_closing_image_selector_draws_no_tab_bars(self) -> None:
         """No dock tab bar is drawn after the image selector opens and closes, however many times."""
