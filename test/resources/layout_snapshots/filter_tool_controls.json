@@ -64,7 +64,7 @@
       "squeezed: StrokeBlock/PanelSection[1]/QWidget/QWidget/CheckBox 'Antialiasing' is 146x10, minimum 93x22",
       "squeezed: StrokeBlock/PanelSection[1]/QWidget/QWidget/CheckBox 'Only inside selection' is 146x9, minimum 146x22",
       "squeezed: StrokeBlock/PanelSection[2] is 255x50, minimum 215x180",
-      "squeezed: StrokeBlock/PanelSection[2]/_HeaderButton 'Filter' is 251x25, minimum 16x26",
+      "squeezed: StrokeBlock/PanelSection[2]/_HeaderButton 'Filter' is 251x25, minimum 56x26",
       "squeezed: StrokeBlock/PanelSection[2]/QWidget is 255x25, minimum 215x154",
       "squeezed: StrokeBlock/PanelSection[2]/QWidget/QWidget[0] is 255x10, minimum 215x40",
       "squeezed: StrokeBlock/PanelSection[2]/QWidget/QWidget[0]/QLabel 'Filter' is 31x10, minimum 31x17",

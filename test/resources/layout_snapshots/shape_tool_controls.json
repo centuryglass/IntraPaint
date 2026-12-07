@@ -42,11 +42,11 @@
   "short": {
     "problems": [
       "squeezed: PanelSection[0] is 300x26, minimum 300x50",
-      "squeezed: PanelSection[0]/_HeaderButton 'Shape' is 296x13, minimum 16x26",
+      "squeezed: PanelSection[0]/_HeaderButton 'Shape' is 296x13, minimum 62x26",
       "squeezed: PanelSection[0]/QWidget is 300x13, minimum 300x24",
       "squeezed: PanelSection[0]/QWidget/SegmentedControl is 300x13, minimum 300x24",
       "squeezed: PanelSection[1] is 300x25, minimum 229x119",
-      "squeezed: PanelSection[1]/_HeaderButton 'Outline' is 296x13, minimum 16x26",
+      "squeezed: PanelSection[1]/_HeaderButton 'Outline' is 296x13, minimum 69x26",
       "squeezed: PanelSection[1]/QWidget is 300x12, minimum 229x93",
       "clipped: PanelSection[1]/QWidget/SliderField shows 300x12 of 300x24",
       "squeezed: PanelSection[1]/QWidget/QLabel 'Color' is 56x0, minimum 31x17",
@@ -55,7 +55,7 @@
       "squeezed: PanelSection[1]/QWidget/QLabel 'Line style' is 56x0, minimum 56x17",
       "squeezed: PanelSection[1]/QWidget/PenStyleComboBox is 238x0, minimum 103x32",
       "squeezed: PanelSection[2] is 300x25, minimum 216x89",
-      "squeezed: PanelSection[2]/_HeaderButton 'Fill' is 296x13, minimum 16x26",
+      "squeezed: PanelSection[2]/_HeaderButton 'Fill' is 296x13, minimum 43x26",
       "squeezed: PanelSection[2]/QWidget is 300x12, minimum 216x63",
       "squeezed: PanelSection[2]/QWidget/QLabel 'Color' is 43x3, minimum 31x17",
       "squeezed: PanelSection[2]/QWidget/_ColorSourceControl is 251x3, minimum 167x25",
