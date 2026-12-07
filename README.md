@@ -170,6 +170,28 @@ pip install -r requirements.txt
 python IntraPaint.py
 ```
 
+### Install with pip:
+
+To install IntraPaint as a command instead, run one of these from the `IntraPaint` folder after cloning it. `pipx`
+keeps IntraPaint in its own environment:
+
+```bash
+pip install .
+```
+
+```bash
+pipx install .
+```
+
+To include the optional extra themes, install `.[themes]` instead of `.` (quoted as `".[themes]"` in some shells).
+Building the fill and magic wand tools needs a C compiler; without one, IntraPaint installs without those two tools.
+
+This installs two launchers that work from any folder:
+
+- `intrapaint` starts the editor. On Windows it opens no console window.
+- `intrapaint-cli` takes the same options, and prints to the terminal on every system. Use it on Windows for
+  `--help`, `--metadata IMAGE --print` and `--verbose`.
+
 ## AI image generation setup (Stable Diffusion):
 
 To use AI features, you'll need a running Stable Diffusion client (either [ComfyUI](https://github.com/comfyanonymous/ComfyUI?tab=readme-ov-file#comfyui),

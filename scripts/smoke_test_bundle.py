@@ -1,9 +1,16 @@
-"""Launch test for a packaged IntraPaint build: fail unless the bundle starts and reaches the editing state.
+"""Launch test for a packaged IntraPaint build: fail unless the build starts and reaches the editing state.
 
-CI's bundle job (.github/workflows/ci.yml) runs this on each PyInstaller bundle, because a bundle can fail where
-a source run works: a module PyInstaller didn't collect, or startup code that only runs in a bundle. Five checks:
-0. Qt's own `qtbase_zh_CN.qm` is in the bundle, so a translated UI also translates Qt's standard buttons.
-1. `--help` exits cleanly. IntraPaint.py imports most of the app before parsing arguments, so this covers imports.
+CI (.github/workflows/ci.yml) runs this on two kinds of build, because each can fail where a source run works:
+- The bundle job runs it on each PyInstaller bundle, which can miss a module PyInstaller didn't collect, or break in
+  startup code that only runs in a bundle.
+- The pip-install job runs it with `--installed` on the `intrapaint-cli` launcher of a wheel installed in a fresh
+  venv, which can miss package data or depend on the checkout. The launch check reads stdout, so on Windows it needs
+  `intrapaint-cli`: the `intrapaint` launcher runs under pythonw, with no stdout.
+
+Five checks:
+0. Qt's own `qtbase_zh_CN.qm` is in the bundle, so a translated UI also translates Qt's standard buttons. Skipped with
+   `--installed`, since an installed copy reads Qt's translations from the installed PySide6.
+1. `--help` exits cleanly. The app's startup imports run before arguments are parsed, so this covers imports.
 2. `--metadata <image> --print` prints a test image's generation parameters and exits cleanly. That covers the
    standalone metadata mode's startup path, which skips AppController.
 3. A `--mode none` launch logs the change to the editing state within the timeout, without failing to load an optional
@@ -12,10 +19,10 @@ a source run works: a module PyInstaller didn't collect, or startup code that on
    animation or a fast polling timer, which only show up as CPU use. `test/controller/idle_activity_test.py` checks for
    the causes it can reach without running the event loop. The check reads `/proc`, so it doesn't run on Windows.
 
-Qt runs offscreen. On Linux, the bundle's config and logs go to a temporary directory through the XDG variables. On
+Qt runs offscreen. On Linux, the build's config and logs go to a temporary directory through the XDG variables. On
 Windows and macOS, platformdirs ignores those, so the launch uses the real user directories.
 
-Usage: python scripts/smoke_test_bundle.py path/to/bundle/executable [--timeout SECONDS]
+Usage: python scripts/smoke_test_bundle.py path/to/executable [--installed] [--timeout SECONDS]
 """
 import argparse
 import os
@@ -201,15 +208,18 @@ def _check_launch(executable: str, env: dict[str, str], timeout: float) -> bool:
 
 
 def main() -> int:
-    """Run the checks on the bundle named on the command line, returning the exit code."""
+    """Run the checks on the build named on the command line, returning the exit code."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument('executable', help='path to the bundled IntraPaint executable')
+    parser.add_argument('executable', help='path to the bundled IntraPaint executable, or the installed launcher')
+    parser.add_argument('--installed', action='store_true',
+                        help='test a pip-installed launcher instead of a PyInstaller bundle')
     parser.add_argument('--timeout', type=float, default=180, help='seconds to wait for the editing state')
     args = parser.parse_args()
     executable = os.path.abspath(args.executable)
     with tempfile.TemporaryDirectory() as temp_dir:
         env = _bundle_env(temp_dir)
-        if not _check_qt_translations(executable) or not _check_help(executable, env) or not _check_metadata_print(executable, env, temp_dir) \
+        if (not args.installed and not _check_qt_translations(executable)) or not _check_help(executable, env) \
+                or not _check_metadata_print(executable, env, temp_dir) \
                 or not _check_launch(executable, env, args.timeout):
             return 1
     print('PASS')

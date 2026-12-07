@@ -11,7 +11,7 @@ Entry points and build configuration.
 - `IntraPaint.py`: Runs the main IntraPaint inpainting UI.
 - `IntraPaint.spec`: PyInstaller spec for the Linux and Windows bundles, run by `scripts/build.sh`.
 - `IntraPaint_server.py`: Starts the GLID-3-XL image inpainting server.
-- `setup.py`: Builds the Cython `image_fill` extension in place: `python setup.py build_ext --inplace`.
+- `setup.py`: Builds the Cython `image_fill` extension, and picks the platform's package data for a wheel.
 
 ## `intrapaint`
 
@@ -828,7 +828,7 @@ Developer tools: builds, CI checks, code generation and UI captures. None of the
   are or as restyle templates.
 - `scripts/selection_benchmark.py`: Times selection layer operations and measures their memory, to compare selection
   performance between commits.
-- `scripts/smoke_test_bundle.py`: Launch test for a packaged IntraPaint build: fail unless the bundle starts and reaches
+- `scripts/smoke_test_bundle.py`: Launch test for a packaged IntraPaint build: fail unless the build starts and reaches
   the editing state.
 - `scripts/timelapse.sh`: Record timelapse videos with ffmpeg, running IntraPaint with animations turned off to suppress
   excess frame updates.
