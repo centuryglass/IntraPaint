@@ -476,8 +476,8 @@ Modal dialogs: settings, new image, resize and scale, filters, login, dock layou
 
 Dock panels: image, tools, layers, color, brushes, ControlNet and generator controls.
 
-- `intrapaint/ui/panel/color_panel.py`: The color picker as a panel that edits a config color: the header, then Wheel,
-  Sliders, Recent and Saved sections.
+- `intrapaint/ui/panel/color_panel.py`: The color picker panel (header, Wheel, Sliders, Recent and Saved sections), and
+  the Color dock panel that hosts it.
 - `intrapaint/ui/panel/controlnet_panel.py`: The ControlNet panel, for the Stable Diffusion WebUI and ComfyUI ControlNet
   units.
 - `intrapaint/ui/panel/controlnet_widgets.py`: Widgets the ControlNet panel shows in a strip: a unit list in place of

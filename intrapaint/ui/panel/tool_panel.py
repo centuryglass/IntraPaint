@@ -16,8 +16,7 @@
   `FitContent` tool control panel leaves out go above them.
 - Reset restores the active tool's `BaseTool.get_reset_config_keys`, and is hidden for a tool that declares none.
 - A tool control panel that is a `FitContent` is measured at its base size while the panel plans, then gets the space
-  beside the buttons and under the header. Other tool control panels are left out of planning, and get a
-  `Qt.Orientation` through their `set_orientation`.
+  beside the buttons and under the header. Other tool control panels are left out of planning.
 """
 from dataclasses import dataclass
 from typing import Optional
@@ -233,7 +232,6 @@ class ToolPanel(DockPanel):
                 if isinstance(tool_panel, FitContent):
                     self._more_layout.insertWidget(0, tool_panel.overflow_content())
                 self._update_tool_control_policy()
-                self._forward_orientation()
                 tool_panel.show()
         self._update_tool_text()
         # Before the plan, so it measures the header with the More button the plan will leave:
@@ -268,7 +266,6 @@ class ToolPanel(DockPanel):
             self._content_layout.addWidget(self._tool_control_box, 1, 1)
             self._content_layout.setRowStretch(1, 1)
             self._content_layout.setColumnStretch(1, 1)
-        self._forward_orientation()
 
     def header_width(self, available: QSize) -> int:
         """Returns the available width less the body's margins, which the header spans in both orientations, and less
@@ -362,13 +359,6 @@ class ToolPanel(DockPanel):
         if not self.header.isHidden():
             grid_height -= self.header.minimumSizeHint().height() + self._content_layout.verticalSpacing()
         return strip_button_layout(len(self._tool_widgets), grid_height, default)
-
-    def _forward_orientation(self) -> None:
-        """Passes the orientation to an active tool panel that doesn't plan its own layout."""
-        panel = self._active_tool_panel
-        if panel is not None and not isinstance(panel, FitContent) and hasattr(panel, 'set_orientation'):
-            panel.set_orientation(Qt.Orientation.Vertical if self.orientation == Orientation.SIDE
-                                  else Qt.Orientation.Horizontal)
 
     def _update_tool_text(self) -> None:
         """Shows the active tool's name and key in the header, or in the dim line while the header is collapsed."""

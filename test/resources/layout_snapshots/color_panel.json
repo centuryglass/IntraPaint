@@ -2,136 +2,45 @@
   "minimum": {
     "problems": [],
     "size": [
-      204,
-      198
+      81,
+      167
     ]
   },
   "narrow": {
     "problems": [
-      "overlap: ColorPickerHeader/ColorPairWidget and ColorPickerHeader/HexField share 19x25",
-      "overlap: ColorPickerHeader/HexField and ColorPickerHeader/QToolButton share 23x25",
-      "squeezed: ColorPickerHeader is 80x48, minimum 182x48",
-      "clipped: ColorPickerHeader/HexField shows 51x25 of 90x25",
-      "clipped: ColorPickerHeader/QToolButton shows 22x31 of 23x31",
-      "squeezed: ColorPickerHeader/QToolButton is 23x31, minimum 32x31"
+      "squeezed: QScrollArea is 18x408, minimum 59x59"
     ],
     "size": [
-      102,
-      198
+      40,
+      430
     ]
   },
   "preferred": {
     "problems": [],
     "size": [
-      204,
-      198
+      545,
+      430
     ]
   },
   "short": {
-    "problems": [
-      "squeezed: ColorPickerHeader is 182x36, minimum 182x48",
-      "clipped: ColorPickerHeader/ColorPairWidget shows 48x36 of 48x48",
-      "squeezed: QWidget is 182x36, minimum 71x122",
-      "squeezed: QWidget/PanelSection[0] is 182x5, minimum 67x26",
-      "squeezed: QWidget/PanelSection[0]/_HeaderButton 'Wheel' is 178x5, minimum 63x26",
-      "squeezed: QWidget/PanelSection[1] is 182x4, minimum 70x26",
-      "squeezed: QWidget/PanelSection[1]/_HeaderButton 'Sliders' is 178x4, minimum 66x26",
-      "squeezed: QWidget/PanelSection[2] is 182x5, minimum 71x26",
-      "squeezed: QWidget/PanelSection[2]/_HeaderButton 'Recent' is 178x5, minimum 67x26",
-      "squeezed: QWidget/PanelSection[3] is 182x4, minimum 65x26",
-      "squeezed: QWidget/PanelSection[3]/_HeaderButton 'Saved' is 178x4, minimum 61x26"
-    ],
-    "size": [
-      204,
-      99
-    ]
-  },
-  "strip_minimum": {
     "problems": [],
     "size": [
-      204,
-      198
-    ]
-  },
-  "strip_narrow": {
-    "problems": [
-      "squeezed: ColorPickerHeader is 37x116, minimum 90x116",
-      "clipped: ColorPickerHeader/ColorPairWidget shows 37x48 of 48x48",
-      "clipped: ColorPickerHeader/HexField shows 37x25 of 90x25",
-      "squeezed: QWidget is 37x176, minimum 71x142",
-      "squeezed: QWidget/QWidget[0] is 37x176, minimum 71x142",
-      "squeezed: QWidget/QWidget[0]/PanelSection[0] is 37x26, minimum 67x26",
-      "squeezed: QWidget/QWidget[0]/PanelSection[0]/_HeaderButton 'Wheel' is 33x26, minimum 63x26",
-      "squeezed: QWidget/QWidget[0]/PanelSection[1] is 37x26, minimum 70x26",
-      "squeezed: QWidget/QWidget[0]/PanelSection[1]/_HeaderButton 'Sliders' is 33x26, minimum 66x26",
-      "squeezed: QWidget/QWidget[0]/PanelSection[2] is 37x46, minimum 71x46",
-      "squeezed: QWidget/QWidget[0]/PanelSection[2]/_HeaderButton 'Recent' is 33x26, minimum 67x26",
-      "squeezed: QWidget/QWidget[0]/PanelSection[3] is 37x26, minimum 65x26",
-      "squeezed: QWidget/QWidget[0]/PanelSection[3]/_HeaderButton 'Saved' is 33x26, minimum 61x26"
-    ],
-    "size": [
-      102,
-      198
-    ]
-  },
-  "strip_preferred": {
-    "problems": [],
-    "size": [
-      204,
-      198
-    ]
-  },
-  "strip_short": {
-    "problems": [
-      "overlap: ColorPickerHeader/ColorPairWidget and ColorPickerHeader/HexField share 48x20",
-      "squeezed: ColorPickerHeader is 88x77, minimum 90x116",
-      "clipped: ColorPickerHeader/HexField shows 88x22 of 90x22",
-      "squeezed: ColorPickerHeader/HexField is 90x22, minimum 23x25",
-      "clipped: ColorPickerHeader/QToolButton shows 32x21 of 32x22",
-      "squeezed: ColorPickerHeader/QToolButton is 32x22, minimum 32x31",
-      "squeezed: QWidget is 88x77, minimum 147x58",
-      "squeezed: QWidget/QWidget[0] is 41x77, minimum 70x58",
-      "squeezed: QWidget/QWidget[0]/PanelSection[0] is 41x26, minimum 67x26",
-      "squeezed: QWidget/QWidget[0]/PanelSection[0]/_HeaderButton 'Wheel' is 37x26, minimum 63x26",
-      "squeezed: QWidget/QWidget[0]/PanelSection[1] is 41x26, minimum 70x26",
-      "squeezed: QWidget/QWidget[0]/PanelSection[1]/_HeaderButton 'Sliders' is 37x26, minimum 66x26",
-      "squeezed: QWidget/QWidget[1] is 41x77, minimum 71x58",
-      "squeezed: QWidget/QWidget[1]/PanelSection[0] is 41x26, minimum 71x26",
-      "squeezed: QWidget/QWidget[1]/PanelSection[0]/_HeaderButton 'Recent' is 37x26, minimum 67x26",
-      "squeezed: QWidget/QWidget[1]/PanelSection[1] is 41x26, minimum 65x26",
-      "squeezed: QWidget/QWidget[1]/PanelSection[1]/_HeaderButton 'Saved' is 37x26, minimum 61x26"
-    ],
-    "size": [
-      204,
-      99
-    ]
-  },
-  "strip_tall": {
-    "problems": [],
-    "size": [
-      204,
-      1200
-    ]
-  },
-  "strip_wide": {
-    "problems": [],
-    "size": [
-      1600,
-      198
+      545,
+      83
     ]
   },
   "tall": {
     "problems": [],
     "size": [
-      204,
-      1200
+      545,
+      1290
     ]
   },
   "wide": {
     "problems": [],
     "size": [
-      1600,
-      198
+      1635,
+      430
     ]
   }
 }

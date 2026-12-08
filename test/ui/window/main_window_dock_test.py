@@ -24,18 +24,6 @@ PORTRAIT_SCREEN = QSize(3000, 4000)
 Area = Qt.DockWidgetArea
 
 
-class _OrientedContent(QLabel):
-    """Content with an unmigrated panel's `set_orientation`, recording each call."""
-
-    def __init__(self) -> None:
-        super().__init__('content')
-        self.orientations: list[Qt.Orientation] = []
-
-    def set_orientation(self, orientation: Qt.Orientation) -> None:
-        """Records the orientation."""
-        self.orientations.append(orientation)
-
-
 class _SamplePanel(DockPanel):
     """A migrated panel with one control."""
 
@@ -448,20 +436,6 @@ class MainWindowDockTest(IntraPaintTestCase):
         restored.restore_dock_state(saved)
         screen = restored.screen().availableGeometry()
         self.assertTrue(screen.intersects(restored.dock(DockID.GENERATION).frameGeometry()))
-
-    def test_unmigrated_content_gets_orientation_from_area(self) -> None:
-        """Content with `set_orientation` gets vertical in a side area and horizontal in a strip area."""
-        window = self._new_window(fill=False)
-        content = _OrientedContent()
-        window.dock(DockID.TOOLS).set_content(content)
-        self.assertEqual(content.orientations[-1], Qt.Orientation.Vertical)
-        window.removeDockWidget(window.dock(DockID.TOOLS))
-        window.addDockWidget(Area.BottomDockWidgetArea, window.dock(DockID.TOOLS))
-        window.dock(DockID.TOOLS).show()
-        self.assertEqual(content.orientations[-1], Qt.Orientation.Horizontal)
-        calls = len(content.orientations)
-        window.dock(DockID.TOOLS).resize(window.dock(DockID.TOOLS).width() - 10, window.dock(DockID.TOOLS).height())
-        self.assertEqual(len(content.orientations), calls, 'a resize in the same area repeats no orientation')
 
     def test_dock_panel_gets_orientation_and_the_size_it_fills(self) -> None:
         """A DockPanel gets its dock's orientation, and plans for its own size rather than the dock's."""

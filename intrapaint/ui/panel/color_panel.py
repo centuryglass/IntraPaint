@@ -1,4 +1,4 @@
-"""The color picker as a panel that edits a config color: the header, then Wheel, Sliders, Recent and Saved sections.
+"""The color picker panel (header, Wheel, Sliders, Recent and Saved sections), and the Color dock panel that hosts it.
 
 The panel is a `intrapaint.ui.panel.tool_control_panels.fit_tool_panel.FitToolPanel`, planned by fit like the tool
 panels:
@@ -22,20 +22,18 @@ with its title, then the icon alone, with the title as its tooltip. Below that, 
 so the tabs don't raise its minimum size. Every tab page has the largest page's minimum size, so switching tabs needs no
 new plan.
 
-The Tools panel hosts the panel as `FitContent`, inside its own inset and scroll area. The Color dock hosts a
-standalone panel directly:
-- The dock's area sets the orientation through `set_orientation`, and the panel plans for its own size.
-- Its minimum size is the smallest plan's for that orientation, whatever it shows.
-- It keeps its content off the dock's edges with the same inset as a `DockPanel`.
-- Nothing scrolls, so it plans again whenever its content's minimum size changes outside a plan, such as when the
-  recent colors wrap to another row or the screen picking message shows.
+A `DockPanel` hosts the panel as `FitContent`: the Tools panel for the eyedropper's copy, and `ColorDockPanel` for the
+Color dock's. The host picks the orientation and gives the panel its space. When the panel's own content changes its
+minimum size outside a plan, such as when the recent colors wrap to another row or the screen picking message shows,
+the panel asks its host to plan again.
 """
+from contextlib import contextmanager
 from functools import partial
-from typing import Optional
+from typing import Iterator, Optional
 
 from PySide6.QtCore import QEvent, QSize, Qt
 from PySide6.QtGui import QColor
-from PySide6.QtWidgets import QApplication, QBoxLayout, QHBoxLayout, QLayout, QSizePolicy, QStyle, QTabBar, \
+from PySide6.QtWidgets import QApplication, QBoxLayout, QHBoxLayout, QLayout, QSizePolicy, QTabBar, \
     QVBoxLayout, QWidget
 
 from intrapaint.config.application_config import AppConfig
@@ -43,7 +41,7 @@ from intrapaint.config.cache import Cache
 from intrapaint.config.config_from_key import config_for_key
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller import color_controller
-from intrapaint.ui.layout.dock_panel import QWIDGETSIZE_MAX, host_dock_panel
+from intrapaint.ui.layout.dock_panel import QWIDGETSIZE_MAX, DockPanel
 from intrapaint.ui.layout.panel_fit import (FitItem, FitPlanner, Orientation, Placement, fresh_minimum_size,
                                      strip_section_max_width)
 from intrapaint.ui.panel.tool_control_panels.fit_tool_panel import FitToolPanel
@@ -78,9 +76,6 @@ SAVED_PRIORITY = 5
 # The tabs item's index in a placement, after one item per section:
 TABS_INDEX = 4
 
-# How many more plans a panel planning for its own size makes for sizes it was given while planning:
-MAX_RESIZED_PLANS = 3
-
 # `Cache.COLOR_PANEL_TAB` values, in tab order:
 TAB_KEYS = ('wheel', 'sliders', 'saved')
 # The tabs item's form that shows titles. Its other form shows icons alone:
@@ -101,8 +96,7 @@ class ColorControlPanel(FitToolPanel):
 
     Committed colors go to `color_controller.commit_color`. A panel editing the foreground color shows the
     foreground/background color pair in its header. No control is optional, so `overflow_content` stays empty. A
-    `standalone` panel is the Color dock's: it shows tabs when small, and keeps an inset from the dock's edges (see this
-    module's docstring).
+    `standalone` panel is the Color dock's, which shows tabs when small (see this module's docstring).
     """
 
     def __init__(self, app_config: AppConfig, cache: Cache, key_config: KeyConfig,
@@ -113,25 +107,17 @@ class ColorControlPanel(FitToolPanel):
         swatch_widget = ColorPairWidget(app_config, cache, key_config) if config_key == Cache.LAST_BRUSH_COLOR else None
         self._parts = ColorPickerParts(app_config, cache, swatch_widget, section_controls=True, parent=self)
         parts = self._parts
-        # The orientation the Color dock's area sets, or None to follow the panel's shape:
-        self._dock_orientation: Optional[Orientation] = None
         # The ring's planned side, or None while plans measure it at its minimum:
         self._ring_side: Optional[int] = None
-        # Minimum sizes of the smallest plan, by orientation, for a host that isn't a `DockPanel`:
-        self._base_sizes: dict[Orientation, QSize] = {}
-        self._base_sizes_stale = True
         self._section_popover: Optional[SectionPopover] = None
-        self._measuring = False
-        # The minimum size the latest plan for the panel's own size left, while it plans for its own size, and the
-        # latest need that planned again outside a plan:
+        # The minimum size the latest plan left, and the latest need that planned again outside a plan:
         self._planned_need: Optional[QSize] = None
         self._replanned_need: Optional[QSize] = None
 
         self._layout = _PanelLayout(QBoxLayout.Direction.TopToBottom, self)
-        # The style supplies the inset, as it does a `DockPanel`'s, so it follows the font size and DPI:
-        inset = self.style().pixelMetric(QStyle.PixelMetric.PM_LayoutLeftMargin, None, self) if standalone else 0
-        self._layout.setContentsMargins(inset, inset, inset, inset)
-        # A window's layout would set its minimum size to the arrangement's, in place of `minimumSizeHint`:
+        self._layout.setContentsMargins(0, 0, 0, 0)
+        # A window's layout would hold its minimum size at the current arrangement's, so a panel planning for its own
+        # size couldn't shrink into a smaller arrangement:
         self._layout.setSizeConstraint(QLayout.SizeConstraint.SetNoConstraint)
         self._layout.addWidget(parts.header)
         # The tab bar, or None unless `standalone`. It shows only while the panel shows tabs:
@@ -197,7 +183,7 @@ class ColorControlPanel(FitToolPanel):
             items.append(FitItem(TABS_PRIORITY, form_count=2))
         self._planner = FitPlanner(items, self._apply_fit, self._measure_fit, prepare=self._prepare_fit,
                                    finish=self._plan_finished)
-        self._measure_base_sizes()
+        self._planner.base_size(Orientation.SIDE)
 
         self._config_key = config_key
         if config_key is not None:
@@ -242,34 +228,27 @@ class ColorControlPanel(FitToolPanel):
 
     # Planning:
 
-    def set_orientation(self, orientation: Optional[Qt.Orientation]) -> None:
-        """Arranges the panel for a dock area: vertical for a side panel, horizontal for a strip, or None to follow the
-        panel's shape."""
-        self._dock_orientation = None if orientation is None else (
-            Orientation.SIDE if orientation == Qt.Orientation.Vertical else Orientation.STRIP)
-        self.updateGeometry()
-        self._plan_own_size(force=True)
-
     def fit_base_size(self, orientation: Orientation) -> QSize:
         """Returns the minimum size with every section collapsed and the ring at its smallest, and keeps that
         arrangement until the next `set_fit_space`."""
         self._ring_side = None
-        return super().fit_base_size(orientation)
+        with self._marked_planning():
+            return super().fit_base_size(orientation)
 
-    def minimumSizeHint(self) -> QSize:  # pylint: disable=invalid-name
-        """Returns the smallest plan's minimum size outside a `DockPanel`, so a dock never shrinks the panel below
-        what some plan fits, and the hint doesn't depend on what the panel shows. Inside one, the host plans from
-        `fit_base_size`, and the hint is the arrangement's own.
+    def set_fit_space(self, orientation: Orientation, size: QSize) -> None:
+        """Plans for the space the host gives the panel."""
+        with self._marked_planning():
+            super().set_fit_space(orientation, size)
 
-        A plan's trial arrangements activate the layouts of shown ancestors, and a window's layout keeps the minimum it
-        reads then, so the hint stays the smallest plan's while a plan runs too.
-        """
-        if not self._measuring and host_dock_panel(self) is None:
-            if self._base_sizes_stale and not self._planning:
-                self._measure_base_sizes()
-                self._plan_own_size(force=True)
-            return QSize(self._base_sizes[self._orientation])
-        return super().minimumSizeHint()
+    @contextmanager
+    def _marked_planning(self) -> Iterator[None]:
+        """Marks the panel as planning, so layout changes the host's plan makes don't start another (see `event`)."""
+        planning = self._planning
+        self._planning = True
+        try:
+            yield
+        finally:
+            self._planning = planning
 
     def hasHeightForWidth(self) -> bool:  # pylint: disable=invalid-name
         """The panel plans for the height it gets, so it doesn't ask for one through its swatch grids."""
@@ -279,80 +258,20 @@ class ColorControlPanel(FitToolPanel):
         """The panel has no height-for-width; see `hasHeightForWidth`."""
         return -1
 
-    def changeEvent(self, event: Optional[QEvent]) -> None:  # pylint: disable=invalid-name
-        """Forgets the smallest plans' sizes when a change to the style, font or language would change them.
-
-        The panel gets the change before its children do, so `minimumSizeHint` measures them again when next read
-        outside a plan, and reports the old sizes until then.
-        """
-        super().changeEvent(event)
-        if event is not None and event.type() in (QEvent.Type.StyleChange, QEvent.Type.FontChange,
-                                                  QEvent.Type.LanguageChange):
-            self._base_sizes_stale = True
-            self.updateGeometry()
-
-    def _measure_base_sizes(self) -> None:
-        """Measures the smallest plan in each orientation. The next plan rearranges the panel."""
-        assert self._planner is not None
-        orientation_in_use = self._orientation
-        self._planning = True
-        try:
-            for orientation in Orientation:
-                self._ring_side = None
-                self._base_sizes[orientation] = self._packed_base_size(orientation)
-        finally:
-            self._planning = False
-            self._orientation = orientation_in_use
-        self._base_sizes_stale = False
-
     def event(self, event: QEvent) -> bool:
-        """Plans again when the content's minimum size changed outside a plan, while the panel plans for its own size.
+        """Plans again, through the host if there is one, when the content's minimum size changed outside a plan.
 
-        Only the content's own changes do that, such as the screen picking message showing, since a plan records the
-        minimum size it leaves.
+        Only the content's own changes do that, such as the screen picking message showing, since each plan records
+        the minimum size it leaves.
         """
         handled = super().event(event)
-        if event.type() == QEvent.Type.LayoutRequest and self._planned_need is not None and not self._planning \
-                and self._plans_own_size():
+        if event.type() == QEvent.Type.LayoutRequest and self._planned_need is not None and not self._planning:
             need = self._layout.totalMinimumSize()
             # Plans once for each new need, so a need that planning can't settle doesn't plan in a loop:
             if need not in (self._planned_need, self._replanned_need):
                 self._replanned_need = need
-                self._plan_own_size(force=True)
+                self._refit()
         return handled
-
-    def _plans_own_size(self) -> bool:
-        """Returns whether the panel plans for its own size, with no host giving it space."""
-        return self._space is None and host_dock_panel(self) is None
-
-    def _plan_own_size(self, force: bool = False) -> None:
-        """Plans for the space the host gave the panel, or for its own size in the dock's orientation without a host.
-
-        Without a host, the panel plans again for its new size if it was resized while planning. Trial placements
-        activate the layouts of the panel's ancestors, which can apply a pending resize from the dock, and the resize
-        event that delivers arrives while the plan runs, so it starts no plan of its own.
-        """
-        if self._planning or self._planner is None:
-            return
-        self._plan_once(force)
-        if not self._plans_own_size():
-            self._planned_need = None
-            return
-        for _ in range(MAX_RESIZED_PLANS):
-            if self._planner.available == self.size():
-                break
-            self._plan_once(False)
-        self._planned_need = self._measure_fit()
-
-    def _plan_once(self, force: bool) -> None:
-        if self._space is not None or self._dock_orientation is None:
-            super()._plan_own_size(force)
-            return
-        self._planning = True
-        try:
-            self._planner.update(self._dock_orientation, self.size(), force)
-        finally:
-            self._planning = False
 
     def _prepare_fit(self, _orientation: Orientation) -> None:
         """Measures trial plans with the ring at its smallest."""
@@ -438,13 +357,14 @@ class ColorControlPanel(FitToolPanel):
             self._fit_tab_pages()
 
     def _plan_finished(self, orientation: Orientation) -> None:
-        """Grows the ring into the room the plan leaves, and closes the section popover once the plan no longer
-        collapses its section."""
+        """Grows the ring into the room the plan leaves, closes the section popover once the plan no longer collapses
+        its section, and records the minimum size the plan leaves (see `event`)."""
         self._grow_ring(orientation)
         popover = self._section_popover
         section = None if popover is None else popover.section
         if section is not None and popover is not None and not section.is_collapsed():
             popover.close_section()
+        self._planned_need = self._measure_fit()
 
     def _grow_ring(self, orientation: Orientation) -> None:
         """Sets the ring to the largest side, up to `strip_section_max_width()`, at which the plan still fits the space
@@ -482,14 +402,6 @@ class ColorControlPanel(FitToolPanel):
             if self._ring_side != low:
                 _fits(low)
 
-    def _measure_fit(self) -> QSize:
-        """Returns the arranged layout's minimum size, not the smallest plan's that `minimumSizeHint` reports."""
-        self._measuring = True
-        try:
-            return fresh_minimum_size(self)
-        finally:
-            self._measuring = False
-
     def _open_section_popover(self, section: PanelSection) -> None:
         """Shows a collapsed section's body in a popover under its header."""
         if self._section_popover is None:
@@ -515,3 +427,44 @@ class ColorControlPanel(FitToolPanel):
 
     def _commit_color(self, color: QColor) -> None:
         color_controller.commit_color(self._cache, color)
+
+
+class ColorDockPanel(DockPanel):
+    """The Color dock's panel: a `DockPanel` that hosts a `standalone` `ColorControlPanel` as `FitContent`.
+
+    It picks the orientation from its size, and gives the color panel the space left inside its scrolled body. Its
+    `PanelHeader` stays hidden: the dock's rail button names the dock, and the color panel's swatch row heads it.
+    """
+
+    def __init__(self, app_config: AppConfig, cache: Cache, key_config: KeyConfig) -> None:
+        super().__init__()
+        self._color_panel = ColorControlPanel(app_config, cache, key_config, standalone=True)
+        self._body_layout.insertWidget(0, self._color_panel, stretch=1)
+        self.arrange(Orientation.SIDE)
+        self.refit()
+
+    @property
+    def color_panel(self) -> ColorControlPanel:
+        """The hosted color panel."""
+        return self._color_panel
+
+    def apply_header_form(self, collapsed: bool) -> None:
+        """Keeps the header hidden in both orientations."""
+        super().apply_header_form(True)
+
+    def prepare_fit(self, orientation: Orientation) -> None:
+        """Measures the color panel at its base size while the panel plans."""
+        self._color_panel.fit_base_size(orientation)
+
+    def fit_finished(self, orientation: Orientation) -> None:
+        """Gives the color panel the space inside the body's margins, less the scroll bar while the content scrolls."""
+        available = self.available_size if self.available_size is not None else self.size()
+        margins = self.content_margins()
+        width = available.width() - margins.left() - margins.right()
+        height = available.height() - margins.top() - margins.bottom()
+        if self.content_scrolls:
+            if orientation == Orientation.SIDE:
+                width -= self.scroll_bar_extent()
+            else:
+                height -= self.scroll_bar_extent()
+        self._color_panel.set_fit_space(orientation, QSize(max(width, 0), max(height, 0)))
