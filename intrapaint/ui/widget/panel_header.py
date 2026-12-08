@@ -54,8 +54,8 @@ class GlyphButton(QToolButton):
     """A flat tool button drawing a reset, More or rotate glyph in the palette's text color, so it follows palette
     changes.
 
-    The rotate glyph is a white page with a folded corner and a curved arrow. The page is drawn through the transform
-    set with `set_page_transform`, so it can show how a view is turned.
+    The rotate glyph is a page with a folded corner and a curved arrow. The page is drawn through the transform set
+    with `set_page_transform`, so it can show how a view is turned.
     """
 
     RESET = 'reset'
@@ -124,39 +124,30 @@ class GlyphButton(QToolButton):
         painter.end()
 
     def _draw_rotate_glyph(self, painter: QPainter, center: QPointF, color: QColor) -> None:
-        """Draws a page through the page transform, with a curved arrow over its top right that stays upright.
-
-        The page is white with a black outline on every palette, matching the navigation icon
-        (`icons/tabs/navigation.svg`). The arrow takes the palette's button text color.
-        """
-        half_width, half_height, fold = 4.0, 5.5, 3.0
-        body = QPainterPath()
-        body.moveTo(-half_width, -half_height)
-        body.lineTo(half_width - fold, -half_height)
-        body.lineTo(half_width, -half_height + fold)
-        body.lineTo(half_width, half_height)
-        body.lineTo(-half_width, half_height)
-        body.closeSubpath()
-        corner = QPainterPath()
-        corner.moveTo(half_width - fold, -half_height)
-        corner.lineTo(half_width - fold, -half_height + fold)
-        corner.lineTo(half_width, -half_height + fold)
-        corner.closeSubpath()
-        page_center = center + QPointF(-2.5, 2.0)
+        """Draws a page through the page transform, with a curved arrow over its top right that stays upright."""
+        half_width, half_height, fold = 3.0, 4.5, 2.0
+        page = QPainterPath()
+        page.moveTo(-half_width, -half_height)
+        page.lineTo(half_width - fold, -half_height)
+        page.lineTo(half_width, -half_height + fold)
+        page.lineTo(half_width, half_height)
+        page.lineTo(-half_width, half_height)
+        page.closeSubpath()
+        page.moveTo(half_width - fold, -half_height)
+        page.lineTo(half_width - fold, -half_height + fold)
+        page.lineTo(half_width, -half_height + fold)
+        page_center = center + QPointF(-2.0, 2.0)
         placed = self._page_transform * QTransform.fromTranslate(page_center.x(), page_center.y())
-        painter.setPen(QPen(Qt.GlobalColor.black, 1.6, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap,
-                            Qt.PenJoinStyle.MiterJoin))
-        painter.setBrush(Qt.GlobalColor.white)
-        painter.drawPath(placed.map(body))
-        painter.drawPath(placed.map(corner))
+        painter.setPen(QPen(color, 1.2, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawPath(placed.map(page))
 
-        radius = 9.5
+        radius = 8.0
         arc_rect = QRectF(page_center.x() - radius, page_center.y() - radius, radius * 2, radius * 2)
         arc = QPainterPath()
-        arc.arcMoveTo(arc_rect, 100)
-        arc.arcTo(arc_rect, 100, -65)
+        arc.arcMoveTo(arc_rect, 95)
+        arc.arcTo(arc_rect, 95, -60)
         painter.setPen(QPen(color, 1.5, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
-        painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.drawPath(arc)
         tip = arc.pointAtPercent(1.0)
         painter.setPen(Qt.PenStyle.NoPen)
