@@ -16,7 +16,7 @@ The description is optional and drawn dim.
 from typing import Optional
 
 from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, QRect, QRectF, QSize, Qt, Signal
-from PySide6.QtGui import QIcon, QPaintEvent, QPainter, QPainterPath, QPalette, QPen, QResizeEvent
+from PySide6.QtGui import QColor, QIcon, QPaintEvent, QPainter, QPainterPath, QPalette, QPen, QResizeEvent, QTransform
 from PySide6.QtWidgets import (QApplication, QFrame, QHBoxLayout, QLabel, QStyle, QStyleOptionToolButton,
                                QToolButton, QVBoxLayout, QWidget)
 
@@ -51,14 +51,21 @@ POPOVER_GAP = 2
 
 
 class GlyphButton(QToolButton):
-    """A flat tool button drawing a reset or More glyph in the palette's text color, so it follows palette changes."""
+    """A flat tool button drawing a reset, More or rotate glyph in the palette's text color, so it follows palette
+    changes.
+
+    The rotate glyph is a page with a folded corner and a curved arrow. The page is drawn through the transform set
+    with `set_page_transform`, so it can show how a view is turned.
+    """
 
     RESET = 'reset'
     MORE = 'more'
+    ROTATE = 'rotate'
 
     def __init__(self, glyph: str, tooltip: str) -> None:
         super().__init__()
         self._glyph = glyph
+        self._page_transform = QTransform()
         self.setAutoRaise(True)
         self.setToolTip(tooltip)
         self.setAccessibleName(tooltip)
@@ -68,6 +75,13 @@ class GlyphButton(QToolButton):
     def sizeHint(self) -> QSize:
         """Returns the fixed button size."""
         return QSize(BUTTON_SIZE, BUTTON_SIZE)
+
+    def set_page_transform(self, transform: QTransform) -> None:
+        """Sets the transform the rotate glyph's page is drawn through, about the page's center. It takes no
+        translation."""
+        if transform != self._page_transform:
+            self._page_transform = QTransform(transform)
+            self.update()
 
     def paintEvent(self, _event) -> None:  # pylint: disable=invalid-name
         """Draws the button's frame with the style, then its glyph."""
@@ -87,6 +101,8 @@ class GlyphButton(QToolButton):
             painter.setBrush(color)
             for offset in (-4.0, 0.0, 4.0):
                 painter.drawEllipse(center + QPointF(offset, 0), 1.3, 1.3)
+        elif self._glyph == self.ROTATE:
+            self._draw_rotate_glyph(painter, center, color)
         else:
             radius = GLYPH_SIZE / 2 - 1
             arc_rect = QRectF(center.x() - radius, center.y() - radius, radius * 2, radius * 2)
@@ -106,6 +122,42 @@ class GlyphButton(QToolButton):
             arrow.closeSubpath()
             painter.drawPath(arrow)
         painter.end()
+
+    def _draw_rotate_glyph(self, painter: QPainter, center: QPointF, color: QColor) -> None:
+        """Draws a page through the page transform, with a curved arrow over its top right that stays upright."""
+        half_width, half_height, fold = 3.0, 4.5, 2.0
+        page = QPainterPath()
+        page.moveTo(-half_width, -half_height)
+        page.lineTo(half_width - fold, -half_height)
+        page.lineTo(half_width, -half_height + fold)
+        page.lineTo(half_width, half_height)
+        page.lineTo(-half_width, half_height)
+        page.closeSubpath()
+        page.moveTo(half_width - fold, -half_height)
+        page.lineTo(half_width - fold, -half_height + fold)
+        page.lineTo(half_width, -half_height + fold)
+        page_center = center + QPointF(-2.0, 2.0)
+        placed = self._page_transform * QTransform.fromTranslate(page_center.x(), page_center.y())
+        painter.setPen(QPen(color, 1.2, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawPath(placed.map(page))
+
+        radius = 8.0
+        arc_rect = QRectF(page_center.x() - radius, page_center.y() - radius, radius * 2, radius * 2)
+        arc = QPainterPath()
+        arc.arcMoveTo(arc_rect, 95)
+        arc.arcTo(arc_rect, 95, -60)
+        painter.setPen(QPen(color, 1.5, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+        painter.drawPath(arc)
+        tip = arc.pointAtPercent(1.0)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(color)
+        head = QPainterPath()
+        head.moveTo(tip + QPointF(-3.0, -1.0))
+        head.lineTo(tip + QPointF(1.5, -1.5))
+        head.lineTo(tip + QPointF(0.5, 3.0))
+        head.closeSubpath()
+        painter.drawPath(head)
 
 
 class PanelPopover(QFrame):

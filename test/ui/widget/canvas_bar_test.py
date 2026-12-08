@@ -1,4 +1,5 @@
-"""Tests the canvas bar's hint pairs, zoom field, Reset view, and what it moves out as the image panel narrows."""
+"""Tests the canvas bar's hint pairs, zoom field, rotation control, Reset view, and what it moves out as the image panel
+narrows."""
 import sys
 
 from PySide6.QtCore import QPointF, QSize
@@ -8,7 +9,7 @@ from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.panel.image_panel import ImagePanel
-from intrapaint.ui.widget.canvas_bar import CanvasBar, split_hint_pairs
+from intrapaint.ui.widget.canvas_bar import CanvasBar, rotation_text, split_hint_pairs
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)
@@ -62,33 +63,124 @@ class CanvasBarTest(IntraPaintTestCase):
         return getattr(self.bar, name).isVisibleTo(self.bar)
 
     def test_wide_bar_shows_everything(self) -> None:
-        """With room to spare, every hint pair, Rulers, the navigation button and Reset view's label show, with no
-        "?" or "..."."""
+        """With room to spare, every hint pair, the toggles, the navigation button, the rotation glyph and Reset view's
+        label show, with no "?". "..." shows too, since Rulers is only there, and the unrotated view shows no angle."""
         self.assertEqual(self.bar.shown_hint_count(), 5)
         self.assertFalse(self._visible('_hint_button'))
-        self.assertTrue(self._visible('_rulers_button'))
+        self.assertFalse(hasattr(self.bar, '_rulers_button'))
+        self.assertTrue(self._visible('_overlay_button'))
         self.assertTrue(self._visible('_navigation_button'))
-        self.assertFalse(self._visible('_more_button'))
+        self.assertTrue(self._visible('_more_button'))
+        glyph_button, angle_button = self.bar.rotation_buttons
+        self.assertTrue(glyph_button.isVisibleTo(self.bar))
+        self.assertFalse(angle_button.isVisibleTo(self.bar))
         labeled, glyph = self.bar.reset_buttons
         self.assertTrue(labeled.isVisibleTo(self.bar))
         self.assertFalse(glyph.isVisibleTo(self.bar))
 
     def test_narrowing_moves_hints_then_labels_then_toggles(self) -> None:
-        """Hint pairs leave from the end into "?" first, then Reset view's label gives way to its glyph, then Rulers
-        and the navigation button move into "..."."""
+        """Hint pairs leave from the end into "?" first, then Reset view's label gives way to its glyph, then the
+        toggles and the navigation button move into "...", which shows throughout."""
         labeled, _ = self.bar.reset_buttons
         steps: list[tuple[int, bool, bool]] = []
         for width in range(WIDE, self.bar.minimumSizeHint().width() - 1, -10):
             self._resize_bar(width)
-            state = (self.bar.shown_hint_count(), labeled.isVisibleTo(self.bar), self._visible('_rulers_button'))
+            state = (self.bar.shown_hint_count(), labeled.isVisibleTo(self.bar), self._visible('_overlay_button'))
             if len(steps) == 0 or steps[-1] != state:
                 steps.append(state)
             hints_hidden = self.bar.shown_hint_count() < len(self.bar.hint_pairs)
             self.assertEqual(self._visible('_hint_button'), hints_hidden)
-            self.assertEqual(self._visible('_more_button'), not self._visible('_rulers_button'))
+            self.assertTrue(self._visible('_more_button'))
+            self.assertTrue(self.bar.rotation_buttons[0].isVisibleTo(self.bar))
             self.assertLessEqual(self.bar.minimumSizeHint().width(), width)
         self.assertEqual(steps, [(5, True, True), (4, True, True), (3, True, True), (2, True, True),
                                  (1, True, True), (0, True, True), (0, False, True), (0, False, False)])
+
+    def test_narrowing_rotated_drops_angle_before_reset_label(self) -> None:
+        """While rotated, the angle label leaves after the hint pairs and before Reset view's label, and the rotation
+        glyph stays."""
+        self.viewer.view_rotation = 30.0
+        labeled, _ = self.bar.reset_buttons
+        glyph_button, angle_button = self.bar.rotation_buttons
+        steps: list[tuple[bool, bool, bool]] = []
+        for width in range(WIDE, self.bar.minimumSizeHint().width() - 1, -10):
+            self._resize_bar(width)
+            state = (self.bar.shown_hint_count() > 0, angle_button.isVisibleTo(self.bar),
+                     labeled.isVisibleTo(self.bar))
+            if len(steps) == 0 or steps[-1] != state:
+                steps.append(state)
+            self.assertTrue(glyph_button.isVisibleTo(self.bar))
+        self.assertEqual(steps, [(True, True, True), (False, True, True), (False, False, True),
+                                 (False, False, False)])
+
+    def test_rotation_leaves_minimum_width_unchanged(self) -> None:
+        """Rotating or flipping the view doesn't change the bar's minimum width, so it can't widen the window."""
+        minimum = self.bar.minimumSizeHint()
+        self.viewer.view_rotation = -135.0
+        self.viewer.view_flipped = True
+        self.assertEqual(self.bar.minimumSizeHint(), minimum)
+
+    def test_angle_label_follows_rotation(self) -> None:
+        """The angle label shows the view's angle and flip while it is turned, and hides when it is reset."""
+        _, angle_button = self.bar.rotation_buttons
+        self.viewer.rotate_view(15.0)
+        self.assertEqual(angle_button.text(), rotation_text(15.0, False))
+        self.assertTrue(angle_button.isVisibleTo(self.bar))
+        self.viewer.view_flipped = True
+        self.viewer.rotate_view(-60.0)
+        self.assertEqual(angle_button.text(), rotation_text(-45.0, True))
+        self.viewer.reset_rotation()
+        self.assertEqual(angle_button.text(), '')
+        self.assertFalse(angle_button.isVisibleTo(self.bar))
+
+    def test_rotation_text(self) -> None:
+        """Angles drop trailing zeros and use a minus sign, and a flipped view adds the flip mark."""
+        self.assertEqual(rotation_text(0.0, False), '')
+        self.assertEqual(rotation_text(30.0, False), '30\u00b0')
+        self.assertEqual(rotation_text(-22.5, False), '\u221222.5\u00b0')
+        self.assertEqual(rotation_text(0.0, True), '0\u00b0 \u2194')
+
+    def test_rotation_popover_rotates_flips_and_resets(self) -> None:
+        """Both rotation buttons open the popover. Its controls rotate, flip and reset the view, and follow changes
+        made elsewhere."""
+        for button in self.bar.rotation_buttons:
+            self.viewer.view_rotation = 30.0
+            button.click()
+            popover = self.bar._popover  # pylint: disable=protected-access
+            assert popover is not None
+            self.assertTrue(popover.isVisible())
+            popover.hide()
+        self.viewer.reset_rotation()
+        controls = self.bar.rotation_popover_content()
+        try:
+            self.assertFalse(controls.reset_button.isEnabled())
+            controls.rotate_right_button.click()
+            self.assertEqual(self.viewer.view_rotation, 15.0)
+            self.assertEqual(controls.angle_field.value(), 15.0)
+            self.assertTrue(controls.reset_button.isEnabled())
+            controls.rotate_left_button.click()
+            controls.rotate_left_button.click()
+            self.assertEqual(self.viewer.view_rotation, -15.0)
+            controls.angle_field.set_value(72.5)
+            self.assertEqual(self.viewer.view_rotation, 72.5)
+            controls.flip_box.setChecked(True)
+            self.assertTrue(self.viewer.view_flipped)
+            self.viewer.view_rotation = 90.0
+            self.assertEqual(controls.angle_field.value(), 90.0)
+            controls.reset_button.click()
+            self.assertFalse(self.viewer.is_rotated)
+            self.assertFalse(controls.flip_box.isChecked())
+            self.assertFalse(controls.reset_button.isEnabled())
+        finally:
+            controls.deleteLater()
+
+    def test_reset_view_keeps_rotation(self) -> None:
+        """Reset view restores zoom and offset but leaves the view rotation."""
+        self.viewer.view_rotation = 45.0
+        self.viewer.offset = QPointF(30.0, 0.0)
+        self.bar.reset_buttons[0].click()
+        self.assertTrue(self.viewer.is_at_default_view)
+        self.assertEqual(self.viewer.view_rotation, 45.0)
 
     def test_minimum_width_is_the_smallest_plan(self) -> None:
         """The bar's minimum width doesn't depend on what it shows, so it never widens the window."""
@@ -152,17 +244,6 @@ class CanvasBarTest(IntraPaintTestCase):
         self.bar._zoom_out_button.click()  # pylint: disable=protected-access
         self.assertAlmostEqual(self.viewer.scene_scale, expected_out)
 
-    def test_rulers_toggle_follows_config(self) -> None:
-        """The Rulers toggle is checked while rulers show, and toggling it shows or hides them."""
-        rulers = self.bar._rulers_button  # pylint: disable=protected-access
-        assert rulers is not None
-        self.assertEqual(rulers.isChecked(), self.app_config.get(AppConfig.SHOW_RULERS))
-        rulers.setChecked(False)
-        self.assertFalse(self.app_config.get(AppConfig.SHOW_RULERS))
-        self.app_config.set(AppConfig.SHOW_RULERS, True)
-        self.assertTrue(rulers.isChecked())
-        self.assertEqual(len(rulers.actions()), 3)  # Highlights, lock guides, clear guides
-
     def test_navigation_button_requests_window(self) -> None:
         """The navigation button, in the bar or in "...", asks the panel's owner for the navigation window."""
         requests: list[bool] = []
@@ -224,10 +305,10 @@ class CanvasBarTest(IntraPaintTestCase):
 
 
 class PlainCanvasBarTest(IntraPaintTestCase):
-    """Tests a bar without rulers or the navigation button, as in the navigation window."""
+    """Tests a bar without toggles or the navigation button, as in the navigation window."""
 
     def test_no_toggles_and_no_more_button(self) -> None:
-        """Without Rulers or the navigation button, the bar never shows "...", and its popover holds only the hints
+        """Without toggles or the navigation button, the bar never shows "...", and its popover holds only the hints
         toggle."""
         image_stack = ImageStack(IMAGE_SIZE, QSize(256, 256), QSize(8, 8), QSize(2048, 2048),
                                  self.undo_stack, self.app_config, self.cache)
