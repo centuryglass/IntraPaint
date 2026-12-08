@@ -10,7 +10,8 @@ panels:
   its title and summary.
 - A side panel stacks the sections. A strip packs them into columns (`intrapaint.ui.layout.column_packing`).
 - Plans measure the ring at its minimum size. Once a plan is applied, the ring grows to the largest size that still
-  fits, up to a strip column's width (`strip_section_max_width`), and the saved colors take the height left after that.
+  fits, in a strip's columns as the plan packed them, up to a strip column's width (`strip_section_max_width`), and the
+  saved colors take the height left after that.
   A side panel's sections are no wider than a strip column either, so they don't stretch across a wide panel, and a
   ring narrower than that is centered in its section.
 
@@ -448,7 +449,12 @@ class ColorControlPanel(FitToolPanel):
     def _grow_ring(self, orientation: Orientation) -> None:
         """Sets the ring to the largest side, up to `strip_section_max_width()`, at which the plan still fits the space
         it was made for. The content's minimum size grows with the ring, so the largest fitting side is found by
-        bisection."""
+        bisection.
+
+        A strip's sections stay in the columns the plan packed them into, so the need grows with the ring. Packed again
+        at each trial side, a section could move to another column, and a side that fit one packing could be applied to
+        another that it doesn't fit.
+        """
         assert self._planner is not None
         space = self._planner.available
         placement = self._planner.placement
@@ -462,18 +468,19 @@ class ColorControlPanel(FitToolPanel):
             return need.width() <= space.width() and need.height() <= space.height()
 
         low, high = RING_MIN_SIZE, strip_section_max_width()
-        if not _fits(low):
-            self._ring_side = None
-            self._apply_fit(orientation, placement)
-            return
-        while low < high:
-            middle = (low + high + 1) // 2
-            if _fits(middle):
-                low = middle
-            else:
-                high = middle - 1
-        if self._ring_side != low:
-            _fits(low)
+        with self._packer.holding_plan():
+            if not _fits(low):
+                self._ring_side = None
+                self._apply_fit(orientation, placement)
+                return
+            while low < high:
+                middle = (low + high + 1) // 2
+                if _fits(middle):
+                    low = middle
+                else:
+                    high = middle - 1
+            if self._ring_side != low:
+                _fits(low)
 
     def _measure_fit(self) -> QSize:
         """Returns the arranged layout's minimum size, not the smallest plan's that `minimumSizeHint` reports."""

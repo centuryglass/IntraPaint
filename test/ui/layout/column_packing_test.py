@@ -112,6 +112,38 @@ class SectionPackerTest(IntraPaintTestCase):
         owner.packer.invalidate()
         self.assertTrue(owner.pack())
 
+    def test_unchanged_plan_caps_the_columns_again(self) -> None:
+        """Packing again with the same plan caps each column at its sections' new maximum width."""
+        owner = _PackingOwner(10000)
+        owner.sections[0].setMaximumWidth(100)
+        owner.sections[1].setMaximumWidth(120)
+        owner.sections[2].setMaximumWidth(80)
+        owner.pack()
+        column = owner.sections[0].parentWidget()
+        self.assertEqual(column.maximumWidth(), 120)
+        owner.sections[2].setMaximumWidth(150)
+        self.assertFalse(owner.pack())
+        self.assertEqual(column.maximumWidth(), 150)
+
+    def test_holding_plan_keeps_the_columns(self) -> None:
+        """Inside `holding_plan`, a section that grows past the budget stays in its column, and the column is capped
+        again. Outside it, the same heights pack into new columns."""
+        owner = _PackingOwner(10000)
+        for section in owner.sections:
+            section.setMaximumWidth(100)
+        owner.pack()
+        owner.budget = 1
+        with owner.packer.holding_plan():
+            owner.sections[1].setMaximumWidth(140)
+            self.assertFalse(owner.pack())
+            self.assertEqual(owner.packer.plan, [tuple(owner.sections)])
+            self.assertEqual(owner.sections[0].parentWidget().maximumWidth(), 140)
+            owner.sections[1].hide()
+            self.assertTrue(owner.pack())
+        owner.sections[1].show()
+        self.assertTrue(owner.pack())
+        self.assertEqual(owner.packer.plan, [(section,) for section in owner.sections])
+
     def test_base_measurement_gives_every_section_a_column(self) -> None:
         """Inside `base_measurement` the budget is zero, whatever the owner's is."""
         owner = _PackingOwner(10000)
