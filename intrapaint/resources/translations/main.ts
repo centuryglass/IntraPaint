@@ -9585,7 +9585,7 @@ Turns red when the text does not fit.</source>
     </message>
     <message>
         <location filename="../../ui/widget/canvas_bar.py"/>
-        <source>Restore default image zoom and offset</source>
+        <source>Restore default image zoom and offset, keeping the view rotation</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -9595,12 +9595,42 @@ Turns red when the text does not fit.</source>
     </message>
     <message>
         <location filename="../../ui/widget/canvas_bar.py"/>
-        <source>Show rulers</source>
+        <source>View rotation</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../ui/widget/canvas_bar.py"/>
-        <source>Right-click for ruler highlight options</source>
+        <source>Rotate or flip the view without changing the image</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/widget/canvas_bar.py"/>
+        <source>Angle</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/widget/canvas_bar.py"/>
+        <source>Rotate view left</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/widget/canvas_bar.py"/>
+        <source>Rotate view right</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/widget/canvas_bar.py"/>
+        <source>Flip horizontally</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/widget/canvas_bar.py"/>
+        <source>Reset rotation</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/widget/canvas_bar.py"/>
+        <source>Clear the view rotation and flip</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

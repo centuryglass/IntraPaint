@@ -343,14 +343,17 @@ class NumberField(QWidget):
         """Returns how much of the field the fill covers, or None to draw no fill. Subclasses with a fill override."""
         return None
 
+    def unelided_label_width(self) -> int:
+        """Returns the width the label and its margin take when not elided, or 0 without a label."""
+        return QFontMetrics(self._colors.font).horizontalAdvance(self._label) + TEXT_MARGIN if self._label != '' else 0
+
     def unelided_width(self, extra_values: Sequence[int | float] = ()) -> int:
         """Returns the width that shows the label and the widest value text in the field's range, or of `extra_values`,
         without eliding either."""
         metrics = QFontMetrics(self._colors.font)
         value_width = max(metrics.horizontalAdvance(self.value_text(value))
                           for value in (self._minimum, self._maximum, self._value, *extra_values))
-        label_width = metrics.horizontalAdvance(self._label) + TEXT_MARGIN if self._label != '' else 0
-        return self.width() - self._text_rect().width() + label_width + value_width
+        return self.width() - self._text_rect().width() + self.unelided_label_width() + value_width
 
     def _text_rect(self) -> QRect:
         return self.rect().adjusted(TEXT_MARGIN, 0, -TEXT_MARGIN - (PRESSURE_LINK_WIDTH if self._pressure_available

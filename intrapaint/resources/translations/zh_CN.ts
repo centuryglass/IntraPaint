@@ -10637,8 +10637,8 @@ Turns red when the text does not fit.</source>
     </message>
     <message>
         <location filename="../../ui/widget/canvas_bar.py"/>
-        <source>Restore default image zoom and offset</source>
-        <translation>恢复图像的默认缩放和偏移</translation>
+        <source>Restore default image zoom and offset, keeping the view rotation</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../ui/widget/canvas_bar.py"/>
@@ -10647,13 +10647,43 @@ Turns red when the text does not fit.</source>
     </message>
     <message>
         <location filename="../../ui/widget/canvas_bar.py"/>
-        <source>Show rulers</source>
-        <translation>显示标尺</translation>
+        <source>View rotation</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../ui/widget/canvas_bar.py"/>
-        <source>Right-click for ruler highlight options</source>
-        <translation>右键单击可设置标尺的高亮选项</translation>
+        <source>Rotate or flip the view without changing the image</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/widget/canvas_bar.py"/>
+        <source>Angle</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/widget/canvas_bar.py"/>
+        <source>Rotate view left</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/widget/canvas_bar.py"/>
+        <source>Rotate view right</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/widget/canvas_bar.py"/>
+        <source>Flip horizontally</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/widget/canvas_bar.py"/>
+        <source>Reset rotation</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/widget/canvas_bar.py"/>
+        <source>Clear the view rotation and flip</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../ui/widget/canvas_bar.py"/>
@@ -10719,6 +10749,18 @@ Turns red when the text does not fit.</source>
         <location filename="../../ui/widget/canvas_bar.py"/>
         <source>Hide tool control hints</source>
         <translation>隐藏工具控制提示</translation>
+    </message>
+    <message>
+        <source>Restore default image zoom and offset</source>
+        <translation type="vanished">恢复图像的默认缩放和偏移</translation>
+    </message>
+    <message>
+        <source>Show rulers</source>
+        <translation type="vanished">显示标尺</translation>
+    </message>
+    <message>
+        <source>Right-click for ruler highlight options</source>
+        <translation type="vanished">右键单击可设置标尺的高亮选项</translation>
     </message>
 </context>
 <context>

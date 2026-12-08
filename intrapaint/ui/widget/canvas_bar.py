@@ -2,12 +2,16 @@
 
 - Hints are "keycap + verb" pairs split from a tool's `get_input_hint()` text. As many as fit show in one line, then a
   "?" button that lists every pair in a popover.
-- The view controls are optional Rulers and Selection overlay toggles and a navigation window button, the zoom
-  field with its - and + buttons, and Reset view.
-- The bar plans with `plan_fit` on its own width, which is the canvas column's. As it narrows, hint pairs move into
-  "?" first, then Reset view's label gives way to its glyph, then the toggles and the navigation button move into
+- The view controls are optional Selection overlay and Extras toggles and a navigation window button, the view
+  rotation button, the zoom field with its - and + buttons, and Reset view. Rulers and the other view options are in
   the "..." popover.
-- The bar's minimum size is its smallest plan, so what it shows never widens the window.
+- The rotation button's glyph shows how the view is turned. While the view is rotated or flipped, a label beside it
+  shows the angle. Either opens a popover that rotates, flips and resets the view.
+- The bar plans with `plan_fit` on its own width, which is the canvas column's. As it narrows, hint pairs move into
+  "?" first, then the angle label leaves, then Reset view's label gives way to its glyph and the zoom field narrows,
+  then the toggles and the navigation button move into the "..." popover.
+- The bar's minimum size is its smallest plan, so what it shows never widens the window. The angle label is not in the
+  smallest plan, so rotating the view doesn't change it.
 """
 import math
 import re
@@ -15,7 +19,7 @@ from functools import partial
 from typing import Optional
 
 from PySide6.QtCore import QEvent, QSize, Qt, Signal, SignalInstance
-from PySide6.QtGui import QAction, QIcon, QResizeEvent
+from PySide6.QtGui import QAction, QIcon, QResizeEvent, QTransform
 from PySide6.QtWidgets import (QApplication, QCheckBox, QHBoxLayout, QLabel, QPushButton, QToolButton, QVBoxLayout,
                                QWidget)
 
@@ -27,7 +31,7 @@ from intrapaint.ui.button_weight import ButtonWeight, set_button_weight
 from intrapaint.ui.image_viewer import ImageViewer
 from intrapaint.ui.input_fields.slider_field import SliderField
 from intrapaint.ui.layout.panel_fit import FitItem, FitPlanner, Orientation, Placement, fresh_minimum_size
-from intrapaint.ui.widget.image_graphics_view import MIN_IMAGE_ZOOM, MAX_IMAGE_ZOOM, ZOOM_FACTOR
+from intrapaint.ui.widget.image_graphics_view import MIN_IMAGE_ZOOM, MAX_IMAGE_ZOOM, VIEW_ROTATION_STEP, ZOOM_FACTOR
 from intrapaint.ui.widget.panel_header import BUTTON_SIZE, GlyphButton, PanelPopover
 from intrapaint.ui.widget.shortcut_tooltip import set_shortcut_tooltip
 from intrapaint.util.layout import add_layout
@@ -46,10 +50,18 @@ ZOOM_FIELD_LABEL = _tr('Zoom')
 ZOOM_IN_TOOLTIP = _tr('Zoom in')
 ZOOM_OUT_TOOLTIP = _tr('Zoom out')
 RESET_VIEW_LABEL = _tr('Reset view')
-RESET_VIEW_TOOLTIP = _tr('Restore default image zoom and offset')
+RESET_VIEW_TOOLTIP = _tr('Restore default image zoom and offset, keeping the view rotation')
 RULERS_LABEL = _tr('Rulers')
-RULERS_TOOLTIP = _tr('Show rulers')
-RULERS_DESCRIPTION = _tr('Right-click for ruler highlight options')
+ROTATION_TOOLTIP = _tr('View rotation')
+ROTATION_DESCRIPTION = _tr('Rotate or flip the view without changing the image')
+ROTATION_FIELD_LABEL = _tr('Angle')
+ROTATE_LEFT_TOOLTIP = _tr('Rotate view left')
+ROTATE_RIGHT_TOOLTIP = _tr('Rotate view right')
+FLIP_VIEW_LABEL = _tr('Flip horizontally')
+RESET_ROTATION_LABEL = _tr('Reset rotation')
+RESET_ROTATION_TOOLTIP = _tr('Clear the view rotation and flip')
+# Shown after the angle while the view is flipped:
+FLIPPED_MARK = '\u2194'
 SELECTION_OVERLAY_LABEL = _tr('Selection overlay')
 SELECTION_OVERLAY_TOOLTIP = _tr('Show selection overlay')
 SELECTION_OVERLAY_DESCRIPTION = _tr('When hidden, only the selection outline is drawn')
@@ -71,17 +83,29 @@ BAR_MARGIN = 8
 BAR_SPACING = 6
 HINT_SPACING = 12
 ZOOM_FIELD_WIDTH = 120
+# The zoom field's width while Reset view shows its glyph, leaving room for the rotation glyph in the smallest plan:
+ZOOM_FIELD_NARROW_WIDTH = 90
 ICON_SIZE = 18
 
 # Separators between the "keycap + verb" pairs in `BaseTool.get_input_hint` text:
 HINT_SEPARATOR = re.compile(r'<br\s*/?>|</br>| - ')
 
-# Rulers and the navigation button: in the bar, or left out into "...". Placed first, so they leave the bar last.
+# The toggles and the navigation button: in the bar, or left out into "...". Placed first, so they leave the bar last.
 TOGGLES_ITEM = 0
-# Reset view's label: shown, or left out for its glyph.
+# Reset view's label and the zoom field's full width: shown, or left out for the glyph and the narrow width.
 LABELS_ITEM = 1
+# The rotation button's angle label: shown while the view is rotated or flipped, or left out.
+ANGLE_ITEM = 2
 # Hint pairs: form n leaves the last n pairs to "?", and leaving the item out leaves all of them.
-HINTS_ITEM = 2
+HINTS_ITEM = 3
+
+
+def rotation_text(degrees: float, flipped: bool) -> str:
+    """Returns the angle label's text for a view rotation and flip: empty for an unturned view."""
+    if degrees == 0.0 and not flipped:
+        return ''
+    angle = f'{degrees:.1f}'.rstrip('0').rstrip('.').replace('-', '\u2212')
+    return f'{angle}\u00b0 {FLIPPED_MARK}' if flipped else f'{angle}\u00b0'
 
 
 def split_hint_pairs(hint_text: str) -> list[str]:
@@ -105,6 +129,10 @@ class ZoomField(SliderField):
         super().__init__(ZOOM_FIELD_LABEL, value, MIN_IMAGE_ZOOM, MAX_IMAGE_ZOOM, parent=parent, step=0.001,
                          suffix='%', display_scale=100.0, decimals=0)
 
+    def minimumSizeHint(self) -> QSize:  # pylint: disable=invalid-name
+        """Returns the width that shows the widest zoom value, leaving the label to elide."""
+        return QSize(self.unelided_width() - self.unelided_label_width(), super().minimumSizeHint().height())
+
     def _fill_fraction(self) -> Optional[float]:
         assert self._minimum is not None and self._maximum is not None
         return math.log(self._value / self._minimum) / math.log(self._maximum / self._minimum)
@@ -125,28 +153,25 @@ class CanvasBar(QWidget):
     Parameters
     ----------
     image_viewer: ImageViewer
-        The viewer the zoom and reset controls act on.
+        The viewer the zoom, rotation and reset controls act on.
     app_config: AppConfig
         The config holding the toggles' and hints' settings.
     cache: Cache
         The cache holding the Extras toggle's setting.
     key_config: KeyConfig
         The config holding the bindings the tooltips show.
-    include_rulers: bool
-        Whether to show the Rulers toggle, which follows `AppConfig.SHOW_RULERS`, the Selection overlay toggle,
-        which follows `AppConfig.SHOW_SELECTION_OVERLAY`, and the Extras toggle, which follows
-        `Cache.SHOW_CANVAS_EXTRAS`.
+    include_toggles: bool
+        Whether to show the Selection overlay toggle, which follows `AppConfig.SHOW_SELECTION_OVERLAY`, and the Extras
+        toggle, which follows `Cache.SHOW_CANVAS_EXTRAS`, and to list Rulers and ruler highlights in "...".
     include_navigation: bool
         Whether to show the navigation window button, which emits `navigation_requested`.
-    ruler_actions: Optional[list[QAction]]
-        Actions for the Rulers toggle's context menu.
     """
 
     navigation_requested = Signal()
 
     def __init__(self, image_viewer: ImageViewer, app_config: AppConfig, cache: Cache, key_config: KeyConfig,
-                 include_rulers: bool = False, include_navigation: bool = False,
-                 ruler_actions: Optional[list[QAction]] = None, parent: Optional[QWidget] = None) -> None:
+                 include_toggles: bool = False, include_navigation: bool = False,
+                 parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
         self._image_viewer = image_viewer
         self._app_config = ConfigRef(app_config)
@@ -183,23 +208,9 @@ class CanvasBar(QWidget):
         row_layout.addWidget(self._hint_button)
         row_layout.addStretch(1)
 
-        self._rulers_button: Optional[QPushButton] = None
         self._overlay_button: Optional[QPushButton] = None
         self._extras_button: Optional[QPushButton] = None
-        if include_rulers:
-            self._rulers_button = QPushButton(RULERS_LABEL)
-            self._rulers_button.setCheckable(True)
-            self._rulers_button.setChecked(app_config.get(AppConfig.SHOW_RULERS))
-            set_button_weight(self._rulers_button, ButtonWeight.FLAT)
-            set_shortcut_tooltip(self._rulers_button, key_config, RULERS_TOOLTIP, KeyConfig.TOGGLE_RULERS_SHORTCUT,
-                                 RULERS_DESCRIPTION)
-            assert isinstance(self._rulers_button.toggled, SignalInstance)
-            self._rulers_button.toggled.connect(partial(_set_app_config, app_config, AppConfig.SHOW_RULERS))
-            self._rulers_button.setContextMenuPolicy(Qt.ContextMenuPolicy.ActionsContextMenu)
-            self._rulers_button.addActions(ruler_actions if ruler_actions is not None else [])
-            app_config.connect(self, AppConfig.SHOW_RULERS, self._rulers_shown_changed)
-            row_layout.addWidget(self._rulers_button)
-
+        if include_toggles:
             self._overlay_button = QPushButton(SELECTION_OVERLAY_LABEL)
             self._overlay_button.setCheckable(True)
             self._overlay_button.setChecked(app_config.get(AppConfig.SHOW_SELECTION_OVERLAY))
@@ -234,6 +245,20 @@ class CanvasBar(QWidget):
             self._navigation_button.clicked.connect(self.navigation_requested)
             row_layout.addWidget(self._navigation_button)
 
+        self._rotation_glyph = GlyphButton(GlyphButton.ROTATE, ROTATION_TOOLTIP)
+        self._rotation_glyph.setAutoRaise(False)
+        self._rotation_glyph.clicked.connect(self._show_rotation_popover)
+        row_layout.addWidget(self._rotation_glyph)
+        self._angle_button = QToolButton()
+        self._angle_button.setAutoRaise(True)
+        self._angle_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self._angle_button.setFixedHeight(BUTTON_SIZE)
+        self._angle_button.clicked.connect(self._show_rotation_popover)
+        for button in (self._rotation_glyph, self._angle_button):
+            set_shortcut_tooltip(button, key_config, ROTATION_TOOLTIP, KeyConfig.ROTATE_VIEW_RIGHT_SHORTCUT,
+                                 ROTATION_DESCRIPTION)
+        row_layout.addWidget(self._angle_button)
+
         self._zoom_out_button = self._tool_button('−', ZOOM_OUT_TOOLTIP, KeyConfig.ZOOM_OUT)
         self._zoom_out_button.setAutoRaise(False)
         self._zoom_out_button.clicked.connect(self._zoom_out)
@@ -264,6 +289,8 @@ class CanvasBar(QWidget):
         self._planner = FitPlanner(self._fit_items(), self._apply_fit, self._measure_fit)
         image_viewer.scale_changed.connect(self._view_changed)
         image_viewer.offset_changed.connect(self._view_changed)
+        image_viewer.rotation_changed.connect(self._rotation_changed)
+        self._rotation_changed()
         app_config.connect(self, AppConfig.SHOW_TOOL_CONTROL_HINTS, self._hints_shown_changed)
         self._hints_shown_changed(app_config.get(AppConfig.SHOW_TOOL_CONTROL_HINTS))
         self._view_changed()
@@ -319,10 +346,6 @@ class CanvasBar(QWidget):
             label.setText(pair)
         self._content_changed()
 
-    def _rulers_shown_changed(self, shown: bool) -> None:
-        if self._rulers_button is not None:
-            self._rulers_button.setChecked(shown)
-
     def _overlay_shown_changed(self, shown: bool) -> None:
         if self._overlay_button is not None:
             self._overlay_button.setChecked(shown)
@@ -337,7 +360,7 @@ class CanvasBar(QWidget):
         self._content_changed()
 
     def _fit_items(self) -> list[FitItem]:
-        return [FitItem(1), FitItem(2), FitItem(3, max(1, len(self._hint_pairs)))]
+        return [FitItem(1), FitItem(2), FitItem(3), FitItem(4, max(1, len(self._hint_pairs)))]
 
     def _content_changed(self) -> None:
         """Measures the smallest plan again and plans for the current size."""
@@ -359,6 +382,23 @@ class CanvasBar(QWidget):
         at_default = self._image_viewer.is_at_default_view and not self._image_viewer.follow_generation_area
         for button in (self._reset_button, self._reset_glyph):
             button.setEnabled(not at_default)
+
+    @property
+    def rotation_buttons(self) -> tuple[GlyphButton, QToolButton]:
+        """Returns the rotation button's glyph and its angle label, which both open the rotation popover."""
+        return self._rotation_glyph, self._angle_button
+
+    def _rotation_changed(self) -> None:
+        """Turns the glyph's page with the view, and shows the angle label only while the view is turned."""
+        degrees = self._image_viewer.view_rotation
+        flipped = self._image_viewer.view_flipped
+        self._rotation_glyph.set_page_transform(QTransform.fromScale(-1.0 if flipped else 1.0, 1.0)
+                                                * QTransform().rotate(degrees))
+        text = rotation_text(degrees, flipped)
+        self._rotation_glyph.setAccessibleName(f'{ROTATION_TOOLTIP} {text}'.strip())
+        if text != self._angle_button.text():
+            self._angle_button.setText(text)
+            self._content_changed()
 
     def _zoom_field_changed(self, scale: float) -> None:
         if not self._syncing_zoom:
@@ -396,6 +436,13 @@ class CanvasBar(QWidget):
             layout.addWidget(label)
         self._open_popover(content, self._hint_button, True)
 
+    def rotation_popover_content(self) -> 'RotationControls':
+        """Returns a new widget with the angle field and the rotate, flip and reset controls."""
+        return RotationControls(self._image_viewer, self._key_config())
+
+    def _show_rotation_popover(self) -> None:
+        self._open_popover(self.rotation_popover_content(), self._rotation_glyph, False)
+
     def more_popover_content(self) -> QWidget:
         """Returns a new widget with the view options that don't fit in the bar, plus the hints toggle."""
         content = QWidget()
@@ -404,7 +451,7 @@ class CanvasBar(QWidget):
         app_config = self._app_config()
         cache = self._cache()
         options = [(HINTS_LABEL, AppConfig.SHOW_TOOL_CONTROL_HINTS)]
-        if self._rulers_button is not None:
+        if self._overlay_button is not None:
             options = [(SELECTION_OVERLAY_LABEL, AppConfig.SHOW_SELECTION_OVERLAY),
                        (RULERS_LABEL, AppConfig.SHOW_RULERS),
                        (RULER_HIGHLIGHTS_LABEL, AppConfig.SHOW_RULER_HIGHLIGHTS), *options]
@@ -445,19 +492,22 @@ class CanvasBar(QWidget):
         the bar gives up hints, then labels, then toggles, and never shows an earlier one again as room frees up."""
         toggles_shown = placement[TOGGLES_ITEM] is not None
         labels_shown = toggles_shown and placement[LABELS_ITEM] is not None
+        angle_shown = labels_shown and placement[ANGLE_ITEM] is not None
         hints_on = self._app_config().get(AppConfig.SHOW_TOOL_CONTROL_HINTS)
         hint_form = placement[HINTS_ITEM]
-        shown_hints = 0 if hint_form is None or not hints_on or not labels_shown \
+        shown_hints = 0 if hint_form is None or not hints_on or not angle_shown \
             else len(self._hint_pairs) - hint_form
         for index, label in enumerate(self._hint_labels):
             label.setVisible(index < shown_hints)
         self._hint_button.setVisible(hints_on and shown_hints < len(self._hint_pairs))
-        for toggle in (self._extras_button, self._overlay_button, self._rulers_button, self._navigation_button):
+        for toggle in (self._extras_button, self._overlay_button, self._navigation_button):
             if toggle is not None:
                 toggle.setVisible(toggles_shown)
-        self._more_button.setVisible(not toggles_shown and (self._rulers_button is not None
-                                                            or self._navigation_button is not None))
+        self._more_button.setVisible(self._overlay_button is not None
+                                     or (not toggles_shown and self._navigation_button is not None))
+        self._angle_button.setVisible(angle_shown and self._angle_button.text() != '')
         self._reset_button.setVisible(labels_shown)
+        self._zoom_field.setFixedWidth(ZOOM_FIELD_WIDTH if labels_shown else ZOOM_FIELD_NARROW_WIDTH)
         self._reset_glyph.setVisible(not labels_shown)
 
     def _measure_fit(self) -> QSize:
@@ -500,3 +550,69 @@ class CanvasBar(QWidget):
         super().changeEvent(event)
         if event.type() in (QEvent.Type.FontChange, QEvent.Type.StyleChange):
             self._plan(force=True)
+
+
+class RotationControls(QWidget):
+    """The rotation popover's content: an angle field, rotate-left and rotate-right buttons, a flip checkbox and Reset
+    rotation, which follow the viewer's `rotation_changed` for as long as they exist."""
+
+    def __init__(self, image_viewer: ImageViewer, key_config: KeyConfig) -> None:
+        super().__init__()
+        self._image_viewer = image_viewer
+        self._syncing = False
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+
+        row = QHBoxLayout()
+        row.setContentsMargins(0, 0, 0, 0)
+        self.rotate_left_button = QToolButton()
+        self.rotate_left_button.setText('\u21b6')
+        self.rotate_left_button.setAccessibleName(ROTATE_LEFT_TOOLTIP)
+        set_shortcut_tooltip(self.rotate_left_button, key_config, ROTATE_LEFT_TOOLTIP,
+                             KeyConfig.ROTATE_VIEW_LEFT_SHORTCUT)
+        self.rotate_left_button.clicked.connect(partial(image_viewer.rotate_view, -VIEW_ROTATION_STEP))
+        row.addWidget(self.rotate_left_button)
+        self.angle_field = SliderField(ROTATION_FIELD_LABEL, image_viewer.view_rotation, -180.0, 180.0,
+                                       step=VIEW_ROTATION_STEP, suffix='\u00b0', decimals=1)
+        self.angle_field.valueChanged.connect(self._angle_field_changed)
+        row.addWidget(self.angle_field, stretch=1)
+        self.rotate_right_button = QToolButton()
+        self.rotate_right_button.setText('\u21b7')
+        self.rotate_right_button.setAccessibleName(ROTATE_RIGHT_TOOLTIP)
+        set_shortcut_tooltip(self.rotate_right_button, key_config, ROTATE_RIGHT_TOOLTIP,
+                             KeyConfig.ROTATE_VIEW_RIGHT_SHORTCUT)
+        self.rotate_right_button.clicked.connect(partial(image_viewer.rotate_view, VIEW_ROTATION_STEP))
+        row.addWidget(self.rotate_right_button)
+        add_layout(layout, row)
+
+        self.flip_box = QCheckBox(FLIP_VIEW_LABEL)
+        set_shortcut_tooltip(self.flip_box, key_config, FLIP_VIEW_LABEL, KeyConfig.FLIP_VIEW_HORIZONTAL_SHORTCUT)
+        self.flip_box.toggled.connect(self._flip_toggled)
+        layout.addWidget(self.flip_box)
+
+        self.reset_button = QPushButton(RESET_ROTATION_LABEL)
+        set_shortcut_tooltip(self.reset_button, key_config, RESET_ROTATION_TOOLTIP,
+                             KeyConfig.RESET_VIEW_ROTATION_SHORTCUT)
+        assert isinstance(self.reset_button.clicked, SignalInstance)
+        self.reset_button.clicked.connect(image_viewer.reset_rotation)
+        layout.addWidget(self.reset_button)
+        image_viewer.rotation_changed.connect(self.sync)
+        self.sync()
+
+    def sync(self) -> None:
+        """Shows the viewer's rotation and flip."""
+        self._syncing = True
+        try:
+            self.angle_field.set_value(self._image_viewer.view_rotation)
+            self.flip_box.setChecked(self._image_viewer.view_flipped)
+        finally:
+            self._syncing = False
+        self.reset_button.setEnabled(self._image_viewer.is_rotated)
+
+    def _angle_field_changed(self, degrees: float) -> None:
+        if not self._syncing:
+            self._image_viewer.view_rotation = degrees
+
+    def _flip_toggled(self, flipped: bool) -> None:
+        if not self._syncing:
+            self._image_viewer.view_flipped = flipped
