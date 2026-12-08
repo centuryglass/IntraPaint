@@ -9,7 +9,7 @@ from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.panel.image_panel import ImagePanel
-from intrapaint.ui.widget.canvas_bar import CanvasBar, rotation_text, split_hint_pairs
+from intrapaint.ui.widget.canvas_bar import CanvasBar, RotationControls, rotation_text, split_hint_pairs
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)
@@ -140,18 +140,25 @@ class CanvasBarTest(IntraPaintTestCase):
         self.assertEqual(rotation_text(-22.5, False), '\u221222.5\u00b0')
         self.assertEqual(rotation_text(0.0, True), '0\u00b0 \u2194')
 
+    def _open_rotation_popover(self, button_index: int = 0) -> RotationControls:
+        """Opens the rotation popover from one of the rotation buttons and returns its controls."""
+        self.bar.rotation_buttons[button_index].click()
+        popover = self.bar._popover  # pylint: disable=protected-access
+        assert popover is not None
+        self.assertTrue(popover.isVisible())
+        controls = popover.content
+        assert isinstance(controls, RotationControls)
+        return controls
+
+    def _close_popover(self) -> None:
+        popover = self.bar._popover  # pylint: disable=protected-access
+        assert popover is not None
+        popover.hide()
+
     def test_rotation_popover_rotates_flips_and_resets(self) -> None:
-        """Both rotation buttons open the popover. Its controls rotate, flip and reset the view, and follow changes
-        made elsewhere."""
-        for button in self.bar.rotation_buttons:
-            self.viewer.view_rotation = 30.0
-            button.click()
-            popover = self.bar._popover  # pylint: disable=protected-access
-            assert popover is not None
-            self.assertTrue(popover.isVisible())
-            popover.hide()
-        self.viewer.reset_rotation()
-        controls = self.bar.rotation_popover_content()
+        """The popover's controls rotate, flip and reset the view, and Reset rotation is enabled exactly while the
+        view is rotated or flipped."""
+        controls = self._open_rotation_popover()
         try:
             self.assertFalse(controls.reset_button.isEnabled())
             controls.rotate_right_button.click()
@@ -159,20 +166,44 @@ class CanvasBarTest(IntraPaintTestCase):
             self.assertEqual(controls.angle_field.value(), 15.0)
             self.assertTrue(controls.reset_button.isEnabled())
             controls.rotate_left_button.click()
+            self.assertEqual(self.viewer.view_rotation, 0.0)
+            self.assertFalse(controls.reset_button.isEnabled())
             controls.rotate_left_button.click()
             self.assertEqual(self.viewer.view_rotation, -15.0)
             controls.angle_field.set_value(72.5)
             self.assertEqual(self.viewer.view_rotation, 72.5)
+            controls.angle_field.set_value(0.0)
             controls.flip_box.setChecked(True)
             self.assertTrue(self.viewer.view_flipped)
-            self.viewer.view_rotation = 90.0
-            self.assertEqual(controls.angle_field.value(), 90.0)
+            self.assertTrue(controls.reset_button.isEnabled())
+            controls.angle_field.set_value(30.0)
             controls.reset_button.click()
             self.assertFalse(self.viewer.is_rotated)
+            self.assertEqual(controls.angle_field.value(), 0.0)
             self.assertFalse(controls.flip_box.isChecked())
             self.assertFalse(controls.reset_button.isEnabled())
         finally:
-            controls.deleteLater()
+            self._close_popover()
+
+    def test_reopened_rotation_popover_follows_the_view(self) -> None:
+        """A popover opened again, from either rotation button, follows rotation and flip changes made from its own
+        controls and from elsewhere."""
+        self.viewer.view_rotation = 30.0
+        self._open_rotation_popover(0)
+        self._close_popover()
+        controls = self._open_rotation_popover(1)
+        try:
+            self.assertEqual(controls.angle_field.value(), 30.0)
+            controls.rotate_right_button.click()
+            self.assertEqual(controls.angle_field.value(), 45.0)
+            self.viewer.view_flipped = True
+            self.assertTrue(controls.flip_box.isChecked())
+            self.viewer.reset_rotation()
+            self.assertEqual(controls.angle_field.value(), 0.0)
+            self.assertFalse(controls.flip_box.isChecked())
+            self.assertFalse(controls.reset_button.isEnabled())
+        finally:
+            self._close_popover()
 
     def test_reset_view_keeps_rotation(self) -> None:
         """Reset view restores zoom and offset but leaves the view rotation."""

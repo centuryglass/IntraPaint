@@ -182,7 +182,6 @@ class CanvasBar(QWidget):
         self._planning = False
         self._syncing_zoom = False
         self._popover: Optional[PanelPopover] = None
-        self._rotation_controls: Optional[RotationControls] = None
         self.setFixedHeight(BAR_HEIGHT)
         self.setContextMenuPolicy(Qt.ContextMenuPolicy.ActionsContextMenu)
 
@@ -400,8 +399,6 @@ class CanvasBar(QWidget):
         if text != self._angle_button.text():
             self._angle_button.setText(text)
             self._content_changed()
-        if self._rotation_controls is not None:
-            self._rotation_controls.sync()
 
     def _zoom_field_changed(self, scale: float) -> None:
         if not self._syncing_zoom:
@@ -441,13 +438,7 @@ class CanvasBar(QWidget):
 
     def rotation_popover_content(self) -> 'RotationControls':
         """Returns a new widget with the angle field and the rotate, flip and reset controls."""
-        controls = RotationControls(self._image_viewer, self._key_config())
-        self._rotation_controls = controls
-        controls.destroyed.connect(self._rotation_controls_destroyed)
-        return controls
-
-    def _rotation_controls_destroyed(self) -> None:
-        self._rotation_controls = None
+        return RotationControls(self._image_viewer, self._key_config())
 
     def _show_rotation_popover(self) -> None:
         self._open_popover(self.rotation_popover_content(), self._rotation_glyph, False)
@@ -563,7 +554,7 @@ class CanvasBar(QWidget):
 
 class RotationControls(QWidget):
     """The rotation popover's content: an angle field, rotate-left and rotate-right buttons, a flip checkbox and Reset
-    rotation, kept in step with the viewer by `CanvasBar` calling `sync`."""
+    rotation, which follow the viewer's `rotation_changed` for as long as they exist."""
 
     def __init__(self, image_viewer: ImageViewer, key_config: KeyConfig) -> None:
         super().__init__()
@@ -600,12 +591,12 @@ class RotationControls(QWidget):
         layout.addWidget(self.flip_box)
 
         self.reset_button = QPushButton(RESET_ROTATION_LABEL)
-        set_button_weight(self.reset_button, ButtonWeight.FLAT)
         set_shortcut_tooltip(self.reset_button, key_config, RESET_ROTATION_TOOLTIP,
                              KeyConfig.RESET_VIEW_ROTATION_SHORTCUT)
         assert isinstance(self.reset_button.clicked, SignalInstance)
         self.reset_button.clicked.connect(image_viewer.reset_rotation)
         layout.addWidget(self.reset_button)
+        image_viewer.rotation_changed.connect(self.sync)
         self.sync()
 
     def sync(self) -> None:
