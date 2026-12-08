@@ -19,6 +19,7 @@ class FakeRunner:
 
     def __init__(self, launch_command: list[str], cwd: str, port: int,
                  on_log: Callable[[str], None], on_state: Callable[[ManagedState], None]) -> None:
+        self.launch_command = launch_command
         self.cwd = cwd
         self.port = port
         self.on_log = on_log

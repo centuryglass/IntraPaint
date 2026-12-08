@@ -34,6 +34,8 @@ INSTALL_PORT_KEY = 'port'
 INSTALL_OWNER_KEY = 'owner'
 """An `InstallOwner` value, or for an install another app manages, that app's `sd_backend_client.InstallOwner`
 value."""
+INSTALL_EXTRA_ARGS_KEY = 'extra_args'
+"""Optional arguments the user added, passed after the launch command. Detection never writes them."""
 # Boolean switches in the same dict. A missing or non-bool value reads as on (`install_switch`):
 INSTALL_START_WITH_APP_KEY = 'start_with_intrapaint'
 """Whether IntraPaint starts the install at startup when its backend doesn't answer."""
@@ -92,6 +94,15 @@ def install_dict(path: str, launch_command: Sequence[str], port: int, owner: Ins
         INSTALL_START_WITH_APP_KEY: start_with_app,
         INSTALL_STOP_ON_EXIT_KEY: stop_on_exit
     }
+
+
+def install_extra_args(install: Mapping[str, Any]) -> list[str]:
+    """Return an `install` dict's extra arguments, or [] if it has none or they aren't a list of strings."""
+    extra_args = install.get(INSTALL_EXTRA_ARGS_KEY, [])
+    if not isinstance(extra_args, list) or not all(isinstance(arg, str) for arg in extra_args):
+        logger.warning(f'Ignoring malformed extra arguments of a ComfyUI install: {extra_args}')
+        return []
+    return list(extra_args)
 
 
 def install_switch(install: Mapping[str, Any], key: str) -> bool:
@@ -205,7 +216,7 @@ class ManagedComfyUI(QObject):
             logger.warning(f'Ignoring a ComfyUI install entry that cannot be launched: {dict(install)}')
             return None
         try:
-            return ManagedComfyUI(launch_command, path, port, parent, runner_factory)
+            return ManagedComfyUI(launch_command + install_extra_args(install), path, port, parent, runner_factory)
         except ValueError as err:
             logger.warning(f'Ignoring a ComfyUI install entry that cannot be launched: {err}')
             return None

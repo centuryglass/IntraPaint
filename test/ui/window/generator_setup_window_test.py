@@ -19,6 +19,7 @@ from intrapaint.controller.image_generation.test_generator import TestGenerator
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.window.generator_setup_window import GeneratorSetupWindow
 from test.base_test_case import IntraPaintTestCase
+from test.controller.image_generation.backend_install.fake_managed_processes import launchable_entry
 from test.controller.image_generation.detection_fixtures import comfyui_install, forge_install, found, server
 
 app = QApplication.instance() or QApplication(sys.argv)
@@ -175,7 +176,7 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
         to the Log."""
         window = self._window((self.comfyui,))
         stops: list[str] = []
-        window.stop_launch_requested.connect(stops.append)
+        window.stop_requested.connect(stops.append)
         window.show_launch_started(self.comfyui.id)
         self._poll(window)
         self.assertEqual(window.status_text(), ('Starting...', 'Starting ComfyUI at box:8188'))
@@ -410,3 +411,108 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
         self.assertEqual(len(window.shown_checks()), 1)
         window.show_launch_started(self.comfyui.id)
         self.assertEqual(window.shown_checks(), [])
+
+    def _button_texts(self, window: GeneratorSetupWindow) -> list[str]:
+        return [button.text() for button in window.strip_buttons()]
+
+    def test_launch_section_only_for_launchable(self) -> None:
+        """Only a ComfyUI entry with a launch command shows launch settings, filled from its install."""
+        launchable = launchable_entry('/home/user/ComfyUI', 8189, start_with_app=False)
+        assert launchable.install is not None
+        launchable.install['extra_args'] = ['--output-directory', '/my images']
+        folder_only = SavedBackend.create(KIND_COMFYUI, 'http://127.0.0.1:8190')
+        folder_only.install = {'path': '/sm/ComfyUI', 'owner': 'stability_matrix'}
+        window = self._window((launchable, folder_only, self.webui))
+        # pylint: disable=protected-access
+        self.assertTrue(window.is_launch_section_shown())
+        self.assertEqual(window._install_field.text(), '/home/user/ComfyUI')
+        self.assertEqual(window._extra_args_field.text(), '--output-directory "/my images"')
+        self.assertFalse(window._start_with_app_box.isChecked())
+        self.assertTrue(window._stop_on_exit_box.isChecked())
+        self.assertEqual(window._accelerator_value.text(), 'Checking...')
+        for key in (folder_only.id, self.webui.id):
+            with self.subTest(key=key):
+                window.select_row(key)
+                self.assertFalse(window.is_launch_section_shown())
+
+    def test_launch_settings_save(self) -> None:
+        """Each launch setting saves to the entry and reports the change, and "Open" opens the install folder."""
+        entry = launchable_entry('/home/user/ComfyUI', 8189)
+        window = self._window((entry,))
+        changes: list[str] = []
+        window.launch_settings_changed.connect(changes.append)
+        # pylint: disable=protected-access
+        window._start_with_app_box.click()
+        window._stop_on_exit_box.click()
+        window._extra_args_field.setText('--lowvram  --output-directory "/my images"')
+        window._extra_args_field.editingFinished.emit()
+        window._extra_args_field.editingFinished.emit()
+        install = load_backends(self.cache)[0].install
+        assert install is not None
+        self.assertEqual((install['start_with_intrapaint'], install['stop_on_exit'], install['extra_args']),
+                         (False, False, ['--lowvram', '--output-directory', '/my images']))
+        self.assertEqual(changes, [entry.id] * 3)
+        self.assertEqual(window._extra_args_field.text(), '--lowvram --output-directory "/my images"')
+        opened: list[QUrl] = []
+        with patch(f'{WINDOW_MODULE}.open_url', opened.append):
+            window._open_folder_button.click()
+        self.assertEqual([url.toLocalFile() for url in opened], ['/home/user/ComfyUI'])
+
+    def test_accelerator_from_check(self) -> None:
+        """The accelerator row shows what the install check found about its PyTorch build."""
+        window = self._window((launchable_entry('/home/user/ComfyUI', 8189),))
+        cpu_only = Finding(FindingCode.CPU_ONLY_TORCH, {'torch_version': '2.5.1+cpu'})
+        cases = ((None, 'Unknown'), ([], 'Set by its PyTorch install'),
+                 ([cpu_only], 'CPU only (PyTorch 2.5.1+cpu)'),
+                 ([Finding(FindingCode.TORCH_MISSING)], 'None: PyTorch is not installed'))
+        for findings, expected in cases:
+            with self.subTest(expected=expected):
+                install = None if findings is None else comfyui_install(findings=findings)
+                self._check(window, CheckResult(False, [], install))
+                self.assertEqual(window._accelerator_value.text(), expected)  # pylint: disable=W0212
+
+    def test_strip_launch_buttons(self) -> None:
+        """Start shows while the install isn't running, starting or answering, and Restart and Stop while the
+        process IntraPaint started runs. Each asks for its action."""
+        entry = launchable_entry('/home/user/ComfyUI', 8189)
+        window = self._window((entry, self.webui))
+        requests: list[tuple[str, str]] = []
+        for name in ('start', 'restart', 'stop'):
+            getattr(window, f'{name}_requested').connect(lambda key, action=name: requests.append((action, key)))
+        self.assertEqual(self._button_texts(window), ['Start', 'Use this backend'])
+        window.strip_buttons()[0].click()
+        window.show_launch_started(entry.id)
+        window.show_process_state(entry.id, True, False)
+        self.assertEqual(self._button_texts(window), ['Stop'])
+        window.show_launch_ended(entry.id)
+        self.assertEqual(self._button_texts(window), ['Restart', 'Stop', 'Use this backend'])
+        for button in window.strip_buttons()[:2]:
+            button.click()
+        window.show_process_state(entry.id, False, False)
+        self.statuses = {entry.url: BackendStatus(BackendState.REACHABLE)}
+        self._poll(window)
+        self.assertEqual(self._button_texts(window), ['Use this backend'])
+        self.assertEqual(requests, [('start', entry.id), ('restart', entry.id), ('stop', entry.id)])
+        window.select_row(self.webui.id)
+        self.assertEqual(self._button_texts(window), ['Use this backend'])
+
+    def test_restart_hint(self) -> None:
+        """A running install with older launch settings says a restart applies them."""
+        entry = launchable_entry('/home/user/ComfyUI', 8189)
+        window = self._window((entry,))
+        self.statuses = {entry.url: BackendStatus(BackendState.REACHABLE)}
+        self._poll(window)
+        window.show_process_state(entry.id, True, True)
+        self.assertEqual(window.status_text(), ('Reachable', 'Restart to apply the new launch settings.'))
+        window.show_process_state(entry.id, False, True)
+        self.assertEqual(window.status_text(), ('Reachable', ''))
+
+    def test_removing_running_install_stops_it(self) -> None:
+        """Removing a backend whose install IntraPaint runs stops it."""
+        entry = launchable_entry('/home/user/ComfyUI', 8189)
+        window = self._window((entry,))
+        stops: list[str] = []
+        window.stop_requested.connect(stops.append)
+        window.show_process_state(entry.id, True, False)
+        window._remove_button.click()  # pylint: disable=protected-access
+        self.assertEqual(stops, [entry.id])

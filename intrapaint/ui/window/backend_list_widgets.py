@@ -133,7 +133,8 @@ class BackendRow(QFrame):
 
 
 class StatusStrip(QFrame):
-    """The backend page's status line: a dot, the state, a detail, and the page's one action button."""
+    """The backend page's status line: a dot, the state, a detail, and the page's primary action button, after any
+    secondary buttons `add_button` adds."""
 
     def __init__(self) -> None:
         super().__init__()
@@ -153,10 +154,17 @@ class StatusStrip(QFrame):
         top.addWidget(self.dot)
         top.addWidget(self.state_label, stretch=1)
         top.addWidget(self.button)
+        self._top = top
         add_layout(layout, top)
         self.detail_label = dim_label()
         self.detail_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         layout.addWidget(self.detail_label)
+
+    def add_button(self, text: str) -> QPushButton:
+        """Adds a secondary button before the primary one, and returns it."""
+        button = QPushButton(text)
+        self._top.insertWidget(self._top.indexOf(self.button), button)
+        return button
 
     def set_state(self, state_text: str, detail: str, color: Optional[QColor]) -> None:
         """Shows a state and its detail, with a dot and stripe in `color`, or neither with None."""

@@ -4,8 +4,9 @@ Everything tied to one generator (its settings, menus, dock panels and ControlNe
 The rest of the application reacts to `GeneratorManager.generator_changed`.
 
 It also starts a saved ComfyUI backend's install when nothing answers at its URL, through a `BackendLauncher`. The
-current generator stays loaded while the install starts, and the ComfyUI generator loads once it serves. Loading any
-other generator stops every process the launcher started.
+current generator stays loaded while the install starts, and the ComfyUI generator loads once it serves. The setup
+window's Start runs an install without loading its generator. Loading any other generator stops every process the
+launcher started.
 """
 import logging
 from argparse import Namespace
@@ -232,6 +233,9 @@ class GeneratorManager(QObject):
         self._launcher.launch_started.connect(self._launch_started)
         self._launcher.launch_finished.connect(self._launch_finished)
         self._launcher.log_line.connect(self._launch_output)
+        self._launcher.running_changed.connect(self._running_changed)
+        # Entries whose generator loads once their launch is ready. A launch from the setup window's Start isn't here:
+        self._connect_on_ready: set[str] = set()
         # Each entry's last launch failure message and output tail, for a setup window opened after it:
         self._launch_failures: dict[str, tuple[str, list[str]]] = {}
         self._generators = GeneratorSet(
@@ -295,7 +299,7 @@ class GeneratorManager(QObject):
             self.load_image_generator(generator)
             return
         self.load_image_generator(self._generators.null)
-        self._launcher.launch(launch_entry)
+        self._launch_and_connect(launch_entry)
 
     def _startup_launch_entry(self, generator: ImageGenerator, backends: list[SavedBackend],
                               active_id: str) -> Optional[SavedBackend]:
@@ -341,7 +345,7 @@ class GeneratorManager(QObject):
                 return
             if not self._launcher.is_running(entry.id) and not _answers(target):
                 self._launcher.stop_other_launches(entry.id)
-                self._launcher.launch(entry)
+                self._launch_and_connect(entry)
                 return
         self._connect_backend(target)
 
@@ -366,9 +370,57 @@ class GeneratorManager(QObject):
             self._setup_window.show_connection_error(self._setup_window.row_key_for_generator(generator),
                                                      self._failure_reason(generator))
 
-    def _stop_launch_from_window(self, entry_id: str) -> None:
-        """Stops an install the setup window shows as starting."""
-        self._launcher.stop(entry_id)
+    def _launch_and_connect(self, entry: SavedBackend) -> None:
+        """Launches an entry's install, and loads its generator once it serves."""
+        if self._launcher.launch(entry):
+            self._connect_on_ready.add(entry.id)
+
+    def _saved_entry(self, entry_id: str) -> Optional[SavedBackend]:
+        return next((backend for backend in load_backends(self._cache) if backend.id == entry_id), None)
+
+    def _active_entry_id(self) -> str:
+        """Returns the saved entry id of the active generator's backend, or '' if it has none."""
+        generator = self._generator
+        entry = generator.backend_target.entry if isinstance(generator, SDGenerator) else None
+        return '' if entry is None else entry.id
+
+    def _start_from_window(self, entry_id: str) -> None:
+        """Runs an entry's install without loading its generator."""
+        entry = self._saved_entry(entry_id)
+        if entry is not None:
+            self._launcher.launch(entry)
+
+    def _restart_from_window(self, entry_id: str) -> None:
+        """Restarts an entry's install with its current settings. The backend in use loads again once it serves."""
+        entry = self._saved_entry(entry_id)
+        if entry is not None and self._launcher.restart(entry) and entry_id == self._active_entry_id():
+            self._connect_on_ready.add(entry_id)
+
+    def _stop_from_window(self, entry_id: str) -> None:
+        """Stops an install IntraPaint started. Stopping the backend in use disconnects from it, which stops it."""
+        self._connect_on_ready.discard(entry_id)
+        if entry_id == self._active_entry_id():
+            self.load_image_generator(self._generators.null)
+        else:
+            self._launcher.stop(entry_id)
+
+    def _launch_settings_changed(self, entry_id: str) -> None:
+        """Applies an entry's changed switches to a running install, and shows whether it needs a restart."""
+        entry = self._saved_entry(entry_id)
+        if entry is not None:
+            self._launcher.update_install(entry)
+        self._show_process_state(entry_id)
+
+    def _running_changed(self, entry_id: str, _running: bool) -> None:
+        self._show_process_state(entry_id)
+
+    def _show_process_state(self, entry_id: str) -> None:
+        """Shows in the setup window whether an entry's install runs, and whether it needs a restart."""
+        if self._setup_window is None:
+            return
+        entry = self._saved_entry(entry_id)
+        self._setup_window.show_process_state(entry_id, self._launcher.is_running(entry_id),
+                                              entry is not None and self._launcher.needs_restart(entry))
 
     def _launch_started(self, entry_id: str) -> None:
         self._launch_failures.pop(entry_id, None)
@@ -382,13 +434,15 @@ class GeneratorManager(QObject):
     def _launch_finished(self, entry_id: str, result: WaitResult, message: str, log_tail: list[str]) -> None:
         """Connects to an install that started, or shows why it didn't in the setup window."""
         window = self._setup_window
+        connect = entry_id in self._connect_on_ready
+        self._connect_on_ready.discard(entry_id)
         if result == WaitResult.READY:
             if window is not None:
                 window.show_launch_ended(entry_id)
-            entry = next((backend for backend in load_backends(self._cache) if backend.id == entry_id), None)
+            entry = self._saved_entry(entry_id)
             if entry is None:
                 self._launcher.stop(entry_id)
-            else:
+            elif connect:
                 self._connect_backend(BackendTarget.for_entry(entry))
         elif result == WaitResult.CANCELLED:
             if window is not None:
@@ -481,7 +535,10 @@ class GeneratorManager(QObject):
             self._setup_window.use_backend_requested.connect(self._use_backend_from_window)
             self._setup_window.use_generator_requested.connect(self._use_generator_from_window)
             self._setup_window.disconnect_requested.connect(self._disconnect_from_window)
-            self._setup_window.stop_launch_requested.connect(self._stop_launch_from_window)
+            self._setup_window.stop_requested.connect(self._stop_from_window)
+            self._setup_window.start_requested.connect(self._start_from_window)
+            self._setup_window.restart_requested.connect(self._restart_from_window)
+            self._setup_window.launch_settings_changed.connect(self._launch_settings_changed)
             self._replay_launches(self._setup_window)
         self._setup_window.mark_active_generator(self._generator)
         self._place_window(self._setup_window)
@@ -494,6 +551,8 @@ class GeneratorManager(QObject):
         for entry in load_backends(self._cache):
             for line in self._launcher.output(entry.id):
                 window.show_launch_output(entry.id, line)
+            if self._launcher.is_running(entry.id):
+                self._show_process_state(entry.id)
             if self._launcher.is_starting(entry.id):
                 window.show_launch_started(entry.id)
             elif entry.id in self._launch_failures:
