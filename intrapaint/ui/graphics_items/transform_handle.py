@@ -2,7 +2,7 @@
 import math
 from typing import Optional
 
-from PySide6.QtCore import QRectF, Qt, QPointF, QSizeF, QLineF, Signal
+from PySide6.QtCore import QRectF, Qt, QPointF, QSize, QSizeF, QLineF, Signal
 from PySide6.QtGui import QIcon, QPainterPath, QPainter
 from PySide6.QtWidgets import QGraphicsItem, QStyleOptionGraphicsItem, QWidget, QGraphicsSceneMouseEvent, \
     QGraphicsObject
@@ -22,6 +22,8 @@ IMAGE_PATH_EDGE_SKEW_ARROW = f'{RESOURCES_DIR}/icons/transform/arrow_edge_skew.s
 TRANSFORM_MODE_SCALE = 'scale'
 TRANSFORM_MODE_ROTATE = 'rotate'
 HANDLE_SIZE = 10
+# The side of the square each arrow icon is drawn in, in view pixels. Its inner corner touches the handle's corner:
+ARROW_SIZE = 18
 MIN_SCENE_DIM = 5
 
 
@@ -107,7 +109,8 @@ class TransformHandle(QGraphicsObject):
         if self.scene() is None:
             return self._rect
         bounds = self._adjusted_bounds()
-        return bounds.united(self._arrow_bounds(bounds))
+        bounds = bounds.united(self._arrow_bounds(bounds))
+        return bounds.united(self._arrow_paint_bounds()) if self._draw_arrows else bounds
 
     def shape(self) -> QPainterPath:
         """Returns the outline's bounds as a shape."""
@@ -144,8 +147,10 @@ class TransformHandle(QGraphicsObject):
             painter.rotate(-self.drawn_angle)
 
             if self._draw_arrows and self.parentItem() is not None and self.isEnabled():
-                arrow_pixmap = self._icon.pixmap(rect.size().toSize())
-                arrow_bounds = QRectF(rect.topLeft() - QPointF(rect.width(), rect.height()), rect.size())
+                device = painter.device()
+                pixel_ratio = device.devicePixelRatioF() if device is not None else 1.0
+                arrow_pixmap = self._icon.pixmap(QSize(ARROW_SIZE, ARROW_SIZE), pixel_ratio)
+                arrow_bounds = QRectF(rect.topLeft() - QPointF(ARROW_SIZE, ARROW_SIZE), QSizeF(ARROW_SIZE, ARROW_SIZE))
                 # get base rotation:
 
                 scale_x, scale_y, angle = self._get_parent_transform_params()
@@ -155,7 +160,8 @@ class TransformHandle(QGraphicsObject):
                 else:
                     angle += 135 + self._base_arrow_angle
                 painter.rotate(angle)
-                painter.drawPixmap(arrow_bounds.toAlignedRect(), arrow_pixmap)
+                painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+                painter.drawPixmap(arrow_bounds, arrow_pixmap, QRectF(arrow_pixmap.rect()))
         except AssertionError:
             pass  # Occasionally happens while the parent is being removed, just skip painting if this happens.
         painter.restore()
@@ -172,6 +178,13 @@ class TransformHandle(QGraphicsObject):
                              (MIN_SCENE_DIM - view_rect.height()) / 2)
         adjusted_rect = get_scene_item_bounds_of_view_rect(view_rect, self)
         return adjusted_rect
+
+    def _arrow_paint_bounds(self) -> QRectF:
+        """Returns scene bounds covering the arrow at any angle: a view square around the circle it can rotate in."""
+        view_pos = map_scene_item_point_to_view_point(self._rect.center(), self)
+        radius = math.sqrt(2) * (HANDLE_SIZE / 2 + ARROW_SIZE) + 1
+        view_rect = QRectF(view_pos - QPointF(radius, radius), QSizeF(radius * 2, radius * 2))
+        return get_scene_item_bounds_of_view_rect(view_rect, self)
 
     def _arrow_bounds(self, adjusted_bounds: Optional[QRectF] = None) -> QRectF:
         if adjusted_bounds is None:
