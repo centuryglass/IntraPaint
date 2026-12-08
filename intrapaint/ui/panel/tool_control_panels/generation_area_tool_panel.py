@@ -559,7 +559,7 @@ class GenerationAreaToolPanel(FitToolPanel):
             self._packer.release()
         self._packer.clear_grid(grid, self._sections)
         for section in self._sections:
-            self._cap_width(section)
+            self._cap_width(section, strip)
         generator_in_panel = generator_placed or not self._resolution_shown
         if generator_in_panel:
             self._overflow_layout.removeWidget(self._generator_section)

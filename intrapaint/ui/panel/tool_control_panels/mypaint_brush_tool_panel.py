@@ -21,12 +21,12 @@ from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.image.mypaint.mypaint_brush import MyPaintBrush
-from intrapaint.ui.layout.panel_fit import REQUIRED, strip_section_min_width, FitItem, Orientation
+from intrapaint.ui.layout.panel_fit import (REQUIRED, strip_section_max_width, strip_section_min_width, FitItem,
+                                            Orientation, set_own_side_width)
 from intrapaint.ui.panel.mypaint_brush_dynamics import BrushDynamicsWidget
 from intrapaint.ui.panel.mypaint_brush_grid import MAX_CELL_SIZE, MIN_COLUMNS, MIN_ROWS, brush_name
 from intrapaint.ui.panel.mypaint_brush_panel import MypaintBrushPanel
-from intrapaint.ui.panel.tool_control_panels.stroke_block import (FIELD_COLUMN_MAX_WIDTH, StrokeBlock, StrokeKeys,
-                                                                       StrokeToolPanel)
+from intrapaint.ui.panel.tool_control_panels.stroke_block import StrokeBlock, StrokeKeys, StrokeToolPanel
 from intrapaint.ui.widget.panel_section import PanelSection
 from intrapaint.util.shared_constants import MAX_WIDGET_SIZE
 
@@ -75,6 +75,8 @@ class MyPaintBrushToolPanel(StrokeToolPanel):
         self._brush_picker = MypaintBrushPanel(app_config, cache)
         self._brush_section = PanelSection(BRUSH_SECTION_TITLE, self._brush_picker)
         self._brush_section.setToolTip(FILE_DEFINED_HINT)
+        # The grid fills a side panel's width, and Brush dynamics sets its own (`_apply_dynamics_form`):
+        set_own_side_width(self._brush_section)
 
         self._dynamics = BrushDynamicsWidget(brush)
         dynamics_body = QWidget()
@@ -82,6 +84,7 @@ class MyPaintBrushToolPanel(StrokeToolPanel):
         self._dynamics_body_layout.setContentsMargins(0, 0, 0, 0)
         self._dynamics_body_layout.addWidget(self._dynamics)
         self._dynamics_section = PanelSection(DYNAMICS_SECTION_TITLE, dynamics_body)
+        set_own_side_width(self._dynamics_section)
         self._overflow_title = QLabel(DYNAMICS_SECTION_TITLE)
         self._overflow_layout.addWidget(self._overflow_title)
         self._overflow_title.hide()
@@ -159,10 +162,10 @@ class MyPaintBrushToolPanel(StrokeToolPanel):
                                SIDE_ROWS_WITH_DYNAMICS if side and form == DYNAMICS_OPEN else MIN_ROWS)
         self._dynamics_section.setVisible(shown)
         self._dynamics_section.set_forced_collapsed(form == DYNAMICS_COLLAPSED)
-        # Its description reads better on fewer, longer lines, so it grows past the field cap in a side panel. In a
-        # strip it shares the Stroke and Color column:
+        # Its description reads better on fewer, longer lines, so it grows past the side column width. In a strip it
+        # shares the Stroke and Color column:
         self._dynamics_section.setMinimumWidth(0 if side else strip_section_min_width())
-        self._dynamics_section.setMaximumWidth(DYNAMICS_MAX_WIDTH if side else FIELD_COLUMN_MAX_WIDTH)
+        self._dynamics_section.setMaximumWidth(DYNAMICS_MAX_WIDTH if side else strip_section_max_width())
         # A side panel's sections span its width, so the description can be measured at the width it will get before
         # the panel is resized:
         space = self.fit_space

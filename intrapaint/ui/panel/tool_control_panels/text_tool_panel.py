@@ -861,7 +861,7 @@ class TextToolPanel(FitToolPanel):
             self._packer.release()
         self._packer.clear_grid(grid, (self._text_box, *self._sections))
         for widget in (self._text_box, *self._sections):
-            self._cap_width(widget)
+            self._cap_width(widget, strip)
         if strip:
             # Spare height goes to the preview, to the text box without one, and to the font list:
             grid.addWidget(self._text_box, 0, 0, 1 if preview else 2, 1)

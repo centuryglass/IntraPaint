@@ -35,9 +35,11 @@ describes its control.
   one label column (`LabelColumnLayout`).
 - **A repeated group is one shared block** with the same order everywhere: `StrokeBlock` for brush-like tools,
   `GeometryBlock` for position and size fields, `SelectionModeBar` for selection tools.
-- **A side panel is one main column.** Content goes to the right of it only when the main column has no room for it
-  and there is plenty of room to the right, as `StrokeBlock`'s preview does. The text and shape tools have more
-  content than most panels, so they split into two columns whenever two fit across.
+- **A side panel is one main column,** no wider than `side_column_max_width()`, with spare width to its right.
+  `DockPanel` and `FitToolPanel` cap their sections with `cap_side_column`. Content goes to the right of the column
+  only when the column has no room for it and there is plenty of room to the right, as `StrokeBlock`'s preview does.
+  The text and shape tools have more content than most panels, so they split into two columns, each capped the same
+  way, whenever two fit across.
 - **A control leaves its panel only when it is rarely changed or duplicated elsewhere.** It moves to More, Settings or
   a menu, and nothing is removed (see "Invariants").
 
@@ -75,10 +77,12 @@ and `find_arrangement_problems` in `test/ui/panel_capture.py` report each proble
 `test/ui/panel_capture.py` describe.
 
 - **Problems fail the sweep** unless `KNOWN_PROBLEMS` lists them with the open issue that tracks them: `clipped`,
-  `squeezed`, `overlap` and `hidden with room`. A listed kind that no longer appears also fails, so a fix removes the
-  entry it fixes.
-- **A field meant to be wider than `FIELD_MAX_WIDTH`** declares it with `set_field_width_cap`
+  `squeezed`, `overlap`, `stretched` and `hidden with room`. A listed kind that no longer appears also fails, so a fix
+  removes the entry it fixes.
+- **A field meant to be wider than `field_max_width()`** declares it with `set_field_width_cap`
   (`intrapaint/ui/layout/panel_fit.py`).
+- **Content meant to fill a side panel's width, or to set its own,** declares it with `set_own_side_width`
+  (`intrapaint/ui/layout/panel_fit.py`). Everything else is held to `side_column_max_width()`.
 - **Hints never fail a test:** every kind in `HINT_KINDS`. Sweep sheets caption them in amber. Change a layout for a
   hint only when the maintainer asks.
 - The other invariants have no sweep check.
@@ -91,5 +95,5 @@ and `find_arrangement_problems` in `test/ui/panel_capture.py` report each proble
 **A multimodal agent checks non-trivial layout work on sweep sheets** before calling it done. Run
 `python scripts/capture_ui.py --sheet --only <panel>` and read every sheet it prints, side and strip. For a tool's
 controls, that includes `tools_panel_<tool>`, the Tools panel with that tool active. A sheet shows the panel at a grid
-of dock sizes. Misalignment, stretched sections and wasted space show up there as hints, which no test fails on. The
+of dock sizes. Misalignment and wasted space show up there as hints, which no test fails on. The
 PR names the sheets checked and what changed on them.

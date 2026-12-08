@@ -33,7 +33,8 @@ from intrapaint.ui.image_viewer import ImageViewer
 from intrapaint.ui.input_fields.segmented_control import DisplayMode, Segment, SegmentedControl
 from intrapaint.ui.layout.dock_panel import QWIDGETSIZE_MAX
 from intrapaint.ui.layout.panel_fit import (HYSTERESIS, REQUIRED, FitItem, Orientation, Placement, base_placement,
-                                     fresh_minimum_size, held_weakly, orientation_for_size, plan_fit)
+                                     fresh_minimum_size, held_weakly, orientation_for_size, plan_fit,
+                                     set_own_side_width)
 from intrapaint.ui.panel.image_panel import ImagePanel
 from intrapaint.ui.widget.panel_header import GlyphButton
 from intrapaint.util.shared_constants import APP_ICON_PATH, RESOURCES_DIR
@@ -223,6 +224,8 @@ class NavigationWindow(ImagePanel):
         self.vertical_layout.insertWidget(0, self._body, stretch=255)
 
         self._controls = QWidget(self._body)
+        # The controls span the view above them, with the zoom level at its right edge:
+        set_own_side_width(self._controls)
         self._controls_layout = QGridLayout(self._controls)
         self._controls_layout.setContentsMargins(0, 0, 0, 0)
 

@@ -25,28 +25,28 @@
   "preferred": {
     "problems": [],
     "size": [
-      330,
+      318,
       265
     ]
   },
   "short": {
     "problems": [
-      "squeezed: PanelSection[0] is 312x34, minimum 138x50",
-      "squeezed: PanelSection[0]/_HeaderButton 'Mode: Add' is 263x17, minimum 89x26",
-      "squeezed: PanelSection[0]/QWidget is 312x17, minimum 128x24",
-      "squeezed: PanelSection[0]/QWidget/SelectionModeBar is 312x17, minimum 128x24",
+      "squeezed: PanelSection[0] is 300x34, minimum 138x50",
+      "squeezed: PanelSection[0]/_HeaderButton 'Mode: Add' is 251x17, minimum 89x26",
+      "squeezed: PanelSection[0]/QWidget is 300x17, minimum 128x24",
+      "squeezed: PanelSection[0]/QWidget/SelectionModeBar is 300x17, minimum 128x24",
       "squeezed: PanelSection[0]/KeyHintLabel 'Shift+Q' is 45x17, minimum 45x21",
-      "squeezed: PanelSection[1] is 312x34, minimum 288x56",
-      "squeezed: PanelSection[1]/_HeaderButton 'Selection' is 308x17, minimum 81x26",
-      "squeezed: PanelSection[1]/QWidget is 312x17, minimum 288x30",
+      "squeezed: PanelSection[1] is 300x34, minimum 288x56",
+      "squeezed: PanelSection[1]/_HeaderButton 'Selection' is 296x17, minimum 81x26",
+      "squeezed: PanelSection[1]/QWidget is 300x17, minimum 288x30",
       "squeezed: PanelSection[1]/QWidget/QPushButton 'Select all' is 96x17, minimum 96x30",
       "squeezed: PanelSection[1]/QWidget/QPushButton 'Clear pins' is 100x17, minimum 100x30",
       "squeezed: PanelSection[1]/QWidget/QPushButton 'Clear' is 80x17, minimum 80x30",
-      "squeezed: PanelSection[2] is 312x34, minimum 113x43",
-      "squeezed: PanelSection[2]/_HeaderButton 'Free selection' is 308x17, minimum 109x26"
+      "squeezed: PanelSection[2] is 300x34, minimum 113x43",
+      "squeezed: PanelSection[2]/_HeaderButton 'Free selection' is 296x17, minimum 109x26"
     ],
     "size": [
-      330,
+      318,
       132
     ]
   },
@@ -76,28 +76,28 @@
   "strip_preferred": {
     "problems": [],
     "size": [
-      330,
+      318,
       265
     ]
   },
   "strip_short": {
     "problems": [
-      "squeezed: QWidget[1] is 168x114, minimum 288x102",
-      "squeezed: QWidget[1]/PanelSection is 168x102, minimum 288x102",
-      "squeezed: QWidget[1]/PanelSection/QWidget is 168x76, minimum 288x76",
-      "squeezed: QWidget[1]/PanelSection/QWidget/QPushButton 'Select all' is 52x30, minimum 96x30",
-      "squeezed: QWidget[1]/PanelSection/QWidget/QPushButton 'Clear pins' is 52x30, minimum 100x30",
-      "squeezed: QWidget[1]/PanelSection/QWidget/QPushButton 'Clear' is 52x30, minimum 80x30"
+      "squeezed: QWidget[1] is 156x114, minimum 288x102",
+      "squeezed: QWidget[1]/PanelSection is 156x102, minimum 288x102",
+      "squeezed: QWidget[1]/PanelSection/QWidget is 156x76, minimum 288x76",
+      "squeezed: QWidget[1]/PanelSection/QWidget/QPushButton 'Select all' is 48x30, minimum 96x30",
+      "squeezed: QWidget[1]/PanelSection/QWidget/QPushButton 'Clear pins' is 48x30, minimum 100x30",
+      "squeezed: QWidget[1]/PanelSection/QWidget/QPushButton 'Clear' is 48x30, minimum 80x30"
     ],
     "size": [
-      330,
+      318,
       132
     ]
   },
   "strip_tall": {
     "problems": [],
     "size": [
-      330,
+      318,
       1200
     ]
   },
@@ -111,7 +111,7 @@
   "tall": {
     "problems": [],
     "size": [
-      330,
+      318,
       1200
     ]
   },

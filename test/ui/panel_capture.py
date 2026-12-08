@@ -32,7 +32,8 @@ from intrapaint.ui.input_fields.number_field import NumberField
 from intrapaint.ui.input_fields.segmented_control import SegmentedControl
 from intrapaint.ui.layout.dock_panel import DockPanel
 from intrapaint.ui.layout.panel_fit import (HYSTERESIS, FitContent, Orientation, cross_extent, field_width_cap,
-                                     scroll_extent)
+                                            has_own_side_width, scroll_extent, side_column_max_width)
+from intrapaint.ui.widget.panel_section import PanelSection
 from intrapaint.ui.window.dock_registry import DOCK_SPECS, DockID
 from intrapaint.util.application_state import AppStateTracker
 
@@ -346,8 +347,10 @@ CRAMPED_SHARE = 0.5
 LEFTOVER_SLACK = 8
 # Edges of neighboring content that differ by more than 0 and at most this many pixels are a near miss:
 ALIGN_TOLERANCE = 8
+# Widgets `find_arrangement_problems` holds to the side column width, beside the FIELD_TYPES it holds to their own caps:
+COLUMN_TYPES = (PanelSection, QAbstractButton, QLabel)
 # Kinds `find_arrangement_problems` reports as hints: places on a sweep sheet worth a look. No test fails on them:
-HINT_KINDS = ('stretched', 'empty band', 'cramped', 'misplaced leftover', 'misaligned')
+HINT_KINDS = ('empty band', 'cramped', 'misplaced leftover', 'misaligned')
 
 
 def is_hint(problem: str) -> bool:
@@ -397,11 +400,57 @@ def _empty_bands(spans: list[tuple[int, int, QWidget]]) -> list[tuple[int, QWidg
     return bands
 
 
+def _owns_width(widget: QWidget, root: QWidget) -> bool:
+    """Returns whether a widget or one of its ancestors under root is marked with `set_own_side_width`."""
+    current: Optional[QWidget] = widget
+    while current is not None and current is not root:
+        if has_own_side_width(current):
+            return True
+        current = current.parentWidget()
+    return False
+
+
+def _layout_min_width(widget: QWidget) -> int:
+    """Returns the narrowest a layout lays a widget out: its minimum size hint, or its size hint if its horizontal size
+    policy doesn't let it shrink, and never less than its minimum width."""
+    hint = widget.minimumSizeHint().width()
+    if not widget.sizePolicy().horizontalPolicy().value & QSizePolicy.PolicyFlag.ShrinkFlag.value:
+        hint = max(hint, widget.sizeHint().width())
+    return max(hint, widget.minimumWidth())
+
+
+def _width_floor(widget: QWidget, root: QWidget) -> int:
+    """Returns the narrowest a widget can be where it is: its own layout minimum, or that of the section holding it."""
+    floor = _layout_min_width(widget)
+    ancestor = widget.parentWidget()
+    while ancestor is not None and ancestor is not root:
+        if isinstance(ancestor, PanelSection):
+            return max(floor, _layout_min_width(ancestor))
+        ancestor = ancestor.parentWidget()
+    return floor
+
+
+def _stretched(root: QWidget) -> list[str]:
+    """Lists the stretched widgets `find_arrangement_problems` describes."""
+    problems = []
+    column_cap = side_column_max_width()
+    for widget in _checked_widgets(root):
+        if not isinstance(widget, (*FIELD_TYPES, *COLUMN_TYPES)) or _owns_width(widget, root):
+            continue
+        cap = field_width_cap(widget) if isinstance(widget, FIELD_TYPES) else column_cap
+        if cap is not None and widget.width() > max(cap, _width_floor(widget, root)):
+            problems.append(f'stretched: {widget_path(widget, root)} is {widget.width()} wide, cap {cap}')
+    return problems
+
+
 def find_arrangement_problems(root: QWidget) -> list[str]:
     """Lists ways a panel's content is arranged badly for its size, though nothing overlaps or is clipped. Every kind
-    but `hidden with room` is one of HINT_KINDS.
+    but `stretched` and `hidden with room` is one of HINT_KINDS.
 
-    - stretched: one of FIELD_TYPES wider than its `intrapaint.ui.layout.panel_fit.field_width_cap`.
+    - stretched: one of FIELD_TYPES wider than its `intrapaint.ui.layout.panel_fit.field_width_cap`, or one of
+      COLUMN_TYPES wider than `side_column_max_width()`. A section, button or label that spans a wide panel shows up
+      this way. A widget as narrow as it or its section can be laid out doesn't count, and neither does one inside a
+      widget marked with `set_own_side_width`.
     - empty band: a gap of more than EMPTY_BAND_LIMIT pixels that crosses the whole panel, with content on both sides.
       A tall band separates rows, and a wide band separates columns.
     - cramped: a `DockPanel` whose content scrolls, while it uses less than CRAMPED_SHARE of the other axis.
@@ -412,13 +461,7 @@ def find_arrangement_problems(root: QWidget) -> list[str]:
 
     Content is what `_content_rects` returns.
     """
-    problems = []
-    for widget in _checked_widgets(root):
-        if not isinstance(widget, FIELD_TYPES):
-            continue
-        cap = field_width_cap(widget)
-        if cap is not None and widget.width() > cap:
-            problems.append(f'stretched: {widget_path(widget, root)} is {widget.width()} wide, cap {cap}')
+    problems = _stretched(root)
     content = _content_rects(root)
     for gap, before, after in _empty_bands([(rect.top(), rect.bottom() + 1, widget) for widget, rect in content]):
         problems.append(f'empty band: {gap} px tall between {widget_path(before, root)} and {widget_path(after, root)}')

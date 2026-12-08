@@ -49,7 +49,7 @@ from intrapaint.config.config import ConfigRef
 from intrapaint.controller import color_controller
 from intrapaint.ui.ink_style import signal_color
 from intrapaint.ui.input_fields.fill_style_combo_box import FillStyleComboBox
-from intrapaint.ui.input_fields.number_field import MAX_WIDTH as NUMBER_FIELD_MAX_WIDTH, NumberField
+from intrapaint.ui.input_fields.number_field import NumberField
 from intrapaint.ui.input_fields.pen_join_style_combo_box import (JOIN_STYLE_BEVEL, JOIN_STYLE_LABELS, JOIN_STYLE_MITER,
                                                           JOIN_STYLE_ROUND,
                                                           PenJoinStyleComboBox)
@@ -322,7 +322,6 @@ class ShapeToolPanel(FitToolPanel):
         self._gradient_target_control.setToolTip(GRADIENT_TARGET_TOOLTIP)
         self._gradient_target_control.valueChanged.connect(self._gradient_target_chosen)
         self._gradient_editor = GradientEditor(app_config, cache, self)
-        self._gradient_editor.setMaximumWidth(NUMBER_FIELD_MAX_WIDTH)
         self._gradient_header_swatch = GradientSwatch(cache)
         self._gradient_section = tool_section(GRADIENT_SECTION_TITLE, self._gradient_target_control,
                                               self._gradient_editor)
@@ -754,8 +753,8 @@ class ShapeToolPanel(FitToolPanel):
         if not strip:
             self._packer.release()
         self._packer.clear_grid(grid, (*self._sections, self._antialias_checkbox, self._preview))
-        for section in self._sections:
-            self._cap_width(section)
+        for widget in (*self._sections, self._antialias_checkbox):
+            self._cap_width(widget, strip)
         if strip:
             columns = self._pack_grid_columns(grid, self._sections)
             used_rows = 2

@@ -23,9 +23,9 @@ from PySide6.QtWidgets import QBoxLayout, QGridLayout, QVBoxLayout, QWidget
 from shiboken6 import delete
 
 from intrapaint.ui.layout.column_packing import PackedColumns, SectionPacker
-from intrapaint.ui.layout.dock_panel import QWIDGETSIZE_MAX, host_dock_panel
-from intrapaint.ui.layout.panel_fit import (strip_section_max_width, FitPlanner, Orientation, fresh_minimum_size,
-                                     orientation_for_size)
+from intrapaint.ui.layout.dock_panel import host_dock_panel
+from intrapaint.ui.layout.panel_fit import (QWIDGETSIZE_MAX, strip_section_max_width, FitPlanner, Orientation,
+                                            cap_side_column, fresh_minimum_size, orientation_for_size)
 from intrapaint.ui.widget.panel_section import PanelSection
 from intrapaint.ui.widget.section_popover import SectionPopover
 
@@ -137,27 +137,29 @@ class FitToolPanel(QWidget):
             self._planning = False
 
     def _arrange_box_sections(self, layout: QBoxLayout, sections: Sequence[QWidget], orientation: Orientation) -> None:
-        """Stacks sections top to bottom in a side panel, or packs a strip's into columns of up to
-        `strip_section_max_width()` each. Spare room goes after them. `layout` holds only the sections, in order, and
-        the spare room."""
+        """Stacks sections top to bottom in a side panel, capped by `cap_side_column`, or packs a strip's into columns
+        of up to `strip_section_max_width()` each. Spare room goes after them. `layout` holds only the sections, in
+        order, and the spare room."""
         if orientation == Orientation.STRIP:
             layout.setDirection(QBoxLayout.Direction.LeftToRight)
             if not self._packer.packing:
                 self._take_items(layout)
             for section in sections:
-                self._cap_width(section)
+                self._cap_width(section, True)
             spacing = max(layout.spacing(), 0)
             if self._packer.pack(sections, spacing, layout.addWidget, lambda: self._take_items(layout)):
                 layout.addStretch(1)
             return
         layout.setDirection(QBoxLayout.Direction.TopToBottom)
+        for section in sections:
+            section.setMaximumWidth(QWIDGETSIZE_MAX)
+            cap_side_column(section)
         if not self._packer.packing:
             return
         self._packer.release()
         self._take_items(layout)
         for section in sections:
             PackedColumns.detach(section)
-            section.setMaximumWidth(QWIDGETSIZE_MAX)
             layout.addWidget(section)
         layout.addStretch(1)
 
@@ -209,8 +211,12 @@ class FitToolPanel(QWidget):
         return layout
 
     @staticmethod
-    def _cap_width(widget: QWidget) -> None:
-        """Caps a section at `strip_section_max_width()`, or at its minimum width if that is wider."""
+    def _cap_width(widget: QWidget, strip: bool) -> None:
+        """Caps a section or column at `strip_section_max_width()` in a strip, or with `cap_side_column` in a side
+        panel, or at its minimum width if that is wider."""
+        if not strip:
+            cap_side_column(widget)
+            return
         widget.setMaximumWidth(QWIDGETSIZE_MAX)
         widget.setMaximumWidth(max(strip_section_max_width(), fresh_minimum_size(widget).width()))
 

@@ -383,9 +383,6 @@ class ColorControlPanel(FitToolPanel):
         if tabs:
             self._show_tabs(True)
             self._fit_tab_pages()
-        elif not strip:
-            for section in self._sections:
-                self._cap_width(section)
 
     def _uses_tabs(self, orientation: Orientation, placement: Placement) -> bool:
         """Returns whether a placement shows tabs: in a side panel, with the tabs item placed, unless Wheel and

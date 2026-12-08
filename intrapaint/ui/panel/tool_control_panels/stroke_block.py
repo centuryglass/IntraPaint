@@ -18,9 +18,10 @@ Layout is planned by fit (`intrapaint.ui.layout.panel_fit`) in the space the Too
   sections that don't stretch fill columns in that order, then the stretching tool sections, then a preview beside them.
   A column stacks sections top to bottom while they fit the strip's height (`intrapaint.ui.layout.column_packing`), so a
   collapsed section lets the next one move up beneath it. A stretching tool section always has a column to itself.
-- Every control column stops at `FIELD_COLUMN_MAX_WIDTH`, so a wide panel leaves spare width after the last column
-  instead of stretching the columns apart. A stretching tool section's column takes that spare width instead, and the
-  other columns keep their size hints.
+- Every control column stops at the column width (`side_column_max_width`, `strip_section_max_width`), or a tool
+  section's minimum width if that is wider, so a wide panel leaves spare width after the last column instead of
+  stretching the columns apart. A tool section marked with `set_own_side_width` keeps its own cap in a side panel, and
+  a stretching tool section takes the strip's spare width while the other columns keep their size hints.
 - The color pair and Pattern, and the checkboxes, are required items. In a side panel each row stacks into a column
   when it doesn't fit across. In a strip the color pair row stays inline, because stacking would make it taller.
 - In a strip, the checkboxes take one row each when the strip is tall enough for the extra row. A tool with a color
@@ -49,8 +50,9 @@ from intrapaint.ui.input_fields.slider_field import SliderField
 from intrapaint.ui.panel.tool_control_panels.fit_tool_panel import FitToolPanel
 from intrapaint.ui.panel.tool_control_panels.stroke_preview import StrokePreview
 from intrapaint.ui.layout.column_packing import SectionPacker
-from intrapaint.ui.layout.panel_fit import REQUIRED, FitItem, FitPlanner, Orientation, Placement, fresh_minimum_size, \
-    held_weakly
+from intrapaint.ui.layout.panel_fit import (QWIDGETSIZE_MAX, REQUIRED, FitItem, FitPlanner, Orientation, Placement,
+                                            cap_side_column, fresh_minimum_size, held_weakly, side_column_max_width,
+                                            strip_section_max_width)
 from intrapaint.ui.layout.label_column_layout import normalize_row_label
 from intrapaint.ui.widget.color_pair_widget import ColorPairWidget
 from intrapaint.ui.widget.panel_section import PanelSection
@@ -76,7 +78,6 @@ PIXEL_SUFFIX = _tr(' px')
 PERCENT_SUFFIX = _tr('%')
 
 BESIDE_FIELD_MIN_WIDTH = 200
-FIELD_COLUMN_MAX_WIDTH = 290
 COLUMN_SPACING = 10
 MIN_PATTERN_CHARACTERS = 6
 # Capped columns share width until they reach their caps, and a spare column after them takes what is left. Without
@@ -413,7 +414,7 @@ class StrokeBlock(QWidget):
         """
         if orientation == Orientation.SIDE:
             return form == STACKED
-        if self._paint_widget is not None and self._inline_checks_width() <= FIELD_COLUMN_MAX_WIDTH:
+        if self._paint_widget is not None and self._inline_checks_width() <= strip_section_max_width():
             return False
         return form == INLINE
 
@@ -427,7 +428,8 @@ class StrokeBlock(QWidget):
 
     def add_tool_section(self, section: PanelSection, stretch: bool = False) -> None:
         """Adds a tool's own section after the block's: below them in a side panel, and in the next column in a
-        strip. A `stretch` section takes the height the others leave. The owner caps the section's width."""
+        strip. A `stretch` section takes the height the others leave. The block caps the section's width at each
+        arrangement, and the owner's form callbacks can change that cap afterwards."""
         self._tool_sections.append((section, stretch))
         self._packer.watch(section)
         arrangement = self.arrangement
@@ -499,8 +501,11 @@ class StrokeBlock(QWidget):
                 self._paint_layout.setStretchFactor(dropdown, 0 if arrangement.paint_stacked else 1)
         beside = arrangement.preview == BESIDE
         self._fields_widget.setMinimumWidth(BESIDE_FIELD_MIN_WIDTH if beside else 0)
+        column_width = strip_section_max_width() if strip else side_column_max_width()
         for widget in (self._stroke_section, self._options_section):
-            widget.setMaximumWidth(FIELD_COLUMN_MAX_WIDTH)
+            widget.setMaximumWidth(column_width)
+        for section, stretch in self._tool_sections:
+            self._cap_tool_section(section, strip, stretch)
         if self._preview is not None and arrangement.preview == BELOW:
             self._stroke_layout.addWidget(self._preview)
         top = Qt.AlignmentFlag.AlignTop
@@ -509,7 +514,7 @@ class StrokeBlock(QWidget):
                 # With columns after it, an options column wider than its content would leave a gap before them. The
                 # fresh measurement counts the checkboxes' direction, which was set a moment ago:
                 fresh_minimum_size(self._options_section)
-                self._options_section.setMaximumWidth(min(FIELD_COLUMN_MAX_WIDTH,
+                self._options_section.setMaximumWidth(min(column_width,
                                                           self._options_section.sizeHint().width()))
             self._place_columns()
             return
@@ -539,6 +544,17 @@ class StrokeBlock(QWidget):
         # Height beyond what the sections need goes below them, unless a tool section takes it:
         if not stretched:
             self._grid.setRowStretch(row, 1)
+
+    @staticmethod
+    def _cap_tool_section(section: PanelSection, strip: bool, stretch: bool) -> None:
+        """Caps a tool section at the column width, or at its minimum width if that is wider. A stretching section in a
+        strip isn't capped, since its column takes the spare width."""
+        if not strip:
+            cap_side_column(section)
+            return
+        section.setMaximumWidth(QWIDGETSIZE_MAX)
+        if not stretch:
+            section.setMaximumWidth(max(strip_section_max_width(), fresh_minimum_size(section).width()))
 
     def _place_columns(self) -> None:
         """Packs the shown sections into a strip's columns, in order, then adds the preview after them if it goes
