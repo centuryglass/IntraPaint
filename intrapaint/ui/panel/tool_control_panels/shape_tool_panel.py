@@ -38,8 +38,8 @@ The panel is a `intrapaint.ui.layout.panel_fit.FitContent`, planned in the space
 """
 from typing import Optional
 
-from PySide6.QtCore import QEvent, QRegularExpression, Qt, Signal
-from PySide6.QtGui import QBrush, QColor, QIcon, QKeyEvent, QMouseEvent, QPalette, QPen, QRegularExpressionValidator
+from PySide6.QtCore import QEvent, QRegularExpression, Qt
+from PySide6.QtGui import QBrush, QColor, QIcon, QPalette, QPen, QRegularExpressionValidator
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
                                QSizePolicy, QWidget)
 
@@ -60,13 +60,13 @@ from intrapaint.ui.input_fields.slider_field import SliderField
 from intrapaint.ui.layout.label_column_layout import normalize_row_label
 from intrapaint.ui.layout.panel_fit import REQUIRED, FitItem, FitPlanner, Orientation, Placement
 from intrapaint.ui.panel.tool_control_panels.fit_tool_panel import FitToolPanel
+from intrapaint.ui.panel.tool_control_panels.gradient_target_section import GradientTarget, GradientTargetSection
 from intrapaint.ui.panel.tool_control_panels.shape_preview import ShapePreview
-from intrapaint.ui.panel.tool_control_panels.stroke_block import tool_section
 from intrapaint.ui.widget.color_button import ColorButton
-from intrapaint.ui.widget.gradient_editor import GradientEditor, GradientSwatch, gradient_summary
+from intrapaint.ui.widget.gradient_editor import GradientEditor, GradientSwatch
+from intrapaint.ui.widget.gradient_source_swatch import GradientSourceSwatch
 from intrapaint.ui.widget.panel_section import PanelSection
 from intrapaint.util.layout import clear_grid
-from intrapaint.util.visual.gradient import Gradient
 from intrapaint.util.visual.shape_mode import ShapeMode
 from intrapaint.ui.input_fields.field_factory import create_control_widget
 
@@ -82,10 +82,7 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
 SHAPE_SECTION_TITLE = _tr('Shape')
 OUTLINE_SECTION_TITLE = _tr('Outline')
 FILL_SECTION_TITLE = _tr('Fill')
-GRADIENT_SECTION_TITLE = _tr('Gradient')
-GRADIENT_SUMMARY = _tr('{target}: {gradient}')
 GRADIENT_TARGET_TOOLTIP = _tr('Which gradient the editor changes: the outline\'s or the fill\'s')
-GRADIENT_SWATCH_TOOLTIP = _tr('Edit this gradient in the Gradient section')
 VERTICES_LABEL = _tr('Vertices')
 INNER_RADIUS_LABEL = _tr('Inner radius')
 WIDTH_LABEL = _tr('Width')
@@ -165,39 +162,11 @@ def gradient_key(target: str) -> str:
     return Cache.GRADIENT_SECONDARY if target == GRADIENT_TARGET_OUTLINE else Cache.GRADIENT
 
 
-class _GradientSourceSwatch(GradientSwatch):
-    """A gradient source's preview of its gradient, which emits `clicked` on a click, or on Space or Enter."""
-
-    clicked = Signal()
-
-    def __init__(self, cache: Cache, key: str, parent: QWidget) -> None:
-        super().__init__(cache, parent, key)
-        self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
-        self.setToolTip(GRADIENT_SWATCH_TOOLTIP)
-        self.setAccessibleName(GRADIENT_SWATCH_TOOLTIP)
-
-    def mouseReleaseEvent(self, event: Optional[QMouseEvent]) -> None:  # pylint: disable=invalid-name
-        """Emits `clicked` when released over the swatch."""
-        if event is not None and event.button() == Qt.MouseButton.LeftButton and self.rect().contains(
-                event.position().toPoint()):
-            self.clicked.emit()
-            return
-        super().mouseReleaseEvent(event)
-
-    def keyPressEvent(self, event: Optional[QKeyEvent]) -> None:  # pylint: disable=invalid-name
-        """Emits `clicked` on Space or Enter."""
-        if event is not None and event.key() in (Qt.Key.Key_Space, Qt.Key.Key_Return, Qt.Key.Key_Enter):
-            self.clicked.emit()
-            return
-        super().keyPressEvent(event)
-
-
 class _ColorSourceControl(QWidget):
     """A dropdown choosing where a shape color comes from, with the custom color's swatch beside it while the source
     is custom, and the gradient's preview beside it while the source is Gradient."""
 
-    def __init__(self, cache: Cache, source_key: str, swatch: ColorButton, gradient_swatch: _GradientSourceSwatch,
+    def __init__(self, cache: Cache, source_key: str, swatch: ColorButton, gradient_swatch: GradientSourceSwatch,
                  parent: QWidget) -> None:
         super().__init__(parent)
         self.swatch = swatch
@@ -316,17 +285,11 @@ class ShapeToolPanel(FitToolPanel):
                                         self._fill_style_dropdown.currentTextChanged)
 
         # Gradient section:
-        self._gradient_target_control = SegmentedControl(
-            [Segment(GRADIENT_TARGET_OUTLINE, OUTLINE_SECTION_TITLE, None),
-             Segment(GRADIENT_TARGET_FILL, FILL_SECTION_TITLE, None)], DisplayMode.LABEL, parent=self)
-        self._gradient_target_control.setToolTip(GRADIENT_TARGET_TOOLTIP)
-        self._gradient_target_control.valueChanged.connect(self._gradient_target_chosen)
-        self._gradient_editor = GradientEditor(app_config, cache, self)
-        self._gradient_header_swatch = GradientSwatch(cache)
-        self._gradient_section = tool_section(GRADIENT_SECTION_TITLE, self._gradient_target_control,
-                                              self._gradient_editor)
-        self._gradient_section.setParent(self)
-        self._gradient_section.add_header_widget(self._gradient_header_swatch)
+        targets = (GradientTarget(GRADIENT_TARGET_OUTLINE, OUTLINE_SECTION_TITLE, Cache.GRADIENT_SECONDARY),
+                   GradientTarget(GRADIENT_TARGET_FILL, FILL_SECTION_TITLE, Cache.GRADIENT))
+        self._gradient = GradientTargetSection(app_config, cache, targets, Cache.SHAPE_TOOL_GRADIENT_TARGET,
+                                               GRADIENT_TARGET_TOOLTIP, self)
+        self._gradient_section = self._gradient.section
         self._add_popover_section(self._gradient_section)
 
         self._preview = ShapePreview(cache, self)
@@ -413,12 +376,12 @@ class ShapeToolPanel(FitToolPanel):
     @property
     def gradient_editor(self) -> GradientEditor:
         """The gradient editor, in the Gradient section."""
-        return self._gradient_editor
+        return self._gradient.editor
 
     @property
     def gradient_target_control(self) -> SegmentedControl:
         """The Outline | Fill switch, shown while both sources are Gradient."""
-        return self._gradient_target_control
+        return self._gradient.target_control
 
     def gradient_source_swatch(self, target: str) -> GradientSwatch:
         """The gradient preview beside a target's color source, shown while that source is Gradient."""
@@ -448,7 +411,7 @@ class ShapeToolPanel(FitToolPanel):
         target's gradient preview, shown while the source is Gradient. Choosing Gradient, or clicking the preview,
         makes the target the Gradient section's."""
         cache = self._cache()
-        gradient_swatch = _GradientSourceSwatch(cache, gradient_key(target), self)
+        gradient_swatch = GradientSourceSwatch(cache, gradient_key(target), self)
         gradient_swatch.clicked.connect(lambda: self._gradient_swatch_clicked(target))
         control = _ColorSourceControl(cache, source_key, self._swatch(color_key), gradient_swatch, self)
 
@@ -461,19 +424,8 @@ class ShapeToolPanel(FitToolPanel):
 
     def _gradient_swatch_clicked(self, target: str) -> None:
         """Points the editor at a target, and shows the editor if its section is collapsed."""
-        self._cache().set(Cache.SHAPE_TOOL_GRADIENT_TARGET, target)
-        section = self._gradient_section
-        if not section.is_collapsed():
-            return
-        if section.is_expanded():
-            self._open_section_popover(section)
-        else:
-            section.set_expanded(True)
-
-    def _gradient_target_chosen(self, target: str) -> None:
-        cache = self._cache()
-        if cache.get(Cache.SHAPE_TOOL_GRADIENT_TARGET) != target:
-            cache.set(Cache.SHAPE_TOOL_GRADIENT_TARGET, target)
+        self._gradient.select(target)
+        self._reveal_section(self._gradient_section)
 
     def _gradient_target(self) -> Optional[str]:
         """Returns the target the editor edits: the saved target while both sources are Gradient, the one that is if
@@ -482,33 +434,18 @@ class ShapeToolPanel(FitToolPanel):
         line = cache.get(Cache.SHAPE_TOOL_LINE_SOURCE) == color_controller.SOURCE_GRADIENT
         fill = cache.get(Cache.SHAPE_TOOL_FILL_SOURCE) == color_controller.SOURCE_GRADIENT
         if line and fill:
-            target = cache.get(Cache.SHAPE_TOOL_GRADIENT_TARGET)
-            return target if target in (GRADIENT_TARGET_OUTLINE, GRADIENT_TARGET_FILL) else GRADIENT_TARGET_FILL
+            return self._gradient.saved_target()
         if line:
             return GRADIENT_TARGET_OUTLINE
         return GRADIENT_TARGET_FILL if fill else None
 
     def _update_gradient_section(self, _value=None, refit: bool = True) -> None:
-        """Shows the Gradient section while either source is Gradient, with the switch while both are, and points the
-        editor, header swatch and summary at the target."""
-        target = self._gradient_target()
+        """Shows the Gradient section while either source is Gradient, with the switch while both are, pointed at the
+        target."""
         cache = self._cache()
         both = cache.get(Cache.SHAPE_TOOL_LINE_SOURCE) == cache.get(Cache.SHAPE_TOOL_FILL_SOURCE) \
             == color_controller.SOURCE_GRADIENT
-        section = self._gradient_section
-        layout_changed = section.isHidden() != (target is None) or self._gradient_target_control.isHidden() == both
-        section.setVisible(target is not None)
-        self._gradient_target_control.setVisible(both)
-        if target is not None:
-            key = gradient_key(target)
-            self._gradient_target_control.set_value(target)
-            self._gradient_editor.set_key(key)
-            self._gradient_header_swatch.set_key(key)
-            target_name = OUTLINE_SECTION_TITLE if target == GRADIENT_TARGET_OUTLINE else FILL_SECTION_TITLE
-            section.set_summary(GRADIENT_SUMMARY.format(target=target_name,
-                                                        gradient=gradient_summary(Gradient.deserialize(
-                                                            cache.get(key)))))
-        if refit and layout_changed:
+        if self._gradient.show_target(self._gradient_target(), both) and refit:
             self._refit()
 
     def _swatch(self, key: str) -> ColorButton:

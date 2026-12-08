@@ -1,32 +1,50 @@
-"""Text tool control panel: the text box first, then Font, Style, Position and size, Advanced and Preview sections.
+"""Text tool control panel: the text box, then Font, Style, Gradient, Position and size, Advanced and Preview sections.
 
 The panel is a view over one `TextRect`, which it stores in `Cache.TEXT_TOOL_PARAMS` and sends to the text tool with
 `text_rect_changed`. X and Y are the layer position, sent with `offset_changed`.
 
 - Font: a filter field over the font list, with each family drawn in its own font, then Size with a px / pt choice.
   Its smaller form is an editable font combo whose completer filters the same way.
-- Style: Bold, Italic, Underline and Strikethrough toggles, alignment, the text and background colors with "Fill
-  behind text", and Box fit. Box fit is one choice over the `TextRect` scale mode: Free, Fit font
-  (`scale_text_to_bounds`) or Fit box (`scale_bounds_to_text`). An "Overflows" badge shows while the text is larger
-  than its box.
+- Style: Bold, Italic, Underline and Strikethrough toggles, alignment, the Text and Background rows, and Box fit.
+  - Text: its swatch, and a Color | Gradient switch over `TextRect.text_gradient`.
+  - Background: its swatch, "Use background color", and a None | Color | Gradient fill switch over
+    `TextRect.fill_background` and `background_gradient`.
+  - While a target uses Gradient, its swatch previews that gradient, and clicking it points the Gradient section's
+    editor at the target.
+  - Box fit is one choice over the `TextRect` scale mode: Free, Fit font (`scale_text_to_bounds`) or Fit box
+    (`scale_bounds_to_text`). An "Overflows" badge shows while the text is larger than its box.
+- Gradient: shown while the text or the background uses a gradient. It holds one `GradientEditor`, which edits
+  `Cache.GRADIENT` for the text and `Cache.GRADIENT_SECONDARY` for the background. While both use one, a Text |
+  Background switch at its top picks the target, saved in `Cache.TEXT_TOOL_GRADIENT_TARGET`.
 - Position and size: the shared `GeometryBlock`.
 - Advanced: Stretch, Overline, Fixed pitch and Kerning, collapsed by default.
 - Preview: the text drawn in its box, with a legend. It is decorative: it hides where it doesn't fit.
 
+The text rect holds its own frozen copies of its gradients (`TextRect.text_gradient`). Choosing Gradient, or changing
+the shared gradient while a target uses it, copies the shared gradient in. Showing a text rect writes its gradients into
+the shared keys, as showing its text color writes `Cache.LAST_BRUSH_COLOR`, so the editor shows the active layer's
+gradients.
+
 The panel is a `intrapaint.ui.layout.panel_fit.FitContent`, planned in the space the Tools panel gives it:
 - Side: one column, or two where they fit across, with the preview beside the text box. The panel scrolls.
-- Strip: columns of up to `strip_section_max_width()`: the text box over the preview, Font, then Style, Position and
-  size, and Advanced. Those three stack in a column while they fit the strip's height
+- Strip: columns of up to `strip_section_max_width()`: the text box over the preview, Font, then Style, Gradient,
+  Position and size, and Advanced. Those stack in a column while they fit the strip's height
   (`intrapaint.ui.layout.column_packing`). Font takes the strip's height for its list, so it always has a column to
   itself. Section headers are optional.
 - Advanced is optional: a plan without room for it moves it to `overflow_content`, which the Tools panel shows in its
   More popover.
+- The Gradient section opens where the editor fits, ahead of the preview, Advanced and section headers. Otherwise it
+  collapses to its header, which opens the editor in a popover when clicked. Its header always shows, so the popover is
+  always reachable. The panel's minimum size counts only the collapsed header, so turning a gradient on never makes a
+  strip taller.
 """
+# pylint: disable=too-many-lines
+# One panel class: every control edits the panel's text rect through `_changed` and is set from it by `_show_values`.
 import os.path
 from typing import Callable, Optional
 
 from PySide6.QtCore import QEvent, QPoint, QRectF, QSize, Qt, Signal
-from PySide6.QtGui import QColor, QFont, QFontDatabase, QIcon, QPainter, QPalette, QPen, QPixmap
+from PySide6.QtGui import QColor, QFont, QFontDatabase, QIcon, QLinearGradient, QPainter, QPalette, QPen, QPixmap
 from PySide6.QtWidgets import (QApplication, QComboBox, QCompleter, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
                                QListWidget, QSizePolicy, QToolButton, QVBoxLayout, QWidget)
 
@@ -38,7 +56,6 @@ from intrapaint.controller import color_controller
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.text_rect import SCALE_MODE_BOUNDS_TO_TEXT, SCALE_MODE_NONE, SCALE_MODE_TEXT_TO_BOUNDS, TextRect
 from intrapaint.ui.ink_style import signal_color
-from intrapaint.ui.input_fields.check_box import CheckBox
 from intrapaint.ui.input_fields.geometry_block import HEIGHT, WIDTH, X, Y, GeometryBlock, bind_step_keys
 from intrapaint.ui.input_fields.number_field import FIELD_HEIGHT, NumberField
 from intrapaint.ui.input_fields.plain_text_edit import PlainTextEdit
@@ -47,14 +64,18 @@ from intrapaint.ui.input_fields.slider_field import SliderField
 from intrapaint.ui.layout.dock_panel import QWIDGETSIZE_MAX
 from intrapaint.ui.layout.panel_fit import REQUIRED, FitItem, FitPlanner, Orientation, Placement
 from intrapaint.ui.panel.tool_control_panels.fit_tool_panel import FitToolPanel
+from intrapaint.ui.panel.tool_control_panels.gradient_target_section import GradientTarget, GradientTargetSection
 from intrapaint.ui.panel.tool_control_panels.text_preview import TextPreview, text_overflows
 from intrapaint.ui.widget.color_button import ColorButton
+from intrapaint.ui.widget.gradient_editor import GradientEditor
+from intrapaint.ui.widget.gradient_source_swatch import GradientSourceSwatch
 from intrapaint.ui.widget.panel_section import PanelSection
 from intrapaint.undo_stack import UndoStack, UndoStackRef
 from intrapaint.util.layout import add_layout, clear_grid
 from intrapaint.util.shared_constants import RESOURCES_DIR, SMALL_ICON_SIZE
 from intrapaint.util.shared_text import join_display_list, keys_tooltip
 from intrapaint.util.signals_blocked import signals_blocked
+from intrapaint.util.visual.gradient import Gradient
 from intrapaint.util.visual.image_utils import get_color_icon
 
 # The `QCoreApplication.translate` context for strings in this file
@@ -96,13 +117,20 @@ ALIGN_CENTER_LABEL = _tr('Align center')
 ALIGN_RIGHT_LABEL = _tr('Align right')
 TEXT_COLOR_LABEL = _tr('Text')
 BACKGROUND_COLOR_LABEL = _tr('Background')
-TEXT_COLOR_NOTE = _tr('Same as brush color')
 TEXT_COLOR_TOOLTIP = _tr('Text color. It is the same color the brush uses.')
 BACKGROUND_COLOR_TOOLTIP = _tr('Background color, drawn behind the text while "Fill behind text" is on')
 USE_BACKGROUND_COLOR_LABEL = _tr('Use background color')
 USE_BACKGROUND_COLOR_TOOLTIP = _tr('Set the text box fill color to the current background color')
-FILL_BACKGROUND_LABEL = _tr('Fill behind text')
-FILL_BACKGROUND_TOOLTIP = _tr('Fill the text box with the background color')
+PAINT_COLOR_LABEL = _tr('Color')
+PAINT_GRADIENT_LABEL = _tr('Gradient')
+TEXT_PAINT_COLOR_TOOLTIP = _tr('Draw the text in the text color')
+TEXT_PAINT_GRADIENT_TOOLTIP = _tr('Draw the text with the gradient in the Gradient section, stretched over the text '
+                                  'box')
+FILL_NONE_LABEL = _tr('No fill')
+FILL_NONE_TOOLTIP = _tr('Leave the text box background transparent')
+FILL_COLOR_TOOLTIP = _tr('Fill the text box with the background color')
+FILL_GRADIENT_TOOLTIP = _tr('Fill the text box with the gradient in the Gradient section, stretched over the box')
+GRADIENT_TARGET_TOOLTIP = _tr('Which gradient the editor changes: the text\'s or the background\'s')
 BOX_FIT_LABEL = _tr('Box fit')
 BOX_FIT_FREE = _tr('Free')
 BOX_FIT_FONT = _tr('Fit font')
@@ -157,9 +185,11 @@ FREE_ICON_LINE_WIDTH = 1.5
 COLUMNS_ITEM = FitItem(REQUIRED, 2)
 FONT_ITEM = FitItem(REQUIRED, 2)
 STYLE_ITEM = FitItem(REQUIRED, 2)
-PREVIEW_ITEM = FitItem(1)
-ADVANCED_ITEM = FitItem(2)
-HEADERS_ITEM = FitItem(3)
+# The Gradient section opens when its form is placed, and collapses to its header when the item is left out:
+GRADIENT_ITEM = FitItem(1)
+PREVIEW_ITEM = FitItem(2)
+ADVANCED_ITEM = FitItem(3)
+HEADERS_ITEM = FitItem(4)
 # Forms of the columns item, which only a side panel uses:
 TWO_COLUMNS = 0
 ONE_COLUMN = 1
@@ -169,6 +199,13 @@ FONT_COMBO = 1
 # Forms of the style item:
 ROOMY = 0
 COMPACT = 1
+# The text and fill switch values:
+PAINT_NONE = 'none'
+PAINT_COLOR = 'color'
+PAINT_GRADIENT = 'gradient'
+# The gradient targets, saved in `Cache.TEXT_TOOL_GRADIENT_TARGET`:
+GRADIENT_TARGET_TEXT = 'TEXT'
+GRADIENT_TARGET_BACKGROUND = 'BACKGROUND'
 
 
 def _font_size(font: QFont) -> tuple[int, str]:
@@ -187,6 +224,42 @@ def _free_box_icon(color: QColor) -> QIcon:
     painter.setPen(QPen(color, FREE_ICON_LINE_WIDTH * 2))
     inset = ICON_SIZE / 2
     painter.drawRect(QRectF(inset, inset, ICON_SIZE, ICON_SIZE))
+    painter.end()
+    return QIcon(pixmap)
+
+
+def gradient_key(target: str) -> str:
+    """Returns the `Cache` key holding a gradient target's shared gradient."""
+    return Cache.GRADIENT_SECONDARY if target == GRADIENT_TARGET_BACKGROUND else Cache.GRADIENT
+
+
+def frozen_gradient(cache: Cache, serialized: str) -> Gradient:
+    """Returns a serialized shared gradient with the color pair's current colors fixed in its stops, as a text rect
+    stores it."""
+    return Gradient.deserialize(serialized).frozen(color_controller.foreground(cache),
+                                                   color_controller.background(cache))
+
+
+def _paint_icon(paint: str, color: QColor) -> QIcon:
+    """Draws a text or fill switch icon: a crossed-out box for none, a filled box for color, and a box fading from
+    `color` to clear for gradient."""
+    pixmap = QPixmap(ICON_SIZE * 2, ICON_SIZE * 2)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    inset = ICON_SIZE / 2
+    box = QRectF(inset, inset, ICON_SIZE, ICON_SIZE)
+    if paint == PAINT_COLOR:
+        painter.fillRect(box, color)
+    elif paint == PAINT_GRADIENT:
+        gradient = QLinearGradient(box.topLeft(), box.topRight())
+        gradient.setColorAt(0.0, color)
+        gradient.setColorAt(1.0, QColor(Qt.GlobalColor.transparent))
+        painter.fillRect(box, gradient)
+    painter.setPen(QPen(color, FREE_ICON_LINE_WIDTH * 2))
+    painter.drawRect(box)
+    if paint == PAINT_NONE:
+        painter.drawLine(box.bottomLeft(), box.topRight())
     painter.end()
     return QIcon(pixmap)
 
@@ -211,6 +284,8 @@ class TextToolPanel(FitToolPanel):
         self._text_rect = TextRect()
         self._text_rect.font = QApplication.font()
         self._offset = QPoint()
+        # Set while the controls show the text rect, so the cache changes that causes don't edit it:
+        self._showing_values = False
 
         # Text box:
         self._text_box = PlainTextEdit(self)
@@ -221,6 +296,7 @@ class TextToolPanel(FitToolPanel):
 
         self._build_font_section()
         self._build_style_section()
+        self._build_gradient_section()
         self._build_position_section()
         self._build_advanced_section()
         self._build_preview_section()
@@ -228,13 +304,18 @@ class TextToolPanel(FitToolPanel):
         self._grid = QGridLayout(self)
         self._grid.setContentsMargins(0, 0, 0, 0)
         self._grid.setHorizontalSpacing(SECTION_SPACING)
-        self._sections = (self._font_section, self._style_section, self._position_section, self._advanced_section,
-                          self._preview_section)
-        for section in (self._font_section, self._style_section, self._position_section, self._advanced_section):
+        self._sections = (self._font_section, self._style_section, self._gradient_section, self._position_section,
+                          self._advanced_section, self._preview_section)
+        for section in (self._font_section, self._style_section, self._gradient_section, self._position_section,
+                        self._advanced_section):
             self._packer.watch(section)
 
         cache.connect(self, Cache.LAST_BRUSH_COLOR, self._text_color_changed)
         cache.connect(self, Cache.TEXT_BACKGROUND_COLOR, self._background_color_changed)
+        for key in (Cache.GRADIENT, Cache.GRADIENT_SECONDARY, Cache.LAST_BRUSH_COLOR, Cache.BACKGROUND_COLOR):
+            cache.connect(self._gradient_section, key, self._shared_gradient_changed)
+        cache.connect(self._gradient_section, Cache.TEXT_TOOL_GRADIENT_TARGET,
+                      lambda _: self._update_gradient_section())
         self._text_rect.text_color = self._text_color_button.color
         self._text_rect.background_color = self._background_color_button.color
         serialized_text = cache.get(Cache.TEXT_TOOL_PARAMS)
@@ -260,10 +341,11 @@ class TextToolPanel(FitToolPanel):
         self._size_field.setToolTip(keys_tooltip(SIZE_TOOLTIP, key_config.get(KeyConfig.ROTATE_CCW_KEY),
                                                  key_config.get(KeyConfig.ROTATE_CW_KEY)))
 
-        self._show_values()
-        self._planner = FitPlanner([COLUMNS_ITEM, FONT_ITEM, STYLE_ITEM, PREVIEW_ITEM, ADVANCED_ITEM, HEADERS_ITEM],
-                                   self._apply_fit, self._measure_fit)
-        self._apply_fit(Orientation.SIDE, (ONE_COLUMN, FONT_LIST, ROOMY, 0, 0, 0))
+        # The stored text rect isn't a layer the user activated, so it leaves the shared gradients alone:
+        self._show_values(write_shared=False)
+        self._planner = FitPlanner([COLUMNS_ITEM, FONT_ITEM, STYLE_ITEM, GRADIENT_ITEM, PREVIEW_ITEM, ADVANCED_ITEM,
+                                    HEADERS_ITEM], self._apply_fit, self._measure_fit, finish=self._plan_finished)
+        self._apply_fit(Orientation.SIDE, (ONE_COLUMN, FONT_LIST, ROOMY, 0, 0, 0, 0))
 
     # -----------------------------------------------------------------------------------------------------------------
     # Controls
@@ -379,11 +461,15 @@ class TextToolPanel(FitToolPanel):
         self._text_color_label = QLabel(TEXT_COLOR_LABEL, self)
         self._text_color_button = self._swatch(Cache.LAST_BRUSH_COLOR, TEXT_COLOR_TOOLTIP)
         self._text_color_label.setBuddy(self._text_color_button)
-        self._text_color_note = QLabel(TEXT_COLOR_NOTE, self)
-        self._text_color_note.setToolTip(TEXT_COLOR_TOOLTIP)
+        self._text_gradient_swatch = self._gradient_source_swatch(GRADIENT_TARGET_TEXT)
+        self._text_paint_control = self._paint_control((PAINT_COLOR, PAINT_COLOR_LABEL, TEXT_PAINT_COLOR_TOOLTIP),
+                                                       (PAINT_GRADIENT, PAINT_GRADIENT_LABEL,
+                                                        TEXT_PAINT_GRADIENT_TOOLTIP))
+        self._text_paint_control.valueChanged.connect(self._text_paint_chosen)
         self._background_color_label = QLabel(BACKGROUND_COLOR_LABEL, self)
         self._background_color_button = self._swatch(Cache.TEXT_BACKGROUND_COLOR, BACKGROUND_COLOR_TOOLTIP)
         self._background_color_label.setBuddy(self._background_color_button)
+        self._background_gradient_swatch = self._gradient_source_swatch(GRADIENT_TARGET_BACKGROUND)
         # Shows the current background color as its icon, so the button reads as "paste this color in":
         self._use_background_button = QToolButton(self)
         self._use_background_button.setToolTip(USE_BACKGROUND_COLOR_TOOLTIP)
@@ -395,10 +481,10 @@ class TextToolPanel(FitToolPanel):
         cache_ref = self._cache
         self._use_background_button.clicked.connect(
             lambda: cache_ref().set_color(Cache.TEXT_BACKGROUND_COLOR, color_controller.background(cache_ref())))
-        self._fill_checkbox = CheckBox(self)
-        self._fill_checkbox.setText(FILL_BACKGROUND_LABEL)
-        self._fill_checkbox.setToolTip(FILL_BACKGROUND_TOOLTIP)
-        self._fill_checkbox.valueChanged.connect(self._fill_changed)
+        self._fill_control = self._paint_control((PAINT_NONE, FILL_NONE_LABEL, FILL_NONE_TOOLTIP),
+                                                 (PAINT_COLOR, PAINT_COLOR_LABEL, FILL_COLOR_TOOLTIP),
+                                                 (PAINT_GRADIENT, PAINT_GRADIENT_LABEL, FILL_GRADIENT_TOOLTIP))
+        self._fill_control.valueChanged.connect(self._fill_chosen)
 
         self._box_fit_label = QLabel(BOX_FIT_LABEL, self)
         self._box_fit_control = SegmentedControl(
@@ -420,11 +506,34 @@ class TextToolPanel(FitToolPanel):
         self._style_body = QWidget(self)
         self._style_layout = self._body_grid(self._style_body)
         # Rows of the Style grid that hold several controls in one cell, refilled by each arrangement:
-        self._row_layouts = tuple(QHBoxLayout() for _ in range(2))
+        self._row_layouts = tuple(QHBoxLayout() for _ in range(3))
         for row_layout in self._row_layouts:
             row_layout.setContentsMargins(0, 0, 0, 0)
         self._style_section = PanelSection(STYLE_SECTION_TITLE, self._style_body, parent=self)
         self._style_section.bind_summary(self._style_summary, self._values_shown)
+
+    def _paint_control(self, *options: tuple[str, str, str]) -> SegmentedControl:
+        """Returns an icon-only switch over paint choices, each a value, a label and a tooltip."""
+        color = self.palette().color(QPalette.ColorRole.Text)
+        control = SegmentedControl([Segment(value, label, _paint_icon(value, color), tooltip)
+                                    for value, label, tooltip in options], DisplayMode.ICON, parent=self)
+        control.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+        return control
+
+    def _gradient_source_swatch(self, target: str) -> GradientSourceSwatch:
+        """Returns a target's gradient preview, which points the Gradient section at the target when clicked."""
+        swatch = GradientSourceSwatch(self._cache(), gradient_key(target), self)
+        swatch.clicked.connect(lambda: self._gradient_swatch_clicked(target))
+        return swatch
+
+    def _build_gradient_section(self) -> None:
+        targets = (GradientTarget(GRADIENT_TARGET_TEXT, TEXT_COLOR_LABEL, gradient_key(GRADIENT_TARGET_TEXT)),
+                   GradientTarget(GRADIENT_TARGET_BACKGROUND, BACKGROUND_COLOR_LABEL,
+                                  gradient_key(GRADIENT_TARGET_BACKGROUND)))
+        self._gradient = GradientTargetSection(self._app_config(), self._cache(), targets,
+                                               Cache.TEXT_TOOL_GRADIENT_TARGET, GRADIENT_TARGET_TOOLTIP, self)
+        self._gradient_section = self._gradient.section
+        self._add_popover_section(self._gradient_section)
 
     def _update_use_background_icon(self) -> None:
         self._use_background_button.setIcon(get_color_icon(color_controller.background(self._cache())))
@@ -513,6 +622,35 @@ class TextToolPanel(FitToolPanel):
         return self._box_fit_control
 
     @property
+    def text_paint_control(self) -> SegmentedControl:
+        """The text's Color | Gradient switch."""
+        return self._text_paint_control
+
+    @property
+    def fill_control(self) -> SegmentedControl:
+        """The background's None | Color | Gradient fill switch."""
+        return self._fill_control
+
+    @property
+    def gradient_section(self) -> PanelSection:
+        """The Gradient section, shown while the text or the background uses a gradient."""
+        return self._gradient_section
+
+    @property
+    def gradient_editor(self) -> GradientEditor:
+        """The gradient editor, in the Gradient section."""
+        return self._gradient.editor
+
+    @property
+    def gradient_target_control(self) -> SegmentedControl:
+        """The Text | Background switch, shown while both use a gradient."""
+        return self._gradient.target_control
+
+    def gradient_source_swatch(self, target: str) -> GradientSourceSwatch:
+        """The gradient preview in a target's Style row, shown while that target uses a gradient."""
+        return self._text_gradient_swatch if target == GRADIENT_TARGET_TEXT else self._background_gradient_swatch
+
+    @property
     def overflow_badge(self) -> QLabel:
         """The badge that shows while the text overflows its box."""
         return self._overflow_badge
@@ -568,9 +706,21 @@ class TextToolPanel(FitToolPanel):
         self._cache().set(Cache.TEXT_TOOL_PARAMS, self._text_rect.serialize(True))
         self.text_rect_changed.emit(TextRect(self._text_rect))
 
-    def _show_values(self) -> None:
-        """Sets every control from the text rect without sending changes back."""
+    def _show_values(self, write_shared: bool = True) -> None:
+        """Sets every control from the text rect without sending changes back. With `write_shared`, first writes the
+        text rect's gradients to the shared keys the editor edits."""
+        self._showing_values = True
+        try:
+            self._show_values_unguarded(write_shared)
+        finally:
+            self._showing_values = False
+        self._update_gradient_section()
+        self._values_shown.emit()
+
+    def _show_values_unguarded(self, write_shared: bool) -> None:
         text_rect = self._text_rect
+        if write_shared:
+            self._write_shared_gradients()
         if self._text_box.value() != text_rect.text:
             with signals_blocked(self._text_box):
                 self._text_box.setPlainText(text_rect.text)
@@ -594,8 +744,17 @@ class TextToolPanel(FitToolPanel):
         alignment = next((name for name, flag in _ALIGNMENTS.items() if flag == text_rect.text_alignment), 'left')
         with signals_blocked(self._alignment_control):
             self._alignment_control.set_value(alignment)
-        with signals_blocked(self._fill_checkbox):
-            self._fill_checkbox.setChecked(text_rect.fill_background)
+        text_paint = self._text_paint()
+        fill = self._fill()
+        with signals_blocked(self._text_paint_control):
+            self._text_paint_control.set_value(text_paint)
+        with signals_blocked(self._fill_control):
+            self._fill_control.set_value(fill)
+        self._text_color_button.setVisible(text_paint != PAINT_GRADIENT)
+        self._text_gradient_swatch.setVisible(text_paint == PAINT_GRADIENT)
+        self._background_color_button.setVisible(fill != PAINT_GRADIENT)
+        self._use_background_button.setVisible(fill != PAINT_GRADIENT)
+        self._background_gradient_swatch.setVisible(fill == PAINT_GRADIENT)
         if text_rect.scale_text_to_bounds:
             box_fit = SCALE_MODE_TEXT_TO_BOUNDS
         elif text_rect.scale_bounds_to_text:
@@ -617,7 +776,6 @@ class TextToolPanel(FitToolPanel):
         if overflows != self._overflow_badge.isVisibleTo(self._style_body):
             self._overflow_badge.setVisible(overflows)
             self._refit()
-        self._values_shown.emit()
 
     def _end_text_gesture(self) -> None:
         self._undo_stack().end_gesture()
@@ -683,10 +841,92 @@ class TextToolPanel(FitToolPanel):
             self._text_rect.background_color = color
             self._changed()
 
-    def _fill_changed(self, fill_background: bool) -> None:
-        if fill_background != self._text_rect.fill_background:
-            self._text_rect.fill_background = fill_background
-            self._changed()
+    def _text_paint(self) -> str:
+        """Returns the text switch's value for the text rect."""
+        return PAINT_COLOR if self._text_rect.text_gradient is None else PAINT_GRADIENT
+
+    def _fill(self) -> str:
+        """Returns the fill switch's value for the text rect."""
+        if not self._text_rect.fill_background:
+            return PAINT_NONE
+        return PAINT_COLOR if self._text_rect.background_gradient is None else PAINT_GRADIENT
+
+    def _frozen_shared_gradient(self, target: str) -> Gradient:
+        cache = self._cache()
+        return frozen_gradient(cache, cache.get(gradient_key(target)))
+
+    def _write_shared_gradients(self) -> None:
+        """Writes each gradient the text rect uses to its target's shared key, unless the key already paints the
+        same."""
+        cache = self._cache()
+        for target, gradient in ((GRADIENT_TARGET_TEXT, self._text_rect.text_gradient),
+                                 (GRADIENT_TARGET_BACKGROUND, self._text_rect.background_gradient
+                                  if self._text_rect.fill_background else None)):
+            if gradient is not None and self._frozen_shared_gradient(target) != gradient:
+                cache.set(gradient_key(target), gradient.serialize())
+
+    def _shared_gradient_changed(self, _value: str) -> None:
+        """Copies the shared gradients into the text rect for the targets that use them, then updates the section."""
+        if not self._showing_values:
+            changed = False
+            if self._text_rect.text_gradient is not None:
+                gradient = self._frozen_shared_gradient(GRADIENT_TARGET_TEXT)
+                if gradient != self._text_rect.text_gradient:
+                    self._text_rect.text_gradient = gradient
+                    changed = True
+            if self._fill() == PAINT_GRADIENT:
+                gradient = self._frozen_shared_gradient(GRADIENT_TARGET_BACKGROUND)
+                if gradient != self._text_rect.background_gradient:
+                    self._text_rect.background_gradient = gradient
+                    changed = True
+            if changed:
+                self._changed()
+                return
+        self._update_gradient_section()
+
+    def _text_paint_chosen(self, paint: str) -> None:
+        if paint == self._text_paint():
+            return
+        if paint == PAINT_GRADIENT:
+            self._cache().set(Cache.TEXT_TOOL_GRADIENT_TARGET, GRADIENT_TARGET_TEXT)
+            self._text_rect.text_gradient = self._frozen_shared_gradient(GRADIENT_TARGET_TEXT)
+        else:
+            self._text_rect.text_gradient = None
+        self._changed()
+
+    def _fill_chosen(self, fill: str) -> None:
+        if fill == self._fill():
+            return
+        if fill == PAINT_GRADIENT:
+            self._cache().set(Cache.TEXT_TOOL_GRADIENT_TARGET, GRADIENT_TARGET_BACKGROUND)
+            self._text_rect.background_gradient = self._frozen_shared_gradient(GRADIENT_TARGET_BACKGROUND)
+        else:
+            self._text_rect.background_gradient = None
+        self._text_rect.fill_background = fill != PAINT_NONE
+        self._changed()
+
+    def _gradient_swatch_clicked(self, target: str) -> None:
+        """Points the editor at a target, and shows the editor if its section is collapsed."""
+        self._gradient.select(target)
+        self._reveal_section(self._gradient_section)
+
+    def _gradient_target(self) -> Optional[str]:
+        """Returns the target the editor edits: the saved target while both use a gradient, the one that does if only
+        one does, or None if neither does."""
+        text = self._text_paint() == PAINT_GRADIENT
+        background = self._fill() == PAINT_GRADIENT
+        if text and background:
+            return self._gradient.saved_target()
+        if background:
+            return GRADIENT_TARGET_BACKGROUND
+        return GRADIENT_TARGET_TEXT if text else None
+
+    def _update_gradient_section(self) -> None:
+        """Shows the Gradient section while a target uses a gradient, with the switch while both do, pointed at the
+        target."""
+        both = self._text_paint() == PAINT_GRADIENT and self._fill() == PAINT_GRADIENT
+        if self._gradient.show_target(self._gradient_target(), both):
+            self._refit()
 
     def _box_fit_changed(self, mode: str) -> None:
         self._text_rect.scale_text_to_bounds = mode == SCALE_MODE_TEXT_TO_BOUNDS
@@ -739,24 +979,31 @@ class TextToolPanel(FitToolPanel):
         self._overflow_badge.setPalette(badge_palette)
 
     def changeEvent(self, event: Optional[QEvent]) -> None:  # pylint: disable=invalid-name
-        """Redraws the badge and the Free icon in the new colors after a palette change."""
+        """Redraws the badge, the Free icon and the paint switch icons in the new colors after a palette change."""
         super().changeEvent(event)
         if event is not None and event.type() == QEvent.Type.PaletteChange:
             self._update_badge_color()
-            self._box_fit_control.set_segment_icon(
-                SCALE_MODE_NONE, _free_box_icon(self.palette().color(QPalette.ColorRole.Text)))
+            color = self.palette().color(QPalette.ColorRole.Text)
+            self._box_fit_control.set_segment_icon(SCALE_MODE_NONE, _free_box_icon(color))
+            for control in (self._text_paint_control, self._fill_control):
+                for segment in control.segments:
+                    control.set_segment_icon(segment.value, _paint_icon(segment.value, color))
 
     # -----------------------------------------------------------------------------------------------------------------
     # Layout
     # -----------------------------------------------------------------------------------------------------------------
 
     def _apply_fit(self, orientation: Orientation, placement: Placement) -> None:
-        columns, font_form, style_form, preview, advanced, headers = placement
+        columns, font_form, style_form, gradient_form, preview, advanced, headers = placement
         self._orientation = orientation
         strip = orientation == Orientation.STRIP
         show_headers = not strip or headers is not None
         for section in self._sections:
-            section.set_header_visible(show_headers)
+            # The Gradient section's header opens its popover, so it always shows:
+            section.set_header_visible(show_headers or section is self._gradient_section)
+        self._gradient_section.set_forced_collapsed(gradient_form is None)
+        # A collapsed section in a packed column is too narrow for a one-line summary:
+        self._gradient_section.set_summary_below(strip)
         self._arrange_font(font_form == FONT_COMBO)
         self._arrange_style(style_form == COMPACT, strip)
         if advanced is None:
@@ -789,19 +1036,20 @@ class TextToolPanel(FitToolPanel):
         self._font_combo.setVisible(combo)
 
     def _arrange_style(self, compact: bool, strip: bool) -> None:
-        """Lays out the Style rows.
+        """Lays out the Style rows, after the toggles with alignment at the row's end.
 
-        - Roomy: the toggles with alignment at the row's end, then labeled Text, Background and Box fit rows, with the
-          badge under Box fit.
-        - Compact side: the toggles with alignment, then both swatches, then icon-only Box fit with "Fill behind
-          text", and the badge under them.
-        - Compact strip: the toggles with alignment, then both swatches with "Fill behind text", then icon-only Box
-          fit with the badge.
+        - Roomy: labeled Text, Background and Box fit rows, with the badge under Box fit.
+        - Compact side: the Text row, the Background row, then the fill switch beside icon-only Box fit, and the badge
+          under them. Each target's label follows its swatch.
+        - Compact strip: the Text and Background rows' swatches, labels and buttons on one row, then the fill switch,
+          icon-only Box fit and the badge. A strip plans by height, so this form has the fewest rows.
         """
         layout = self._style_layout
-        widgets = (*self._style_toggles, self._alignment_control, self._text_color_label, self._text_color_button,
-                   self._text_color_note, self._background_color_label, self._background_color_button,
-                   self._use_background_button, self._fill_checkbox, self._box_fit_label, self._box_fit_control,
+        text_widgets = (self._text_color_button, self._text_gradient_swatch)
+        background_widgets = (self._background_color_button, self._background_gradient_swatch)
+        widgets = (*self._style_toggles, self._alignment_control, self._text_color_label, *text_widgets,
+                   self._text_paint_control, self._background_color_label, *background_widgets,
+                   self._use_background_button, self._fill_control, self._box_fit_label, self._box_fit_control,
                    self._overflow_badge)
         clear_grid(layout, widgets)
         for row_layout in self._row_layouts:
@@ -818,32 +1066,29 @@ class TextToolPanel(FitToolPanel):
         spare = toggle_count
         end = toggle_count + 1
         width = end + 1
+        layout.addWidget(self._alignment_control, 0, end)
         rows = iter(self._row_layouts)
         if not compact:
-            layout.addWidget(self._alignment_control, 0, end)
             layout.addWidget(self._text_color_label, 1, 0, 1, 2)
-            self._add_row(next(rows), 1, 2, width - 2, (self._text_color_button, self._text_color_note))
+            self._add_row(next(rows), 1, 2, width - 2, (*text_widgets, self._text_paint_control))
             layout.addWidget(self._background_color_label, 2, 0, 1, 2)
-            self._add_row(next(rows), 2, 2, width - 2, (self._background_color_button, self._use_background_button,
-                                                      self._fill_checkbox))
+            self._add_row(next(rows), 2, 2, width - 2, (*background_widgets, self._use_background_button,
+                                                      self._fill_control))
             layout.addWidget(self._box_fit_label, 3, 0, 1, 2)
             layout.addWidget(self._box_fit_control, 3, 2, 1, width - 2)
             layout.addWidget(self._overflow_badge, 4, 2, 1, width - 2)
         elif strip:
-            layout.addWidget(self._alignment_control, 0, end)
-            self._add_row(next(rows), 1, 0, width, (self._text_color_button, self._text_color_label,
-                                                    self._background_color_button, self._background_color_label,
-                                                    self._use_background_button, self._fill_checkbox))
-            self._add_row(next(rows), 2, 0, width, (self._box_fit_control, self._overflow_badge))
-        else:
-            layout.addWidget(self._alignment_control, 0, end)
-            self._add_row(next(rows), 1, 0, width, (self._text_color_button, self._text_color_label,
-                                                    self._background_color_button, self._background_color_label,
+            self._add_row(next(rows), 1, 0, width, (*text_widgets, self._text_color_label, self._text_paint_control,
+                                                    *background_widgets, self._background_color_label,
                                                     self._use_background_button))
-            self._add_row(next(rows), 2, 0, width, (self._box_fit_control, self._fill_checkbox))
-            layout.addWidget(self._overflow_badge, 3, 0, 1, width)
+            self._add_row(next(rows), 2, 0, width, (self._fill_control, self._box_fit_control, self._overflow_badge))
+        else:
+            self._add_row(next(rows), 1, 0, width, (*text_widgets, self._text_color_label, self._text_paint_control))
+            self._add_row(next(rows), 2, 0, width, (*background_widgets, self._background_color_label,
+                                                    self._use_background_button))
+            self._add_row(next(rows), 3, 0, width, (self._fill_control, self._box_fit_control))
+            layout.addWidget(self._overflow_badge, 4, 0, 1, width)
         layout.setColumnStretch(spare, 1)
-        self._text_color_note.setVisible(not compact)
         self._box_fit_label.setVisible(not compact)
 
     def _add_row(self, row_layout: QHBoxLayout, row: int, column: int, column_span: int,
@@ -867,7 +1112,7 @@ class TextToolPanel(FitToolPanel):
             grid.addWidget(self._text_box, 0, 0, 1 if preview else 2, 1)
             if preview:
                 grid.addWidget(self._preview_section, 1, 0)
-            packed = [self._font_section, self._style_section, self._position_section]
+            packed = [self._font_section, self._style_section, self._gradient_section, self._position_section]
             if advanced:
                 packed.append(self._advanced_section)
             used_columns = self._pack_grid_columns(grid, packed, 1, 2, (self._font_section,))
@@ -880,12 +1125,19 @@ class TextToolPanel(FitToolPanel):
             grid.addWidget(self._font_section, 1, 0, top)
             grid.addWidget(self._style_section, 1, 1, top)
             grid.addWidget(self._position_section, 2, 0, top)
+            # The right column holds Style, then Gradient while it shows, then Advanced:
+            right_row = 2
+            if not self._gradient_section.isHidden():
+                grid.addWidget(self._gradient_section, right_row, 1, top)
+                right_row += 1
             if advanced:
-                grid.addWidget(self._advanced_section, 2, 1, top)
-            grid.setRowStretch(3, 1)
+                grid.addWidget(self._advanced_section, right_row, 1, top)
+                right_row += 1
+            grid.setRowStretch(max(right_row, 3), 1)
             used_columns = 2
         else:
-            widgets = [self._text_box, self._font_section, self._style_section, self._position_section]
+            widgets = [self._text_box, self._font_section, self._style_section, self._gradient_section,
+                       self._position_section]
             if advanced:
                 widgets.append(self._advanced_section)
             if preview:

@@ -20,7 +20,7 @@ from intrapaint.ui.graphics_items.click_and_drag_selection import ClickAndDragSe
 from intrapaint.ui.graphics_items.layer_lock_alert_item import LayerLockAlertItem
 from intrapaint.ui.graphics_items.placement_outline import PlacementOutline
 from intrapaint.ui.image_viewer import ImageViewer
-from intrapaint.ui.panel.tool_control_panels.text_tool_panel import TextToolPanel
+from intrapaint.ui.panel.tool_control_panels.text_tool_panel import TextToolPanel, frozen_gradient
 from intrapaint.util.shared_constants import RESOURCES_DIR
 from intrapaint.util.visual.geometry_utils import panel_position, transform_at_panel_position
 from intrapaint.util.visual.text_drawing_utils import left_button_hint_text
@@ -70,6 +70,8 @@ class TextTool(BaseTool):
         self._control_panel.set_image_size(image_stack.size)
         self._image_stack.size_changed.connect(self._control_panel.set_image_size)
         self._last_brush_color = cache.get_color(Cache.LAST_BRUSH_COLOR, QColor(Qt.GlobalColor.black))
+        # The shared gradients when the tool was last deactivated, to tell which another tool changed:
+        self._last_gradients = self._shared_gradients()
 
         def _use_fixed_aspect_ratio(modifiers: Qt.KeyboardModifier) -> None:
             self._placement_outline.preserve_aspect_ratio = self.key_config.modifier_held(
@@ -145,6 +147,8 @@ class TextTool(BaseTool):
         """Called when the tool becomes active, implement to handle any setup that needs to be done."""
         active_layer = self._image_stack.active_layer
         brush_color = self.cache.get_color(Cache.LAST_BRUSH_COLOR, Qt.GlobalColor.black)
+        # Read before connecting the layer, which writes the layer's gradients to the shared keys:
+        text_gradient, background_gradient = self._shared_gradients()
         if isinstance(active_layer, TextLayer):
             self._connect_text_layer(active_layer)
             if restoring_after_delegation:
@@ -152,12 +156,21 @@ class TextTool(BaseTool):
                 if brush_color != self._last_brush_color:
                     text_rect.text_color = brush_color
                 text_rect.background_color = self.cache.get_color(Cache.TEXT_BACKGROUND_COLOR, Qt.GlobalColor.white)
+                if text_rect.text_gradient is not None and text_gradient != self._last_gradients[0]:
+                    text_rect.text_gradient = frozen_gradient(self.cache, text_gradient)
+                if text_rect.background_gradient is not None and background_gradient != self._last_gradients[1]:
+                    text_rect.background_gradient = frozen_gradient(self.cache, background_gradient)
                 self._control_panel.text_rect = text_rect
                 active_layer.text_rect = text_rect
         self._last_brush_color = brush_color
 
+    def _shared_gradients(self) -> tuple[str, str]:
+        """Returns the serialized shared text and background gradients."""
+        return self.cache.get(Cache.GRADIENT), self.cache.get(Cache.GRADIENT_SECONDARY)
+
     def _on_deactivate(self) -> None:
         """Called when the tool stops being active, implement to handle any cleanup that needs to be done."""
+        self._last_gradients = self._shared_gradients()
         if self._text_layer is not None:
             self._disconnect_text_layer()
         if self._dragging:

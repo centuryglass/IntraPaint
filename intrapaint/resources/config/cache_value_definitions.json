@@ -136,6 +136,20 @@
         "saved": true,
         "translate": false
     },
+    "text_tool_gradient_target": {
+        "label": "Gradient target",
+        "category": "Cache",
+        "subcategory": "Text Tool",
+        "description": "Which gradient the text tool's Gradient section edits while both the text and the background use one.",
+        "type": "string",
+        "default": "TEXT",
+        "options": [
+            "TEXT",
+            "BACKGROUND"
+        ],
+        "saved": true,
+        "translate": false
+    },
     "last_active_tool": {
         "label": "Last active tool:",
         "category": "Cache",
@@ -197,7 +211,7 @@
     "gradient": {
         "label": "Gradient",
         "category": "Cache",
-        "description": "The main shared gradient, used by the fill tool and shape fills, as JSON. Empty for the default gradient.",
+        "description": "The main shared gradient, used by the fill tool, shape fills and text, as JSON. Empty for the default gradient.",
         "type": "string",
         "default": "",
         "saved": true
@@ -205,7 +219,7 @@
     "gradient_secondary": {
         "label": "Secondary gradient",
         "category": "Cache",
-        "description": "The second shared gradient, used by shape outlines, as JSON. Empty for the default gradient.",
+        "description": "The second shared gradient, used by shape outlines and text backgrounds, as JSON. Empty for the default gradient.",
         "type": "string",
         "default": "",
         "saved": true

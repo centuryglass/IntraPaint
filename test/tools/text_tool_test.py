@@ -1,6 +1,8 @@
 """Tests the text tool through mouse input on the canvas and edits in its control panel."""
 from PySide6.QtCore import QPoint, QPointF, QRect, QSize, QSizeF, Qt
-from PySide6.QtGui import QTransform
+from PySide6.QtGui import QColor, QTransform
+
+from intrapaint.config.cache import Cache
 
 from intrapaint.image.layers.text_layer import TextLayer
 from intrapaint.image.text_rect import TextRect
@@ -8,13 +10,19 @@ from intrapaint.tools.layer_transform_tool import LayerTransformTool
 from intrapaint.tools.text_tool import TextTool, MIN_DRAG_SIZE
 from intrapaint.ui.input_fields.geometry_block import HEIGHT, WIDTH, X, Y
 from intrapaint.ui.graphics_items.placement_outline import PlacementOutline
-from intrapaint.ui.panel.tool_control_panels.text_tool_panel import TextToolPanel
+from intrapaint.ui.panel.tool_control_panels.text_tool_panel import PAINT_COLOR, PAINT_GRADIENT, TextToolPanel
+from intrapaint.util.visual.gradient import Gradient
 from intrapaint.util.visual.geometry_utils import panel_position
 from test.tools.tool_test_case import ToolTestCase
 
 DRAG_START = QPoint(50, 60)
 DRAG_END = QPoint(150, 140)
 DRAG_BOUNDS = QRect(DRAG_START, DRAG_END)
+GRADIENT_BACKGROUND_IMAGE_PATH = 'test/resources/test_images/text_tool/gradient_background.png'
+RED_TO_BLUE = Gradient(stops=((0.0, QColor(Qt.GlobalColor.red)), (1.0, QColor(Qt.GlobalColor.blue))),
+                       follows_color_pair=False, angle=45.0)
+GREEN_TO_WHITE = Gradient(stops=((0.0, QColor(Qt.GlobalColor.green)), (1.0, QColor(Qt.GlobalColor.white))),
+                          follows_color_pair=False)
 
 
 class TextToolTest(ToolTestCase):
@@ -267,3 +275,80 @@ class TextToolTest(ToolTestCase):
         transform_tool.set_transformation_origin(QPointF(layer.bounds.topLeft()))
         panel = transform_tool._control_panel
         self.assertEqual(QPointF(panel.x_position, panel.y_position), QPointF(30, 40))
+
+    def test_gradient_background_golden(self) -> None:
+        """The Gradient fill choice fills a new layer's box with the secondary shared gradient, fitted to the box."""
+        self.cache.set(Cache.GRADIENT_SECONDARY, RED_TO_BLUE.serialize())
+        layer = self._drag_new_layer()
+        self.panel.fill_control.set_value(PAINT_GRADIENT)
+        self.assertEqual(RED_TO_BLUE, layer.text_rect.background_gradient)
+        self.assertTrue(layer.text_rect.fill_background)
+        self.assert_image_matches_golden(layer.image, GRADIENT_BACKGROUND_IMAGE_PATH)
+
+    def test_gradient_off_and_undo_restore_rendering(self) -> None:
+        """Turning the text gradient off, or undoing a gradient change, restores the earlier rendering."""
+        self.cache.set(Cache.GRADIENT, RED_TO_BLUE.serialize())
+        layer = self._drag_new_layer()
+        self.panel._text_box.setPlainText('MMMM')
+        self.undo_stack.end_gesture()
+        plain = layer.image.copy()
+        self.panel.text_paint_control.set_value(PAINT_GRADIENT)
+        self.undo_stack.end_gesture()
+        red_to_blue = layer.image.copy()
+        self.assertNotEqual(plain, red_to_blue)
+        self.cache.set(Cache.GRADIENT, GREEN_TO_WHITE.serialize())
+        self.undo_stack.end_gesture()
+        self.assertEqual(GREEN_TO_WHITE, layer.text_rect.text_gradient)
+        self.undo_stack.undo()
+        self.assertEqual(RED_TO_BLUE, layer.text_rect.text_gradient)
+        self.assert_images_equal(layer.image, red_to_blue)
+        self.undo_stack.undo()
+        self.assertIsNone(layer.text_rect.text_gradient)
+        self.assert_images_equal(layer.image, plain)
+        self.undo_stack.redo()
+        self.panel.text_paint_control.set_value(PAINT_COLOR)
+        self.assertIsNone(layer.text_rect.text_gradient)
+        self.assert_images_equal(layer.image, plain)
+
+    def test_activating_a_layer_loads_its_gradients(self) -> None:
+        """Clicking a text layer with gradients writes them to the shared keys the editor edits, without an undo step
+        and without changing the layer."""
+        other = self._drag_new_layer()
+        text_rect = TextRect()
+        text_rect.size = QSize(60, 40)
+        text_rect.fill_background = True
+        text_rect.text_gradient = RED_TO_BLUE
+        text_rect.background_gradient = GREEN_TO_WHITE
+        layer = self.image_stack.create_text_layer(text_rect)
+        self.undo_stack.clear()
+        self.tool._connect_text_layer(layer)
+        self.assertEqual(RED_TO_BLUE.serialize(), self.cache.get(Cache.GRADIENT))
+        self.assertEqual(GREEN_TO_WHITE.serialize(), self.cache.get(Cache.GRADIENT_SECONDARY))
+        self.assertEqual(PAINT_GRADIENT, self.panel.text_paint_control.value())
+        self.assertEqual(PAINT_GRADIENT, self.panel.fill_control.value())
+        self.assertEqual(text_rect.serialize(), layer.text_rect.serialize())
+        self.assertIsNone(other.text_rect.text_gradient)
+        self.assertEqual(0, self.undo_stack.undo_count())
+
+    def test_shared_gradient_edits_skip_inactive_tool_layers(self) -> None:
+        """Changing a shared gradient while another tool is active leaves text layers as they were."""
+        self.cache.set(Cache.GRADIENT, RED_TO_BLUE.serialize())
+        layer = self._drag_new_layer()
+        self.panel.text_paint_control.set_value(PAINT_GRADIENT)
+        self._activate_transform_tool()
+        self.cache.set(Cache.GRADIENT, GREEN_TO_WHITE.serialize())
+        self.assertEqual(RED_TO_BLUE, layer.text_rect.text_gradient)
+
+    def test_delegation_keeps_shared_gradient_changes(self) -> None:
+        """A shared gradient changed while another tool takes over input reaches the active layer when the text tool
+        resumes, and an unchanged one leaves the layer's gradient alone."""
+        self.cache.set(Cache.GRADIENT, RED_TO_BLUE.serialize())
+        self.cache.set(Cache.GRADIENT_SECONDARY, RED_TO_BLUE.serialize())
+        layer = self._drag_new_layer()
+        self.panel.text_paint_control.set_value(PAINT_GRADIENT)
+        self.panel.fill_control.set_value(PAINT_GRADIENT)
+        self.tool.is_active = False
+        self.cache.set(Cache.GRADIENT, GREEN_TO_WHITE.serialize())
+        self.tool.reactivate_after_delegation()
+        self.assertEqual(GREEN_TO_WHITE, layer.text_rect.text_gradient)
+        self.assertEqual(RED_TO_BLUE, layer.text_rect.background_gradient)
