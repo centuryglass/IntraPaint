@@ -349,8 +349,8 @@ Create and edit text within the image.  Each piece of text remains within its ow
 3. **Text size slider**: Set the size of the drawn text, unless "Fit font" is selected. The "px"/"pt" selection at the right switches between pixel and point measurements.
 4. **Text style checkboxes**: Choose between bold, italic, underline, and strikethrough text rendering styles. Not all fonts will support all of these options.
 5. **Text alignment options**: Choose how text will be horizontally aligned within the text layer.
-6. **Text color**: Sets the color used when drawing text. This is the same color the brush uses.
-7. **Background color**: Sets the color drawn behind the text, only used outside the preview when the "Fill behind text" checkbox is checked. The second button sets it to the current background color.
+6. **Text color**: Sets the color used when drawing text. This is the same color the brush uses. The switch beside it chooses between drawing the text in that color or with a gradient (see "Text and background gradients" below).
+7. **Background color**: Sets the color drawn behind the text. The first button beside it sets it to the current background color. The switch after it chooses whether the text layer's background is left transparent, filled with the background color, or filled with a gradient.
 8. **Box fit options**: Controls automatic size adjustments.
    - **Free**: Font and text layer size are not adjusted automatically.
    - **Fit font**: Automatically scale the font size so that the text fully fills the layer bounds.
@@ -360,6 +360,15 @@ Create and edit text within the image.  Each piece of text remains within its ow
 11. **Text preview image**: A preview of the text and settings currently entered into the text tool controls.
 12. The active text layer.
 13. Various inactive text layers.
+
+#### Text and background gradients
+
+Choosing Gradient for the text or the background shows a **Gradient** section, with the same gradient editor the fill and shape tools use. Each gradient is stretched over the whole text layer, at the editor's angle.
+
+- The text uses the main shared gradient, the one the fill tool and shape fills use. The background uses the secondary shared gradient, the one shape outlines use.
+- While both the text and the background use a gradient, a **Text | Background** switch at the top of the section chooses which one the editor changes. Clicking the gradient preview in the Text or Background row chooses it too.
+- Each text layer keeps its own copy of its gradients, with their colors fixed, so editing a gradient later doesn't change other text layers. Selecting a text layer loads its gradients into the editor, which also makes them the shared gradients the fill and shape tools use.
+- When the tool panel is short, the Gradient section collapses to its header. Click the header to open the editor in a popup.
 
 #### User interface, continued
 

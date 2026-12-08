@@ -105,7 +105,7 @@ def host_orientations(panel: QWidget) -> tuple[Optional[Orientation], ...]:
 
     For a `DockPanel` the two entries are the arrangements it starts from (see `tell_orientation`).
     """
-    if isinstance(panel, (DockPanel, FitContent)) or hasattr(panel, 'set_orientation'):
+    if isinstance(panel, (DockPanel, FitContent)):
         return Orientation.SIDE, Orientation.STRIP
     return (None,)
 
@@ -116,15 +116,13 @@ def tell_orientation(panel: QWidget, orientation: Orientation, size: QSize) -> N
     - A `DockPanel` is planned in `orientation` with `DockPanel.plan_in`, then gets `set_host_facts` as from
       `PanelDock`, so it starts from that arrangement and keeps it only where its size and fit allow.
     - `FitContent` gets `set_fit_space`, as from the Tools panel.
-    - Other content gets `set_orientation` with the matching `Qt.Orientation`.
+    - Other content gets nothing.
     """
     if isinstance(panel, DockPanel):
         panel.plan_in(orientation, size)
         panel.set_host_facts(size)
     elif isinstance(panel, FitContent):
         panel.set_fit_space(orientation, size)
-    elif hasattr(panel, 'set_orientation'):
-        panel.set_orientation(Qt.Orientation.Vertical if orientation == Orientation.SIDE else Qt.Orientation.Horizontal)
 
 
 class PanelHost(QWidget):

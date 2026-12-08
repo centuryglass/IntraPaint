@@ -17,7 +17,7 @@ from PySide6.QtWidgets import QApplication, QWidget
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
-from intrapaint.ui.panel.color_panel import ColorControlPanel
+from intrapaint.ui.panel.color_panel import ColorDockPanel
 from intrapaint.ui.panel.layer_ui.layer_panel import LayerPanel
 from intrapaint.ui.panel.tool_panel import ToolPanel
 from intrapaint.ui.window.navigation_window import NavigationWindow
@@ -113,7 +113,7 @@ def _build_layers_panel(context: PanelContext) -> QWidget:
 
 
 def _build_color_panel(context: PanelContext) -> QWidget:
-    return ColorControlPanel(context.app_config, context.cache, context.key_config, standalone=True)
+    return ColorDockPanel(context.app_config, context.cache, context.key_config)
 
 
 def _build_navigation_panel(context: PanelContext) -> QWidget:

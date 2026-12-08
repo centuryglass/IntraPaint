@@ -1,8 +1,7 @@
 """A `QDockWidget` that hosts one main window panel and tells the panel where it is docked.
 
 - A `DockPanel` gets the size it fills, which leaves out the dock's title bar, through `set_host_facts`, and picks
-  its own orientation. Other content with a `set_orientation` method gets its orientation from the dock's area
-  (`intrapaint.ui.layout.panel_fit.orientation_for_dock`), until it migrates to `DockPanel`.
+  its own orientation. Other content sizes itself.
 - A tab group shows one dock at a time, and the edge rails act as its tabs. Opening a dock with `open_in_group`, its
   key, its toggle action or a mouse drop into a group closes the group's other docks and moves the dock to the front
   of the group's tab order. A dock in the background of a group is closed. `show` opens a dock without closing the
@@ -33,17 +32,11 @@ from PySide6.QtWidgets import QDockWidget, QMainWindow, QWidget
 
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.ui.layout.dock_panel import DockPanel
-from intrapaint.ui.layout.panel_fit import Orientation, orientation_for_dock
 from intrapaint.ui.window.dock_notch import DockNotch
 from intrapaint.ui.window.dock_state import SavedGroup, move_dock_in_tab_group, read_dock_groups
 from intrapaint.ui.window.floating_edge import FloatingEdge
 from intrapaint.ui.window.qt_dock_drag import start_qt_dock_drag
 from intrapaint.util.application_state import APP_STATE_SELECTION, AppStateTracker
-
-
-def qt_orientation(orientation: Orientation) -> Qt.Orientation:
-    """Returns the `Qt.Orientation` that unmigrated panels' `set_orientation` expects: vertical for side panels."""
-    return Qt.Orientation.Vertical if orientation == Orientation.SIDE else Qt.Orientation.Horizontal
 
 
 class _NoTitleBar(QWidget):
@@ -103,8 +96,6 @@ class PanelDock(QDockWidget):
         self._badge_text = ''
         self._badge_tooltip = ''
         self._badge_caution = False
-        # The orientation last reported to content with `set_orientation`:
-        self._orientation: Optional[Orientation] = None
         self._no_title_bar = _NoTitleBar()
         self._floating_title_bar: Optional[QWidget] = None
         self.setTitleBarWidget(self._no_title_bar)
@@ -205,7 +196,6 @@ class PanelDock(QDockWidget):
             self._content.hide()
             self._content.setParent(None)
         self._content = content
-        self._orientation = None
         if isinstance(content, DockPanel):
             content.title_note_changed.connect(self.title_note_changed)
         self.title_note_changed.emit()
@@ -389,15 +379,6 @@ class PanelDock(QDockWidget):
             self._update_host_facts()
 
     def _update_host_facts(self, *_args) -> None:
-        if self._content is None:
-            return
         if isinstance(self._content, DockPanel):
             self._content.host_floating_changed(self.isFloating())
             self._content.set_host_facts(self._content.size())
-            return
-        orientation = orientation_for_dock(self._window.dockWidgetArea(self), self.isFloating(), self.size(),
-                                           self._orientation)
-        changed = orientation != self._orientation
-        self._orientation = orientation
-        if changed and hasattr(self._content, 'set_orientation'):
-            self._content.set_orientation(qt_orientation(orientation))

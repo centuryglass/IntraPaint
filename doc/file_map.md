@@ -476,8 +476,8 @@ Modal dialogs: settings, new image, resize and scale, filters, login, dock layou
 
 Dock panels: image, tools, layers, color, brushes, ControlNet and generator controls.
 
-- `intrapaint/ui/panel/color_panel.py`: The color picker as a panel that edits a config color: the header, then Wheel,
-  Sliders, Recent and Saved sections.
+- `intrapaint/ui/panel/color_panel.py`: The color picker panel (header, Wheel, Sliders, Recent and Saved sections), and
+  the Color dock panel that hosts it.
 - `intrapaint/ui/panel/controlnet_panel.py`: The ControlNet panel, for the Stable Diffusion WebUI and ComfyUI ControlNet
   units.
 - `intrapaint/ui/panel/controlnet_widgets.py`: Widgets the ControlNet panel shows in a strip: a unit list in place of
@@ -556,6 +556,8 @@ Each editing tool's control panel, shown in the Tools dock, and the brush and sh
 - `intrapaint/ui/panel/tool_control_panels/free_selection_panel.py`: Selection panel for the FreeSelectionTool class.
 - `intrapaint/ui/panel/tool_control_panels/generation_area_tool_panel.py`: Generation area tool control panel: the
   shared `GeometryBlock`, size presets, and the generation resolution.
+- `intrapaint/ui/panel/tool_control_panels/gradient_target_section.py`: A tool panel's Gradient section for two gradient
+  targets: one editor, and a switch that picks the target it edits.
 - `intrapaint/ui/panel/tool_control_panels/layer_transform_tool_panel.py`: Layer transform tool control panel: the
   shared `GeometryBlock`, Revert and Clear transform, and a preview.
 - `intrapaint/ui/panel/tool_control_panels/magic_wand_panel.py`: Selection panel for the MagicWandTool class.
@@ -576,8 +578,8 @@ Each editing tool's control panel, shown in the Tools dock, and the brush and sh
 - `intrapaint/ui/panel/tool_control_panels/stroke_preview.py`: Stroke previews for the Qt brush tool panels.
 - `intrapaint/ui/panel/tool_control_panels/text_preview.py`: Draws a text rect's text scaled into a small preview, with
   its box outlined in red while the text overflows it.
-- `intrapaint/ui/panel/tool_control_panels/text_tool_panel.py`: Text tool control panel: the text box first, then Font,
-  Style, Position and size, Advanced and Preview sections.
+- `intrapaint/ui/panel/tool_control_panels/text_tool_panel.py`: Text tool control panel: the text box, then Font, Style,
+  Gradient, Position and size, Advanced and Preview sections.
 
 ## `intrapaint/ui/widget`
 
@@ -598,6 +600,8 @@ Widgets shared across panels and windows: panel parts, color controls, labels, r
   not widen a panel.
 - `intrapaint/ui/widget/gradient_editor.py`: Edits a shared gradient in `Cache`: a stop bar, the selected stop's color,
   type, spread and angle.
+- `intrapaint/ui/widget/gradient_source_swatch.py`: A clickable preview of a tool's gradient target, which points the
+  tool's Gradient section at that target.
 - `intrapaint/ui/widget/guide_handle_bar.py`: Widgets along an ImageGraphicsView's edge that draw ruler guide handles
   and take the gestures that move them.
 - `intrapaint/ui/widget/image_graphics_view.py`: A QGraphicsView meant for displaying image content without using

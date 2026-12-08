@@ -1,7 +1,7 @@
 """Draws a text rect's text scaled into a small preview, with its box outlined in red while the text overflows it."""
 from typing import Optional
 
-from PySide6.QtCore import QPoint, QRect, QSize, Qt
+from PySide6.QtCore import QPoint, QRect, QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QPainter, QPaintEvent, QPalette, QPen
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
@@ -47,7 +47,9 @@ class TextPreview(QWidget):
         return QSize(line * 12, line * 5)
 
     def paintEvent(self, _event: Optional[QPaintEvent]) -> None:  # pylint: disable=invalid-name
-        """Fills the widget with the background color, then draws the scaled text and its box."""
+        """Fills the widget with the background color, then draws the scaled text and its box. A background gradient
+        fills the box while the text rect fills its background, and a text gradient draws the text, each fitted to the
+        box."""
         text_rect = self._text_rect
         painter = QPainter(self)
         painter.fillRect(self.rect(), text_rect.background_color)
@@ -63,8 +65,16 @@ class TextPreview(QWidget):
         painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)
         painter.translate(placement.topLeft())
         painter.scale(scale, scale)
+        box = QRectF(QRect(QPoint(), box_size))
+        background_gradient = text_rect.background_gradient
+        if text_rect.fill_background and background_gradient is not None:
+            painter.fillRect(box, background_gradient.brush(box, text_rect.text_color, text_rect.background_color))
         painter.setFont(text_rect.font)
-        painter.setPen(text_rect.text_color)
+        text_gradient = text_rect.text_gradient
+        if text_gradient is None:
+            painter.setPen(text_rect.text_color)
+        else:
+            painter.setPen(QPen(text_gradient.brush(box, text_rect.text_color, text_rect.background_color), 1.0))
         painter.drawText(QRect(QPoint(), content_size), text_rect.text, text_rect.text_alignment)
         overflow_color = signal_color()
         outline = (overflow_color if overflow_color is not None else QColor(Qt.GlobalColor.red)) \

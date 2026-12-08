@@ -958,7 +958,7 @@
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
-        <source>Foreground color, used to paint with the brush, draw, fill and text tools. The key keeps its older name so existing cache files still load.</source>
+        <source>Foreground color, used to paint with the brush, draw, fill and text tools.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1058,6 +1058,26 @@
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
+        <source>Gradient target</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/cache_value_definitions.json"/>
+        <source>Which gradient the text tool's Gradient section edits while both the text and the background use one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/cache_value_definitions.json"/>
+        <source>TEXT</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/cache_value_definitions.json"/>
+        <source>BACKGROUND</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/cache_value_definitions.json"/>
         <source>Color threshold:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1093,7 +1113,7 @@
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
-        <source>The main shared gradient, used by the fill tool and shape fills, as JSON. Empty for the default gradient.</source>
+        <source>The main shared gradient, used by the fill tool, shape fills and text, as JSON. Empty for the default gradient.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1103,7 +1123,7 @@
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
-        <source>The second shared gradient, used by shape outlines, as JSON. Empty for the default gradient.</source>
+        <source>The second shared gradient, used by shape outlines and text backgrounds, as JSON. Empty for the default gradient.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1598,11 +1618,6 @@
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
-        <source>Gradient target</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../config/cache_value_definitions.json"/>
         <source>Which gradient the shape tool's Gradient section edits while both the outline and fill use one.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1978,7 +1993,7 @@
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
-        <source>Number used to control pseudo-random aspects of image generation, in most cases using the same seed with the same settings and inputs will always produce the same results. If set to -1, a different random seed will be used for each image generation. </source>
+        <source>Number used to control pseudo-random aspects of image generation. In most cases, using the same seed with the same settings and inputs will always produce the same results. If set to -1, a different random seed will be used for each image generation.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2098,7 +2113,7 @@
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
-        <source>Tile size when using tiled VAE encoding/decoding.  Smaller values decrease memory further, but may increase image generation time.</source>
+        <source>Tile size when using tiled VAE encoding/decoding. Smaller values decrease memory further, but may increase image generation time.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -8872,6 +8887,19 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     </message>
 </context>
 <context>
+    <name>ui.panel.tool_control_panels.gradient_target_section</name>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/gradient_target_section.py"/>
+        <source>Gradient</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/gradient_target_section.py"/>
+        <source>{target}: {gradient}</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>ui.panel.tool_control_panels.layer_transform_tool_panel</name>
     <message>
         <location filename="../../ui/panel/tool_control_panels/layer_transform_tool_panel.py"/>
@@ -9070,22 +9098,7 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     </message>
     <message>
         <location filename="../../ui/panel/tool_control_panels/shape_tool_panel.py"/>
-        <source>Gradient</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/shape_tool_panel.py"/>
-        <source>{target}: {gradient}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/shape_tool_panel.py"/>
         <source>Which gradient the editor changes: the outline's or the fill's</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/shape_tool_panel.py"/>
-        <source>Edit this gradient in the Gradient section</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -9364,11 +9377,6 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     </message>
     <message>
         <location filename="../../ui/panel/tool_control_panels/text_tool_panel.py"/>
-        <source>Same as brush color</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/text_tool_panel.py"/>
         <source>Text color. It is the same color the brush uses.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9389,12 +9397,47 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     </message>
     <message>
         <location filename="../../ui/panel/tool_control_panels/text_tool_panel.py"/>
-        <source>Fill behind text</source>
+        <source>Color</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/text_tool_panel.py"/>
+        <source>Gradient</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/text_tool_panel.py"/>
+        <source>Draw the text in the text color</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/text_tool_panel.py"/>
+        <source>Draw the text with the gradient in the Gradient section, stretched over the text box</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/text_tool_panel.py"/>
+        <source>No fill</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/text_tool_panel.py"/>
+        <source>Leave the text box background transparent</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../ui/panel/tool_control_panels/text_tool_panel.py"/>
         <source>Fill the text box with the background color</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/text_tool_panel.py"/>
+        <source>Fill the text box with the gradient in the Gradient section, stretched over the box</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/text_tool_panel.py"/>
+        <source>Which gradient the editor changes: the text's or the background's</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -10015,6 +10058,14 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/widget/gradient_editor.py"/>
         <source>Remove the current gradient from the saved gradients</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ui.widget.gradient_source_swatch</name>
+    <message>
+        <location filename="../../ui/widget/gradient_source_swatch.py"/>
+        <source>Edit this gradient in the Gradient section</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

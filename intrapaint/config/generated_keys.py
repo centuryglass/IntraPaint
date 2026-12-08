@@ -234,6 +234,7 @@ class CacheKeys:
     STROKE_SELECTION_WIDTH: Final = 'stroke_selection_width'
     STYLES: Final = 'styles'
     TEXT_BACKGROUND_COLOR: Final = 'text_background_color'
+    TEXT_TOOL_GRADIENT_TARGET: Final = 'text_tool_gradient_target'
     TEXT_TOOL_PARAMS: Final = 'text_tool_params'
     ULTIMATE_UPSCALE_SCRIPT_AVAILABLE: Final = 'ultimate_upscale_script_available'
     USE_STABLE_DIFFUSION_UPSCALING: Final = 'use_stable_diffusion_upscaling'
