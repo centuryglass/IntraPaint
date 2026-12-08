@@ -7,8 +7,7 @@ as much as fits there. Width thresholds live in this module and scale with the a
 `doc/agents/panel_layout.md` lists what a planned layout has to do.
 
 - Orientation comes from the space a panel fills: a panel taller than wide is a side panel, a wide one is a strip,
-  with `HYSTERESIS` on the switch, so a tall panel in a bottom dock still lays out as a side panel. The dock area
-  still sets unmigrated panels' orientation (`orientation_for_dock`), until the last one moves to `DockPanel`.
+  with `HYSTERESIS` on the switch, so a tall panel in a bottom dock still lays out as a side panel.
 - Side panels are a tall column that scrolls vertically. Strip panels are a wide row that scrolls horizontally. The
   scroll axis is the long one, and the other is the cross axis.
 - Content is a list of `FitItem`s, each with a priority and one or more forms, largest first. `plan_fit` picks a form
@@ -210,22 +209,6 @@ def orientation_for_size(size: QSize, current: Optional[Orientation] = None) -> 
     if current == Orientation.STRIP:
         return Orientation.SIDE if taller_by > HYSTERESIS else Orientation.STRIP
     return Orientation.SIDE if taller_by > 0 else Orientation.STRIP
-
-
-def orientation_for_dock(area: Qt.DockWidgetArea, floating: bool, size: QSize,
-                         current: Optional[Orientation] = None) -> Orientation:
-    """Returns the orientation an unmigrated dock's content arranges in: from the area when docked, from the size
-    when floating.
-
-    Left and right areas are side panels, top and bottom are strips. Migrated `DockPanel` content plans from its
-    size alone (`orientation_for_size`), so this area rule only matters until the last panel with a `set_orientation`
-    layout moves to `DockPanel`, and then it is removed.
-    """
-    if floating:
-        return orientation_for_size(size, current)
-    if area in (Qt.DockWidgetArea.LeftDockWidgetArea, Qt.DockWidgetArea.RightDockWidgetArea):
-        return Orientation.SIDE
-    return Orientation.STRIP
 
 
 def cross_extent(size: QSize, orientation: Orientation) -> int:
