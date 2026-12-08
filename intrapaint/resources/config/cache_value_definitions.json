@@ -59,7 +59,7 @@
     "last_brush_color": {
         "label": "Foreground color",
         "category": "Cache",
-        "description": "Foreground color, used to paint with the brush, draw, fill and text tools. The key keeps its older name so existing cache files still load.",
+        "description": "Foreground color, used to paint with the brush, draw, fill and text tools.",
         "type": "string",
         "default": "#ff000000",
         "saved": true
@@ -1205,7 +1205,7 @@
         "label": "Seed:",
         "category": "Cache",
         "subcategory": "Image generation",
-        "description": "Number used to control pseudo-random aspects of image generation, in most cases using the same seed with the same settings and inputs will always produce the same results. If set to -1, a different random seed will be used for each image generation. ",
+        "description": "Number used to control pseudo-random aspects of image generation. In most cases, using the same seed with the same settings and inputs will always produce the same results. If set to -1, a different random seed will be used for each image generation.",
         "type": "int",
         "default": -1,
         "range_options": {
@@ -1497,7 +1497,7 @@
         "label": "VAE tile size:",
         "category": "Cache",
         "subcategory": "ComfyUI",
-        "description": "Tile size when using tiled VAE encoding/decoding.  Smaller values decrease memory further, but may increase image generation time.",
+        "description": "Tile size when using tiled VAE encoding/decoding. Smaller values decrease memory further, but may increase image generation time.",
         "type": "int",
         "default": 512,
         "range_options": {

@@ -962,7 +962,7 @@
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
-        <source>Foreground color, used to paint with the brush, draw, fill and text tools. The key keeps its older name so existing cache files still load.</source>
+        <source>Foreground color, used to paint with the brush, draw, fill and text tools.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1997,7 +1997,7 @@
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
-        <source>Number used to control pseudo-random aspects of image generation, in most cases using the same seed with the same settings and inputs will always produce the same results. If set to -1, a different random seed will be used for each image generation. </source>
+        <source>Number used to control pseudo-random aspects of image generation. In most cases, using the same seed with the same settings and inputs will always produce the same results. If set to -1, a different random seed will be used for each image generation.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2117,7 +2117,7 @@
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
-        <source>Tile size when using tiled VAE encoding/decoding.  Smaller values decrease memory further, but may increase image generation time.</source>
+        <source>Tile size when using tiled VAE encoding/decoding. Smaller values decrease memory further, but may increase image generation time.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
