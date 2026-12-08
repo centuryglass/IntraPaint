@@ -2,14 +2,13 @@
 
 - Hints are "keycap + verb" pairs split from a tool's `get_input_hint()` text. As many as fit show in one line, then a
   "?" button that lists every pair in a popover.
-- The view controls are optional Selection overlay and Extras toggles and a navigation window button, the view
-  rotation button, the zoom field with its - and + buttons, and Reset view. Rulers and the other view options are in
-  the "..." popover.
+- The view controls are optional Selection overlay and Extras toggles, the view rotation button, the zoom field with
+  its - and + buttons, and Reset view. Rulers and the other view options are in the "..." popover.
 - The rotation button's glyph shows how the view is turned. While the view is rotated or flipped, a label beside it
   shows the angle. Either opens a popover that rotates, flips and resets the view.
 - The bar plans with `plan_fit` on its own width, which is the canvas column's. As it narrows, hint pairs move into
   "?" first, then the angle label leaves, then Reset view's label gives way to its glyph and the zoom field narrows,
-  then the toggles and the navigation button move into the "..." popover.
+  then the toggles move into the "..." popover.
 - The bar's minimum size is its smallest plan, so what it shows never widens the window. The angle label is not in the
   smallest plan, so rotating the view doesn't change it.
 """
@@ -18,8 +17,8 @@ import re
 from functools import partial
 from typing import Optional
 
-from PySide6.QtCore import QEvent, QSize, Qt, Signal, SignalInstance
-from PySide6.QtGui import QAction, QIcon, QResizeEvent, QTransform
+from PySide6.QtCore import QEvent, QSize, Qt, SignalInstance
+from PySide6.QtGui import QAction, QResizeEvent, QTransform
 from PySide6.QtWidgets import (QApplication, QCheckBox, QHBoxLayout, QLabel, QPushButton, QToolButton, QVBoxLayout,
                                QWidget)
 
@@ -35,7 +34,6 @@ from intrapaint.ui.widget.image_graphics_view import MIN_IMAGE_ZOOM, MAX_IMAGE_Z
 from intrapaint.ui.widget.panel_header import BUTTON_SIZE, GlyphButton, PanelPopover
 from intrapaint.ui.widget.shortcut_tooltip import set_shortcut_tooltip
 from intrapaint.util.layout import add_layout
-from intrapaint.util.shared_constants import RESOURCES_DIR
 
 # The `QCoreApplication.translate` context for strings in this file
 TR_ID = 'ui.widget.canvas_bar'
@@ -68,15 +66,12 @@ SELECTION_OVERLAY_DESCRIPTION = _tr('When hidden, only the selection outline is 
 EXTRAS_LABEL = _tr('Extras')
 EXTRAS_TOOLTIP = _tr('Show canvas extras')
 EXTRAS_DESCRIPTION = _tr('While hidden, markers the active tool uses still show while the cursor is over the image')
-NAVIGATION_TOOLTIP = _tr('Navigation window')
 HINTS_TOOLTIP = _tr('Controls for this tool')
 MORE_TOOLTIP = _tr('More view options')
 RULER_HIGHLIGHTS_LABEL = _tr('Highlight generation area and selection')
 HINTS_LABEL = _tr('Tool control hints')
 MENU_ACTION_SHOW_HINTS = _tr('Show tool control hints')
 MENU_ACTION_HIDE_HINTS = _tr('Hide tool control hints')
-
-ICON_PATH_NAVIGATION = f'{RESOURCES_DIR}/icons/tabs/navigation.svg'
 
 BAR_HEIGHT = 32
 BAR_MARGIN = 8
@@ -85,12 +80,12 @@ HINT_SPACING = 12
 ZOOM_FIELD_WIDTH = 120
 # The zoom field's width while Reset view shows its glyph, leaving room for the rotation glyph in the smallest plan:
 ZOOM_FIELD_NARROW_WIDTH = 90
-ICON_SIZE = 18
 
 # Separators between the "keycap + verb" pairs in `BaseTool.get_input_hint` text:
 HINT_SEPARATOR = re.compile(r'<br\s*/?>|</br>| - ')
 
-# The toggles and the navigation button: in the bar, or left out into "...". Placed first, so they leave the bar last.
+# The Selection overlay and Extras toggles: in the bar, or left out into "...". Placed first, so they leave the bar
+# last.
 TOGGLES_ITEM = 0
 # Reset view's label and the zoom field's full width: shown, or left out for the glyph and the narrow width.
 LABELS_ITEM = 1
@@ -162,16 +157,12 @@ class CanvasBar(QWidget):
         The config holding the bindings the tooltips show.
     include_toggles: bool
         Whether to show the Selection overlay toggle, which follows `AppConfig.SHOW_SELECTION_OVERLAY`, and the Extras
-        toggle, which follows `Cache.SHOW_CANVAS_EXTRAS`, and to list Rulers and ruler highlights in "...".
-    include_navigation: bool
-        Whether to show the navigation window button, which emits `navigation_requested`.
+        toggle, which follows `Cache.SHOW_CANVAS_EXTRAS`, and to list Rulers and ruler highlights in "...". The "..."
+        button shows only with the toggles.
     """
 
-    navigation_requested = Signal()
-
     def __init__(self, image_viewer: ImageViewer, app_config: AppConfig, cache: Cache, key_config: KeyConfig,
-                 include_toggles: bool = False, include_navigation: bool = False,
-                 parent: Optional[QWidget] = None) -> None:
+                 include_toggles: bool = False, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
         self._image_viewer = image_viewer
         self._app_config = ConfigRef(app_config)
@@ -232,18 +223,6 @@ class CanvasBar(QWidget):
             self._extras_button.toggled.connect(partial(_set_cache, cache, Cache.SHOW_CANVAS_EXTRAS))
             cache.connect(self, Cache.SHOW_CANVAS_EXTRAS, self._extras_shown_changed)
             row_layout.addWidget(self._extras_button)
-
-        self._navigation_button: Optional[QToolButton] = None
-        if include_navigation:
-            self._navigation_button = QToolButton()
-            self._navigation_button.setIcon(QIcon(ICON_PATH_NAVIGATION))
-            self._navigation_button.setIconSize(QSize(ICON_SIZE, ICON_SIZE))
-            self._navigation_button.setAutoRaise(True)
-            self._navigation_button.setAccessibleName(NAVIGATION_TOOLTIP)
-            set_shortcut_tooltip(self._navigation_button, key_config, NAVIGATION_TOOLTIP,
-                                 KeyConfig.NAVIGATION_WINDOW_SHORTCUT)
-            self._navigation_button.clicked.connect(self.navigation_requested)
-            row_layout.addWidget(self._navigation_button)
 
         self._rotation_glyph = GlyphButton(GlyphButton.ROTATE, ROTATION_TOOLTIP)
         self._rotation_glyph.setAutoRaise(False)
@@ -465,23 +444,10 @@ class CanvasBar(QWidget):
             check_box.setChecked(app_config.get(key))
             check_box.toggled.connect(partial(_set_app_config, app_config, key))
             layout.addWidget(check_box)
-        if self._navigation_button is not None:
-            navigation_button = QPushButton(QIcon(ICON_PATH_NAVIGATION), NAVIGATION_TOOLTIP, content)
-            set_button_weight(navigation_button, ButtonWeight.FLAT)
-            set_shortcut_tooltip(navigation_button, self._key_config(), NAVIGATION_TOOLTIP,
-                                 KeyConfig.NAVIGATION_WINDOW_SHORTCUT)
-            assert isinstance(navigation_button.clicked, SignalInstance)
-            navigation_button.clicked.connect(self._navigation_from_popover)
-            layout.addWidget(navigation_button)
         return content
 
     def _show_more_popover(self) -> None:
         self._open_popover(self.more_popover_content(), self._more_button, False)
-
-    def _navigation_from_popover(self) -> None:
-        if self._popover is not None:
-            self._popover.hide()
-        self.navigation_requested.emit()
 
     # -----------------------------------------------------------------------------------------------------------------
     # Fit planning
@@ -500,11 +466,10 @@ class CanvasBar(QWidget):
         for index, label in enumerate(self._hint_labels):
             label.setVisible(index < shown_hints)
         self._hint_button.setVisible(hints_on and shown_hints < len(self._hint_pairs))
-        for toggle in (self._extras_button, self._overlay_button, self._navigation_button):
+        for toggle in (self._extras_button, self._overlay_button):
             if toggle is not None:
                 toggle.setVisible(toggles_shown)
-        self._more_button.setVisible(self._overlay_button is not None
-                                     or (not toggles_shown and self._navigation_button is not None))
+        self._more_button.setVisible(self._overlay_button is not None)
         self._angle_button.setVisible(angle_shown and self._angle_button.text() != '')
         self._reset_button.setVisible(labels_shown)
         self._zoom_field.setFixedWidth(ZOOM_FIELD_WIDTH if labels_shown else ZOOM_FIELD_NARROW_WIDTH)

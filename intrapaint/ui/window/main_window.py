@@ -164,7 +164,7 @@ class MainWindow(QMainWindow):
 
         # The central widget shows the canvas, or the generated image selector in its place:
         self._image_panel = ImagePanel(image_stack, hotkey_filter, app_config, cache, key_config,
-                                       include_rulers=True, include_navigation_button=True)
+                                       include_rulers=True)
         self._image_panel.setContentsMargins(1, 1, 1, 1)
         self._main_widget = self._image_panel
         self._central_widget = QStackedWidget(self)
@@ -232,8 +232,6 @@ class MainWindow(QMainWindow):
         self._rails.generate_button.clicked.connect(self.generate_signal)
         self.reset_dock_layout()
 
-        self._image_panel.navigation_window_requested.connect(self._show_navigation_dock)
-
         self._app_state.set_enabled_states(self._image_panel, [APP_STATE_EDITING])
         self.resizeEvent(None)
 
@@ -278,10 +276,6 @@ class MainWindow(QMainWindow):
     def rails(self) -> DockRails:
         """Returns the icon rails along the window edges."""
         return self._rails
-
-    def _show_navigation_dock(self) -> None:
-        """Opens the Navigation dock in front of its group."""
-        self.dock(DockID.NAVIGATION).set_open(True)
 
     def dock_toggle_actions(self) -> list[QAction]:
         """Returns each dock's show/hide action, for the menu. An action is hidden while its dock has no content."""
