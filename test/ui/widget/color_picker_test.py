@@ -1,4 +1,6 @@
 """Tests ColorPickerParts' shared color, ColorControlPanel's planned sections, and ColorDialog."""
+from typing import Optional
+
 from PySide6.QtCore import QEvent, QEventLoop, QPoint, QPointF, QRect, QSize, Qt
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QApplication, QDockWidget, QLabel, QMainWindow, QScrollArea, QWidget
@@ -297,6 +299,8 @@ SECTIONS_SPACE = QSize(300, 700)
 # wrap, and a strip Color dock:
 STANDALONE_SIZE = QSize(300, 620)
 STANDALONE_STRIP_SIZE = QSize(900, 260)
+# Strip Color docks taller than wide, where growing the ring to fit can repack the sections into more columns:
+TALL_STRIP_SIZES = (QSize(460, 600), QSize(500, 540), QSize(440, 560))
 # A standalone panel in its own window, which first plans as a strip:
 STANDALONE_WINDOW_SIZE = QSize(210, 520)
 # A side dock's widths before and after a resize that a plan applies, in a window this high:
@@ -485,10 +489,10 @@ class StandaloneColorPanelTest(IntraPaintTestCase):
         self.panel.set_orientation(orientation)
         self._settle()
 
-    def _assert_nothing_overlaps(self) -> None:
-        """Asserts that the header and shown sections sit inside the panel without overlapping, the ring sits inside
-        the Wheel section, and the recent colors get every row they wrap to."""
-        panel = self.panel
+    def _assert_nothing_overlaps(self, panel: Optional[ColorControlPanel] = None) -> None:
+        """Asserts that the header and shown sections sit inside the panel, `self.panel` by default, without
+        overlapping, the ring sits inside the Wheel section, and the recent colors get every row they wrap to."""
+        panel = self.panel if panel is None else panel
         bounds = QRect(QPoint(), panel.size())
         parts: list[QWidget] = [panel.parts.header, *[section for section in panel.sections if section.isVisible()]]
         rects = [QRect(part.mapTo(panel, QPoint()), part.size()) for part in parts]
@@ -521,6 +525,24 @@ class StandaloneColorPanelTest(IntraPaintTestCase):
         self.assertFalse(self.panel.sections[0].is_collapsed())
         self.assertFalse(self.panel.sections[1].is_collapsed())
         self._assert_nothing_overlaps()
+
+    def test_tall_strip_ring_stays_in_its_column(self) -> None:
+        """In a strip taller than wide, the ring grows only as far as the sections' columns, as the plan packed them,
+        still fit. A larger ring can move a section to another column, and the ring keeps out of that column.
+
+        The panel is a window of its own, since a bottom dock in the test window can't be made this tall.
+        """
+        panel = ColorControlPanel(self.app_config, self.cache, self.key_config, standalone=True)
+        panel.show()
+        for size in TALL_STRIP_SIZES:
+            with self.subTest(size=size):
+                panel.resize(size)
+                panel.set_orientation(Qt.Orientation.Horizontal)
+                self._settle()
+                self.assertEqual(panel.size(), size)
+                self.assertEqual(panel.orientation, Orientation.STRIP)
+                self.assertFalse(panel.sections[0].is_collapsed())
+                self._assert_nothing_overlaps(panel)
 
     def test_picking_message_wraps_and_makes_room(self) -> None:
         """The screen picking message wraps to the header's width, so a strip's header column keeps its width, and the

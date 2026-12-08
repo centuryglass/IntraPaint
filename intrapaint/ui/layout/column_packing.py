@@ -65,9 +65,9 @@ class PackedColumns:
 
     def fill(self, plan: list[tuple[QWidget, ...]], spacing: int, add_column: Callable[[QWidget], None],
              stretching: Collection[QWidget] = ()) -> None:
-        """Moves each plan entry's sections into a column, caps the column at its widest section's maximum width, and
-        adds each column in use to the owner's layout in order with `add_column`. The columns are shown after they are
-        added, since adding a widget to a layout reparents it.
+        """Moves each plan entry's sections into a column, adds each column in use to the owner's layout in order with
+        `add_column`, and caps the columns with `cap_columns`. The columns are shown after they are added, since adding
+        a widget to a layout reparents it.
 
         The owner has removed `columns` from its layout. Sections are shown after the move, since reparenting hides a
         widget, so only sections that are shown belong in a plan. A section in `stretching` takes the column's spare
@@ -90,11 +90,17 @@ class PackedColumns:
             for widget in sections:
                 column_layout.insertWidget(column_layout.count() - 1, widget, 1 if widget in stretching else 0)
                 widget.show()
-            column.setMaximumWidth(max(widget.maximumWidth() for widget in sections))
             add_column(column)
             column.show()
+        self.cap_columns()
         for column in self._columns[len(plan):]:
             column.hide()
+
+    def cap_columns(self) -> None:
+        """Caps each column in use at its widest section's maximum width. Call it after a section's maximum width
+        changes."""
+        for column, sections in zip(self._columns, self._plan):
+            column.setMaximumWidth(max(widget.maximumWidth() for widget in sections))
 
     def release(self, sections: Sequence[QWidget]) -> None:
         """Moves sections out of their columns to the columns' parent and shows them, then hides the columns, for an
@@ -128,6 +134,8 @@ class SectionPacker:
     - `budget()` returns the height a column has, or zero before the owner's first plan, which gives every section its
       own column. Inside `base_measurement` the budget is the one that call gives, zero by default, so a base size
       measured there doesn't depend on earlier plans.
+    - Inside `holding_plan`, `pack` keeps the columns it last filled while the same sections show, for an owner that
+      grows a section after planning and measures whether it still fits.
     - Opening or closing a section passed to `watch` calls `replan`, in either orientation. A strip's columns depend on
       the sections' heights, and a side panel's plan depends on the room the sections leave.
 
@@ -143,6 +151,7 @@ class SectionPacker:
         self._placed = False
         # The budgets of the `base_measurement` blocks running, innermost last:
         self._base_budgets: list[int] = []
+        self._holds = 0
 
     @property
     def packing(self) -> bool:
@@ -178,6 +187,20 @@ class SectionPacker:
         finally:
             self._base_budgets.pop()
 
+    @contextmanager
+    def holding_plan(self) -> Iterator[None]:
+        """Keeps the current columns while the block runs, as long as the same sections show in the same order.
+
+        A section's height changes which column the sections after it go to, so an owner that grows a section and
+        measures each size would otherwise measure a different packing at each size, and a size that fit one packing
+        could be applied to another.
+        """
+        self._holds += 1
+        try:
+            yield
+        finally:
+            self._holds -= 1
+
     def watch(self, section: PanelSection) -> None:
         """Plans again when the section opens or closes."""
         section.expanded_changed.connect(self._section_toggled)
@@ -198,17 +221,23 @@ class SectionPacker:
         """Packs the shown sections, in order, into columns with `spacing` between sections, and returns whether the
         columns changed.
 
-        While the plan and the placed columns are unchanged, this does nothing. Otherwise `clear` takes `columns`, and
+        While the plan and the placed columns are unchanged, this only caps the columns again
+        (`PackedColumns.cap_columns`), for sections whose maximum width changed. Otherwise `clear` takes `columns`, and
         anything the owner places after them, out of its layout, and `add_column` adds each column in use in order. A
         section in `alone` never shares a column, and takes its column's spare height.
         """
         self._packing = True
         shown = [section for section in sections if not section.isHidden()]
+        if self._holds > 0 and self._placed \
+                and [section for column in self._columns.plan for section in column] == shown:
+            self._columns.cap_columns()
+            return False
         heights = [fresh_minimum_size(section).height() for section in shown]
         alone_indices = {index for index, section in enumerate(shown) if section in alone}
         plan = [tuple(shown[index] for index in column)
                 for column in pack_columns(heights, self.budget(), spacing, alone_indices)]
         if self._placed and plan == self._columns.plan:
+            self._columns.cap_columns()
             return False
         clear()
         self._columns.fill(plan, spacing, add_column, alone)
