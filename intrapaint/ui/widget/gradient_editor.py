@@ -1,4 +1,4 @@
-"""Edits a shared gradient in `Cache`: a stop bar, the selected stop's color, type, angle and spread.
+"""Edits a shared gradient in `Cache`: a stop bar, the selected stop's color, type, spread and angle.
 
 The editor edits one gradient key at a time, `Cache.GRADIENT` unless given another (`GradientEditor.set_key`). Every
 panel that shows the editor over the same key shares that gradient, so a change in one tool's panel shows in the others.
@@ -11,7 +11,8 @@ A tool's collapsed Gradient section shows the same gradient in short: `gradient_
 
 The editor ends with a `SavedGradientsPanel`, which shows `AppConfig.SAVED_GRADIENTS` (`gradient_controller`) and loads
 a clicked swatch into the key the editor edits. Every editor shows the same list, so a gradient saved for one key can be
-loaded into another.
+loaded into another. The list's first swatch is a built-in one that resets the gradient to follow the color pair
+(`GradientEditor.reset_to_color_pair`). It isn't a saved gradient, so it can't be moved or removed.
 """
 from dataclasses import replace
 from typing import Optional
@@ -19,16 +20,16 @@ from typing import Optional
 from PySide6.QtCore import QMimeData, QPoint, QPointF, QRect, QRectF, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import (QAction, QColor, QContextMenuEvent, QDrag, QHideEvent, QIcon, QKeyEvent, QLinearGradient,
                            QMouseEvent, QPainter, QPaintEvent, QPalette, QPen, QPixmap, QPolygonF)
-from PySide6.QtWidgets import (QApplication, QComboBox, QDialog, QHBoxLayout, QMenu, QPushButton, QSizePolicy,
-                               QToolButton, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QApplication, QComboBox, QDialog, QHBoxLayout, QLabel, QMenu, QPushButton,
+                               QSizePolicy, QToolButton, QVBoxLayout, QWidget)
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.config import ConfigRef
 from intrapaint.controller import color_controller, gradient_controller
 from intrapaint.ui.input_fields.geometry_block import DEGREE_SUFFIX
-from intrapaint.ui.input_fields.slider_field import SliderField
-from intrapaint.ui.layout.label_column_layout import LabelColumnLayout
+from intrapaint.ui.input_fields.number_field import NumberField
+from intrapaint.ui.layout.label_column_layout import normalize_row_label
 from intrapaint.ui.modal.color_dialog import ColorDialog
 from intrapaint.ui.widget.panel_header import PanelPopover
 from intrapaint.ui.widget.swatch_grid import SwatchGrid, SwatchScrollArea
@@ -78,6 +79,10 @@ CHECKER_TILE_SIZE = 4
 SWATCH_WIDTH = 32
 SWATCH_HEIGHT = 12
 ICON_PATH_DELETE_STOP = f'{RESOURCES_DIR}/icons/layer/delete_icon.svg'
+ICON_PATH_SAVE_GRADIENT = f'{RESOURCES_DIR}/icons/layer/plus_icon.svg'
+ICON_PATH_REMOVE_GRADIENT = f'{RESOURCES_DIR}/icons/layer/delete_icon.svg'
+# The saved gradients' Save and Remove buttons are smaller than the editor's other icon buttons:
+SAVED_BUTTON_ICON_SIZE = 16
 # A stop dragged this far above or below the widget is removed when released:
 REMOVE_DISTANCE = 20
 ANGLE_MAX = 360
@@ -383,23 +388,71 @@ class GradientStopBar(QWidget):
 
 class GradientSwatchGrid(SwatchGrid[Gradient]):
     """A wrapping grid of gradient swatches. Each draws its stops left to right, with the color pair from
-    `set_color_pair` for gradients that follow it. Drags carry the gradient as GRADIENT_MIME_TYPE data."""
+    `set_color_pair` for gradients that follow it. Drags carry the gradient as GRADIENT_MIME_TYPE data.
+
+    A grid built with `color_pair_swatch` shows a built-in swatch before the gradients from `set_gradients`. It draws
+    the color pair, emits `color_pair_clicked` when clicked, and is highlighted while `set_follows_color_pair` is set.
+    It can't be dragged, and drops land after it. `gradients`, `gradient_index_at` and `gradient_dropped` indices
+    count only the other gradients.
+    """
 
     SWATCH_WIDTH = SAVED_SWATCH_WIDTH
     SWATCH_HEIGHT = SAVED_SWATCH_HEIGHT
 
     gradient_clicked = Signal(object)
-    # Emits the dropped gradient and the index it should be inserted before.
+    color_pair_clicked = Signal()
+    # Emits the dropped gradient and the index in `gradients` it should be inserted before.
     gradient_dropped = Signal(object, int)
 
-    def __init__(self, parent: Optional[QWidget] = None, accept_drops: bool = False) -> None:
+    def __init__(self, parent: Optional[QWidget] = None, accept_drops: bool = False,
+                 color_pair_swatch: bool = False) -> None:
         super().__init__(parent, accept_drops)
         self._foreground = QColor(color_controller.DEFAULT_FOREGROUND)
         self._background = QColor(Qt.GlobalColor.white)
+        # Told apart from an equal saved gradient by identity:
+        self._color_pair_item: Optional[Gradient] = Gradient() if color_pair_swatch else None
+        self._follows_color_pair = False
+        if self._color_pair_item is not None:
+            self.set_items([self._color_pair_item])
+
+    def _leading_count(self) -> int:
+        return 0 if self._color_pair_item is None else 1
 
     def gradients(self) -> list[Gradient]:
-        """Returns the displayed gradients, in order."""
-        return self.items()
+        """Returns the displayed gradients, in order, without the color pair swatch."""
+        return self.items()[self._leading_count():]
+
+    def set_gradients(self, gradients: list[Gradient]) -> None:
+        """Displays gradients in order, after the color pair swatch if the grid has one."""
+        leading = [] if self._color_pair_item is None else [self._color_pair_item]
+        self.set_items(leading + list(gradients))
+
+    def set_follows_color_pair(self, follows: bool) -> None:
+        """Sets whether the color pair swatch is highlighted."""
+        self._follows_color_pair = follows
+        self.update()
+
+    def color_pair_rect(self) -> Optional[QRect]:
+        """Returns the color pair swatch's bounds, or None if the grid has none."""
+        return None if self._color_pair_item is None else self.swatch_rect(0)
+
+    def gradient_rect(self, index: int) -> QRect:
+        """Returns the bounds of the swatch for `gradients()[index]`."""
+        return self.swatch_rect(index + self._leading_count())
+
+    def gradient_index_at(self, point: QPoint) -> int:
+        """Returns the index in `gradients` of the swatch under a point, or -1 for the color pair swatch or none."""
+        index = self.index_at(point)
+        return -1 if index < 0 else index - self._leading_count()
+
+    def insertion_index_at(self, point: QPoint) -> int:
+        """Returns the nearest gap between swatches, never before the color pair swatch."""
+        return max(super().insertion_index_at(point), self._leading_count())
+
+    def _is_current(self, item: Gradient) -> bool:
+        if item is self._color_pair_item:
+            return self._follows_color_pair
+        return super()._is_current(item)
 
     def set_color_pair(self, foreground: QColor, background: QColor) -> None:
         """Sets the colors that gradients following the color pair are drawn with."""
@@ -416,11 +469,15 @@ class GradientSwatchGrid(SwatchGrid[Gradient]):
                            self.palette().color(QPalette.ColorRole.Dark))
 
     def _tooltip(self, item: Gradient) -> str:
+        if item is self._color_pair_item:
+            return f'{RESET_LABEL}\n{RESET_TOOLTIP}'
         if item.follows_color_pair:
             return f'{gradient_summary(item)}\n{RESET_LABEL}'
         return gradient_summary(item)
 
     def _start_drag(self, item: Gradient) -> None:
+        if item is self._color_pair_item:
+            return
         mime_data = QMimeData()
         mime_data.setData(GRADIENT_MIME_TYPE, item.serialize().encode('utf-8'))
         pixmap = QPixmap(self.SWATCH_WIDTH, self.SWATCH_HEIGHT)
@@ -438,53 +495,70 @@ class GradientSwatchGrid(SwatchGrid[Gradient]):
         return Gradient.try_deserialize(bytes(mime_data.data(GRADIENT_MIME_TYPE).data()).decode('utf-8', 'replace'))
 
     def _emit_clicked(self, item: Gradient) -> None:
-        self.gradient_clicked.emit(item)
+        if item is self._color_pair_item:
+            self.color_pair_clicked.emit()
+        else:
+            self.gradient_clicked.emit(item)
 
     def _emit_dropped(self, item: Gradient, index: int) -> None:
-        self.gradient_dropped.emit(item, index)
+        self.gradient_dropped.emit(item, index - self._leading_count())
 
 
 class SavedGradientsPanel(QWidget):
-    """Saved gradient swatches, with buttons that save or remove the gradient `set_gradient` gave it.
+    """Saved gradient swatches after the built-in color pair swatch, with icon buttons beside them that save or remove
+    the gradient `set_gradient` gave it.
 
-    It follows `AppConfig.SAVED_GRADIENTS`, so every panel shows the same list. A click emits `gradient_clicked`, and
-    a gradient dropped on the grid is saved at the drop point, which reorders a saved one.
+    It follows `AppConfig.SAVED_GRADIENTS`, so every panel shows the same list. A click on a saved gradient emits
+    `gradient_clicked`, and one on the color pair swatch `color_pair_clicked`. A gradient dropped on the grid is saved
+    at the drop point, which reorders a saved one.
     """
 
     gradient_clicked = Signal(object)
+    color_pair_clicked = Signal()
 
     def __init__(self, app_config: AppConfig, cache: Cache, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
         self._app_config = ConfigRef(app_config)
         self._cache = ConfigRef(cache)
         self._gradient = Gradient()
-        layout = QVBoxLayout(self)
+        layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        self._grid = GradientSwatchGrid(self, accept_drops=True)
+        self._grid = GradientSwatchGrid(self, accept_drops=True, color_pair_swatch=True)
         self._grid.setToolTip(SAVED_GRADIENTS_TOOLTIP)
         self._grid.gradient_clicked.connect(self.gradient_clicked)
+        self._grid.color_pair_clicked.connect(self.color_pair_clicked)
         self._grid.gradient_dropped.connect(self._insert_saved_gradient)
         self._grid.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self._grid.customContextMenuRequested.connect(self._show_context_menu)
         self._scroll_area = SwatchScrollArea(self._grid, SAVED_MAX_VISIBLE_ROWS, SAVED_MIN_VISIBLE_ROWS)
-        layout.addWidget(self._scroll_area)
+        layout.addWidget(self._scroll_area, stretch=1, alignment=Qt.AlignmentFlag.AlignTop)
 
-        button_row = QHBoxLayout()
-        button_row.setContentsMargins(0, 0, 0, 0)
-        add_layout(layout, button_row)
-        self._save_button = QPushButton(SAVE_GRADIENT_LABEL, self)
+        button_column = QVBoxLayout()
+        button_column.setContentsMargins(0, 0, 0, 0)
+        button_column.setSpacing(0)
+        add_layout(layout, button_column)
+        self._save_button = self._icon_button(ICON_PATH_SAVE_GRADIENT, SAVE_GRADIENT_LABEL)
         self._save_button.clicked.connect(self._save_current_gradient)
-        button_row.addWidget(self._save_button, stretch=1)
-        self._remove_button = QPushButton(REMOVE_GRADIENT_LABEL, self)
+        button_column.addWidget(self._save_button)
+        self._remove_button = self._icon_button(ICON_PATH_REMOVE_GRADIENT, REMOVE_GRADIENT_LABEL)
         self._remove_button.setToolTip(REMOVE_GRADIENT_TOOLTIP)
         self._remove_button.clicked.connect(self._remove_current_gradient)
-        button_row.addWidget(self._remove_button, stretch=1)
+        button_column.addWidget(self._remove_button)
+        button_column.addStretch(1)
 
         self._update_gradients()
         self._colors_changed('')
         app_config.connect(self, AppConfig.SAVED_GRADIENTS, lambda _: self._update_gradients())
         cache.connect(self, Cache.LAST_BRUSH_COLOR, self._colors_changed)
         cache.connect(self, Cache.BACKGROUND_COLOR, self._colors_changed)
+
+    def _icon_button(self, icon_path: str, label: str) -> QToolButton:
+        button = QToolButton(self)
+        button.setIcon(palette_icon(icon_path, signal=True))
+        button.setIconSize(QSize(SAVED_BUTTON_ICON_SIZE, SAVED_BUTTON_ICON_SIZE))
+        button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
+        button.setAccessibleName(label)
+        return button
 
     @property
     def grid(self) -> GradientSwatchGrid:
@@ -497,19 +571,21 @@ class SavedGradientsPanel(QWidget):
         return self._scroll_area
 
     @property
-    def save_button(self) -> QPushButton:
+    def save_button(self) -> QToolButton:
         """The button that saves the current gradient."""
         return self._save_button
 
     @property
-    def remove_button(self) -> QPushButton:
+    def remove_button(self) -> QToolButton:
         """The button that removes the current gradient from the saved gradients."""
         return self._remove_button
 
     def set_gradient(self, gradient: Gradient) -> None:
-        """Sets the gradient the buttons save or remove, and highlights it if it is already saved."""
+        """Sets the gradient the buttons save or remove. Highlights it if it is already saved, and the color pair swatch
+        if it follows the color pair."""
         self._gradient = gradient
         self._grid.set_current_key(gradient.serialize())
+        self._grid.set_follows_color_pair(gradient.follows_color_pair)
         self._update_buttons()
 
     def _colors_changed(self, _color: str) -> None:
@@ -517,7 +593,7 @@ class SavedGradientsPanel(QWidget):
         self._grid.set_color_pair(color_controller.foreground(cache), color_controller.background(cache))
 
     def _update_gradients(self) -> None:
-        self._grid.set_items(gradient_controller.saved_gradients(self._app_config()))
+        self._grid.set_gradients(gradient_controller.saved_gradients(self._app_config()))
         self._update_buttons()
         self._scroll_area.update_height_limits()
 
@@ -542,7 +618,7 @@ class SavedGradientsPanel(QWidget):
             gradient_controller.remove_saved_gradient(self._app_config(), index)
 
     def _show_context_menu(self, point: QPoint) -> None:
-        index = self._grid.index_at(point)
+        index = self._grid.gradient_index_at(point)
         if index < 0:
             return
         menu = QMenu(self)
@@ -552,8 +628,11 @@ class SavedGradientsPanel(QWidget):
 
 
 class GradientEditor(QWidget):
-    """Edits a gradient key, `Cache.GRADIENT` unless `key` names another: stops, the selected stop's color, type,
-    angle, spread, a reset to the color pair, and the saved gradients."""
+    """Edits a gradient key, `Cache.GRADIENT` unless `key` names another.
+
+    Top to bottom: the stop bar, the selected stop's color and delete button, type and spread, the angle (hidden for
+    radial gradients, which have none), and the saved gradients, whose first swatch resets to the color pair.
+    """
 
     def __init__(self, app_config: AppConfig, cache: Cache, parent: Optional[QWidget] = None,
                  key: str = Cache.GRADIENT) -> None:
@@ -594,36 +673,40 @@ class GradientEditor(QWidget):
         self._delete_stop_button.clicked.connect(self._delete_stop_clicked)
         stop_row.addWidget(self._delete_stop_button)
 
-        form = LabelColumnLayout()
-        add_layout(layout, form)
+        combo_row = QHBoxLayout()
+        combo_row.setContentsMargins(0, 0, 0, 0)
+        add_layout(layout, combo_row)
         self._kind_combo = QComboBox(self)
         for kind, name in KIND_NAMES.items():
             self._kind_combo.addItem(name, kind.value)
         self._kind_combo.currentIndexChanged.connect(self._kind_selected)
-        form.add_row(TYPE_LABEL, self._kind_combo)
+        self._add_combo(combo_row, TYPE_LABEL, self._kind_combo)
         self._spread_combo = QComboBox(self)
         for spread, name in SPREAD_NAMES.items():
             self._spread_combo.addItem(name, spread.value)
         self._spread_combo.currentIndexChanged.connect(self._spread_selected)
-        form.add_row(SPREAD_LABEL, self._spread_combo)
+        self._add_combo(combo_row, SPREAD_LABEL, self._spread_combo)
 
-        self._angle_field = SliderField(ANGLE_LABEL, 0, 0, ANGLE_MAX, suffix=DEGREE_SUFFIX, parent=self)
+        self._angle_field = NumberField(ANGLE_LABEL, 0, 0, ANGLE_MAX, suffix=DEGREE_SUFFIX, parent=self)
         self._angle_field.valueChanged.connect(self._angle_changed)
-        layout.addWidget(self._angle_field)
-
-        self._reset_button = QPushButton(RESET_LABEL, self)
-        self._reset_button.setToolTip(RESET_TOOLTIP)
-        self._reset_button.clicked.connect(self.reset_to_color_pair)
-        layout.addWidget(self._reset_button)
+        layout.addWidget(self._angle_field, alignment=Qt.AlignmentFlag.AlignLeft)
 
         self._saved_panel = SavedGradientsPanel(app_config, cache, self)
         self._saved_panel.gradient_clicked.connect(self._saved_gradient_clicked)
+        self._saved_panel.color_pair_clicked.connect(self.reset_to_color_pair)
         layout.addWidget(self._saved_panel)
 
         self._load(_shared_gradient(cache, key))
         cache.connect(self, key, self._cache_gradient_changed)
         cache.connect(self, Cache.LAST_BRUSH_COLOR, self._colors_changed)
         cache.connect(self, Cache.BACKGROUND_COLOR, self._colors_changed)
+
+    def _add_combo(self, row: QHBoxLayout, label_text: str, combo: QComboBox) -> None:
+        """Adds a labeled dropdown to a row, the label being its buddy so mnemonic keys and screen readers work."""
+        label = QLabel(normalize_row_label(label_text), self)
+        label.setBuddy(combo)
+        row.addWidget(label)
+        row.addWidget(combo, stretch=1)
 
     @property
     def key(self) -> str:
@@ -657,7 +740,7 @@ class GradientEditor(QWidget):
         return self._spread_combo
 
     @property
-    def angle_field(self) -> SliderField:
+    def angle_field(self) -> NumberField:
         """The angle field."""
         return self._angle_field
 
@@ -670,11 +753,6 @@ class GradientEditor(QWidget):
     def delete_stop_button(self) -> QToolButton:
         """The button that removes the selected stop, disabled while only `MIN_STOPS` remain."""
         return self._delete_stop_button
-
-    @property
-    def reset_button(self) -> QPushButton:
-        """The "Foreground to background" button."""
-        return self._reset_button
 
     @property
     def saved_panel(self) -> SavedGradientsPanel:
@@ -810,9 +888,8 @@ class GradientEditor(QWidget):
         self._angle_field.blockSignals(True)
         self._angle_field.set_value(round(gradient.angle) % ANGLE_MAX)
         self._angle_field.blockSignals(False)
-        self._angle_field.setEnabled(gradient.kind != GradientKind.RADIAL)
+        self._angle_field.setHidden(gradient.kind == GradientKind.RADIAL)
         self._spread_combo.setEnabled(gradient.kind != GradientKind.CONICAL)
-        self._reset_button.setEnabled(not gradient.follows_color_pair)
         self._delete_stop_button.setEnabled(len(gradient.stops) > MIN_STOPS)
         self._update_stop_color_button()
         self._saved_panel.set_gradient(gradient)

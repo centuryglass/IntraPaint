@@ -26,7 +26,8 @@ ItemT = TypeVar('ItemT')
 class SwatchGrid(QWidget, Generic[ItemT]):
     """A wrapping grid of swatches, one per item.
 
-    The swatch whose key matches `set_current_key` gets a highlighted border. A left click emits the subclass's click
+    The swatch whose key matches `set_current_key` gets a highlighted border, unless a subclass's `_is_current` picks
+    another. A left click emits the subclass's click
     signal on release. Dragging a swatch starts the subclass's drag. With `accept_drops` set, a drop the subclass can
     read emits its drop signal with the insertion index under the drop point.
     """
@@ -77,6 +78,10 @@ class SwatchGrid(QWidget, Generic[ItemT]):
     def _emit_dropped(self, item: ItemT, index: int) -> None:
         """Emits the drop signal for an item and the index it should be inserted before."""
         raise NotImplementedError()
+
+    def _is_current(self, item: ItemT) -> bool:
+        """Returns whether an item's swatch is highlighted: by default, whether its key matches `set_current_key`."""
+        return self.item_key(item) == self._current_key
 
     # Items and geometry:
 
@@ -253,7 +258,7 @@ class SwatchGrid(QWidget, Generic[ItemT]):
             bounds = self.swatch_rect(index)
             self._paint_swatch(painter, bounds, item)
             painter.setBrush(Qt.BrushStyle.NoBrush)
-            if self.item_key(item) == self._current_key:
+            if self._is_current(item):
                 painter.setPen(QPen(highlight_color, 2))
                 painter.drawRect(bounds.adjusted(1, 1, -1, -1))
             else:

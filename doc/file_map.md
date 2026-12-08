@@ -597,7 +597,7 @@ Widgets shared across panels and windows: panel parts, color controls, labels, r
 - `intrapaint/ui/widget/elided_label.py`: A one-line label that elides its text to fit, for names and paths that must
   not widen a panel.
 - `intrapaint/ui/widget/gradient_editor.py`: Edits a shared gradient in `Cache`: a stop bar, the selected stop's color,
-  type, angle and spread.
+  type, spread and angle.
 - `intrapaint/ui/widget/guide_handle_bar.py`: Widgets along an ImageGraphicsView's edge that draw ruler guide handles
   and take the gestures that move them.
 - `intrapaint/ui/widget/image_graphics_view.py`: A QGraphicsView meant for displaying image content without using
