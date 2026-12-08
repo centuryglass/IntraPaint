@@ -43,6 +43,7 @@ General vocabulary shared with Photoshop, GIMP and Krita. Per-language glossarie
 | Foreground color, background color | The two current colors. Brushes paint with the foreground color. | Color panel | "Foreground color: click to change, or drag a color here", "Swap foreground and background colors" |
 | Color picker | The tool that samples a color from the image or screen. Also called the eyedropper in config keys only. | Tools panel | "Color picker", "Switch to the color picker tool:" |
 | Fill | Paint a contiguous area with a color or pattern. Also a noun: the fill of a shape. | Fill tool, shape tool | "Color fill", "Fill areas with solid colors", "Fill color source:" |
+| Gradient | A smooth blend between two or more colors. | Fill tool, shape tool | "Gradient", "Secondary gradient" |
 | Threshold | How closely colors must match the clicked color to be filled or selected. | Fill and Magic wand tools | "Color threshold:" |
 | Sample merged | Fill or select based on all visible layers combined, not just the active layer. | Fill and Magic wand tools | "Sample merged", "Toggle sample merged" |
 | Smudge | Drag existing image color along a stroke. | Smudge tool | "Smudge", "How far the smudge carries color" |

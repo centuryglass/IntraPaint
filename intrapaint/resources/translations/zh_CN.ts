@@ -917,7 +917,7 @@
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Cache</source>
-        <translation type="unfinished"></translation>
+        <translation>缓存</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
@@ -927,7 +927,7 @@
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Current/initial generation resolution: the size in pixels the AI image generator works at</source>
-        <translation type="unfinished"></translation>
+        <translation>当前/初始生成分辨率：AI 图像生成器进行生成时使用的像素大小</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
@@ -958,742 +958,743 @@
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Foreground color</source>
-        <translation type="unfinished"></translation>
+        <translation>前景色</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Foreground color, used to paint with the brush, draw, fill and text tools.</source>
-        <translation type="unfinished"></translation>
+        <translation>前景色，画笔、绘图、填充和文字工具都用它绘制。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Background color</source>
-        <translation type="unfinished"></translation>
+        <translation>背景色</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Background color, swapped with the foreground color by the swap colors shortcut.</source>
-        <translation type="unfinished"></translation>
+        <translation>背景色，可用交换颜色快捷键与前景色互换。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Color slider mode:</source>
-        <translation type="unfinished"></translation>
+        <translation>颜色滑块模式：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Color model the color picker's sliders edit.</source>
-        <translation type="unfinished"></translation>
+        <translatorcomment>glossary: not "Color picker" - this is the Color panel's color picker widget, not the color picker tool (取色器).</translatorcomment>
+        <translation>颜色面板中滑块所编辑的色彩模型。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>RGB</source>
-        <translation type="unfinished"></translation>
+        <translation>RGB</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>HSV</source>
-        <translation type="unfinished"></translation>
+        <translation>HSV</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>OKLCH</source>
-        <translation type="unfinished"></translation>
+        <translation>OKLCH</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Color panel tab:</source>
-        <translation type="unfinished"></translation>
+        <translation>颜色面板标签页：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Tab the Color panel shows while it is too small for its sections.</source>
-        <translation type="unfinished"></translation>
+        <translation>颜色面板空间不足、无法同时显示各分区时显示的标签页。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>wheel</source>
-        <translation type="unfinished"></translation>
+        <translation>色轮</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>sliders</source>
-        <translation type="unfinished"></translation>
+        <translation>滑块</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>saved</source>
-        <translation type="unfinished"></translation>
+        <translation>已保存</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>New image background color:</source>
-        <translation type="unfinished"></translation>
+        <translation>新图像背景色：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Last new image background color</source>
-        <translation type="unfinished"></translation>
+        <translation>上次使用的新图像背景色</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>New image uses the background color</source>
-        <translation type="unfinished"></translation>
+        <translation>新图像使用背景色</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Whether new images are filled with the current background color instead of the last new image background color.</source>
-        <translation type="unfinished"></translation>
+        <translation>新图像是否用当前背景色填充，而不是上次使用的新图像背景色。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Text background color:</source>
-        <translation type="unfinished"></translation>
+        <translation>文字背景色：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Last background color (text tool)</source>
-        <translation type="unfinished"></translation>
+        <translation>上次使用的背景色（文字工具）</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Text Tool</source>
-        <translation type="unfinished"></translation>
+        <translation>文字工具</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Color threshold:</source>
-        <translation type="unfinished"></translation>
+        <translation>颜色阈值：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Sets how closely colors need to match the clicked color to be selected. 0.0 only changes exact matching colors, higher values are more permissive.</source>
-        <translation type="unfinished"></translation>
+        <translation>设置颜色需要与单击处的颜色有多接近才会被选中。0.0 只影响完全相同的颜色，值越大越宽松。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Pattern:</source>
-        <translation type="unfinished"></translation>
+        <translation>图案：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Fill tool Qt brush style to apply</source>
-        <translation type="unfinished"></translation>
+        <translation>填充工具使用的 Qt 画刷图案</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Fill Tool</source>
-        <translation type="unfinished"></translation>
+        <translation>填充工具</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Gradient</source>
-        <translation type="unfinished"></translation>
+        <translation>渐变</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>If checked, the fill tool fills with the current gradient instead of a solid color</source>
-        <translation type="unfinished"></translation>
+        <translation>勾选后，填充工具用当前渐变而不是纯色填充</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>The main shared gradient, used by the fill tool and shape fills, as JSON. Empty for the default gradient.</source>
-        <translation type="unfinished"></translation>
+        <translation>主共享渐变，供填充工具和形状填充使用，以 JSON 格式保存。为空时使用默认渐变。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Secondary gradient</source>
-        <translation type="unfinished"></translation>
+        <translation>第二渐变</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>The second shared gradient, used by shape outlines, as JSON. Empty for the default gradient.</source>
-        <translation type="unfinished"></translation>
+        <translation>第二个共享渐变，供形状轮廓使用，以 JSON 格式保存。为空时使用默认渐变。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Sample merged</source>
-        <translation type="unfinished"></translation>
+        <translation>合并采样</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>If checked, fill based on the entire image contents, not just the current layer</source>
-        <translation type="unfinished"></translation>
+        <translation>勾选后，根据整个图像的内容填充，而不只是当前图层</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Fill area</source>
-        <translation type="unfinished"></translation>
+        <translation>填充区域</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Which area the magic wand selects: 'Connected' selects the connected region matching the clicked color, 'By color' selects every pixel within the color threshold of the clicked color, and 'Holes' selects the enclosed gaps in the current selection.</source>
-        <translation type="unfinished"></translation>
+        <translation>魔棒选择的区域：“连续”选择与单击处颜色匹配的相连区域，“按颜色”选择与单击处颜色的差异在颜色阈值以内的所有像素，“孔洞”选择当前选区中被包围的空隙。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Connected</source>
-        <translation type="unfinished"></translation>
+        <translation>连续</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>By color</source>
-        <translation type="unfinished"></translation>
+        <translation>按颜色</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Holes</source>
-        <translation type="unfinished"></translation>
+        <translation>孔洞</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Selection</source>
-        <translation type="unfinished"></translation>
+        <translation>选区</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Paint selection only</source>
-        <translation type="unfinished"></translation>
+        <translation>仅在选区内绘画</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>If checked, only paint within the selection bounds</source>
-        <translation type="unfinished"></translation>
+        <translation>勾选后，只在选区范围内绘画</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Size:</source>
-        <translation type="unfinished"></translation>
+        <translation>大小：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Current/initial brush size (in pixels) for the MyPaint brush tool.</source>
-        <translation type="unfinished"></translation>
+        <translation>MyPaint 画笔工具当前/初始的画笔大小（像素）。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Paint Tool</source>
-        <translation type="unfinished"></translation>
+        <translation>画笔工具</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Selection mode:</source>
-        <translation type="unfinished"></translation>
+        <translation>选区模式：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>How new selection shapes combine with the existing selection: 'Add' adds to it, 'Subtract' removes from it, 'Replace' discards it, and 'Intersect' keeps only the overlap. The selection add and subtract modifiers override this for one gesture.</source>
-        <translation type="unfinished"></translation>
+        <translation>新的选区形状如何与现有选区组合：“添加”并入现有选区，“减去”从中移除，“替换”丢弃现有选区，“相交”只保留重叠部分。按住选区添加或减去修饰键时，本次操作改用对应的模式。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Add</source>
-        <translation type="unfinished"></translation>
+        <translation>添加</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Subtract</source>
-        <translation type="unfinished"></translation>
+        <translation>减去</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Replace</source>
-        <translation type="unfinished"></translation>
+        <translation>替换</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Intersect</source>
-        <translation type="unfinished"></translation>
+        <translation>相交</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Fixed 1:1 aspect ratio</source>
-        <translation type="unfinished"></translation>
+        <translation>固定 1:1 宽高比</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>If checked, rectangle and ellipse selections are always square or circular, as if the fixed aspect ratio modifier were held.</source>
-        <translation type="unfinished"></translation>
+        <translation>勾选后，矩形和椭圆选区始终为正方形或圆形，如同按住了固定宽高比修饰键。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Current/initial brush size (in pixels) for the selection tool.</source>
-        <translation type="unfinished"></translation>
+        <translation>选区画笔当前/初始的画笔大小（像素）。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Brush Selection</source>
-        <translation type="unfinished"></translation>
+        <translation>选区画笔</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Current/initial brush size (in pixels) for the draw tool.</source>
-        <translation type="unfinished"></translation>
+        <translation>绘图工具当前/初始的画笔大小（像素）。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Draw Tool</source>
-        <translation type="unfinished"></translation>
+        <translation>绘图工具</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Opacity:</source>
-        <translation type="unfinished"></translation>
+        <translation>不透明度：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Draw tool color opacity</source>
-        <translation type="unfinished"></translation>
+        <translation>绘图工具的颜色不透明度</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Hardness:</source>
-        <translation type="unfinished"></translation>
+        <translation>硬度：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Draw tool brush hardness</source>
-        <translation type="unfinished"></translation>
+        <translation>绘图工具的画笔硬度</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Pen pressure=size:</source>
-        <translation type="unfinished"></translation>
+        <translation>笔压影响大小：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Drawing tablet pen pressure affects draw tool brush size.</source>
-        <translation type="unfinished"></translation>
+        <translation>数位板笔压影响绘图工具的画笔大小。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Pen pressure=opacity:</source>
-        <translation type="unfinished"></translation>
+        <translation>笔压影响不透明度：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Drawing tablet pen pressure affects draw tool brush opacity.</source>
-        <translation type="unfinished"></translation>
+        <translation>数位板笔压影响绘图工具的画笔不透明度。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Pen pressure=hardness:</source>
-        <translation type="unfinished"></translation>
+        <translation>笔压影响硬度：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Drawing tablet pen pressure affects draw tool brush hardness.</source>
-        <translation type="unfinished"></translation>
+        <translation>数位板笔压影响绘图工具的画笔硬度。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Draw tool Qt brush style to apply</source>
-        <translation type="unfinished"></translation>
+        <translation>绘图工具使用的 Qt 画刷图案</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Antialiasing</source>
-        <translation type="unfinished"></translation>
+        <translation>抗锯齿</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Smooth out jagged edges.</source>
-        <translation type="unfinished"></translation>
+        <translation>平滑锯齿状边缘。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Eraser size:</source>
-        <translation type="unfinished"></translation>
+        <translation>橡皮擦大小：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Current/initial brush size (in pixels) for the eraser tool.</source>
-        <translation type="unfinished"></translation>
+        <translation>橡皮擦工具当前/初始的画笔大小（像素）。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Eraser Tool</source>
-        <translation type="unfinished"></translation>
+        <translation>橡皮擦工具</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Filter:</source>
-        <translation type="unfinished"></translation>
+        <translation>滤镜：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Selected image filter</source>
-        <translation type="unfinished"></translation>
+        <translation>所选的图像滤镜</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Filter Tool</source>
-        <translation type="unfinished"></translation>
+        <translation>滤镜画笔工具</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Filter parameters:</source>
-        <translation type="unfinished"></translation>
+        <translation>滤镜参数：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Cached parameters for all filters</source>
-        <translation type="unfinished"></translation>
+        <translation>所有滤镜的缓存参数</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Current/initial brush size (in pixels) for the filter tool.</source>
-        <translation type="unfinished"></translation>
+        <translation>滤镜画笔当前/初始的画笔大小（像素）。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Filter tool color opacity</source>
-        <translation type="unfinished"></translation>
+        <translation>滤镜画笔的颜色不透明度</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Filter tool brush hardness</source>
-        <translation type="unfinished"></translation>
+        <translation>滤镜画笔的画笔硬度</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Drawing tablet pen pressure affects filter tool brush size.</source>
-        <translation type="unfinished"></translation>
+        <translation>数位板笔压影响滤镜画笔的画笔大小。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Drawing tablet pen pressure affects filter tool brush opacity.</source>
-        <translation type="unfinished"></translation>
+        <translation>数位板笔压影响滤镜画笔的画笔不透明度。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Drawing tablet pen pressure affects filter tool brush hardness.</source>
-        <translation type="unfinished"></translation>
+        <translation>数位板笔压影响滤镜画笔的画笔硬度。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Current/initial brush size (in pixels) for the smudge tool.</source>
-        <translation type="unfinished"></translation>
+        <translation>涂抹工具当前/初始的画笔大小（像素）。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Smudge Tool</source>
-        <translation type="unfinished"></translation>
+        <translation>涂抹工具</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Smudge tool color opacity</source>
-        <translation type="unfinished"></translation>
+        <translation>涂抹工具的颜色不透明度</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Smudge tool brush hardness</source>
-        <translation type="unfinished"></translation>
+        <translation>涂抹工具的画笔硬度</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Drawing tablet pen pressure affects smudge tool brush size.</source>
-        <translation type="unfinished"></translation>
+        <translation>数位板笔压影响涂抹工具的画笔大小。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Drawing tablet pen pressure affects smudge tool brush opacity.</source>
-        <translation type="unfinished"></translation>
+        <translation>数位板笔压影响涂抹工具的画笔不透明度。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Drawing tablet pen pressure affects smudge tool brush hardness.</source>
-        <translation type="unfinished"></translation>
+        <translation>数位板笔压影响涂抹工具的画笔硬度。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Current/initial brush size (in pixels) for the clone stamp tool.</source>
-        <translation type="unfinished"></translation>
+        <translation>仿制图章工具当前/初始的画笔大小（像素）。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Clone Stamp Tool</source>
-        <translation type="unfinished"></translation>
+        <translation>仿制图章工具</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Clone stamp tool color opacity</source>
-        <translation type="unfinished"></translation>
+        <translation>仿制图章工具的颜色不透明度</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Clone stamp tool brush hardness</source>
-        <translation type="unfinished"></translation>
+        <translation>仿制图章工具的画笔硬度</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Drawing tablet pen pressure affects clone stamp tool brush size.</source>
-        <translation type="unfinished"></translation>
+        <translation>数位板笔压影响仿制图章工具的画笔大小。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Drawing tablet pen pressure affects clone stamp tool brush opacity.</source>
-        <translation type="unfinished"></translation>
+        <translation>数位板笔压影响仿制图章工具的画笔不透明度。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Drawing tablet pen pressure affects clone stamp tool brush hardness.</source>
-        <translation type="unfinished"></translation>
+        <translation>数位板笔压影响仿制图章工具的画笔硬度。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>If checked, the clone stamp copies from every visible layer combined, not just the current layer.</source>
-        <translation type="unfinished"></translation>
+        <translation>勾选后，仿制图章从所有可见图层合并后的结果复制，而不只是当前图层。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Source mode:</source>
-        <translation type="unfinished"></translation>
+        <translation>源模式：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Control if and when the source point tracks cursor movement.</source>
-        <translation type="unfinished"></translation>
+        <translation>控制源点是否以及何时跟随光标移动。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Fixed offset</source>
-        <translation type="unfinished"></translation>
+        <translation>固定偏移</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Dynamic offset</source>
-        <translation type="unfinished"></translation>
+        <translation>动态偏移</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Fixed position</source>
-        <translation type="unfinished"></translation>
+        <translation>固定位置</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Shape type:</source>
-        <translation type="unfinished"></translation>
+        <translation>形状类型：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Type of shape to draw.</source>
-        <translation type="unfinished"></translation>
+        <translation>要绘制的形状类型。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Shape Tool</source>
-        <translation type="unfinished"></translation>
+        <translation>形状工具</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Vertex count:</source>
-        <translation type="unfinished"></translation>
+        <translation>顶点数：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Polygon vertex count.</source>
-        <translation type="unfinished"></translation>
+        <translation>多边形的顶点数。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Inner radius fraction:</source>
-        <translation type="unfinished"></translation>
+        <translation>内半径比例：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Distance from the center to inner star points, as a fraction of the distance to the outer points</source>
-        <translation type="unfinished"></translation>
+        <translation>从中心到星形内侧顶点的距离，以到外侧顶点距离的比例表示</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Line color source:</source>
-        <translation type="unfinished"></translation>
+        <translation>线条颜色来源：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Where the shape outline color comes from: the foreground color, the custom line color, or the secondary gradient.</source>
-        <translation type="unfinished"></translation>
+        <translation>形状轮廓颜色的来源：前景色、自定义线条颜色或第二渐变。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>From foreground</source>
-        <translation type="unfinished"></translation>
+        <translation>前景色</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Custom color</source>
-        <translation type="unfinished"></translation>
+        <translation>自定义颜色</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>From gradient</source>
-        <translation type="unfinished"></translation>
+        <translation>渐变</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Custom line color</source>
-        <translation type="unfinished"></translation>
+        <translation>自定义线条颜色</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Shape outline color when the line color source is custom.</source>
-        <translation type="unfinished"></translation>
+        <translation>线条颜色来源为自定义时的形状轮廓颜色。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Line style:</source>
-        <translation type="unfinished"></translation>
+        <translation>线条样式：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Shape outline drawing style.</source>
-        <translation type="unfinished"></translation>
+        <translation>形状轮廓的绘制样式。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Line join style:</source>
-        <translation type="unfinished"></translation>
+        <translation>线条接合样式：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Shape outline connection drawing style.</source>
-        <translation type="unfinished"></translation>
+        <translation>形状轮廓转角处的绘制样式。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Dash pattern:</source>
-        <translation type="unfinished"></translation>
+        <translation>虚线样式：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Dash length followed by space length, for any number of dash/space pairs.</source>
-        <translation type="unfinished"></translation>
+        <translation>先写虚线长度，再写间隔长度，可填写任意多对虚线/间隔。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Line width:</source>
-        <translation type="unfinished"></translation>
+        <translation>线条宽度：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Shape tool line width.</source>
-        <translation type="unfinished"></translation>
+        <translation>形状工具的线条宽度。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Shape fill pattern</source>
-        <translation type="unfinished"></translation>
+        <translation>形状填充图案</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Fill color source:</source>
-        <translation type="unfinished"></translation>
+        <translation>填充颜色来源：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Where the shape fill color comes from: the background color, the foreground color, the custom fill color, or the main gradient.</source>
-        <translation type="unfinished"></translation>
+        <translation>形状填充颜色的来源：背景色、前景色、自定义填充颜色或主渐变。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>From background</source>
-        <translation type="unfinished"></translation>
+        <translation>背景色</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Gradient target</source>
-        <translation type="unfinished"></translation>
+        <translation>渐变目标</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Which gradient the shape tool's Gradient section edits while both the outline and fill use one.</source>
-        <translation type="unfinished"></translation>
+        <translation>轮廓和填充都使用渐变时，形状工具的“渐变”分区编辑哪一个渐变。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>OUTLINE</source>
-        <translation type="unfinished"></translation>
+        <translation>轮廓</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>FILL</source>
-        <translation type="unfinished"></translation>
+        <translation>填充</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Custom fill color</source>
-        <translation type="unfinished"></translation>
+        <translation>自定义填充颜色</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Shape fill color when the fill color source is custom.</source>
-        <translation type="unfinished"></translation>
+        <translation>填充颜色来源为自定义时的形状填充颜色。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Saved main window geometry</source>
-        <translation type="unfinished"></translation>
+        <translation>已保存的主窗口位置和大小</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>JSON with the main window's normal bounds, window state and display when it last closed.</source>
-        <translation type="unfinished"></translation>
+        <translation>主窗口上次关闭时的常规边界、窗口状态和所在显示器，以 JSON 格式保存。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Window placement</source>
-        <translation type="unfinished"></translation>
+        <translation>窗口位置</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Saved panel layout</source>
-        <translation type="unfinished"></translation>
+        <translation>已保存的面板布局</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Base64 QMainWindow.saveState data with the panel docks' placement when the window last closed.</source>
-        <translation type="unfinished"></translation>
+        <translation>窗口上次关闭时各停靠面板的位置，以 Base64 编码的 QMainWindow.saveState 数据保存。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Named panel layouts</source>
-        <translation type="unfinished"></translation>
+        <translation>命名的面板布局</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Panel layouts the user saved by name, each holding the dock arrangement only: base64 QMainWindow.saveState data under 'state'.</source>
-        <translation type="unfinished"></translation>
+        <translation>用户按名称保存的面板布局，每个只保存停靠排列：“state”下的 Base64 编码 QMainWindow.saveState 数据。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Layer thumbnail size:</source>
-        <translation type="unfinished"></translation>
+        <translation>图层缩略图大小：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Size of the previews in the layer panel's rows. 'Auto' uses large previews when the panel has room for them.</source>
-        <translation type="unfinished"></translation>
+        <translation>图层面板各行中预览图的大小。“自动”在面板空间足够时使用大预览图。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Auto</source>
-        <translation type="unfinished"></translation>
+        <translation>自动</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Small</source>
-        <translation type="unfinished"></translation>
+        <translation>小</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Medium</source>
-        <translation type="unfinished"></translation>
+        <translation>中</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Large</source>
-        <translation type="unfinished"></translation>
+        <translation>大</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
