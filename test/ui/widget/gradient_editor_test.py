@@ -1,4 +1,4 @@
-"""Tests GradientEditor: stop edits, controls and the color pair swatch all write Cache.GRADIENT, the stop color dialog
+"""Tests GradientEditor: stop edits, controls and the color pair button all write Cache.GRADIENT, the stop color dialog
 edits a stop live, and saved gradients load into the key the editor edits."""
 from unittest.mock import patch
 
@@ -12,8 +12,10 @@ from intrapaint.config.cache import Cache
 from intrapaint.controller import color_controller, gradient_controller
 from intrapaint.controller.gradient_controller import MAX_SAVED_GRADIENTS
 from intrapaint.ui.input_fields.geometry_block import DEGREE_SUFFIX
-from intrapaint.ui.widget.gradient_editor import (GRADIENT_MIME_TYPE, SAVE_GRADIENT_FULL_TOOLTIP, GradientEditor,
-                                                  GradientSwatch, GradientSwatchGrid, gradient_summary)
+from intrapaint.ui.input_fields.slider_field import SliderField
+from intrapaint.ui.widget.gradient_editor import (GRADIENT_MIME_TYPE, RESET_LABEL, RESET_TOOLTIP,
+                                                  SAVE_GRADIENT_FULL_TOOLTIP, GradientEditor, GradientSwatch,
+                                                  GradientSwatchGrid, gradient_summary)
 from intrapaint.ui.widget.panel_header import PanelPopover
 from intrapaint.util.visual.gradient import MIN_STOPS, Gradient, GradientKind, GradientSpread
 from test.base_test_case import IntraPaintTestCase
@@ -26,14 +28,6 @@ EDITOR_WIDTH = 210
 
 def _cached(cache: Cache) -> Gradient:
     return Gradient.deserialize(cache.get(Cache.GRADIENT))
-
-
-def _click_color_pair_swatch(editor: GradientEditor) -> None:
-    grid = editor.saved_panel.grid
-    rect = grid.color_pair_rect()
-    assert rect is not None
-    press(grid, QPointF(rect.center()))
-    release(grid, QPointF(rect.center()))
 
 
 def _is_highlighted(grid: GradientSwatchGrid, rect: QRect) -> bool:
@@ -113,25 +107,55 @@ class GradientEditorTest(IntraPaintTestCase):
         QTest.mouseRelease(self.bar, Qt.MouseButton.LeftButton, pos=away)
         self.assertEqual(len(_cached(self.cache).stops), MIN_STOPS)
 
-    def test_color_pair_swatch_restores_color_pair(self) -> None:
-        """The color pair swatch makes the stops follow the color pair again, keeping the type, angle and spread, and
-        is highlighted only while they follow it."""
-        grid = self.editor.saved_panel.grid
-        grid.resize(EDITOR_WIDTH, 100)
-        rect = grid.color_pair_rect()
-        assert rect is not None
-        self.assertTrue(_is_highlighted(grid, rect))
+    def test_color_pair_button_restores_color_pair(self) -> None:
+        """The color pair button makes the stops follow the color pair again, keeping the type, angle and spread, and
+        is checked only while they follow it, including after a click on it while checked."""
+        button = self.editor.color_pair_button
+        self.assertTrue(button.isChecked())
+        button.click()
+        self.assertTrue(button.isChecked())
+        self.assertTrue(_cached(self.cache).follows_color_pair)
         self.bar.add_stop(0.5)
         self.editor.kind_combo.setCurrentIndex(self.editor.kind_combo.findData(GradientKind.RADIAL.value))
         self.editor.spread_combo.setCurrentIndex(self.editor.spread_combo.findData(GradientSpread.REFLECT.value))
-        self.assertFalse(_is_highlighted(grid, rect))
-        _click_color_pair_swatch(self.editor)
+        self.assertFalse(button.isChecked())
+        button.click()
         gradient = _cached(self.cache)
         self.assertTrue(gradient.follows_color_pair)
         self.assertEqual(len(gradient.stops), 2)
         self.assertEqual(gradient.kind, GradientKind.RADIAL)
         self.assertEqual(gradient.spread, GradientSpread.REFLECT)
-        self.assertTrue(_is_highlighted(grid, rect))
+        self.assertTrue(button.isChecked())
+
+    def test_color_pair_button_shares_the_angle_row(self) -> None:
+        """Beside the angle slider the color pair button is icon-only, with its label in the tooltip, and the slider
+        takes the rest of the row. With no angle, the button shows its label across the row."""
+        button = self.editor.color_pair_button
+        self.assertIsInstance(self.editor.angle_field, SliderField)
+        self.editor.resize(EDITOR_WIDTH * 2, self.editor.sizeHint().height())
+        self.editor.layout().activate()
+        self.assertEqual(button.text(), '')
+        self.assertFalse(button.icon().isNull())
+        self.assertEqual(button.toolTip(), f'{RESET_LABEL}\n{RESET_TOOLTIP}')
+        self.assertEqual(self.editor.angle_field.geometry().right(), self.editor.width() - 1)
+        self.assertLess(button.width(), self.editor.width() // 4)
+
+        self.editor.kind_combo.setCurrentIndex(self.editor.kind_combo.findData(GradientKind.RADIAL.value))
+        self.editor.layout().activate()
+        self.assertEqual(button.text(), RESET_LABEL)
+        self.assertEqual(button.toolTip(), RESET_TOOLTIP)
+        self.assertEqual(button.width(), self.editor.width())
+
+    def test_color_pair_icon_follows_the_colors(self) -> None:
+        """The color pair button's icon shows the foreground at its top left and the background at its bottom right,
+        and follows color changes."""
+        def _corners() -> tuple[QColor, QColor]:
+            image = self.editor.color_pair_button.icon().pixmap(16, 16).toImage()
+            return image.pixelColor(3, 3), image.pixelColor(image.width() - 4, image.height() - 4)
+
+        self.assertEqual(_corners(), (FOREGROUND, BACKGROUND))
+        color_controller.set_foreground(self.cache, QColor(0, 255, 0), commit=False)
+        self.assertEqual(_corners(), (QColor(0, 255, 0), BACKGROUND))
 
     def test_controls_write_cache(self) -> None:
         """The type, spread and angle controls each write the cache. Spread disables for conical, and the angle field
@@ -288,8 +312,7 @@ class StopColorDialogTest(IntraPaintTestCase):
 
     def test_reset_closes_the_dialog(self) -> None:
         self._open().selected_color = QColor(0, 255, 0)
-        self.editor.saved_panel.grid.resize(EDITOR_WIDTH, 100)
-        _click_color_pair_swatch(self.editor)
+        self.editor.color_pair_button.click()
         self.assertIsNone(self.editor.stop_color_dialog)
         self.assertTrue(_cached(self.cache).follows_color_pair)
 
@@ -372,7 +395,7 @@ def _fixed(angle: float) -> Gradient:
 
 def _swatch_center(grid: GradientSwatchGrid, index: int) -> QPointF:
     """Returns the center of the swatch for `grid.gradients()[index]`."""
-    return QPointF(grid.gradient_rect(index).center())
+    return QPointF(grid.swatch_rect(index).center())
 
 
 def _drop(grid: GradientSwatchGrid, mime_data: QMimeData, point: QPointF) -> None:
@@ -438,11 +461,8 @@ class SavedGradientsTest(IntraPaintTestCase):
     def test_current_gradient_is_highlighted(self) -> None:
         """The swatch matching the edited gradient gets the highlight border."""
         self.cache.set(Cache.GRADIENT, _fixed(10.0).serialize())
-        self.assertTrue(_is_highlighted(self.grid, self.grid.gradient_rect(0)))
-        self.assertFalse(_is_highlighted(self.grid, self.grid.gradient_rect(1)))
-        color_pair_rect = self.grid.color_pair_rect()
-        assert color_pair_rect is not None
-        self.assertFalse(_is_highlighted(self.grid, color_pair_rect))
+        self.assertTrue(_is_highlighted(self.grid, self.grid.swatch_rect(0)))
+        self.assertFalse(_is_highlighted(self.grid, self.grid.swatch_rect(1)))
 
     def test_drag_carries_gradient_and_drop_reorders(self) -> None:
         """Dragging a swatch carries its gradient without clicking it, and dropping it moves it in the list."""
@@ -460,7 +480,7 @@ class SavedGradientsTest(IntraPaintTestCase):
             release(self.grid, _swatch_center(self.grid, 1))
         self.assertEqual(self.cache.get(Cache.GRADIENT), '')
         self.assertEqual(len(dragged), 1)
-        end = QPointF(self.grid.gradient_rect(1).right() + 2, self.grid.gradient_rect(1).center().y())
+        end = QPointF(self.grid.swatch_rect(1).right() + 2, self.grid.swatch_rect(1).center().y())
         _drop(self.grid, dragged[0], end)
         self.assertEqual(self.app_config.get(AppConfig.SAVED_GRADIENTS),
                          [Gradient().serialize(), _fixed(10.0).serialize()])
@@ -475,7 +495,7 @@ class SavedGradientsTest(IntraPaintTestCase):
     def test_swatch_uses_the_color_pair(self) -> None:
         """A saved gradient that follows the color pair draws with the current colors, and repaints when they
         change."""
-        rect = self.grid.gradient_rect(1)
+        rect = self.grid.swatch_rect(1)
 
         def _left() -> QColor:
             return self.grid.grab().toImage().pixelColor(rect.left() + 3, rect.center().y())
@@ -484,28 +504,25 @@ class SavedGradientsTest(IntraPaintTestCase):
         color_controller.set_foreground(self.cache, QColor(0, 255, 0), commit=False)
         self.assertGreater(_left().green(), _left().red())
 
-    def test_color_pair_swatch_is_not_a_saved_gradient(self) -> None:
-        """The color pair swatch comes first, apart from the saved list: a full list still shows it, it can't be dragged,
-        a drop before it lands first in the list, and right-clicking it offers no menu."""
+    def test_swatches_show_the_angle(self) -> None:
+        """Saved gradients with the same stops at different angles draw differently: a 90 degree swatch runs from
+        bottom to top."""
+        self.app_config.set(AppConfig.SAVED_GRADIENTS, [_fixed(0.0).serialize(), _fixed(90.0).serialize()])
+        image = self.grid.grab().toImage()
+        for index, bottom_is_redder in ((0, False), (1, True)):
+            rect = self.grid.swatch_rect(index)
+            top = image.pixelColor(rect.center().x(), rect.top() + 2)
+            bottom = image.pixelColor(rect.center().x(), rect.bottom() - 2)
+            self.assertEqual(bottom.red() - top.red() > 32, bottom_is_redder)
+
+    def test_buttons_stack_once_the_swatches_wrap(self) -> None:
+        """Save and Remove sit side by side while the swatches fit in one row beside them, and stack once they
+        wrap."""
+        self.saved.resize(EDITOR_WIDTH, 100)
+        self.app_config.set(AppConfig.SAVED_GRADIENTS, [_fixed(10.0).serialize()])
+        self.assertFalse(self.saved.buttons_stacked)
         self.app_config.set(AppConfig.SAVED_GRADIENTS,
                             [_fixed(float(angle)).serialize() for angle in range(MAX_SAVED_GRADIENTS)])
-        self.assertEqual(len(self.grid.gradients()), MAX_SAVED_GRADIENTS)
-        self.assertEqual(len(self.grid.items()), MAX_SAVED_GRADIENTS + 1)
-        color_pair_rect = self.grid.color_pair_rect()
-        assert color_pair_rect is not None
-        self.assertEqual(self.grid.gradient_index_at(color_pair_rect.center()), -1)
-        self.app_config.set(AppConfig.SAVED_GRADIENTS, [_fixed(10.0).serialize(), _fixed(20.0).serialize()])
-        center = QPointF(color_pair_rect.center())
-        with patch.object(QDrag, 'exec') as drag_exec:
-            press(self.grid, center)
-            move(self.grid, _swatch_center(self.grid, 1))
-            release(self.grid, _swatch_center(self.grid, 1))
-        drag_exec.assert_not_called()
-        mime_data = QMimeData()
-        mime_data.setData(GRADIENT_MIME_TYPE, _fixed(20.0).serialize().encode('utf-8'))
-        _drop(self.grid, mime_data, QPointF(color_pair_rect.left(), color_pair_rect.center().y()))
-        self.assertEqual(self.app_config.get(AppConfig.SAVED_GRADIENTS),
-                         [_fixed(20.0).serialize(), _fixed(10.0).serialize()])
-        # A menu would fail the test, since it blocks offscreen:
-        self.grid.customContextMenuRequested.emit(color_pair_rect.center())
-        self.assertEqual(len(gradient_controller.saved_gradients(self.app_config)), 2)
+        self.assertTrue(self.saved.buttons_stacked)
+        self.app_config.set(AppConfig.SAVED_GRADIENTS, [])
+        self.assertFalse(self.saved.buttons_stacked)
