@@ -530,8 +530,8 @@ class GeneratorManagerTest(IntraPaintTestCase):
             self.processes.run_tasks()
             window = self._open_setup_window()
             window.select_row(entry.id)
-            window._extra_args_field.setText('--lowvram')  # pylint: disable=protected-access
-            window._extra_args_field.editingFinished.emit()  # pylint: disable=protected-access
+            window.launch_settings().extra_args_field.setText('--lowvram')
+            window.launch_settings().extra_args_field.editingFinished.emit()
             self.assertEqual(window.status_text()[1], 'Restart to apply the new launch settings.')
             self.loaded.clear()
             window.restart_requested.emit(entry.id)

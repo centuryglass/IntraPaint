@@ -423,13 +423,13 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
         folder_only = SavedBackend.create(KIND_COMFYUI, 'http://127.0.0.1:8190')
         folder_only.install = {'path': '/sm/ComfyUI', 'owner': 'stability_matrix'}
         window = self._window((launchable, folder_only, self.webui))
-        # pylint: disable=protected-access
+        settings = window.launch_settings()
         self.assertTrue(window.is_launch_section_shown())
-        self.assertEqual(window._install_field.text(), '/home/user/ComfyUI')
-        self.assertEqual(window._extra_args_field.text(), '--output-directory "/my images"')
-        self.assertFalse(window._start_with_app_box.isChecked())
-        self.assertTrue(window._stop_on_exit_box.isChecked())
-        self.assertEqual(window._accelerator_value.text(), 'Checking...')
+        self.assertEqual(settings.install_field.text(), '/home/user/ComfyUI')
+        self.assertEqual(settings.extra_args_field.text(), '--output-directory "/my images"')
+        self.assertFalse(settings.start_with_app_box.isChecked())
+        self.assertTrue(settings.stop_on_exit_box.isChecked())
+        self.assertEqual(settings.accelerator_value.text(), 'Checking...')
         for key in (folder_only.id, self.webui.id):
             with self.subTest(key=key):
                 window.select_row(key)
@@ -441,21 +441,21 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
         window = self._window((entry,))
         changes: list[str] = []
         window.launch_settings_changed.connect(changes.append)
-        # pylint: disable=protected-access
-        window._start_with_app_box.click()
-        window._stop_on_exit_box.click()
-        window._extra_args_field.setText('--lowvram  --output-directory "/my images"')
-        window._extra_args_field.editingFinished.emit()
-        window._extra_args_field.editingFinished.emit()
+        settings = window.launch_settings()
+        settings.start_with_app_box.click()
+        settings.stop_on_exit_box.click()
+        settings.extra_args_field.setText('--lowvram  --output-directory "/my images"')
+        settings.extra_args_field.editingFinished.emit()
+        settings.extra_args_field.editingFinished.emit()
         install = load_backends(self.cache)[0].install
         assert install is not None
         self.assertEqual((install['start_with_intrapaint'], install['stop_on_exit'], install['extra_args']),
                          (False, False, ['--lowvram', '--output-directory', '/my images']))
         self.assertEqual(changes, [entry.id] * 3)
-        self.assertEqual(window._extra_args_field.text(), '--lowvram --output-directory "/my images"')
+        self.assertEqual(settings.extra_args_field.text(), '--lowvram --output-directory "/my images"')
         opened: list[QUrl] = []
         with patch(f'{WINDOW_MODULE}.open_url', opened.append):
-            window._open_folder_button.click()
+            settings.open_button.click()
         self.assertEqual([url.toLocalFile() for url in opened], ['/home/user/ComfyUI'])
 
     def test_accelerator_from_check(self) -> None:
@@ -469,7 +469,7 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
             with self.subTest(expected=expected):
                 install = None if findings is None else comfyui_install(findings=findings)
                 self._check(window, CheckResult(False, [], install))
-                self.assertEqual(window._accelerator_value.text(), expected)  # pylint: disable=W0212
+                self.assertEqual(window.launch_settings().accelerator_value.text(), expected)
 
     def test_strip_launch_buttons(self) -> None:
         """Start shows while the install isn't running, starting or answering, and Restart and Stop while the

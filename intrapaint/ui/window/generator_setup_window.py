@@ -13,16 +13,17 @@ Network checks and detection run through a task runner, an `AsyncTask` per call 
 start only while the window is visible: a timer starts a status round whenever none is running, selecting a backend
 checks it, and opening the add page scans this computer.
 """
+# pylint: disable=too-many-lines
+# One window class until #1440 moves the add page into a widget of its own.
 import datetime
 from dataclasses import dataclass
 from functools import partial
 from typing import Any, Callable, Optional
 
-from PySide6.QtCore import QObject, QProcess, QSize, Qt, QTimer, QUrl, Signal
+from PySide6.QtCore import QObject, QSize, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QColor, QDesktopServices, QFont, QHideEvent, QIcon, QPalette, QShowEvent
-from PySide6.QtWidgets import QApplication, QCheckBox, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QLabel, \
-    QLayout, QLineEdit, QPlainTextEdit, QPushButton, QScrollArea, QStackedWidget, QVBoxLayout, QWidget
-from sd_backend_client import FindingCode
+from PySide6.QtWidgets import QApplication, QFileDialog, QFrame, QHBoxLayout, QLabel, QLayout, QLineEdit, \
+    QPlainTextEdit, QPushButton, QScrollArea, QStackedWidget, QVBoxLayout, QWidget
 
 from intrapaint.config.cache import Cache
 from intrapaint.config.saved_backends import BackendTarget, KIND_COMFYUI, KIND_LABELS, KIND_WEBUI, \
@@ -30,9 +31,8 @@ from intrapaint.config.saved_backends import BackendTarget, KIND_COMFYUI, KIND_L
     save_backend
 from intrapaint.controller.image_generation.backend_detection import CheckResult, FoundBackend, check_backend, \
     entry_install_path, find_in_folder, find_local_backends, probe_local_servers, save_found
-from intrapaint.controller.image_generation.backend_install.managed_comfyui import INSTALL_EXTRA_ARGS_KEY, \
-    INSTALL_LAUNCH_COMMAND_KEY, INSTALL_OWNER_KEY, INSTALL_START_WITH_APP_KEY, INSTALL_STOP_ON_EXIT_KEY, \
-    install_extra_args, install_switch
+from intrapaint.controller.image_generation.backend_install.managed_comfyui import INSTALL_LAUNCH_COMMAND_KEY, \
+    INSTALL_OWNER_KEY
 from intrapaint.controller.image_generation.backend_status import BackendState, BackendStatus, DetectedBackend, \
     detect_backend, probe_backend
 from intrapaint.controller.image_generation.image_generator import ImageGenerator
@@ -44,6 +44,7 @@ from intrapaint.ui.widget.status_dot import OK_COLOR, failure_color, warning_col
 from intrapaint.ui.window.backend_checks import Check, CheckAction, ChecksView, SETUP_GUIDE_URL, build_checks
 from intrapaint.ui.window.backend_list_widgets import Badge, BackendRow, STRIP_MARGIN, StatusStrip, dim_label
 from intrapaint.ui.window.found_backends_card import FoundBackendsCard, VARIANT_LABELS, entry_name
+from intrapaint.ui.window.launch_settings import ACCELERATOR_CHECKING, LaunchSettings, accelerator_text
 from intrapaint.util.async_task import AsyncTask
 from intrapaint.util.layout import add_layout
 from intrapaint.util.shared_constants import APP_ICON_PATH
@@ -94,22 +95,6 @@ NAME_TOOLTIP = _tr('Rename this backend')
 CONNECTION_SECTION_TITLE = _tr('Connection')
 ADDRESS_LABEL = _tr('Address')
 LAUNCH_SECTION_TITLE = _tr('Launch')
-INSTALL_LABEL = _tr('Install')
-OPEN_FOLDER_BUTTON = _tr('Open')
-ACCELERATOR_LABEL = _tr('Accelerator')
-ACCELERATOR_TOOLTIP = _tr('Whether ComfyUI runs on a GPU or the CPU depends on the PyTorch build installed with it.')
-ACCELERATOR_CHECKING = _tr('Checking...')
-ACCELERATOR_UNKNOWN = _tr('Unknown')
-ACCELERATOR_FROM_TORCH = _tr('Set by its PyTorch install')
-ACCELERATOR_CPU_ONLY = _tr('CPU only (PyTorch {version})')
-ACCELERATOR_NO_TORCH = _tr('None: PyTorch is not installed')
-EXTRA_ARGS_LABEL = _tr('Extra arguments')
-EXTRA_ARGS_PLACEHOLDER = '--lowvram --preview-method auto'
-EXTRA_ARGS_TOOLTIP = _tr('Arguments added to the ComfyUI command line. IntraPaint sets --port and --listen itself.')
-START_WITH_APP_SWITCH = _tr('Start with IntraPaint')
-START_WITH_APP_TOOLTIP = _tr('Start this install when IntraPaint opens and nothing answers at its address')
-STOP_ON_EXIT_SWITCH = _tr('Stop on exit')
-STOP_ON_EXIT_TOOLTIP = _tr('Stop this install when IntraPaint quits, if IntraPaint started it')
 LOG_SECTION_TITLE = _tr('Log')
 CHECKS_SECTION_TITLE = _tr('Checks')
 GUIDE_LINK = _tr('Manual setup guide')
@@ -226,28 +211,10 @@ class _Row:
         return BackendTarget.for_entry(self.entry) if self.entry is not None else BackendTarget.local_default(self.kind)
 
 
-def _join_args(args: list[str]) -> str:
-    """Returns arguments as one line that `QProcess.splitCommand` splits back into them."""
-    return ' '.join(arg if arg != '' and not any(char.isspace() or char == '"' for char in arg)
-                    else '"' + arg.replace('"', '"""') + '"' for arg in args)
-
-
 def _is_launchable(row: '_Row') -> bool:
     """Returns whether a row's saved install is one IntraPaint can start."""
     install = None if row.entry is None else row.entry.install
     return row.kind == KIND_COMFYUI and install is not None and INSTALL_LAUNCH_COMMAND_KEY in install
-
-
-def _accelerator_text(check: CheckResult) -> str:
-    """Returns what a check found about the hardware an install's PyTorch build runs on."""
-    if check.install is None:
-        return ACCELERATOR_UNKNOWN
-    for finding in check.install.findings:
-        if finding.code == FindingCode.TORCH_MISSING:
-            return ACCELERATOR_NO_TORCH
-        if finding.code == FindingCode.CPU_ONLY_TORCH:
-            return ACCELERATOR_CPU_ONLY.format(version=finding.details.get('torch_version', ''))
-    return ACCELERATOR_FROM_TORCH
 
 
 def _status_color(state: Optional[BackendState], widget: QWidget) -> QColor:
@@ -282,6 +249,10 @@ def _guide_link() -> QLabel:
 
 def _open_link(link: str) -> None:
     open_url(QUrl(link))
+
+
+def _open_folder(path: str) -> None:
+    open_url(QUrl.fromLocalFile(path))
 
 
 class GeneratorSetupWindow(QWidget):
@@ -468,7 +439,10 @@ class GeneratorSetupWindow(QWidget):
         connection_layout.addWidget(self._address_field, stretch=1)
         self._connection_section = PanelSection(CONNECTION_SECTION_TITLE, connection_body)
         layout.addWidget(self._connection_section)
-        self._launch_section = PanelSection(LAUNCH_SECTION_TITLE, self._build_launch_body())
+        self._launch_settings = LaunchSettings()
+        self._launch_settings.value_changed.connect(self._save_install_value)
+        self._launch_settings.open_folder_requested.connect(_open_folder)
+        self._launch_section = PanelSection(LAUNCH_SECTION_TITLE, self._launch_settings)
         self._launch_section.setVisible(False)
         layout.addWidget(self._launch_section)
 
@@ -489,46 +463,6 @@ class GeneratorSetupWindow(QWidget):
         footer.addWidget(self._remove_button)
         add_layout(layout, footer)
         return page
-
-    def _build_launch_body(self) -> QWidget:
-        body = QWidget()
-        grid = QGridLayout(body)
-        grid.setContentsMargins(0, 4, 0, 4)
-        grid.setColumnStretch(1, 1)
-        grid.addWidget(QLabel(INSTALL_LABEL), 0, 0)
-        folder_row = QHBoxLayout()
-        self._install_field = QLineEdit()
-        self._install_field.setReadOnly(True)
-        self._open_folder_button = QPushButton(OPEN_FOLDER_BUTTON)
-        self._open_folder_button.clicked.connect(self._open_install_folder)
-        folder_row.addWidget(self._install_field, stretch=1)
-        folder_row.addWidget(self._open_folder_button)
-        grid.addLayout(folder_row, 0, 1)
-        accelerator_label = QLabel(ACCELERATOR_LABEL)
-        self._accelerator_value = QLabel()
-        self._accelerator_value.setWordWrap(True)
-        for label in (accelerator_label, self._accelerator_value):
-            label.setToolTip(ACCELERATOR_TOOLTIP)
-        grid.addWidget(accelerator_label, 1, 0)
-        grid.addWidget(self._accelerator_value, 1, 1)
-        grid.addWidget(QLabel(EXTRA_ARGS_LABEL), 2, 0)
-        self._extra_args_field = QLineEdit()
-        self._extra_args_field.setPlaceholderText(EXTRA_ARGS_PLACEHOLDER)
-        self._extra_args_field.setToolTip(EXTRA_ARGS_TOOLTIP)
-        self._extra_args_field.editingFinished.connect(self._change_extra_args)
-        grid.addWidget(self._extra_args_field, 2, 1)
-        switch_row = QHBoxLayout()
-        self._start_with_app_box = QCheckBox(START_WITH_APP_SWITCH)
-        self._start_with_app_box.setToolTip(START_WITH_APP_TOOLTIP)
-        self._start_with_app_box.clicked.connect(self._set_start_with_app)
-        self._stop_on_exit_box = QCheckBox(STOP_ON_EXIT_SWITCH)
-        self._stop_on_exit_box.setToolTip(STOP_ON_EXIT_TOOLTIP)
-        self._stop_on_exit_box.clicked.connect(self._set_stop_on_exit)
-        switch_row.addWidget(self._start_with_app_box)
-        switch_row.addWidget(self._stop_on_exit_box)
-        switch_row.addStretch(1)
-        grid.addLayout(switch_row, 3, 1)
-        return body
 
     def _build_add_page(self) -> QWidget:
         page = QWidget()
@@ -602,6 +536,10 @@ class GeneratorSetupWindow(QWidget):
         action button."""
         buttons = [self._start_button, self._restart_button, self._stop_button, self._strip.button]
         return [button for button in buttons if button.isVisibleTo(self._strip)]
+
+    def launch_settings(self) -> LaunchSettings:
+        """Returns the Launch section's settings widget."""
+        return self._launch_settings
 
     def is_launch_section_shown(self) -> bool:
         """Returns whether the selected page shows its launch settings."""
@@ -765,7 +703,7 @@ class GeneratorSetupWindow(QWidget):
         variant = None if check.install is None else check.install.webui_variant
         kind_label = VARIANT_LABELS.get(variant or '', KIND_LABELS[row.kind])
         owner = install.get(INSTALL_OWNER_KEY)
-        self._accelerators[key] = _accelerator_text(check)
+        self._accelerators[key] = accelerator_text(check)
         self._checks[key] = build_checks(check, url, _display_address(url), kind_label, install_path,
                                          launchable=row.kind == KIND_COMFYUI and INSTALL_LAUNCH_COMMAND_KEY in install,
                                          is_webui=row.kind == KIND_WEBUI, owner=owner if isinstance(owner, str) else '')
@@ -933,35 +871,11 @@ class GeneratorSetupWindow(QWidget):
         if self._selected_key in self._rows:
             self.stop_requested.emit(self._selected_key)
 
-    def _open_install_folder(self) -> None:
-        row = self._rows.get(self._selected_key)
-        path = None if row is None or row.entry is None else entry_install_path(row.entry)
-        if path is not None:
-            open_url(QUrl.fromLocalFile(path))
-
-    def _change_extra_args(self) -> None:
+    def _save_install_value(self, key: str, value: Any) -> None:
+        """Saves one value of the selected row's `install` dict, and reports the change."""
         row = self._rows.get(self._selected_key)
         if row is None or row.entry is None or row.entry.install is None:
             return
-        args = QProcess.splitCommand(self._extra_args_field.text())
-        if args != install_extra_args(row.entry.install):
-            self._save_install_value(row, INSTALL_EXTRA_ARGS_KEY, args)
-        self._extra_args_field.setText(_join_args(args))
-
-    def _set_start_with_app(self, checked: bool) -> None:
-        self._set_switch(INSTALL_START_WITH_APP_KEY, checked)
-
-    def _set_stop_on_exit(self, checked: bool) -> None:
-        self._set_switch(INSTALL_STOP_ON_EXIT_KEY, checked)
-
-    def _set_switch(self, key: str, checked: bool) -> None:
-        row = self._rows.get(self._selected_key)
-        if row is not None and row.entry is not None and row.entry.install is not None:
-            self._save_install_value(row, key, checked)
-
-    def _save_install_value(self, row: _Row, key: str, value: Any) -> None:
-        """Saves one value of a row's `install` dict, and reports the change."""
-        assert row.entry is not None and row.entry.install is not None
         install = dict(row.entry.install)
         install[key] = value
         row.entry.install = install
@@ -1118,7 +1032,9 @@ class GeneratorSetupWindow(QWidget):
         launchable = _is_launchable(row)
         self._launch_section.setVisible(launchable)
         if launchable:
-            self._refresh_launch_section(row)
+            assert row.entry is not None and row.entry.install is not None
+            self._launch_settings.show_install(row.entry.install,
+                                               self._accelerators.get(row.key, ACCELERATOR_CHECKING))
         if row.generator is not None:
             self._description.setText(row.generator.get_description())
             self._description.setVisible(True)
@@ -1165,20 +1081,6 @@ class GeneratorSetupWindow(QWidget):
         scroll_bar = self._scroll_area.verticalScrollBar()
         self._scroll_area.setMinimumWidth(self._pages.minimumSizeHint().width()
                                           + (0 if scroll_bar is None else scroll_bar.sizeHint().width()))
-
-    def _refresh_launch_section(self, row: _Row) -> None:
-        """Shows a launchable row's install folder, accelerator and launch settings."""
-        assert row.entry is not None and row.entry.install is not None
-        install = row.entry.install
-        path = entry_install_path(row.entry) or ''
-        self._install_field.setText(path)
-        self._install_field.setCursorPosition(0)
-        self._open_folder_button.setEnabled(path != '')
-        self._accelerator_value.setText(self._accelerators.get(row.key, ACCELERATOR_CHECKING))
-        if not self._extra_args_field.hasFocus():
-            self._extra_args_field.setText(_join_args(install_extra_args(install)))
-        self._start_with_app_box.setChecked(install_switch(install, INSTALL_START_WITH_APP_KEY))
-        self._stop_on_exit_box.setChecked(install_switch(install, INSTALL_STOP_ON_EXIT_KEY))
 
     def _refresh_log(self) -> None:
         lines = self._logs.get(self._selected_key, [])
