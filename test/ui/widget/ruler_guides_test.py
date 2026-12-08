@@ -315,6 +315,51 @@ class RulerGuideGestureTest(GuidePanelTestCase):
         self.assertEqual(item.length, IMAGE_SIZE.height())
 
 
+class RotatedViewRulerTest(GuidePanelTestCase):
+    """Tests that the rulers and guide handle strips hide while the viewer is rotated or flipped, leaving the setting
+    alone."""
+
+    def _assert_shown(self, rulers: bool, strips: bool) -> None:
+        for widget in (self.horizontal, self.vertical):
+            self.assertEqual(widget.isVisible(), rulers)
+        for strip in self.panel.guide_handle_strips:
+            self.assertEqual(strip.isVisible(), strips)
+
+    def test_rulers_hide_while_rotated(self) -> None:
+        """The rulers hide at any angle or flip, return on reset, and SHOW_RULERS stays set."""
+        self.guides.add(HORIZONTAL, 100)
+        self.app_config.set(AppConfig.SHOW_RULERS, True)
+        for change in (lambda: setattr(self.viewer, 'view_rotation', 30.0),
+                       lambda: setattr(self.viewer, 'view_flipped', True)):
+            change()
+            self._assert_shown(rulers=False, strips=False)
+            self.assertTrue(self.app_config.get(AppConfig.SHOW_RULERS))
+            self.assertTrue(self.panel.guide_line_items[0].isVisible())
+            self.viewer.reset_rotation()
+            self._assert_shown(rulers=True, strips=False)
+
+    def test_handle_strips_hide_while_rotated(self) -> None:
+        """With the rulers off, the guide handle strips hide while rotated and return on reset."""
+        self.guides.add(HORIZONTAL, 100)
+        self.guides.add(VERTICAL, 100)
+        self.app_config.set(AppConfig.SHOW_RULERS, False)
+        self._assert_shown(rulers=False, strips=True)
+        self.viewer.view_rotation = 90.0
+        self._assert_shown(rulers=False, strips=False)
+        self.assertFalse(self.app_config.get(AppConfig.SHOW_RULERS))
+        self.viewer.reset_rotation()
+        self._assert_shown(rulers=False, strips=True)
+
+    def test_rulers_toggle_while_rotated_stays_hidden(self) -> None:
+        """Turning the rulers on while rotated changes the setting, and they show once the rotation resets."""
+        self.app_config.set(AppConfig.SHOW_RULERS, False)
+        self.viewer.view_rotation = -45.0
+        self.app_config.set(AppConfig.SHOW_RULERS, True)
+        self._assert_shown(rulers=False, strips=False)
+        self.viewer.reset_rotation()
+        self._assert_shown(rulers=True, strips=False)
+
+
 class GuideHandleStripTest(GuidePanelTestCase):
     """Drives the guide handle strips that replace the rulers while they are hidden."""
 

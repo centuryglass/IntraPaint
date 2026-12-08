@@ -11,6 +11,7 @@ from PySide6.QtWidgets import QWidget, QGraphicsItem, QGraphicsView, QGraphicsSc
 
 from intrapaint.ui.graphics_items.animated_dash_item import is_shown_in_scene, sync_animation_timer
 from intrapaint.util.shared_constants import TIMELAPSE_MODE_FLAG
+from intrapaint.util.visual.geometry_utils import max_axis_scale
 
 # ~15 frames per second, a few dash units per step. A QPropertyAnimation would tick every frame while the outline is
 # visible, repainting it at the full frame rate even when nothing else changed.
@@ -138,7 +139,7 @@ class Outline(QGraphicsObject):
             return 0.0
         if self._cosmetic:
             return 6.0
-        return max(6.0, self._view.transform().m11())
+        return max(6.0, max_axis_scale(self._view.transform()))
 
     def _device_borders(self, device_transform: QTransform, line_width: float) -> list[QPolygonF]:
         """Returns the inner, middle and outer border polygons in device pixels, under a transform from item space."""

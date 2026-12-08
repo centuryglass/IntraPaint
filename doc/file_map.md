@@ -157,8 +157,8 @@ The main window's top-level menus, one `MenuBuilder` class per menu.
   and per-layer transforms.
 - `intrapaint/controller/menus/select_menu.py`: The Select menu: whole-image, layer-content and inverted selections,
   selection resizing and context pins.
-- `intrapaint/controller/menus/view_menu.py`: The View menu: zoom, rulers, control hints, selection overlay, canvas
-  markers and full screen.
+- `intrapaint/controller/menus/view_menu.py`: The View menu: zoom, view rotation, rulers, control hints, selection
+  overlay, canvas markers and full screen.
 - `intrapaint/controller/menus/window_menu.py`: The Window menu: panel toggles, saved panel layouts, and moving every
   panel to a window edge.
 

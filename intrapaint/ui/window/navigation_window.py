@@ -204,7 +204,7 @@ class NavigationWindow(ImagePanel):
         self._zoom_tool = ZoomTool(image_stack, main_image_view, self.image_viewer, cache, key_config)
         self._tool_controller.active_tool = self._generation_area_tool
         self._tool_controller.active_tool = self._zoom_tool
-        self.image_viewer.set_viewport_highlight(main_image_view.visible_scene_bounds)
+        self.image_viewer.set_viewport_highlight(main_image_view.visible_scene_polygon)
 
         # Planning state:
         self._ready = False
@@ -334,7 +334,7 @@ class NavigationWindow(ImagePanel):
         self._refit()
 
     def _main_view_change_slot(self) -> None:
-        self.image_viewer.set_viewport_highlight(self._main_image_viewer.visible_scene_bounds)
+        self.image_viewer.set_viewport_highlight(self._main_image_viewer.visible_scene_polygon)
 
     def _main_scale_change_slot(self, _scale: float) -> None:
         self._update_zoom_text()

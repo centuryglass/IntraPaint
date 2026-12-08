@@ -3,7 +3,7 @@ failing test. The tests drive the base view directly, with no image stack or sub
 import sys
 from unittest.mock import patch
 
-from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QSize, Qt
+from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QRectF, QSize, Qt
 from PySide6.QtGui import QMouseEvent, QWheelEvent
 from PySide6.QtWidgets import QApplication
 
@@ -282,17 +282,23 @@ class PanDragTest(ImageGraphicsViewTestCase):
 
     def _middle_drag(self, start: QPoint, step: QPoint, steps: int) -> QPoint:
         """Drags with the middle button from `start` in `steps` moves of `step`, returning the end point."""
+        return PanDragTest.middle_drag(self.view, start, step, steps)
+
+    @staticmethod
+    def middle_drag(view: ImageGraphicsView, start: QPoint, step: QPoint, steps: int) -> QPoint:
+        """Drags with the middle button over `view` from `start` in `steps` moves of `step`, returning the end
+        point."""
         def mouse_event(event_type: QEvent.Type, pos: QPoint, button: Qt.MouseButton,
                         buttons: Qt.MouseButton) -> QMouseEvent:
             return QMouseEvent(event_type, QPointF(pos), QPointF(pos), button, buttons, Qt.KeyboardModifier.NoModifier)
 
         middle = Qt.MouseButton.MiddleButton
-        self.view.mousePressEvent(mouse_event(QEvent.Type.MouseButtonPress, start, middle, middle))
+        view.mousePressEvent(mouse_event(QEvent.Type.MouseButtonPress, start, middle, middle))
         pos = QPoint(start)
         for _ in range(steps):
             pos += step
-            self.view.mouseMoveEvent(mouse_event(QEvent.Type.MouseMove, pos, Qt.MouseButton.NoButton, middle))
-        self.view.mouseReleaseEvent(mouse_event(QEvent.Type.MouseButtonRelease, pos, middle,
+            view.mouseMoveEvent(mouse_event(QEvent.Type.MouseMove, pos, Qt.MouseButton.NoButton, middle))
+        view.mouseReleaseEvent(mouse_event(QEvent.Type.MouseButtonRelease, pos, middle,
                                                 Qt.MouseButton.NoButton))
         return pos
 
@@ -358,6 +364,160 @@ class ZoomToBoundsTest(ImageGraphicsViewTestCase):
         self.assertTrue(self.view.is_at_default_view)
 
 
+class RotationTest(ImageGraphicsViewTestCase):
+    """Tests view rotation and flip, which change only how the scene is shown."""
+
+    ANGLES = (0.0, 30.0, 90.0, -135.0)
+
+    def _set_rotation(self, degrees: float, flipped: bool) -> None:
+        self.view.reset_rotation()
+        self.view.view_rotation = degrees
+        self.view.view_flipped = flipped
+
+    def _widget_center(self) -> QPoint:
+        """Returns the widget point the view centers on. QRect.center() is a pixel before it in an even-sized rect."""
+        return QPoint(self.view.width() // 2, self.view.height() // 2)
+
+    def _center_scene_point(self) -> QPointF:
+        return self.view.widget_point_to_scene(self._widget_center())
+
+    def test_angle_normalized(self) -> None:
+        """view_rotation stays in (-180, 180], and rotate_view steps from the current angle."""
+        for degrees, expected in ((180.0, 180.0), (-180.0, 180.0), (190.0, -170.0), (-540.0, 180.0), (720.0, 0.0)):
+            with self.subTest(degrees=degrees):
+                self.view.view_rotation = degrees
+                self.assertEqual(self.view.view_rotation, expected)
+        self.view.view_rotation = 170.0
+        self.view.rotate_view(15.0)
+        self.assertEqual(self.view.view_rotation, -175.0)
+
+    def test_mapping_round_trips(self) -> None:
+        """Mapping a widget point to the scene and back returns the same point at any angle, flipped or not."""
+        for flipped in (False, True):
+            for degrees in self.ANGLES:
+                self._set_rotation(degrees, flipped)
+                self.view.scene_scale = 2.5
+                self.view.offset = QPointF(17.0, 9.0)
+                for widget_point in (QPoint(0, 0), QPoint(123, 45), QPoint(399, 299)):
+                    with self.subTest(degrees=degrees, flipped=flipped, point=widget_point):
+                        scene_point = self.view.widget_point_to_scene(widget_point)
+                        self.assert_points_close(QPointF(widget_point),
+                                                 QPointF(self.view.scene_point_to_widget(scene_point)), 1.0)
+
+    def test_mapping_follows_rotation(self) -> None:
+        """At 90 degrees clockwise, a scene step to the right shows as a step down, and flipping reverses x."""
+        self.view.scene_scale = 2.0
+        center = self._widget_center()
+        center_scene = self._center_scene_point()
+        self.view.view_rotation = 90.0
+        moved = self.view.scene_point_to_widget(center_scene + QPointF(10.0, 0.0)) - center
+        self.assert_points_close(QPointF(0.0, 20.0), QPointF(moved), 1.0)
+        self.view.reset_rotation()
+        self.view.view_flipped = True
+        moved = self.view.scene_point_to_widget(center_scene + QPointF(10.0, 0.0)) - center
+        self.assert_points_close(QPointF(-20.0, 0.0), QPointF(moved), 1.0)
+
+    def test_rotation_keeps_scale_and_center(self) -> None:
+        """Rotating or flipping keeps scene_scale and the scene point at the widget center, and emits
+        rotation_changed and no scale_changed."""
+        self.view.scene_scale = 1.7
+        self.view.offset = QPointF(40.0, -25.0)
+        center = self._center_scene_point()
+        rotations: list[bool] = []
+        scales: list[float] = []
+        self.view.rotation_changed.connect(lambda: rotations.append(True))
+        self.view.scale_changed.connect(scales.append)
+        for change in (lambda: self.view.rotate_view(30.0), lambda: setattr(self.view, 'view_flipped', True),
+                       lambda: self.view.rotate_view(-135.0), self.view.reset_rotation):
+            change()
+            self.assertAlmostEqual(self.view.scene_scale, 1.7)
+            self.assert_points_close(center, self._center_scene_point(), 1.0)
+        self.assertEqual(len(rotations), 4)
+        self.assertEqual(scales, [])
+        self.assertFalse(self.view.is_rotated)
+
+    def test_zoom_holds_point_under_cursor_when_rotated(self) -> None:
+        """Zooming with the cursor keeps the scene point under it in place at 30 degrees."""
+        for flipped in (False, True):
+            with self.subTest(flipped=flipped):
+                self._set_rotation(30.0, flipped)
+                self.view.reset_scale()
+                cursor = QPoint(60, 98)
+                self.view.set_cursor_pos(cursor)
+                held = self.scene_point_at(cursor)
+                self.view.scene_scale = self.view.scene_scale * 3.0
+                self.assert_points_close(QPointF(cursor), QPointF(self.view.scene_point_to_widget(held)),
+                                         ANCHOR_TOLERANCE)
+
+    def test_pan_drag_follows_screen_direction(self) -> None:
+        """A middle-button drag at 90 degrees keeps the grabbed scene point under the cursor."""
+        self.view.view_rotation = 90.0
+        self.view.scene_scale = 2.0
+        start = QPoint(200, 150)
+        for direction in (QPoint(1, 0), QPoint(0, 1), QPoint(-1, -1)):
+            with self.subTest(direction=direction):
+                grabbed = self.view.mapToScene(start)
+                end = PanDragTest.middle_drag(self.view, start, direction * 20, 3)
+                self.assert_points_close(grabbed, self.view.mapToScene(end), 1.0)
+
+    def test_reset_scale_fits_rotated_bounds(self) -> None:
+        """reset_scale keeps the angle and flip, and fits the rotated content's bounding box inside the border."""
+        self._set_rotation(30.0, True)
+        self.view.scene_scale = 3.0
+        self.view.reset_scale()
+        self.assertEqual(self.view.view_rotation, 30.0)
+        self.assertTrue(self.view.view_flipped)
+        self.assertTrue(self.view.is_at_default_view)
+        border = self.view.border_size
+        bounds = self.view.widget_content_bounds
+        # widget_content_bounds rounds the rotated corners to whole pixels and counts its right and bottom edges as
+        # inclusive, so its edges may each sit a pixel out:
+        self.assertTrue(self.view.rect().adjusted(border - 2, border - 2, 2 - border, 2 - border).contains(bounds),
+                        f'{bounds} outside border {border}')
+        self.assertAlmostEqual(max(bounds.width() / (VIEW_SIZE.width() - 2 * border),
+                                   bounds.height() / (VIEW_SIZE.height() - 2 * border)), 1.0, delta=0.02)
+        self.assert_points_close(QPointF(self._widget_center()), QRectF(bounds).center(), 2.0)
+
+    def test_quarter_turn_fits_swapped_size(self) -> None:
+        """At 90 degrees, the default scale fits the content's height into the view's width."""
+        self.view.view_rotation = 90.0
+        self.view.reset_scale()
+        border = self.view.border_size
+        expected = min((VIEW_SIZE.width() - 2 * border) / CONTENT_SIZE.height(),
+                       (VIEW_SIZE.height() - 2 * border) / CONTENT_SIZE.width())
+        self.assertAlmostEqual(self.view.scene_scale, expected, delta=0.01)
+
+    def test_reset_rotation_clears_angle_and_flip(self) -> None:
+        """reset_rotation clears both the angle and the flip."""
+        self._set_rotation(-135.0, True)
+        self.assertTrue(self.view.is_rotated)
+        self.view.reset_rotation()
+        self.assertEqual(self.view.view_rotation, 0.0)
+        self.assertFalse(self.view.view_flipped)
+        self.assertFalse(self.view.is_rotated)
+
+    def test_visible_polygon_matches_corners(self) -> None:
+        """visible_scene_polygon holds the scene points at the widget's corners, and visible_scene_bounds bounds it."""
+        self.view.view_rotation = 30.0
+        polygon = self.view.visible_scene_polygon
+        corners = (QPoint(0, 0), QPoint(VIEW_SIZE.width(), 0), QPoint(VIEW_SIZE.width(), VIEW_SIZE.height()),
+                   QPoint(0, VIEW_SIZE.height()))
+        self.assertEqual(polygon.size(), 4)
+        for corner, scene_point in zip(corners, polygon):
+            self.assert_points_close(self.scene_point_at(corner), scene_point, 1e-6)
+        self.assertEqual(self.view.visible_scene_bounds, polygon.boundingRect())
+
+    def test_rect_mapping_returns_bounding_rect(self) -> None:
+        """Rectangle mapping returns the bounding rect of the mapped corners, so it contains every mapped corner."""
+        self._set_rotation(30.0, True)
+        scene_rect = QRectF(100.0, 80.0, 120.0, 60.0)
+        widget_rect = self.view.scene_rect_to_widget_rect(scene_rect)
+        for corner in (scene_rect.topLeft(), scene_rect.topRight(), scene_rect.bottomLeft(), scene_rect.bottomRight()):
+            self.assertTrue(widget_rect.contains(self.view.scene_point_to_widget(corner)))
+        back = self.view.widget_rect_to_scene_rect(widget_rect)
+        self.assertTrue(back.contains(scene_rect))
+
+
 class KeybindingTest(ImageGraphicsViewTestCase):
     """Tests the zoom and pan keys a view with keybindings registers."""
 
@@ -388,6 +548,14 @@ class KeybindingTest(ImageGraphicsViewTestCase):
                 before = self.view.offset
                 self._press_configured_key(config_key)
                 self.assertEqual(self.view.offset, before + change)
+
+    def test_pan_keys_follow_screen_direction_when_rotated(self) -> None:
+        """At 90 degrees clockwise, the pan right key moves the view one scene pixel toward the screen's right, which
+        is scene up."""
+        self.view.view_rotation = 90.0
+        before = self.view.offset
+        self._press_configured_key(KeyConfig.PAN_RIGHT)
+        self.assert_points_close(before + QPointF(0.0, -1.0), self.view.offset, 1e-9)
 
     def test_hidden_view_ignores_keys(self) -> None:
         """A hidden view leaves its keys to other bindings."""

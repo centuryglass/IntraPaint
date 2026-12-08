@@ -1025,6 +1025,50 @@
         ],
         "saved": true
     },
+    "rotate_view_left_shortcut": {
+        "label": "Rotate view left",
+        "category": "Menu Shortcuts",
+        "subcategory": "View Menu",
+        "description": "Turn the view 15 degrees counterclockwise. The image itself does not change.",
+        "type": "list",
+        "default": [
+            "Alt+4"
+        ],
+        "saved": true
+    },
+    "rotate_view_right_shortcut": {
+        "label": "Rotate view right",
+        "category": "Menu Shortcuts",
+        "subcategory": "View Menu",
+        "description": "Turn the view 15 degrees clockwise. The image itself does not change.",
+        "type": "list",
+        "default": [
+            "Alt+6"
+        ],
+        "saved": true
+    },
+    "reset_view_rotation_shortcut": {
+        "label": "Reset view rotation",
+        "category": "Menu Shortcuts",
+        "subcategory": "View Menu",
+        "description": "Clear the view rotation and flip.",
+        "type": "list",
+        "default": [
+            "Alt+5"
+        ],
+        "saved": true
+    },
+    "flip_view_horizontal_shortcut": {
+        "label": "Flip view horizontally",
+        "category": "Menu Shortcuts",
+        "subcategory": "View Menu",
+        "description": "Mirror the view horizontally. The image itself does not change.",
+        "type": "list",
+        "default": [
+            "Alt+Shift+H"
+        ],
+        "saved": true
+    },
     "toggle_control_hints_shortcut": {
         "label": "Tool control hints",
         "category": "Menu Shortcuts",

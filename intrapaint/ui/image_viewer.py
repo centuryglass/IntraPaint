@@ -29,7 +29,8 @@ from intrapaint.ui.graphics_items.viewport_highlight import ViewportHighlight
 from intrapaint.ui.ink_style import ink_colors
 from intrapaint.ui.widget.image_graphics_view import ImageGraphicsView
 from intrapaint.util.generation_area_utils import RESOLUTION_RULE_MANUAL
-from intrapaint.util.visual.graphics_scene_utils import get_view_bounds_of_scene_item_rect
+from intrapaint.util.visual.graphics_scene_utils import (get_view_bounds_of_scene_item_rect,
+                                                         map_scene_item_point_to_view_point)
 from intrapaint.util.visual.image_utils import (get_transparency_tile_pixmap, tile_pattern_fill,
                                                 TRANSPARENCY_PATTERN_TILE_DIM)
 
@@ -274,8 +275,17 @@ class ImageViewer(ImageGraphicsView):
         painter.setTransform(QTransform())
         # The outline's bounding rect also covers the outline drawn outside the image, so the image's own bounds are
         # used to keep the tiles inside the image:
-        content_bounds = get_view_bounds_of_scene_item_rect(self._image_outline.outlined_region,
-                                                            self._image_outline).toRect()
+        image_region = self._image_outline.outlined_region
+        content_bounds = get_view_bounds_of_scene_item_rect(image_region, self._image_outline).toRect()
+        if self.view_rotation % 90.0 != 0.0:
+            # The bounds are axis-aligned, so the tiles are clipped to the turned image:
+            corners = (image_region.topLeft(), image_region.topRight(), image_region.bottomRight(),
+                       image_region.bottomLeft())
+            clip_path = QPainterPath()
+            clip_path.addPolygon(QPolygonF([map_scene_item_point_to_view_point(QPointF(corner), self._image_outline)
+                                            for corner in corners]))
+            clip_path.closeSubpath()
+            painter.setClipPath(clip_path)
         tile_size = TRANSPARENCY_PATTERN_TILE_DIM
         tile_pattern_fill(painter, content_bounds, tile_size, Qt.GlobalColor.lightGray, Qt.GlobalColor.darkGray)
         painter.restore()
@@ -375,7 +385,7 @@ class ImageViewer(ImageGraphicsView):
         viewport = self.viewport()
         assert viewport is not None
         visible_scene_top = self.mapToScene(viewport.rect().topLeft()).y()
-        label.place(QPointF(self._generation_area.topLeft()), visible_scene_top, self.transform().m11())
+        label.place(QPointF(self._generation_area.topLeft()), visible_scene_top, self.scene_scale)
 
     # Signal handlers: sync with image/layer changes:
     # noinspection PyUnusedLocal
@@ -497,7 +507,7 @@ class ImageViewer(ImageGraphicsView):
             self.resetCachedContent()
             self.update()
 
-    def set_viewport_highlight(self, region: Optional[QRectF]) -> None:
+    def set_viewport_highlight(self, region: Optional[QRectF | QPolygonF]) -> None:
         """Dims everything outside a scene region and outlines it in the accent color, or removes the highlight with
         None. The highlight draws above layers and below the generation area outline and context pins."""
         if region is None:
@@ -513,7 +523,7 @@ class ImageViewer(ImageGraphicsView):
         self._viewport_highlight.setVisible(True)
 
     @property
-    def viewport_highlight(self) -> Optional[QRectF]:
+    def viewport_highlight(self) -> Optional[QPolygonF]:
         """Returns the region `set_viewport_highlight` highlights, or None if there is no highlight."""
         if self._viewport_highlight is None or not self._viewport_highlight.isVisible():
             return None

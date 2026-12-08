@@ -1,5 +1,7 @@
 """Shows another view's visible region within a scene: everything outside it dims, and it gets an accent outline.
 
+The region is a polygon, since the other view may be rotated.
+
 The outline is a cosmetic pen in the view's palette `Highlight` color, which InkStyle sets to its accent, so it keeps
 the same screen width at any scale and follows theme changes.
 """
@@ -7,7 +9,7 @@ from typing import Optional
 from weakref import ref
 
 from PySide6.QtCore import QPoint, QRect, QRectF, Qt
-from PySide6.QtGui import QColor, QPainter, QPainterPath, QPalette, QPen
+from PySide6.QtGui import QColor, QPainter, QPainterPath, QPalette, QPen, QPolygonF
 from PySide6.QtWidgets import QGraphicsItem, QGraphicsScene, QGraphicsView, QStyleOptionGraphicsItem, QWidget
 
 # The dimming drawn over everything outside the highlighted region:
@@ -22,7 +24,7 @@ class ViewportHighlight(QGraphicsItem):
 
     def __init__(self, scene: QGraphicsScene, view: QGraphicsView, parent: Optional[QGraphicsItem] = None) -> None:
         super().__init__(parent)
-        self._region = QRectF()
+        self._region = QPolygonF()
         # Held weakly, since the view holds its scene's items:
         self._view_ref = ref(view)
         scene.addItem(self)
@@ -34,15 +36,15 @@ class ViewportHighlight(QGraphicsItem):
         return view
 
     @property
-    def region(self) -> QRectF:
+    def region(self) -> QPolygonF:
         """Returns the highlighted region in scene coordinates."""
-        return QRectF(self._region)
+        return QPolygonF(self._region)
 
     @region.setter
-    def region(self, region: QRectF) -> None:
+    def region(self, region: QRectF | QPolygonF) -> None:
         """Changes the highlighted region, in scene coordinates."""
         self.prepareGeometryChange()
-        self._region = QRectF(region)
+        self._region = QPolygonF(region)
         self.update()
 
     def boundingRect(self) -> QRectF:  # pylint: disable=invalid-name
@@ -57,16 +59,16 @@ class ViewportHighlight(QGraphicsItem):
         assert painter is not None
         dimmed = QPainterPath()
         dimmed.addRect(self.boundingRect())
-        if not self._region.isEmpty():
-            inside = QPainterPath()
-            inside.addRect(self._region)
-            dimmed = dimmed.subtracted(inside)
-        painter.fillPath(dimmed, DIM_COLOR)
-        if self._region.isEmpty():
+        if self._region.boundingRect().isEmpty():
+            painter.fillPath(dimmed, DIM_COLOR)
             return
+        inside = QPainterPath()
+        inside.addPolygon(self._region)
+        inside.closeSubpath()
+        painter.fillPath(dimmed.subtracted(inside), DIM_COLOR)
         pen = QPen(self._view.palette().color(QPalette.ColorRole.Highlight), OUTLINE_WIDTH)
         pen.setCosmetic(True)
         pen.setJoinStyle(Qt.PenJoinStyle.MiterJoin)
         painter.setPen(pen)
         painter.setBrush(Qt.BrushStyle.NoBrush)
-        painter.drawRect(self._region)
+        painter.drawPolygon(self._region)
