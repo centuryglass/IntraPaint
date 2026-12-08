@@ -36,6 +36,7 @@ General vocabulary shared with Photoshop, GIMP and Krita; per-language glossarie
 | Foreground color, background color | 前景色, 背景色 | 翻译 translate | [kk-sel] | 高 high | 来源页有「填充前景色」/ 填充前景色 appears in the source page. |
 | Color picker | 取色器 | 翻译 translate | [comfy-zh] | 中 medium | Photoshop 的工具叫「吸管」([ps-eyedropper])，GIMP 中文界面作「颜色拾取」；「取色器」更通用 / PS calls the tool 吸管 ([ps-eyedropper]) and GIMP's zh UI uses 颜色拾取; 取色器 is the generic label. |
 | Fill | 填充 | 翻译 translate | [kk-sel] | 高 high | GIMP 中文作「油漆桶填充」/ same concept in GIMP zh. |
+| Gradient | 渐变 | 翻译 translate | [gimp-po] | 高 high | GIMP 中文界面的「Gradient」作「渐变」/ GIMP's zh UI renders "Gradient" as 渐变. |
 | Threshold | 阈值 | 翻译 translate | [gimp-fuzzy] | 高 high | — |
 | Sample merged | 合并采样 | 翻译 translate | — | 低 low | 未找到使用「合并采样」的来源；GIMP 中文作「位样合并」([gimp-clone])，Photoshop 的取样选项作「所有图层」([ps-clone]) / no source found that uses 合并采样; GIMP zh uses 位样合并 ([gimp-clone]) and Photoshop's sample option is 所有图层 ([ps-clone]). |
 | Smudge | 涂抹 | 翻译 translate | [gimp-po] | 高 high | GIMP 中文工具名为「涂抹」/ the GIMP zh tool name is 涂抹. |

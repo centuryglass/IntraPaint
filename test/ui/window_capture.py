@@ -282,6 +282,33 @@ def _generator_setup(controller: 'AppController', cache: 'Cache') -> QWidget:
     return window
 
 
+def _generator_setup_launch(controller: 'AppController', cache: 'Cache') -> QWidget:
+    """Returns the generator window on a launchable ComfyUI install that IntraPaint runs with older launch settings,
+    with its Launch section open."""
+    # pylint: disable=import-outside-toplevel,protected-access
+    from intrapaint.config.cache import Cache
+    from intrapaint.config.saved_backends import KIND_COMFYUI, SavedBackend
+    from intrapaint.controller.image_generation.backend_detection import CheckResult
+    from intrapaint.controller.image_generation.backend_install.managed_comfyui import InstallOwner, install_dict
+    from intrapaint.controller.image_generation.backend_status import BackendState, BackendStatus
+    from intrapaint.ui.window.generator_setup_window import GeneratorSetupWindow
+    generators = controller._generators.generators
+    entry = SavedBackend.create(KIND_COMFYUI, 'http://127.0.0.1:8189')
+    entry.name = 'ComfyUI'
+    entry.install = install_dict('/home/user/ComfyUI', ['/home/user/ComfyUI/venv/bin/python', 'main.py'], 8189,
+                                 InstallOwner.USER, stop_on_exit=False)
+    entry.install['extra_args'] = ['--lowvram', '--preview-method', 'auto']
+    cache.set(Cache.BACKENDS, [entry.to_json()])
+    window = GeneratorSetupWindow(cache, [generators.sd_webui, generators.sd_comfyui], [generators.glid_web], [],
+                                  lambda _work, _done: None)
+    window.mark_active_generator(generators.null)
+    window._apply_poll_results([(entry.id, BackendStatus(BackendState.REACHABLE))])
+    window._apply_check((entry.id, entry.url, CheckResult(True)))
+    window.show_process_state(entry.id, True, True)
+    window.select_row(entry.id)
+    return window
+
+
 def _generator_setup_empty(controller: 'AppController', cache: 'Cache') -> QWidget:
     """Returns the generator window with no saved backends, on its add page, after a failed connection."""
     # pylint: disable=import-outside-toplevel,protected-access
@@ -497,6 +524,8 @@ def window_scenes(controller: 'AppController', app_config: 'AppConfig', cache: '
         WindowScene('manage_layouts', lambda c: _manage_layouts(c, cache), context=lambda: _saved_layouts(cache)),
         WindowScene('generator_setup', lambda c: _generator_setup(c, cache), lambda _w: fractional_size(),
                     resizable=True),
+        WindowScene('generator_setup_launch', lambda c: _generator_setup_launch(c, cache),
+                    lambda _w: fractional_size(), resizable=True),
         WindowScene('generator_setup_empty', lambda c: _generator_setup_empty(c, cache), lambda _w: fractional_size(),
                     resizable=True),
         WindowScene('lora_models', lambda c: _lora_window(c, cache), resizable=True, full_content=True),

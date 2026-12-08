@@ -698,6 +698,8 @@ The main window and its dock system, and the secondary windows such as navigatio
   found, each with a button that saves it.
 - `intrapaint/ui/window/generator_setup_window.py`: The backend window: saved Stable Diffusion servers, their live
   status, and a page for adding a server.
+- `intrapaint/ui/window/launch_settings.py`: The backend page's Launch section body: how IntraPaint runs a saved ComfyUI
+  install it can start.
 - `intrapaint/ui/window/main_window.py`: The primary image editing window: the canvas in the center, with every other
   panel in a `PanelDock` around it.
 - `intrapaint/ui/window/metadata_window.py`: View and edit the metadata an image carries: generation parameters, text
