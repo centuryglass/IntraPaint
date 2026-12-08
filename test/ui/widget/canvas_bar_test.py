@@ -2,6 +2,7 @@
 import sys
 
 from PySide6.QtCore import QPointF, QSize
+from PySide6.QtGui import QPalette
 from PySide6.QtWidgets import QApplication, QCheckBox, QLabel, QPushButton
 
 from intrapaint.config.application_config import AppConfig
@@ -174,6 +175,19 @@ class CanvasBarTest(IntraPaintTestCase):
         buttons[0].click()
         self.assertEqual(len(requests), 2)
         content.deleteLater()
+
+    def test_navigation_icon_follows_dark_palette(self) -> None:
+        """On the fixture's dark palette, the navigation button's black line icon is recolored, so most of it is
+        light instead of black on the dark bar."""
+        self.assertLess(self.bar.palette().color(QPalette.ColorRole.Window).lightness(), 128)
+        button = self.bar._navigation_button  # pylint: disable=protected-access
+        assert button is not None
+        image = button.icon().pixmap(QSize(18, 18)).toImage()
+        opaque = [image.pixelColor(x, y) for x in range(image.width()) for y in range(image.height())
+                  if image.pixelColor(x, y).alpha() > 200]
+        self.assertGreater(len(opaque), 0)
+        lightness = sorted(color.lightness() for color in opaque)
+        self.assertGreater(lightness[len(lightness) // 2], 128)
 
     def test_selection_overlay_toggle_follows_config(self) -> None:
         """The Selection overlay toggle is checked while the overlay shows, and toggling it shows or hides it."""

@@ -15,7 +15,7 @@ from functools import partial
 from typing import Optional
 
 from PySide6.QtCore import QEvent, QSize, Qt, Signal, SignalInstance
-from PySide6.QtGui import QAction, QIcon, QResizeEvent
+from PySide6.QtGui import QAction, QResizeEvent
 from PySide6.QtWidgets import (QApplication, QCheckBox, QHBoxLayout, QLabel, QPushButton, QToolButton, QVBoxLayout,
                                QWidget)
 
@@ -31,6 +31,7 @@ from intrapaint.ui.widget.image_graphics_view import MIN_IMAGE_ZOOM, MAX_IMAGE_Z
 from intrapaint.ui.widget.panel_header import BUTTON_SIZE, GlyphButton, PanelPopover
 from intrapaint.ui.widget.shortcut_tooltip import set_shortcut_tooltip
 from intrapaint.util.layout import add_layout
+from intrapaint.util.visual.palette_icon import palette_icon
 from intrapaint.util.shared_constants import RESOURCES_DIR
 
 # The `QCoreApplication.translate` context for strings in this file
@@ -225,7 +226,7 @@ class CanvasBar(QWidget):
         self._navigation_button: Optional[QToolButton] = None
         if include_navigation:
             self._navigation_button = QToolButton()
-            self._navigation_button.setIcon(QIcon(ICON_PATH_NAVIGATION))
+            self._navigation_button.setIcon(palette_icon(ICON_PATH_NAVIGATION))
             self._navigation_button.setIconSize(QSize(ICON_SIZE, ICON_SIZE))
             self._navigation_button.setAutoRaise(True)
             self._navigation_button.setAccessibleName(NAVIGATION_TOOLTIP)
@@ -419,7 +420,7 @@ class CanvasBar(QWidget):
             check_box.toggled.connect(partial(_set_app_config, app_config, key))
             layout.addWidget(check_box)
         if self._navigation_button is not None:
-            navigation_button = QPushButton(QIcon(ICON_PATH_NAVIGATION), NAVIGATION_TOOLTIP, content)
+            navigation_button = QPushButton(palette_icon(ICON_PATH_NAVIGATION), NAVIGATION_TOOLTIP, content)
             set_button_weight(navigation_button, ButtonWeight.FLAT)
             set_shortcut_tooltip(navigation_button, self._key_config(), NAVIGATION_TOOLTIP,
                                  KeyConfig.NAVIGATION_WINDOW_SHORTCUT)
