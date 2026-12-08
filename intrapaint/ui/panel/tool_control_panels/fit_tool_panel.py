@@ -102,6 +102,15 @@ class FitToolPanel(QWidget):
             self._section_popover = SectionPopover(self)
         self._section_popover.open_section(section)
 
+    def _reveal_section(self, section: PanelSection) -> None:
+        """Shows a collapsed section's body: in a popover if a plan forces it collapsed, or else by expanding it."""
+        if not section.is_collapsed():
+            return
+        if section.is_expanded():
+            self._open_section_popover(section)
+        else:
+            section.set_expanded(True)
+
     def _plan_finished(self, _orientation: Orientation) -> None:
         """Closes the section popover once the final plan no longer collapses its section. Trial placements expand
         sections the final plan collapses, so only the final plan decides."""

@@ -4,13 +4,13 @@ import sys
 import warnings
 from typing import Sequence
 
-from PySide6.QtCore import QSize, Qt
+from PySide6.QtCore import QSize
 from PySide6.QtWidgets import QApplication, QComboBox, QHBoxLayout, QLineEdit, QPushButton, QVBoxLayout, QWidget
 
 from intrapaint.ui.layout.panel_fit import (field_max_width, limit_field_width, strip_section_max_width,
                                      strip_section_min_width, HYSTERESIS, REQUIRED, FitItem, FitPlanner, Orientation,
                                      Placement, base_placement, field_width_cap, fresh_minimum_size,
-                                     orientation_for_dock, orientation_for_size, plan_fit, plan_orientation,
+                                     orientation_for_size, plan_fit, plan_orientation,
                                      set_field_width_cap, cap_side_column, set_own_side_width, side_column_max_width)
 from intrapaint.ui.widget.panel_section import PanelSection
 from test.base_test_case import IntraPaintTestCase
@@ -275,7 +275,7 @@ class PlanOrientationTest(IntraPaintTestCase):
 
 
 class OrientationTest(IntraPaintTestCase):
-    """Tests orientation_for_size and orientation_for_dock."""
+    """Tests orientation_for_size."""
 
     def test_orientation_from_size_ignores_area(self) -> None:
         """A panel's orientation comes from its shape alone: tall is side, wide is a strip, and a square is a strip.
@@ -295,24 +295,6 @@ class OrientationTest(IntraPaintTestCase):
         self.assertEqual(orientation_for_size(QSize(200 + HYSTERESIS + 1, 200), SIDE), STRIP)
         self.assertEqual(orientation_for_size(QSize(200, 200 + HYSTERESIS), STRIP), STRIP)
         self.assertEqual(orientation_for_size(QSize(200, 200 + HYSTERESIS + 1), STRIP), SIDE)
-
-    def test_orientation_for_dock_docked_uses_area(self) -> None:
-        """Left and right areas are side panels, top and bottom are strips, for panels that still take the area's
-        orientation."""
-        area = Qt.DockWidgetArea
-        size = QSize(100, 100)
-        self.assertEqual(orientation_for_dock(area.LeftDockWidgetArea, False, size), SIDE)
-        self.assertEqual(orientation_for_dock(area.RightDockWidgetArea, False, size), SIDE)
-        self.assertEqual(orientation_for_dock(area.TopDockWidgetArea, False, size), STRIP)
-        self.assertEqual(orientation_for_dock(area.BottomDockWidgetArea, False, size), STRIP)
-
-    def test_orientation_for_dock_floating_uses_size(self) -> None:
-        """A floating dock reports its orientation from its size, with the same hysteresis."""
-        floating = Qt.DockWidgetArea.NoDockWidgetArea
-        self.assertEqual(orientation_for_dock(floating, True, QSize(200, 900)), SIDE)
-        self.assertEqual(orientation_for_dock(floating, True, QSize(200, 200)), STRIP)
-        self.assertEqual(orientation_for_dock(floating, True, QSize(200 + HYSTERESIS, 200), SIDE), SIDE)
-        self.assertEqual(orientation_for_dock(floating, True, QSize(200 + HYSTERESIS + 1, 200), SIDE), STRIP)
 
 
 class _Column(QWidget):

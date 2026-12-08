@@ -27,6 +27,7 @@ from intrapaint.image.open_raster import (save_ora_image, capture_ora_image, wri
                                           EXTENDED_DATA_XML_FILE_NAME, LAYER_TAG_SRC, TRANSFORM_SRC_TAG, TEXT_DATA_TAG,
                                           MissingFont, MissingFontChoice, MissingFontHandler)
 from intrapaint.image.text_rect import TextRect
+from intrapaint.util.visual.gradient import Gradient, GradientKind
 from intrapaint.undo_stack import UndoStack
 from test.base_test_case import IntraPaintTestCase
 
@@ -388,6 +389,21 @@ class OpenRasterTest(IntraPaintTestCase):
         rotated.transform = QTransform.fromTranslate(5, 2).rotate(30)
         self._assert_round_trip_matches()
         self.assertEqual(4, len(self.loaded_stack.text_layers))
+
+    def test_gradient_text_layer_round_trips(self) -> None:
+        """A text layer with text and background gradients loads with both, and renders the same."""
+        layer = self._add_text_layer('gradient')
+        text_rect = layer.text_rect
+        text_rect.text_gradient = Gradient(stops=((0.0, QColor(Qt.GlobalColor.red)),
+                                                  (1.0, QColor(Qt.GlobalColor.blue))), follows_color_pair=False,
+                                           angle=90.0)
+        text_rect.background_gradient = Gradient(GradientKind.RADIAL)
+        layer.text_rect = text_rect
+        self._assert_round_trip_matches()
+        loaded = self.loaded_stack.text_layers[0]
+        self.assertEqual(text_rect.text_gradient, loaded.text_rect.text_gradient)
+        self.assertEqual(text_rect.background_gradient, loaded.text_rect.background_gradient)
+        self.assert_images_equal(loaded.image, layer.image)
 
     def test_text_layer_archive_has_rendered_image(self) -> None:
         """A text layer's stack.xml entry points at its rendered pixels, so other editors can show it."""

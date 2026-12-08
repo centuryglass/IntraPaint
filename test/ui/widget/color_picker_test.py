@@ -10,7 +10,7 @@ from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.ui.modal.color_dialog import ColorDialog
 from intrapaint.ui.layout.panel_fit import FitContent, Orientation
-from intrapaint.ui.panel.color_panel import ColorControlPanel
+from intrapaint.ui.panel.color_panel import ColorControlPanel, ColorDockPanel
 from intrapaint.ui.panel.tool_panel import ToolPanel
 from intrapaint.ui.widget.color_pair_widget import ColorPairWidget
 from intrapaint.ui.widget.color_picker.color_comparison import ColorComparison
@@ -222,57 +222,46 @@ class ColorControlPanelTest(IntraPaintTestCase):
         self.assertEqual(self.panel.fit_base_size(Orientation.SIDE), base)
 
     def test_minimum_size_does_not_depend_on_history(self) -> None:
-        """Outside a `DockPanel`, the minimum size is the smallest plan's for the orientation, whatever sizes the
-        panel had before."""
+        """In the Color dock, the same size gives the same minimum size, whatever sizes the dock had before."""
+        dock_panel = ColorDockPanel(self.app_config, self.cache, self.key_config)
         sizes = (QSize(1400, 300), QSize(300, 1000), QSize(300, 600), QSize(240, 300), QSize(700, 200))
-        for orientation in (Qt.Orientation.Vertical, Qt.Orientation.Horizontal):
-            self.panel.set_orientation(orientation)
-            expected = self.panel.minimumSizeHint()
+        for target in (QSize(300, 700), QSize(900, 260)):
+            dock_panel.resize(target)
+            expected = dock_panel.minimumSizeHint()
             for size in sizes:
-                with self.subTest(orientation=orientation, size=size):
-                    self.panel.resize(size)
-                    self.panel.set_orientation(orientation)
-                    self.assertEqual(self.panel.minimumSizeHint(), expected)
-
-    def test_minimum_size_follows_the_font(self) -> None:
-        """Changing the font measures the smallest plans again. A strip's stacks the header's fields, so its height
-        follows the font."""
-        self.panel.set_orientation(Qt.Orientation.Horizontal)
-        before = self.panel.minimumSizeHint()
-        font = self.panel.font()
-        font.setPointSize(font.pointSize() * 2)
-        self.panel.setFont(font)
-        self.assertGreater(self.panel.minimumSizeHint().height(), before.height())
+                with self.subTest(target=target, size=size):
+                    dock_panel.resize(size)
+                    dock_panel.resize(target)
+                    self.assertEqual(dock_panel.minimumSizeHint(), expected)
 
     def test_shrinking_floating_dock_keeps_its_size(self) -> None:
-        """A floating dock shrinking from a tall size keeps the size it was given."""
+        """A floating Color dock shrinking from a tall size keeps the size it was given."""
         window = QMainWindow()
         window.setCentralWidget(QLabel('central'))
         dock = QDockWidget('color', window)
-        dock.setWidget(self.panel)
+        dock_panel = ColorDockPanel(self.app_config, self.cache, self.key_config)
+        dock.setWidget(dock_panel)
         window.addDockWidget(Qt.DockWidgetArea.LeftDockWidgetArea, dock)
         window.resize(1600, 1000)
         window.show()
         dock.setFloating(True)
-        self.panel.set_orientation(Qt.Orientation.Vertical)
         dock.resize(456, 1200)
-        self.assertEqual(self._collapsed(), [])
+        self.assertEqual([section.title for section in dock_panel.color_panel.sections if section.is_collapsed()],
+                         [])
         dock.resize(456, 400)
         self.assertEqual(dock.height(), 400)
         window.close()
 
     def test_scroll_area_uses_visible_size(self) -> None:
         """In a scroll area the panel plans for the visible area, so nothing scrolls."""
-        for orientation, size in ((Qt.Orientation.Vertical, QSize(680, 420)), (Qt.Orientation.Horizontal,
-                                                                                QSize(700, 260))):
-            with self.subTest(orientation=orientation, size=size):
+        for size in (QSize(420, 680), QSize(700, 260)):
+            with self.subTest(size=size):
                 panel = ColorControlPanel(self.app_config, self.cache, self.key_config)
                 area = QScrollArea()
                 area.setWidgetResizable(True)
                 area.setWidget(panel)
                 area.show()
                 try:
-                    panel.set_orientation(orientation)
                     area.resize(size)
                     self.assertEqual(area.verticalScrollBar().maximum(), 0)
                     self.assertEqual(area.horizontalScrollBar().maximum(), 0)
@@ -301,7 +290,7 @@ STANDALONE_SIZE = QSize(300, 620)
 STANDALONE_STRIP_SIZE = QSize(900, 260)
 # Strip Color docks taller than wide, where growing the ring to fit can repack the sections into more columns:
 TALL_STRIP_SIZES = (QSize(460, 600), QSize(500, 540), QSize(440, 560))
-# A standalone panel in its own window, which first plans as a strip:
+# A Color dock panel in its own window:
 STANDALONE_WINDOW_SIZE = QSize(210, 520)
 # A side dock's widths before and after a resize that a plan applies, in a window this high:
 RESIZED_DOCK_WIDTHS = (320, 240)
@@ -410,17 +399,11 @@ class ColorControlPanelTabsTest(IntraPaintTestCase):
         self.assertEqual(panel.tab_bar.currentIndex(), 2)
 
     def test_tabs_do_not_change_the_minimum_size(self) -> None:
-        """The smallest plan collapses every section, so tabs leave the panel's minimum size as it was, apart from
-        the standalone panel's inset."""
+        """The smallest plan collapses every section, so tabs leave the panel's base size as it was."""
         plain = ColorControlPanel(self.app_config, self.cache, self.key_config)
-        inset = _inset(self.panel)
-        for orientation in (Qt.Orientation.Vertical, Qt.Orientation.Horizontal):
+        for orientation in Orientation:
             with self.subTest(orientation=orientation):
-                plain.set_orientation(orientation)
-                self.panel.set_orientation(orientation)
-                self.assertEqual(self.panel.minimumSizeHint(), plain.minimumSizeHint() + inset)
-                self.assertEqual(self.panel.fit_base_size(Orientation.SIDE),
-                                 plain.fit_base_size(Orientation.SIDE) + inset)
+                self.assertEqual(self.panel.fit_base_size(orientation), plain.fit_base_size(orientation))
 
     def test_tabs_show_icons(self) -> None:
         """Every tab has an icon. Tabs show their titles where they fit, and their icons alone with the titles as
@@ -442,14 +425,8 @@ class ColorControlPanelTabsTest(IntraPaintTestCase):
         self.assertEqual(forms, {False, True})
 
 
-def _inset(panel: QWidget) -> QSize:
-    """Returns the width and height a panel's layout margins take."""
-    margins = panel.layout().contentsMargins()
-    return QSize(margins.left() + margins.right(), margins.top() + margins.bottom())
-
-
-class StandaloneColorPanelTest(IntraPaintTestCase):
-    """Tests the Color dock's panel, which plans for its own size in a dock with no `DockPanel` around it."""
+class ColorDockPanelTest(IntraPaintTestCase):
+    """Tests the Color dock's panel, a `ColorDockPanel` hosting a `standalone` color panel, docked in a window."""
 
     def setUp(self) -> None:
         super().setUp()
@@ -458,8 +435,9 @@ class StandaloneColorPanelTest(IntraPaintTestCase):
         self.window = QMainWindow()
         self.window.setCentralWidget(QWidget())
         self.dock = QDockWidget('Color', self.window)
-        self.panel = ColorControlPanel(self.app_config, self.cache, self.key_config, standalone=True)
-        self.dock.setWidget(self.panel)
+        self.dock_panel = ColorDockPanel(self.app_config, self.cache, self.key_config)
+        self.panel = self.dock_panel.color_panel
+        self.dock.setWidget(self.dock_panel)
         self.window.show()
 
     def tearDown(self) -> None:
@@ -477,20 +455,19 @@ class StandaloneColorPanelTest(IntraPaintTestCase):
         for _ in range(SETTLE_PASSES):
             QApplication.sendPostedEvents(None, QEvent.Type.LayoutRequest)
 
-    def _place(self, size: QSize, orientation: Qt.Orientation = Qt.Orientation.Vertical) -> None:
-        """Docks the panel at the right as a side panel `size.width()` wide, or at the bottom as a strip
-        `size.height()` high, in a window as high or as wide as the other side of `size`."""
-        side = orientation == Qt.Orientation.Vertical
+    def _place(self, size: QSize, side: bool = True) -> None:
+        """Docks the panel at the right `size.width()` wide, or at the bottom `size.height()` high, in a window as high
+        or as wide as the other side of `size`."""
         self.window.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea if side else Qt.DockWidgetArea.BottomDockWidgetArea,
                                   self.dock)
         self.window.resize(QSize(size.width() + DOCK_WINDOW_MARGIN, size.height()) if side
                            else QSize(size.width(), size.height() + DOCK_WINDOW_MARGIN))
-        self.window.resizeDocks([self.dock], [size.width() if side else size.height()], orientation)
-        self.panel.set_orientation(orientation)
+        self.window.resizeDocks([self.dock], [size.width() if side else size.height()],
+                                Qt.Orientation.Horizontal if side else Qt.Orientation.Vertical)
         self._settle()
 
     def _assert_nothing_overlaps(self, panel: Optional[ColorControlPanel] = None) -> None:
-        """Asserts that the header and shown sections sit inside the panel, `self.panel` by default, without
+        """Asserts that the header and shown sections sit inside the color panel, `self.panel` by default, without
         overlapping, the ring sits inside the Wheel section, and the recent colors get every row they wrap to."""
         panel = self.panel if panel is None else panel
         bounds = QRect(QPoint(), panel.size())
@@ -507,15 +484,33 @@ class StandaloneColorPanelTest(IntraPaintTestCase):
         grid = panel.parts.recent_colors_row.grid
         self.assertGreaterEqual(grid.height(), grid.heightForWidth(grid.width()))
 
-    def test_panel_keeps_off_the_dock_edges(self) -> None:
-        """The standalone panel has a `DockPanel`'s inset on every side, and the Tools panel's copy, which its
-        `DockPanel` insets, has none."""
+    def test_insets_match_the_other_docks(self) -> None:
+        """The Color dock keeps its content off the dock's edges as the Tools panel does, and the color panel adds no
+        margins of its own."""
         tool_panel = ToolPanel(self.app_config, self.cache, self.key_config)
-        margin = tool_panel.layout().contentsMargins().left()
-        self.assertGreater(margin, 0)
+        self.assertGreater(self.dock_panel.inset, 0)
+        self.assertEqual(self.dock_panel.inset, tool_panel.inset)
         margins = self.panel.layout().contentsMargins()
-        self.assertEqual((margins.left(), margins.top(), margins.right(), margins.bottom()), (margin,) * 4)
-        self.assertEqual(_inset(ColorControlPanel(self.app_config, self.cache, self.key_config)), QSize(0, 0))
+        self.assertEqual((margins.left(), margins.top(), margins.right(), margins.bottom()), (0, 0, 0, 0))
+
+    def test_header_stays_hidden(self) -> None:
+        """The dock panel's header stays hidden in both orientations."""
+        for size, side in ((STANDALONE_SIZE, True), (STANDALONE_STRIP_SIZE, False)):
+            with self.subTest(side=side):
+                self._place(size, side)
+                self.assertTrue(self.dock_panel.header.isHidden())
+
+    def test_orientation_follows_the_size_in_any_area(self) -> None:
+        """A tall panel in a bottom dock is a side panel, and a wide one in a right dock is a strip."""
+        self.window.addDockWidget(Qt.DockWidgetArea.BottomDockWidgetArea, self.dock)
+        self.dock.setFloating(False)
+        self.dock_panel.set_host_facts(QSize(300, 700))
+        self.assertEqual(self.dock_panel.orientation, Orientation.SIDE)
+        self.assertEqual(self.panel.orientation, Orientation.SIDE)
+        self.window.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self.dock)
+        self.dock_panel.set_host_facts(QSize(1000, 260))
+        self.assertEqual(self.dock_panel.orientation, Orientation.STRIP)
+        self.assertEqual(self.panel.orientation, Orientation.STRIP)
 
     def test_wrapped_recent_colors_keep_the_wheel_clear(self) -> None:
         """Recent colors that wrap to a second row get its height, so the ring grows only into room that is left."""
@@ -530,27 +525,28 @@ class StandaloneColorPanelTest(IntraPaintTestCase):
         """In a strip taller than wide, the ring grows only as far as the sections' columns, as the plan packed them,
         still fit. A larger ring can move a section to another column, and the ring keeps out of that column.
 
-        The panel is a window of its own, since a bottom dock in the test window can't be made this tall.
+        The panel is a window of its own, planned as a strip with `plan_in`, since a panel this shape picks the side
+        orientation itself.
         """
-        panel = ColorControlPanel(self.app_config, self.cache, self.key_config, standalone=True)
-        panel.show()
+        dock_panel = ColorDockPanel(self.app_config, self.cache, self.key_config)
+        dock_panel.show()
         for size in TALL_STRIP_SIZES:
             with self.subTest(size=size):
-                panel.resize(size)
-                panel.set_orientation(Qt.Orientation.Horizontal)
+                dock_panel.resize(size)
                 self._settle()
-                self.assertEqual(panel.size(), size)
-                self.assertEqual(panel.orientation, Orientation.STRIP)
-                self.assertFalse(panel.sections[0].is_collapsed())
-                self._assert_nothing_overlaps(panel)
+                dock_panel.plan_in(Orientation.STRIP, size)
+                self._settle()
+                self.assertEqual(dock_panel.color_panel.orientation, Orientation.STRIP)
+                self.assertFalse(dock_panel.color_panel.sections[0].is_collapsed())
+                self._assert_nothing_overlaps(dock_panel.color_panel)
+        dock_panel.close()
 
     def test_picking_message_wraps_and_makes_room(self) -> None:
         """The screen picking message wraps to the header's width, so a strip's header column keeps its width, and the
         panel plans again to make room for it."""
-        for size, orientation in ((STANDALONE_SIZE, Qt.Orientation.Vertical),
-                                  (STANDALONE_STRIP_SIZE, Qt.Orientation.Horizontal)):
-            with self.subTest(orientation=orientation):
-                self._place(size, orientation)
+        for size, side in ((STANDALONE_SIZE, True), (STANDALONE_STRIP_SIZE, False)):
+            with self.subTest(side=side):
+                self._place(size, side)
                 header = self.panel.parts.header
                 width = header.width()
                 header.color_previewed.emit(QPoint(1234, 567), QColor('#000000'))
@@ -567,26 +563,25 @@ class StandaloneColorPanelTest(IntraPaintTestCase):
         """A plan's trial arrangements can apply a pending dock resize, and the panel then plans for its new size."""
         self._place(QSize(RESIZED_DOCK_WIDTHS[0], RESIZED_WINDOW_HEIGHT))
         self.window.resizeDocks([self.dock], [RESIZED_DOCK_WIDTHS[1]], Qt.Orientation.Horizontal)
-        self.panel.set_orientation(Qt.Orientation.Vertical)
         self._settle()
-        planner = self.panel._planner  # pylint: disable=protected-access
-        assert planner is not None
-        self.assertEqual(planner.available, self.panel.size())
+        inset = self.dock_panel.inset
+        available = self.dock_panel.available_size
+        assert available is not None
+        self.assertEqual(available + QSize(2 * inset, 2 * inset), self.dock_panel.size())
         self._assert_nothing_overlaps()
 
     def test_first_side_plan_in_its_own_window(self) -> None:
-        """A panel first planned as a strip, then arranged as a side panel, gives each section its full height.
+        """A panel in its own window, arranged as a side panel, gives each section its full height.
 
         Rearranging takes the sections out of their layout and adds them again, which leaves stale cached sizes unless
         the old layout items are deleted."""
-        panel = ColorControlPanel(self.app_config, self.cache, self.key_config, standalone=True)
-        self.panel = panel
-        panel.resize(STANDALONE_WINDOW_SIZE)
-        panel.show()
-        panel.set_orientation(Qt.Orientation.Vertical)
+        dock_panel = ColorDockPanel(self.app_config, self.cache, self.key_config)
+        dock_panel.resize(STANDALONE_WINDOW_SIZE)
+        dock_panel.show()
         self._settle()
-        self._assert_nothing_overlaps()
-        panel.close()
+        self.assertEqual(dock_panel.color_panel.orientation, Orientation.SIDE)
+        self._assert_nothing_overlaps(dock_panel.color_panel)
+        dock_panel.close()
 
 
 class ColorDialogTest(IntraPaintTestCase):

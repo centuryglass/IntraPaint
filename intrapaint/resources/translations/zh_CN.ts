@@ -984,7 +984,7 @@
         <location filename="../config/cache_value_definitions.json"/>
         <source>Color model the color picker's sliders edit.</source>
         <translatorcomment>glossary: not "Color picker" - this is the Color panel's color picker widget, not the color picker tool (取色器).</translatorcomment>
-        <translation>颜色面板中滑块所编辑的色彩模型。</translation>
+        <translation>颜色选择器中滑块所编辑的色彩模型。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
@@ -1009,7 +1009,7 @@
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Tab the Color panel shows while it is too small for its sections.</source>
-        <translation>颜色面板空间不足、无法同时显示各分区时显示的标签页。</translation>
+        <translation>颜色面板空间不足、无法同时显示各部分时显示的标签页。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
@@ -1063,6 +1063,26 @@
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
+        <source>Gradient target</source>
+        <translation>渐变目标</translation>
+    </message>
+    <message>
+        <location filename="../config/cache_value_definitions.json"/>
+        <source>Which gradient the text tool's Gradient section edits while both the text and the background use one.</source>
+        <translation>文字和背景都使用渐变时，文字工具的“渐变”部分编辑哪一个渐变。</translation>
+    </message>
+    <message>
+        <location filename="../config/cache_value_definitions.json"/>
+        <source>TEXT</source>
+        <translation>文字</translation>
+    </message>
+    <message>
+        <location filename="../config/cache_value_definitions.json"/>
+        <source>BACKGROUND</source>
+        <translation>背景</translation>
+    </message>
+    <message>
+        <location filename="../config/cache_value_definitions.json"/>
         <source>Color threshold:</source>
         <translation>颜色阈值：</translation>
     </message>
@@ -1098,8 +1118,8 @@
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
-        <source>The main shared gradient, used by the fill tool and shape fills, as JSON. Empty for the default gradient.</source>
-        <translation>主共享渐变，供填充工具和形状填充使用，以 JSON 格式保存。为空时使用默认渐变。</translation>
+        <source>The main shared gradient, used by the fill tool, shape fills and text, as JSON. Empty for the default gradient.</source>
+        <translation>主共享渐变，供填充工具、形状填充和文字使用，以 JSON 格式保存。为空时使用默认渐变。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
@@ -1108,8 +1128,8 @@
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
-        <source>The second shared gradient, used by shape outlines, as JSON. Empty for the default gradient.</source>
-        <translation>第二个共享渐变，供形状轮廓使用，以 JSON 格式保存。为空时使用默认渐变。</translation>
+        <source>The second shared gradient, used by shape outlines and text backgrounds, as JSON. Empty for the default gradient.</source>
+        <translation>第二个共享渐变，供形状轮廓和文字背景使用，以 JSON 格式保存。为空时使用默认渐变。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
@@ -1603,13 +1623,8 @@
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
-        <source>Gradient target</source>
-        <translation>渐变目标</translation>
-    </message>
-    <message>
-        <location filename="../config/cache_value_definitions.json"/>
         <source>Which gradient the shape tool's Gradient section edits while both the outline and fill use one.</source>
-        <translation>轮廓和填充都使用渐变时，形状工具的“渐变”分区编辑哪一个渐变。</translation>
+        <translation>轮廓和填充都使用渐变时，形状工具的“渐变”部分编辑哪一个渐变。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
@@ -9914,6 +9929,19 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     </message>
 </context>
 <context>
+    <name>ui.panel.tool_control_panels.gradient_target_section</name>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/gradient_target_section.py"/>
+        <source>Gradient</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/gradient_target_section.py"/>
+        <source>{target}: {gradient}</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>ui.panel.tool_control_panels.layer_transform_tool_panel</name>
     <message>
         <location filename="../../ui/panel/tool_control_panels/layer_transform_tool_panel.py"/>
@@ -10112,22 +10140,7 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     </message>
     <message>
         <location filename="../../ui/panel/tool_control_panels/shape_tool_panel.py"/>
-        <source>Gradient</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/shape_tool_panel.py"/>
-        <source>{target}: {gradient}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/shape_tool_panel.py"/>
         <source>Which gradient the editor changes: the outline's or the fill's</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/shape_tool_panel.py"/>
-        <source>Edit this gradient in the Gradient section</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -10407,11 +10420,6 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     </message>
     <message>
         <location filename="../../ui/panel/tool_control_panels/text_tool_panel.py"/>
-        <source>Same as brush color</source>
-        <translation>与画笔颜色相同</translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/text_tool_panel.py"/>
         <source>Text color. It is the same color the brush uses.</source>
         <translation>文字颜色，与画笔使用的颜色相同。</translation>
     </message>
@@ -10432,13 +10440,48 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     </message>
     <message>
         <location filename="../../ui/panel/tool_control_panels/text_tool_panel.py"/>
-        <source>Fill behind text</source>
-        <translation>填充文字背景</translation>
+        <source>Color</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/text_tool_panel.py"/>
+        <source>Gradient</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/text_tool_panel.py"/>
+        <source>Draw the text in the text color</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/text_tool_panel.py"/>
+        <source>Draw the text with the gradient in the Gradient section, stretched over the text box</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/text_tool_panel.py"/>
+        <source>No fill</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/text_tool_panel.py"/>
+        <source>Leave the text box background transparent</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../ui/panel/tool_control_panels/text_tool_panel.py"/>
         <source>Fill the text box with the background color</source>
         <translation>用背景色填充文字框</translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/text_tool_panel.py"/>
+        <source>Fill the text box with the gradient in the Gradient section, stretched over the box</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/text_tool_panel.py"/>
+        <source>Which gradient the editor changes: the text's or the background's</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../ui/panel/tool_control_panels/text_tool_panel.py"/>
@@ -10526,6 +10569,14 @@ Turns red when the text does not fit.</source>
         <location filename="../../ui/panel/tool_control_panels/text_tool_panel.py"/>
         <source>overflows</source>
         <translation>溢出</translation>
+    </message>
+    <message>
+        <source>Same as brush color</source>
+        <translation type="vanished">与画笔颜色相同</translation>
+    </message>
+    <message>
+        <source>Fill behind text</source>
+        <translation type="vanished">填充文字背景</translation>
     </message>
 </context>
 <context>
@@ -11030,6 +11081,14 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/widget/gradient_editor.py"/>
         <source>Remove the current gradient from the saved gradients</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ui.widget.gradient_source_swatch</name>
+    <message>
+        <location filename="../../ui/widget/gradient_source_swatch.py"/>
+        <source>Edit this gradient in the Gradient section</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
