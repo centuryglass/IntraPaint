@@ -129,8 +129,7 @@ def set_signal(widget: QWidget) -> None:
     """Marks a push button or check box as risky, which InkStyle draws in the signal color.
 
     A push button keeps its normal fill and draws its text in the signal color. A check box fills its checked
-    indicator with it. Use it for actions that discard work, and for options that restrict where changes apply.
-    Other styles ignore the mark.
+    indicator with it. Use it only where `signal_color` allows. Other styles ignore the mark.
     """
     widget.setProperty(SIGNAL_PROPERTY, True)
 
@@ -142,7 +141,12 @@ def ink_colors() -> Optional[InkColors]:
 
 
 def signal_color() -> Optional[QColor]:
-    """Returns the signal color if the application style is InkStyle, or None if it has no signal color."""
+    """Returns the signal color if the application style is InkStyle, or None if it has no signal color.
+
+    The signal color marks only locks, actions that destroy or discard something (deleting a layer, removing a saved
+    item, discarding changes), and options that restrict where changes apply. Actions that add or create, such as
+    saving, never use it.
+    """
     colors = ink_colors()
     return None if colors is None else colors.signal
 

@@ -70,7 +70,7 @@ def palette_icon(icon_path: str, signal: bool = False) -> QIcon:
     """Loads an icon, recolored for the application palette if it is dark.
 
     With signal set, a dark palette's icon is drawn in the signal color instead of the text color, if the application
-    style has one.
+    style has one. Set it only for locks and destructive actions (`intrapaint.ui.ink_style.signal_color`).
     """
     colors = _palette_colors()
     if colors is None:
