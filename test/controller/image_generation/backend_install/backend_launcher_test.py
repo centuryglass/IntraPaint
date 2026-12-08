@@ -1,10 +1,10 @@
-"""Tests `BackendLauncher` with fake processes: launch results, stopping, and what quitting stops."""
+"""Tests `BackendLauncher` with fake processes: launch results, stopping, restarting, and what quitting stops."""
 from sd_backend_client import BackendLaunchError, BackendTimeoutError
 
 from intrapaint.config.saved_backends import KIND_WEBUI, SavedBackend
 from intrapaint.controller.image_generation.backend_install.backend_launcher import BackendLauncher, LOG_TAIL_LINES
-from intrapaint.controller.image_generation.backend_install.managed_comfyui import INSTALL_OWNER_KEY, \
-    INSTALL_PATH_KEY, WaitResult
+from intrapaint.controller.image_generation.backend_install.managed_comfyui import INSTALL_EXTRA_ARGS_KEY, \
+    INSTALL_OWNER_KEY, INSTALL_PATH_KEY, INSTALL_STOP_ON_EXIT_KEY, WaitResult
 from test.base_test_case import IntraPaintTestCase
 from test.controller.image_generation.backend_install.fake_managed_processes import FakeManagedProcesses, \
     launchable_entry
@@ -24,6 +24,8 @@ class BackendLauncherTest(IntraPaintTestCase):
         self.launcher.launch_started.connect(self.started.append)
         self.launcher.launch_finished.connect(self._record_finished)
         self.launcher.log_line.connect(self._record_line)
+        self.running: list[tuple[str, bool]] = []
+        self.launcher.running_changed.connect(self._record_running)
 
     def tearDown(self) -> None:
         self.processes.stop()
@@ -36,6 +38,9 @@ class BackendLauncherTest(IntraPaintTestCase):
 
     def _record_line(self, entry_id: str, line: str) -> None:
         self.lines.append((entry_id, line))
+
+    def _record_running(self, entry_id: str, running: bool) -> None:
+        self.running.append((entry_id, running))
 
     def test_launch_ready(self) -> None:
         """A launch reports its start, its output, then one `READY` result."""
@@ -129,3 +134,70 @@ class BackendLauncherTest(IntraPaintTestCase):
         del missing.install['start_with_intrapaint']
         self.assertTrue(BackendLauncher.starts_with_app(missing))
         self.assertFalse(BackendLauncher.starts_with_app(SavedBackend.create(KIND_WEBUI, 'http://box:7860')))
+
+    def test_extra_args_follow_launch_command(self) -> None:
+        """Extra arguments are passed after the launch command, and a malformed value is ignored."""
+        entry = launchable_entry('first', 8189)
+        assert entry.install is not None
+        entry.install[INSTALL_EXTRA_ARGS_KEY] = ['--lowvram']
+        self.launcher.launch(entry)
+        self.assertEqual(self.processes.runners['first'].launch_command, ['python', 'main.py', '--lowvram'])
+        malformed = launchable_entry('malformed', 8190)
+        assert malformed.install is not None
+        malformed.install[INSTALL_EXTRA_ARGS_KEY] = '--lowvram'
+        with self.assertLogs(level='WARNING'):
+            self.launcher.launch(malformed)
+        self.assertEqual(self.processes.runners['malformed'].launch_command, ['python', 'main.py'])
+
+    def test_running_changed(self) -> None:
+        """`running_changed` reports a process starting to run and stopping, once each."""
+        entry = launchable_entry('first', 8189)
+        self.launcher.launch(entry)
+        self.processes.run_tasks()
+        self.launcher.stop(entry.id)
+        self.processes.run_tasks()
+        self.assertEqual(self.running, [(entry.id, True), (entry.id, False)])
+
+    def test_restart_applies_new_launch_settings(self) -> None:
+        """A changed launch setting needs a restart, which stops the process and launches it with the new
+        settings."""
+        entry = launchable_entry('first', 8189)
+        self.assertFalse(self.launcher.restart(entry))
+        self.launcher.launch(entry)
+        self.processes.run_tasks()
+        first_runner = self.processes.runners['first']
+        assert entry.install is not None
+        entry.install = {**entry.install, INSTALL_EXTRA_ARGS_KEY: ['--cpu']}
+        self.assertTrue(self.launcher.needs_restart(entry))
+        self.assertTrue(self.launcher.restart(entry))
+        self.processes.run_tasks()
+        self.assertEqual(first_runner.stopped, 1)
+        self.assertEqual(self.processes.runners['first'].launch_command, ['python', 'main.py', '--cpu'])
+        self.assertEqual(self.started, [entry.id, entry.id])
+        self.assertEqual([result[1] for result in self.finished], [WaitResult.READY, WaitResult.READY])
+        self.assertTrue(self.launcher.is_running(entry.id))
+        self.assertFalse(self.launcher.needs_restart(entry))
+
+    def test_stop_cancels_restart(self) -> None:
+        """Stopping a process that is restarting leaves it stopped."""
+        entry = launchable_entry('first', 8189)
+        self.launcher.launch(entry)
+        self.processes.run_tasks()
+        self.launcher.restart(entry)
+        self.launcher.stop(entry.id)
+        self.processes.run_tasks()
+        self.assertEqual(self.started, [entry.id])
+        self.assertFalse(self.launcher.is_running(entry.id))
+
+    def test_switch_changes_while_running(self) -> None:
+        """Changing a switch needs no restart, and turning "Stop on exit" off while running leaves the process running
+        at quit."""
+        entry = launchable_entry('first', 8189)
+        self.launcher.launch(entry)
+        self.processes.run_tasks()
+        assert entry.install is not None
+        entry.install = {**entry.install, INSTALL_STOP_ON_EXIT_KEY: False}
+        self.assertFalse(self.launcher.needs_restart(entry))
+        self.launcher.update_install(entry)
+        self.launcher.shutdown()
+        self.assertEqual(self.processes.runners['first'].stopped, 0)

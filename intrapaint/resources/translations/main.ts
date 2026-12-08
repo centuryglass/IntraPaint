@@ -10661,6 +10661,31 @@ Click to pick, or press Esc to cancel</source>
     </message>
     <message>
         <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Start</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Start this install without switching to it</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Restart</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Stop the ComfyUI IntraPaint started</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Restart to apply the new launch settings.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
         <source>Remove from list</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10677,6 +10702,11 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/generator_setup_window.py"/>
         <source>Address</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Launch</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -10737,6 +10767,84 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/generator_setup_window.py"/>
         <source>Connecting to {url}...</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ui.window.launch_settings</name>
+    <message>
+        <location filename="../../ui/window/launch_settings.py"/>
+        <source>Install</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/launch_settings.py"/>
+        <source>Open</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/launch_settings.py"/>
+        <source>Accelerator</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/launch_settings.py"/>
+        <source>Whether ComfyUI runs on a GPU or the CPU depends on the PyTorch build installed with it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/launch_settings.py"/>
+        <source>Checking...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/launch_settings.py"/>
+        <source>Unknown</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/launch_settings.py"/>
+        <source>Set by its PyTorch install</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/launch_settings.py"/>
+        <source>CPU only (PyTorch {version})</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/launch_settings.py"/>
+        <source>None: PyTorch is not installed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/launch_settings.py"/>
+        <source>Extra arguments</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/launch_settings.py"/>
+        <source>Arguments added to the ComfyUI command line. IntraPaint sets --port and --listen itself.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/launch_settings.py"/>
+        <source>Start with IntraPaint</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/launch_settings.py"/>
+        <source>Start this install when IntraPaint opens and nothing answers at its address</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/launch_settings.py"/>
+        <source>Stop on exit</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/launch_settings.py"/>
+        <source>Stop this install when IntraPaint quits, if IntraPaint started it</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

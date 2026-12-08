@@ -26,6 +26,9 @@ LOG_TAIL_LINES = 5
 # How many output lines `output` keeps per entry, for a backend window opened after the launch began:
 LOG_KEEP_LINES = 1000
 
+# The `install` keys that change what quitting or startup does, not how the process runs:
+_SWITCH_KEYS = (INSTALL_START_WITH_APP_KEY, INSTALL_STOP_ON_EXIT_KEY)
+
 # Builds the `ManagedComfyUI` for an `install` dict, parented to the given object, or returns None if it can't be
 # launched:
 ManagedFactory = Callable[[Mapping[str, Any], QObject], Optional[ManagedComfyUI]]
@@ -44,6 +47,8 @@ class BackendLauncher(QObject):
     `LOG_TAIL_LINES` output lines."""
     log_line = Signal(str, str)
     """The entry id and one line of its process's output."""
+    running_changed = Signal(str, bool)
+    """The entry id and whether its process now runs, when a process this class started begins or stops running."""
 
     def __init__(self, parent: Optional[QObject] = None, managed_factory: ManagedFactory = ManagedComfyUI.from_install,
                  ready_timeout_seconds: float = DEFAULT_READY_TIMEOUT_SECONDS) -> None:
@@ -54,6 +59,9 @@ class BackendLauncher(QObject):
         self._managed: dict[str, ManagedComfyUI] = {}
         self._installs: dict[str, dict[str, Any]] = {}
         self._output: dict[str, deque[str]] = {}
+        self._running: dict[str, bool] = {}
+        # Entries `restart` stopped, launched again once their process stops running:
+        self._restarts: dict[str, SavedBackend] = {}
 
     @staticmethod
     def starts_with_app(entry: SavedBackend) -> bool:
@@ -74,6 +82,19 @@ class BackendLauncher(QObject):
         managed = self._managed.get(entry_id)
         return managed is not None and managed.is_running
 
+    def needs_restart(self, entry: SavedBackend) -> bool:
+        """Returns whether an entry's process runs with other launch settings than its install has now. The "Start
+        with IntraPaint" and "Stop on exit" switches are not launch settings."""
+        managed = self._managed.get(entry.id)
+        return managed is not None and managed.is_running and entry.install is not None \
+            and _launch_settings(self._installs[entry.id]) != _launch_settings(entry.install)
+
+    def update_install(self, entry: SavedBackend) -> None:
+        """Takes the switches of an entry whose install changed, so quitting follows its "Stop on exit" even while
+        its process runs. Launch settings apply at the next launch."""
+        if entry.id in self._installs and entry.install is not None:
+            self._installs[entry.id] = _with_switches(self._installs[entry.id], entry.install)
+
     def output(self, entry_id: str) -> list[str]:
         """Returns the last `LOG_KEEP_LINES` output lines of an entry's latest launch."""
         return list(self._output.get(entry_id, []))
@@ -92,10 +113,22 @@ class BackendLauncher(QObject):
         self.launch_started.emit(entry.id)
         return True
 
+    def restart(self, entry: SavedBackend) -> bool:
+        """Stops an entry's running process, then launches it with the entry's install once it has stopped,
+        returning whether a restart began. Does nothing while a launch is in progress."""
+        assert_main_thread('BackendLauncher.restart')
+        managed = self._managed.get(entry.id)
+        if managed is None or not managed.is_running or managed.is_waiting:
+            return False
+        self._restarts[entry.id] = entry
+        managed.stop()
+        return True
+
     def stop(self, entry_id: str) -> None:
         """Stops an entry's process if this class started it, ending its launch with `CANCELLED` if one is in
         progress."""
         assert_main_thread('BackendLauncher.stop')
+        self._restarts.pop(entry_id, None)
         managed = self._managed.get(entry_id)
         if managed is not None:
             managed.stop()
@@ -113,12 +146,14 @@ class BackendLauncher(QObject):
         assert_main_thread('BackendLauncher.stop_others')
         for entry_id, managed in self._managed.items():
             if entry_id != keep_id:
+                self._restarts.pop(entry_id, None)
                 managed.stop()
 
     def shutdown(self) -> None:
         """Stops, before returning, each process this class started whose install has "Stop on exit" on. For app
         quit."""
         assert_main_thread('BackendLauncher.shutdown')
+        self._restarts.clear()
         for entry_id, managed in self._managed.items():
             if (managed.is_running or managed.is_waiting) \
                     and install_switch(self._installs[entry_id], INSTALL_STOP_ON_EXIT_KEY):
@@ -129,8 +164,9 @@ class BackendLauncher(QObject):
         if entry.kind != KIND_COMFYUI or entry.install is None or INSTALL_LAUNCH_COMMAND_KEY not in entry.install:
             return None
         managed = self._managed.get(entry.id)
-        if managed is not None and (self._installs[entry.id] == entry.install or managed.is_running
-                                    or managed.is_waiting):
+        if managed is not None and (_launch_settings(self._installs[entry.id]) == _launch_settings(entry.install)
+                                    or managed.is_running or managed.is_waiting):
+            self.update_install(entry)
             return managed
         if managed is not None:
             self._discard(entry.id)
@@ -148,6 +184,7 @@ class BackendLauncher(QObject):
         managed = self._managed.pop(entry_id)
         self._installs.pop(entry_id)
         self._output.pop(entry_id, None)
+        self._running.pop(entry_id, None)
         managed.setParent(None)
         managed.deleteLater()
 
@@ -158,9 +195,30 @@ class BackendLauncher(QObject):
     def _on_state(self, entry_id: str, state: ManagedState) -> None:
         if state in (ManagedState.CRASHED, ManagedState.EXITED):
             logger.warning(f'Managed ComfyUI for backend {entry_id} ended: {state.name}')
+        managed = self._managed.get(entry_id)
+        if managed is None:
+            return
+        running = managed.is_running
+        if running != self._running.get(entry_id, False):
+            self._running[entry_id] = running
+            self.running_changed.emit(entry_id, running)
+        if not running and not managed.is_waiting and entry_id in self._restarts:
+            self.launch(self._restarts.pop(entry_id))
 
     def _on_result(self, entry_id: str, result: WaitResult, message: str) -> None:
         if result == WaitResult.TIMED_OUT:
             self._managed[entry_id].stop()
         tail = self.output(entry_id)[-LOG_TAIL_LINES:]
         self.launch_finished.emit(entry_id, result, message, tail)
+
+
+def _launch_settings(install: Mapping[str, Any]) -> dict[str, Any]:
+    """Returns the parts of an `install` dict that change how its process runs."""
+    return {key: value for key, value in install.items() if key not in _SWITCH_KEYS}
+
+
+def _with_switches(install: Mapping[str, Any], switches_from: Mapping[str, Any]) -> dict[str, Any]:
+    """Returns `install` with the switches of `switches_from`."""
+    updated = _launch_settings(install)
+    updated.update({key: switches_from[key] for key in _SWITCH_KEYS if key in switches_from})
+    return updated

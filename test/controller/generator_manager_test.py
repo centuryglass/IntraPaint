@@ -503,3 +503,53 @@ class GeneratorManagerTest(IntraPaintTestCase):
             self.manager.shutdown()
             self.manager.load_image_generator(generators.null)
         self.assertEqual(self.processes.runners['managed'].stopped, 1)
+
+    def test_start_runs_without_connecting(self) -> None:
+        """The window's Start runs an install without switching to it, and its Stop stops it."""
+        entry = launchable_entry('managed', 8189, start_with_app=False)
+        self._start_in_mode(GENERATION_MODE_AUTO, [entry])
+        window = self._open_setup_window()
+        window.select_row(entry.id)
+        window.start_requested.emit(entry.id)
+        self.processes.run_tasks()
+        self.assertTrue(self.manager.launcher.is_running(entry.id))
+        self.assertIs(self.manager.generator, self.manager.generators.null)
+        self.assertEqual([button.text() for button in window.strip_buttons()], ['Restart', 'Stop', 'Use this backend'])
+        window.stop_requested.emit(entry.id)
+        self.processes.run_tasks()
+        self.assertFalse(self.manager.launcher.is_running(entry.id))
+        self.assertIs(self.manager.generator, self.manager.generators.null)
+
+    def test_restart_in_use_reconnects_with_new_settings(self) -> None:
+        """Changing a running install's launch settings asks for a restart, and restarting the backend in use
+        connects to it again once it serves."""
+        entry = launchable_entry('managed', 8189)
+        generators = self.manager.generators
+        with self._connect_offline(generators.sd_comfyui):
+            self._start_in_mode(GENERATION_MODE_AUTO, [entry])
+            self.processes.run_tasks()
+            window = self._open_setup_window()
+            window.select_row(entry.id)
+            window.launch_settings().extra_args_field.setText('--lowvram')
+            window.launch_settings().extra_args_field.editingFinished.emit()
+            self.assertEqual(window.status_text()[1], 'Restart to apply the new launch settings.')
+            self.loaded.clear()
+            window.restart_requested.emit(entry.id)
+            self.processes.run_tasks()
+            self.assertEqual(self.processes.runners['managed'].launch_command, ['python', 'main.py', '--lowvram'])
+            self.assertEqual(self.loaded, [generators.sd_comfyui])
+            self.assertEqual(window.status_text()[1], '')
+            self.manager.load_image_generator(generators.null)
+
+    def test_stop_in_use_disconnects(self) -> None:
+        """Stopping the install in use switches to the null generator and stops its process once."""
+        entry = launchable_entry('managed', 8189)
+        generators = self.manager.generators
+        with self._connect_offline(generators.sd_comfyui):
+            self._start_in_mode(GENERATION_MODE_AUTO, [entry])
+            self.processes.run_tasks()
+            window = self._open_setup_window()
+            window.stop_requested.emit(entry.id)
+            self.processes.run_tasks()
+        self.assertIs(self.manager.generator, generators.null)
+        self.assertEqual(self.processes.runners['managed'].stopped, 1)
