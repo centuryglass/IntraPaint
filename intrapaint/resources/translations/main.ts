@@ -11502,6 +11502,14 @@ Click to pick, or press Esc to cancel</source>
     </message>
 </context>
 <context>
+    <name>ui.window.rail_overflow</name>
+    <message>
+        <location filename="../../ui/window/rail_overflow.py"/>
+        <source>More panels</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>ui.window.standalone_metadata_window</name>
     <message>
         <location filename="../../ui/window/standalone_metadata_window.py"/>

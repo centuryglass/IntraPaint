@@ -6,6 +6,8 @@ from unittest.mock import patch
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtWidgets import QApplication
 
+from intrapaint.ui.window.dock_placement import DockEdge
+from intrapaint.ui.window.dock_registry import DockID
 from intrapaint.ui.window.main_window import MainWindow, MIN_CANVAS_SIZE
 from test.base_test_case import IntraPaintTestCase
 from test.ui.panel_capture import mock_app_controller
@@ -48,6 +50,32 @@ class MainWindowSizeSweepTest(IntraPaintTestCase):
         hint = self.window.minimumSizeHint()
         self.assertLessEqual(hint.width(), TARGET_SIZE.width())
         self.assertLessEqual(hint.height(), TARGET_SIZE.height())
+
+    def test_closed_panels_on_one_edge_leave_the_minimum_size(self) -> None:
+        """With every panel moved to any one edge, the window's minimum size along that edge's rail is what it is
+        with only Tools and Image Generation, since a crowded rail shrinks its buttons and hides the ones that don't
+        fit. Across the rail, the open dock's panel sets the minimum."""
+        extra = (DockID.LAYERS, DockID.COLOR, DockID.NAVIGATION)
+        for edge in DockEdge:
+            with self.subTest(edge=edge):
+                for dock_id in extra:
+                    self.window.set_dock_removed(dock_id, False)
+                self.window.move_all_docks_to_edge(edge)
+                self.window.layout().activate()
+                crowded = self.window.minimumSizeHint()
+                for dock_id in extra:
+                    self.window.set_dock_removed(dock_id, True)
+                self.window.move_all_docks_to_edge(edge)
+                self.window.layout().activate()
+                fewer = self.window.minimumSizeHint()
+                if edge in (DockEdge.TOP, DockEdge.BOTTOM):
+                    self.assertEqual(crowded.width(), fewer.width())
+                else:
+                    self.assertEqual(crowded.height(), fewer.height())
+                self.assertLessEqual(crowded.width(), TARGET_SIZE.width())
+                self.assertLessEqual(crowded.height(), TARGET_SIZE.height())
+        for dock_id in extra:
+            self.window.set_dock_removed(dock_id, False)
 
     def _move_docks_to(self, area: Qt.DockWidgetArea) -> None:
         """Tabifies every dock in one area and opens each one that has content."""

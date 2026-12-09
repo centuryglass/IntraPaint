@@ -14,7 +14,10 @@ from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.ink_style import PRIMARY_BUTTON_PROPERTY, caution_color
 from intrapaint.ui.widget.key_hint_label import KeyHintLabel
 from intrapaint.ui.widget.tool_button import ToolButton
-from intrapaint.ui.window.dock_rail import RAIL_SPACING, RULE_SPACE, SIDE_RAIL_WIDTH
+from intrapaint.ui.window.dock_placement import DockEdge
+from intrapaint.ui.window.dock_rail import RULE_SPACE, DockRail
+from intrapaint.ui.window.rail_drag import RailDrop, RailReorder
+from intrapaint.ui.window.rail_style import RAIL_SPACING, SIDE_RAIL_WIDTH
 from intrapaint.ui.window.dock_registry import DockID
 from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.util.application_state import APP_STATE_EDITING
@@ -187,12 +190,12 @@ class DockRailTest(IntraPaintTestCase):
         assert key is not None
         # pylint: disable=protected-access
         self.key_config.set(key, ['F5'])
-        self.assertEqual(button._key_labels(), ['F5'])
+        self.assertEqual(button._key_labels(False), ['F5'])
         self.key_config.set(key, ['Shift+K'])
-        self.assertEqual(button._key_labels(), ['⇧K'])
+        self.assertEqual(button._key_labels(False), ['⇧K'])
         self.key_config.set(key, ['Ctrl+Alt+Shift+PgDown'])
-        self.assertEqual(button._key_labels(), [])
-        self.assertLessEqual(button._keycap_size().width(), SIDE_RAIL_WIDTH)
+        self.assertEqual(button._key_labels(False), [])
+        self.assertLessEqual(button._keycap_size(False).width(), SIDE_RAIL_WIDTH)
 
     def test_clicking_the_active_button_hides_its_dock_and_clicking_again_shows_it(self) -> None:
         """A button hides its dock while the dock is showing, and shows and raises it otherwise."""
@@ -320,3 +323,144 @@ class DockRailTest(IntraPaintTestCase):
         self.assertTrue(dock.badge_caution)
         self.assertTrue(_has_caution_pixel())
         self.assertIn('skipped', button.toolTip())
+
+    def _crowded_rail(self, edge: DockEdge) -> DockRail:
+        """Fills every dock and moves them all to one edge, so its rail holds every button in one group."""
+        self._fill_lower_docks()
+        self.window.move_all_docks_to_edge(edge)
+        self.window.layout().activate()
+        return self.window.rails.rail(edge.value)
+
+    def _set_rail_length(self, rail: DockRail, length: int) -> None:
+        """Gives the rail's content a length directly, below what the window's layout would allow."""
+        content = rail.content
+        if rail.is_side:
+            content.resize(content.width(), length)
+        else:
+            content.resize(length, content.height())
+
+    def _shown_items(self, rail: DockRail) -> list:
+        items = [button for button in rail.buttons if not button.isHidden()]
+        for item in (rail.overflow_button, rail.generate_button):
+            if item is not None and not item.isHidden():
+                items.append(item)
+        return items
+
+    def _assert_fits(self, rail: DockRail, length: int) -> None:
+        """Asserts the rail's shown items don't overlap and lie within its length, the open docks' buttons and
+        Generate are shown, and every dock with content is either on the rail or in the overflow menu."""
+        side = rail.is_side
+        spans = sorted((item.y(), item.y() + item.height()) if side else (item.x(), item.x() + item.width())
+                       for item in self._shown_items(rail))
+        for (_start, end), (start, _end) in zip(spans, spans[1:]):
+            self.assertLessEqual(end, start)
+        self.assertGreaterEqual(spans[0][0], 0)
+        self.assertLessEqual(spans[-1][1], length)
+        overflowed = [dock for group in rail.overflow_button.groups for dock in group]
+        self.assertEqual(rail.overflow_button.isHidden(), len(overflowed) == 0)
+        for button in rail.buttons:
+            if not button.dock.is_available:
+                continue
+            self.assertNotEqual(button.isHidden(), button.dock not in overflowed, button.dock.windowTitle())
+            if button.is_open:
+                self.assertFalse(button.isHidden(), button.dock.windowTitle())
+        generate = rail.generate_button
+        if generate is not None and not self.window.dock(DockID.GENERATION).is_showing:
+            self.assertFalse(generate.isHidden())
+
+    def _assert_shrinks_then_overflows(self, edge: DockEdge) -> None:
+        """Shortening the rail steps it from full size to compact to overflowing, fitting at every length."""
+        rail = self._crowded_rail(edge)
+        full_length = rail.content.sizeHint().height() if rail.is_side else rail.content.sizeHint().width()
+        minimum = rail.content.minimumSizeHint()
+        min_length = minimum.height() if rail.is_side else minimum.width()
+        forms = []
+        for length in range(full_length + 40, min_length - 1, -4):
+            with self.subTest(length=length):
+                self._set_rail_length(rail, length)
+                self._assert_fits(rail, length)
+                shown = [button for button in rail.buttons if not button.isHidden()]
+                form = 'overflow' if not rail.overflow_button.isHidden() \
+                    else 'compact' if all(button.compact for button in shown) else 'full'
+                if len(forms) == 0 or forms[-1] != form:
+                    forms.append(form)
+        self.assertEqual(forms, ['full', 'compact', 'overflow'])
+
+    def test_strip_rail_shrinks_then_overflows(self) -> None:
+        """A crowded strip rail drops names, then hides the buttons that don't fit behind its overflow button."""
+        self._assert_shrinks_then_overflows(DockEdge.TOP)
+
+    def test_side_rail_shrinks_then_overflows(self) -> None:
+        """A crowded side rail drops keycaps, then hides the buttons that don't fit behind its overflow button."""
+        self._assert_shrinks_then_overflows(DockEdge.RIGHT)
+
+    def test_rail_minimum_doesnt_grow_with_closed_docks(self) -> None:
+        """Adding closed docks to a rail leaves its minimum length as it was."""
+        edges = (DockEdge.TOP, DockEdge.RIGHT)
+        few = {}
+        for edge in edges:
+            self.window.move_all_docks_to_edge(edge)
+            self.window.layout().activate()
+            few[edge] = self.window.rails.rail(edge.value).content.minimumSizeHint()
+        for edge in edges:
+            with self.subTest(edge=edge):
+                rail = self._crowded_rail(edge)
+                self.assertGreater(len(rail.buttons), 2)
+                self.assertEqual(rail.content.minimumSizeHint(), few[edge])
+
+    def test_overflow_menu_lists_and_opens_hidden_docks(self) -> None:
+        """At its minimum length, a rail lists each hidden dock in the overflow menu, and choosing one opens it."""
+        rail = self._crowded_rail(DockEdge.TOP)
+        self._set_rail_length(rail, rail.content.minimumSizeHint().width())
+        hidden = [button.dock for button in rail.buttons if button.isHidden() and button.dock.is_available]
+        self.assertGreater(len(hidden), 0)
+        menu = rail.overflow_button.build_menu()
+        actions = [action for action in menu.actions() if not action.isSeparator()]
+        self.assertEqual([action.text() for action in actions], [dock.windowTitle() for dock in hidden])
+        self.assertFalse(any(action.isChecked() for action in actions))
+        actions[0].trigger()
+        self.assertTrue(hidden[0].is_showing)
+        self.assertFalse(self._button_in(rail, hidden[0]).isHidden())
+        menu.deleteLater()
+
+    @staticmethod
+    def _button_in(rail: DockRail, dock):
+        return next(button for button in rail.buttons if button.dock is dock)
+
+    def test_overflow_button_shows_a_hidden_caution_badge(self) -> None:
+        """A caution badge on a hidden dock draws on the overflow button, and its tooltip names it."""
+        rail = self._crowded_rail(DockEdge.TOP)
+        dock = self.window.dock(DockID.GENERATION)
+        self.assertFalse(dock.is_showing)
+        self._set_rail_length(rail, rail.content.minimumSizeHint().width())
+        self.assertTrue(self._button_in(rail, dock).isHidden())
+        caution = caution_color()
+        assert caution is not None
+        overflow = rail.overflow_button
+
+        def _has_caution_pixel() -> bool:
+            image = overflow.grab().toImage()
+            return any(image.pixelColor(x, y).rgb() == caution.rgb()
+                       for x in range(image.width()) for y in range(image.height()))
+
+        self.assertFalse(_has_caution_pixel())
+        dock.set_badge('!', 'ControlNet: 1 of 1 enabled units skipped.', caution=True)
+        self.assertFalse(overflow.isHidden())
+        self.assertTrue(_has_caution_pixel())
+        self.assertIn('skipped', overflow.toolTip())
+
+    def test_drops_measure_only_the_buttons_on_the_rail(self) -> None:
+        """Along an overflowing rail, every drop targets a dock whose button is on the rail."""
+        rail = self._crowded_rail(DockEdge.TOP)
+        self._set_rail_length(rail, rail.content.minimumSizeHint().width() + 60)
+        shown = {button.dock for button in rail.buttons if not button.isHidden()}
+        self.assertFalse(rail.overflow_button.isHidden())
+        dragged = next(iter(shown))
+        content = rail.content
+        for along in range(0, content.width(), 3):
+            global_pos = content.mapToGlobal(QPoint(along, content.height() // 2))
+            drop = self.window.rail_drag.drop_in(rail, dragged, global_pos)
+            if isinstance(drop, RailDrop):
+                self.assertIn(drop.target, shown)
+            elif isinstance(drop, RailReorder) and drop.before is not None:
+                self.assertIn(drop.before, shown)

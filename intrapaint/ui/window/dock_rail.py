@@ -9,6 +9,8 @@
   tab group, at the front of the group, or closes it if it is showing (`PanelDock.toggle_from_key`). A dock with no
   content has no button.
 - A rail groups its buttons by tab group and lines each group up with its docks (see `DockRail`).
+- A rail that is too short for its buttons first shrinks them, then hides the ones that don't fit behind an overflow
+  button (`RailOverflowButton`). Its minimum length doesn't grow with the number of docks it holds (`DockRail`).
 - The recent tools sit after the Tools dock's group, and Generate at the end of the Image Generation dock's rail. The
   recent tools fill only the space the other buttons leave, so they never raise the window's minimum size. Their
   maximum count is `AppConfig.TOOLBAR_TOOL_BUTTON_COUNT`.
@@ -17,10 +19,10 @@ from functools import partial
 from typing import Optional
 from weakref import ref
 
-from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, QRect, QRectF, QSize, Qt
-from PySide6.QtGui import QColor, QFont, QFontMetrics, QIcon, QPainter, QPaintEvent, QPalette, QPen, QResizeEvent
-from PySide6.QtWidgets import (QApplication, QFrame, QMainWindow, QPushButton, QSizePolicy, QToolBar, QToolButton,
-                               QWidget)
+from PySide6.QtCore import QEvent, QObject, QPointF, QRect, QRectF, QSize, Qt
+from PySide6.QtGui import QFont, QFontMetrics, QIcon, QPainter, QPaintEvent, QPalette, QPen, QResizeEvent
+from PySide6.QtWidgets import (QApplication, QFrame, QMainWindow, QPushButton, QSizePolicy, QStyle,
+                               QStyleOptionButton, QStylePainter, QToolBar, QToolButton, QWidget)
 from shiboken6 import isValid
 
 from intrapaint.config.application_config import AppConfig
@@ -28,13 +30,15 @@ from intrapaint.config.cache import Cache
 from intrapaint.config.config import ConfigRef
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.tool_controller import ToolController
-from intrapaint.tools.base_tool import BaseTool
-from intrapaint.ui.ink_style import caution_color, set_primary_button
+from intrapaint.ui.ink_style import set_primary_button
 from intrapaint.ui.layout.panel_fit import held_weakly
 from intrapaint.ui.widget.shortcut_tooltip import set_shortcut_tooltip
-from intrapaint.ui.widget.tool_button import ToolButton
 from intrapaint.ui.window.dock_groups import docked_groups
 from intrapaint.ui.window.panel_dock import PanelDock
+from intrapaint.ui.window.rail_overflow import RailOverflowButton
+from intrapaint.ui.window.rail_style import (BUTTON_MARGIN, PLATE_RADIUS, RAIL_SPACING, SIDE_RAIL_WIDTH, draw_badge,
+                                            draw_press_plate, plate_rect)
+from intrapaint.ui.window.recent_tool_strip import RecentToolStrip
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING
 from intrapaint.util.shared_constants import RESOURCES_DIR
 from intrapaint.util.visual.key_hint_text import fitted_key_hint_labels, key_hint_labels
@@ -54,12 +58,9 @@ GENERATE_BUTTON_TOOLTIP = _tr('Start image generation')
 
 ICON_PATH_GENERATE = f'{RESOURCES_DIR}/icons/tabs/sparkle.svg'
 
-SIDE_RAIL_WIDTH = 32
 SIDE_ICON_SIZE = 20
 STRIP_ICON_SIZE = 18
 STRIPE_WIDTH = 3
-PLATE_RADIUS = 5.0
-BUTTON_MARGIN = 2
 # Height of a side rail's button: icon, gap, and the keycap under it:
 SIDE_BUTTON_ICON_TOP = 3
 SIDE_BUTTON_GAP = 2
@@ -68,14 +69,6 @@ SIDE_KEYCAP_MAX_WIDTH = SIDE_RAIL_WIDTH - 2
 STRIP_BUTTON_SPACING = 6
 # Space between a strip button's plate edge and its icon, and between its keycap and the opposite edge:
 STRIP_BUTTON_PADDING = 6
-# Smallest tool button the recent tools strip draws in a side rail:
-RECENT_TOOL_SIZE = SIDE_RAIL_WIDTH
-RAIL_SPACING = 2
-# A dock's badge is a pill this tall that overhangs the icon's upper right corner:
-BADGE_SIZE = 12
-BADGE_FONT_PIXELS = 9
-BADGE_TEXT_PADDING = 3
-BADGE_OVERHANG = 4
 # Space between a rail's ends and its first and last items:
 RAIL_MARGIN = 2
 # Space before each dock group after a rail's first, with a rule across its middle:
@@ -86,21 +79,50 @@ RULE_INSET = 4
 
 
 class _GenerateButton(QPushButton):
-    """The rail's Generate button. In a side rail it shows only its icon, at the rail's width."""
+    """The rail's Generate button. In a side rail or a compact strip rail it shows only its icon, at a side rail's
+    width. It keeps its text while icon-only, so its rail can measure both forms (`size_for`)."""
 
     def __init__(self, text: str) -> None:
         super().__init__(text)
-        self.icon_only = False
+        self._icon_only = False
 
-    def sizeHint(self) -> QSize:  # pylint: disable=invalid-name
-        """Returns the icon in a square a rail wide while icon-only."""
-        if self.icon_only:
+    @property
+    def icon_only(self) -> bool:
+        """Whether the button draws only its icon."""
+        return self._icon_only
+
+    @icon_only.setter
+    def icon_only(self, icon_only: bool) -> None:
+        if icon_only != self._icon_only:
+            self._icon_only = icon_only
+            self.updateGeometry()
+            self.update()
+
+    def size_for(self, icon_only: bool) -> QSize:
+        """Returns the button's size icon-only, a square a side rail wide, or with its text."""
+        if icon_only:
             return QSize(SIDE_RAIL_WIDTH - 2 * BUTTON_MARGIN, SIDE_ICON_SIZE + 2 * BUTTON_MARGIN + 2)
         return super().sizeHint()
 
+    def sizeHint(self) -> QSize:  # pylint: disable=invalid-name
+        """Returns `size_for` the current form."""
+        return self.size_for(self._icon_only)
+
     def minimumSizeHint(self) -> QSize:  # pylint: disable=invalid-name
         """Returns `sizeHint` while icon-only."""
-        return self.sizeHint() if self.icon_only else super().minimumSizeHint()
+        return self.sizeHint() if self._icon_only else super().minimumSizeHint()
+
+    def paintEvent(self, event: Optional[QPaintEvent]) -> None:  # pylint: disable=invalid-name
+        """Draws the button as `QPushButton` does, without its text while icon-only."""
+        if not self._icon_only:
+            super().paintEvent(event)
+            return
+        painter = QStylePainter(self)
+        option = QStyleOptionButton()
+        self.initStyleOption(option)
+        option.text = ''
+        painter.drawControl(QStyle.ControlElement.CE_PushButton, option)
+        painter.end()
 
 
 def toolbar_area_for(area: Qt.DockWidgetArea) -> Qt.ToolBarArea:
@@ -123,6 +145,7 @@ class RailButton(QToolButton):
         self._app_config = ConfigRef(app_config)
         self._key_config = ConfigRef(key_config)
         self._side = True
+        self._compact = False
         self._edge = Qt.Edge.LeftEdge
         self.setAutoRaise(True)
         self.setCheckable(True)
@@ -175,6 +198,23 @@ class RailButton(QToolButton):
             self.updateGeometry()
             self.update()
 
+    @property
+    def is_open(self) -> bool:
+        """Whether the dock is the open dock of its docked tab group."""
+        return not self._dock.isHidden() and not self._dock.isFloating()
+
+    @property
+    def compact(self) -> bool:
+        """Whether the button leaves out its keycap in a side rail, or its name in a strip rail."""
+        return self._compact
+
+    def set_compact(self, compact: bool) -> None:
+        """Sets whether the button leaves out its keycap in a side rail, or its name in a strip rail."""
+        if compact != self._compact:
+            self._compact = compact
+            self.updateGeometry()
+            self.update()
+
     def _toggle_dock(self) -> None:
         self._dock.toggle_from_key()
         self.setChecked(self._dock.is_showing)
@@ -189,11 +229,11 @@ class RailButton(QToolButton):
         font.setPointSize(self._app_config().get(AppConfig.TAB_FONT_POINT_SIZE))
         return font
 
-    def _key_labels(self) -> list[str]:
+    def _key_labels(self, compact: bool) -> list[str]:
         """Returns the keycap labels for the dock's binding. A side rail shortens them to fit its width, and shows none
-        if even the shortest form doesn't fit, as `ToolButton` does."""
+        if even the shortest form doesn't fit, as `ToolButton` does. A compact side rail shows none."""
         key = self._dock.shortcut_config_key
-        if key is None:
+        if key is None or (compact and self._side):
             return []
         if not self._side:
             return key_hint_labels(self._key_config().get(key))
@@ -201,22 +241,28 @@ class RailButton(QToolButton):
         labels = fitted_key_hint_labels(self._key_config().get(key), font, SIDE_KEYCAP_MAX_WIDTH)
         return labels if keycap_row_size(labels, font).width() <= SIDE_KEYCAP_MAX_WIDTH else []
 
-    def _keycap_size(self) -> QSize:
-        return keycap_row_size(self._key_labels(), keycap_font(QApplication.font()))
+    def _keycap_size(self, compact: bool) -> QSize:
+        return keycap_row_size(self._key_labels(compact), keycap_font(QApplication.font()))
 
-    def sizeHint(self) -> QSize:
-        """Returns 32 px wide in a side rail, with room for the icon and the keycap under it. In a strip rail, returns
-        room for the icon, name and keycap in a row."""
-        key_size = self._keycap_size()
+    def size_for(self, compact: bool) -> QSize:
+        """Returns 32 px wide in a side rail, with room for the icon and the keycap under it unless compact. In a strip
+        rail, returns room for the icon, the name unless compact, and the keycap in a row. A strip button is as tall
+        either way."""
+        key_size = self._keycap_size(compact)
         if self._side:
             height = SIDE_BUTTON_ICON_TOP + SIDE_ICON_SIZE + SIDE_BUTTON_GAP + key_size.height() + BUTTON_MARGIN
             return QSize(SIDE_RAIL_WIDTH, height)
         metrics = QFontMetrics(self.font())
-        width = BUTTON_MARGIN * 2 + STRIP_BUTTON_PADDING * 2 + STRIP_ICON_SIZE + STRIP_BUTTON_SPACING \
-            + metrics.horizontalAdvance(self._dock.windowTitle())
+        width = BUTTON_MARGIN * 2 + STRIP_BUTTON_PADDING * 2 + STRIP_ICON_SIZE
+        if not compact:
+            width += STRIP_BUTTON_SPACING + metrics.horizontalAdvance(self._dock.windowTitle())
         if key_size.width() > 0:
             width += STRIP_BUTTON_SPACING + key_size.width()
         return QSize(width, max(STRIP_ICON_SIZE, metrics.height(), key_size.height()) + 2 * BUTTON_MARGIN + 4)
+
+    def sizeHint(self) -> QSize:
+        """Returns `size_for` the button's current form."""
+        return self.size_for(self._compact)
 
     def minimumSizeHint(self) -> QSize:
         """Returns `sizeHint`."""
@@ -233,29 +279,23 @@ class RailButton(QToolButton):
         return QRectF(bounds.left() + 2, bounds.bottom() - STRIPE_WIDTH + 1, bounds.width() - 4, STRIPE_WIDTH)
 
     def paintEvent(self, _event: Optional[QPaintEvent]) -> None:  # pylint: disable=invalid-name
-        """Draws the plate and stripe if the dock is showing, then the icon and keycap, or icon, name and keycap."""
+        """Draws the plate and stripe if the dock is showing, then the icon and keycap, or icon, name and keycap. A
+        compact button leaves out a side rail's keycap or a strip rail's name."""
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         palette = self.palette()
         highlight = palette.color(QPalette.ColorRole.Highlight)
-        plate = QRectF(self.rect()).adjusted(BUTTON_MARGIN, 1, -BUTTON_MARGIN, -1)
         if self.isChecked():
             painter.setPen(QPen(palette.color(QPalette.ColorRole.Shadow), 1))
             painter.setBrush(highlight)
-            painter.drawRoundedRect(plate, PLATE_RADIUS, PLATE_RADIUS)
+            painter.drawRoundedRect(plate_rect(self), PLATE_RADIUS, PLATE_RADIUS)
             painter.setPen(Qt.PenStyle.NoPen)
             painter.setBrush(palette.color(QPalette.ColorRole.Shadow))
             painter.drawRect(self._stripe_rect())
-        elif self.isDown():
-            painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(palette.color(QPalette.ColorRole.Button))
-            painter.drawRoundedRect(plate, PLATE_RADIUS, PLATE_RADIUS)
-        elif self.underMouse():
-            painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(palette.color(QPalette.ColorRole.Midlight))
-            painter.drawRoundedRect(plate, PLATE_RADIUS, PLATE_RADIUS)
-        key_labels = self._key_labels()
-        key_size = self._keycap_size()
+        else:
+            draw_press_plate(painter, self, self.isDown(), self.underMouse())
+        key_labels = self._key_labels(self._compact)
+        key_size = self._keycap_size(self._compact)
         if self._side:
             icon_rect = QRect((self.width() - SIDE_ICON_SIZE) // 2, SIDE_BUTTON_ICON_TOP, SIDE_ICON_SIZE,
                               SIDE_ICON_SIZE)
@@ -267,180 +307,25 @@ class RailButton(QToolButton):
             icon_rect = QRect(BUTTON_MARGIN + STRIP_BUTTON_PADDING, (self.height() - STRIP_ICON_SIZE) // 2,
                               STRIP_ICON_SIZE, STRIP_ICON_SIZE)
             self.icon().paint(painter, icon_rect)
-            text_color = palette.color(QPalette.ColorRole.HighlightedText if self.isChecked()
-                                       else QPalette.ColorRole.ButtonText)
-            painter.setPen(text_color)
-            painter.setFont(self.font())
-            text_left = icon_rect.right() + STRIP_BUTTON_SPACING
-            text_width = QFontMetrics(self.font()).horizontalAdvance(self._dock.windowTitle())
-            painter.drawText(QRect(text_left, 0, text_width, self.height()), Qt.AlignmentFlag.AlignVCenter,
-                             self._dock.windowTitle())
+            content_end = icon_rect.right() + 1
+            if not self._compact:
+                text_color = palette.color(QPalette.ColorRole.HighlightedText if self.isChecked()
+                                           else QPalette.ColorRole.ButtonText)
+                painter.setPen(text_color)
+                painter.setFont(self.font())
+                text_left = content_end + STRIP_BUTTON_SPACING
+                text_width = QFontMetrics(self.font()).horizontalAdvance(self._dock.windowTitle())
+                painter.drawText(QRect(text_left, 0, text_width, self.height()), Qt.AlignmentFlag.AlignVCenter,
+                                 self._dock.windowTitle())
+                content_end = text_left + text_width
             if len(key_labels) > 0:
-                self._draw_keycaps(painter, QPointF(text_left + text_width + STRIP_BUTTON_SPACING,
+                self._draw_keycaps(painter, QPointF(content_end + STRIP_BUTTON_SPACING,
                                                     (self.height() - key_size.height()) / 2), key_labels)
-        self._draw_badge(painter, icon_rect, highlight)
+        draw_badge(painter, self, icon_rect, highlight, self.badge_text, self._dock.badge_caution)
         painter.end()
-
-    def _draw_badge(self, painter: QPainter, icon_rect: QRect, accent: QColor) -> None:
-        """Draws `badge_text` in a pill over the icon's upper right corner, if there is any. The pill takes the accent
-        color, or the caution color for a caution badge when the style has one."""
-        text = self.badge_text
-        if text == '':
-            return
-        font = QFont(self.font())
-        font.setBold(True)
-        font.setPixelSize(BADGE_FONT_PIXELS)
-        metrics = QFontMetrics(font)
-        width = max(BADGE_SIZE, metrics.horizontalAdvance(text) + 2 * BADGE_TEXT_PADDING)
-        right = min(icon_rect.right() + BADGE_OVERHANG, self.width() - 1)
-        bounds = QRectF(right - width + 1, max(0, icon_rect.top() - BADGE_OVERHANG), width, BADGE_SIZE)
-        palette = self.palette()
-        fill = accent
-        text_color = palette.color(QPalette.ColorRole.HighlightedText)
-        caution = caution_color() if self._dock.badge_caution else None
-        if caution is not None:
-            # The caution color is a text color on the window background, so the window color reads on it:
-            fill = caution
-            text_color = palette.color(QPalette.ColorRole.Window)
-        painter.setPen(QPen(palette.color(QPalette.ColorRole.Window), 1))
-        painter.setBrush(fill)
-        painter.drawRoundedRect(bounds, BADGE_SIZE / 2, BADGE_SIZE / 2)
-        painter.setPen(text_color)
-        painter.setFont(font)
-        painter.drawText(bounds, Qt.AlignmentFlag.AlignCenter, text)
 
     def _draw_keycaps(self, painter: QPainter, top_left: QPointF, labels: list[str]) -> None:
         draw_keycap_row(painter, top_left, labels, keycap_font(QApplication.font()), self.palette())
-
-
-class RecentToolStrip(QWidget):
-    """Shows as many of the most recently used tools as fit along its length, up to the configured maximum.
-
-    The strip's minimum size is zero, so it never raises the minimum size of the rail or window. The tools' buttons
-    are the strip's own.
-    """
-
-    def __init__(self, tool_controller: ToolController, app_config: AppConfig, cache: Cache,
-                 key_config: KeyConfig) -> None:
-        super().__init__()
-        self._tool_controller = tool_controller
-        self._app_config = ConfigRef(app_config)
-        self._cache = cache
-        self._key_config = key_config
-        self._side = True
-        self._buttons: dict[BaseTool, ToolButton] = {}
-        self._recent: list[BaseTool] = []
-        self._max_count = app_config.get(AppConfig.TOOLBAR_TOOL_BUTTON_COUNT)
-        for tool_key in cache.get(Cache.RECENT_TOOLS):
-            tool = tool_controller.find_tool_by_key(tool_key)
-            if tool is not None and tool not in self._recent:
-                self._recent.append(tool)
-        for tool in tool_controller.tools:
-            self._add_tool(tool)
-        active = tool_controller.active_tool
-        if active is not None:
-            self._mark_active(active)
-        tool_controller.tool_added.connect(self._add_tool)
-        tool_controller.tool_removed.connect(self._remove_tool)
-        tool_controller.active_tool_changed.connect(self._mark_active)
-        app_config.connect(self, AppConfig.TOOLBAR_TOOL_BUTTON_COUNT, self._set_max_count)
-        self._apply_side(True)
-
-    @property
-    def shown_tools(self) -> list[BaseTool]:
-        """Returns the tools whose buttons are currently shown, most recent first."""
-        return [tool for tool, button in self._buttons.items() if not button.isHidden()]
-
-    def _button_extent(self) -> int:
-        return RECENT_TOOL_SIZE if self._side else RECENT_TOOL_SIZE + 2
-
-    def _apply_side(self, side: bool) -> None:
-        self._side = side
-        if side:
-            self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Ignored)
-        else:
-            self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-        for button in self._buttons.values():
-            button.set_edge_length(self._button_extent())
-        self._layout_buttons()
-
-    def set_side(self, side: bool) -> None:
-        """Sets whether the strip runs top to bottom, in a side rail, or left to right, in a strip rail."""
-        if side != self._side:
-            self._apply_side(side)
-
-    def sizeHint(self) -> QSize:
-        """Returns room for the maximum number of buttons."""
-        extent = self._button_extent()
-        length = extent * self._max_count
-        return QSize(extent, length) if self._side else QSize(length, extent)
-
-    def minimumSizeHint(self) -> QSize:
-        """Returns an empty size, so the strip takes only the space the rest of the rail leaves."""
-        return QSize(0, 0)
-
-    def _add_tool(self, tool: BaseTool) -> None:
-        if tool in self._buttons:
-            return
-        button = ToolButton(tool, self._app_config(), self._key_config)
-        button.setParent(self)
-        button.set_edge_length(self._button_extent())
-        button.tool_selected.connect(self._tool_controller.set_active_tool)
-        button.hide()
-        self._buttons[tool] = button
-        if len(self._recent) < self._max_count and tool not in self._recent:
-            self._recent.append(tool)
-        self._layout_buttons()
-
-    def _remove_tool(self, tool: BaseTool) -> None:
-        button = self._buttons.pop(tool, None)
-        if button is not None:
-            button.setParent(None)
-            button.deleteLater()
-        if tool in self._recent:
-            self._recent.remove(tool)
-        self._layout_buttons()
-
-    def _mark_active(self, active_tool: BaseTool) -> None:
-        for tool, button in self._buttons.items():
-            button.is_active = tool is active_tool
-        if active_tool in self._recent:
-            self._recent.remove(active_tool)
-        self._recent.insert(0, active_tool)
-        self._recent = self._recent[:max(self._max_count, 0)]
-        self._cache.set(Cache.RECENT_TOOLS, [tool.get_activation_config_key() for tool in self._recent])
-        self._layout_buttons()
-
-    def _set_max_count(self, count: int) -> None:
-        self._max_count = count
-        self._recent = self._recent[:max(count, 0)]
-        for tool in self._tool_controller.tools:
-            if len(self._recent) >= count:
-                break
-            if tool not in self._recent:
-                self._recent.append(tool)
-        self._layout_buttons()
-        self.updateGeometry()
-
-    def _layout_buttons(self) -> None:
-        """Places the first recent tools that fit, hiding the others."""
-        extent = self._button_extent()
-        length = self.height() if self._side else self.width()
-        fit = max(0, (length + RAIL_SPACING) // (extent + RAIL_SPACING))
-        shown = [tool for tool in self._recent if tool in self._buttons][:fit]
-        for tool, button in self._buttons.items():
-            if tool not in shown:
-                button.hide()
-        for idx, tool in enumerate(shown):
-            offset = idx * (extent + RAIL_SPACING)
-            button = self._buttons[tool]
-            button.move(QPoint(0 if self._side else offset, offset if self._side else 0))
-            button.show()
-
-    def resizeEvent(self, event: Optional[QResizeEvent]) -> None:  # pylint: disable=invalid-name
-        """Shows as many buttons as the new size fits."""
-        super().resizeEvent(event)
-        self._layout_buttons()
 
 
 class _RailRule(QFrame):
@@ -493,6 +378,15 @@ class DockRail(QToolBar):
       A group that would run past the rail's end moves back to end there. When the groups still don't fit, they are
       packed from the rail's start.
     - The recent tools fill the space between the Tools dock's group and the next group. Generate is at the rail's end.
+    - A rail too short for its buttons fits them in the first of these forms that fits (`_fit`):
+      1. Full size.
+      2. Compact: side rail buttons leave out keycaps, strip rail buttons leave out names, and Generate shows only its
+         icon.
+      3. Overflow: compact, with the buttons that still don't fit hidden behind an overflow button before Generate.
+         Each group's open dock keeps its button. Whole groups stay from the rail's start while they fit, then single
+         buttons do.
+    - The rail's minimum length is the overflow form's: Generate, the overflow button and each open dock's button. Its
+      size hint is the full form's, so the window gives it full size whenever there is room.
     """
 
     @property
@@ -502,7 +396,7 @@ class DockRail(QToolBar):
         assert window is not None, 'A dock rail outlived its window'
         return window
 
-    def __init__(self, window: QMainWindow, area: Qt.DockWidgetArea, object_name: str) -> None:
+    def __init__(self, window: QMainWindow, area: Qt.DockWidgetArea, object_name: str, key_config: KeyConfig) -> None:
         super().__init__(window)
         self.setObjectName(object_name)
         self._window_ref = ref(window)
@@ -520,7 +414,10 @@ class DockRail(QToolBar):
         self._rules: list[_RailRule] = []
         self._recent_strip: Optional[RecentToolStrip] = None
         self._recent_group = -1
-        self._generate_button: Optional[QPushButton] = None
+        self._generate_button: Optional[_GenerateButton] = None
+        self._overflow_button = RailOverflowButton(key_config)
+        self._overflow_button.setParent(self._content)
+        self._overflow_button.hide()
         self.addWidget(self._content)
         self.hide()
 
@@ -564,6 +461,11 @@ class DockRail(QToolBar):
         """Returns the Generate button if it is in this rail."""
         return self._generate_button
 
+    @property
+    def overflow_button(self) -> RailOverflowButton:
+        """Returns the button listing the docks whose buttons don't fit, shown only while there are any."""
+        return self._overflow_button
+
     def _edge(self) -> Qt.Edge:
         return {
             Qt.DockWidgetArea.LeftDockWidgetArea: Qt.Edge.RightEdge,
@@ -573,7 +475,7 @@ class DockRail(QToolBar):
         }[self._area]
 
     def set_contents(self, groups: list[list[RailButton]], recent: Optional[RecentToolStrip],
-                     recent_group: int, generate: Optional[QPushButton]) -> None:
+                     recent_group: int, generate: Optional[_GenerateButton]) -> None:
         """Replaces the rail's contents: dock buttons by tab group, the recent tools after group `recent_group`, and
         Generate."""
         for widget in (*self.buttons, self._recent_strip, self._generate_button):
@@ -615,19 +517,91 @@ class DockRail(QToolBar):
     def _generate_shown(self) -> bool:
         return self._generate_button is not None and not self._generate_button.isHidden()
 
+    def _button_length(self, button: RailButton, compact: bool) -> int:
+        size = button.size_for(compact)
+        return size.height() if self._side else size.width()
+
+    def _generate_length(self, compact: bool) -> int:
+        """Returns the length Generate and the space before it take, or 0 if it isn't showing."""
+        if not self._generate_shown():
+            return 0
+        assert self._generate_button is not None
+        size = self._generate_button.size_for(self._side or compact)
+        return (size.height() if self._side else size.width()) + RAIL_SPACING
+
+    def _overflow_size(self, breadth: int) -> QSize:
+        """Returns the overflow button's size: a compact side rail button's, or an icon's width in a strip rail."""
+        if self._side:
+            return QSize(SIDE_RAIL_WIDTH, SIDE_BUTTON_ICON_TOP + SIDE_ICON_SIZE + SIDE_BUTTON_GAP + BUTTON_MARGIN)
+        return QSize(2 * BUTTON_MARGIN + 2 * STRIP_BUTTON_PADDING + STRIP_ICON_SIZE, breadth)
+
+    def _overflow_length(self) -> int:
+        """Returns the length the overflow button and the space after it take."""
+        size = self._overflow_size(0)
+        return (size.height() if self._side else size.width()) + RAIL_SPACING
+
+    def _groups_length(self, groups: list[list[RailButton]], compact: bool) -> int:
+        """Returns the length the groups' buttons take placed one after another, with a rule space between groups.
+        Empty groups take none."""
+        groups = [group for group in groups if len(group) > 0]
+        return sum(self._button_length(button, compact) for group in groups for button in group) \
+            + RAIL_SPACING * sum(len(group) - 1 for group in groups) + RULE_SPACE * max(len(groups) - 1, 0)
+
+    def _form_length(self, groups: list[list[RailButton]], compact: bool, overflow: bool) -> int:
+        """Returns the length a form needs: the groups' buttons, Generate, the overflow button if any, and margins."""
+        return 2 * RAIL_MARGIN + self._groups_length(groups, compact) + self._generate_length(compact) \
+            + (self._overflow_length() if overflow else 0)
+
+    def _fit(self, length: int) -> tuple[bool, list[RailButton]]:
+        """Returns whether the buttons are compact at a rail length, and which buttons it hides (see `DockRail`)."""
+        groups = [group for _idx, group in self._shown_groups()]
+        for compact in (False, True):
+            if self._form_length(groups, compact, False) <= length:
+                return compact, []
+        kept = [[button for button in group if button.is_open] for group in groups]
+        if all(len(group_kept) == len(group) for group_kept, group in zip(kept, groups)):
+            return True, []
+
+        def _fits(candidate: list[list[RailButton]]) -> bool:
+            return self._form_length(candidate, True, True) <= length
+
+        for idx, group in enumerate(groups):
+            candidate = list(kept)
+            candidate[idx] = list(group)
+            if _fits(candidate):
+                kept = candidate
+        for idx, group in enumerate(groups):
+            for button in group:
+                if button in kept[idx]:
+                    continue
+                candidate = list(kept)
+                candidate[idx] = [member for member in group if member in kept[idx] or member is button]
+                if _fits(candidate):
+                    kept = candidate
+        hidden = [button for group, group_kept in zip(groups, kept) for button in group if button not in group_kept]
+        return True, hidden
+
     def content_size(self, with_recent_tools: bool) -> QSize:
-        """Returns the length every button and rule needs, with the recent tools' size hint if requested, and the
-        breadth of the widest item."""
-        groups = self._shown_groups()
-        widgets: list[QWidget] = [button for _idx, group in groups for button in group]
+        """Returns the full form's length with the recent tools' size hint if requested, or else the smallest form's
+        length (see `DockRail`), and the breadth of the widest item in any form."""
+        groups = [group for _idx, group in self._shown_groups()]
+        buttons = [button for group in groups for button in group]
+        if with_recent_tools:
+            length = self._form_length(groups, False, False)
+            if self._recent_strip is not None:
+                length += self._length(self._recent_strip) + RAIL_SPACING
+        else:
+            length = self._form_length(groups, True, False)
+            open_buttons = [[button for button in group if button.is_open] for group in groups]
+            if sum(len(group) for group in open_buttons) < len(buttons):
+                length = min(length, self._form_length(open_buttons, True, True))
+        breadths = [self._breadth(button) for button in buttons]
         if self._generate_shown():
             assert self._generate_button is not None
-            widgets.append(self._generate_button)
-        length = 2 * RAIL_MARGIN + sum(self._length(widget) for widget in widgets) \
-            + RAIL_SPACING * max(len(widgets) - 1, 0) + RULE_SPACE * max(len(groups) - 1, 0)
-        breadth = max((self._breadth(widget) for widget in widgets), default=0)
+            breadths += [self._generate_button.size_for(True).width()] if self._side \
+                else [self._generate_button.size_for(icon_only).height() for icon_only in (False, True)]
+        breadth = max(breadths, default=0)
         if with_recent_tools and self._recent_strip is not None:
-            length += self._length(self._recent_strip) + RAIL_SPACING
             breadth = max(breadth, self._breadth(self._recent_strip))
         if self._side:
             return QSize(max(breadth, SIDE_RAIL_WIDTH), length)
@@ -680,14 +654,32 @@ class DockRail(QToolBar):
         """Places the buttons, rules, recent tools and Generate along the rail's current length."""
         length = self._content.height() if self._side else self._content.width()
         breadth = self._content.width() if self._side else self._content.height()
+        compact, hidden = self._fit(length)
+        for button in self.buttons:
+            button.set_compact(compact)
+            button.setVisible(button.dock.is_available and button not in hidden)
         end = length - RAIL_MARGIN
+        if self._generate_button is not None:
+            self._generate_button.icon_only = self._side or compact
         if self._generate_shown():
             assert self._generate_button is not None
             generate_length = self._length(self._generate_button)
             end -= generate_length
             self._place(self._generate_button, end, generate_length, breadth)
             end -= RAIL_SPACING
-        shown = self._shown_groups()
+        overflow = self._overflow_button
+        overflow.set_docks([[button.dock for button in group if button in hidden]
+                            for _idx, group in self._shown_groups()])
+        if len(hidden) > 0:
+            overflow.set_placement(self._overflow_size(breadth), SIDE_ICON_SIZE if self._side else STRIP_ICON_SIZE,
+                                   self._edge())
+            overflow_length = self._length(overflow)
+            end -= overflow_length
+            self._place(overflow, end, overflow_length, breadth)
+            end -= RAIL_SPACING
+        overflow.setVisible(len(hidden) > 0)
+        shown = [(idx, [button for button in group if button not in hidden]) for idx, group in self._shown_groups()]
+        shown = [(idx, group) for idx, group in shown if len(group) > 0]
         starts = self._group_starts([group for _idx, group in shown], end)
         for rule in self._rules:
             rule.hide()
@@ -723,10 +715,8 @@ class DockRail(QToolBar):
             widget.setGeometry(QRect(start, across, length, widget_breadth))
 
     def refresh_visibility(self, suspended: bool = False) -> None:
-        """Shows each button with content, and the rail only when it has a visible button, recent tool or Generate
-        button and is not suspended. Then places the contents."""
-        for button in self.buttons:
-            button.setVisible(button.dock.is_available)
+        """Shows the rail only when it has a button with content, recent tools or a Generate button and is not
+        suspended. Then places the contents, which shows each button with content that fits."""
         if self._recent_strip is not None:
             self._recent_strip.show()
         has_content = len(self._shown_groups()) > 0 or self._recent_strip is not None or self._generate_shown()
@@ -761,7 +751,7 @@ class DockRails(QObject):
                            (Qt.DockWidgetArea.RightDockWidgetArea, 'right_rail'),
                            (Qt.DockWidgetArea.TopDockWidgetArea, 'top_rail'),
                            (Qt.DockWidgetArea.BottomDockWidgetArea, 'bottom_rail')):
-            rail = DockRail(window, area, name)
+            rail = DockRail(window, area, name, key_config)
             self._rails[area] = rail
             window.addToolBar(toolbar_area_for(area), rail)
         self._docks: list[tuple[PanelDock, RailButton]] = []
@@ -807,6 +797,8 @@ class DockRails(QObject):
         dock.toggleViewAction().changed.connect(self.sync)
         dock.topLevelChanged.connect(self.sync)
         dock.tab_order_changed.connect(self.sync)
+        # The rail's overflow button shows the badges of the docks it hides:
+        dock.badge_changed.connect(self._refresh)
         dock.installEventFilter(self)
         self.sync()
         return button
@@ -880,10 +872,6 @@ class DockRails(QObject):
         if self._generation_dock is not None:
             dock = self._generation_dock
             self._generate_button.setVisible(dock.is_available and not dock.is_showing)
-            icon_only = self.rail_for(dock).is_side
-            self._generate_button.icon_only = icon_only
-            self._generate_button.setText('' if icon_only else GENERATE_BUTTON_TEXT)
-            self._generate_button.updateGeometry()
         for rail in self._rails.values():
             rail.refresh_visibility(self._suspended)
 
