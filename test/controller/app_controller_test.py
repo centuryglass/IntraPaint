@@ -101,6 +101,17 @@ class TestAppController(IntraPaintTestCase):
         self.assertEqual(window.width(), screen_size.width())
         self.assertEqual(window.height(), screen_size.height())
 
+    def test_settings_window_opens_at_size_hint(self):
+        """The settings window opens at its size hint, centered on the main window, whatever the main window's size."""
+        main_window = self.controller._window
+        main_window.setGeometry(0, 0, 600, 3000)
+        modal = self.controller._settings.modal
+        self.controller._settings._place_window(modal)
+        screen_size = get_screen_size(main_window)
+        expected = modal.sizeHint().boundedTo(screen_size).expandedTo(modal.minimumSizeHint())
+        self.assertEqual(modal.size(), expected)
+        self.assertEqual(modal.geometry().center(), main_window.geometry().center())
+
     def test_init(self):
         self.assertIsInstance(self.controller, AppController)
         self.assertIsInstance(self.controller._window, MainWindow)

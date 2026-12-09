@@ -66,6 +66,9 @@ EMPTY_DEFAULT = _tr('(empty)')
 FILE_CATEGORY = QApplication.translate('config.application_config', 'Files')
 
 MIN_SIZE = QSize(660, 400)
+# The size the window opens at, in average character widths and text lines, before the content's own size hint:
+HINT_WIDTH_CHARS = 110
+HINT_HEIGHT_LINES = 36
 SIDEBAR_MIN_WIDTH = 150
 SIDEBAR_MAX_WIDTH = 220
 PAGE_MARGIN = 8
@@ -233,6 +236,12 @@ class SettingsModal(QDialog):
         self._footer.accepted.connect(self._save)
         self._footer.rejected.connect(self.hide)
         layout.addWidget(self._footer)
+
+    def sizeHint(self) -> QSize:  # pylint: disable=invalid-name
+        """Returns room for a page of settings beside the sidebar, or more if the content needs it to fit."""
+        metrics = self.fontMetrics()
+        preferred = QSize(metrics.averageCharWidth() * HINT_WIDTH_CHARS, metrics.height() * HINT_HEIGHT_LINES)
+        return preferred.expandedTo(super().sizeHint())
 
     # -----------------------------------------------------------------------------------------------------------------
     # Filling the window

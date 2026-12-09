@@ -32,20 +32,14 @@ if TYPE_CHECKING:
     from intrapaint.config.key_config import KeyConfig
     from intrapaint.controller.app_controller import AppController
 
-# The app opens some windows at a fraction of the main window's size (`AppController._set_alt_window_fractional_bounds`):
-ALT_WINDOW_SCALE = 0.8
-REFERENCE_MAIN_WINDOW = WINDOW_SIZES['hd']
+# A resizable window's large capture size, as a fraction of `LARGE_MAIN_WINDOW`:
+LARGE_WINDOW_SCALE = 0.8
 LARGE_MAIN_WINDOW = WINDOW_SIZES['full_hd']
 SAMPLE_IMAGE_SIZE = QSize(512, 384)
 
 
 def _scaled(size: QSize, scale: float) -> QSize:
     return QSize(round(size.width() * scale), round(size.height() * scale))
-
-
-def fractional_size() -> QSize:
-    """Returns the size the app opens a fractionally sized window at, over the reference main window."""
-    return _scaled(REFERENCE_MAIN_WINDOW, ALT_WINDOW_SCALE)
 
 
 @dataclass(frozen=True)
@@ -71,7 +65,7 @@ class WindowScene:
         if minimum != sizes['opened']:
             sizes['minimum'] = minimum
         if self.resizable:
-            sizes['large'] = _scaled(LARGE_MAIN_WINDOW, ALT_WINDOW_SCALE)
+            sizes['large'] = _scaled(LARGE_MAIN_WINDOW, LARGE_WINDOW_SCALE)
         if self.full_content:
             sizes['full_content'] = full_content_size(window, sizes['opened'])
         return sizes
@@ -253,7 +247,7 @@ def _settings_scenes(controller: 'AppController', app_config: 'AppConfig',
         raw = untranslated.get(category, category)
         name = 'settings_' + ''.join(char if char.isalnum() else '_' for char in raw.lower())
         scenes.append(WindowScene(name, lambda c, cat=category: _settings_modal(c, app_config, cat),
-                                  lambda _w: fractional_size(), resizable=True, full_content=True))
+                                  resizable=True, full_content=True))
     return scenes
 
 
@@ -522,12 +516,9 @@ def window_scenes(controller: 'AppController', app_config: 'AppConfig', cache: '
         WindowScene('color_dialog', lambda c: _color_dialog(c, app_config, cache), resizable=True),
         WindowScene('layout_name', _layout_name),
         WindowScene('manage_layouts', lambda c: _manage_layouts(c, cache), context=lambda: _saved_layouts(cache)),
-        WindowScene('generator_setup', lambda c: _generator_setup(c, cache), lambda _w: fractional_size(),
-                    resizable=True),
-        WindowScene('generator_setup_launch', lambda c: _generator_setup_launch(c, cache),
-                    lambda _w: fractional_size(), resizable=True),
-        WindowScene('generator_setup_empty', lambda c: _generator_setup_empty(c, cache), lambda _w: fractional_size(),
-                    resizable=True),
+        WindowScene('generator_setup', lambda c: _generator_setup(c, cache), resizable=True),
+        WindowScene('generator_setup_launch', lambda c: _generator_setup_launch(c, cache), resizable=True),
+        WindowScene('generator_setup_empty', lambda c: _generator_setup_empty(c, cache), resizable=True),
         WindowScene('lora_models', lambda c: _lora_window(c, cache), resizable=True, full_content=True),
         WindowScene('prompt_styles', lambda c: _prompt_styles(c, cache), resizable=True,
                     context=lambda: _prompt_styles_cache(cache)),
