@@ -161,11 +161,12 @@ No installation is required to use non-AI features. Just run the executable dire
 On other systems, you will need to use git and python to install IntraPaint.  Make sure you have git, python 3.11 or
 greater, and pip installed and added to your system's PATH variable.  On some systems, you might need to change
 "python" to "python3" and "pip" to "pip3" in the commands below. Using a Python virtual environment is also
-recommended, but not required.  Run the following commands to install and start IntraPaint:
+recommended, but not required.  Run the following commands to install and start the latest release of IntraPaint:
 
 ```bash
 git clone https://github.com/centuryglass/IntraPaint
 cd IntraPaint
+git checkout "$(git describe --tags --abbrev=0)"
 pip install -r requirements.txt
 python IntraPaint.py
 ```
@@ -267,28 +268,22 @@ Version 0.1.0 of IntraPaint, released July 2022, was a much simpler program that
 
 ## Contributing:
 
-Code contributions are welcome. IntraPaint uses two long-lived branches:
-
-- **`integration`** is where development happens. All changes reach it through pull requests; direct pushes are
-  blocked.
-- **`master`** holds the latest release, and is only updated when a new version is released. Its only source is a
-  pull request from `integration`.
+Code contributions are welcome. Development happens on `main`, which all changes reach through pull requests; direct
+pushes are blocked. Each release is a `v*` tag on `main`, so check out the newest tag for code known to be stable. The
+`master` branch is frozen at v1.5.0, so links in earlier releases keep working.
 
 To contribute a change:
 
-1. Create a branch from `integration` (in a fork, if you don't have write access).
+1. Create a branch from `main` (in a fork, if you don't have write access).
 2. Run `git config core.hooksPath .githooks` once, so each commit updates the generated
    [doc/file_map.md](./doc/file_map.md).
 3. Make your changes. See [AGENTS.md](./AGENTS.md) for an overview of the architecture and the project's conventions.
 4. Install the development dependencies with `pip install -r requirements-dev.txt`, then run the tests with `pytest` and
    the lint check with `python scripts/pylint_check.py`.
-5. Open a pull request targeting `integration`, with a [Conventional Commits](https://www.conventionalcommits.org/)
+5. Open a pull request targeting `main`, with a [Conventional Commits](https://www.conventionalcommits.org/)
    title (`fix: ...`, `feat: ...`, `docs: ...`). CI runs the tests and lint check on every pull request, and must pass
    before it can be merged.
 
-Pull requests that target `master` directly won't be accepted, unless they're release pull requests from `integration`.
-
 Releases are managed by [release-please](https://github.com/googleapis/release-please). It keeps a release pull request
-open against `integration` that collects merged pull request titles into [doc/CHANGELOG.md](./doc/CHANGELOG.md).
-Merging it opens the release pull request from `integration` into `master`, and merging that one publishes the release
-with its Windows and Linux builds.
+open against `main` that collects merged pull request titles into [doc/CHANGELOG.md](./doc/CHANGELOG.md). Merging it
+tags the release and publishes it with its Windows and Linux builds.

@@ -13,8 +13,7 @@ updates:
     # Changes a pyproject.toml range only when the new version falls outside it. The default can raise a range's lower
     # bound on every bump.
     versioning-strategy: increase-if-necessary
-    # Development happens on integration; master only receives release PRs from it.
-    target-branch: integration
+    target-branch: main
     # Conventional Commits prefixes, which the changelog (release-please-config.json) reads from squash-merge titles.
     commit-message:
       prefix: build(deps)
@@ -43,7 +42,7 @@ updates:
 
   - package-ecosystem: github-actions
     directory: /
-    target-branch: integration
+    target-branch: main
     commit-message:
       prefix: ci(deps)
     schedule:

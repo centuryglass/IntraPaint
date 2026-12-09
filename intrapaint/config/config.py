@@ -134,7 +134,7 @@ class Config:
     PREVIOUS_DEFAULTS: dict[str, list[Any]]
         Maps a key to defaults it had in earlier releases, in their saved JSON form. An unversioned file holding one of
         them for a non-pinned key sheds it on migration, so the key follows the current default. When a default
-        changes, add the old value here if any release or the integration branch may have written it.
+        changes, add the old value here if any release or the main branch may have written it.
     RESET_KEYS: tuple[str, ...]
         Keys dropped from unversioned files whatever they hold.
     """

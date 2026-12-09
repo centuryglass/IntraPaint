@@ -35,7 +35,8 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
     return QApplication.translate(TR_ID, key, disambiguation, n)
 
 
-SETUP_GUIDE_URL = 'https://github.com/centuryglass/IntraPaint/blob/master/doc/stable_diffusion_setup.md'
+SETUP_GUIDE_URL = 'https://github.com/centuryglass/IntraPaint/blob/main/doc/stable_diffusion_setup.md'
+"""The setup guide on `main`, not the release tag, since it describes backends that change between releases."""
 
 OWNER_LABELS = {
     'stability_matrix': 'Stability Matrix',

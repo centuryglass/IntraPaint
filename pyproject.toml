@@ -36,7 +36,7 @@ themes = ["qt-material>=2.14,<3", "pyqtdarktheme>=0.1.7,<0.2"]
 [project.urls]
 Homepage = "https://github.com/centuryglass/IntraPaint"
 Issues = "https://github.com/centuryglass/IntraPaint/issues"
-Changelog = "https://github.com/centuryglass/IntraPaint/blob/master/doc/CHANGELOG.md"
+Changelog = "https://github.com/centuryglass/IntraPaint/blob/main/doc/CHANGELOG.md"
 
 # On Windows a gui-scripts launcher runs under pythonw, with no console window and no stdout or stderr, so
 # `intrapaint-cli` is the one for --help, --metadata IMAGE --print and --verbose. On Linux and macOS they are the same.

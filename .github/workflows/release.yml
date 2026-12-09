@@ -1,16 +1,17 @@
 name: release
 
-# Publishes a release once its integration -> master pull request merges: when CI passes on a push to master, attaches
-# that run's bundles to the draft release release-please created for the manifest's version, then publishes it. A push
-# whose version has no draft release, such as a master update that isn't a release, is skipped.
+# Publishes a release once its release-please pull request merges: when CI passes on a push to main, attaches that
+# run's bundles to the draft release release-please created for the manifest's version, then publishes it. A push whose
+# version has no draft release, such as any push that isn't a release, is skipped. release-please creates the draft on
+# the same push, which finishes long before CI does; if it fails, the release isn't published until CI is re-run.
 #
-# workflow_run only runs this file from the default branch (integration), so changes here take effect once merged
-# there. Asset names match the download links in README.md.
+# workflow_run only runs this file from the default branch (main), so changes here take effect once merged there.
+# Asset names match the download links in README.md.
 on:
   workflow_run:
     workflows: [ci]
     types: [completed]
-    branches: [master]
+    branches: [main]
 
 permissions:
   contents: write
@@ -24,7 +25,7 @@ jobs:
   publish:
     name: publish
     # Only a successful push-triggered ci run in this repository may publish. A fork could run a ci workflow of the
-    # same name on its own master, so the branch and event filters alone don't tie the artifacts to this repo;
+    # same name on its own main, so the branch and event filters alone don't tie the artifacts to this repo;
     # head_repository must be this repository too.
     if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
@@ -48,7 +49,7 @@ jobs:
           fi
           git fetch --tags --force
           if ! git merge-base --is-ancestor "$tag" HEAD; then
-            echo "::error::$tag isn't an ancestor of this master commit, so these bundles may not contain the release."
+            echo "::error::$tag isn't an ancestor of this main commit, so these bundles may not contain the release."
             exit 1
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
