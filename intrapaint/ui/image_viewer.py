@@ -297,6 +297,16 @@ class ImageViewer(ImageGraphicsView):
         self.resizeEvent(None)
         return self._image_stack.generation_area != generation_area
 
+    def widget_point_to_image_pixel(self, widget_point: QPoint) -> QPoint:
+        """Returns the image pixel tools receive for a point in widget coordinates.
+
+        Takes the pixel the point is inside while the pixel outline shows, and the nearest pixel corner when zoomed out
+        further."""
+        scene_point = self.widget_point_to_scene(widget_point)
+        if self.scene_scale >= MIN_OUTLINE_PIXEL_SIZE:
+            return QPoint(math.floor(scene_point.x()), math.floor(scene_point.y()))
+        return scene_point.toPoint()
+
     def _update_pixel_outline(self, cursor_pos: QPoint) -> None:
         scene_pos = self.widget_point_to_scene(cursor_pos)
         outline_rect = (QRectF(float(math.floor(scene_pos.x())), float(math.floor(scene_pos.y())), 1.0, 1.0)

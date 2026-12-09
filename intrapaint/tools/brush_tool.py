@@ -513,21 +513,31 @@ class BrushTool(BaseTool):
             if drag.manhattanLength() > QUICK_CARD_CLICK_SLOP:
                 self._right_press_pos = None
         if self._layer is None or event is None or not self._image_stack.has_image:
+            self._preview_line.setVisible(False)
             return False
 
-        if self.key_config.modifier_held(KeyConfig.LINE_MODIFIER) and self._last_pos is not None:
-            self._preview_line.setVisible(True)
-            line_end = QPointF(image_coordinates)
-            if self.key_config.modifier_held(KeyConfig.FIXED_ANGLE_MODIFIER):
-
-                line_end, _ = closest_point_at_angle_option(QPointF(self._last_pos), line_end,
-                                                            list(range(0, 360, 45)))
-            half_px_offset = QPointF(0.5, 0.5)  # Draw from the center of the pixel, not the corner.
-            self._preview_line.set_line(QLineF(QPointF(self._last_pos) + half_px_offset, line_end + half_px_offset))
+        self._update_line_preview(image_coordinates, self.key_config.modifier_held(KeyConfig.LINE_MODIFIER))
         if event.buttons() == Qt.MouseButton.LeftButton:
             self._stroke_to(image_coordinates)
             return True
         return False
+
+    def _update_line_preview(self, image_coordinates: Optional[QPoint], line_mode: bool) -> None:
+        """Shows the line preview from the last stroke point to a pixel, or hides it.
+
+        The preview hides when `line_mode` is False, no pixel is given, or there is no stroke point or layer to draw a
+        line on. Every path that can show the preview passes through here, so each change to the modifiers, cursor or
+        stroke that ends line mode must call this or hide the preview itself."""
+        if not line_mode or image_coordinates is None or self._last_pos is None or self._layer is None \
+                or not self._image_stack.has_image:
+            self._preview_line.setVisible(False)
+            return
+        line_end = QPointF(image_coordinates)
+        if self.key_config.modifier_held(KeyConfig.FIXED_ANGLE_MODIFIER):
+            line_end, _ = closest_point_at_angle_option(QPointF(self._last_pos), line_end, list(range(0, 360, 45)))
+        half_px_offset = QPointF(0.5, 0.5)  # Draw from the center of the pixel, not the corner.
+        self._preview_line.set_line(QLineF(QPointF(self._last_pos) + half_px_offset, line_end + half_px_offset))
+        self._preview_line.setVisible(True)
 
     def mouse_release(self, event: Optional[QMouseEvent], _image_coordinates: QPoint) -> bool:
         """Receives a mouse release event, returning whether the tool consumed the event."""
@@ -641,7 +651,10 @@ class BrushTool(BaseTool):
         self._outline.setPos(viewer.widget_point_to_scene(cursor_pos))
         self._outline.setVisible(True)
 
-    def _cursor_moved_slot(self, _widget_pos: Optional[QPoint]) -> None:
+    def _cursor_moved_slot(self, widget_pos: Optional[QPoint]) -> None:
+        if widget_pos is None:
+            # The viewer sends no mouse_exit when the cursor leaves it without crossing the image's edge first:
+            self._preview_line.setVisible(False)
         if self.is_active:
             self.update_brush_cursor()
 
@@ -677,11 +690,8 @@ class BrushTool(BaseTool):
     def _modifier_change_slot(self, modifiers: Qt.KeyboardModifier) -> None:
         if not self.is_active:
             return
-        if self.key_config.modifier_held(KeyConfig.LINE_MODIFIER, exclusive=True, held_modifiers=modifiers) \
-                and self._last_pos is not None:
-            cursor_pos = self._image_viewer.mapFromGlobal(QCursor.pos())
-            if QRect(QPoint(), self._image_viewer.size()).contains(cursor_pos):
-                self._preview_line.set_line(QLineF(QPointF(self._last_pos), QPointF(cursor_pos)))
-                self._preview_line.setVisible(True)
-        else:
-            self._preview_line.setVisible(False)
+        line_mode = self.key_config.modifier_held(KeyConfig.LINE_MODIFIER, exclusive=True, held_modifiers=modifiers)
+        widget_pos = self._image_viewer.mapFromGlobal(QCursor.pos())
+        image_point = self._image_viewer.widget_point_to_image_pixel(widget_pos) \
+            if QRect(QPoint(), self._image_viewer.size()).contains(widget_pos) else None
+        self._update_line_preview(image_point, line_mode)

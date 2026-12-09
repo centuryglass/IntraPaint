@@ -129,13 +129,14 @@ class HotkeyFilter(QObject):
         """Handles key presses sent to a window, ahead of the window's other event filters.
 
         Watching a window twice doesn't install the filter twice. Stops modifier polling while
-        no window of the app has focus, and re-syncs the last-seen state before resuming. Held keys are released,
-        because the release event goes to whichever window has focus then.
+        no window of the app has focus, and checks the modifiers before resuming, so a modifier pressed or released
+        while another app had focus still emits `modifiers_changed`. Held keys are released, because the release event
+        goes to whichever window has focus then.
         """
         self._release_held_keys()
         if window is not None:
             window.installEventFilter(self)
-            self._last_modifier_state = QApplication.queryKeyboardModifiers()
+            self._check_modifiers()
             self._hotkey_timer.start()
         else:
             self._hotkey_timer.stop()

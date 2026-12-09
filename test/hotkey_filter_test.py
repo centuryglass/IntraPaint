@@ -201,6 +201,20 @@ class HotkeyFilterHeldKeyTest(IntraPaintTestCase):
         self.filter.watch_window(None)
         self.assertEqual([True, False], self.changes)
 
+    def test_regaining_focus_reports_modifiers_changed_elsewhere(self) -> None:
+        """A modifier released while another app had focus emits `modifiers_changed` when a window regains focus."""
+        reported: list[Qt.KeyboardModifier] = []
+        self.filter.modifiers_changed.connect(reported.append)
+        shift = Qt.KeyboardModifier.ShiftModifier
+        none = Qt.KeyboardModifier.NoModifier
+        with patch.object(QApplication, 'queryKeyboardModifiers', return_value=shift):
+            self.filter.watch_window(self.window)
+        self.filter.watch_window(None)
+        with patch.object(QApplication, 'queryKeyboardModifiers', return_value=none):
+            self.filter.watch_window(self.window)
+            self.filter.watch_window(self.window)
+        self.assertEqual([shift, none], reported)
+
     def test_removing_the_binding_ends_the_hold(self) -> None:
         """Removing the binding releases the key."""
         self._send(QEvent.Type.KeyPress)

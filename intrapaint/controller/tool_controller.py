@@ -1,6 +1,5 @@
 """Manages available tools and handles tool input events."""
 import logging
-import math
 from typing import Optional, cast
 
 from PySide6.QtCore import Qt, QObject, QEvent, QRect, QPoint, Signal
@@ -26,7 +25,7 @@ from intrapaint.tools.shape_selection_tool import ShapeSelectionTool
 from intrapaint.tools.shape_tool import ShapeTool
 from intrapaint.tools.smudge_tool import SmudgeTool
 from intrapaint.tools.text_tool import TextTool
-from intrapaint.ui.image_viewer import ImageViewer, MIN_OUTLINE_PIXEL_SIZE
+from intrapaint.ui.image_viewer import ImageViewer
 from intrapaint.ui.modal.modal_utils import show_warning_dialog
 from intrapaint.util.math_utils import clamp
 from intrapaint.util.optional_import import optional_import
@@ -270,11 +269,7 @@ class ToolController(QObject):
             self._image_viewer.set_cursor_pos(pos)
             image_size = self._image_viewer.content_size
             assert image_size is not None
-            image_coordinates_f = self._image_viewer.widget_point_to_scene(pos)
-            if self._image_viewer.scene_scale >= MIN_OUTLINE_PIXEL_SIZE:
-                image_coordinates = QPoint(math.floor(image_coordinates_f.x()), math.floor(image_coordinates_f.y()))
-            else:
-                image_coordinates = image_coordinates_f.toPoint()
+            image_coordinates = self._image_viewer.widget_point_to_image_pixel(pos)
             point_in_image = QRect(QPoint(0, 0), image_size).contains(image_coordinates)
             if point_in_image and not self._mouse_in_bounds:
                 self._mouse_in_bounds = True
