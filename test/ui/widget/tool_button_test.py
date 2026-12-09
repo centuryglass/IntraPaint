@@ -8,8 +8,8 @@ from PySide6.QtWidgets import QApplication
 
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.tools.base_tool import BaseTool
-from intrapaint.ui.widget.tool_button import (ToolButton, TOOL_ICON_SIZE, PLATE_MARGIN, PLATE_SHADOW_OFFSET,
-                                              MAX_KEY_HINT_SHARE)
+from intrapaint.ui.ink_style import PLATE_SHADOW_OFFSET
+from intrapaint.ui.widget.tool_button import ToolButton, TOOL_ICON_SIZE, PLATE_MARGIN, MAX_KEY_HINT_SHARE
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)

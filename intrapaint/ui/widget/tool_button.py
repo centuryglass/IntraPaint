@@ -1,16 +1,17 @@
 """Displays a tool icon and label, indicates if the tool is selected, and can be clicked to select its tool.
 
-The active tool's icon sits on a raised accent plate, the small version of InkStyle's sticker look.
+The active tool's icon sits on a raised accent plate (`intrapaint.ui.ink_style.draw_plate_for_state`).
 """
 from typing import Optional
 
 from PySide6.QtCore import Signal, QObject, Qt, QRect, QRectF, QSize, QPoint
-from PySide6.QtGui import QColor, QResizeEvent, QPaintEvent, QPainter, QPalette, QPen
+from PySide6.QtGui import QResizeEvent, QPaintEvent, QPainter
 from PySide6.QtWidgets import QToolButton, QSizePolicy
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.tools.base_tool import BaseTool
+from intrapaint.ui.ink_style import draw_plate_for_state
 from intrapaint.ui.widget.key_hint_label import KeyHintLabel
 from intrapaint.ui.widget.shortcut_tooltip import set_shortcut_tooltip
 from intrapaint.util.visual.geometry_utils import get_scaled_placement
@@ -24,33 +25,6 @@ MIN_ICON_MARGIN = 4
 MAX_KEY_HINT_SHARE = 0.7
 # Space between the icon and the edge of the plate drawn behind it, at most:
 PLATE_MARGIN = 4
-PLATE_RADIUS = 7.0
-# The active plate's ink shadow drops this far below it. It has to fit inside the button's margin around the icon:
-PLATE_SHADOW_OFFSET = 2
-
-
-def draw_plate_for_state(painter: QPainter, palette: QPalette, plate: QRectF, active: bool, down: bool,
-                         hovered: bool) -> None:
-    """Draws the plate behind a button's icon: raised accent with an ink shadow when active, otherwise a lighter plate
-    while pressed or hovered, otherwise nothing. The shadow drops `PLATE_SHADOW_OFFSET` below `plate`."""
-    ink = palette.color(QPalette.ColorRole.Shadow)
-    if active:
-        _draw_plate(painter, plate.translated(0, PLATE_SHADOW_OFFSET), ink, ink)
-        _draw_plate(painter, plate, palette.color(QPalette.ColorRole.Highlight), ink)
-    elif down:
-        _draw_plate(painter, plate, palette.color(QPalette.ColorRole.Button), ink)
-    elif hovered:
-        _draw_plate(painter, plate, palette.color(QPalette.ColorRole.Midlight), ink)
-
-
-def _draw_plate(painter: QPainter, plate: QRectF, fill: QColor, outline: QColor) -> None:
-    """Draws a rounded plate with a 1px outline inside `plate`."""
-    painter.save()
-    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-    painter.setPen(QPen(outline, 1))
-    painter.setBrush(fill)
-    painter.drawRoundedRect(plate.adjusted(0.5, 0.5, -0.5, -0.5), PLATE_RADIUS, PLATE_RADIUS)
-    painter.restore()
 
 
 class ToolButton(QToolButton):

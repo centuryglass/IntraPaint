@@ -14,13 +14,14 @@ from PySide6.QtWidgets import (QApplication, QButtonGroup, QDialog, QHBoxLayout,
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.controller import color_controller
+from intrapaint.ui.ink_style import PLATE_SHADOW_OFFSET, draw_plate_for_state
 from intrapaint.ui.input_fields import geometry_block
 from intrapaint.ui.input_fields.geometry_block import GeometryBlock
 from intrapaint.ui.modal.color_dialog import ColorDialog
 from intrapaint.ui.modal.dialog_footer import DialogFooter
 from intrapaint.ui.modal.modal_parent import modal_parent
 from intrapaint.ui.widget.panel_section import PanelSection
-from intrapaint.ui.widget.tool_button import PLATE_MARGIN, PLATE_SHADOW_OFFSET, draw_plate_for_state
+from intrapaint.ui.widget.tool_button import PLATE_MARGIN
 from intrapaint.util.shared_constants import APP_ICON_PATH
 from intrapaint.util.visual.image_utils import get_color_icon, image_memory_bytes
 
