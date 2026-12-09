@@ -25,7 +25,8 @@ from PySide6.QtGui import QCursor, QDrag, QDragLeaveEvent, QDropEvent, QMouseEve
 from PySide6.QtWidgets import QApplication, QMainWindow, QWidget
 
 from intrapaint.ui.window.dock_placement import SplitSide, reorder_in_group, split_beside, tab_with
-from intrapaint.ui.window.dock_rail import RAIL_SPACING, DockRail, DockRails, RailButton
+from intrapaint.ui.window.dock_rail import DockRail, DockRails, RailButton
+from intrapaint.ui.window.rail_style import RAIL_SPACING
 from intrapaint.ui.window.panel_dock import PanelDock
 from intrapaint.ui.window.qt_dock_drag import start_qt_dock_drag, uses_platform_dock_drag
 

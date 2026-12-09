@@ -719,6 +719,11 @@ The main window and its dock system, and the secondary windows such as navigatio
   using GLID-3-XL.
 - `intrapaint/ui/window/rail_drag.py`: Dragging a dock's rail button: within its rail to tab or split the dock, or out
   of the rail into Qt's dock drag.
+- `intrapaint/ui/window/rail_overflow.py`: The overflow button at the end of a dock rail, and its menu of the docks
+  whose buttons the rail has no room for.
+- `intrapaint/ui/window/rail_style.py`: Sizes and drawing shared by the widgets in a dock rail.
+- `intrapaint/ui/window/recent_tool_strip.py`: The recent tools strip in a dock rail: buttons for the most recently used
+  tools, as many as fit.
 - `intrapaint/ui/window/saved_layouts.py`: Named dock layouts, stored in the `Cache.SAVED_LAYOUTS` dict.
 - `intrapaint/ui/window/standalone_metadata_window.py`: The metadata window of the standalone metadata mode
   (`IntraPaint.py --metadata`), which edits a file directly.
