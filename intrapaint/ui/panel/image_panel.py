@@ -1,7 +1,7 @@
 """Displays the image panel with rulers, zoom controls and input hints."""
 from typing import Optional
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction, QPalette
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QSizePolicy, QApplication, QGridLayout
 
@@ -42,9 +42,6 @@ RULER_HIGHLIGHT_LANES = 2
 class ImagePanel(QWidget):
     """Displays the image panel with rulers, zoom controls and input hints.
 
-    `navigation_window_requested` fires when the bar's navigation window button is clicked, which only shows with
-    `include_navigation_button`.
-
     A panel with rulers owns a `RulerGuides` and draws its guide lines in the viewer. While the rulers are hidden, the
     guide lines stay and their handles move to `GuideHandleStrip`s over the viewer's top and left edges. Any guide
     outside the image is removed when the image size changes.
@@ -53,11 +50,9 @@ class ImagePanel(QWidget):
     unchanged, so no guide can be created or moved. The guide lines are scene items, so they turn with the image.
     """
 
-    navigation_window_requested = Signal()
-
     def __init__(self, image_stack: ImageStack, hotkey_filter: HotkeyFilter, app_config: AppConfig, cache: Cache,
                  key_config: KeyConfig, include_zoom_controls: bool = True, use_keybindings=True,
-                 include_rulers: bool = False, include_navigation_button: bool = False) -> None:
+                 include_rulers: bool = False) -> None:
         super().__init__()
         self._image_stack = image_stack
         self._app_config = ConfigRef(app_config)
@@ -83,9 +78,7 @@ class ImagePanel(QWidget):
 
         self._control_bar: Optional[CanvasBar] = None
         if include_zoom_controls:
-            self._control_bar = CanvasBar(self._image_viewer, app_config, cache, key_config, include_rulers,
-                                          include_navigation_button, self)
-            self._control_bar.navigation_requested.connect(self.navigation_window_requested)
+            self._control_bar = CanvasBar(self._image_viewer, app_config, cache, key_config, include_rulers, self)
             self._layout.addWidget(self._control_bar)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         cache.connect(self, Cache.IMAGE_GENERATION_AVAILABLE, self.set_image_generation_controls_visible)
