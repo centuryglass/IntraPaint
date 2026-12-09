@@ -1,14 +1,16 @@
 """Named dock layouts, stored in the `Cache.SAVED_LAYOUTS` dict.
 
-Each value is a dict holding the layout text from `MainWindow.save_dock_state` under `STATE_KEY`, so fields can be added
-later without migrating saved layouts. Rename and delete change a copy of the dict and set it back, since the config
-classes have no inner-key deletion.
+Each value is a dict holding the layout text from `MainWindow.save_dock_state` under `STATE_KEY` and the
+`MainWindow.removed_dock_state` dict under `REMOVED_KEY`, so fields can be added later without migrating saved layouts.
+A layout saved before docks could be removed has no `REMOVED_KEY`. Rename and delete change a copy of the dict and set
+it back, since the config classes have no inner-key deletion.
 """
-from typing import Any
+from typing import Any, Optional
 
 from intrapaint.config.cache import Cache
 
 STATE_KEY = 'state'
+REMOVED_KEY = 'removed'
 DEFAULT_NAME_PREFIX = 'Layout '
 
 
@@ -42,8 +44,9 @@ def has_layout(cache: Cache, name: str) -> bool:
     return name.strip() in _layouts(cache)
 
 
-def save_layout(cache: Cache, name: str, state: str) -> None:
-    """Saves the layout text under the trimmed name, replacing any layout with that name.
+def save_layout(cache: Cache, name: str, state: str, removed_state: Optional[dict[str, bool]] = None) -> None:
+    """Saves the layout text and removed docks under the trimmed name, replacing any layout with that name. Without
+    `removed_state`, the layout applies each dock's default.
 
     Raises
     ------
@@ -52,7 +55,10 @@ def save_layout(cache: Cache, name: str, state: str) -> None:
     """
     name = _clean_name(name)
     layouts = _layouts(cache)
-    layouts[name] = {STATE_KEY: state}
+    layout: dict[str, Any] = {STATE_KEY: state}
+    if removed_state is not None:
+        layout[REMOVED_KEY] = dict(removed_state)
+    layouts[name] = layout
     cache.set(Cache.SAVED_LAYOUTS, layouts)
 
 
@@ -89,3 +95,15 @@ def get_layout_state(cache: Cache, name: str) -> str:
         If no layout is saved under the name.
     """
     return str(_layouts(cache)[name][STATE_KEY])
+
+
+def get_layout_removed_state(cache: Cache, name: str) -> Optional[dict[str, bool]]:
+    """Returns which docks the layout saved under the name removed, or None if it predates removing docks.
+
+    Raises
+    ------
+    KeyError
+        If no layout is saved under the name.
+    """
+    removed = _layouts(cache)[name].get(REMOVED_KEY)
+    return {str(key): bool(value) for key, value in removed.items()} if isinstance(removed, dict) else None

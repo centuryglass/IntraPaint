@@ -154,6 +154,16 @@
       "Navigation [checkable]",
       "----",
       {
+        "Panels": [
+          "Tools [checkable]",
+          "Image Generation [checkable]",
+          "ControlNet [checkable]",
+          "Layers [checkable]",
+          "Color [checkable]",
+          "Navigation [checkable]"
+        ]
+      },
+      {
         "Layouts": [
           "Save current layout...",
           "Manage layouts..."

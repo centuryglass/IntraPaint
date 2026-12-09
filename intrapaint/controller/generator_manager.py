@@ -226,6 +226,9 @@ class GeneratorManager(QObject):
         self._generator: Optional[ImageGenerator] = None
         self._control_panel: Optional[QWidget] = None
         self._wired_panels: WeakSet[QWidget] = WeakSet()
+        # The `_watch_controlnet_badge` update connected to the ControlNet dock's `removed_changed`, replaced with each
+        # generator:
+        self._controlnet_removed_update: Optional[Callable[..., None]] = None
         self._setup_window: Optional[GeneratorSetupWindow] = None
         self._window_task_runner = window_task_runner
         self._cache = cache
@@ -504,6 +507,7 @@ class GeneratorManager(QObject):
                 self._control_panel.setup_requested.connect(self.show_generator_window)
                 self._control_panel.settings_requested.connect(
                     held_weakly(partial(self._settings.show, STABLE_DIFFUSION_CONFIG_CATEGORY)))
+                self._control_panel.controlnet_note.clicked.connect(held_weakly(self._open_controlnet_dock))
         self._window.dock(DockID.GENERATION).set_content(self._control_panel)
         self._window.dock(DockID.CONTROLNET).set_content(generator.get_controlnet_panel())
         self._watch_controlnet_badge()
@@ -566,26 +570,45 @@ class GeneratorManager(QObject):
 
     def _watch_controlnet_badge(self) -> None:
         """Shows the number of enabled ControlNet units as the ControlNet dock's badge, and keeps it current. Outside
-        Inpaint mode, enabled inpainting units make it a caution badge, since requests skip them."""
+        Inpaint mode, enabled inpainting units make it a caution badge, since requests skip them.
+
+        While the ControlNet dock is removed, the Image Generation panel's `ControlNetNote` shows the same count, and
+        clicking it opens the dock.
+        """
         dock = self._window.dock(DockID.CONTROLNET)
         generator = self._generator
         keys = generator.get_controlnet_unit_cache_keys() if isinstance(generator, SDGenerator) \
             and generator.get_controlnet_panel() is not None else []
         cache = self._cache
+        panel = self._control_panel
+        note = panel.controlnet_note if isinstance(panel, StableDiffusionPanel) else None
 
         def _update(*_args) -> None:
             inpainting = cache.get(Cache.EDIT_MODE) == EDIT_MODE_INPAINT
             enabled, skipped = count_enabled_units([cache.get(key) for key in keys], inpainting)
+            note_text = ''
             if enabled == 0:
                 dock.set_badge('')
             elif skipped > 0:
                 tooltip = _tr('ControlNet: %n of {enabled} enabled unit(s) skipped. Inpainting units only apply in '
                               'Inpaint mode.', 'Tooltip of the ControlNet rail button', skipped)
                 dock.set_badge(CONTROLNET_BADGE_SKIPPED, tooltip.format(enabled=enabled), caution=True)
+                note_text = _tr('ControlNet: %n unit(s) skipped', 'Note in the Image Generation panel', skipped)
             else:
                 dock.set_badge(str(enabled), _tr('ControlNet: %n unit(s) on',
                                                  'Tooltip of the ControlNet rail button', enabled))
+                note_text = dock.badge_tooltip
+            if note is not None:
+                note.set_note(note_text if dock.is_removed else '', dock.badge_tooltip, dock.badge_caution)
 
         for key in [*keys, Cache.EDIT_MODE]:
             cache.connect(dock, key, _update)
+        if self._controlnet_removed_update is not None:
+            dock.removed_changed.disconnect(self._controlnet_removed_update)
+        self._controlnet_removed_update = _update
+        dock.removed_changed.connect(_update)
         _update()
+
+    def _open_controlnet_dock(self) -> None:
+        """Opens the ControlNet dock, floating if it is removed."""
+        self._window.dock(DockID.CONTROLNET).set_open(True)

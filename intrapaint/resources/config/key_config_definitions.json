@@ -1106,7 +1106,7 @@
         "label": "Reset panel layout",
         "category": "Menu Shortcuts",
         "subcategory": "Window Menu",
-        "description": "Put every panel back where it starts on first run, and open it.",
+        "description": "Put every panel back where it starts on first run, adding back removed panels.",
         "type": "list",
         "default": [
             "Ctrl+Alt+Shift+P"

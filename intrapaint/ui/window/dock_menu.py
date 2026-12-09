@@ -2,10 +2,12 @@
 
 - The menu names its targets: a tab group to join or split beside, or a window edge. Directions relative to the dock
   itself are not offered, because the nested dock layout gives them no single meaning.
+- A removed dock's menu, shown while it floats open (see `PanelDock.set_removed`), offers only adding it back and
+  hiding it: every move would dock it.
 - "Move all panels to edge" keeps the first open dock open and closes the rest, since a group shows one dock at a time
   (see `intrapaint.ui.window.dock_groups`).
 """
-from typing import Optional
+from typing import Callable, Optional
 
 from PySide6.QtWidgets import QApplication, QMainWindow, QMenu, QWidget
 
@@ -30,6 +32,8 @@ MENU_MOVE_ALL_TO_EDGE = _tr('Move all panels to edge')
 MENU_FLOAT = _tr('Float')
 MENU_DOCK = _tr('Dock')
 MENU_HIDE_PANEL = _tr('Hide panel')
+MENU_REMOVE_PANEL = _tr('Remove panel...')
+MENU_ADD_PANEL_BACK = _tr('Add panel back')
 # A tab group's menu label: its front panel, and how many other panels are tabbed with it.
 GROUP_LABEL = _tr('{front_title} (+{count})')
 
@@ -75,8 +79,11 @@ def add_move_all_actions(menu: QMenu, window: QMainWindow, docks: list[PanelDock
 
 
 def build_dock_menu(window: QMainWindow, dock: PanelDock, docks: list[PanelDock],
-                    parent: Optional[QWidget] = None) -> QMenu:
+                    parent: Optional[QWidget] = None, remove: Optional[Callable[[], object]] = None,
+                    add_back: Optional[Callable[[], object]] = None) -> QMenu:
     """Builds the context menu for a dock's title area or rail button.
+
+    A removed dock's menu has "Add panel back", which calls `add_back`, and "Hide panel". Otherwise:
 
     - "Tab with" lists every other docked tab group, open or closed, and is disabled when there is none.
     - "Split beside" lists the same groups, plus the dock's own group while it holds another dock with content, each
@@ -84,9 +91,16 @@ def build_dock_menu(window: QMainWindow, dock: PanelDock, docks: list[PanelDock]
     - "Move to edge" has one entry per window edge.
     - "Float" or "Dock" toggles floating.
     - "Hide panel" closes the dock, and is left out while it is closed.
+    - "Remove panel..." calls `remove`, and is left out without it.
     - "Move all panels to edge" moves every dock with content.
     """
     menu = QMenu(parent if parent is not None else window)
+    if dock.is_removed:
+        if add_back is not None:
+            menu.addAction(MENU_ADD_PANEL_BACK).triggered.connect(lambda _checked=False: add_back())
+        if not dock.isHidden():
+            menu.addAction(MENU_HIDE_PANEL).triggered.connect(lambda _checked=False: dock.hide())
+        return menu
     tab_menu = menu.addMenu(MENU_TAB_WITH)
     for group in tab_groups(window, docks):
         if dock in group:
@@ -124,6 +138,9 @@ def build_dock_menu(window: QMainWindow, dock: PanelDock, docks: list[PanelDock]
         menu.addAction(MENU_FLOAT).triggered.connect(lambda _checked=False: _float())
     if not dock.isHidden():
         menu.addAction(MENU_HIDE_PANEL).triggered.connect(lambda _checked=False: dock.hide())
+    if remove is not None:
+        menu.addSeparator()
+        menu.addAction(MENU_REMOVE_PANEL).triggered.connect(lambda _checked=False: remove())
     menu.addSeparator()
     add_move_all_actions(menu.addMenu(MENU_MOVE_ALL_TO_EDGE), window, docks)
     return menu

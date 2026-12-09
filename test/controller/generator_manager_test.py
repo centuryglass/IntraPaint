@@ -1,12 +1,14 @@
 """Tests startup generator selection and `GeneratorManager`'s switching, with a main window and no `AppController`."""
-from typing import Any, Optional
+from contextlib import contextmanager
+from typing import Any, Iterator, Optional
 from unittest.mock import patch
 
-from sd_backend_client import BackendLaunchError
+from sd_backend_client import BackendLaunchError, ControlNetModel, ControlNetPreprocessor, ControlNetUnit, \
+    PreprocessorParams
 
 from PySide6.QtCore import QSize
 from PySide6.QtGui import QColor, QImage
-from PySide6.QtWidgets import QWidget
+from PySide6.QtWidgets import QLabel, QWidget
 
 from intrapaint.config.cache import Cache
 from intrapaint.controller.generator_manager import GeneratorManager, GeneratorSet, choose_initial_generator, \
@@ -15,16 +17,19 @@ from intrapaint.controller.generator_manager import GeneratorManager, GeneratorS
 from intrapaint.controller.image_generation.backend_install.backend_launcher import BackendLauncher
 from intrapaint.controller.image_generation.backend_status import BackendState, BackendStatus
 from intrapaint.controller.image_generation.image_generator import ImageGenerator
+from intrapaint.controller.image_generation.sd_adapters.controlnet_adapter import SavedControlNetUnit
 from intrapaint.controller.image_generation.sd_generator import SDGenerator
 from intrapaint.config.saved_backends import BackendTarget, DEFAULT_URLS, KIND_COMFYUI, \
     KIND_WEBUI, SavedBackend
 from intrapaint.controller.settings_controller import SettingsController
 from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.ui.panel.generators.stable_diffusion_panel import StableDiffusionPanel
 from intrapaint.ui.window.dock_registry import DockID
 from intrapaint.ui.window.generator_setup_window import GeneratorSetupWindow
 from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.util.application_state import APP_STATE_EDITING
 from intrapaint.util.arg_parser import build_arg_parser
+from intrapaint.util.shared_constants import EDIT_MODE_TXT2IMG
 from test.base_test_case import IntraPaintTestCase
 from test.controller.image_generation.backend_install.fake_managed_processes import FakeManagedProcesses, \
     launchable_entry
@@ -286,6 +291,60 @@ class GeneratorManagerTest(IntraPaintTestCase):
             self.manager.load_image_generator(generators.test)
         self.assertEqual(generators.sd_comfyui.server_url, backend.url)
         self.assertEqual(self.cache.get(Cache.ACTIVE_BACKEND), backend.id)
+
+    @contextmanager
+    def _webui_with_controlnet(self) -> Iterator[StableDiffusionPanel]:
+        """Loads the WebUI generator offline with a real Stable Diffusion panel, a ControlNet panel and one saved
+        ControlNet unit slot, yields the panel, then loads the test generator."""
+        panel = StableDiffusionPanel(True, self.app_state, self.cache, self.app_config)
+        generator = self.manager.generators.sd_webui
+        controlnet_panel = QLabel('controlnet')
+        with self._connect_offline(generator), \
+                patch.multiple(generator, get_control_panel=lambda: panel,
+                               get_controlnet_panel=lambda: controlnet_panel,
+                               get_controlnet_unit_cache_keys=lambda: [Cache.CONTROLNET_ARGS_0_WEBUI]):
+            self.manager.load_image_generator(generator)
+            try:
+                yield panel
+            finally:
+                self.manager.load_image_generator(self.manager.generators.test)
+
+    @staticmethod
+    def _enabled_unit(preprocessor: str) -> str:
+        typedef = ControlNetPreprocessor(name=preprocessor)
+        unit = ControlNetUnit(preprocessor=PreprocessorParams(typedef=typedef, parameter_values={}),
+                              model=ControlNetModel('control_model'))
+        return SavedControlNetUnit(True, '', unit).to_json()
+
+    def test_controlnet_note_stands_in_for_a_removed_controlnet_dock(self) -> None:
+        """The Image Generation panel's ControlNet note shows the enabled units only while the ControlNet dock is
+        removed, in the caution color when units are skipped, and clicking it opens the dock floating."""
+        with self._webui_with_controlnet() as panel:
+            self._check_controlnet_note(panel)
+
+    def _check_controlnet_note(self, panel: StableDiffusionPanel) -> None:
+        note = panel.controlnet_note
+        dock = self.window.dock(DockID.CONTROLNET)
+        self.cache.set(Cache.CONTROLNET_ARGS_0_WEBUI, self._enabled_unit('canny'))
+        self.assertEqual(dock.badge_text, '1')
+        self.assertTrue(note.isHidden())
+        self.window.set_dock_removed(DockID.CONTROLNET, True)
+        self.assertFalse(note.isHidden())
+        self.assertEqual(note.text(), dock.badge_tooltip)
+        self.assertFalse(note.caution)
+        self.cache.set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)
+        self.cache.set(Cache.CONTROLNET_ARGS_0_WEBUI, self._enabled_unit('inpaint_only'))
+        self.assertTrue(note.caution)
+        self.assertEqual(note.toolTip(), dock.badge_tooltip)
+        note.click()
+        self.assertTrue(dock.isFloating())
+        self.assertFalse(dock.isHidden())
+        dock.hide()
+        self.cache.set(Cache.CONTROLNET_ARGS_0_WEBUI, '')
+        self.assertTrue(note.isHidden())
+        self.cache.set(Cache.CONTROLNET_ARGS_0_WEBUI, self._enabled_unit('canny'))
+        self.window.set_dock_removed(DockID.CONTROLNET, False)
+        self.assertTrue(note.isHidden())
 
     def _open_setup_window(self) -> GeneratorSetupWindow:
         """Opens the setup window without showing it, and returns it."""

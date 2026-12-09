@@ -11,6 +11,12 @@
     </message>
     <message numerus="yes">
         <location filename="../../controller/generator_manager.py"/>
+        <source>ControlNet: %n unit(s) skipped</source>
+        <comment>Note in the Image Generation panel</comment>
+        <translation><numerusform>ControlNet: %n unit skipped</numerusform><numerusform>ControlNet: %n units skipped</numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../controller/generator_manager.py"/>
         <source>ControlNet: %n unit(s) on</source>
         <comment>Tooltip of the ControlNet rail button</comment>
         <translation><numerusform>ControlNet: %n unit on</numerusform><numerusform>ControlNet: %n units on</numerusform></translation>

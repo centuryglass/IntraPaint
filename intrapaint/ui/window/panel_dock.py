@@ -19,6 +19,9 @@
 - The dock's key (`shortcut_config_key`) opens and focuses the dock, or closes it if it is already open.
 - A dock with no content is hidden and its toggle action is hidden too. It remembers whether it was open, and opens
   again when content arrives, unless another dock in its group is open by then.
+- A removed dock (`set_removed`) is unavailable like a dock with no content, but stays in the layout, closed, so
+  adding it back returns it to its tab group. Opening it floats it until it closes, when it docks back, still removed.
+  Docking it by hand adds it back.
 - `QMainWindow.saveState` identifies docks by object name, so every dock needs a unique, permanent one. Renaming one
   drops its saved placement.
 """
@@ -26,7 +29,7 @@ from contextlib import contextmanager
 from typing import Iterator, Optional
 from weakref import ref
 
-from PySide6.QtCore import QByteArray, QPoint, QSize, Qt, QTimer, Signal
+from PySide6.QtCore import QByteArray, QPoint, QRect, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QIcon, QResizeEvent
 from PySide6.QtWidgets import QDockWidget, QMainWindow, QWidget
 
@@ -64,6 +67,7 @@ class PanelDock(QDockWidget):
     _drop_rule_pauses = 0
 
     badge_changed = Signal()
+    removed_changed = Signal(bool)
     title_note_changed = Signal()
     # Emitted after the dock moves within its tab group's order, which Qt reports with no signal of its own:
     tab_order_changed = Signal()
@@ -92,6 +96,9 @@ class PanelDock(QDockWidget):
         self._shortcut_config_key = shortcut_config_key
         self._content: Optional[QWidget] = None
         self._open_when_available = True
+        self._removed = False
+        # Where the dock last floated while removed, so opening it again floats it there:
+        self._removed_float_geometry: Optional[QRect] = None
         self._showing = False
         self._badge_text = ''
         self._badge_tooltip = ''
@@ -143,8 +150,56 @@ class PanelDock(QDockWidget):
 
     @property
     def is_available(self) -> bool:
-        """Whether the dock has content, so it can be opened."""
-        return self._content is not None
+        """Whether the dock has content and isn't removed, so it has a rail button and a place in its tab group."""
+        return self._content is not None and not self._removed
+
+    @property
+    def is_removed(self) -> bool:
+        """Whether the user removed the dock from the layout (see `set_removed`)."""
+        return self._removed
+
+    def set_removed(self, removed: bool) -> None:
+        """Removes the dock from the layout or adds it back, closed in either case.
+
+        A removed dock stays in its tab group in `saveState`, closed, so adding it back returns it there. Removing the
+        open dock of a group opens the group's next dock, and removing a floating dock docks it back first.
+        """
+        if removed == self._removed:
+            return
+        if removed:
+            if self.isFloating():
+                self._dock_back()
+            elif not self.isHidden():
+                self.open_next_in_group()
+            self._removed = True
+            self._open_when_available = False
+            self.hide()
+        else:
+            self._removed = False
+        self.toggleViewAction().setVisible(self.is_available)
+        self.removed_changed.emit(removed)
+
+    def _dock_back(self) -> None:
+        """Closes a floating dock and returns it to the docked place Qt kept for it."""
+        if self.isFloating():
+            self._removed_float_geometry = self.geometry()
+        with PanelDock.placing_docks():
+            self.hide()
+            self.setFloating(False)
+
+    def _open_removed(self) -> None:
+        """Opens a removed dock floating, where it last floated while removed or centered over the window."""
+        if not self.isFloating():
+            size = self.size().expandedTo(self.minimumSizeHint())
+            with PanelDock.placing_docks():
+                self.setFloating(True)
+            geometry = self._removed_float_geometry
+            if geometry is None:
+                geometry = QRect(QPoint(), size)
+                geometry.moveCenter(self._window.geometry().center())
+            self.setGeometry(geometry)
+        self.show()
+        self.raise_()
 
     @property
     def is_showing(self) -> bool:
@@ -207,8 +262,8 @@ class PanelDock(QDockWidget):
         content.show()
         self._notch.raise_()
         self._floating_edge.fit_parent()
-        self.toggleViewAction().setVisible(True)
-        if self._open_when_available:
+        self.toggleViewAction().setVisible(self.is_available)
+        if self._open_when_available and not self._removed:
             if any(not mate.isHidden() for mate in self.group_mates()):
                 self._open_when_available = False
             else:
@@ -241,7 +296,10 @@ class PanelDock(QDockWidget):
 
     def open_in_group(self) -> None:
         """Opens the dock in front of its tab group, closes the group's other docks, and moves the dock to the front
-        of the group's tab order."""
+        of the group's tab order. A removed dock opens floating instead, and docks back when it closes."""
+        if self._removed:
+            self._open_removed()
+            return
         self.show()
         self.raise_()
         for mate in self.group_mates():
@@ -283,16 +341,22 @@ class PanelDock(QDockWidget):
             self._move_before(group.docks[0].name)
 
     def sync_availability(self) -> None:
-        """Hides the dock if it has no content, remembering whether it was open. Call after `restoreState`, which can
-        show any dock."""
-        if self._content is None:
+        """Hides the dock if it has no content, remembering whether it was open, and closes and docks it back if it is
+        removed. Call after `restoreState`, which can show and float any dock."""
+        if self._removed:
+            if self.isFloating():
+                self._dock_back()
+            else:
+                self.open_next_in_group()
+                self.hide()
+        elif self._content is None:
             self._open_when_available = not self.isHidden()
             self.hide()
 
     def set_open(self, is_open: bool) -> None:
         """Opens the dock in its group or closes it, or with no content sets whether it opens once content arrives."""
         if self._content is None:
-            self._open_when_available = is_open
+            self._open_when_available = is_open and not self._removed
         elif is_open:
             self.open_in_group()
         else:
@@ -300,7 +364,7 @@ class PanelDock(QDockWidget):
 
     def toggle_from_key(self) -> bool:
         """Closes the dock if it is showing, or opens it in its group and focuses it. Returns whether the key was
-        used.
+        used. A removed dock opens floating (see `open_in_group`).
 
         The key is left unused while the generated image selector shows, so the selector receives it.
         """
@@ -359,12 +423,15 @@ class PanelDock(QDockWidget):
             self.open_in_group()
 
     def _top_level_changed(self, floating: bool) -> None:
-        """Brings a dock dropped into a tab group to the front, as `open_in_group` does.
+        """Brings a dock dropped into a tab group to the front, as `open_in_group` does. A removed dock docked this
+        way is added back.
 
         Qt is still placing the dock when it reports the change, so the tab order changes once control returns to
         the event loop.
         """
         if not floating and PanelDock._drop_rule_pauses == 0 and not self.isHidden():
+            if self._removed:
+                self.set_removed(False)
             for mate in self.group_mates():
                 mate.set_open(False)
             QTimer.singleShot(0, self, self._move_dropped_dock_to_front)
@@ -375,6 +442,8 @@ class PanelDock(QDockWidget):
 
     def _visibility_changed(self, visible: bool) -> None:
         self._showing = visible
+        if not visible and self._removed and self.isFloating() and self.isHidden():
+            self._dock_back()
         if visible:
             self._update_host_facts()
 

@@ -1,4 +1,4 @@
-"""The Window menu: panel toggles, saved panel layouts, and moving every panel to a window edge."""
+"""The Window menu: panel toggles and removal, saved panel layouts, and moving every panel to a window edge."""
 from typing import Optional
 
 from PySide6.QtGui import QAction
@@ -12,6 +12,7 @@ from intrapaint.ui.modal.modal_utils import show_error_dialog
 from intrapaint.ui.window import saved_layouts
 from intrapaint.ui.window.dock_menu import MENU_MOVE_ALL_TO_EDGE, edge_title
 from intrapaint.ui.window.dock_placement import DockEdge
+from intrapaint.ui.window.dock_registry import DOCK_SPECS, DockID
 from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_NO_IMAGE
 from intrapaint.util.menu_builder import MenuBuilder, MenuPath, menu_action
@@ -27,10 +28,12 @@ def _tr(key: str) -> str:
 
 
 MENU_WINDOW = MenuPath('window', _tr('&Window'))
+MENU_WINDOW_PANELS = MENU_WINDOW.submenu('panels', _tr('Panels'))
 MENU_WINDOW_LAYOUTS = MENU_WINDOW.submenu('layouts', _tr('Layouts'))
 MENU_WINDOW_MOVE_ALL_PANELS = MENU_WINDOW.submenu('move_all_panels', MENU_MOVE_ALL_TO_EDGE)
 # Marks the actions `_update_layout_menu` adds, so it can remove them before listing the saved layouts again:
 LAYOUT_ACTION_PROPERTY = 'saved_layout_entry'
+TOOLTIP_PANEL_NOT_REMOVABLE = _tr('This panel can\'t be removed.')
 TITLE_LAYOUT_ERROR = _tr('Layout not applied')
 MESSAGE_LAYOUT_ERROR = _tr('The layout "{layout_name}" could not be restored. It may be corrupt or saved by an older '
                            'version. Delete it in Manage layouts.')
@@ -46,15 +49,55 @@ class WindowMenu(MenuBuilder):
         self.menu_window = window
         self._window = window
         self._cache = cache
+        self._panel_actions: dict[DockID, QAction] = {}
 
     def build_menus(self, insert_before: Optional[QAction] = None) -> None:
-        """Builds the menu, then adds the panel toggles above its actions and the move-to-edge entries below."""
+        """Builds the menu, then adds the Panels submenu first, the panel toggles above it, and the move-to-edge
+        entries below."""
         super().build_menus(insert_before)
+        self._build_panels_menu()
         self.insert_menu_actions(MENU_WINDOW, self._window.dock_toggle_actions())
         self.get_menu(MENU_WINDOW_LAYOUTS).aboutToShow.connect(self._update_layout_menu)
         for edge in DockEdge:
             self.add_menu_action(MENU_WINDOW_MOVE_ALL_PANELS, lambda e=edge: self._window.move_all_docks_to_edge(e),
                                  title=edge_title(edge))
+
+    def _build_panels_menu(self) -> None:
+        """Adds the Panels submenu at the top of the Window menu, with a checkable entry per dock, checked while the
+        dock isn't removed. A dock that can't be removed has a disabled entry."""
+        window_menu = self.get_menu(MENU_WINDOW)
+        menu = self.get_menu(MENU_WINDOW_PANELS)
+        menu.setToolTipsVisible(True)
+        menu_action_ = menu.menuAction()
+        assert menu_action_ is not None
+        menu_action_.setVisible(True)
+        existing = window_menu.actions()
+        if existing[0] is not menu_action_:
+            window_menu.removeAction(menu_action_)
+            window_menu.insertAction(existing[0], menu_action_)
+        for spec in DOCK_SPECS:
+            action = menu.addAction(spec.title)
+            assert action is not None
+            action.setCheckable(True)
+            if not spec.removable:
+                action.setEnabled(False)
+                action.setToolTip(TOOLTIP_PANEL_NOT_REMOVABLE)
+            action.triggered.connect(lambda checked, dock_id=spec.dock_id: self._panel_toggled(dock_id, checked))
+            self._panel_actions[spec.dock_id] = action
+        self._window.removed_docks_changed.connect(self._sync_panel_actions)
+        self._sync_panel_actions()
+
+    def _panel_toggled(self, dock_id: DockID, checked: bool) -> None:
+        """Adds a dock back, or removes it once the user confirms."""
+        if checked:
+            self._window.set_dock_removed(dock_id, False)
+        else:
+            self._window.remove_dock_after_confirmation(dock_id)
+        self._sync_panel_actions()
+
+    def _sync_panel_actions(self) -> None:
+        for dock_id, action in self._panel_actions.items():
+            action.setChecked(not self._window.dock(dock_id).is_removed)
 
     @menu_action(MENU_WINDOW_LAYOUTS, 'save_dock_layout_shortcut',
                  valid_app_states=[APP_STATE_EDITING, APP_STATE_NO_IMAGE])
@@ -63,7 +106,8 @@ class WindowMenu(MenuBuilder):
         name = prompt_layout_name(self._window, TITLE_SAVE, saved_layouts.default_layout_name(self._cache),
                                   set(saved_layouts.layout_names(self._cache)))
         if name is not None:
-            saved_layouts.save_layout(self._cache, name, self._window.save_dock_state())
+            saved_layouts.save_layout(self._cache, name, self._window.save_dock_state(),
+                                      self._window.removed_dock_state())
 
     @menu_action(MENU_WINDOW_LAYOUTS, 'manage_dock_layouts_shortcut',
                  valid_app_states=[APP_STATE_EDITING, APP_STATE_NO_IMAGE])
@@ -74,13 +118,14 @@ class WindowMenu(MenuBuilder):
     @menu_action(MENU_WINDOW, 'reset_dock_layout_shortcut',
                  valid_app_states=[APP_STATE_EDITING, APP_STATE_NO_IMAGE])
     def reset_panel_layout(self) -> None:
-        """Put every panel back where it starts on first run, and open it."""
+        """Put every panel back where it starts on first run, adding back removed panels."""
         self._window.reset_dock_layout()
 
     def _apply_saved_layout(self, name: str) -> None:
         """Applies a saved layout, showing an error if its text can't be restored."""
         try:
-            applied = self._window.apply_dock_state(saved_layouts.get_layout_state(self._cache, name))
+            applied = self._window.apply_dock_state(saved_layouts.get_layout_state(self._cache, name),
+                                                    saved_layouts.get_layout_removed_state(self._cache, name))
         except KeyError:
             applied = False
         if not applied:

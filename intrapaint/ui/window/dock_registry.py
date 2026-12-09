@@ -83,7 +83,9 @@ class DockSpec:
     """One dock panel's declaration.
 
     `toggle_key` is the `KeyConfig` key that toggles the dock, if any. `factory` builds the dock's content at startup,
-    or is None if other code supplies it with `PanelDock.set_content`.
+    or is None if other code supplies it with `PanelDock.set_content`. `removable` is whether the user can remove the
+    dock (`PanelDock.set_removed`), and `removed_by_default` whether it starts removed, on first run and under a saved
+    layout from before the dock existed.
     """
     dock_id: DockID
     title: str
@@ -91,6 +93,8 @@ class DockSpec:
     toggle_key: Optional[str]
     group: DockGroup
     factory: Optional[Callable[[PanelContext], QWidget]]
+    removable: bool = True
+    removed_by_default: bool = False
 
 
 def _build_tools_panel(context: PanelContext) -> QWidget:
@@ -127,7 +131,7 @@ def _build_navigation_panel(context: PanelContext) -> QWidget:
 # Every dock, in first-run tab order within each group. `MainWindow.docks` follows this order.
 DOCK_SPECS: tuple[DockSpec, ...] = (
     DockSpec(DockID.TOOLS, TOOLS_DOCK_TITLE, f'{_ICON_DIR}/wrench.svg', KeyConfig.SELECT_TOOL_TAB,
-             DockGroup.UPPER, _build_tools_panel),
+             DockGroup.UPPER, _build_tools_panel, removable=False),
     DockSpec(DockID.GENERATION, GENERATION_DOCK_TITLE, f'{_ICON_DIR}/sparkle.svg', KeyConfig.SELECT_GENERATOR_TAB,
              DockGroup.UPPER, None),
     DockSpec(DockID.CONTROLNET, CONTROLNET_DOCK_TITLE, f'{_ICON_DIR}/hex.svg', KeyConfig.SELECT_CONTROLNET_TAB,

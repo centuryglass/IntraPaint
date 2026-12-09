@@ -727,6 +727,8 @@ Shows and hides IntraPaint's panels, and manages the panel layout.
 
 The top of the menu lists each panel docked around the image: Tools, Image Generation, ControlNet, Layers, Color, and Navigation. Select one to show or hide it. A panel only appears in the list while it has something to show, so Image Generation needs a configured image generator and ControlNet needs a generator that supports it.
 
+The **Panels** submenu lists every panel with a checkbox. Uncheck a panel to remove it from the window: its rail icon goes away, it leaves its group, and it stays removed after IntraPaint restarts. Check it again to add it back, closed, in the group it left. Tools can't be removed. A panel's right-click menu also has **Remove panel...**, and both ask first unless you choose **Don't ask again**. When something needs a removed panel, such as its key or Rename layer for the Layers panel, it opens floating until you close it, or dock it to add it back. Saved layouts and [Reset panel layout](#reset-panel-layout-ctrlaltshiftp) include which panels are removed.
+
 ### Layers panel (F7)
 
 Shows the panel you can use to manage image layers, or hides it if it is already showing. The same key raises the panel when it is floating or tabbed behind another.  Layer controls are also available as one of the options on the tool tab under the [tool control panel](./controls.md#main-view).
@@ -802,11 +804,11 @@ When **"Move gen. area"** is active, mouse controls match the [generation area t
 
 ### Layouts
 
-Applies a panel layout you saved. **Save current layout...** stores the current arrangement of panels under a name, and **Manage layouts...** opens a window for applying, renaming and deleting saved layouts.
+Applies a panel layout you saved. **Save current layout...** stores the current arrangement of panels, and which panels are removed, under a name, and **Manage layouts...** opens a window for applying, renaming and deleting saved layouts.
 
 ### Reset panel layout (Ctrl+Alt+Shift+P)
 
-Puts every panel back where it starts on first run, in two tabbed groups on the right side of the window (or at the bottom on a screen taller than it is wide), and opens all of them.
+Puts every panel back where it starts on first run, in two tabbed groups on the right side of the window (or at the bottom on a screen taller than it is wide), and opens all of them. Removed panels are added back.
 
 ### Move all panels to edge
 
