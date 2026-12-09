@@ -32,14 +32,14 @@ class SplitHintPairsTest(IntraPaintTestCase):
 
 
 class CanvasBarTest(IntraPaintTestCase):
-    """Tests the bar under an ImagePanel with rulers and the navigation button."""
+    """Tests the bar under an ImagePanel with rulers and toggles."""
 
     def setUp(self) -> None:
         super().setUp()
         self.image_stack = ImageStack(IMAGE_SIZE, QSize(256, 256), QSize(8, 8), QSize(2048, 2048),
                                       self.undo_stack, self.app_config, self.cache)
         self.panel = ImagePanel(self.image_stack, self.hotkey_filter, self.app_config, self.cache, self.key_config,
-                                include_rulers=True, include_navigation_button=True)
+                                include_rulers=True)
         self.panel.resize(WIDE, PANEL_HEIGHT)
         self.panel.show()
         self.viewer = self.panel.image_viewer
@@ -63,13 +63,12 @@ class CanvasBarTest(IntraPaintTestCase):
         return getattr(self.bar, name).isVisibleTo(self.bar)
 
     def test_wide_bar_shows_everything(self) -> None:
-        """With room to spare, every hint pair, the toggles, the navigation button, the rotation glyph and Reset view's
-        label show, with no "?". "..." shows too, since Rulers is only there, and the unrotated view shows no angle."""
+        """With room to spare, every hint pair, the toggles, the rotation glyph and Reset view's label show, with no
+        "?". "..." shows too, since Rulers is only there, and the unrotated view shows no angle."""
         self.assertEqual(self.bar.shown_hint_count(), 5)
         self.assertFalse(self._visible('_hint_button'))
         self.assertFalse(hasattr(self.bar, '_rulers_button'))
         self.assertTrue(self._visible('_overlay_button'))
-        self.assertTrue(self._visible('_navigation_button'))
         self.assertTrue(self._visible('_more_button'))
         glyph_button, angle_button = self.bar.rotation_buttons
         self.assertTrue(glyph_button.isVisibleTo(self.bar))
@@ -80,7 +79,7 @@ class CanvasBarTest(IntraPaintTestCase):
 
     def test_narrowing_moves_hints_then_labels_then_toggles(self) -> None:
         """Hint pairs leave from the end into "?" first, then Reset view's label gives way to its glyph, then the
-        toggles and the navigation button move into "...", which shows throughout."""
+        toggles move into "...", which shows throughout."""
         labeled, _ = self.bar.reset_buttons
         steps: list[tuple[int, bool, bool]] = []
         for width in range(WIDE, self.bar.minimumSizeHint().width() - 1, -10):
@@ -275,18 +274,6 @@ class CanvasBarTest(IntraPaintTestCase):
         self.bar._zoom_out_button.click()  # pylint: disable=protected-access
         self.assertAlmostEqual(self.viewer.scene_scale, expected_out)
 
-    def test_navigation_button_requests_window(self) -> None:
-        """The navigation button, in the bar or in "...", asks the panel's owner for the navigation window."""
-        requests: list[bool] = []
-        self.panel.navigation_window_requested.connect(lambda: requests.append(True))
-        self.bar._navigation_button.click()  # pylint: disable=protected-access
-        content = self.bar.more_popover_content()
-        buttons = [button for button in content.findChildren(QPushButton) if not isinstance(button, QCheckBox)]
-        self.assertEqual(len(buttons), 1)
-        buttons[0].click()
-        self.assertEqual(len(requests), 2)
-        content.deleteLater()
-
     def test_selection_overlay_toggle_follows_config(self) -> None:
         """The Selection overlay toggle is checked while the overlay shows, and toggling it shows or hides it."""
         overlay = self.bar._overlay_button  # pylint: disable=protected-access
@@ -309,8 +296,9 @@ class CanvasBarTest(IntraPaintTestCase):
 
     def test_more_popover_toggles_options(self) -> None:
         """The "..." popover's check boxes show canvas extras, the selection overlay, rulers, ruler highlights
-        and control hints."""
+        and control hints, and it holds no other button."""
         content = self.bar.more_popover_content()
+        self.assertEqual(len(content.findChildren(QPushButton)), 0)
         check_boxes = content.findChildren(QCheckBox)
         options = ((self.cache, Cache.SHOW_CANVAS_EXTRAS), (self.app_config, AppConfig.SHOW_SELECTION_OVERLAY),
                    (self.app_config, AppConfig.SHOW_RULERS), (self.app_config, AppConfig.SHOW_RULER_HIGHLIGHTS),
@@ -336,11 +324,10 @@ class CanvasBarTest(IntraPaintTestCase):
 
 
 class PlainCanvasBarTest(IntraPaintTestCase):
-    """Tests a bar without toggles or the navigation button, as in the navigation window."""
+    """Tests a bar without toggles, as in the navigation window."""
 
     def test_no_toggles_and_no_more_button(self) -> None:
-        """Without toggles or the navigation button, the bar never shows "...", and its popover holds only the hints
-        toggle."""
+        """Without toggles, the bar never shows "...", and its popover holds only the hints toggle."""
         image_stack = ImageStack(IMAGE_SIZE, QSize(256, 256), QSize(8, 8), QSize(2048, 2048),
                                  self.undo_stack, self.app_config, self.cache)
         panel = ImagePanel(image_stack, self.hotkey_filter, self.app_config, self.cache, self.key_config)

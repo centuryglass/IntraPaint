@@ -9706,11 +9706,6 @@ Turns red when the text does not fit.</source>
     </message>
     <message>
         <location filename="../../ui/widget/canvas_bar.py"/>
-        <source>Navigation window</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/widget/canvas_bar.py"/>
         <source>Controls for this tool</source>
         <translation type="unfinished"></translation>
     </message>

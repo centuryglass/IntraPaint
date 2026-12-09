@@ -10758,11 +10758,6 @@ Turns red when the text does not fit.</source>
     </message>
     <message>
         <location filename="../../ui/widget/canvas_bar.py"/>
-        <source>Navigation window</source>
-        <translation>导航窗口</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widget/canvas_bar.py"/>
         <source>Controls for this tool</source>
         <translation>此工具的控制提示</translation>
     </message>
@@ -10790,6 +10785,10 @@ Turns red when the text does not fit.</source>
         <location filename="../../ui/widget/canvas_bar.py"/>
         <source>Hide tool control hints</source>
         <translation>隐藏工具控制提示</translation>
+    </message>
+    <message>
+        <source>Navigation window</source>
+        <translation type="vanished">导航窗口</translation>
     </message>
     <message>
         <source>Restore default image zoom and offset</source>

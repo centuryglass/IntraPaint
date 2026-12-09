@@ -173,7 +173,7 @@ class MainWindow(QMainWindow):
 
         # The central widget shows the canvas, or the generated image selector in its place:
         self._image_panel = ImagePanel(image_stack, hotkey_filter, app_config, cache, key_config,
-                                       include_rulers=True, include_navigation_button=True)
+                                       include_rulers=True)
         self._image_panel.setContentsMargins(1, 1, 1, 1)
         self._main_widget = self._image_panel
         self._central_widget = QStackedWidget(self)
@@ -241,8 +241,6 @@ class MainWindow(QMainWindow):
         self._rails.set_generation_dock(self.dock(DockID.GENERATION))
         self._rails.generate_button.clicked.connect(self.generate_signal)
         self.reset_dock_layout()
-
-        self._image_panel.navigation_window_requested.connect(self._show_navigation_dock)
 
         self._app_state.set_enabled_states(self._image_panel, [APP_STATE_EDITING])
         self.resizeEvent(None)

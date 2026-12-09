@@ -768,7 +768,7 @@ Click and drag any layer to move it within the list. Dragging a selected layer m
 
 ### Navigation panel (Ctrl+Alt+W)
 
-Shows a view of the entire edited image, or hides it if it is already showing. This can be used to adjust the image viewport within the main window, and to move the generation area.  The key and the navigation button below the image open the Navigation panel, which can be docked or floated like any other panel.
+Shows a view of the entire edited image, or hides it if it is already showing. This can be used to adjust the image viewport within the main window, and to move the generation area.  The key and the panel's icon on the dock rail open the Navigation panel, which can be docked or floated like any other panel.
 
 #### Basic controls
 
