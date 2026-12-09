@@ -18,10 +18,10 @@ from intrapaint.config.cache import Cache
 from intrapaint.config.saved_backends import BackendTarget, KIND_WEBUI, SavedBackend, \
     load_backends
 from intrapaint.controller.image_generation.sd_adapters.soft_inpainting_adapter import save_parameter_defs, save_value
-from intrapaint.controller.image_generation.sd_webui_generator import SDWebUIGenerator
+from intrapaint.controller.image_generation.sd_webui_generator import SDWebUIGenerator, AUTH_ERROR_MESSAGE
 from intrapaint.controller.image_generation.variation_sweep import VariationSweep
 from intrapaint.util.shared_constants import EDIT_MODE_TXT2IMG, EDIT_MODE_IMG2IMG, EDIT_MODE_INPAINT
-from test.controller.image_generation.fake_sd_backend import image_to_base64_png
+from test.controller.image_generation.fake_sd_backend import FakeResponse, image_to_base64_png
 from test.controller.image_generation.sd_generator_test_case import SdGeneratorTestCase, TEST_SEED, \
     UPSCALE_SIZE, solid_image, CONTEXT_PIN, GENERATION_SIZE, GENERATION_AREA, SELECTION_BOUNDS
 
@@ -260,6 +260,42 @@ class SDWebUIGeneratorTest(SdGeneratorTestCase):
         self.assertIn('http://down:7861', generator.connection_error)
         self.assertIn('connection refused', generator.connection_error)
         self.assertEqual(load_backends(cache), [])
+
+    def _check_login_protected(self, body: Any) -> tuple[bool, list[str]]:
+        """Runs `is_available` against a server that answers `/login_check` with a 401 carrying `body`, and returns
+        the result with the statuses it emitted."""
+        generator = self.generator
+        assert isinstance(generator, SDWebUIGenerator)
+        generator.set_backend_target(BackendTarget(KIND_WEBUI, 'http://locked:7861',
+                                                   SavedBackend.create(KIND_WEBUI, 'http://locked:7861')))
+        self.backend.route('GET', '/login_check', FakeResponse(body, status_code=401))
+        statuses: list[str] = []
+        generator.status_signal.connect(statuses.append)
+        try:
+            return generator.is_available(), statuses
+        finally:
+            generator.status_signal.disconnect(statuses.append)
+
+    def test_availability_check_never_asks_for_login(self) -> None:
+        """Checking a login-protected WebUI sends `/login_check` with `fail_on_auth_error`, so no login prompt
+        opens, and counts the server as available."""
+        available, _ = self._check_login_protected({'detail': AUTH_ERROR_MESSAGE})
+        self.assertTrue(available)
+        checks = [request for request in self.backend.requests if request.endpoint == '/login_check']
+        self.assertEqual(len(checks), 1)
+        self.assertIs(checks[0].arguments.get('fail_on_auth_error'), True)
+
+    def test_availability_check_reports_login_required(self) -> None:
+        """A login-protected WebUI reports that connecting will ask for a login."""
+        _, statuses = self._check_login_protected({'detail': AUTH_ERROR_MESSAGE})
+        self.assertEqual(len(statuses), 1)
+        self.assertIn('http://locked:7861', statuses[0])
+        self.assertIn('login', statuses[0])
+
+    def test_unrecognized_401_is_unavailable(self) -> None:
+        """A 401 without the WebUI's login-required detail means the server isn't a usable WebUI."""
+        available, _ = self._check_login_protected({'detail': 'Something else'})
+        self.assertFalse(available)
 
     def test_disconnect_ends_tiling(self) -> None:
         """Disconnecting the WebUI stops its tiling option from turning off the context limit."""

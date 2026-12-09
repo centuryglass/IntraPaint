@@ -12739,11 +12739,6 @@ Click to pick, or press Esc to cancel</source>
     </message>
     <message>
         <location filename="../../util/shared_text.py"/>
-        <source>Not authenticated</source>
-        <translation>未通过身份验证</translation>
-    </message>
-    <message>
-        <location filename="../../util/shared_text.py"/>
         <source>Image generator connection</source>
         <translation>图像生成器连接</translation>
     </message>
@@ -12766,6 +12761,11 @@ Click to pick, or press Esc to cancel</source>
         <location filename="../../util/shared_text.py"/>
         <source>Failed to connect to image generator at "{url}": Login cancelled.</source>
         <translation>无法连接到位于“{url}”的图像生成器：已取消登录。</translation>
+    </message>
+    <message>
+        <location filename="../../util/shared_text.py"/>
+        <source>The image generator at "{url}" requires a login. Connecting to it will ask for one.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../util/shared_text.py"/>
@@ -12855,6 +12855,10 @@ Keys: {decrease} / {increase}</source>
 Key: {key}</source>
         <translation>{description}
 按键：{key}</translation>
+    </message>
+    <message>
+        <source>Not authenticated</source>
+        <translation type="vanished">未通过身份验证</translation>
     </message>
     <message>
         <source>Failed to connect to image generator at "{url}".  Click "Activate" to try again or choose a different address. &lt;br/&gt; Full error text: &lt;br/&gt;&lt;blockquote&gt;{error_text}&lt;/blockquote&gt;</source>
