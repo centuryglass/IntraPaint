@@ -10,7 +10,7 @@ from intrapaint.config.key_config import DIGIT_KEY_USE, KeyConfig
 from intrapaint.ui.input_fields.setting_fields import ColorSettingField, DirectorySettingField, KeybindingField, \
     ModifierSettingField, OptionSegmentsField, SizeSettingField, ADD_KEY_TOOLTIP, NO_KEY_TEXT, \
     RESERVED_KEY_NOTICE, UNRECORDABLE_KEY_NOTICE, is_recordable_key
-from intrapaint.ui.modal.settings_modal import SettingsModal, _Row
+from intrapaint.ui.modal.settings_modal import HINT_HEIGHT_LINES, HINT_WIDTH_CHARS, SettingsModal, _Row
 from test.base_test_case import IntraPaintTestCase, press_key, release_held_input
 
 
@@ -51,6 +51,15 @@ class SettingsModalTest(IntraPaintTestCase):
         self.modal.deleteLater()
         self.parent.deleteLater()
         super().tearDown()
+
+    def test_size_hint_follows_font(self) -> None:
+        """The size hint is a fixed number of characters and lines in the window's font, and fits the content."""
+        metrics = self.modal.fontMetrics()
+        hint = self.modal.sizeHint()
+        self.assertEqual(hint.height(), max(metrics.height() * HINT_HEIGHT_LINES,
+                                            super(SettingsModal, self.modal).sizeHint().height()))
+        self.assertGreaterEqual(hint.width(), metrics.averageCharWidth() * HINT_WIDTH_CHARS)
+        self.assertTrue(hint.expandedTo(super(SettingsModal, self.modal).sizeHint()) == hint)
 
     def test_categories_match_config(self) -> None:
         """Every config category with a control gets a sidebar entry, in definition order."""

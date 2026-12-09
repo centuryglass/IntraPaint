@@ -79,7 +79,6 @@ from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.ui.window.window_geometry import restore_window
 from intrapaint.undo_stack import UndoStack
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_NO_IMAGE, APP_STATE_EDITING
-from intrapaint.util.math_utils import clamp
 from intrapaint.util.menu_builder import MenuBuilder
 from intrapaint.util.pyinstaller import is_pyinstaller_bundle
 from intrapaint.util.qtexcepthook import QtExceptHook
@@ -143,10 +142,10 @@ class AppController(MenuBuilder):
         self._window = MainWindow(self._image_stack, self._app_state, self._hotkey_filter, config, cache, key_config)
         self.menu_window = self._window
         self._settings = SettingsController(self._window, config, cache, key_config,
-                                            held_weakly(self._set_alt_window_fractional_bounds))
+                                            held_weakly(self._set_alt_window_centered_bounds))
         self._generators = GeneratorManager(self._window, self._image_stack, self._app_state, args, self._settings,
                                             config, cache, key_config, a1111_config,
-                                            held_weakly(self._set_alt_window_fractional_bounds))
+                                            held_weakly(self._set_alt_window_centered_bounds))
         self._image_io = ImageIO(self._window, self._image_stack, self._app_state, config, cache,
                                  held_weakly(self._generators.current_generator))
         autosave = AutosaveController(self._image_stack, self._image_io, self._app_state, config, cache, self._window)
@@ -376,23 +375,6 @@ class AppController(MenuBuilder):
         return confirmed
 
     # Internal/protected:
-
-    def _set_alt_window_fractional_bounds(self, alt_window: QWidget, preferred_scale: float = 0.8) -> None:
-        """Set a new window's bounds centered over the main window bounds, scaled to a given fraction of the main
-           window dimensions, restricted to ensure it's not smaller than the minimum size hint or larger than the
-           screen."""
-        window_bounds = self._window.geometry()
-        screen_size = get_screen_size(self._window)
-        center = window_bounds.center()
-        minimum_size = alt_window.minimumSizeHint()
-        window_bounds.setWidth(clamp(int(window_bounds.width() * preferred_scale),
-                                     min(minimum_size.width(), screen_size.width(), window_bounds.width()),
-                                     screen_size.width()))
-        window_bounds.setHeight(clamp(int(window_bounds.height() * preferred_scale),
-                                      min(minimum_size.height(), screen_size.height(), window_bounds.height()),
-                                      screen_size.height()))
-        window_bounds.moveCenter(center)
-        alt_window.setGeometry(window_bounds)
 
     def _has_layers_changed_slot(self, has_layers: bool) -> None:
         """Moves the application to the editing state when the image gains a layer, and out of it when it has none."""
