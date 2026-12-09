@@ -22,7 +22,7 @@ from intrapaint.image.layers.non_destructive_layer import NonDestructiveLayer
 from intrapaint.image.layers.transform_layer import TransformLayer
 from intrapaint.ui.modal.modal_utils import show_error_dialog, request_confirmation
 from intrapaint.util.rich_text import rich_text_format
-from intrapaint.util.visual.geometry_utils import map_rect_precise
+from intrapaint.util.visual.geometry_utils import map_rect_precise, transform_needs_smooth_sampling
 from intrapaint.util.visual.image_utils import create_transparent_image, image_data_as_numpy_8bit, \
     image_data_as_numpy_8bit_readonly, ARGB32_ALPHA, ARGB32_COLOR
 
@@ -351,6 +351,9 @@ def merge_layer_down(image_stack: LayerStack, top_layer: Optional[Layer] = None)
             painter.setRenderHint(QPainter.RenderHint.LosslessImageRendering)
 
         painter.setTransform(top_to_base_transform * base_paint_transform)
+        # Matches how the layer stack draws the top layer, so merging doesn't change its look.
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform,
+                              transform_needs_smooth_sampling(top_to_base_transform))
         painter.setOpacity(top_layer.opacity)
         top_image = top_layer.image
         qt_composite_mode = top_layer.composition_mode.qt_composite_mode()

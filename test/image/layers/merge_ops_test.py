@@ -42,6 +42,16 @@ class MergeTestCase(ImageStackOpTestCase):
         before, after = self.assert_undo_redo(operation)
         self.assert_images_equal(after.composite, before.composite, 'composite changed')
 
+    def assert_composite_close(self, operation) -> None:
+        """Checks operation with assert_undo_redo, and that it changes no composite channel by more than one.
+
+        Smooth sampling through a transform rounds differently when drawn onto a layer than onto the composite.
+        """
+        before, after = self.assert_undo_redo(operation)
+        difference = (image_data_as_numpy_8bit_readonly(after.composite).astype(int)
+                      - image_data_as_numpy_8bit_readonly(before.composite))
+        self.assertLessEqual(np.abs(difference).max(), 1, 'composite changed')
+
     def assert_blocked(self, operation, error_dialog: MagicMock) -> None:
         """Checks that operation shows one error and changes nothing."""
         self.undo_stack.clear()
@@ -105,6 +115,11 @@ class MergeLayerDownTest(MergeTestCase):
         self.base.set_transform(QTransform.fromTranslate(-3, 4))
         self.assert_composite_kept(lambda: merge_layer_down(self.image_stack, self.top))
         self.assertEqual(QTransform.fromTranslate(-3, 2), self.base.transform)
+
+    def test_merge_down_smooth_rotation(self) -> None:
+        """A top layer rotated off the pixel grid merges with the smooth sampling the composite draws it with."""
+        self.top.set_transform(QTransform().rotate(30) * QTransform.fromTranslate(TOP_OFFSET.x(), TOP_OFFSET.y()))
+        self.assert_composite_close(lambda: merge_layer_down(self.image_stack, self.top))
 
     def test_merge_down_alpha_locked_base(self) -> None:
         """Merging onto an alpha-locked base keeps the base's alpha channel, inside and outside its old bounds."""
