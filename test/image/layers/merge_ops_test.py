@@ -15,6 +15,7 @@ from intrapaint.image.layers.image_layer import ImageLayer
 from intrapaint.image.layers.merge_ops import flatten_layer, layer_is_flat, merge_all_visible, merge_group, \
     merge_layer_down
 from intrapaint.image.text_rect import TextRect
+from intrapaint.util.visual.geometry_utils import map_rect_precise
 from intrapaint.util.visual.image_utils import (image_content_bounds, image_data_as_numpy_8bit,
                                                 image_data_as_numpy_8bit_readonly)
 from test.image.layers.image_stack_state import CANVAS_SIZE, ImageStackOpTestCase, noise_image
@@ -25,6 +26,8 @@ CONFIRM_RENDER_TEXT = 'intrapaint.image.layers.non_destructive_layer.request_con
 
 TOP_SIZE = QSize(14, 10)
 TOP_OFFSET = QPoint(20, 16)
+# A top layer offset that puts part of its content past the base's bounds:
+EDGE_OFFSET = QPoint(24, 18)
 
 
 def _text_data() -> TextRect:
@@ -41,6 +44,16 @@ class MergeTestCase(ImageStackOpTestCase):
         """Checks operation with assert_undo_redo, and that it leaves the composite unchanged."""
         before, after = self.assert_undo_redo(operation)
         self.assert_images_equal(after.composite, before.composite, 'composite changed')
+
+    def assert_composite_close(self, operation) -> None:
+        """Checks operation with assert_undo_redo, and that it changes no composite channel by more than one.
+
+        Smooth sampling through a transform rounds differently when drawn onto a layer than onto the composite.
+        """
+        before, after = self.assert_undo_redo(operation)
+        difference = (image_data_as_numpy_8bit_readonly(after.composite).astype(int)
+                      - image_data_as_numpy_8bit_readonly(before.composite))
+        self.assertLessEqual(np.abs(difference).max(), 1, 'composite changed')
 
     def assert_blocked(self, operation, error_dialog: MagicMock) -> None:
         """Checks that operation shows one error and changes nothing."""
@@ -105,6 +118,76 @@ class MergeLayerDownTest(MergeTestCase):
         self.base.set_transform(QTransform.fromTranslate(-3, 4))
         self.assert_composite_kept(lambda: merge_layer_down(self.image_stack, self.top))
         self.assertEqual(QTransform.fromTranslate(-3, 2), self.base.transform)
+
+    def test_merge_down_smooth_rotation(self) -> None:
+        """A top layer rotated off the pixel grid merges with the smooth sampling the composite draws it with."""
+        self.top.set_transform(QTransform().rotate(30) * QTransform.fromTranslate(TOP_OFFSET.x(), TOP_OFFSET.y()))
+        self.assert_composite_close(lambda: merge_layer_down(self.image_stack, self.top))
+
+    def clear_margin(self, layer: ImageLayer, margin: int) -> None:
+        """Makes every pixel of layer within margin of its edges transparent."""
+        image = layer.image
+        np_image = image_data_as_numpy_8bit(image)
+        content = np_image[margin:-margin, margin:-margin].copy()
+        np_image[:] = 0
+        np_image[margin:-margin, margin:-margin] = content
+        layer.image = image
+
+    def rotate_top(self, degrees: float, offset: QPoint) -> None:
+        """Rotates the top layer around its center, placed at offset."""
+        center_x, center_y = TOP_SIZE.width() / 2, TOP_SIZE.height() / 2
+        self.top.set_transform(QTransform.fromTranslate(-center_x, -center_y) * QTransform().rotate(degrees)
+                               * QTransform.fromTranslate(offset.x() + center_x, offset.y() + center_y))
+
+    def assert_base_and_content_bounds(self, base_rect: QRect, base_transform: QTransform) -> None:
+        """Checks that the merged base covers only its old bounds and its content."""
+        old_to_new = base_transform * self.base.transform.inverted()[0]
+        old_bounds = map_rect_precise(base_rect, old_to_new).toAlignedRect()
+        self.assertEqual(old_bounds.united(image_content_bounds(self.base.image)), self.base.bounds)
+
+    def test_merge_down_rotated_crops_transparent_area(self) -> None:
+        """A rotated top layer's transparent area outside the base is cropped from the merged layer."""
+        self.clear_margin(self.top, 3)
+        self.rotate_top(45, EDGE_OFFSET)
+        uncropped = map_rect_precise(self.top.bounds, self.top.transform).toAlignedRect().united(self.base.bounds)
+        self.assert_composite_close(lambda: merge_layer_down(self.image_stack, self.top))
+        self.assert_base_and_content_bounds(QRect(QPoint(), CANVAS_SIZE), QTransform())
+        self.assertNotEqual(QRect(QPoint(), CANVAS_SIZE), self.base.transformed_bounds)
+        self.assertTrue(uncropped.contains(self.base.transformed_bounds))
+        self.assertNotEqual(uncropped, self.base.transformed_bounds)
+
+    def test_merge_down_axis_aligned_keeps_top_bounds(self) -> None:
+        """A top layer aligned with the base keeps its transparent area, flipped or turned a quarter turn."""
+        self.clear_margin(self.top, 3)
+        for degrees in (0, 90, 180):
+            with self.subTest(degrees=degrees):
+                self.undo_stack.clear()
+                self.setUp()
+                self.clear_margin(self.top, 3)
+                self.rotate_top(degrees, EDGE_OFFSET)
+                top_bounds = map_rect_precise(self.top.bounds, self.top.transform).toAlignedRect()
+                self.assert_composite_kept(lambda: merge_layer_down(self.image_stack, self.top))
+                self.assertEqual(QRect(QPoint(), CANVAS_SIZE).united(top_bounds), self.base.transformed_bounds)
+
+    def test_merge_down_rotated_repeatedly(self) -> None:
+        """Merging down through layers at alternating angles keeps only the base bounds and content each time.
+
+        The second merge resamples content onto the rotated bottom layer, so only its bounds are checked.
+        """
+        bottom = self.add_layer('bottom', 3, TOP_SIZE, min_alpha=60)
+        self.rotate_top(45, TOP_OFFSET)
+        self.base.image = noise_image(TOP_SIZE, 2, 60)
+        self.base.set_transform(QTransform.fromTranslate(TOP_OFFSET.x(), TOP_OFFSET.y()))
+        self.top, rotated_top = bottom, self.top
+        self.rotate_top(45, TOP_OFFSET)
+        bottom_transform = bottom.transform
+        self.top = rotated_top
+        self.assert_composite_close(lambda: merge_layer_down(self.image_stack, self.top))
+        self.assert_base_and_content_bounds(QRect(QPoint(), TOP_SIZE),
+                                            QTransform.fromTranslate(TOP_OFFSET.x(), TOP_OFFSET.y()))
+        self.top, self.base = self.base, bottom
+        self.assert_undo_redo(lambda: merge_layer_down(self.image_stack, self.top))
+        self.assert_base_and_content_bounds(QRect(QPoint(), TOP_SIZE), bottom_transform)
 
     def test_merge_down_alpha_locked_base(self) -> None:
         """Merging onto an alpha-locked base keeps the base's alpha channel, inside and outside its old bounds."""
