@@ -13,7 +13,8 @@ from intrapaint.util.visual.geometry_utils import closest_point_keeping_aspect_r
 from intrapaint.util.visual.shape_mode import ShapeMode
 
 DEFAULT_SELECTION_LINE_COLOR = Qt.GlobalColor.black
-DEFAULT_SELECTION_LINE_WIDTH = 2.0
+# In view pixels: the default pen is cosmetic, so the outline keeps its on-screen width at every zoom level.
+DEFAULT_SELECTION_LINE_WIDTH = 1.0
 DEFAULT_SELECTION_FILL_COLOR = QColor(100, 100, 100)
 
 
@@ -80,7 +81,7 @@ class _ShapeItem(QGraphicsItem):
     def set_pen(self, pen: QPen) -> None:
         """Update the pen used to draw the shape's outline."""
         if self._pen != pen:
-            if self._pen.width() != pen.width():
+            if self._pen.widthF() != pen.widthF() or self._pen.isCosmetic() != pen.isCosmetic():
                 self.prepareGeometryChange()
             self._pen = QPen(pen)
             if not self.is_empty():
@@ -112,8 +113,28 @@ class _ShapeItem(QGraphicsItem):
         """Returns the rectangle within the scene containing all pixels drawn by the outline."""
         if self.is_empty():
             return QRectF(self._start_point, QSizeF(0.0, 0.0))
-        line_width = self._pen.width() / 2
+        if self._pen.isCosmetic():
+            # A cosmetic pen's width is in view pixels, plus a pixel of antialiasing:
+            line_width = (self._pen.widthF() / 2 + 1) / self._min_view_scale()
+        else:
+            line_width = self._pen.widthF() / 2
         return self.painter_path().boundingRect().adjusted(-line_width, -line_width, line_width, line_width)
+
+    def _min_view_scale(self) -> float:
+        """Returns the smallest number of view pixels one item unit covers in any of the scene's views, or 1.0 when
+        there are none.
+
+        A cosmetic outline's bounds change with the view's zoom, but a zoom calls no `prepareGeometryChange`. The
+        `ImageGraphicsView` repaints its whole viewport on every update, so stale bounds leave no trails there.
+        """
+        scene = self.scene()
+        scales = []
+        for view in [] if scene is None else scene.views():
+            device_transform = self.deviceTransform(view.viewportTransform())
+            for unit_line in (QLineF(0.0, 0.0, 1.0, 0.0), QLineF(0.0, 0.0, 0.0, 1.0)):
+                scales.append(device_transform.map(unit_line).length())
+        scales = [scale for scale in scales if scale > 0]
+        return min(scales) if len(scales) > 0 else 1.0
 
     def painter_path(self) -> QPainterPath:
         """Returns the outline's bounds as a shape."""
@@ -167,6 +188,8 @@ class ClickAndDragSelection(QObject):
         self._scene.addItem(self._selection_shape)
         self._mode = ShapeMode.RECTANGLE
         self._pen: QPen = QPen(DEFAULT_SELECTION_LINE_COLOR, DEFAULT_SELECTION_LINE_WIDTH)
+        self._pen.setCosmetic(True)
+        self._selection_shape.set_pen(self._pen)
         self._brush: QBrush = QBrush(DEFAULT_SELECTION_FILL_COLOR, Qt.BrushStyle.Dense5Pattern)
         self._last_bounds: Optional[QRect] = None
         self._transform = QTransform()
