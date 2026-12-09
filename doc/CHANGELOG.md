@@ -2,6 +2,70 @@
 
 ## [1.6.0](https://github.com/centuryglass/IntraPaint/compare/v1.5.0...v1.6.0) (2026-12-09)
 
+1.6.0 makes Stable Diffusion backends much easier to set up, adds gradients and multi-layer editing, and brings a partial Simplified Chinese translation. The highlights are below, and the complete list of changes follows them.
+
+### Upgrading from 1.5
+
+- **The "Select image generator" window is now a backend list.** It shows each saved ComfyUI or WebUI server with a live status, and a server that doesn't answer shows the reason there instead of prompting for a new URL. ([#1365](https://github.com/centuryglass/IntraPaint/issues/1365))
+- **Escape, Enter and Tab can't be bound to actions,** since dialogs and focus navigation need them. A saved binding that uses one is removed at startup, with a warning listing what was removed. Modified forms such as Shift+Enter and Ctrl+Tab still work. ([#1261](https://github.com/centuryglass/IntraPaint/issues/1261))
+- **"Zoom to changes" is on by default** in the generated image selector, and only appears when it applies. ([#1046](https://github.com/centuryglass/IntraPaint/issues/1046))
+- The canvas bar's navigation window button is gone. The Navigation panel still opens from its rail icon, Window > Panels and Ctrl+Alt+W. ([#1455](https://github.com/centuryglass/IntraPaint/issues/1455))
+
+### Backend setup
+
+- **Find existing installs:** the backend window scans this computer for ComfyUI, Forge and A1111, including installs managed by Stability Matrix, Krita AI Diffusion and ComfyUI Desktop, and adds them in one click. ([#1389](https://github.com/centuryglass/IntraPaint/issues/1389))
+- **Setup checks** on each backend's page name problems such as a missing `--api` or `--listen` flag, with a fix for each. ([#1389](https://github.com/centuryglass/IntraPaint/issues/1389))
+- **IntraPaint can run your ComfyUI for you.** A ComfyUI install you set up yourself can be started when IntraPaint needs it and stopped on switch or quit, with Start, Stop and Restart buttons, extra launch arguments and a live log. ([#1387](https://github.com/centuryglass/IntraPaint/issues/1387), [#1441](https://github.com/centuryglass/IntraPaint/issues/1441))
+- Checking whether a WebUI is available no longer opens its login prompt. ([#1474](https://github.com/centuryglass/IntraPaint/issues/1474))
+
+### Image generation and inpainting
+
+- **Test variations:** right-click CFG scale, denoising strength, steps, CLIP skip, the sampler or masked content and choose "Test variations..." to generate one fixed-seed image per value, each captioned with its value. ([#1242](https://github.com/centuryglass/IntraPaint/issues/1242), [#1280](https://github.com/centuryglass/IntraPaint/issues/1280))
+- **Scheduler dropdown** under the sampler. ([#1311](https://github.com/centuryglass/IntraPaint/issues/1311))
+- **Cleaner ComfyUI inpainting edges:** results are applied from ComfyUI's own blend mask instead of an estimate, so the blur band no longer picks up a softened copy of the image. ([#1219](https://github.com/centuryglass/IntraPaint/issues/1219))
+- Limited-context inpainting results show and save at the resolution they were generated at, and alpha lock holds when inpainting past a layer's edge.
+- Tooltips explain ControlNet control types, preprocessors and models.
+
+### Layers and tools
+
+- **Multiple layer selection:** select several layers to group, merge, or set opacity and blend mode on all of them at once. ([#1085](https://github.com/centuryglass/IntraPaint/issues/1085), [#1192](https://github.com/centuryglass/IntraPaint/issues/1192), [#1230](https://github.com/centuryglass/IntraPaint/issues/1230), [#1381](https://github.com/centuryglass/IntraPaint/issues/1381))
+- **Gradients** in the fill, shape and text tools, with a compact gradient editor and a row of saved gradients shared between tools. ([#1281](https://github.com/centuryglass/IntraPaint/issues/1281), [#1388](https://github.com/centuryglass/IntraPaint/issues/1388), [#1449](https://github.com/centuryglass/IntraPaint/issues/1449), [#1420](https://github.com/centuryglass/IntraPaint/issues/1420))
+- **Quick stroke card:** right-click in the brush, pen, eraser or smudge tool for size, opacity, hardness and colors at the cursor. ([#1103](https://github.com/centuryglass/IntraPaint/issues/1103))
+- The transform tool can skew layers, the clone stamp can sample all layers merged, and Edit gains Fill with foreground/background color and Stroke selection.
+- MyPaint brush strokes use the brush color's alpha.
+
+### Interface
+
+- **Ruler guides:** drag from a ruler to place a guide. ([#1147](https://github.com/centuryglass/IntraPaint/issues/1147))
+- **Rotate and flip the view** from the View menu, keys or the canvas bar, without changing the image. ([#1435](https://github.com/centuryglass/IntraPaint/issues/1435), [#1446](https://github.com/centuryglass/IntraPaint/issues/1446))
+- A **Tools menu**, panels you can remove and restore from Window > Panels, and dock rails that fit crowded edges with compact buttons and an overflow menu.
+- Layer content outside the image bounds is hatched, and a "Hide canvas extras" toggle hides guides, outlines and other markers.
+- Key bindings are recorded by pressing keys, with conflicts flagged as you enter them.
+- Image size dialogs show per-layer memory use, and file dialogs list each image format.
+
+### Translation and metadata
+
+- **Simplified Chinese (machine-translated)** covers most of the interface, and Qt's standard buttons and dialogs follow the chosen language. ([#1145](https://github.com/centuryglass/IntraPaint/issues/1145))
+- **Standalone metadata editor:** `IntraPaint --metadata <image>` opens only the metadata window, and `--print` writes the metadata to the console. The editor's metadata window can save metadata to the file without re-saving the image. ([#1076](https://github.com/centuryglass/IntraPaint/issues/1076))
+- On Linux, `scripts/file_manager_integration.py` adds a "View/edit metadata" action to file managers' right-click menus. ([#1354](https://github.com/centuryglass/IntraPaint/issues/1354))
+- .ora files with text layers whose font is missing ask what to do with them.
+
+### Performance
+
+- Selections are stored in tiles and edit quickly even with many regions, and selection-based tools read only the selected area.
+- Layer property changes skip raster redraws, and hidden or removed layers free their memory.
+
+### Notable fixes
+
+- Scaling the image scales the selection with it.
+- Changing the active layer no longer clears redo or adds undo steps, and a transform handle drag is one undo step.
+- Rotated and skewed layers stay smooth on the canvas and when merged down, and layers at whole-number scales stay sharp.
+- Zooming keeps the point under the cursor fixed, and Reset view stays accurate after image size changes.
+- Several panel docking fixes on Wayland, and panel moves no longer leave a copy behind.
+- Clear selected pixels from the layer menu no longer replaces copied content.
+- Uncaught errors, including those on worker threads, are logged and shown in the error dialog, which links to GitHub issues.
+
+<details><summary>All changes in this release</summary>
 
 ### Features
 
@@ -134,6 +198,8 @@
 * **selection:** keep selection edits fast on selections with many regions ([#1258](https://github.com/centuryglass/IntraPaint/issues/1258)) ([63a5adc](https://github.com/centuryglass/IntraPaint/commit/63a5adc14c1b72cd832ac42ab0d14ef07e449854)), closes [#672](https://github.com/centuryglass/IntraPaint/issues/672)
 * **selection:** read only the selected area in fill, stroke, copy and selection tools ([#1320](https://github.com/centuryglass/IntraPaint/issues/1320)) ([c59f498](https://github.com/centuryglass/IntraPaint/commit/c59f4986406200135369d99085f9eddc762b0719))
 * **selection:** store the selection mask in tiles ([#1313](https://github.com/centuryglass/IntraPaint/issues/1313)) ([b3606da](https://github.com/centuryglass/IntraPaint/commit/b3606da7a4699d60857ed342db43178d18796b68)), closes [#1175](https://github.com/centuryglass/IntraPaint/issues/1175)
+
+</details>
 
 ## [1.5.0](https://github.com/centuryglass/IntraPaint/compare/v1.4.0...v1.5.0) (2026-11-17)
 
