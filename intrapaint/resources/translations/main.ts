@@ -4834,6 +4834,14 @@ Choose "No" to open only the first frame.</source>
     </message>
 </context>
 <context>
+    <name>controller.menus.tools_menu</name>
+    <message>
+        <location filename="../../controller/menus/tools_menu.py"/>
+        <source>T&amp;ools</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>controller.menus.view_menu</name>
     <message>
         <location filename="../../controller/menus/view_menu.py"/>

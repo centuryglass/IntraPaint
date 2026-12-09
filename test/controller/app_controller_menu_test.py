@@ -19,6 +19,7 @@ from intrapaint.controller.menus.help_menu import MENU_HELP
 from intrapaint.controller.menus.image_menu import MENU_IMAGE
 from intrapaint.controller.menus.layer_menu import MENU_LAYER
 from intrapaint.controller.menus.select_menu import MENU_SELECT
+from intrapaint.controller.menus.tools_menu import MENU_TOOLS
 from intrapaint.controller.menus.view_menu import MENU_VIEW
 from intrapaint.controller.menus.window_menu import MENU_WINDOW
 from intrapaint.ui.modal.settings_modal import SettingsModal
@@ -38,6 +39,7 @@ SUBCATEGORY_FOR_MENU = {
     MENU_IMAGE: 'Image Menu',
     MENU_LAYER: 'Layer Menu',
     MENU_SELECT: 'Select Menu',
+    MENU_TOOLS: 'Tool Selection',
     MENU_FILTERS: 'Filters Menu',
     MENU_GENERATION: 'Generation Menu',
     MENU_WINDOW: 'Window Menu',

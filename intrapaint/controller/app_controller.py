@@ -61,6 +61,7 @@ from intrapaint.controller.menus.help_menu import HelpMenu, MENU_HELP
 from intrapaint.controller.menus.image_menu import ImageMenu, MENU_IMAGE
 from intrapaint.controller.menus.layer_menu import LayerMenu, MENU_LAYER
 from intrapaint.controller.menus.select_menu import SelectMenu, MENU_SELECT
+from intrapaint.controller.menus.tools_menu import ToolsMenu, MENU_TOOLS
 from intrapaint.controller.menus.view_menu import ViewMenu, MENU_VIEW
 from intrapaint.controller.menus.window_menu import WindowMenu, MENU_WINDOW
 from intrapaint.controller.settings_controller import SettingsController
@@ -180,6 +181,7 @@ class AppController(MenuBuilder):
             MENU_IMAGE,
             MENU_LAYER,
             MENU_SELECT,
+            MENU_TOOLS,
             MENU_FILTERS,
             MENU_GENERATION,
             MENU_WINDOW,
@@ -248,6 +250,8 @@ class AppController(MenuBuilder):
         assert active_tool is not None
         self._update_cursor_and_control_hint(active_tool)
         self._window.set_tool_controller(self._tool_controller)
+        self._tools_menu = ToolsMenu(self._app_state, self._window, self._tool_controller, key_config)
+        self._tools_menu.build_menus()
         self._generators.generator_changed.connect(self._generator_changed)
         self._generators.load_initial_generator()
         # After the generator loads, so panels start with its tools and `Cache.IMAGE_GENERATION_AVAILABLE`:
