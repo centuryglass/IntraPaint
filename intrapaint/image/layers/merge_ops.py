@@ -23,8 +23,8 @@ from intrapaint.image.layers.transform_layer import TransformLayer
 from intrapaint.ui.modal.modal_utils import show_error_dialog, request_confirmation
 from intrapaint.util.rich_text import rich_text_format
 from intrapaint.util.visual.geometry_utils import map_rect_precise, transform_needs_smooth_sampling
-from intrapaint.util.visual.image_utils import create_transparent_image, image_data_as_numpy_8bit, \
-    image_data_as_numpy_8bit_readonly, ARGB32_ALPHA, ARGB32_COLOR
+from intrapaint.util.visual.image_utils import create_transparent_image, image_content_bounds, \
+    image_data_as_numpy_8bit, image_data_as_numpy_8bit_readonly, ARGB32_ALPHA, ARGB32_COLOR
 
 logger = logging.getLogger(__name__)
 
@@ -45,6 +45,9 @@ MERGED_LAYER_NAME = _tr('Merged')
 # Alpha values tried either side of the estimate when flattening over partially transparent content:
 FLATTEN_ALPHA_SEARCH = 4
 FLATTEN_NEAR_OPAQUE_ALPHA = 250
+
+# Transform matrix entries closer to zero than this count as zero when checking for axis alignment:
+AXIS_ALIGNED_TOLERANCE = 1e-9
 
 ERROR_TITLE_LOCKED_LAYER = _tr('Error: tried to change a locked layer')
 ERROR_MESSAGE_HIDDEN_LAYER_MERGE = _tr('Only visible layers can be merged.')
@@ -67,6 +70,18 @@ def layer_is_flat(layer: Layer) -> bool:
     if isinstance(layer, LayerGroup):
         return layer.count == 0
     return False
+
+
+def _is_axis_aligned(transform: QTransform) -> bool:
+    """Returns whether a transform maps rectangles to rectangles with axis-aligned edges.
+
+    Translation, scaling, flips and quarter turns are axis-aligned. Other rotations, skew and perspective are not.
+    """
+    if transform.type() == QTransform.TransformationType.TxProject:
+        return False
+    no_shear = abs(transform.m12()) < AXIS_ALIGNED_TOLERANCE and abs(transform.m21()) < AXIS_ALIGNED_TOLERANCE
+    swaps_axes = abs(transform.m11()) < AXIS_ALIGNED_TOLERANCE and abs(transform.m22()) < AXIS_ALIGNED_TOLERANCE
+    return no_shear or swaps_axes
 
 
 def flatten_layer(image_stack: LayerStack, layer: Optional[Layer] = None) -> None:
@@ -278,6 +293,10 @@ def merge_layer_down(image_stack: LayerStack, top_layer: Optional[Layer] = None)
     - If either layer is hidden, the merge fails with an error dialog.
     - If the active layer layer_index was greater than or equal to the layer_index of the removed layer, the active
       layer index will be decreased by one.
+    - The merged layer covers the base layer's bounds and the top layer's bounds. When the top layer is rotated or
+      skewed relative to the base, it covers only the base layer's bounds and the merged content, so transparent
+      corners around rotated content don't compound over repeated merges. Layer bounds limit where brushes paint, so
+      the base's bounds are always kept.
 
     Parameters
     ----------
@@ -373,7 +392,15 @@ def merge_layer_down(image_stack: LayerStack, top_layer: Optional[Layer] = None)
             image_data_as_numpy_8bit(straight_image)[:, :, ARGB32_ALPHA] = locked_alpha
             merged_image = straight_image.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
 
-        final_transform = QTransform.fromTranslate(-offset.x(), -offset.y()) * base_layer.transform
+        # Cropping happens after compositing: some composite modes change base pixels under the top layer's
+        # transparent pixels.
+        kept_bounds = merged_image.rect()
+        if not _is_axis_aligned(top_to_base_transform):
+            kept_bounds = QRect(offset, base_bounds.size()).united(image_content_bounds(merged_image))
+            if kept_bounds != merged_image.rect():
+                merged_image = merged_image.copy(kept_bounds)
+        merged_origin = merged_bounds.topLeft() + kept_bounds.topLeft()
+        final_transform = QTransform.fromTranslate(merged_origin.x(), merged_origin.y()) * base_layer.transform
 
         def _do_merge(removed=top_layer, base=base_layer, matrix=final_transform,
                       img=merged_image, update_active=is_active_layer) -> None:
