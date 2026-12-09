@@ -39,8 +39,8 @@ from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING
 from intrapaint.util.async_task import AsyncTask
 from intrapaint.util.menu_builder import menu_action
 from intrapaint.util.shared_constants import EDIT_MODE_TXT2IMG, EDIT_MODE_INPAINT, EDIT_MODE_IMG2IMG
-from intrapaint.util.shared_text import (AUTH_ERROR, AUTH_ERROR_MESSAGE, DESCRIBE_ERROR_TITLE,
-                                  DESCRIBE_ERROR_MESSAGE_NO_IMAGE, ERROR_MESSAGE_TIMEOUT,
+from intrapaint.util.shared_text import (AUTH_ERROR, DESCRIBE_ERROR_TITLE,
+                                  DESCRIBE_ERROR_MESSAGE_NO_IMAGE, LOGIN_REQUIRED_STATUS, ERROR_MESSAGE_TIMEOUT,
                                   GENERATE_ERROR_MESSAGE_EMPTY_MASK, GENERATE_ERROR_TITLE, MISC_CONNECTION_ERROR)
 
 logger = logging.getLogger(__name__)
@@ -58,6 +58,17 @@ SD_WEBUI_GENERATOR_NAME = _tr('Stable Diffusion WebUI API')
 SD_WEBUI_GENERATOR_DESCRIPTION = _tr('Stable Diffusion through a Forge or Automatic1111 WebUI server started with '
                                      '--api.')
 AUTH_ERROR_DETAIL_KEY = 'detail'
+# The WebUI's 401 detail when a login is required. It is the server's text, so it is not translated.
+AUTH_ERROR_MESSAGE = 'Not authenticated'
+
+
+def _is_webui_auth_error(response: Any) -> bool:
+    """Returns whether a 401 response carries the WebUI's own login-required detail."""
+    try:
+        body = response.json()
+    except ValueError:
+        return False
+    return isinstance(body, dict) and body.get(AUTH_ERROR_DETAIL_KEY) == AUTH_ERROR_MESSAGE
 
 ERROR_TITLE_SETTINGS_LOAD_FAILED = _tr('Failed to load Stable Diffusion settings')
 ERROR_TITLE_SETTINGS_SAVE_FAILED = _tr('Failed to save Stable Diffusion settings')
@@ -304,9 +315,13 @@ class SDWebUIGenerator(SDGenerator):
             if 'SD_UNAME' in os.environ and 'SD_PASS' in os.environ:
                 login_without_prompt(self._webservice, os.environ['SD_UNAME'], os.environ['SD_PASS'])
                 self._webservice.set_auth((os.environ['SD_UNAME'], os.environ['SD_PASS']))
-            health_check_res = self._webservice.login_check()
-            if health_check_res.ok or (health_check_res.status_code == 401
-                                       and health_check_res.json()[AUTH_ERROR_DETAIL_KEY] == AUTH_ERROR_MESSAGE):
+            # `fail_on_auth_error` keeps a 401 from opening the login prompt: checking availability never asks for
+            # credentials. sd-backend-client has no endpoint constant for this path.
+            health_check_res = self._webservice.get('/login_check', fail_on_auth_error=True, throw_on_failure=False)
+            if health_check_res.ok:
+                return True
+            if health_check_res.status_code == 401 and _is_webui_auth_error(health_check_res):
+                self.status_signal.emit(LOGIN_REQUIRED_STATUS.format(url=self._server_url))
                 return True
             self._connection_error = MISC_CONNECTION_ERROR.format(
                 url=self._server_url, error_text=f'HTTP {health_check_res.status_code}')

@@ -11625,11 +11625,6 @@ Click to pick, or press Esc to cancel</source>
     </message>
     <message>
         <location filename="../../util/shared_text.py"/>
-        <source>Not authenticated</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../util/shared_text.py"/>
         <source>Image generator connection</source>
         <translation type="unfinished"></translation>
     </message>
@@ -11651,6 +11646,11 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../util/shared_text.py"/>
         <source>Failed to connect to image generator at "{url}": Login cancelled.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../util/shared_text.py"/>
+        <source>The image generator at "{url}" requires a login. Connecting to it will ask for one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

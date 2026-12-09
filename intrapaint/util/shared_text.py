@@ -45,12 +45,12 @@ ERROR_MESSAGE_EMPTY_MASK = _tr('Changes are restricted to selected content only,
 LOCK_ERROR_MESSAGES = (ERROR_MESSAGE_LAYER_LOCKED, ERROR_MESSAGE_LAYER_GROUP_LOCKED, ERROR_MESSAGE_EMPTY_MASK)
 
 # Network/Connection keys:
-AUTH_ERROR_MESSAGE = _tr('Not authenticated')
 URL_REQUEST_TITLE = _tr('Image generator connection')
 URL_REQUEST_MESSAGE = _tr('Enter server URL:')
 ERROR_MESSAGE_TIMEOUT = _tr('Request timed out')
 URL_REQUEST_RETRY_MESSAGE = _tr('Server connection failed, enter a new URL or click "OK" to retry')
 AUTH_ERROR = _tr('Failed to connect to image generator at "{url}": Login cancelled.')
+LOGIN_REQUIRED_STATUS = _tr('The image generator at "{url}" requires a login. Connecting to it will ask for one.')
 MISC_CONNECTION_ERROR = _tr('Failed to connect to image generator at "{url}": {error_text}')
 
 # "Describe" feature:
