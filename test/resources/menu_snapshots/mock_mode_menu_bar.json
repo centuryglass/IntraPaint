@@ -6,6 +6,7 @@
     "&Image",
     "&Layer",
     "&Select",
+    "T&ools",
     "Fil&ters",
     "&Generation",
     "&Window",
@@ -190,6 +191,28 @@
       "----",
       "Blur...",
       "Sharpen..."
+    ],
+    "T&ools": [
+      "Generation area\tC [checkable]",
+      "----",
+      "Brush\tB [checkable]",
+      "Draw\tShift+B [checkable]",
+      "Erase\tE [checkable]",
+      "Smudge\tShift+S [checkable]",
+      "Clone stamp\tS [checkable]",
+      "Filter brush\tShift+U [checkable]",
+      "Color fill\tF [checkable]",
+      "----",
+      "Selection brush\tQ [checkable]",
+      "Rectangle/Ellipse selection\tM [checkable]",
+      "Free selection\tL [checkable]",
+      "Magic wand\tW [checkable]",
+      "----",
+      "Transform layers\tV, Ctrl+T [checkable]",
+      "Text\tT [checkable]",
+      "Draw shapes\tU [checkable]",
+      "----",
+      "Color picker\tI [checkable]"
     ]
   }
 }

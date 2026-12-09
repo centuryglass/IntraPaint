@@ -83,6 +83,16 @@ STRIPE_WIDTH = 6
 # Unselected tab labels mix this much of the window color into the text color:
 DIM_TEXT_WINDOW_FRACTION = 0.4
 
+PLATE_RADIUS = 7.0
+# The active plate's ink shadow drops this far below it. It has to fit inside the space left around the plate:
+PLATE_SHADOW_OFFSET = 2
+# Space between a checked menu entry's icon and the edge of the active plate drawn behind it:
+MENU_PLATE_MARGIN = 3
+# Fusion's least width for the menu's icon column, at 96 DPI (`_menu_icon_rect`):
+FUSION_MENU_CHECK_COLUMN = 21
+FUSION_MENU_CHECK_COLUMN_HEIGHT_SHARE = 0.79
+FUSION_MENU_CHECK_COLUMN_OFFSET = 4
+
 
 @dataclass(frozen=True)
 class InkColors:
@@ -188,6 +198,49 @@ def _is_signal(widget: Optional[QWidget]) -> bool:
 def _keyboard_focus(option: QStyleOption) -> bool:
     """Whether a control shows a focus ring: it has focus, and focus last moved by keyboard."""
     return bool(option.state & State.State_HasFocus) and bool(option.state & State.State_KeyboardFocusChange)
+
+
+def draw_plate_for_state(painter: QPainter, palette: QPalette, plate: QRectF, active: bool, down: bool,
+                         hovered: bool) -> None:
+    """Draws the plate behind a button's or checked menu entry's icon: raised accent with an ink shadow when active,
+    otherwise a lighter plate while pressed or hovered, otherwise nothing. The shadow drops `PLATE_SHADOW_OFFSET` below
+    `plate`. This is the small version of the primary button's sticker look."""
+    ink = palette.color(Role.Shadow)
+    if active:
+        _draw_plate(painter, plate.translated(0, PLATE_SHADOW_OFFSET), ink, ink)
+        _draw_plate(painter, plate, palette.color(Role.Highlight), ink)
+    elif down:
+        _draw_plate(painter, plate, palette.color(Role.Button), ink)
+    elif hovered:
+        _draw_plate(painter, plate, palette.color(Role.Midlight), ink)
+
+
+def _draw_plate(painter: QPainter, plate: QRectF, fill: QColor, outline: QColor) -> None:
+    """Draws a rounded plate with a 1px outline inside `plate`."""
+    painter.save()
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.setPen(QPen(outline, 1))
+    painter.setBrush(fill)
+    painter.drawRoundedRect(plate.adjusted(0.5, 0.5, -0.5, -0.5), PLATE_RADIUS, PLATE_RADIUS)
+    painter.restore()
+
+
+def _menu_icon_rect(option: QStyleOptionMenuItem, icon_size: int) -> QRect:
+    """Returns where Fusion's `CE_MenuItem` draws a menu entry's icon.
+
+    This copies Fusion's layout: an icon column `FUSION_MENU_CHECK_COLUMN_OFFSET` in from the entry's leading edge, as
+    wide as the widest of `FUSION_MENU_CHECK_COLUMN`, the menu's widest icon and that share of the row height, with the
+    icon centered in it. A base style other than Fusion places icons its own way, and a checked entry's plate then
+    misses its icon.
+    """
+    rect = option.rect
+    column_width = max(int(rect.height() * FUSION_MENU_CHECK_COLUMN_HEIGHT_SHARE), option.maxIconWidth,
+                       FUSION_MENU_CHECK_COLUMN)
+    column = QStyle.visualRect(option.direction, rect, QRect(rect.x() + FUSION_MENU_CHECK_COLUMN_OFFSET, rect.y(),
+                                                             column_width, rect.height()))
+    icon_rect = QRect(0, 0, icon_size, icon_size)
+    icon_rect.moveCenter(column.center())
+    return icon_rect
 
 
 def _mix(color: QColor, other: QColor, other_fraction: float) -> QColor:
@@ -790,10 +843,16 @@ class InkStyle(QProxyStyle):
             _draw_box(painter, rect.adjusted(1, 1, -1, 0), None, option.palette.color(Role.Highlight))
 
     def _draw_menu_item(self, painter: QPainter, option: QStyleOptionMenuItem, widget: Optional[QWidget]) -> None:
-        """Highlights the selected menu item with a rounded accent box inside the menu's padding."""
+        """Highlights the selected menu item with a rounded accent box inside the menu's padding, and puts a checked
+        item's icon on the active plate that tool buttons use."""
         item_option = QStyleOptionMenuItem(option)
         selected = (option.state & State.State_Selected and option.state & State.State_Enabled
                     and option.menuItemType != QStyleOptionMenuItem.MenuItemType.Separator)
+        checked_icon = (option.checkType != QStyleOptionMenuItem.CheckType.NotCheckable and option.checked
+                        and not option.icon.isNull())
+        if checked_icon:
+            # The base style would mark the checked icon with a sunken frame:
+            item_option.checked = False
         if selected:
             # The base style would fill the whole row, so it draws this item unselected, in selected text colors:
             _draw_box(painter, option.rect.adjusted(2, 0, -2, 0), option.palette.color(Role.Highlight), None)
@@ -803,6 +862,11 @@ class InkStyle(QProxyStyle):
                     palette.setColor(group, role, palette.color(group, Role.HighlightedText))
             item_option.palette = palette
             item_option.state &= ~State.State_Selected
+        if checked_icon:
+            icon_size = self.pixelMetric(Metric.PM_SmallIconSize, option, widget)
+            plate = QRectF(_menu_icon_rect(option, icon_size)).adjusted(-MENU_PLATE_MARGIN, -MENU_PLATE_MARGIN,
+                                                                        MENU_PLATE_MARGIN, MENU_PLATE_MARGIN)
+            draw_plate_for_state(painter, option.palette, plate, True, False, False)
         super().drawControl(Control.CE_MenuItem, item_option, painter, widget)
 
     def _draw_menu_bar_item(self, painter: QPainter, option: QStyleOptionMenuItem,
