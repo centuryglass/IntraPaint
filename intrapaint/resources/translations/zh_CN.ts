@@ -778,6 +778,26 @@
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
+        <source>Confirm panel removal:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/application_config_definitions.json"/>
+        <source>When removing a panel from the window, whether to ask first or remove it without asking.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/application_config_definitions.json"/>
+        <source>confirm</source>
+        <translation>确认</translation>
+    </message>
+    <message>
+        <location filename="../config/application_config_definitions.json"/>
+        <source>always_ask</source>
+        <translation>每次询问</translation>
+    </message>
+    <message>
+        <location filename="../config/application_config_definitions.json"/>
         <source>Always save metadata:</source>
         <translation>总是保存元数据：</translation>
     </message>
@@ -788,18 +808,8 @@
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
-        <source>confirm</source>
-        <translation>确认</translation>
-    </message>
-    <message>
-        <location filename="../config/application_config_definitions.json"/>
         <source>cancel</source>
         <translation>取消</translation>
-    </message>
-    <message>
-        <location filename="../config/application_config_definitions.json"/>
-        <source>always_ask</source>
-        <translation>每次询问</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
@@ -1670,6 +1680,16 @@
         <location filename="../config/cache_value_definitions.json"/>
         <source>Base64 QMainWindow.saveState data with the panel docks' placement when the window last closed.</source>
         <translation>窗口上次关闭时各停靠面板的位置，以 Base64 编码的 QMainWindow.saveState 数据保存。</translation>
+    </message>
+    <message>
+        <location filename="../config/cache_value_definitions.json"/>
+        <source>Removed panels</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/cache_value_definitions.json"/>
+        <source>Which panel docks the user removed from the window when it last closed, by dock object name. A dock not listed takes its default.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
@@ -3510,7 +3530,7 @@
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
-        <source>Put every panel back where it starts on first run, and open it.</source>
+        <source>Put every panel back where it starts on first run, adding back removed panels.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4354,6 +4374,12 @@
         <source>ControlNet: %n of {enabled} enabled unit(s) skipped. Inpainting units only apply in Inpaint mode.</source>
         <comment>Tooltip of the ControlNet rail button</comment>
         <translation><numerusform>ControlNet：已启用的 {enabled} 个控制单元中有 %n 个被跳过。局部重绘控制单元仅在局部重绘模式下生效。</numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../controller/generator_manager.py"/>
+        <source>ControlNet: %n unit(s) skipped</source>
+        <comment>Note in the Image Generation panel</comment>
+        <translation type="unfinished"><numerusform></numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../controller/generator_manager.py"/>
@@ -5840,8 +5866,18 @@ Choose "No" to open only the first frame.</source>
     </message>
     <message>
         <location filename="../../controller/menus/window_menu.py"/>
+        <source>Panels</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../controller/menus/window_menu.py"/>
         <source>Layouts</source>
         <translation>布局</translation>
+    </message>
+    <message>
+        <location filename="../../controller/menus/window_menu.py"/>
+        <source>This panel can't be removed.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../controller/menus/window_menu.py"/>
@@ -7991,6 +8027,11 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
         <location filename="../../ui/modal/modal_utils.py"/>
         <source>Remember my choice</source>
         <translation>记住此选择</translation>
+    </message>
+    <message>
+        <location filename="../../ui/modal/modal_utils.py"/>
+        <source>Don't ask again</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../ui/modal/modal_utils.py"/>
@@ -11394,6 +11435,16 @@ Click to pick, or press Esc to cancel</source>
     </message>
     <message>
         <location filename="../../ui/window/dock_menu.py"/>
+        <source>Remove panel...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/dock_menu.py"/>
+        <source>Add panel back</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/dock_menu.py"/>
         <source>{front_title} (+{count})</source>
         <translation>{front_title}（+{count}）</translation>
     </message>
@@ -11999,6 +12050,21 @@ Click to pick, or press Esc to cancel</source>
         <location filename="../../ui/window/main_window.py"/>
         <source>Generation finished without any images.</source>
         <translation>生成已结束，但没有得到任何图像。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/main_window.py"/>
+        <source>Remove panel?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/main_window.py"/>
+        <source>Remove the {panel_name} panel from the window? You can add it back from Window &gt; Panels.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/main_window.py"/>
+        <source>Remove panel</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Inpainting failure</source>

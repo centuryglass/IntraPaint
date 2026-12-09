@@ -119,7 +119,7 @@ The wide variety of ControlNet preprocessors and models available can be challen
 
 <img src="./labeled_screenshots/controlnet_panel.jpg" alt="Screenshot of the ControlNet panel, with specific elements numbered."/>
 
-1. **ControlNet panel icon**: Click this icon in the [panel rail](./controls.md#main-view), or press F9, to show or hide the ControlNet panel. When any ControlNet units are enabled, a number on the icon shows how many.
+1. **ControlNet panel icon**: Click this icon in the [panel rail](./controls.md#main-view), or press F9, to show or hide the ControlNet panel. When any ControlNet units are enabled, a number on the icon shows how many. If you removed the ControlNet panel, a note above the Generate button in the Image Generation panel shows the enabled units instead, and clicking it opens the ControlNet panel.
 2. **ControlNet unit tabs**: Up to three different ControlNet units can be used at once. These tabs let you switch between the three and configure them independently. Each tab shows the unit's number and control type, and its dot fills in while the unit is enabled. The reset button at the top right of the panel resets the selected unit to its default settings.
 3. **"Enabled" checkbox**: Enable or disable the current ControlNet unit. A disabled unit with settings other than the defaults shows a summary of them in place of its controls. Click **Edit settings** to change them without enabling the unit.
 

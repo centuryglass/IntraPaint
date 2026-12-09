@@ -570,6 +570,19 @@
         "default": true,
         "saved": true
     },
+    "confirm_panel_removal": {
+        "label": "Confirm panel removal:",
+        "category": "Alerts",
+        "description": "When removing a panel from the window, whether to ask first or remove it without asking.",
+        "type": "string",
+        "default": "always_ask",
+        "options": [
+            "confirm",
+            "always_ask"
+        ],
+        "saved": true,
+        "translate": false
+    },
     "always_init_metadata_on_save": {
         "label": "Always save metadata:",
         "category": "Alerts",

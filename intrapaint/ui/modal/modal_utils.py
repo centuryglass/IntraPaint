@@ -43,6 +43,7 @@ LAYER_FORMATS_DESCRIPTION = _tr('Images')
 
 CHECKBOX_MESSAGE_DO_NOT_WARN_AGAIN = _tr('Don\'t show this again')
 CHECKBOX_MESSAGE_REMEMBER_CHOICE = _tr('Remember my choice')
+CHECKBOX_MESSAGE_DO_NOT_ASK_AGAIN = _tr('Don\'t ask again')
 
 REMEMBER_OPTION_NONE = 'always_ask'
 REMEMBER_OPTION_CONFIRM = 'confirm'
@@ -279,12 +280,14 @@ def request_confirmation(parent: Optional[QWidget], title: str, message: str,
                          reminder_config_key: Optional[str] = None, app_config: Optional[AppConfig] = None,
                          confirm_option=QMessageBox.StandardButton.Ok,
                          cancel_option=QMessageBox.StandardButton.Cancel, discards_work: bool = False,
-                         confirm_label: Optional[str] = None) -> bool:
+                         confirm_label: Optional[str] = None, remember_confirm_only: bool = False) -> bool:
     """Requests confirmation from the user, returns whether that confirmation was granted.
 
     `message` is rich text (see `_set_title_and_message`). `app_config` holds `reminder_config_key`, and is required
     when a key is given. With `discards_work` set, the confirm button uses the signal color. With `confirm_label` set,
-    the confirm button names the action ("Quit without saving") instead of using the standard button's text.
+    the confirm button names the action ("Quit without saving") instead of using the standard button's text. With
+    `remember_confirm_only` set, the checkbox reads "Don't ask again" and only a confirmation is remembered, for an
+    action the user must always be able to take.
     """
     if reminder_config_key is not None:
         assert app_config is not None, 'A reminder key needs the config that holds it'
@@ -309,13 +312,14 @@ def request_confirmation(parent: Optional[QWidget], title: str, message: str,
     checkbox: Optional[CheckBox] = None
     if reminder_config_key is not None:
         checkbox = CheckBox()
-        checkbox.setText(CHECKBOX_MESSAGE_REMEMBER_CHOICE)
+        checkbox.setText(CHECKBOX_MESSAGE_DO_NOT_ASK_AGAIN if remember_confirm_only
+                         else CHECKBOX_MESSAGE_REMEMBER_CHOICE)
         confirm_box.setCheckBox(checkbox)
     response = confirm_box.exec()
     confirmed_action = bool(response == confirm_option)
     remember = checkbox is not None and checkbox.isChecked()
     confirm_box.deleteLater()
-    if remember:
+    if remember and (confirmed_action or not remember_confirm_only):
         assert reminder_config_key is not None and app_config is not None
         app_config.set(reminder_config_key, REMEMBER_OPTION_CONFIRM if confirmed_action else REMEMBER_OPTION_CANCEL)
     return confirmed_action

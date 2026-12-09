@@ -946,6 +946,15 @@
         "default": "",
         "saved": true
     },
+    "removed_panels": {
+        "label": "Removed panels",
+        "category": "Cache",
+        "subcategory": "Window placement",
+        "description": "Which panel docks the user removed from the window when it last closed, by dock object name. A dock not listed takes its default.",
+        "type": "dict",
+        "default": {},
+        "saved": true
+    },
     "saved_layouts": {
         "label": "Named panel layouts",
         "category": "Cache",

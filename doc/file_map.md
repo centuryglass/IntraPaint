@@ -159,8 +159,8 @@ The main window's top-level menus, one `MenuBuilder` class per menu.
   selection resizing and context pins.
 - `intrapaint/controller/menus/view_menu.py`: The View menu: zoom, view rotation, rulers, control hints, selection
   overlay, canvas markers and full screen.
-- `intrapaint/controller/menus/window_menu.py`: The Window menu: panel toggles, saved panel layouts, and moving every
-  panel to a window edge.
+- `intrapaint/controller/menus/window_menu.py`: The Window menu: panel toggles and removal, saved panel layouts, and
+  moving every panel to a window edge.
 
 ## `intrapaint/image`
 
@@ -500,6 +500,8 @@ Control panels for each image generator, and the prompt and advanced-option cont
 
 - `intrapaint/ui/panel/generators/comfyui_advanced_controls.py`: The ComfyUI generator's settings for the Advanced
   section: model loading and tiled VAE encoding.
+- `intrapaint/ui/panel/generators/controlnet_note.py`: `ControlNetNote`, the Image Generation panel's stand-in for the
+  ControlNet dock's badge while that dock is removed.
 - `intrapaint/ui/panel/generators/field_pair.py`: `FieldPair`, the two-form control the Stable Diffusion panel's action
   block and sections use for related fields.
 - `intrapaint/ui/panel/generators/generator_panel.py`: Base classes for image generator panels.

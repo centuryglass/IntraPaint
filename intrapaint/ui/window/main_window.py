@@ -8,6 +8,8 @@ The primary image editing window: the canvas in the center, with every other pan
 - Each tab group shows one dock at a time, and Qt's dock tab bars are never drawn (see
   `intrapaint.ui.window.dock_groups`).
 - `intrapaint.ui.window.dock_registry` declares the docks, and `build_panels` fills them.
+- Which docks the user removed (`PanelDock.set_removed`) is part of the layout: `removed_dock_state` and the
+  `removed_state` arguments of `restore_dock_state` and `apply_dock_state` carry it beside the `saveState` text.
 - The Tools, Image Generation and ControlNet docks always exist, so a restore can place them even before their
   generator provides content. A dock without content stays hidden (see `PanelDock.set_content`).
 - Icon rails along the window edges (`DockRails`) hold each dock's button, the recent tools and Generate. Dragging a
@@ -40,7 +42,7 @@ from intrapaint.controller.image_generation.generation_session import Generation
 from intrapaint.ui.generated_image_selector import GeneratedImageSelector
 from intrapaint.ui.graphics_items.toast_message import ToastMessageItem
 from intrapaint.ui.layout.panel_fit import held_weakly
-from intrapaint.ui.modal.modal_utils import show_error_dialog
+from intrapaint.ui.modal.modal_utils import request_confirmation, show_error_dialog
 from intrapaint.ui.panel.image_panel import ImagePanel
 
 from intrapaint.controller.tool_controller import ToolController
@@ -61,6 +63,7 @@ from intrapaint.util.application_state import (AppStateTracker, APP_STATE_LOADIN
 from intrapaint.util.visual.display_size import get_screen_size
 from intrapaint.util.shared_constants import TIMELAPSE_MODE_FLAG, APP_ICON_PATH
 from intrapaint.util.shared_text import GENERATE_ERROR_TITLE
+from intrapaint.util.rich_text import rich_text_format
 from intrapaint.util.validation import layout_debug
 from intrapaint.util.visual.image_format_utils import IMAGE_READ_FORMATS
 
@@ -80,6 +83,11 @@ TOAST_GENERATION_STOPPED_EMPTY = _tr('Generation stopped before any images were 
 TOAST_GENERATION_EMPTY = _tr('Generation finished without any images.')
 
 CLAMP_DELAY_MS = 50
+
+TITLE_CONFIRM_REMOVE_PANEL = _tr('Remove panel?')
+MESSAGE_CONFIRM_REMOVE_PANEL = _tr('Remove the {panel_name} panel from the window? You can add it back from Window >'
+                                   ' Panels.')
+BUTTON_TEXT_REMOVE_PANEL = _tr('Remove panel')
 
 # A saved dock layout carries this version, and `restore_dock_state` rejects any other. Increase it when the docks
 # change in a way an older layout can't describe. Increasing it invalidates every named layout in
@@ -106,6 +114,7 @@ class MainWindow(QMainWindow):
     cancel_generation = Signal()
     previous_options_available = Signal(bool)
     full_screen_changed = Signal(bool)  # Emitted when the window enters or leaves full screen, however it happened.
+    removed_docks_changed = Signal()  # Emitted when any dock is removed or added back.
     """Emitted when `can_restore_previous_options` changes."""
 
     def __init__(self, image_stack: ImageStack, app_state: AppStateTracker, hotkey_filter: HotkeyFilter,
@@ -210,6 +219,7 @@ class MainWindow(QMainWindow):
             self._docks[spec.dock_id] = PanelDock(spec.title, spec.dock_id, self, app_state, QIcon(spec.icon_path),
                                                   spec.toggle_key,
                                                   hotkey_filter if spec.toggle_key is not None else None)
+            self._docks[spec.dock_id].removed_changed.connect(self.removed_docks_changed)
         self._rails = DockRails(self, app_state, app_config, cache, key_config)
         self._rail_drag = RailDrag(self, self._rails, self._rails.sync)
         for dock in self.docks:
@@ -277,6 +287,53 @@ class MainWindow(QMainWindow):
         """Returns the icon rails along the window edges."""
         return self._rails
 
+    def _show_navigation_dock(self) -> None:
+        """Opens the Navigation dock in front of its group."""
+        self.dock(DockID.NAVIGATION).set_open(True)
+
+    @staticmethod
+    def is_removable(dock_id: DockID) -> bool:
+        """Returns whether the user can remove a dock."""
+        return next(spec.removable for spec in DOCK_SPECS if spec.dock_id == dock_id)
+
+    def set_dock_removed(self, dock_id: DockID, removed: bool) -> None:
+        """Removes a dock from the layout or adds it back, closed (see `PanelDock.set_removed`).
+
+        Raises
+        ------
+        ValueError
+            If removing a dock whose spec isn't `removable`.
+        """
+        if removed and not self.is_removable(dock_id):
+            raise ValueError(f'Dock {dock_id} cannot be removed')
+        self._docks[dock_id].set_removed(removed)
+        self._rails.sync()
+
+    def remove_dock_after_confirmation(self, dock_id: DockID) -> bool:
+        """Asks the user to confirm removing a dock, unless `AppConfig.CONFIRM_PANEL_REMOVAL` says not to, then
+        removes it. Returns whether it was removed."""
+        dock = self._docks[dock_id]
+        message = rich_text_format(MESSAGE_CONFIRM_REMOVE_PANEL, panel_name=dock.windowTitle())
+        if not request_confirmation(self, TITLE_CONFIRM_REMOVE_PANEL, message, AppConfig.CONFIRM_PANEL_REMOVAL,
+                                    self._app_config(), confirm_label=BUTTON_TEXT_REMOVE_PANEL,
+                                    remember_confirm_only=True):
+            return False
+        self.set_dock_removed(dock_id, True)
+        return True
+
+    def removed_dock_state(self) -> dict[str, bool]:
+        """Returns whether each dock is removed, by object name, for the `removed_state` argument of
+        `restore_dock_state` and `apply_dock_state`."""
+        return {dock.objectName(): dock.is_removed for dock in self.docks}
+
+    def _apply_removed_state(self, removed_state: Optional[dict[str, bool]]) -> None:
+        """Removes or adds back each removable dock as `removed_state` says. A dock it doesn't name, or every dock
+        with None, takes its spec's `removed_by_default`."""
+        state = removed_state if removed_state is not None else {}
+        for spec in DOCK_SPECS:
+            removed = spec.removable and bool(state.get(spec.dock_id, spec.removed_by_default))
+            self._docks[spec.dock_id].set_removed(removed)
+
     def dock_toggle_actions(self) -> list[QAction]:
         """Returns each dock's show/hide action, for the menu. An action is hidden while its dock has no content."""
         return [dock.toggleViewAction() for dock in self.docks]
@@ -291,7 +348,10 @@ class MainWindow(QMainWindow):
 
         Its moves don't all emit `dockLocationChanged`, so the rails resync after any of its actions.
         """
-        menu = build_dock_menu(self, dock, self.docks)
+        dock_id = DockID(dock.objectName())
+        remove = (lambda: self.remove_dock_after_confirmation(dock_id)) if self.is_removable(dock_id) else None
+        menu = build_dock_menu(self, dock, self.docks, remove=remove,
+                               add_back=lambda: self.set_dock_removed(dock_id, False))
         for submenu in [menu, *menu.findChildren(QMenu)]:
             for action in submenu.actions():
                 if action.menu() is None:
@@ -326,7 +386,8 @@ class MainWindow(QMainWindow):
         self._show_dock_menu(dock, event.globalPos())
 
     def reset_dock_layout(self) -> None:
-        """Puts every dock back in the default layout for the window's current size.
+        """Puts every dock back in the default layout for the window's current size, removed only if its spec is
+        `removed_by_default`.
 
         Picks one of the bundled layouts in `intrapaint.ui.window.default_layouts` by width and height, using the
         window's own size once it has one (`isVisible`), or the screen it will open on before its first show. Falls back
@@ -334,6 +395,7 @@ class MainWindow(QMainWindow):
         can cause.
         """
         self.set_image_selector_visible(False)
+        self._apply_removed_state(None)
         size = self.size() if self.isVisible() else get_screen_size(self)
         state = select_default_layout_state(size.width(), size.height())
         if self._restore_layout(QByteArray.fromBase64(state.encode())):
@@ -347,10 +409,11 @@ class MainWindow(QMainWindow):
 
         The upper docks (Tools, Image generation, ControlNet) are tabified in the right area, or in the bottom area
         on a screen taller than wide, with Tools open. The lower docks (Layers, Color, Navigation) are tabified in a
-        second group under it, or beside it in the bottom area, with Layers open. The other docks are closed. Any dock
-        can be dragged into either group.
+        second group under it, or beside it in the bottom area, with Layers open. The other docks are closed, and a dock
+        is removed only if its spec is `removed_by_default`. Any dock can be dragged into either group.
         """
         self.set_image_selector_visible(False)
+        self._apply_removed_state(None)
         screen_size = get_screen_size(self)
         portrait = screen_size.height() > screen_size.width()
         area = Qt.DockWidgetArea.BottomDockWidgetArea if portrait else Qt.DockWidgetArea.RightDockWidgetArea
@@ -377,7 +440,7 @@ class MainWindow(QMainWindow):
             self.resizeDocks([first_dock], [DEFAULT_SIDE_DOCK_WIDTH], Qt.Orientation.Horizontal)
             self.resizeDocks(group_docks, [round(size * 1000) for size in group_sizes], Qt.Orientation.Vertical)
         for dock in self.docks:
-            dock.set_open(dock in group_docks)
+            dock.set_open(dock in group_docks and not dock.is_removed)
         self._rails.sync()
 
     def save_dock_state(self) -> str:
@@ -386,31 +449,40 @@ class MainWindow(QMainWindow):
             else self._save_state_with_waiting_docks()
         return state.toBase64().data().decode()
 
-    def restore_dock_state(self, saved_state: str) -> bool:
-        """Restores a layout from `save_dock_state` at startup, returning whether it did.
+    def restore_dock_state(self, saved_state: str, removed_state: Optional[dict[str, bool]] = None) -> bool:
+        """Restores a layout from `save_dock_state` and `removed_dock_state` at startup, returning whether it did.
 
         Call it once, after restoring the window geometry so docks are fitted to the restored window size. Empty,
-        invalid or wrong-version text leaves the first-run layout from `__init__` in place. See `apply_dock_state` for
-        later changes.
+        invalid or wrong-version text leaves the first-run layout from `__init__` in place, with `removed_state`
+        applied. See `apply_dock_state` for later changes.
         """
         if saved_state == '':
+            self._apply_removed_state(removed_state)
+            self._rails.sync()
             return False
-        if not self.apply_dock_state(saved_state):
+        if not self.apply_dock_state(saved_state, removed_state):
+            self._apply_removed_state(removed_state)
+            self._rails.sync()
             logger.warning('Could not restore the saved panel layout, using the default layout')
             return False
         return True
 
-    def apply_dock_state(self, saved_state: str) -> bool:
-        """Applies a layout from `save_dock_state`, returning whether it did.
+    def apply_dock_state(self, saved_state: str, removed_state: Optional[dict[str, bool]] = None) -> bool:
+        """Applies a layout from `save_dock_state` and `removed_dock_state`, returning whether it did.
 
-        Qt keeps docks inside the window and moves floating docks onto a current display. The window's geometry is
-        unchanged. Empty, invalid or wrong-version text leaves the live layout unchanged.
+        A `removed_state` of None, as from a layout saved before docks could be removed, applies each spec's
+        `removed_by_default`. Qt keeps docks inside the window and moves floating docks onto a current display. The
+        window's geometry is unchanged. Empty, invalid or wrong-version text leaves the live layout unchanged.
         """
         if saved_state == '':
             return False
         # Closing the selector puts the docks back, so a rejected state leaves the layout from before the selector:
         self.set_image_selector_visible(False)
+        # Applied first, so the restore opens a dock the layout adds back and closes one it removes:
+        previous_removed_state = self.removed_dock_state()
+        self._apply_removed_state(removed_state)
         if not self._restore_layout(QByteArray.fromBase64(saved_state.encode())):
+            self._apply_removed_state(previous_removed_state)
             return False
         self._rails.sync()
         return True
@@ -456,7 +528,8 @@ class MainWindow(QMainWindow):
     def _save_state_with_waiting_docks(self) -> QByteArray:
         """Saves the dock layout with each empty dock that would open once filled shown, so it reopens after a restart
         even if its generator wasn't connected at exit."""
-        waiting = [dock for dock in self.docks if not dock.is_available and dock.open_when_available]
+        waiting = [dock for dock in self.docks if not dock.is_available and not dock.is_removed
+                   and dock.open_when_available]
         for dock in waiting:
             dock.show()
         state = self.saveState(DOCK_STATE_VERSION)
@@ -743,6 +816,7 @@ class MainWindow(QMainWindow):
             return
         self._cache().set(Cache.SAVED_MAIN_WINDOW_GEOMETRY, capture_geometry(self).to_json())
         self._cache().set(Cache.SAVED_MAIN_WINDOW_STATE, self.save_dock_state())
+        self._cache().set(Cache.REMOVED_PANELS, self.removed_dock_state())
         QApplication.exit()
 
     def close_without_confirmation(self) -> None:

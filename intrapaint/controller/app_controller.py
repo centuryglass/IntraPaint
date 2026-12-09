@@ -164,7 +164,7 @@ class AppController(MenuBuilder):
         else:
             restore_window(self._window, cache.get(Cache.SAVED_MAIN_WINDOW_GEOMETRY))
         # After the geometry, so the docks fit the restored window:
-        self._window.restore_dock_state(cache.get(Cache.SAVED_MAIN_WINDOW_STATE))
+        self._window.restore_dock_state(cache.get(Cache.SAVED_MAIN_WINDOW_STATE), cache.get(Cache.REMOVED_PANELS))
         if args.init_image is not None:
             self._image_io.load(args.init_image)
         if not self._image_stack.has_image:

@@ -4,7 +4,7 @@ from unittest.mock import patch
 from PySide6.QtCore import QSize
 
 from intrapaint.controller.menus.window_menu import WindowMenu, MENU_WINDOW, MENU_WINDOW_LAYOUTS, \
-    MENU_WINDOW_MOVE_ALL_PANELS, LAYOUT_ACTION_PROPERTY
+    MENU_WINDOW_MOVE_ALL_PANELS, MENU_WINDOW_PANELS, LAYOUT_ACTION_PROPERTY
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.window import saved_layouts
 from intrapaint.ui.window.dock_placement import DockEdge
@@ -32,16 +32,18 @@ class WindowMenuTest(IntraPaintTestCase):
                 and not action.isSeparator()]
 
     def test_menu_layout(self) -> None:
-        """The menu holds the panel toggles, a separator, the Layouts submenu, reset and the move-to-edge submenu."""
+        """The menu holds the panel toggles, a separator, the Panels and Layouts submenus, reset and the move-to-edge
+        submenu."""
         toggles = self.window.dock_toggle_actions()
         actions = self.menu.menu_actions(MENU_WINDOW)
         count = len(toggles)
         self.assertEqual(actions[:count], toggles)
         self.assertTrue(actions[count].isSeparator())
-        self.assertEqual(actions[count + 1].menu(), self.menu.get_menu(MENU_WINDOW_LAYOUTS))
-        self.assertEqual(actions[count + 2], self.menu.get_action_for_method(self.menu.reset_panel_layout))
-        self.assertEqual(actions[count + 3].menu(), self.menu.get_menu(MENU_WINDOW_MOVE_ALL_PANELS))
-        self.assertEqual(len(actions), count + 4)
+        self.assertEqual(actions[count + 1].menu(), self.menu.get_menu(MENU_WINDOW_PANELS))
+        self.assertEqual(actions[count + 2].menu(), self.menu.get_menu(MENU_WINDOW_LAYOUTS))
+        self.assertEqual(actions[count + 3], self.menu.get_action_for_method(self.menu.reset_panel_layout))
+        self.assertEqual(actions[count + 4].menu(), self.menu.get_menu(MENU_WINDOW_MOVE_ALL_PANELS))
+        self.assertEqual(len(actions), count + 5)
         layouts = self.menu.menu_actions(MENU_WINDOW_LAYOUTS)
         self.assertEqual(layouts, [self.menu.get_action_for_method(self.menu.save_panel_layout),
                                    self.menu.get_action_for_method(self.menu.manage_panel_layouts)])

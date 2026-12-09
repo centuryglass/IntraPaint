@@ -43,6 +43,7 @@ from intrapaint.ui.layout.dock_panel import QWIDGETSIZE_MAX, DockPanel, PanelDiv
 from intrapaint.ui.layout.label_column_layout import LabelColumnLayout, normalize_row_label
 from intrapaint.ui.layout.panel_fit import (REQUIRED, FitItem, Orientation, fresh_minimum_size, limit_field_width,
                                             set_own_side_width, strip_section_max_width)
+from intrapaint.ui.panel.generators.controlnet_note import ControlNetNote
 from intrapaint.ui.panel.generators.field_pair import FieldPair
 from intrapaint.ui.panel.generators.prompt_boxes import PromptBoxes
 from intrapaint.ui.panel.generators.soft_inpainting_controls import SoftInpaintingControls
@@ -673,6 +674,7 @@ class StableDiffusionPanel(DockPanel):
         for tiling_key in (Cache.WEBUI_TILING, Cache.WEBUI_TILING_AVAILABLE):
             cache.connect(self._tiling_button, tiling_key, self._update_tiling_button)
         self._tiling_button.setVisible(self._webui and cache.tiling_in_effect())
+        self._controlnet_note = ControlNetNote()
         # The backend name sits above Generate, with the mode note, as a status line for the next generation:
         self._backend_label = QLabel(BACKEND_DESCRIPTION_WEBUI if self._webui else BACKEND_DESCRIPTION_COMFYUI)
         self._backend_label.setForegroundRole(QPalette.ColorRole.PlaceholderText)
@@ -696,6 +698,7 @@ class StableDiffusionPanel(DockPanel):
         self._action_spacer = QSpacerItem(0, 0, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Fixed)
         block_layout.addItem(self._action_spacer)
         block_layout.addWidget(self._tiling_button)
+        block_layout.addWidget(self._controlnet_note)
         block_layout.addWidget(self._mode_note)
         block_layout.addWidget(self._backend_label)
         block_layout.addWidget(self._generate_button)
@@ -981,6 +984,11 @@ class StableDiffusionPanel(DockPanel):
     def tiling_button(self) -> QPushButton:
         """The button above Generate that shows while tiling is on, and turns it off."""
         return self._tiling_button
+
+    @property
+    def controlnet_note(self) -> ControlNetNote:
+        """The note above Generate that stands in for the ControlNet dock's badge while that dock is removed."""
+        return self._controlnet_note
 
     @property
     def mode_note(self) -> QLabel:
