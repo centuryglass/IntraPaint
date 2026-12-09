@@ -1,15 +1,14 @@
 name: release-please
 
-# Keeps a release pull request open against integration, collecting the Conventional Commits titles of merged pull
-# requests into doc/CHANGELOG.md and bumping the version (release-please-config.json). Merging it tags the release and
-# creates a draft GitHub release, then opens the integration -> master pull request. The release workflow attaches the
-# bundles and publishes the draft once that pull request merges and CI passes on master.
+# Keeps a release pull request open against main, collecting the Conventional Commits titles of merged pull requests
+# into doc/CHANGELOG.md and bumping the version (release-please-config.json). Merging it tags the release and creates a
+# draft GitHub release. The release workflow attaches the bundles CI builds for that merge and publishes the draft.
 #
-# Pull requests opened with GITHUB_TOKEN don't trigger workflows, so CI and release-source have to be started by hand
-# on both pull requests this opens.
+# Pull requests opened with GITHUB_TOKEN don't trigger workflows, so CI has to be started by hand on the release pull
+# request.
 on:
   push:
-    branches: [integration]
+    branches: [main]
 
 permissions:
   contents: write
@@ -29,23 +28,5 @@ jobs:
       - id: release
         uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5
         with:
-          target-branch: integration
+          target-branch: main
 
-      - name: Open release pull request into master
-        if: ${{ steps.release.outputs.release_created }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.release.outputs.tag_name }}
-          RELEASE_URL: ${{ steps.release.outputs.html_url }}
-        run: |
-          open_prs=$(gh pr list --repo "$GITHUB_REPOSITORY" --base master --head integration --state open \
-            --json number --jq length)
-          if [ "$open_prs" != "0" ]; then
-            echo "An integration -> master pull request is already open."
-            exit 0
-          fi
-          gh pr create --repo "$GITHUB_REPOSITORY" --base master --head integration \
-            --title "chore: release $TAG" \
-            --body "Releases $TAG. Merge with a merge commit, not a squash, so master keeps integration's history.
-
-          Merging publishes the draft release ($RELEASE_URL) with the bundles CI builds on master. Edit the draft's notes before merging if they need it."

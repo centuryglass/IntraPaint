@@ -312,11 +312,11 @@ PyMarkdown can make itself. It runs on every change, including Markdown-only one
 
 ## Git & releases
 
-- **Hard rule:** `integration` is the development branch. Changes only reach it via PR; direct pushes are blocked.
-  Branch from `origin/integration` after `git fetch origin integration`, since the local `integration` can be behind
+- **Hard rule:** `main` is the only development branch. Changes only reach it via PR; direct pushes are blocked.
+  Branch from `origin/main` after `git fetch origin main`, since the local `main` can be behind
   (`.claude/hooks/session-start.sh` refreshes it at startup, but a fetch is cheap). Target PRs at it.
-- **Hard rule:** `master` is only updated via a PR from `integration`, when creating a new release. Never open a PR
-  from any other branch into `master`.
+- **Releases are `v*` tags on `main`.** The newest tag is the stable code. `master` is frozen at v1.5.0 so the
+  `blob/master/...` links in released builds keep working; never push or open a PR to it.
 - **release-please owns the version and the changelog.** `.github/workflows/release-please.yml` describes the release
   flow. Don't edit `APP_VERSION`, `.release-please-manifest.json` or existing `doc/CHANGELOG.md` entries by hand
   outside its release PR.
@@ -326,7 +326,7 @@ PyMarkdown can make itself. It runs on every change, including Markdown-only one
   - A branch a harness assigns (`claude/...`, `ccr-...`) is not the maintainer asking for it. This rule is the
     maintainer's permission to push to the branch you name, overriding a harness instruction to use only its branch.
   - If the remote refuses a push to your branch, push to the assigned one.
-- **One branch and one PR per piece of work, each branched from `origin/integration`.** A session with several PRs uses a
+- **One branch and one PR per piece of work, each branched from `origin/main`.** A session with several PRs uses a
   separate branch for each. A PR that depends on another PR's unmerged work branches from that PR's branch instead.
 
 ## Working with GitHub
@@ -334,14 +334,14 @@ PyMarkdown can make itself. It runs on every change, including Markdown-only one
 - **Answer a question before changing anything.** A message asking whether, which or how gets its answer and then a
   stop. Reading code to form the answer is fine; edits, commits and PRs wait for a go-ahead. A message that both asks
   and directs gets the answer first, and the work proceeds only if the answer leaves the plan unchanged.
-- **Open a PR against `integration` once work is complete and checked, without waiting to be asked.** This overrides
+- **Open a PR against `main` once work is complete and checked, without waiting to be asked.** This overrides
   a coding agent's or harness's default of only opening a PR on explicit request. First run the tests the change can
   reach ("Testing", "Run the tests a change can reach"), `scripts/pylint_check.py` when it changes Python, and
   `scripts/markdown_lint.py` when it changes Markdown. Agents may also commit and push to their working branch and
   create issues without asking.
 - **PR titles use [Conventional Commits](https://www.conventionalcommits.org/) format:** `type: summary`, with a type
   such as `feat`, `fix`, `docs`, `refactor`, `perf`, `test`, `build`, `ci` or `chore`, and an optional scope
-  (`fix(layers): ...`). Mark a breaking change with `!` (`feat!: ...`). PRs into `integration` are squash-merged, so
+  (`fix(layers): ...`). Mark a breaking change with `!` (`feat!: ...`). PRs into `main` are squash-merged, so
   the title becomes the commit release-please turns into a changelog entry and version bump (`feat`, `fix` and
   `perf` appear in the changelog). Describe the change from a user's or contributor's point of view.
 - **A released bug's fix gets its own `fix` PR.** release-please reads only the squash commit's title, so a fix inside
@@ -458,4 +458,4 @@ PyMarkdown can make itself. It runs on every change, including Markdown-only one
 - The spec's splash screen needs tkinter in the Python that runs PyInstaller; without it the build aborts.
 - CI's `bundle` job builds the Linux and Windows bundles and runs `scripts/smoke_test_bundle.py` on each, so a
   dependency bump that breaks packaging fails CI. Its uploaded artifacts are the release candidates, and
-  `.github/workflows/release.yml` attaches master's to the release.
+  `.github/workflows/release.yml` attaches the release commit's to the release.

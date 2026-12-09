@@ -3,11 +3,12 @@ from unittest.mock import patch
 
 from PySide6.QtWidgets import QMainWindow, QMessageBox
 
-from intrapaint.controller.menus.help_menu import HelpMenu, MENU_HELP, HELP_INDEX_LINK, ISSUES_LINK, RELEASES_LINK, \
-    LICENSE_LINK
+from intrapaint.controller.menus.help_menu import HelpMenu, MENU_HELP, ISSUES_LINK, RELEASES_LINK
 from test.base_test_case import IntraPaintTestCase
 
 VERSION = 'v0.0.0-test'
+HELP_INDEX_LINK = f'https://github.com/centuryglass/IntraPaint/blob/{VERSION}/doc/help_index.md'
+LICENSE_LINK = f'https://github.com/centuryglass/IntraPaint/blob/{VERSION}/LICENSE'
 
 
 class HelpMenuTest(IntraPaintTestCase):
@@ -30,7 +31,8 @@ class HelpMenuTest(IntraPaintTestCase):
                                   menu.get_action_for_method(menu.show_about_qt)])
 
     def test_links_open_project_pages(self) -> None:
-        """Help index, Report a bug and Release notes open the help index, issue tracker and releases page."""
+        """Help index, Report a bug and Release notes open the running version's help index, the issue tracker and the
+        releases page."""
         with patch('intrapaint.controller.menus.help_menu.webbrowser.open') as open_url:
             for method in (self.menu.open_help_index, self.menu.open_issue_tracker, self.menu.open_release_notes):
                 self.menu.get_action_for_method(method).trigger()
@@ -38,7 +40,8 @@ class HelpMenuTest(IntraPaintTestCase):
                          [HELP_INDEX_LINK, ISSUES_LINK, RELEASES_LINK])
 
     def test_about_dialogs(self) -> None:
-        """About IntraPaint shows the given version and the project links, and About Qt shows Qt's dialog."""
+        """About IntraPaint shows the given version, that version's license and the project links, and About Qt shows
+        Qt's dialog."""
         with patch.object(QMessageBox, 'about') as about, patch.object(QMessageBox, 'aboutQt') as about_qt:
             self.menu.show_about()
             self.menu.show_about_qt()

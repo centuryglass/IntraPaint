@@ -7,8 +7,8 @@
 # requirements-dev.txt, and the compiled image_fill module. Python 3.13 matches CI's lint job, since
 # scripts/pylint_baseline.json is only valid for the Python version it was generated with.
 #
-# A new web session also fast-forwards its checkout to the newest origin/integration first (sync_new_web_session) and
-# moves the local integration branch there too (update_local_integration), so a branch cut from either is current. A
+# A new web session also fast-forwards its checkout to the newest origin/main first (sync_new_web_session) and
+# moves the local main branch there too (update_local_main), so a branch cut from either is current. A
 # local session keeps whatever branch and commit it started on.
 set -euo pipefail
 
@@ -24,19 +24,19 @@ except ValueError:
     pass' 2>/dev/null || true)"
 fi
 
-# Fast-forwards a new web session's checkout, which can start behind origin/integration. Runs only at startup, so a
+# Fast-forwards a new web session's checkout, which can start behind origin/main. Runs only at startup, so a
 # resumed session's work is never moved. A branch that exists on the remote follows its own remote copy; any other
-# branch, such as a harness-assigned one, follows origin/integration. It moves only when the tree is clean and the
+# branch, such as a harness-assigned one, follows origin/main. It moves only when the tree is clean and the
 # branch has no commits of its own; otherwise it prints how far behind the checkout is. Best-effort: any failure leaves
 # the checkout as it is. Sets checkout_moved=1 when HEAD changes.
 checkout_moved=0
 sync_new_web_session() {
   local branch target before after behind
   branch="$(git symbolic-ref -q --short HEAD)" || { echo "Checkout is a detached HEAD; not syncing it." >&2; return 0; }
-  if [ "$branch" != integration ] && git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
+  if [ "$branch" != main ] && git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
     target="$branch"
   else
-    target=integration
+    target=main
   fi
   git fetch -q origin "+refs/heads/$target:refs/remotes/origin/$target" \
     || { echo "git fetch of $target failed; the checkout may be behind origin/$target." >&2; return 0; }
@@ -59,31 +59,31 @@ sync_new_web_session() {
   return 0
 }
 
-# Moves the local integration branch to origin/integration when it isn't checked out, so `git checkout -b <name>
-# integration` starts from current code. The checked-out branch is sync_new_web_session's job. It moves only a branch
-# that origin/integration descends from. Best-effort: any failure leaves the branch as it is.
-update_local_integration() {
-  git fetch -q origin "+refs/heads/integration:refs/remotes/origin/integration" \
-    || { echo "git fetch of integration failed; the local integration branch may be behind." >&2; return 0; }
-  [ "$(git symbolic-ref -q --short HEAD || true)" = integration ] && return 0
-  if ! git show-ref --verify -q refs/heads/integration; then
-    git branch -q integration origin/integration || true
+# Moves the local main branch to origin/main when it isn't checked out, so `git checkout -b <name>
+# main` starts from current code. The checked-out branch is sync_new_web_session's job. It moves only a branch
+# that origin/main descends from. Best-effort: any failure leaves the branch as it is.
+update_local_main() {
+  git fetch -q origin "+refs/heads/main:refs/remotes/origin/main" \
+    || { echo "git fetch of main failed; the local main branch may be behind." >&2; return 0; }
+  [ "$(git symbolic-ref -q --short HEAD || true)" = main ] && return 0
+  if ! git show-ref --verify -q refs/heads/main; then
+    git branch -q main origin/main || true
     return 0
   fi
-  if ! git merge-base --is-ancestor integration origin/integration; then
-    echo "Warning: the local integration branch has commits that origin/integration lacks; not updating it."
+  if ! git merge-base --is-ancestor main origin/main; then
+    echo "Warning: the local main branch has commits that origin/main lacks; not updating it."
     return 0
   fi
-  [ "$(git rev-parse integration)" = "$(git rev-parse origin/integration)" ] && return 0
-  git branch -q -f integration origin/integration \
-    && echo "Moved the local integration branch to origin/integration ($(git log -1 --format='%h %s' integration))." \
-    || echo "Could not move the local integration branch; it may be behind origin/integration." >&2
+  [ "$(git rev-parse main)" = "$(git rev-parse origin/main)" ] && return 0
+  git branch -q -f main origin/main \
+    && echo "Moved the local main branch to origin/main ($(git log -1 --format='%h %s' main))." \
+    || echo "Could not move the local main branch; it may be behind origin/main." >&2
   return 0
 }
 
 if [ "${CLAUDE_CODE_REMOTE:-}" = "true" ] && [ "$hook_source" = startup ] && [ -z "${SESSION_START_SYNCED:-}" ]; then
   sync_new_web_session
-  update_local_integration
+  update_local_main
   # The fast-forward may have changed this script, so the rest of the start-up runs from the new copy.
   if [ "$checkout_moved" -eq 1 ]; then
     SESSION_START_SYNCED=1 exec "$0" </dev/null

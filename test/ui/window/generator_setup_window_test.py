@@ -399,7 +399,7 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
         assert clipboard is not None
         self.assertIn('--listen --api', clipboard.text())
         self.assertEqual([url.toString() for url in opened], [
-            'https://github.com/centuryglass/IntraPaint/blob/master/doc/stable_diffusion_setup.md'])
+            'https://github.com/centuryglass/IntraPaint/blob/main/doc/stable_diffusion_setup.md'])
 
     def test_checks_follow_selection(self) -> None:
         """Each backend's page shows its own checks, and a starting install shows none."""

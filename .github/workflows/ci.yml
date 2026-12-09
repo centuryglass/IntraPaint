@@ -50,11 +50,11 @@ jobs:
             range="$PR_BASE...$PR_HEAD"
           elif [ "$EVENT" = push ]; then
             # A new branch has an all-zero "before", and a force push's "before" may be gone from the clone. Both
-            # fall back to everything the branch adds over integration.
+            # fall back to everything the branch adds over main.
             if git cat-file -e "$PUSH_BEFORE^{commit}" 2>/dev/null; then
               range="$PUSH_BEFORE...$PUSH_AFTER"
             else
-              range="origin/integration...$PUSH_AFTER"
+              range="origin/main...$PUSH_AFTER"
             fi
           else
             range=""
