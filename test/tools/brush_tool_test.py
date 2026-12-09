@@ -2,6 +2,7 @@ import unittest
 from unittest.mock import patch
 
 from PySide6.QtCore import QPoint, QRectF, Qt
+from PySide6.QtWidgets import QApplication
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.key_config import KeyConfig
@@ -259,6 +260,35 @@ class BrushToolTest(ToolTestCase):
                 self.assertFalse(self._line_preview_after_modifiers(modifiers))
         self.key_config.set(KeyConfig.LINE_MODIFIER, '')
         self.assertFalse(self._line_preview_after_modifiers(Qt.KeyboardModifier.ShiftModifier))
+
+    def test_line_modifier_press_previews_line_to_cursor_pixel(self) -> None:
+        """The preview a modifier press shows runs between the centers of the last stroke pixel and the cursor's."""
+        self.assertTrue(self._line_preview_after_modifiers(Qt.KeyboardModifier.ShiftModifier))
+        line = self.brush_tool._preview_line._line
+        self.assertEqual((50.5, 50.5), line.p1().toTuple())
+        self.assertEqual((150.5, 150.5), line.p2().toTuple())
+
+    def _show_line_preview_by_mouse(self) -> None:
+        """Draws a short stroke, then moves the mouse with the line modifier held so the line preview shows."""
+        self.image_stack.active_layer = self.image_stack.create_layer()
+        self.activate_tool(self.brush_tool)
+        self.mouse_press(QPoint(50, 50))
+        self.mouse_release(QPoint(50, 50))
+        with patch.object(QApplication, 'keyboardModifiers', return_value=Qt.KeyboardModifier.ShiftModifier):
+            self.mouse_move(QPoint(100, 100), Qt.MouseButton.NoButton)
+        self.assertTrue(self.brush_tool._preview_line.isVisible())
+
+    def test_mouse_move_without_line_modifier_hides_line_preview(self) -> None:
+        """A mouse move with the line modifier up hides the preview, even if its release was never signaled."""
+        self._show_line_preview_by_mouse()
+        self.mouse_move(QPoint(110, 100), Qt.MouseButton.NoButton)
+        self.assertFalse(self.brush_tool._preview_line.isVisible())
+
+    def test_cursor_leaving_viewer_hides_line_preview(self) -> None:
+        """The cursor leaving the viewer hides the preview, though it never crossed the image's edge."""
+        self._show_line_preview_by_mouse()
+        self.image_viewer.set_cursor_pos(None)
+        self.assertFalse(self.brush_tool._preview_line.isVisible())
 
 
 if __name__ == '__main__':
