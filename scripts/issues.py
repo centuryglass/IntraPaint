@@ -54,6 +54,9 @@ SECTIONS = (
     ('someday', 'someday'),
 )
 GH_FIELDS = 'number,title,state,labels,body,createdAt,updatedAt,url,assignees,comments'
+# `gh issue list` returns at most `--limit` issues and says nothing when there are more, so fetch_with_gh fails when it
+# gets this many.
+GH_ISSUE_LIMIT = 100_000
 
 
 def fetch_with_gh() -> str:
@@ -63,11 +66,17 @@ def fetch_with_gh() -> str:
     unless a clone's git config carries a `gh-resolved` marker. Per-clone config can't be shipped in the
     repo, so the pin is what keeps every clone fetching the same repository. `--fetch-api` parses `origin`
     directly; both modes then target the same repo.
+
+    Raises RuntimeError when the result reaches `GH_ISSUE_LIMIT`, since some issues may be missing.
     """
     owner, repo = origin_repo()
-    command = ['gh', 'issue', 'list', '--repo', f'{owner}/{repo}', '--state', 'all', '--limit', '500',
+    command = ['gh', 'issue', 'list', '--repo', f'{owner}/{repo}', '--state', 'all', '--limit', str(GH_ISSUE_LIMIT),
                '--json', GH_FIELDS]
-    return subprocess.run(command, cwd=PROJECT_DIR, capture_output=True, text=True, check=True).stdout
+    output = subprocess.run(command, cwd=PROJECT_DIR, capture_output=True, text=True, check=True).stdout
+    if len(json.loads(output)) >= GH_ISSUE_LIMIT:
+        raise RuntimeError(f'gh returned {GH_ISSUE_LIMIT} issues, its limit, so some may be missing. Raise '
+                           f'GH_ISSUE_LIMIT in {os.path.basename(__file__)}.')
+    return output
 
 
 def origin_repo() -> tuple[str, str]:
