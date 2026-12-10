@@ -674,9 +674,12 @@ Color picker components that a panel or dialog arranges to fit its space.
 
 The main window and its dock system, and the secondary windows such as navigation and metadata.
 
+- `intrapaint/ui/window/add_backend_page.py`: The backend window's add page: the backends detection finds on this
+  computer, and a server to connect to by address.
 - `intrapaint/ui/window/backend_checks.py`: The setup checks on a backend's page: each detection finding as a one-line
   problem with its fix and actions.
-- `intrapaint/ui/window/backend_list_widgets.py`: The backend window's list rows, badges and status strip.
+- `intrapaint/ui/window/backend_list_widgets.py`: The backend window's list rows, badges, status strip, and the labels
+  both of its pages use.
 - `intrapaint/ui/window/default_layouts.py`: Bundled dock layouts `MainWindow.reset_dock_layout` picks between by window
   size.
 - `intrapaint/ui/window/dock_groups.py`: Main window dock tab groups, which show one dock at a time with the edge rails
@@ -762,6 +765,8 @@ Helpers not tied to one feature: threading, signals, argument parsing, platform 
 - `intrapaint/util/qtexcepthook.py`: Logs every uncaught exception and shows it in an error dialog.
 - `intrapaint/util/recent_files.py`: Keeps the File > Open recent list in `Cache.RECENT_FILES`: newest first, without
   duplicates, capped in length.
+- `intrapaint/util/result_task.py`: Runs blocking work on a worker thread and passes what it returns to a callback on
+  the main thread.
 - `intrapaint/util/rich_text.py`: Builds Qt rich text from translated templates and values that may contain markup
   characters.
 - `intrapaint/util/shared_constants.py`: Assorted constants required in multiple areas.

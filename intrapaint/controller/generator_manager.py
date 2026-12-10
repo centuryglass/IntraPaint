@@ -43,10 +43,11 @@ from intrapaint.ui.layout.panel_fit import held_weakly
 from intrapaint.ui.modal.modal_utils import show_error_dialog
 from intrapaint.ui.panel.generators.stable_diffusion_panel import StableDiffusionPanel
 from intrapaint.ui.window.dock_registry import DockID
-from intrapaint.ui.window.generator_setup_window import GeneratorSetupWindow, TaskRunner, row_key_for_target
+from intrapaint.ui.window.generator_setup_window import GeneratorSetupWindow, row_key_for_target
 from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING
 from intrapaint.util.pyinstaller import is_pyinstaller_bundle
+from intrapaint.util.result_task import TaskRunner
 from intrapaint.util.rich_text import escape_rich_text, rich_text_format
 from intrapaint.util.shared_constants import EDIT_MODE_INPAINT
 

@@ -1,22 +1,36 @@
-"""The backend window's list rows, badges and status strip.
+"""The backend window's list rows, badges, status strip, and the labels both of its pages use.
 
-`GeneratorSetupWindow` fills them in. They hold no backend state, only what the window last showed.
+`GeneratorSetupWindow` and `AddBackendPage` fill them in. They hold no backend state, only what the window last showed.
 """
 from typing import Optional
 
 from PySide6.QtCore import QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QMouseEvent, QPainter, QPaintEvent, QPalette
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QVBoxLayout
+from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QVBoxLayout
 
 from intrapaint.ui.ink_style import RADIUS, ink_colors
 from intrapaint.ui.widget.elided_label import ElidedLabel
 from intrapaint.ui.widget.status_dot import StatusDot
+from intrapaint.ui.window.backend_checks import SETUP_GUIDE_URL
 from intrapaint.util.layout import add_layout
+
+# The QCoreApplication.translate context for strings in this file
+TR_ID = 'ui.window.backend_list_widgets'
+
+
+def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
+    """Helper to make `QCoreApplication.translate` more concise."""
+    return QApplication.translate(TR_ID, key, disambiguation, n)
+
+
+GUIDE_LINK = _tr('Manual setup guide')
 
 STRIP_STRIPE_WIDTH = 3
 STRIP_MARGIN = 8
 ROW_MARGIN = 6
 BADGE_PADDING = 5
+# The heading font's size, relative to the window's:
+HEADING_SCALE = 1.4
 
 
 def dim_label(text: str = '') -> QLabel:
@@ -24,6 +38,26 @@ def dim_label(text: str = '') -> QLabel:
     label = QLabel(text)
     label.setWordWrap(True)
     label.setForegroundRole(QPalette.ColorRole.PlaceholderText)
+    return label
+
+
+def heading_label(text: str = '') -> QLabel:
+    """Returns a label in a page heading's font."""
+    label = QLabel(text)
+    font = label.font()
+    font.setPointSizeF(font.pointSizeF() * HEADING_SCALE)
+    font.setWeight(QFont.Weight.DemiBold)
+    label.setFont(font)
+    return label
+
+
+def guide_link() -> QLabel:
+    """Returns the "Manual setup guide" link, which opens the guide in the browser."""
+    label = QLabel(f'<a href="{SETUP_GUIDE_URL}">{GUIDE_LINK} \u2197</a>')
+    label.setTextFormat(Qt.TextFormat.RichText)
+    label.setTextInteractionFlags(Qt.TextInteractionFlag.LinksAccessibleByMouse
+                                  | Qt.TextInteractionFlag.LinksAccessibleByKeyboard)
+    label.setOpenExternalLinks(True)
     return label
 
 
