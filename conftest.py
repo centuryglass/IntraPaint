@@ -31,7 +31,7 @@ prepare the environment that the Qt-based tests rely on:
   PySide lost the exception that caused it (issue #283).
 - Fail any test that leaves PySide wrappers in a reference cycle (`test/qt_cycles.py`).
 - Deselect tests marked `release_suite` unless pytest is given `--release-suite` (AGENTS.md, "Testing", "Integration
-  tests come in two tiers").
+  tests come in two tiers"), and tests marked `backend_install` unless it is given `--backend-install`.
 - Report GC state when a test runs for two minutes, ahead of pytest's thread dump
   (`test/hang_diagnostics.py`, issue #390).
 """
@@ -337,23 +337,35 @@ def _record_raise(code: CodeType, offset: int, exception: BaseException) -> None
 
 RELEASE_SUITE_MARKER = 'release_suite'
 RELEASE_SUITE_OPTION = '--release-suite'
+BACKEND_INSTALL_MARKER = 'backend_install'
+BACKEND_INSTALL_OPTION = '--backend-install'
+# Each opt-in marker, and the option that runs the tests it marks:
+_OPT_IN_MARKERS = {
+    RELEASE_SUITE_MARKER: RELEASE_SUITE_OPTION,
+    BACKEND_INSTALL_MARKER: BACKEND_INSTALL_OPTION,
+}
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:
-    """Adds the option that runs the release-tier tests."""
+    """Adds the options that run the opt-in tests."""
     parser.addoption(RELEASE_SUITE_OPTION, action='store_true', default=False,
                      help=f'also run the tests marked {RELEASE_SUITE_MARKER}, which drive the real UI and may run the '
                           'event loop')
+    parser.addoption(BACKEND_INSTALL_OPTION, action='store_true', default=False,
+                     help=f'also run the tests marked {BACKEND_INSTALL_MARKER}, which download and install a real '
+                          'ComfyUI (several GB) and launch it')
 
 
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
-    """Deselects tests marked `release_suite` unless the release suite was requested."""
-    if config.getoption(RELEASE_SUITE_OPTION):
-        return
-    deselected = [item for item in items if item.get_closest_marker(RELEASE_SUITE_MARKER) is not None]
+    """Deselects tests with an opt-in marker unless its option was given."""
+    skipped_markers = [marker for marker, option in _OPT_IN_MARKERS.items() if not config.getoption(option)]
+
+    def is_skipped(item: pytest.Item) -> bool:
+        return any(item.get_closest_marker(marker) is not None for marker in skipped_markers)
+    deselected = [item for item in items if is_skipped(item)]
     if deselected:
         config.hook.pytest_deselected(items=deselected)
-        items[:] = [item for item in items if item.get_closest_marker(RELEASE_SUITE_MARKER) is None]
+        items[:] = [item for item in items if not is_skipped(item)]
 
 
 def pytest_configure(config: pytest.Config) -> None:
