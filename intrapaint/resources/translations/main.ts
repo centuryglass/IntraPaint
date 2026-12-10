@@ -10143,6 +10143,49 @@ Click to pick, or press Esc to cancel</source>
     </message>
 </context>
 <context>
+    <name>ui.window.add_backend_page</name>
+    <message>
+        <location filename="../../ui/window/add_backend_page.py"/>
+        <source>Set up AI image generation</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/add_backend_page.py"/>
+        <source>IntraPaint generates images with ComfyUI or Forge/A1111 running on this computer or another one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/add_backend_page.py"/>
+        <source>Connect to a server</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/add_backend_page.py"/>
+        <source>Connect</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/add_backend_page.py"/>
+        <source>The kind is detected from the address.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/add_backend_page.py"/>
+        <source>Connecting to {url}...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/add_backend_page.py"/>
+        <source>Choose a ComfyUI, Forge or A1111 folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/add_backend_page.py"/>
+        <source>No ComfyUI, Forge or A1111 install in {folder}.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>ui.window.backend_checks</name>
     <message>
         <location filename="../../ui/window/backend_checks.py"/>
@@ -10332,6 +10375,14 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/backend_checks.py"/>
         <source>PyTorch is installed with GPU support</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ui.window.backend_list_widgets</name>
+    <message>
+        <location filename="../../ui/window/backend_list_widgets.py"/>
+        <source>Manual setup guide</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -10825,52 +10876,7 @@ Click to pick, or press Esc to cancel</source>
     </message>
     <message>
         <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Manual setup guide</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Choose a ComfyUI, Forge or A1111 folder</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>No ComfyUI, Forge or A1111 install in {folder}.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
         <source>{time}  {message}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Set up AI image generation</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>IntraPaint generates images with ComfyUI or Forge/A1111 running on this computer or another one.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Connect to a server</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Connect</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>The kind is detected from the address.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Connecting to {url}...</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

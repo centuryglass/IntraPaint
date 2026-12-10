@@ -3,50 +3,50 @@
 The list on the left holds every saved backend (`Cache.BACKENDS`), each kind's unsaved local default server while it
 is in use or answering, and an "Other" section for the legacy and development generators. The right side shows the
 selected row's page, with its setup checks (`backend_checks`) and, for an install IntraPaint can start, its launch
-settings, or the add page, which lists the backends detection finds on this computer. The window never loads a
-generator or runs an install itself: it emits `use_backend_requested`, `use_generator_requested`,
-`disconnect_requested`, `start_requested`, `stop_requested` and `restart_requested`, and `GeneratorManager` reports
-back with `mark_active_generator`, `show_connection_error`, `show_process_state` and the `show_launch_*` methods. Launch
-settings save to the entry at once, and `launch_settings_changed` reports each change.
+settings, or the add page (`AddBackendPage`), which finds backends to add. The window saves what the add page reports,
+so every `Cache.BACKENDS` write happens here.
 
-Network checks and detection run through a task runner, an `AsyncTask` per call unless the owner passes another. They
+The window never loads a generator or runs an install itself: it emits `use_backend_requested`,
+`use_generator_requested`, `disconnect_requested`, `start_requested`, `stop_requested` and `restart_requested`, and
+`GeneratorManager` reports back with `mark_active_generator`, `show_connection_error`, `show_process_state` and the
+`show_launch_*` methods. Launch settings save to the entry at once, and `launch_settings_changed` reports each change.
+
+Network checks and detection run through a task runner, a `ResultTaskHolder` unless the owner passes another. They
 start only while the window is visible: a timer starts a status round whenever none is running, selecting a backend
-checks it, and opening the add page scans this computer.
+checks it, and showing the add page scans this computer.
 """
-# pylint: disable=too-many-lines
-# One window class until #1440 moves the add page into a widget of its own.
 import datetime
 from dataclasses import dataclass
 from functools import partial
-from typing import Any, Callable, Optional
+from typing import Any, Optional
 
-from PySide6.QtCore import QObject, QSize, Qt, QTimer, QUrl, Signal
+from PySide6.QtCore import QSize, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QColor, QDesktopServices, QFont, QHideEvent, QIcon, QPalette, QShowEvent
-from PySide6.QtWidgets import QApplication, QFileDialog, QFrame, QHBoxLayout, QLabel, QLayout, QLineEdit, \
-    QPlainTextEdit, QPushButton, QScrollArea, QStackedWidget, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QLayout, QLineEdit, QPlainTextEdit, \
+    QPushButton, QScrollArea, QStackedWidget, QVBoxLayout, QWidget
 
 from intrapaint.config.cache import Cache
 from intrapaint.config.saved_backends import BackendTarget, KIND_COMFYUI, KIND_LABELS, KIND_WEBUI, \
-    LOCAL_DEFAULT_ID_PREFIX, SavedBackend, find_by_url, is_local_default_url, load_backends, remove_backend, \
-    save_backend
+    LOCAL_DEFAULT_ID_PREFIX, SavedBackend, is_local_default_url, load_backends, remove_backend, save_backend
 from intrapaint.controller.image_generation.backend_detection import CheckResult, FoundBackend, check_backend, \
-    entry_install_path, find_in_folder, find_local_backends, probe_local_servers, save_found
+    entry_install_path, save_found, save_server
 from intrapaint.controller.image_generation.backend_install.managed_comfyui import INSTALL_LAUNCH_COMMAND_KEY, \
     INSTALL_OWNER_KEY
-from intrapaint.controller.image_generation.backend_status import BackendState, BackendStatus, DetectedBackend, \
-    detect_backend, probe_backend
+from intrapaint.controller.image_generation.backend_status import BackendState, BackendStatus, probe_backend
 from intrapaint.controller.image_generation.image_generator import ImageGenerator
 from intrapaint.controller.image_generation.sd_generator import SDGenerator
 from intrapaint.ui.button_weight import ButtonWeight, set_button_weight
 from intrapaint.ui.layout.panel_fit import held_weakly
 from intrapaint.ui.widget.panel_section import PanelSection
 from intrapaint.ui.widget.status_dot import OK_COLOR, failure_color, warning_color
-from intrapaint.ui.window.backend_checks import Check, CheckAction, ChecksView, SETUP_GUIDE_URL, build_checks
-from intrapaint.ui.window.backend_list_widgets import Badge, BackendRow, STRIP_MARGIN, StatusStrip, dim_label
-from intrapaint.ui.window.found_backends_card import FoundBackendsCard, VARIANT_LABELS, entry_name
+from intrapaint.ui.window.add_backend_page import AddBackendPage
+from intrapaint.ui.window.backend_checks import Check, CheckAction, ChecksView, build_checks
+from intrapaint.ui.window.backend_list_widgets import Badge, BackendRow, STRIP_MARGIN, StatusStrip, dim_label, \
+    guide_link, heading_label
+from intrapaint.ui.window.found_backends_card import VARIANT_LABELS, entry_name
 from intrapaint.ui.window.launch_settings import ACCELERATOR_CHECKING, LaunchSettings, accelerator_text
-from intrapaint.util.async_task import AsyncTask
 from intrapaint.util.layout import add_layout
+from intrapaint.util.result_task import ResultTaskHolder, TaskRunner
 from intrapaint.util.shared_constants import APP_ICON_PATH
 
 # The QCoreApplication.translate context for strings in this file
@@ -97,18 +97,7 @@ ADDRESS_LABEL = _tr('Address')
 LAUNCH_SECTION_TITLE = _tr('Launch')
 LOG_SECTION_TITLE = _tr('Log')
 CHECKS_SECTION_TITLE = _tr('Checks')
-GUIDE_LINK = _tr('Manual setup guide')
-CHOOSE_FOLDER_TITLE = _tr('Choose a ComfyUI, Forge or A1111 folder')
-FOLDER_EMPTY_TEXT = _tr('No ComfyUI, Forge or A1111 install in {folder}.')
 LOG_LINE = _tr('{time}  {message}')
-
-ADD_PAGE_TITLE = _tr('Set up AI image generation')
-ADD_PAGE_TEXT = _tr('IntraPaint generates images with ComfyUI or Forge/A1111 running on this computer or another one.')
-CONNECT_CARD_TITLE = _tr('Connect to a server')
-CONNECT_BUTTON = _tr('Connect')
-CONNECT_HINT = _tr('The kind is detected from the address.')
-CONNECTING_TEXT = _tr('Connecting to {url}...')
-ADDRESS_PLACEHOLDER = 'http://192.168.1.20:8188'
 
 # How often a visible window checks every backend's status:
 POLL_INTERVAL_MS = 10000
@@ -118,59 +107,11 @@ LIST_WIDTH_CHARS = 34
 LOG_MIN_LINES = 6
 # The window's minimum height, in lines of text, which leaves room for the list's rows and buttons:
 MIN_HEIGHT_LINES = 16
-# The heading font's size, relative to the window's:
-HEADING_SCALE = 1.4
-
-# Runs `work` off the main thread, then passes its result to the callback on the main thread:
-TaskRunner = Callable[[Callable[[], Any], Callable[[Any], None]], None]
 
 
 def open_url(url: QUrl) -> None:
     """Opens a folder or web page in the system's handler for it. Tests replace it."""
     QDesktopServices.openUrl(url)
-
-
-def choose_folder(parent: QWidget) -> str:
-    """Asks for a folder to look for an install in, returning '' if the user cancels. Tests replace it."""
-    return QFileDialog.getExistingDirectory(parent, CHOOSE_FOLDER_TITLE)
-
-
-class _ResultTask(AsyncTask):
-    """An `AsyncTask` that emits the value its work returns."""
-
-    result_ready = Signal(object)
-
-    def __init__(self, work: Callable[[], Any]) -> None:
-        super().__init__(partial(_emit_result, work))
-
-    def signals(self) -> list:
-        """Passes `result_ready` to the work's wrapper."""
-        return [self.result_ready]
-
-
-def _emit_result(work: Callable[[], Any], result_signal) -> None:
-    result_signal.emit(work())
-
-
-class _TaskHolder(QObject):
-    """Keeps running `_ResultTask`s alive until they finish."""
-
-    def __init__(self) -> None:
-        super().__init__()
-        self._tasks: set[_ResultTask] = set()
-
-    def run(self, work: Callable[[], Any], on_done: Callable[[Any], None]) -> None:
-        """Runs `work` on a worker thread, and `on_done` with its result on the main thread."""
-        task = _ResultTask(work)
-        self._tasks.add(task)
-        task.result_ready.connect(on_done)
-        task.finish_signal.connect(self._forget)
-        task.start()
-
-    def _forget(self) -> None:
-        task = self.sender()
-        if isinstance(task, _ResultTask):
-            self._tasks.discard(task)
 
 
 def row_key_for_target(target: BackendTarget) -> str:
@@ -228,35 +169,12 @@ def _status_color(state: Optional[BackendState], widget: QWidget) -> QColor:
     return widget.palette().color(QPalette.ColorRole.Mid)
 
 
-def _heading_label(text: str = '') -> QLabel:
-    label = QLabel(text)
-    font = label.font()
-    font.setPointSizeF(font.pointSizeF() * HEADING_SCALE)
-    font.setWeight(QFont.Weight.DemiBold)
-    label.setFont(font)
-    return label
-
-
-def _guide_link() -> QLabel:
-    """Returns the "Manual setup guide" link, which opens the guide in the browser."""
-    label = QLabel(f'<a href="{SETUP_GUIDE_URL}">{GUIDE_LINK} \u2197</a>')
-    label.setTextFormat(Qt.TextFormat.RichText)
-    label.setTextInteractionFlags(Qt.TextInteractionFlag.LinksAccessibleByMouse
-                                  | Qt.TextInteractionFlag.LinksAccessibleByKeyboard)
-    label.linkActivated.connect(_open_link)
-    return label
-
-
-def _open_link(link: str) -> None:
-    open_url(QUrl(link))
-
-
 def _open_folder(path: str) -> None:
     open_url(QUrl.fromLocalFile(path))
 
 
 class GeneratorSetupWindow(QWidget):
-    """Lists saved backends with their status, shows a backend's page, and adds backends by URL."""
+    """Lists saved backends with their status, and shows a backend's page or the add page."""
 
     use_backend_requested = Signal(object)
     use_generator_requested = Signal(object)
@@ -286,7 +204,7 @@ class GeneratorSetupWindow(QWidget):
         dev_generators: list[ImageGenerator], optional
             Development generators, listed under "Other" after the legacy ones.
         task_runner: TaskRunner, optional
-            Runs network checks off the main thread. Defaults to an `AsyncTask` per check.
+            Runs network checks and detection off the main thread. Defaults to a `ResultTaskHolder`'s.
         """
         super().__init__()
         self.setWindowTitle(GEN_SETUP_WINDOW_TITLE)
@@ -298,8 +216,8 @@ class GeneratorSetupWindow(QWidget):
             badge = LEGACY_BADGE if generator in other_generators else DEV_BADGE
             self._other_rows.append(_Row(f'other:{index}', generator.get_display_name(), generator=generator,
                                          badge=badge))
-        self._task_holder: Optional[_TaskHolder] = None
-        self._task_runner = task_runner
+        # A bound method keeps its holder alive:
+        self._run: TaskRunner = ResultTaskHolder().run if task_runner is None else task_runner
         self._statuses: dict[str, BackendStatus] = {}
         self._logs: dict[str, list[str]] = {}
         self._starting: set[str] = set()
@@ -313,12 +231,10 @@ class GeneratorSetupWindow(QWidget):
         # Each row's last setup checks, and the rows whose checks are running:
         self._checks: dict[str, list[Check]] = {}
         self._checking: set[str] = set()
-        self._scanning = False
         self._active_key = ''
         self._has_active_generator = False
         self._selected_key = ''
         self._polling = False
-        self._connecting = False
         self._row_widgets: dict[str, BackendRow] = {}
         self._rows: dict[str, _Row] = {}
         self._poll_timer = QTimer(self)
@@ -331,7 +247,9 @@ class GeneratorSetupWindow(QWidget):
         layout.addWidget(self._build_list())
         self._pages = QStackedWidget()
         self._backend_page = self._build_backend_page()
-        self._add_page = self._build_add_page()
+        self._add_page = AddBackendPage(self._run)
+        self._add_page.found_chosen.connect(self._choose_found)
+        self._add_page.server_detected.connect(self._add_server)
         self._pages.addWidget(self._backend_page)
         self._pages.addWidget(self._add_page)
         scroll_area = QScrollArea()
@@ -398,7 +316,7 @@ class GeneratorSetupWindow(QWidget):
         header.setSpacing(STRIP_MARGIN)
         self._name_field = QLineEdit()
         self._name_field.setFrame(False)
-        self._name_field.setFont(_heading_label().font())
+        self._name_field.setFont(heading_label().font())
         self._name_field.setToolTip(NAME_TOOLTIP)
         self._name_field.editingFinished.connect(self._rename_selected)
         self._kind_badge = Badge()
@@ -455,56 +373,12 @@ class GeneratorSetupWindow(QWidget):
         layout.addStretch(1)
 
         footer = QHBoxLayout()
-        footer.addWidget(_guide_link())
+        footer.addWidget(guide_link())
         footer.addStretch(1)
         self._remove_button = QPushButton(REMOVE_BUTTON)
         set_button_weight(self._remove_button, ButtonWeight.DANGER)
         self._remove_button.clicked.connect(self._remove_selected)
         footer.addWidget(self._remove_button)
-        add_layout(layout, footer)
-        return page
-
-    def _build_add_page(self) -> QWidget:
-        page = QWidget()
-        layout = QVBoxLayout(page)
-        layout.setContentsMargins(STRIP_MARGIN * 2, STRIP_MARGIN * 2, STRIP_MARGIN * 2, STRIP_MARGIN * 2)
-        layout.setSpacing(STRIP_MARGIN + 2)
-        layout.addWidget(_heading_label(ADD_PAGE_TITLE))
-        layout.addWidget(dim_label(ADD_PAGE_TEXT))
-        self._found_card = FoundBackendsCard()
-        self._found_card.chosen.connect(self._choose_found)
-        self._found_card.scan_requested.connect(self.scan_for_backends)
-        self._found_card.choose_folder_requested.connect(self._choose_folder)
-        layout.addWidget(self._found_card)
-        card = QFrame()
-        card.setFrameShape(QFrame.Shape.StyledPanel)
-        card.setAutoFillBackground(True)
-        card.setBackgroundRole(QPalette.ColorRole.AlternateBase)
-        card_layout = QVBoxLayout(card)
-        card_layout.setContentsMargins(STRIP_MARGIN + 4, STRIP_MARGIN + 2, STRIP_MARGIN + 4, STRIP_MARGIN + 2)
-        title = QLabel(CONNECT_CARD_TITLE)
-        title_font = title.font()
-        title_font.setWeight(QFont.Weight.DemiBold)
-        title.setFont(title_font)
-        card_layout.addWidget(title)
-        url_row = QHBoxLayout()
-        self._url_field = QLineEdit()
-        self._url_field.setPlaceholderText(ADDRESS_PLACEHOLDER)
-        self._url_field.returnPressed.connect(self.connect_to_url)
-        self._connect_button = QPushButton(CONNECT_BUTTON)
-        set_button_weight(self._connect_button, ButtonWeight.PRIMARY)
-        self._connect_button.clicked.connect(self.connect_to_url)
-        url_row.addWidget(self._url_field, stretch=1)
-        url_row.addWidget(self._connect_button)
-        add_layout(card_layout, url_row)
-        self._connect_message = dim_label(CONNECT_HINT)
-        self._connect_message.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        card_layout.addWidget(self._connect_message)
-        layout.addWidget(card)
-        layout.addStretch(1)
-        footer = QHBoxLayout()
-        footer.addWidget(_guide_link())
-        footer.addStretch(1)
         add_layout(layout, footer)
         return page
 
@@ -545,9 +419,9 @@ class GeneratorSetupWindow(QWidget):
         """Returns whether the selected page shows its launch settings."""
         return self._launch_section.isVisibleTo(self._backend_page)
 
-    def found_card(self) -> FoundBackendsCard:
-        """Returns the add page's "Found on this computer" card."""
-        return self._found_card
+    def add_page(self) -> AddBackendPage:
+        """Returns the add page."""
+        return self._add_page
 
     def shown_checks(self) -> list[Check]:
         """Returns the checks the selected page shows, or [] while it shows none."""
@@ -627,24 +501,11 @@ class GeneratorSetupWindow(QWidget):
             self.check_selected()
 
     def show_add_page(self) -> None:
-        """Shows the add page in place of a backend's page, and scans this computer if the window is visible."""
+        """Shows the add page in place of a backend's page. The page scans this computer when it shows."""
         self._selected_key = ''
         self._pages.setCurrentWidget(self._add_page)
         self._add_button.setChecked(True)
         self._refresh()
-        if self.isVisible():
-            self.scan_for_backends()
-
-    def scan_for_backends(self) -> None:
-        """Lists the backends on this computer on the add page, unless a scan is running.
-
-        Servers at the default local URLs are listed first, then everything a full scan finds replaces them.
-        """
-        if self._scanning:
-            return
-        self._scanning = True
-        self._found_card.set_scanning(True)
-        self._run(probe_local_servers, self._apply_quick_scan)
 
     def check_selected(self) -> None:
         """Checks the selected Stable Diffusion backend's server and install, unless its check is running."""
@@ -663,16 +524,6 @@ class GeneratorSetupWindow(QWidget):
         targets += [(entry.id, entry.kind, entry.url) for entry in load_backends(self._cache)]
         self._polling = True
         self._run(partial(_probe_all, targets), self._apply_poll_results)
-
-    def connect_to_url(self) -> None:
-        """Detects the kind of server at the add page's URL, then saves it and shows its page."""
-        url = self._url_field.text().strip()
-        if self._connecting:
-            return
-        self._connecting = True
-        self._connect_button.setEnabled(False)
-        self._connect_message.setText(CONNECTING_TEXT.format(url=url))
-        self._run(partial(_detect, url), self._apply_detected)
 
     # Status results:
 
@@ -710,62 +561,21 @@ class GeneratorSetupWindow(QWidget):
         if key == self._selected_key:
             self._refresh_page()
 
-    def _apply_quick_scan(self, results: list[FoundBackend]) -> None:
-        self._found_card.set_results(results)
-        self._run(find_local_backends, self._apply_scan)
-
-    def _apply_scan(self, results: list[FoundBackend]) -> None:
-        self._scanning = False
-        self._found_card.set_results(results)
-        self._found_card.set_scanning(False)
-
-    def _choose_folder(self) -> None:
-        folder = choose_folder(self)
-        if folder == '' or self._scanning:
-            return
-        self._scanning = True
-        self._found_card.set_scanning(True)
-        self._run(partial(_find_in_folder, folder), self._apply_folder_scan)
-
-    def _apply_folder_scan(self, result: tuple[str, list[FoundBackend]]) -> None:
-        folder, found = result
-        self._scanning = False
-        paths = {str(backend.install.path) for backend in found if backend.install is not None}
-        others = [backend for backend in self._found_card.results
-                  if backend.install is None or str(backend.install.path) not in paths]
-        self._found_card.set_results(found + others)
-        self._found_card.set_scanning(False)
-        if len(found) == 0:
-            self._found_card.set_message(FOLDER_EMPTY_TEXT.format(folder=folder))
-
     def _choose_found(self, found: FoundBackend) -> None:
-        """Saves a found backend and shows its page. "Use" on a running server also asks to use it."""
+        """Saves a backend the add page found and shows its page. "Use" on a running server also asks to use it."""
         key = save_found(self._cache, found, entry_name(found))
-        if found.is_running:
-            self._statuses[key] = BackendStatus(BackendState.REACHABLE)
-        self._rebuild_list()
-        self.select_row(key)
+        self._show_added(key, found.is_running)
         if found.is_running and key != self._active_key:
             self.use_backend_requested.emit(self._rows[key].target)
 
-    def _apply_detected(self, result: tuple[str, DetectedBackend]) -> None:
-        url, detected = result
-        self._connecting = False
-        self._connect_button.setEnabled(True)
-        if detected.kind == '':
-            self._connect_message.setText(detected.reason)
-            return
-        self._connect_message.setText(CONNECT_HINT)
-        self._url_field.clear()
-        if is_local_default_url(detected.kind, url):
-            key = f'{LOCAL_DEFAULT_ID_PREFIX}{detected.kind}'
-        else:
-            entry = find_by_url(load_backends(self._cache), detected.kind, url)
-            if entry is None:
-                entry = SavedBackend.create(detected.kind, url)
-                save_backend(self._cache, entry)
-            key = entry.id
-        self._statuses[key] = BackendStatus(BackendState.REACHABLE)
+    def _add_server(self, kind: str, url: str) -> None:
+        """Saves a server the add page detected and shows its page, without using it."""
+        self._show_added(save_server(self._cache, kind, url), True)
+
+    def _show_added(self, key: str, running: bool) -> None:
+        """Lists a row the add page added, and shows its page."""
+        if running:
+            self._statuses[key] = BackendStatus(BackendState.REACHABLE)
         self._rebuild_list()
         self.select_row(key)
 
@@ -886,16 +696,12 @@ class GeneratorSetupWindow(QWidget):
     # Window events:
 
     def showEvent(self, event: Optional[QShowEvent]) -> None:  # pylint: disable=invalid-name
-        """Fits the minimum width to the polished page, starts status polling, and checks the selected backend or
-        scans for backends on the add page."""
+        """Fits the minimum width to the polished page, starts status polling, and checks the selected backend."""
         super().showEvent(event)
         self._fit_minimum_width()
         self.poll_status()
         self._poll_timer.start()
-        if self.is_add_page_shown():
-            self.scan_for_backends()
-        else:
-            self.check_selected()
+        self.check_selected()
 
     def hideEvent(self, event: Optional[QHideEvent]) -> None:  # pylint: disable=invalid-name
         """Stops status polling."""
@@ -908,14 +714,6 @@ class GeneratorSetupWindow(QWidget):
         return QSize(metrics.averageCharWidth() * LIST_WIDTH_CHARS * 3, metrics.height() * 30)
 
     # Helpers:
-
-    def _run(self, work: Callable[[], Any], on_done: Callable[[Any], None]) -> None:
-        if self._task_runner is not None:
-            self._task_runner(work, on_done)
-            return
-        if self._task_holder is None:
-            self._task_holder = _TaskHolder()
-        self._task_holder.run(work, on_done)
 
     def row_key_for_generator(self, generator: ImageGenerator) -> str:
         """Returns the key of the row a generator is using, or '' if it has none, such as the null generator."""
@@ -1098,13 +896,3 @@ def _probe_all(targets: list[tuple[str, str, str]]) -> list[tuple[str, BackendSt
 def _check(key: str, url: str, install_path: Optional[str]) -> tuple[str, str, CheckResult]:
     """Checks a row's backend, returning its key and URL with the result. Runs off the main thread."""
     return key, url, check_backend(url, install_path)
-
-
-def _find_in_folder(folder: str) -> tuple[str, list[FoundBackend]]:
-    """Finds the installs in a chosen folder, returning the folder with them. Runs off the main thread."""
-    return folder, find_in_folder(folder)
-
-
-def _detect(url: str) -> tuple[str, DetectedBackend]:
-    """Detects the kind of server at a URL, returning the URL with the result. Runs off the main thread."""
-    return url, detect_backend(url)

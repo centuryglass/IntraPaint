@@ -1,7 +1,7 @@
 """The add page's "Found on this computer" card: backends that detection found, each with a button that saves it.
 
-The card only shows results and reports clicks. The backend window runs detection, and saves and selects what the
-user chooses.
+The card only shows results and reports clicks. `AddBackendPage` runs detection, and the backend window saves and
+selects what the user chooses.
 """
 from functools import partial
 from pathlib import Path

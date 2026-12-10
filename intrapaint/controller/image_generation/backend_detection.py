@@ -174,23 +174,29 @@ def _same_path(first: str, second: str) -> bool:
         return first == second
 
 
+def save_server(cache: Cache, kind: str, url: str) -> str:
+    """Saves an entry for a server by URL, unless one is saved, and returns its row key. At its kind's local default URL
+    nothing is saved, and the key is that row's."""
+    if is_local_default_url(kind, url):
+        return f'{LOCAL_DEFAULT_ID_PREFIX}{kind}'
+    entry = find_by_url(load_backends(cache), kind, url)
+    if entry is None:
+        entry = SavedBackend.create(kind, url)
+        save_backend(cache, entry)
+    return entry.id
+
+
 def save_found(cache: Cache, found: FoundBackend, name: str) -> str:
     """Saves the entry for a backend the user chose from detection, unless one is saved, and returns its row key.
 
-    - A running server is saved by URL. At its kind's local default URL nothing is saved, and the key is that row's.
+    - A running server is saved by URL, with `save_server`.
     - An install that isn't running is saved with its local URL and an `install` dict holding its path and owner.
       A launchable one's dict also holds its launch command and port, so using the entry starts it.
     An entry with the same URL, or the same install folder, is reused.
     """
-    backends = load_backends(cache)
     if found.is_running or found.install is None:
-        if is_local_default_url(found.kind, found.url):
-            return f'{LOCAL_DEFAULT_ID_PREFIX}{found.kind}'
-        entry = find_by_url(backends, found.kind, found.url)
-        if entry is None:
-            entry = SavedBackend.create(found.kind, found.url)
-            save_backend(cache, entry)
-        return entry.id
+        return save_server(cache, found.kind, found.url)
+    backends = load_backends(cache)
     path = str(found.install.path)
     entry = next((backend for backend in backends if backend.kind == found.kind
                   and (saved_path := entry_install_path(backend)) is not None and _same_path(saved_path, path)), None)

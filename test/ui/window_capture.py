@@ -314,9 +314,10 @@ def _generator_setup_empty(controller: 'AppController', cache: 'Cache') -> QWidg
     window = GeneratorSetupWindow(cache, [generators.sd_webui, generators.sd_comfyui], [generators.glid_web], [],
                                   lambda _work, _done: None)
     window.mark_active_generator(generators.null)
-    window._url_field.setText('http://192.168.1.20:8188')
-    window._apply_detected(('http://192.168.1.20:8188',
-                            DetectedBackend('', 'Nothing answered at http://192.168.1.20:8188.')))
+    add_page = window.add_page()
+    add_page.url_field.setText('http://192.168.1.20:8188')
+    add_page._apply_detected(('http://192.168.1.20:8188',
+                              DetectedBackend('', 'Nothing answered at http://192.168.1.20:8188.')))
     return window
 
 
