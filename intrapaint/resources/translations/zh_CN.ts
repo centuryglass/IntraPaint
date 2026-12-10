@@ -11428,6 +11428,26 @@ Click to pick, or press Esc to cancel</source>
     </message>
     <message>
         <location filename="../../ui/window/dock_menu.py"/>
+        <source>Group</source>
+        <translation>面板组</translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/dock_menu.py"/>
+        <source>Move group to edge</source>
+        <translation>将面板组移到边缘</translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/dock_menu.py"/>
+        <source>Tab group with</source>
+        <translation>将面板组合并为标签页</translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/dock_menu.py"/>
+        <source>Split group beside</source>
+        <translation>将面板组拆分到旁边</translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/dock_menu.py"/>
         <source>Float</source>
         <translation>浮动</translation>
     </message>
