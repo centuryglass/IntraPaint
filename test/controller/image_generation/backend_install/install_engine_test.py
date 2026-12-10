@@ -4,8 +4,8 @@ from pathlib import Path
 from typing import Callable, Optional
 
 from intrapaint.controller.image_generation.backend_install.install_engine import COMFY_CLI_ENGINE_ID, Accelerator, \
-    InstallEngine, InstallPlan, InstallProgress, default_accelerator, measure_free_bytes, nearest_existing_ancestor, \
-    offered_engines
+    InstallEngine, InstalledBackend, InstallPlan, InstallProgress, default_accelerator, measure_free_bytes, \
+    nearest_existing_ancestor, offered_engines
 from intrapaint.controller.image_generation.backend_install.machine_profile import GpuInfo, GpuVendor, \
     MachineProfile, OperatingSystem
 from test.base_test_case import IntraPaintTestCase
@@ -34,7 +34,7 @@ class _FakeEngine(InstallEngine):
         raise NotImplementedError
 
     def run(self, plan: InstallPlan, progress: Callable[[InstallProgress], None],
-            is_cancelled: Callable[[], bool]) -> None:
+            is_cancelled: Callable[[], bool]) -> InstalledBackend:
         raise NotImplementedError
 
 

@@ -101,6 +101,7 @@ class ComfyCliEngineTest(IntraPaintTestCase):
                 self.assertEqual(profile.platform, case.platform)
                 plan = engine.plan(profile, TARGET_DIR)
                 self.assertEqual(plan.engine_id, COMFY_CLI_ENGINE_ID)
+                self.assertEqual(plan.platform, case.platform)
                 self.assertEqual(plan.target_dir, TARGET_DIR)
                 self.assertEqual(plan.accelerator, case.accelerator)
                 self._assert_sizes(plan, case.platform)
@@ -149,19 +150,12 @@ class ComfyCliEngineTest(IntraPaintTestCase):
     def test_layout(self) -> None:
         """The install layout puts each part in its own directory under the target."""
         layout = ComfyCliEngine.layout(TARGET_DIR)
-        directories = [layout.uv_dir, layout.python_dir, layout.uv_cache_dir, layout.uv_tool_dir, layout.venv_dir,
-                       layout.comfyui_dir]
+        directories = [layout.uv_dir, layout.python_dir, layout.uv_cache_dir, layout.uv_tool_dir,
+                       layout.pip_cache_dir, layout.venv_dir, layout.comfyui_dir]
         self.assertEqual([directory.name for directory in directories],
-                         ['uv', 'python', 'uv-cache', 'uv-tools', 'venv', 'ComfyUI'])
+                         ['uv', 'python', 'uv-cache', 'uv-tools', 'pip-cache', 'venv', 'ComfyUI'])
         for directory in directories:
             self.assertEqual(directory.parent, TARGET_DIR)
-
-    def test_run_not_implemented(self) -> None:
-        """Running a plan isn't implemented yet."""
-        engine = self._engine(PLENTY_OF_SPACE)
-        plan = engine.plan(_detect(CASES[0], False), TARGET_DIR)
-        with self.assertRaises(NotImplementedError):
-            engine.run(plan, lambda progress: None, lambda: False)
 
     def _assert_sizes(self, plan: InstallPlan, platform: Platform) -> None:
         uv_size = self.manifest.uv.builds[platform].size
