@@ -49,6 +49,25 @@ def _get_json(url: str) -> Any:
         return json.load(response)
 
 
+def _print_garbage_diagnostic() -> None:
+    """TEMPORARY: prints what the cycles the test made so far hold (qt_cycles saves them in gc.garbage)."""
+    import gc
+    import types
+    from collections import Counter
+    gc.collect()
+    kinds: Counter[str] = Counter()
+    for obj in gc.garbage:
+        if isinstance(obj, types.FrameType):
+            print(f'CYCLE FRAME {obj.f_code.co_qualname} {obj.f_code.co_filename}:{obj.f_lineno}', flush=True)
+        elif isinstance(obj, BaseException):
+            print(_printable(f'CYCLE EXCEPTION {type(obj).__module__}.{type(obj).__qualname__}: {obj}'), flush=True)
+        elif isinstance(obj, types.TracebackType):
+            kinds['traceback'] += 1
+        else:
+            kinds[f'{type(obj).__module__}.{type(obj).__qualname__}'] += 1
+    print(f'CYCLE OBJECTS {len(gc.garbage)}: {kinds.most_common(40)}', flush=True)
+
+
 def _printable(text: str) -> str:
     """Returns `text` with characters stdout's encoding can't hold replaced, such as comfy-cli's box drawing on a
     Windows console's cp1252."""
@@ -146,6 +165,7 @@ class ComfyCliEngineInstallTest(IntraPaintTestCase):
         stats = _get_json(f'{managed.url}/system_stats')
         self.assertEqual(stats['system']['comfyui_version'], self.manifest.comfyui.version)
         self.assertIn(BUILT_IN_NODE, _get_json(f'{managed.url}/object_info'))
+        _print_garbage_diagnostic()  # TEMPORARY: find the Windows-only _LaunchTask cycle
 
     def test_install_rerun_and_launch(self) -> None:
         """Installs ComfyUI, reruns the same plan over the finished install, and launches the result."""
