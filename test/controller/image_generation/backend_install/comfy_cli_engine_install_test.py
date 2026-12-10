@@ -49,6 +49,13 @@ def _get_json(url: str) -> Any:
         return json.load(response)
 
 
+def _printable(text: str) -> str:
+    """Returns `text` with characters stdout's encoding can't hold replaced, such as comfy-cli's box drawing on a
+    Windows console's cp1252."""
+    encoding = sys.stdout.encoding or 'utf-8'
+    return text.encode(encoding, errors='replace').decode(encoding)
+
+
 class _ProgressLog:
     """Records an install's progress: the steps that finished, in order, and every line of output."""
 
@@ -59,7 +66,7 @@ class _ProgressLog:
     def __call__(self, progress: InstallProgress) -> None:
         if progress.line is not None:
             self.lines.append(progress.line)
-            print(f'[{progress.step.value}] {progress.line}', flush=True)
+            print(_printable(f'[{progress.step.value}] {progress.line}'), flush=True)
         # A download's last chunk reports 1.0 before its step does:
         if progress.fraction == 1.0 and progress.step not in self.finished_steps:
             self.finished_steps.append(progress.step)
