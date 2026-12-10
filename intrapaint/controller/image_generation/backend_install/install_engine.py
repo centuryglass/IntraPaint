@@ -12,7 +12,8 @@ from enum import Enum
 from pathlib import Path
 from typing import Callable, Iterable, Optional
 
-from intrapaint.controller.image_generation.backend_install.machine_profile import GpuVendor, MachineProfile
+from intrapaint.controller.image_generation.backend_install.machine_profile import GpuVendor, MachineProfile, \
+    Platform
 
 COMFY_CLI_ENGINE_ID = 'comfy-cli'
 """The `engine_id` of `ComfyCliEngine`, the default engine wherever it is supported."""
@@ -65,6 +66,8 @@ class InstallStep:
 class InstallPlan:
     """What an install would do. Byte counts other than `free_bytes` are estimates."""
     engine_id: str
+    platform: Platform
+    """The platform the plan installs for, the one the profile it was made from describes."""
     target_dir: Path
     accelerator: Accelerator
     steps: tuple[InstallStep, ...]
@@ -88,6 +91,30 @@ class InstallProgress:
     step: InstallStepId
     fraction: Optional[float]
     line: Optional[str]
+
+
+@dataclass(frozen=True)
+class InstalledBackend:
+    """What `InstallEngine.run` installed: the folder the backend runs in, and the command that starts it."""
+    path: Path
+    """The backend's folder, the working directory of `launch_command`."""
+    launch_command: tuple[str, ...]
+    """The interpreter, the entry point and its arguments, for a saved backend's `install` dict."""
+
+
+class InstallError(Exception):
+    """An install step failed. `step` is the step, and the message says what failed, without translation."""
+
+    def __init__(self, step: InstallStepId, message: str) -> None:
+        super().__init__(message)
+        self.step = step
+
+
+class InstallCancelledError(InstallError):
+    """`is_cancelled` returned True during `step`. A later run with the same plan resumes the install."""
+
+    def __init__(self, step: InstallStepId) -> None:
+        super().__init__(step, f'Install cancelled during {step.value}')
 
 
 def nearest_existing_ancestor(path: Path) -> Path:
@@ -127,10 +154,12 @@ class InstallEngine(ABC):
 
     @abstractmethod
     def run(self, plan: InstallPlan, progress: Callable[[InstallProgress], None],
-            is_cancelled: Callable[[], bool]) -> None:
-        """Carries out a plan this engine made, calling `progress` and `is_cancelled` on the calling thread.
+            is_cancelled: Callable[[], bool]) -> InstalledBackend:
+        """Carries out a plan this engine made and returns what it installed, calling `progress` and `is_cancelled` on
+        the calling thread.
 
-        Blocks, so callers run it in an `AsyncTask`.
+        Blocks, so callers run it in an `AsyncTask`. Rerunning a plan repairs or skips each step an earlier run
+        finished. Raises `InstallError`, or `InstallCancelledError` once `is_cancelled` returns True.
         """
 
 
