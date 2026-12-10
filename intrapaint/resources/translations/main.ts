@@ -10359,6 +10359,26 @@ Click to pick, or press Esc to cancel</source>
     </message>
     <message>
         <location filename="../../ui/window/dock_menu.py"/>
+        <source>Group</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/dock_menu.py"/>
+        <source>Move group to edge</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/dock_menu.py"/>
+        <source>Tab group with</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/dock_menu.py"/>
+        <source>Split group beside</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/dock_menu.py"/>
         <source>Float</source>
         <translation type="unfinished"></translation>
     </message>

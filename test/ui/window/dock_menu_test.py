@@ -7,8 +7,9 @@ from PySide6.QtGui import QAction, QContextMenuEvent
 from PySide6.QtWidgets import QApplication, QLabel, QMenu, QTabBar
 
 from intrapaint.image.layers.image_stack import ImageStack
-from intrapaint.ui.window.dock_menu import MENU_DOCK, MENU_FLOAT, MENU_HIDE_PANEL, MENU_MOVE_ALL_TO_EDGE, \
-    MENU_MOVE_TO_EDGE, MENU_SPLIT_BESIDE, MENU_TAB_WITH, edge_title, group_label, side_title
+from intrapaint.ui.window.dock_menu import MENU_DOCK, MENU_FLOAT, MENU_GROUP, MENU_HIDE_PANEL, \
+    MENU_MOVE_ALL_TO_EDGE, MENU_MOVE_GROUP_TO_EDGE, MENU_MOVE_TO_EDGE, MENU_SPLIT_BESIDE, MENU_SPLIT_GROUP_BESIDE, \
+    MENU_TAB_GROUP_WITH, MENU_TAB_WITH, edge_title, group_label, side_title
 from intrapaint.ui.window.dock_placement import DockEdge, SplitSide, move_all_to_edge, move_to_edge, tab_with
 from intrapaint.ui.window.dock_registry import DockID
 from intrapaint.ui.window.dock_state import read_dock_groups
@@ -87,11 +88,17 @@ class DockMenuTest(IntraPaintTestCase):
         """An open docked dock's menu has every entry in order, with one edge per Move to edge entry."""
         menu = self.window.dock_menu(self.window.dock(DockID.TOOLS))
         self.assertEqual(list(self._entries(menu)),
-                         [MENU_TAB_WITH, MENU_SPLIT_BESIDE, MENU_MOVE_TO_EDGE, MENU_FLOAT, MENU_HIDE_PANEL,
-                          MENU_MOVE_ALL_TO_EDGE])
+                         [MENU_TAB_WITH, MENU_SPLIT_BESIDE, MENU_MOVE_TO_EDGE, MENU_GROUP, MENU_FLOAT,
+                          MENU_HIDE_PANEL, MENU_MOVE_ALL_TO_EDGE])
         for title in (MENU_MOVE_TO_EDGE, MENU_MOVE_ALL_TO_EDGE):
             self.assertEqual(list(self._entries(self._submenu(self.window.dock(DockID.TOOLS), title))),
                              [edge_title(edge) for edge in DockEdge])
+        group_menu = self._submenu(self.window.dock(DockID.TOOLS), MENU_GROUP)
+        self.assertEqual(list(self._entries(group_menu)),
+                         [MENU_MOVE_GROUP_TO_EDGE, MENU_TAB_GROUP_WITH, MENU_SPLIT_GROUP_BESIDE])
+        edge_menu = self._entries(group_menu)[MENU_MOVE_GROUP_TO_EDGE].menu()
+        assert edge_menu is not None
+        self.assertEqual(list(self._entries(edge_menu)), [edge_title(edge) for edge in DockEdge])
 
     def test_tab_with_lists_other_groups(self) -> None:
         """Tab with lists each other docked group by its open dock, counting its closed docks with content, and leaves
@@ -351,6 +358,132 @@ class DockMenuTest(IntraPaintTestCase):
             self.assertEqual(window.dockWidgetArea(dock), Area.BottomDockWidgetArea, dock.objectName())
         self.assertEqual(self._open_docks(), {window.dock(DockID.LAYERS)})
         self.assertEqual(self._shown_tab_bars(), [])
+
+    def _group_names(self, dock: PanelDock) -> list[str]:
+        return [member.objectName() for member in dock.group()]
+
+    def _layout_names(self) -> list[str]:
+        groups = read_dock_groups(self.window.saveState().data())
+        assert groups is not None
+        return [saved.name for group in groups for saved in group.docks]
+
+    def _lower(self) -> list[PanelDock]:
+        return [self.window.dock(dock_id) for dock_id in (DockID.LAYERS, DockID.COLOR, DockID.NAVIGATION)]
+
+    def _upper_label(self) -> str:
+        return group_label([self.window.dock(DockID.TOOLS), self.window.dock(DockID.GENERATION)])
+
+    def test_move_group_to_each_edge(self) -> None:
+        """Move group to edge moves every dock of the group to that edge in one group, in tab order, with its open
+        dock open, and leaves each dock in the layout once."""
+        window = self.window
+        lower = self._lower()
+        lower_names = [dock.objectName() for dock in lower]
+        upper_names = self._group_names(window.dock(DockID.TOOLS))
+        for edge in (DockEdge.LEFT, DockEdge.TOP, DockEdge.BOTTOM, DockEdge.RIGHT):
+            with self.subTest(edge=edge):
+                self._trigger(window.dock(DockID.COLOR), MENU_GROUP, MENU_MOVE_GROUP_TO_EDGE, edge_title(edge))
+                for dock in lower:
+                    self.assertEqual(window.dockWidgetArea(dock), edge.value, dock.objectName())
+                self.assertEqual(self._group_names(window.dock(DockID.LAYERS)), lower_names)
+                self.assertEqual(self._group_names(window.dock(DockID.TOOLS)), upper_names)
+                self.assertEqual(self._open_docks(), {window.dock(DockID.TOOLS), window.dock(DockID.LAYERS)})
+                self.assertEqual(sorted(self._layout_names()), sorted(dock.objectName() for dock in window.docks))
+                self.assertEqual(self._shown_tab_bars(), [])
+                self.assertEqual(window.rails.rail_for(window.dock(DockID.NAVIGATION)).area, edge.value)
+
+    def test_tab_group_with_joins_group(self) -> None:
+        """Tab group with moves every dock of the group into the target's group, after its docks, and the moved
+        group's open dock opens in front."""
+        window = self.window
+        self._trigger(window.dock(DockID.LAYERS), MENU_GROUP, MENU_TAB_GROUP_WITH, self._upper_label())
+        self.assertEqual(self._group_names(window.dock(DockID.TOOLS)),
+                         [DockID.LAYERS, DockID.TOOLS, DockID.GENERATION, DockID.CONTROLNET, DockID.COLOR,
+                          DockID.NAVIGATION])
+        self.assertEqual(self._open_docks(), {window.dock(DockID.LAYERS)})
+        self.assertEqual(sorted(self._layout_names()), sorted(dock.objectName() for dock in window.docks))
+        self.assertEqual(self._shown_tab_bars(), [])
+
+    def test_tab_group_with_keeps_the_target_open_dock_for_a_closed_group(self) -> None:
+        """A group with no open dock joins the target's group closed, and the target's open dock stays open."""
+        window = self.window
+        window.dock(DockID.LAYERS).hide()
+        self._trigger(window.dock(DockID.LAYERS), MENU_GROUP, MENU_TAB_GROUP_WITH, self._upper_label())
+        self.assertEqual(set(window.dock(DockID.TOOLS).group()), set(window.docks))
+        self.assertEqual(self._open_docks(), {window.dock(DockID.TOOLS)})
+
+    def test_split_group_beside_each_side(self) -> None:
+        """Split group beside puts the whole group on that side of the target group, keeping its order and open dock,
+        and leaves the target group as it was."""
+        window = self.window
+        lower_names = self._group_names(window.dock(DockID.LAYERS))
+        upper_names = self._group_names(window.dock(DockID.TOOLS))
+        checks = {
+            SplitSide.LEFT: lambda moved, target: moved.geometry().right() < target.geometry().left(),
+            SplitSide.RIGHT: lambda moved, target: moved.geometry().left() > target.geometry().right(),
+            SplitSide.ABOVE: lambda moved, target: moved.geometry().bottom() < target.geometry().top(),
+            SplitSide.BELOW: lambda moved, target: moved.geometry().top() > target.geometry().bottom()
+        }
+        for side, is_beside in checks.items():
+            with self.subTest(side=side):
+                window.reset_dock_layout()
+                self._activate()
+                self._trigger(window.dock(DockID.NAVIGATION), MENU_GROUP, MENU_SPLIT_GROUP_BESIDE,
+                              self._upper_label(), side_title(side))
+                self.assertTrue(is_beside(window.dock(DockID.LAYERS), window.dock(DockID.TOOLS)))
+                self.assertEqual(self._group_names(window.dock(DockID.LAYERS)), lower_names)
+                self.assertEqual(self._group_names(window.dock(DockID.TOOLS)), upper_names)
+                self.assertEqual(self._open_docks(), {window.dock(DockID.TOOLS), window.dock(DockID.LAYERS)})
+                self.assertEqual(sorted(self._layout_names()), sorted(dock.objectName() for dock in window.docks))
+                self.assertEqual(self._shown_tab_bars(), [])
+
+    def test_group_move_carries_a_dock_without_content(self) -> None:
+        """A dock without content moves with its group, so it is still there once content arrives."""
+        window = self.window
+        controlnet = window.dock(DockID.CONTROLNET)
+        self._trigger(window.dock(DockID.TOOLS), MENU_GROUP, MENU_MOVE_GROUP_TO_EDGE, edge_title(DockEdge.LEFT))
+        self.assertIn(controlnet, window.dock(DockID.TOOLS).group())
+        self.assertEqual(window.dockWidgetArea(controlnet), Area.LeftDockWidgetArea)
+        self.assertTrue(controlnet.isHidden())
+
+    def test_group_move_leaves_a_removed_dock(self) -> None:
+        """A removed dock stays where it was when its group moves, and adding it back returns it there."""
+        window = self.window
+        window.set_dock_removed(DockID.COLOR, True)
+        self._trigger(window.dock(DockID.LAYERS), MENU_GROUP, MENU_MOVE_GROUP_TO_EDGE, edge_title(DockEdge.BOTTOM))
+        self.assertEqual(self._group_names(window.dock(DockID.LAYERS)), [DockID.LAYERS, DockID.NAVIGATION])
+        self.assertEqual(window.dockWidgetArea(window.dock(DockID.COLOR)), Area.RightDockWidgetArea)
+        window.set_dock_removed(DockID.COLOR, False)
+        self._activate()
+        self.assertEqual(window.dockWidgetArea(window.dock(DockID.COLOR)), Area.RightDockWidgetArea)
+        self.assertNotIn(window.dock(DockID.COLOR), window.dock(DockID.LAYERS).group())
+
+    def test_group_menu_left_out_without_another_dock(self) -> None:
+        """The Group entry is left out for a dock alone in its group and for a floating dock."""
+        window = self.window
+        self._trigger(window.dock(DockID.COLOR), MENU_MOVE_TO_EDGE, edge_title(DockEdge.LEFT))
+        self.assertNotIn(MENU_GROUP, self._entries(window.dock_menu(window.dock(DockID.COLOR))))
+        self._trigger(window.dock(DockID.NAVIGATION), MENU_FLOAT)
+        self.assertNotIn(MENU_GROUP, self._entries(window.dock_menu(window.dock(DockID.NAVIGATION))))
+        # Tools' group holds ControlNet, which has no content, and Image Generation:
+        window.set_dock_removed(DockID.GENERATION, True)
+        self.assertNotIn(MENU_GROUP, self._entries(window.dock_menu(window.dock(DockID.TOOLS))))
+
+    def test_group_targets_leave_out_the_own_group(self) -> None:
+        """Tab group with and Split group beside list every other docked group, and are disabled when there is
+        none."""
+        window = self.window
+        group_menu = self._submenu(window.dock(DockID.TOOLS), MENU_GROUP)
+        lower_label = group_label(self._lower())
+        for title in (MENU_TAB_GROUP_WITH, MENU_SPLIT_GROUP_BESIDE):
+            submenu = self._entries(group_menu)[title].menu()
+            assert submenu is not None
+            self.assertEqual(list(self._entries(submenu)), [lower_label], title)
+        window.move_all_docks_to_edge(DockEdge.LEFT)
+        self._activate()
+        group_menu = self._submenu(window.dock(DockID.TOOLS), MENU_GROUP)
+        for title in (MENU_TAB_GROUP_WITH, MENU_SPLIT_GROUP_BESIDE):
+            self.assertFalse(self._entries(group_menu)[title].isEnabled(), title)
 
     def test_rail_button_right_click_opens_menu(self) -> None:
         """Right-clicking a rail button opens its dock's menu, though the rail blocks context menus."""

@@ -7,6 +7,9 @@
   (`PanelDock.open_next_in_group`).
 - `QMainWindow.splitDockWidget` tabs the new dock into the first dock's group when that dock is tabbed, and only
   places after. Splitting beside a group edits the saved layout instead (`split_dock_beside`).
+- A group move places the group's first dock with content as a single move would, then tabs the group's other docks in
+  behind it in order (`movable_group` lists them). The group's open dock opens in front, and a group with none stays
+  closed.
 """
 import logging
 from enum import Enum
@@ -90,20 +93,71 @@ def move_to_edge(window: QMainWindow, dock: PanelDock, edge: DockEdge) -> None:
                 window.restoreState(QByteArray(reordered))
 
 
+def movable_group(dock: PanelDock) -> list[PanelDock]:
+    """Returns the docks a group move of a dock's tab group moves: the group in tab order, open or closed, docks
+    without content included, and removed docks left out. A floating dock's group is itself alone.
+
+    A removed dock stays where it was, so adding it back returns it there (see `PanelDock.set_removed`).
+    """
+    return [member for member in dock.group() if not member.is_removed]
+
+
+def _group_front(group: list[PanelDock]) -> Optional[PanelDock]:
+    return next((dock for dock in group if dock.is_available and not dock.isHidden()), None)
+
+
+def _tab_in_behind(window: QMainWindow, leader: PanelDock, docks: list[PanelDock]) -> None:
+    """Tabs each of `docks` but the leader into the leader's group, after its docks, in order, leaving them hidden."""
+    with PanelDock.placing_docks():
+        for dock in docks:
+            if dock is not leader:
+                dock.setFloating(False)
+                _tabify(window, leader, dock)
+
+
+def _reopen(group: list[PanelDock], front: Optional[PanelDock]) -> None:
+    """Opens a moved group's front dock in its new group, or closes the group's docks with content if it had none."""
+    if front is not None:
+        front.open_in_group()
+        return
+    for dock in group:
+        if dock.is_available:
+            dock.hide()
+
+
+def move_group_to_edge(window: QMainWindow, group: list[PanelDock], edge: DockEdge,
+                       front: Optional[PanelDock] = None) -> None:
+    """Moves a tab group into a new strip along a window edge, as `move_to_edge` moves one dock.
+
+    `front` opens in front, defaulting to the group's open dock. Does nothing if no dock in the group has content.
+    """
+    leader = next((dock for dock in group if dock.is_available), None)
+    if leader is None:
+        return
+    if front is None:
+        front = _group_front(group)
+    move_to_edge(window, leader, edge)
+    _tab_in_behind(window, leader, group)
+    _reopen(group, front)
+
+
 def move_all_to_edge(window: QMainWindow, docks: list[PanelDock], edge: DockEdge) -> None:
     """Moves every dock with content into one tab group along a window edge. The first open dock stays open in front,
     or the first dock if none is open, and the others close."""
     docks = [dock for dock in docks if dock.is_available]
     if len(docks) == 0:
         return
-    front = next((dock for dock in docks if not dock.isHidden()), docks[0])
-    leader = docks[0]
-    move_to_edge(window, leader, edge)
-    with PanelDock.placing_docks():
-        for dock in docks[1:]:
-            dock.setFloating(False)
-            _tabify(window, leader, dock)
-    front.open_in_group()
+    move_group_to_edge(window, docks, edge, next((dock for dock in docks if not dock.isHidden()), docks[0]))
+
+
+def tab_group_with(window: QMainWindow, group: list[PanelDock], target: PanelDock) -> None:
+    """Moves a tab group into a docked target's group, after the target group's docks. The moved group's open dock
+    opens in front, and with none the target group's open dock stays open. Does nothing if the target is in `group`."""
+    if target in group:
+        return
+    front = _group_front(group)
+    _tab_in_behind(window, target, group)
+    _reopen(group, front)
 
 
 def split_beside(window: QMainWindow, dock: PanelDock, target: PanelDock, side: SplitSide) -> bool:
@@ -133,4 +187,21 @@ def split_beside(window: QMainWindow, dock: PanelDock, target: PanelDock, side: 
         horizontal = orientation == Qt.Orientation.Horizontal
         total = sum(placed.width() if horizontal else placed.height() for placed in (front, dock))
         window.resizeDocks([front, dock], [total - total // 2, total // 2], orientation)
+    return True
+
+
+def split_group_beside(window: QMainWindow, group: list[PanelDock], target: PanelDock, side: SplitSide) -> bool:
+    """Moves a tab group to one side of the target's tab group, as `split_beside` moves one dock, and returns whether it
+    moved. The moved group keeps its open dock.
+
+    Does nothing if the target is in `group` or no dock in the group has content.
+    """
+    leader = next((dock for dock in group if dock.is_available), None)
+    if leader is None or target in group:
+        return False
+    front = _group_front(group)
+    if not split_beside(window, leader, target, side):
+        return False
+    _tab_in_behind(window, leader, group)
+    _reopen(group, front)
     return True
