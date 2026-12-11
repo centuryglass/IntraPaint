@@ -26,7 +26,7 @@ dependencies = [
     "websocket-client>=1.9.2,<2",
     "platformdirs>=4.14.9,<5",
     "pydantic>=2.14.4,<3",
-    "sd-backend-client>=0.8.0,<0.9",
+    "sd-backend-client>=0.9.1,<0.10",
     "jeepney>=0.9.0,<0.10; sys_platform == 'linux'",
 ]
 
