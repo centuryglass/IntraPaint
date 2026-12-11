@@ -3,13 +3,14 @@
 See sd_generator_test_case.py for how the snapshots work.
 """
 import json
+import copy
 from typing import Any
 from unittest import mock
 from unittest.mock import MagicMock
 
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QColor
-from sd_backend_client import A1111Webservice, BackendConnectionError, ParameterDef
+from sd_backend_client import A1111Webservice, BackendConnectionError, ControlNetPreprocessor, ParameterDef
 from sd_backend_client.api.a1111_webservice import ULTIMATE_UPSCALE_SCRIPT
 from sd_backend_client.api.webui.controlnet_webui_utils import get_all_preprocessors
 
@@ -17,9 +18,10 @@ from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.saved_backends import BackendTarget, KIND_WEBUI, SavedBackend, \
     load_backends
+from intrapaint.controller.image_generation.sd_adapters.controlnet_adapter import SavedControlNetUnit
 from intrapaint.controller.image_generation.sd_adapters.soft_inpainting_adapter import save_parameter_defs, save_value
 from intrapaint.controller.image_generation.sd_webui_generator import SDWebUIGenerator, AUTH_ERROR_MESSAGE
-from intrapaint.controller.image_generation.variation_sweep import VariationSweep
+from intrapaint.controller.image_generation.variation_sweep import ControlNetTarget, SweepValue, VariationSweep
 from intrapaint.util.shared_constants import EDIT_MODE_TXT2IMG, EDIT_MODE_IMG2IMG, EDIT_MODE_INPAINT
 from test.controller.image_generation.fake_sd_backend import FakeResponse, image_to_base64_png
 from test.controller.image_generation.sd_generator_test_case import SdGeneratorTestCase, TEST_SEED, \
@@ -423,6 +425,64 @@ class SDWebUIGeneratorTest(SdGeneratorTestCase):
         self.backend.route('POST', Endpoints.TXT2IMG, _response_with_extra_image)
         self.run_generate(VariationSweep(Cache.SAMPLING_STEPS, 'Steps', (10, 20), 1, TEST_SEED))
         self.assertEqual(sorted(self.generated_images), [0, 1])
+
+
+    def _set_controlnet_sweep_units(self) -> str:
+        """Saves an off unit, a unit skipped outside Inpaint mode and then an enabled canny unit, and returns the canny
+        unit's key."""
+        canny = get_all_preprocessors(['canny'])[0]
+        off_unit = SavedControlNetUnit.from_json(SdGeneratorTestCase.controlnet_unit(CANNY_MODEL, canny))
+        off_unit.enabled = False
+        self.cache.set(Cache.CONTROLNET_ARGS_0_WEBUI, off_unit.to_json())
+        self.cache.set(Cache.CONTROLNET_ARGS_1_WEBUI,
+                       SdGeneratorTestCase.controlnet_unit(CANNY_MODEL, ControlNetPreprocessor(name='inpaint_only')))
+        self.cache.set(Cache.CONTROLNET_ARGS_2_WEBUI, SdGeneratorTestCase.controlnet_unit(CANNY_MODEL, canny))
+        return Cache.CONTROLNET_ARGS_2_WEBUI
+
+    def test_controlnet_variations_change_only_the_unit_value(self) -> None:
+        """Each value's request differs from a normal one-image request only in the swept ControlNet value, on the unit
+        swept even when earlier units are skipped, and `Cache` is unchanged."""
+        cache = self.cache
+        cache.set(Cache.EDIT_MODE, EDIT_MODE_IMG2IMG)
+        cache.set(Cache.BATCH_COUNT, 1)
+        cache.set(Cache.BATCH_SIZE, 1)
+        unit_key = self._set_controlnet_sweep_units()
+        self.run_generate()
+        normal_body = self._generation_bodies()[0]
+        self.assertEqual(len(normal_body['alwayson_scripts']['controlNet']['args']), 1)
+        cache_before = self.cache_values()
+
+        sweeps: list[tuple[str, bool, str, tuple[SweepValue, ...]]] = [
+            ('control_strength', False, 'weight', (0.5, 1.5)),
+            ('control_start', False, 'guidance_start', (0.0, 0.5)),
+            ('control_end', False, 'guidance_end', (0.5, 1.0)),
+            ('threshold_a', True, 'threshold_a', (50, 150)),
+            ('control_mode', True, 'control_mode', ('My prompt is more important', 'Balanced'))]
+        for field, parameter, arg_key, values in sweeps:
+            with self.subTest(field=field):
+                target = ControlNetTarget(unit_key, field, parameter)
+                sent_before = len(self._generation_bodies())
+                self.run_generate(VariationSweep(unit_key, field, values, 1, TEST_SEED, 2, target))
+                sweep_bodies = self._generation_bodies()[sent_before:]
+                expected_bodies = []
+                for value in values:
+                    expected = copy.deepcopy(normal_body)
+                    expected['alwayson_scripts']['controlNet']['args'][0][arg_key] = value
+                    expected_bodies.append(expected)
+                self.assertEqual(sweep_bodies, expected_bodies)
+        self.assertEqual(self.cache_values(), cache_before)
+
+    def test_controlnet_variations_give_every_value_the_same_seeds(self) -> None:
+        """A ControlNet sweep with several images per value makes one batch per value from the sweep's seed."""
+        self.cache.set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)
+        unit_key = self._set_controlnet_sweep_units()
+        target = ControlNetTarget(unit_key, 'control_end')
+        self.run_generate(VariationSweep(unit_key, 'ControlNet 3 end', (0.5, 1.0), 3, 4321, 2, target))
+        self.assertEqual([(body['seed'], body['batch_size'], body['n_iter'],
+                           body['alwayson_scripts']['controlNet']['args'][0]['guidance_end'])
+                          for body in self._generation_bodies()],
+                         [(4321, 3, 1, 0.5), (4321, 3, 1, 1.0)])
+        self.assertEqual(sorted(self.generated_images), list(range(6)))
 
 
 def _response_with_extra_image(arguments: dict[str, Any]) -> dict[str, Any]:

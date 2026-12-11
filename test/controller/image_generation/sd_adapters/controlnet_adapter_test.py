@@ -18,7 +18,11 @@ from intrapaint.controller.image_generation.sd_adapters.controlnet_adapter impor
                                                                                    load_request_units,
                                                                                    count_enabled_units,
                                                                                    needs_inpainting_mask,
-                                                                                   CONTROLNET_REUSE_IMAGE_CODE)
+                                                                                   skip_reason, UnitOverride,
+                                                                                   CONTROLNET_REUSE_IMAGE_CODE,
+                                                                                   SKIP_NEEDS_MASK, SKIP_NO_MODEL,
+                                                                                   SKIP_OFF)
+from intrapaint.controller.image_generation.variation_sweep import ControlNetTarget
 from test.base_test_case import IntraPaintTestCase, TEST_RESOURCE_DIR
 
 UNIT_DIR = os.path.join(TEST_RESOURCE_DIR, 'controlnet_units')
@@ -196,3 +200,43 @@ class ControlNetAdapterTest(IntraPaintTestCase):
         self.assertEqual(count_enabled_units([]), (0, 0))
         self.assertEqual(count_enabled_units([on, inpaint_on, inpaint_off]), (2, 0))
         self.assertEqual(count_enabled_units([on, inpaint_on, inpaint_off], inpainting=False), (2, 1))
+
+    def test_skip_reason(self) -> None:
+        """A unit is skipped while off, while it needs the mask outside inpainting, or with no usable model."""
+        off = _saved_unit()
+        off.enabled = False
+        self.assertEqual(skip_reason(off), SKIP_OFF)
+        inpaint = _saved_unit(preprocessor='InpaintPreprocessor')
+        self.assertEqual(skip_reason(inpaint, inpainting=False), SKIP_NEEDS_MASK)
+        self.assertIsNone(skip_reason(inpaint, inpainting=True))
+        self.assertEqual(skip_reason(_saved_unit(model=False)), SKIP_NO_MODEL)
+        self.assertIsNone(skip_reason(_saved_unit(model=False, model_free=True)))
+        self.assertIsNone(skip_reason(_saved_unit(image_string='/no/such/image.png')))
+
+    def test_override_sets_only_its_unit(self) -> None:
+        """An override changes the request unit loaded from its key, after skipped units, and leaves `Cache` as it
+        was."""
+        cache = self.cache
+        keys = [Cache.CONTROLNET_ARGS_0_COMFYUI, Cache.CONTROLNET_ARGS_1_COMFYUI, Cache.CONTROLNET_ARGS_2_COMFYUI]
+        cache.set(keys[0], _saved_unit(preprocessor='InpaintPreprocessor').to_json())
+        cache.set(keys[1], _saved_unit().to_json())
+        cache.set(keys[2], _saved_unit().to_json())
+        saved_before = [cache.get(key) for key in keys]
+        for override, expected in ((UnitOverride(ControlNetTarget(keys[2], 'control_strength'), 0.4),
+                                    [(1.0, 100), (0.4, 100)]),
+                                   (UnitOverride(ControlNetTarget(keys[1], 'threshold_a', True), 30),
+                                    [(1.0, 30), (1.0, 100)])):
+            units = load_request_units(cache, keys, _source_image(), True, inpainting=False, override=override)
+            self.assertEqual([(unit.control_strength, unit.preprocessor.parameter_values['threshold_a'])
+                              for unit in units if unit.preprocessor is not None], expected)
+        self.assertEqual([cache.get(key) for key in keys], saved_before)
+
+    def test_override_of_a_missing_parameter_raises(self) -> None:
+        """An override naming a preprocessor parameter its unit doesn't have raises, as does one with no
+        preprocessor."""
+        self.cache.set(Cache.CONTROLNET_ARGS_0_COMFYUI, _saved_unit().to_json())
+        override = UnitOverride(ControlNetTarget(Cache.CONTROLNET_ARGS_0_COMFYUI, 'low_threshold', True), 30)
+        with self.assertRaises(ValueError):
+            load_request_units(self.cache, [Cache.CONTROLNET_ARGS_0_COMFYUI], _source_image(), True, override=override)
+        with self.assertRaises(ValueError):
+            override.apply(SavedControlNetUnit(True, '', ControlNetUnit()))

@@ -18,6 +18,7 @@ from intrapaint.controller.image_generation.result_patch import ResultLayers
 from intrapaint.controller.image_generation.variation_sweep import VariationSweep
 from intrapaint.controller.image_generation.sd_adapters.image_adapter import pil_mask_to_qimage, pil_to_qimage, \
     qimage_to_pil
+from intrapaint.controller.image_generation.sd_adapters.controlnet_adapter import UnitOverride
 from intrapaint.controller.image_generation.sd_adapters.params_adapter import apply_sweep_value, backend_sweep_keys, \
     build_comfy_params, build_upscale_params
 from intrapaint.controller.image_generation.image_generator import GENERATION_BACKDROP_COLOR
@@ -398,11 +399,15 @@ class SDComfyUIGenerator(SDGenerator):
                     job_seed = None if seed is None else (seed + job_num) % COMFYUI_SEED_LIMIT
                 else:
                     job_seed = (variation.seed + job_num % variation.images_per_value) % COMFYUI_SEED_LIMIT
+                unit_override: Optional[UnitOverride] = None
+                if variation is not None and variation.controlnet is not None:
+                    unit_override = UnitOverride(variation.controlnet, variation.value_for_result(job_num))
                 diffusion_params = build_comfy_params(cache, self._app_config(), edit_mode, source_image, mask_image,
-                                                      job_seed)
+                                                      job_seed, unit_override)
                 if variation is not None:
                     diffusion_params.batch_size = 1
-                    apply_sweep_value(cache, diffusion_params, variation.key, variation.value_for_result(job_num))
+                    if variation.controlnet is None:
+                        apply_sweep_value(cache, diffusion_params, variation.key, variation.value_for_result(job_num))
                     first_image_idx = job_num
                 result = self._wait_for_job(submit(diffusion_params), status_signal, job_num, num_jobs)
                 if result is None:

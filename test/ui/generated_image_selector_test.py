@@ -14,7 +14,7 @@ from intrapaint.config.cache import Cache
 from intrapaint.controller.image_generation.generated_image_batch import FullResolutionFrame
 from intrapaint.controller.image_generation.generation_session import GenerationSession
 from intrapaint.controller.image_generation.test_generator import TestGenerator
-from intrapaint.controller.image_generation.variation_sweep import VariationSweep
+from intrapaint.controller.image_generation.variation_sweep import ControlNetTarget, VariationSweep
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.generated_image_selector import (CURRENT_CONTENT_LABEL, GeneratedImageSelector,
                                                     LABEL_TEXT_IMAGE_OPTION, ORIGINAL_CONTENT_LABEL, SCROLL_DEBOUNCE_MS)
@@ -1213,6 +1213,30 @@ class GeneratedImageSelectorVariationTest(_RunScreenTestCase):
                 self._deliver(idx)
         self._run(_action, sweep)
         self.assertEqual(self._labels(), [ORIGINAL_CONTENT_LABEL, 'Sampling method Euler a', 'Sampling method DDIM'])
+
+    def test_controlnet_options_are_labeled_and_reopen_labeled(self) -> None:
+        """A ControlNet sweep captions options and names the header with its unit value, and re-opening the batch
+        keeps both."""
+        weight = ControlNetTarget(Cache.CONTROLNET_ARGS_0_COMFYUI, 'control_strength')
+        weight_sweep = VariationSweep(weight.cache_key, 'ControlNet 1 weight', (0.6, 1.2), 1, 4321, 2, weight)
+        invert = ControlNetTarget(Cache.CONTROLNET_ARGS_1_COMFYUI, 'invert', True)
+        invert_sweep = VariationSweep(invert.cache_key, 'ControlNet 2 invert', (True, False), 1, 4321, 0, invert,
+                                      ((True, 'On'), (False, 'Off')))
+        for sweep, captions in ((weight_sweep, ['ControlNet 1 weight 0.6', 'ControlNet 1 weight 1.2']),
+                                (invert_sweep, ['ControlNet 2 invert On', 'ControlNet 2 invert Off'])):
+            with self.subTest(label=sweep.label):
+                def _action(run: VariationSweep = sweep) -> None:
+                    for idx in range(run.image_count):
+                        self._deliver(idx)
+                self._run(_action, sweep)
+                self.assertEqual(self._labels(), [ORIGINAL_CONTENT_LABEL, *captions])
+                self.assertIn(sweep.label, self.selector._top_bar._status_label.text())
+
+                self.selector._button_bar.close_button.click()
+                self.window.restore_previous_image_selection_options()
+                self.assertEqual(self._labels()[-2:], captions)
+                self.assertIn(sweep.label, self.selector._top_bar._status_label.text())
+                self.selector._button_bar.close_button.click()
 
     def test_normal_run_after_a_sweep_is_unlabeled(self) -> None:
         """The next normal run numbers its options again and expects the cached batch size."""

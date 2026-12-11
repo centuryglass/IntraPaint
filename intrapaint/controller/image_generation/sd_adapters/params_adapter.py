@@ -12,7 +12,7 @@ from sd_backend_client import ComfyUIDiffusionParams, ControlNetUnit, DiffusionP
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
-from intrapaint.controller.image_generation.sd_adapters.controlnet_adapter import (SavedControlNetUnit,
+from intrapaint.controller.image_generation.sd_adapters.controlnet_adapter import (SavedControlNetUnit, UnitOverride,
                                                                                    load_request_units)
 from intrapaint.controller.image_generation.sd_adapters.image_adapter import qimage_to_pil
 from intrapaint.controller.image_generation.sd_adapters.soft_inpainting_adapter import (load_parameter_defs,
@@ -59,7 +59,8 @@ def _check_images(edit_mode: str, source_image: Optional[QImage], mask: Optional
 
 
 def _shared_params(cache: Cache, app_config: AppConfig, params: DiffusionParams, edit_mode: str,
-                   source_image: Optional[QImage], mask: Optional[QImage], control_keys: list[str]) -> None:
+                   source_image: Optional[QImage], mask: Optional[QImage], control_keys: list[str],
+                   unit_override: Optional[UnitOverride]) -> None:
     """Sets the fields both backends read the same way, including images and ControlNet units."""
     params.batch_size = cache.get(Cache.BATCH_SIZE)
     params.steps = cache.get(Cache.SAMPLING_STEPS)
@@ -87,11 +88,12 @@ def _shared_params(cache: Cache, app_config: AppConfig, params: DiffusionParams,
             params.soft_inpainting = True
             params.soft_inpainting_params = request_values(cache, load_parameter_defs(cache))
     params.controlnet_units = load_request_units(cache, control_keys, source_image, uses_init_image,
-                                                 edit_mode == EDIT_MODE_INPAINT)
+                                                 edit_mode == EDIT_MODE_INPAINT, unit_override)
 
 
 def build_comfy_params(cache: Cache, app_config: AppConfig, edit_mode: str, source_image: Optional[QImage] = None,
-                       mask: Optional[QImage] = None, seed: Optional[int] = None) -> ComfyUIDiffusionParams:
+                       mask: Optional[QImage] = None, seed: Optional[int] = None,
+                       unit_override: Optional[UnitOverride] = None) -> ComfyUIDiffusionParams:
     """Returns ComfyUI parameters for a txt2img, img2img or inpainting request.
 
     Parameters
@@ -111,15 +113,18 @@ def build_comfy_params(cache: Cache, app_config: AppConfig, edit_mode: str, sour
         `AppConfig.MASK_BLUR`, so pass it unblurred. Don't invert it: the library converts it for ComfyUI.
     seed: Optional[int]
         Seed to use in place of `Cache.SEED`, such as the next seed of a multi-batch request.
+    unit_override: Optional[UnitOverride]
+        A ControlNet unit value to send in place of the cached one, for a test variations run.
 
     Raises
     ------
     ValueError
-        If `source_image` or `mask` is missing for an edit mode that needs it.
+        If `source_image` or `mask` is missing for an edit mode that needs it, or `unit_override` can't be applied
+        (`UnitOverride.apply`).
     """
     _check_images(edit_mode, source_image, mask)
     params = ComfyUIDiffusionParams()
-    _shared_params(cache, app_config, params, edit_mode, source_image, mask, _comfyui_control_keys())
+    _shared_params(cache, app_config, params, edit_mode, source_image, mask, _comfyui_control_keys(), unit_override)
     params.sd_model_name = cache.get(Cache.SD_MODEL)
     scheduler = cache.get(Cache.SCHEDULER)
     if scheduler not in ('', SCHEDULER_AUTOMATIC):
@@ -138,7 +143,8 @@ def build_comfy_params(cache: Cache, app_config: AppConfig, edit_mode: str, sour
 
 
 def build_webui_body(cache: Cache, app_config: AppConfig, edit_mode: str, source_image: Optional[QImage] = None,
-                     mask: Optional[QImage] = None) -> DiffusionRequestBody:
+                     mask: Optional[QImage] = None, unit_override: Optional[UnitOverride] = None
+                     ) -> DiffusionRequestBody:
     """Returns a WebUI request body for a txt2img, img2img or inpainting request.
 
     The body leaves `sd_model_name` empty, since the WebUI generator selects the model through the server's settings.
@@ -158,15 +164,18 @@ def build_webui_body(cache: Cache, app_config: AppConfig, edit_mode: str, source
     mask: Optional[QImage]
         Inpainting mask, opaque where content changes. Required for inpainting. The server applies
         `AppConfig.MASK_BLUR`, so pass it unblurred.
+    unit_override: Optional[UnitOverride]
+        A ControlNet unit value to send in place of the cached one, for a test variations run.
 
     Raises
     ------
     ValueError
-        If `source_image` or `mask` is missing for an edit mode that needs it.
+        If `source_image` or `mask` is missing for an edit mode that needs it, or `unit_override` can't be applied
+        (`UnitOverride.apply`).
     """
     _check_images(edit_mode, source_image, mask)
     body = DiffusionRequestBody()
-    _shared_params(cache, app_config, body, edit_mode, source_image, mask, _webui_control_keys())
+    _shared_params(cache, app_config, body, edit_mode, source_image, mask, _webui_control_keys(), unit_override)
     scheduler = cache.get(Cache.SCHEDULER)
     body.scheduler = SCHEDULER_AUTOMATIC if scheduler == '' else scheduler
     body.n_iter = cache.get(Cache.BATCH_COUNT)
@@ -208,6 +217,9 @@ def backend_sweep_keys(edit_mode: str, webui: bool) -> set[str]:
 
 def apply_sweep_value(cache: Cache, params: DiffusionParams, key: str, value: SweepValue) -> None:
     """Sets the request field a sweepable `Cache` key controls to `value`, leaving `cache` unchanged.
+
+    A ControlNet sweep can't patch a built request, whose units don't say which `Cache` key each came from. Build its
+    requests with a `UnitOverride` instead.
 
     A dropdown key's `value` is one of its `Cache` options. A masked content option is sent as the `InpaintFillOption`
     at its option index, and `SCHEDULER_AUTOMATIC` leaves a ComfyUI request's scheduler at the library default.

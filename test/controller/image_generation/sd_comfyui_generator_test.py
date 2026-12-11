@@ -17,7 +17,8 @@ from sd_backend_client.api.comfyui_webservice import ComfyEndpoints, ComfyModelT
 from intrapaint.config.cache import Cache
 from intrapaint.controller.image_generation.sd_adapters.soft_inpainting_adapter import save_parameter_defs, save_value
 from intrapaint.controller.image_generation.sd_comfyui_generator import SDComfyUIGenerator
-from intrapaint.controller.image_generation.variation_sweep import VariationSweep
+from intrapaint.controller.image_generation.sd_adapters.controlnet_adapter import SavedControlNetUnit
+from intrapaint.controller.image_generation.variation_sweep import ControlNetTarget, SweepValue, VariationSweep
 from intrapaint.util.application_state import APP_STATE_LOADING, APP_STATE_EDITING
 from intrapaint.util.shared_constants import EDIT_MODE_TXT2IMG, EDIT_MODE_IMG2IMG, EDIT_MODE_INPAINT
 from test.controller.image_generation.fake_sd_backend import FakeResponse, image_to_png_bytes
@@ -25,6 +26,8 @@ from test.controller.image_generation.sd_generator_test_case import SdGeneratorT
     LORA_FILE, solid_image, CONTEXT_PIN, GENERATION_AREA, GENERATION_SIZE, SELECTION_BOUNDS
 
 CANNY_PREPROCESSOR = 'CannyEdgePreprocessor'
+# A preprocessor with a dropdown, a checkbox and an unbounded number, for ControlNet test variations:
+LINEART_PREPROCESSOR = 'LineArtPreprocessor'
 TILE_PREPROCESSOR = 'TilePreprocessor'
 CANNY_MODEL = 'control_v11p_sd15_canny_fp16.safetensors'
 TILE_MODEL = 'control_v11f1e_sd15_tile_fp16.safetensors'
@@ -60,6 +63,12 @@ OBJECT_INFO = {
     CANNY_PREPROCESSOR: _preprocessor_node_info(CANNY_PREPROCESSOR, {
         'low_threshold': _int_input(100, 0, 255, 1),
         'high_threshold': _int_input(200, 0, 255, 1),
+        'resolution': _int_input(512, 64, 16384, 64)
+    }),
+    LINEART_PREPROCESSOR: _preprocessor_node_info(LINEART_PREPROCESSOR, {
+        'coarse': [['disable', 'enable'], {'default': 'disable'}],
+        'invert': ['BOOLEAN', {'default': False}],
+        'gamma': ['FLOAT', {'default': 1.0}],
         'resolution': _int_input(512, 64, 16384, 64)
     }),
     TILE_PREPROCESSOR: _preprocessor_node_info(TILE_PREPROCESSOR, {
@@ -435,6 +444,122 @@ class SDComfyUIGeneratorTest(SdGeneratorTestCase):
         skips = [node['inputs']['stop_at_clip_layer'] for workflow in self._queued_workflows()
                  for node in workflow.values() if node['class_type'] == 'CLIPSetLastLayer']
         self.assertEqual(skips, [-2, -3])
+
+    def _set_controlnet_sweep_units(self) -> ControlNetTarget:
+        """Saves an off unit, a unit skipped outside Inpaint mode and then an enabled line art unit, and returns the
+        line art unit's weight as a sweep target."""
+        off_unit = SavedControlNetUnit.from_json(self.controlnet_unit(CANNY_MODEL,
+                                                                      self._preprocessor(CANNY_PREPROCESSOR)))
+        off_unit.enabled = False
+        self.cache.set(Cache.CONTROLNET_ARGS_0_COMFYUI, off_unit.to_json())
+        self.cache.set(Cache.CONTROLNET_ARGS_1_COMFYUI,
+                       self.controlnet_unit(CANNY_MODEL, ControlNetPreprocessor(name='InpaintPreprocessor')))
+        self.cache.set(Cache.CONTROLNET_ARGS_2_COMFYUI,
+                       self.controlnet_unit(CANNY_MODEL, self._preprocessor(LINEART_PREPROCESSOR)))
+        return ControlNetTarget(Cache.CONTROLNET_ARGS_2_COMFYUI, 'control_strength')
+
+    def test_controlnet_variations_change_only_the_unit_value(self) -> None:
+        """Each value's workflow differs from a normal one only in the swept ControlNet value, on the unit swept even
+        when earlier units are skipped, and `Cache` is unchanged."""
+        cache = self.cache
+        cache.set(Cache.EDIT_MODE, EDIT_MODE_IMG2IMG)
+        cache.set(Cache.BATCH_COUNT, 1)
+        cache.set(Cache.BATCH_SIZE, 1)
+        unit_key = self._set_controlnet_sweep_units().cache_key
+        self.run_generate()
+        normal_workflow = self._queued_workflows()[0]
+        self.assertEqual(sum(node['class_type'] == 'ControlNetApplyAdvanced' for node in normal_workflow.values()), 1)
+        cache_before = self.cache_values()
+
+        sweeps: list[tuple[str, bool, str, str, tuple[SweepValue, ...]]] = [
+            ('control_strength', False, 'ControlNetApplyAdvanced', 'strength', (0.5, 1.5)),
+            ('control_start', False, 'ControlNetApplyAdvanced', 'start_percent', (0.0, 0.5)),
+            ('control_end', False, 'ControlNetApplyAdvanced', 'end_percent', (0.5, 1.0)),
+            ('resolution', True, LINEART_PREPROCESSOR, 'resolution', (256, 1024)),
+            ('coarse', True, LINEART_PREPROCESSOR, 'coarse', ('enable', 'disable')),
+            ('invert', True, LINEART_PREPROCESSOR, 'invert', (True, False))]
+        for field, parameter, node_class, node_input, values in sweeps:
+            with self.subTest(field=field):
+                target = ControlNetTarget(unit_key, field, parameter)
+                queued_before = len(self._queued_workflows())
+                self.run_generate(VariationSweep(unit_key, field, values, 1, TEST_SEED, 2, target))
+                sweep_workflows = self._queued_workflows()[queued_before:]
+                self.assertEqual(len(sweep_workflows), len(values))
+                for value, workflow in zip(values, sweep_workflows):
+                    expected = copy.deepcopy(normal_workflow)
+                    for node in expected.values():
+                        if node['class_type'] == node_class:
+                            node['inputs'][node_input] = value
+                    self.assertEqual(workflow, expected)
+        self.assertEqual(self.cache_values(), cache_before)
+
+    def test_controlnet_variations_give_every_value_the_same_seeds(self) -> None:
+        """A ControlNet sweep with several images per value queues one image per seed, from the sweep's seed up."""
+        self.cache.set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)
+        target = self._set_controlnet_sweep_units()
+        self.run_generate(VariationSweep(target.cache_key, 'ControlNet 3 weight', (0.5, 1.5), 2, TEST_SEED, 2,
+                                         target))
+        settings = [(next(node['inputs']['seed'] for node in workflow.values() if node['class_type'] == 'KSampler'),
+                     next(node['inputs']['strength'] for node in workflow.values()
+                          if node['class_type'] == 'ControlNetApplyAdvanced'))
+                    for workflow in self._queued_workflows()]
+        self.assertEqual(settings, [(TEST_SEED, 0.5), (TEST_SEED + 1, 0.5), (TEST_SEED, 1.5), (TEST_SEED + 1, 1.5)])
+        self.assertEqual(sorted(self.generated_images), [0, 1, 2, 3])
+
+    def test_controlnet_sweeps_need_a_unit_requests_send(self) -> None:
+        """A ControlNet value can be swept only on an enabled unit requests send in the current edit mode, and only
+        for a weight, start, end or bounded, dropdown or checkbox parameter. A missing image file doesn't stop it."""
+        assert isinstance(self.generator, SDComfyUIGenerator)
+        cache = self.cache
+        cache.set(Cache.EDIT_MODE, EDIT_MODE_IMG2IMG)
+        target = self._set_controlnet_sweep_units()
+        session = SimpleNamespace(generating=True)
+        patch = mock.patch.object(SDComfyUIGenerator, '_session', new=session)
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.assertFalse(self.generator.can_sweep(target))
+        session.generating = False
+        for field in ('control_strength', 'control_start', 'control_end'):
+            self.assertTrue(self.generator.can_sweep(ControlNetTarget(target.cache_key, field)))
+        for parameter, sweepable in (('resolution', True), ('coarse', True), ('invert', True), ('gamma', False),
+                                     ('missing', False)):
+            self.assertEqual(self.generator.can_sweep(ControlNetTarget(target.cache_key, parameter, True)), sweepable,
+                             parameter)
+        self.assertFalse(self.generator.can_sweep(ControlNetTarget(target.cache_key, 'low_vram')))
+        self.assertFalse(self.generator.can_sweep(ControlNetTarget(Cache.CONTROLNET_ARGS_0_COMFYUI,
+                                                                   'control_strength')))
+        skipped = ControlNetTarget(Cache.CONTROLNET_ARGS_1_COMFYUI, 'control_strength')
+        self.assertFalse(self.generator.can_sweep(skipped))
+        cache.set(Cache.EDIT_MODE, EDIT_MODE_INPAINT)
+        self.assertTrue(self.generator.can_sweep(skipped))
+        self.assertFalse(self.generator.can_sweep(ControlNetTarget(Cache.CONTROLNET_ARGS_0_WEBUI, 'control_strength')))
+
+        no_model = SavedControlNetUnit.from_json(cache.get(target.cache_key))
+        no_model.unit.model = None
+        cache.set(target.cache_key, no_model.to_json())
+        self.assertFalse(self.generator.can_sweep(target))
+        missing_file = SavedControlNetUnit.from_json(self.controlnet_unit(
+            CANNY_MODEL, self._preprocessor(LINEART_PREPROCESSOR), '/no/such/control_image.png'))
+        cache.set(target.cache_key, missing_file.to_json())
+        self.assertTrue(self.generator.can_sweep(target))
+
+    def test_controlnet_popup_starts_the_confirmed_sweep(self) -> None:
+        """The popup for a unit's start is limited by its end, and its confirmed sweep runs."""
+        assert isinstance(self.generator, SDComfyUIGenerator)
+        self.cache.set(Cache.EDIT_MODE, EDIT_MODE_IMG2IMG)
+        target = ControlNetTarget(self._set_controlnet_sweep_units().cache_key, 'control_start')
+        sweep = VariationSweep(target.cache_key, 'ControlNet 3 start', (0.0, 0.5), 1, TEST_SEED, 2, target)
+        with mock.patch.object(SDComfyUIGenerator, '_session', new=SimpleNamespace(generating=False)), \
+                mock.patch(f'{SD_GENERATOR_MODULE}.parameter_popup') as popup, \
+                mock.patch.object(self.generator, 'start_variation_sweep') as start:
+            popup.return_value.exec.return_value = QDialog.DialogCode.Accepted
+            popup.return_value.sweep.return_value = sweep
+            self.generator.show_variation_popup(target, 'ControlNet 3 start')
+            start.assert_called_once_with(sweep)
+            popup_target, parameter, value, label = popup.call_args.args[:4]
+            self.assertEqual((popup_target, value, label), (target, 0.1, 'ControlNet 3 start'))
+            self.assertEqual((parameter.min_val, parameter.max_val), (0.0, 0.9))
+            popup.reset_mock()
 
     def test_variation_popup_starts_the_confirmed_sweep(self) -> None:
         """The popup opens only for a key that can be swept while nothing generates, and its confirmed sweep runs."""

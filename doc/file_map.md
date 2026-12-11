@@ -473,8 +473,8 @@ Modal dialogs: settings, new image, resize and scale, filters, login, dock layou
   and a page of sections per category.
 - `intrapaint/ui/modal/stroke_selection_modal.py`: Popup modal window that sets the width, color and position of the
   line Edit > Stroke selection draws.
-- `intrapaint/ui/modal/variation_sweep_modal.py`: Popup modals that set up a test variations run for one numeric or
-  dropdown generation setting.
+- `intrapaint/ui/modal/variation_sweep_modal.py`: Popup modals that set up a test variations run for one numeric,
+  dropdown or checkbox generation setting.
 
 ## `intrapaint/ui/panel`
 
