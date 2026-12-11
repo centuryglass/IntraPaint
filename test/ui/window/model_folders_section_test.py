@@ -91,7 +91,7 @@ class ModelFoldersSectionTest(IntraPaintTestCase):
         self.assertEqual(self._saved_folders(), [{'path': forge, 'layout': 'webui'}])
         self.assertEqual(changed, [self.entry.id])
         self.assertEqual(folders.row_texts(), [f'{own} · this install', f'{forge} · Forge/A1111, read in place'])
-        self.assertEqual(window.models_section().summary(), '2 folder(s)')
+        self.assertEqual(window.models_section().summary(), '2 folders')
         remove_button = folders.row_buttons()[1]
         assert remove_button is not None
         remove_button.click()
@@ -130,7 +130,7 @@ class ModelFoldersSectionTest(IntraPaintTestCase):
         check.assert_called_once_with(self.entry.url, str(self.comfyui_path), True)
         checks = window.shown_checks()
         self.assertEqual(checks[0].title, 'No checkpoints found')
-        self.assertEqual(window.models_section().summary(), '0 checkpoint(s) in 2 folder(s)')
+        self.assertEqual(window.models_section().summary(), '0 checkpoints in 2 folders')
         with patch(f'{WINDOW_MODULE}.detect_local', self._detect):
             window.check_action_buttons()[0].click()
         self.assertTrue(window.models_section().is_expanded())
@@ -143,7 +143,7 @@ class ModelFoldersSectionTest(IntraPaintTestCase):
         window = self._window(remote)
         with patch(f'{WINDOW_MODULE}.check_backend', return_value=CheckResult(True, checkpoint_count=5)):
             window.check_selected()
-        self.assertEqual(window.models_section().summary(), '5 checkpoint(s)')
+        self.assertEqual(window.models_section().summary(), '5 checkpoints')
         self.assertEqual(window.model_folders().row_texts(),
                          ['Add models in the app that runs this backend, then restart it.'])
         self.assertFalse(window.model_folders().add_folder_button.isVisibleTo(window.model_folders()))

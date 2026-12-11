@@ -103,7 +103,7 @@ class BackendChecksTest(IntraPaintTestCase):
         self.assertEqual(build_checks(CheckResult(True, checkpoint_count=3), 'http://box:8188', '', 'ComfyUI'), [])
         failing = build_checks(CheckResult(True, [Finding(FindingCode.CPU_ONLY_TORCH)], checkpoint_count=3),
                                'http://box:8188', '', 'ComfyUI')
-        self.assertIn((CheckState.PASSED, '3 checkpoint(s) found'),
+        self.assertIn((CheckState.PASSED, '3 checkpoints found'),
                       [(check.state, check.title) for check in failing])
 
     def test_view_reports_actions(self) -> None:
