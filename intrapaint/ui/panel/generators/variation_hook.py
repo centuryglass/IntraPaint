@@ -10,6 +10,8 @@ from PySide6.QtCore import QObject, QPoint, Qt, Signal
 from PySide6.QtGui import QCursor
 from PySide6.QtWidgets import QApplication, QMenu, QWidget
 
+from intrapaint.controller.image_generation.variation_sweep import SweepTarget
+
 # The `QCoreApplication.translate` context for strings in this file
 TR_ID = 'ui.panel.generators.variation_hook'
 
@@ -21,38 +23,56 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
 
 MENU_TEXT_TEST_VARIATIONS = _tr('Test variations...')
 
+# Returns a field's sweep target and its label when its menu opens, or None while the field offers no sweep:
+TargetResolver = Callable[[], Optional[tuple[SweepTarget, str]]]
+
 
 class VariationHook(QObject):
     """Offers "Test variations..." in the context menu of the fields it is installed on.
 
-    `available_check` says whether a config key can be swept right now. No field shows the menu until it is set, or
-    while it rejects the field's key.
+    `available_check` says whether a target can be swept right now. No field shows the menu until it is set, or while
+    it rejects the field's target.
     """
 
-    requested = Signal(str, str)
-    """Emitted with a config key and its field's label when the user chooses "Test variations..."."""
+    requested = Signal(object, str)
+    """Emitted with a `SweepTarget` and its field's label when the user chooses "Test variations..."."""
 
     def __init__(self) -> None:
         super().__init__()
-        self.available_check: Optional[Callable[[str], bool]] = None
+        self.available_check: Optional[Callable[[SweepTarget], bool]] = None
 
     def install(self, field: QWidget, key: str, label: str) -> None:
         """Gives `field` the context menu for config value `key`, shown as `label`."""
-        field.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
-        field.customContextMenuRequested.connect(partial(self._show_menu, key, label))
+        self.install_resolved(field, partial(_fixed_target, key, label))
 
-    def build_menu(self, key: str, label: str) -> Optional[QMenu]:
-        """Returns the context menu for `key`, or None while it can't be swept."""
+    def install_resolved(self, field: QWidget, resolve: TargetResolver) -> None:
+        """Gives `field` the context menu for the target `resolve` returns each time the menu opens."""
+        field.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        field.customContextMenuRequested.connect(partial(self._show_resolved_menu, resolve))
+
+    def build_menu(self, target: SweepTarget, label: str) -> Optional[QMenu]:
+        """Returns the context menu for `target`, or None while it can't be swept."""
         check = self.available_check
-        if check is None or not check(key):  # pylint: disable=not-callable
+        if check is None or not check(target):  # pylint: disable=not-callable
             return None
         menu = QMenu()
         action = menu.addAction(MENU_TEXT_TEST_VARIATIONS)
-        action.triggered.connect(partial(self.requested.emit, key, label))
+        action.triggered.connect(partial(self.requested.emit, target, label))
         return menu
 
-    def _show_menu(self, key: str, label: str, _pos: QPoint) -> None:
-        menu = self.build_menu(key, label)
+    def build_resolved_menu(self, resolve: TargetResolver) -> Optional[QMenu]:
+        """Returns the context menu for the target `resolve` returns now, or None if there is none to sweep."""
+        resolved = resolve()
+        if resolved is None:
+            return None
+        return self.build_menu(*resolved)
+
+    def _show_resolved_menu(self, resolve: TargetResolver, _pos: QPoint) -> None:
+        menu = self.build_resolved_menu(resolve)
         if menu is not None:
             menu.exec(QCursor.pos())
             menu.deleteLater()
+
+
+def _fixed_target(key: str, label: str) -> tuple[SweepTarget, str]:
+    return key, label

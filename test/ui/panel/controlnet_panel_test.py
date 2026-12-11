@@ -1,14 +1,17 @@
 """Tests the ControlNet panel's use of the library's ControlNet types and the saved unit format."""
-from typing import Any
+from typing import Any, Optional
+from unittest import mock
 
 from PySide6.QtCore import QPoint, QSize, Qt
 from PySide6.QtGui import QImage
+from PySide6.QtWidgets import QMenu, QWidget
 from sd_backend_client import CONTROLNET_MODEL_NONE, PREPROCESSOR_NONE, PREPROCESSOR_RES_PARAM_KEY, \
     ControlNetModel, ControlNetPreprocessor, ParameterDef, PreprocessorParams
 
 from intrapaint.config.cache import Cache
 from intrapaint.controller.image_generation.sd_adapters.controlnet_adapter import CONTROLNET_REUSE_IMAGE_CODE, \
     SavedControlNetUnit, to_request_unit
+from intrapaint.controller.image_generation.variation_sweep import ControlNetTarget, SweepTarget
 from intrapaint.ui.input_fields.slider_field import SliderField
 from intrapaint.ui.layout.panel_fit import Orientation
 from intrapaint.ui.panel.controlnet_panel import (ControlNetPanel, SOURCE_GENERATION_AREA_VALUE,
@@ -436,6 +439,111 @@ class ControlNetPanelTest(IntraPaintTestCase):
         self.assertEqual(saved.unit.control_strength, 1.0)
         assert saved.unit.preprocessor is not None
         self.assertEqual(saved.unit.preprocessor.typedef.name, CANNY)
+
+
+LINEART = 'lineart'
+VARIATION_HOOK_MODULE = 'intrapaint.ui.panel.generators.variation_hook'
+
+
+class _ChoosingMenu(QMenu):
+    """A context menu that chooses its first entry in place of opening."""
+
+    def exec(self, *_args) -> None:  # type: ignore[override]
+        """Triggers the first action."""
+        self.actions()[0].trigger()
+
+
+def _menu_request(panel: ControlNetPanel, field: QWidget) -> Optional[tuple[SweepTarget, str]]:
+    """Opens a field's context menu, choosing "Test variations..." if the menu has it, and returns the request it
+    emitted, or None if no menu opened."""
+    requests: list[tuple[SweepTarget, str]] = []
+    panel.variation_hook.requested.connect(lambda *args: requests.append(args))
+    with mock.patch(f'{VARIATION_HOOK_MODULE}.QMenu', _ChoosingMenu):
+        field.customContextMenuRequested.emit(QPoint())
+    panel.variation_hook.requested.disconnect()
+    return requests[0] if len(requests) > 0 else None
+
+
+class ControlNetPanelVariationsTest(IntraPaintTestCase):
+    """Tests which ControlNet panel fields offer "Test variations...", and what they ask to sweep."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        for key in CACHE_KEYS:
+            self.cache.set(key, '')
+
+    def _panel(self, webui: bool = False) -> ControlNetPanel:
+        preprocessors = _preprocessors()
+        preprocessors.append(ControlNetPreprocessor(name=LINEART, parameters=[
+            ParameterDef(key='low_threshold', default_value=100, min_val=0, max_val=255, step_val=1),
+            ParameterDef(key='mode', default_value='balanced', option_list=['fast', 'balanced']),
+            ParameterDef(key='detail', default_value='low', option_list=['low', 'medium', 'high']),
+            ParameterDef(key='invert', default_value=False),
+            ParameterDef(key='gamma', default_value=1.0, min_val=0.0)]))
+        control_types = _control_types()
+        control_types['All']['module_list'].append(LINEART)
+        panel = ControlNetPanel(preprocessors, control_types, CACHE_KEYS, webui, self.cache)
+        panel.variation_hook.available_check = lambda _target: True
+        return panel
+
+    def test_menu_targets_the_selected_unit(self) -> None:
+        """Weight, start, end and a parameter ask to sweep the unit selected when the menu opens, labeled with its
+        tab number."""
+        panel = self._panel()
+        weight, start, end = panel.strength_fields
+        panel.tab_bar.setCurrentIndex(1)
+        key = CACHE_KEYS[1]
+        self.assertEqual(_menu_request(panel, weight), (ControlNetTarget(key, 'control_strength'), 'ControlNet 2 weight'))
+        self.assertEqual(_menu_request(panel, start), (ControlNetTarget(key, 'control_start'), 'ControlNet 2 start'))
+        self.assertEqual(_menu_request(panel, end), (ControlNetTarget(key, 'control_end'), 'ControlNet 2 end'))
+        threshold = next(control for control in panel.parameter_controls
+                         if control.accessibleName() == 'low_threshold')
+        self.assertEqual(_menu_request(panel, threshold),
+                         (ControlNetTarget(key, 'low_threshold', True), 'ControlNet 2 low_threshold'))
+        panel.tab_bar.setCurrentIndex(2)
+        self.assertEqual(_menu_request(panel, weight),
+                         (ControlNetTarget(CACHE_KEYS[2], 'control_strength'), 'ControlNet 3 weight'))
+
+    def test_menu_follows_the_generator_check(self) -> None:
+        """No menu opens while the generator's check rejects the target, such as for a unit that is off."""
+        panel = self._panel()
+        panel.variation_hook.available_check = lambda _target: False
+        self.assertIsNone(_menu_request(panel, panel.strength_fields[0]))
+
+    def test_pending_edit_is_saved_before_the_request(self) -> None:
+        """A slider edit still waiting for the save timer is in `Cache` when the menu checks and emits its target."""
+        panel = self._panel()
+        panel.strength_fields[0].set_value(0.4)
+        saved_weights: list[float] = []
+
+        def _record(*_args) -> None:
+            saved_weights.append(SavedControlNetUnit.from_json(self.cache.get(CACHE_KEY)).unit.control_strength)
+
+        panel.variation_hook.requested.connect(_record)
+        self.assertIsNotNone(_menu_request(panel, panel.strength_fields[0]))
+        self.assertEqual(saved_weights, [0.4])
+
+    def test_only_sweepable_parameters_offer_the_menu(self) -> None:
+        """Bounded numbers, dropdowns and checkboxes offer the menu. An unbounded number doesn't."""
+        panel = self._panel()
+        panel._preprocessor_combobox.setCurrentIndex(panel._preprocessor_index(LINEART))
+        controls = panel.parameter_controls
+        self.assertEqual(len(controls), 5)
+        requested = [_menu_request(panel, control) for control in controls]
+        targets = {request[0].field for request in requested
+                   if request is not None and isinstance(request[0], ControlNetTarget)}
+        self.assertEqual(targets, {'low_threshold', 'mode', 'detail', 'invert'})
+        self.assertEqual(sum(request is None for request in requested), 1)
+
+    def test_hidden_resolution_offers_no_menu(self) -> None:
+        """Resolution has no menu while Pixel perfect hides it, and offers it once shown."""
+        panel = self._panel(webui=True)
+        resolution = next(control for control in panel.parameter_controls if control.accessibleName() == 'Resolution')
+        self.assertIsNone(_menu_request(panel, resolution))
+        assert panel._px_perfect_checkbox is not None
+        panel._px_perfect_checkbox.setChecked(False)
+        self.assertEqual(_menu_request(panel, resolution),
+                         (ControlNetTarget(CACHE_KEY, PREPROCESSOR_RES_PARAM_KEY, True), 'ControlNet 1 Resolution'))
 
 
 class ParameterDefWidgetTest(IntraPaintTestCase):

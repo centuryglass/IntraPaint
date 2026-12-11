@@ -18,6 +18,8 @@ saved values are edited.
   column at the left.
 - The preprocessor preview sits under the preprocessor's type, preprocessor and model in a side panel. A strip moves it
   into a section of its own after Preprocessor, so it gets a column beside the preprocessor controls.
+- The weight, start and end fields, and the preprocessor parameters `is_sweepable_parameter` accepts, offer "Test
+  variations..." through `variation_hook`. Their target is the unit selected when the menu opens.
 """
 # pylint: disable=too-many-lines
 # One panel class: every control edits the selected unit through its load, save and summary methods.
@@ -38,6 +40,7 @@ from intrapaint.config.cache import Cache
 from intrapaint.config.config import ConfigRef
 from intrapaint.controller.image_generation.sd_adapters.controlnet_adapter import CONTROLNET_REUSE_IMAGE_CODE, \
     SavedControlNetUnit, needs_inpainting_mask, select_preprocessor
+from intrapaint.controller.image_generation.variation_sweep import ControlNetTarget, SweepValue
 from intrapaint.ui.ink_style import caution_color
 from intrapaint.ui.input_fields.check_box import CheckBox
 from intrapaint.ui.input_fields.number_field import NumberField
@@ -49,9 +52,10 @@ from intrapaint.ui.modal.modal_utils import open_image_file
 from intrapaint.ui.panel.controlnet_widgets import DOT_SIZE, PREVIEW_IMAGE_SIZE, PreviewImage, UnitList
 from intrapaint.ui.panel.generators.field_pair import FieldPair
 from intrapaint.ui.panel.generators.stable_diffusion_panel import LabeledRows
+from intrapaint.ui.panel.generators.variation_hook import VariationHook
 from intrapaint.ui.widget.elided_label import ElidedLabel
 from intrapaint.ui.widget.parameter_def_widget import create_parameter_field, create_parameter_widget, \
-    is_numeric_field_parameter
+    is_numeric_field_parameter, is_sweepable_parameter
 from intrapaint.util.parameter_def_labels import parameter_label, parameter_tooltip
 from intrapaint.util.shared_constants import EDIT_MODE_INPAINT
 from intrapaint.util.signals_blocked import signals_blocked
@@ -118,6 +122,12 @@ SUMMARY_OFF_STRENGTH = _tr('Weight {weight}, steps {start}-{end}', 'A disabled u
 SUMMARY_OFF_IMAGE_FILE = _tr('Image file: {file_name}', 'A disabled unit\'s summary')
 SUMMARY_OFF_GENERATION_AREA = _tr('Control image: generation area', 'A disabled unit\'s summary')
 
+SWEEP_LABEL = _tr('ControlNet {unit_number} {field}',
+                  'Names a ControlNet unit value in test variations, such as "ControlNet 1 weight"')
+SWEEP_FIELD_WEIGHT = _tr('weight', 'ControlNet unit value named in test variations')
+SWEEP_FIELD_START = _tr('start', 'ControlNet unit value named in test variations')
+SWEEP_FIELD_END = _tr('end', 'ControlNet unit value named in test variations')
+
 # The image upscaling window builds its tile ControlNet unit inputs from these:
 CONTROL_WEIGHT_TITLE = _tr('Control weight:')
 CONTROL_START_STEP_TITLE = _tr('Starting control step:')
@@ -181,6 +191,31 @@ def set_unit_value(unit: ControlNetUnit, field_name: str, value: float) -> Optio
         moved_field = CONTROL_START_FIELD
     setattr(unit, field_name, value)
     return moved_field
+
+
+def unit_sweep_parameter(unit: ControlNetUnit, target: ControlNetTarget) -> Optional[tuple[ParameterDef, SweepValue]]:
+    """Returns the definition a test variations popup reads for one of a unit's values, and the value now set, or None
+    if the value can't be swept.
+
+    Start's range ends at the unit's end, and end's range starts at its start, so a sweep never moves the other bound.
+    A preprocessor parameter can be swept if the unit's preprocessor has it and `is_sweepable_parameter` accepts it.
+    """
+    if not target.preprocessor_parameter:
+        if target.field == CONTROL_STRENGTH_FIELD:
+            return CONTROL_WEIGHT_PARAM, unit.control_strength
+        if target.field == CONTROL_START_FIELD:
+            return CONTROL_START_PARAM.model_copy(update={'max_val': unit.control_end}), unit.control_start
+        if target.field == CONTROL_END_FIELD:
+            return CONTROL_END_PARAM.model_copy(update={'min_val': unit.control_start}), unit.control_end
+        return None
+    preprocessor = unit.preprocessor
+    if preprocessor is None:
+        return None
+    parameter = next((parameter for parameter in preprocessor.typedef.parameters if parameter.key == target.field),
+                     None)
+    if parameter is None or not is_sweepable_parameter(parameter):
+        return None
+    return parameter, preprocessor.parameter_values.get(parameter.key, parameter.default_value)
 
 
 def default_saved_unit() -> SavedControlNetUnit:
@@ -319,6 +354,8 @@ class ControlNetPanel(DockPanel):
         self._preview_placed = True
         self._dynamic_controls: list[QWidget] = []
         self._resolution_field: Optional[QWidget] = None
+        self.variation_hook = VariationHook()
+        """Gives the sweepable fields "Test variations...". The generator sets its check and connects its signal."""
         super().__init__(PANEL_TITLE)
         self.header.set_description(BACKEND_DESCRIPTION_WEBUI if show_webui_options else BACKEND_DESCRIPTION_COMFYUI)
         self.header.reset_button.setToolTip(TOOLTIP_RESET_UNIT)
@@ -504,10 +541,12 @@ class ControlNetPanel(DockPanel):
         self._control_type_combobox.currentTextChanged.connect(self._control_type_changed)
         self._preprocessor_combobox.currentIndexChanged.connect(self._handle_preprocessor_change)
         self._model_combobox.currentIndexChanged.connect(self._handle_model_change)
-        for slider, field_name in ((self._control_strength_slider, CONTROL_STRENGTH_FIELD),
-                                   (self._control_start_slider, CONTROL_START_FIELD),
-                                   (self._control_end_slider, CONTROL_END_FIELD)):
+        for slider, field_name, sweep_label in ((self._control_strength_slider, CONTROL_STRENGTH_FIELD,
+                                                 SWEEP_FIELD_WEIGHT),
+                                                (self._control_start_slider, CONTROL_START_FIELD, SWEEP_FIELD_START),
+                                                (self._control_end_slider, CONTROL_END_FIELD, SWEEP_FIELD_END)):
             slider.valueChanged.connect(lambda value, name=field_name: self._update_control_value(name, value))
+            self.variation_hook.install_resolved(slider, partial(self._sweep_target, field_name, sweep_label))
         if self._vram_checkbox is not None:
             self._vram_checkbox.valueChanged.connect(self._update_low_vram)
         if self._px_perfect_checkbox is not None:
@@ -777,6 +816,21 @@ class ControlNetPanel(DockPanel):
         state = self._units[self._index]
         self._cache().set(state.cache_key, state.saved.to_json())
 
+    def _sweep_target(self, field_name: str, field_label: str, preprocessor_parameter: bool = False
+                      ) -> Optional[tuple[ControlNetTarget, str]]:
+        """Returns the test variations target and label for a value of the selected unit, or None while its field is
+        hidden.
+
+        Saves any pending edit first, so the popup and the run read the unit as the panel shows it.
+        """
+        resolution_hidden = self._px_perfect_checkbox is not None and self._control_unit.pixel_perfect
+        if preprocessor_parameter and field_name == PREPROCESSOR_RES_PARAM_KEY and resolution_hidden:
+            return None
+        if self._cache_timer.isActive():
+            self._save_data_to_cache()
+        target = ControlNetTarget(self._units[self._index].cache_key, field_name, preprocessor_parameter)
+        return target, SWEEP_LABEL.format(unit_number=self._index + 1, field=field_label)
+
     @staticmethod
     def _number_text(value: float) -> str:
         return f'{value:.{STRENGTH_DECIMALS}f}'
@@ -987,6 +1041,10 @@ class ControlNetPanel(DockPanel):
                     parameter_widget.setToolTip(parameter_tooltip(parameter))
                     labeled.append((parameter_label(parameter), parameter_widget))
                 self._dynamic_controls.append(parameter_widget)
+                if is_sweepable_parameter(parameter):
+                    self.variation_hook.install_resolved(parameter_widget,
+                                                         partial(self._sweep_target, parameter.key,
+                                                                 parameter_label(parameter), True))
                 if self._px_perfect_checkbox is not None and parameter.key == PREPROCESSOR_RES_PARAM_KEY:
                     self._resolution_field = parameter_widget
                     parameter_widget.setHidden(self._control_unit.pixel_perfect)
@@ -1105,3 +1163,8 @@ class ControlNetPanel(DockPanel):
     def strength_fields(self) -> list[NumberField]:
         """The weight, start and end fields, in display order."""
         return [self._control_strength_slider, self._control_start_slider, self._control_end_slider]
+
+    @property
+    def parameter_controls(self) -> list[QWidget]:
+        """The selected preprocessor's parameter controls, in panel order."""
+        return list(self._dynamic_controls)

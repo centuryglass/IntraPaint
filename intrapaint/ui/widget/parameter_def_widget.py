@@ -2,7 +2,7 @@
 
 Labels and tooltips come from `intrapaint.util.parameter_def_labels`.
 """
-from typing import Any, Callable, cast
+from typing import Any, Callable, Optional, cast
 
 from sd_backend_client import ParameterDef
 
@@ -68,6 +68,36 @@ def is_numeric_field_parameter(param: ParameterDef) -> bool:
     default = param.default_value
     return isinstance(default, (int, float)) and not isinstance(default, bool) \
         and (param.option_list is None or len(param.option_list) == 0)
+
+
+def parameter_range(param: ParameterDef) -> Optional[tuple[int | float, int | float, int | float]]:
+    """Returns the minimum, maximum and step of the `SliderField` `create_parameter_field` makes for a parameter, or
+    None if it makes no slider: the parameter isn't numeric, or its range is unbounded or wider than an int."""
+    if not is_numeric_field_parameter(param):
+        return None
+    parameter, _ = _parameter_and_value(param, param.default_value)
+    minimum, maximum = parameter.minimum, parameter.maximum
+    if not isinstance(minimum, (int, float)) or not isinstance(maximum, (int, float)) \
+            or minimum < INT_MIN or maximum > INT_MAX:
+        return None
+    step = parameter.single_step
+    if step is None:
+        step = 1 if parameter.type_name == TYPE_INT else 0.01
+    return minimum, maximum, step
+
+
+def parameter_options(param: ParameterDef) -> Optional[list[tuple[str, str]]]:
+    """Returns a dropdown parameter's options, each with the text its control shows, or None if it has no options."""
+    if param.option_list is None or len(param.option_list) == 0:
+        return None
+    return [(str(option), str(option)) for option in param.option_list]
+
+
+def is_sweepable_parameter(param: ParameterDef) -> bool:
+    """Returns whether a test variations run can sweep a parameter: a checkbox, a dropdown, or a number with a
+    `parameter_range`."""
+    return isinstance(param.default_value, bool) or parameter_options(param) is not None \
+        or parameter_range(param) is not None
 
 
 def create_parameter_field(param: ParameterDef, value: Any, on_changed: Callable[[Any], None]) -> NumberField:

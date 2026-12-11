@@ -7462,6 +7462,18 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
         <source>That is more than {limit} images. Test fewer values or fewer images per value.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <location filename="../../ui/modal/variation_sweep_modal.py"/>
+        <source>On</source>
+        <comment>Test variations option for a checkbox setting</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/modal/variation_sweep_modal.py"/>
+        <source>Off</source>
+        <comment>Test variations option for a checkbox setting</comment>
+        <translation type="unfinished"></translation>
+    </message>
     <message numerus="yes">
         <location filename="../../ui/modal/variation_sweep_modal.py"/>
         <source>Generate %n image(s)</source>
@@ -7732,6 +7744,30 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
         <location filename="../../ui/panel/controlnet_panel.py"/>
         <source>Control image: generation area</source>
         <comment>A disabled unit's summary</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/controlnet_panel.py"/>
+        <source>ControlNet {unit_number} {field}</source>
+        <comment>Names a ControlNet unit value in test variations, such as "ControlNet 1 weight"</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/controlnet_panel.py"/>
+        <source>weight</source>
+        <comment>ControlNet unit value named in test variations</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/controlnet_panel.py"/>
+        <source>start</source>
+        <comment>ControlNet unit value named in test variations</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/controlnet_panel.py"/>
+        <source>end</source>
+        <comment>ControlNet unit value named in test variations</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>

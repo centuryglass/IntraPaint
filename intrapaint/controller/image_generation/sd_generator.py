@@ -22,19 +22,20 @@ from intrapaint.controller.image_generation.image_generator import ImageGenerato
 from intrapaint.config.saved_backends import BackendTarget, load_backends
 from intrapaint.controller.image_generation.mask_blur import blur_extent_in_image, blurred_mask_estimate, grow_mask
 from intrapaint.controller.image_generation.sd_adapters.controlnet_adapter import CONTROLNET_REUSE_IMAGE_CODE, \
-    SavedControlNetUnit
+    SavedControlNetUnit, skip_reason
 from intrapaint.controller.image_generation.sd_adapters.image_adapter import pil_to_qimage, qimage_to_pil
 from intrapaint.controller.image_generation.sd_adapters.soft_inpainting_adapter import save_parameter_defs
 from intrapaint.controller.image_generation.sd_adapters.progress_adapter import progress_status_update
-from intrapaint.controller.image_generation.variation_sweep import VariationSweep
+from intrapaint.controller.image_generation.variation_sweep import ControlNetTarget, SweepTarget, SweepValue, \
+    VariationSweep
 from intrapaint.image.layers.canvas_ops import scale_all_layers
 from intrapaint.image.layers.image_stack_queries import selection_gen_area
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.modal.modal_utils import show_error_dialog
 from intrapaint.ui.modal.settings_modal import SettingsModal
-from intrapaint.ui.modal.variation_sweep_modal import variation_popup
+from intrapaint.ui.modal.variation_sweep_modal import parameter_popup, variation_popup
 from intrapaint.ui.layout.panel_fit import held_weakly
-from intrapaint.ui.panel.controlnet_panel import ControlNetPanel
+from intrapaint.ui.panel.controlnet_panel import ControlNetPanel, unit_sweep_parameter
 from intrapaint.ui.panel.generators.stable_diffusion_panel import AdvancedControls, StableDiffusionPanel
 from intrapaint.ui.window.extra_network_window import ExtraNetworkWindow
 from intrapaint.ui.window.main_window import MainWindow
@@ -175,16 +176,44 @@ class SDGenerator(ImageGenerator, ABC):
     def sweep_keys(self) -> set[str]:
         """Returns the `Cache` keys a test variations run can sweep on this backend in the current edit mode."""
 
-    def can_sweep(self, key: str) -> bool:
-        """Returns whether a test variations run can start for config value `key` now."""
-        return not self._session.generating and key in self.sweep_keys()
+    def can_sweep(self, target: SweepTarget) -> bool:
+        """Returns whether a test variations run can start for a config key or ControlNet value now."""
+        if self._session.generating:
+            return False
+        if isinstance(target, str):
+            return target in self.sweep_keys()
+        return self._controlnet_sweep_parameter(target) is not None
 
-    def show_variation_popup(self, key: str, label: str) -> None:
-        """Opens the test variations popup for config value `key`, and runs the sweep if the user confirms it."""
-        if not self.can_sweep(key):
+    def _controlnet_sweep_parameter(self, target: ControlNetTarget) -> Optional[tuple[ParameterDef, SweepValue]]:
+        """Returns the definition and current value of a ControlNet value a test variations run can sweep now, or None.
+
+        The value's unit must be one of this backend's, and requests in the current edit mode must not skip it
+        (`skip_reason`). A unit whose image file is missing passes: its runs log the error.
+        """
+        if target.cache_key not in self.get_controlnet_unit_cache_keys():
+            return None
+        cache = self._cache()
+        try:
+            saved = SavedControlNetUnit.from_json(cache.get(target.cache_key))
+        except ValueError:
+            return None
+        if skip_reason(saved, cache.get(Cache.EDIT_MODE) == EDIT_MODE_INPAINT) is not None:
+            return None
+        return unit_sweep_parameter(saved.unit, target)
+
+    def show_variation_popup(self, target: SweepTarget, label: str) -> None:
+        """Opens the test variations popup for a config key or ControlNet value, and runs the sweep if the user
+        confirms it."""
+        if not self.can_sweep(target):
             return
         cache = self._cache()
-        popup = variation_popup(cache, key, label, cache.get(Cache.SEED), self._window)
+        if isinstance(target, str):
+            popup = variation_popup(cache, target, label, cache.get(Cache.SEED), self._window)
+        else:
+            sweep_parameter = self._controlnet_sweep_parameter(target)
+            assert sweep_parameter is not None
+            parameter, value = sweep_parameter
+            popup = parameter_popup(target, parameter, value, label, cache.get(Cache.SEED), self._window)
         accepted = popup.exec() == QDialog.DialogCode.Accepted
         sweep = popup.sweep() if accepted else None
         popup.deleteLater()
@@ -489,6 +518,8 @@ class SDGenerator(ImageGenerator, ABC):
                                                            self._show_extended_controlnet_options,
                                                            self._cache())
                         controlnet_panel.request_preview.connect(self.controlnet_preprocessor_preview)
+                        controlnet_panel.variation_hook.available_check = held_weakly(self.can_sweep)
+                        controlnet_panel.variation_hook.requested.connect(self.show_variation_popup)
                         self._controlnet_panel = controlnet_panel
                 except (KeyError, RuntimeError) as err:
                     logger.error(f'Loading ControlNet failed. {err.__class__}: {err}')
