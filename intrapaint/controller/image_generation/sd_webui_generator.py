@@ -22,6 +22,7 @@ from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.image_generation.sd_adapters.credentials_adapter import (create_webservice,
                                                                                     login_without_prompt)
 from intrapaint.controller.image_generation.sd_adapters.image_adapter import pil_to_qimage, qimage_to_pil
+from intrapaint.controller.image_generation.sd_adapters.controlnet_adapter import UnitOverride
 from intrapaint.controller.image_generation.sd_adapters.params_adapter import apply_sweep_value, backend_sweep_keys, \
     build_webui_body, build_upscale_params, SCHEDULER_AUTOMATIC
 from intrapaint.controller.image_generation.variation_sweep import VariationSweep
@@ -538,10 +539,13 @@ class SDWebUIGenerator(SDGenerator):
                 source_image = self._scale_and_crop_gen_qimage(source_image)
                 mask_image = self._scale_and_crop_gen_qimage(mask_image)
 
-        request_body = build_webui_body(cache, self._app_config(), edit_mode, source_image, mask_image)
-        if crop_bounds is not None:
-            request_body.inpaint_full_res = False
-            request_body.inpaint_full_res_padding = None
+        def _build_body(unit_override: Optional[UnitOverride] = None) -> DiffusionRequestBody:
+            body = build_webui_body(cache, self._app_config(), edit_mode, source_image, mask_image, unit_override)
+            if crop_bounds is not None:
+                body.inpaint_full_res = False
+                body.inpaint_full_res_padding = None
+            return body
+
         if edit_mode == EDIT_MODE_INPAINT:
             submit = webservice.submit_inpaint
         elif edit_mode == EDIT_MODE_IMG2IMG:
@@ -552,14 +556,20 @@ class SDWebUIGenerator(SDGenerator):
 
         requests: list[tuple[int, DiffusionRequestBody]] = []
         if variation is None:
-            requests.append((0, request_body))
+            requests.append((0, _build_body()))
         else:
+            # A ControlNet value can't be patched into a built request, so each ControlNet value gets its own build:
+            request_body = _build_body() if variation.controlnet is None else None
             for value_num, value in enumerate(variation.values):
-                value_body = request_body.model_copy(deep=True)
+                if request_body is None:
+                    assert variation.controlnet is not None
+                    value_body = _build_body(UnitOverride(variation.controlnet, value))
+                else:
+                    value_body = request_body.model_copy(deep=True)
+                    apply_sweep_value(cache, value_body, variation.key, value)
                 value_body.batch_size = variation.images_per_value
                 value_body.n_iter = 1
                 value_body.seed = variation.seed
-                apply_sweep_value(cache, value_body, variation.key, value)
                 requests.append((value_num * variation.images_per_value, value_body))
         try:
             info: Optional[GenerationInfoData] = None

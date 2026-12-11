@@ -23,6 +23,7 @@ from sd_backend_client.api.shared_data.controlnet.controlnet_constants import ST
 
 from intrapaint.config.cache import Cache
 from intrapaint.controller.image_generation.sd_adapters.image_adapter import qimage_to_pil
+from intrapaint.controller.image_generation.variation_sweep import ControlNetTarget, SweepValue
 from intrapaint.util.visual.pil_image_utils import PIL_OPEN_FORMATS
 
 logger = logging.getLogger(__name__)
@@ -168,12 +169,58 @@ def needs_inpainting_mask(unit: ControlNetUnit) -> bool:
         is not None
 
 
+# `skip_reason` results:
+SKIP_OFF = 'Skipping ControlNet unit: it is off.'
+SKIP_NEEDS_MASK = 'Skipping ControlNet unit: its inpainting preprocessor needs the inpainting mask.'
+SKIP_NO_MODEL = 'Skipping ControlNet unit: no model is set, and its preprocessor needs one.'
+
+
+def skip_reason(saved: SavedControlNetUnit, inpainting: bool = True) -> Optional[str]:
+    """Returns why requests skip a saved unit whatever its image, or None if they send it.
+
+    A unit is skipped when it is off (`SKIP_OFF`), when it `needs_inpainting_mask` and `inpainting` is False
+    (`SKIP_NEEDS_MASK`), or when it has no model and no model-free preprocessor (`SKIP_NO_MODEL`). `to_request_unit`
+    also skips a unit whose image file can't be loaded.
+    """
+    if not saved.enabled:
+        return SKIP_OFF
+    unit = saved.unit
+    if not inpainting and needs_inpainting_mask(unit):
+        return SKIP_NEEDS_MASK
+    if unit.model is None and (unit.preprocessor is None or not unit.preprocessor.typedef.model_free):
+        return SKIP_NO_MODEL
+    return None
+
+
+@dataclass(frozen=True)
+class UnitOverride:
+    """A value a test variations run sends in place of one of a saved unit's own values."""
+    target: ControlNetTarget
+    value: SweepValue
+
+    def apply(self, saved: SavedControlNetUnit) -> None:
+        """Sets the target value of `saved`, a unit parsed from `target.cache_key`.
+
+        Raises
+        ------
+        ValueError
+            If the unit has no preprocessor parameter named by the target, or the library rejects the value, such as a
+            starting step above the ending step.
+        """
+        target = self.target
+        if not target.preprocessor_parameter:
+            setattr(saved.unit, target.field, self.value)
+            return
+        preprocessor = saved.unit.preprocessor
+        if preprocessor is None or all(parameter.key != target.field for parameter in preprocessor.typedef.parameters):
+            raise ValueError(f'ControlNet unit "{target.cache_key}" has no preprocessor parameter "{target.field}"')
+        preprocessor.parameter_values[target.field] = self.value
+
+
 def to_request_unit(saved: SavedControlNetUnit, source_image: Optional[QImage],
                     source_is_init_image: bool, inpainting: bool = True) -> Optional[ControlNetUnit]:
-    """Returns the library unit to send for a saved unit, or None if the unit is disabled or unusable.
-
-    A unit is unusable when it has neither a model nor a preprocessor, when it has no model and its preprocessor needs
-    one, or when its image file can't be loaded.
+    """Returns the library unit to send for a saved unit, or None if `skip_reason` gives a reason to skip it, or its
+    image file can't be loaded.
 
     Parameters
     ----------
@@ -188,15 +235,12 @@ def to_request_unit(saved: SavedControlNetUnit, source_image: Optional[QImage],
     inpainting: bool
         Whether the request inpaints. Without inpainting, units that `needs_inpainting_mask` are skipped.
     """
-    if not saved.enabled:
+    reason = skip_reason(saved, inpainting)
+    if reason is not None:
+        if reason != SKIP_OFF:
+            logger.info(reason)
         return None
     unit = saved.unit
-    if not inpainting and needs_inpainting_mask(unit):
-        logger.info('Skipping ControlNet unit: its inpainting preprocessor needs the inpainting mask.')
-        return None
-    if unit.model is None and (unit.preprocessor is None or not unit.preprocessor.typedef.model_free):
-        logger.info('Skipping ControlNet unit: no model is set, and its preprocessor needs one.')
-        return None
     image: Optional[Image.Image] = None
     if saved.image_string == CONTROLNET_REUSE_IMAGE_CODE:
         if not source_is_init_image and source_image is not None:
@@ -217,11 +261,13 @@ def to_request_unit(saved: SavedControlNetUnit, source_image: Optional[QImage],
 
 
 def load_request_units(cache: Cache, cache_keys: list[str], source_image: Optional[QImage],
-                       source_is_init_image: bool, inpainting: bool = True) -> list[ControlNetUnit]:
+                       source_is_init_image: bool, inpainting: bool = True,
+                       override: Optional[UnitOverride] = None) -> list[ControlNetUnit]:
     """Returns the library units to send for the saved units under a list of cache keys, skipping unusable units.
 
-    An empty cached value, the default for a unit the user never configured, is skipped without logging an error. See
-    `to_request_unit` for the parameters.
+    An empty cached value, the default for a unit the user never configured, is skipped without logging an error.
+    `override` is applied to the parsed unit under its target's key before conversion, never to `cache`, and raises
+    `ValueError` as `UnitOverride.apply` describes. See `to_request_unit` for the other parameters.
     """
     units: list[ControlNetUnit] = []
     for cache_key in cache_keys:
@@ -233,6 +279,8 @@ def load_request_units(cache: Cache, cache_keys: list[str], source_image: Option
         except (KeyError, ValueError) as err:
             logger.error(f'Skipping invalid ControlNet unit "{cache_key}": {err}')
             continue
+        if override is not None and override.target.cache_key == cache_key:
+            override.apply(saved)
         request_unit = to_request_unit(saved, source_image, source_is_init_image, inpainting)
         if request_unit is not None:
             units.append(request_unit)

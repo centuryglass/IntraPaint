@@ -1,20 +1,23 @@
-"""Popup modals that set up a test variations run for one numeric or dropdown generation setting.
+"""Popup modals that set up a test variations run for one numeric, dropdown or checkbox generation setting.
 
 The popup is the run's confirmation step: nothing generates until its "Generate N images" button is pressed. Enter
 never presses it, so a value typed into a field can't start a run. It refuses a run of more than `MAX_SWEEP_IMAGES`
-images. `variation_popup` picks the popup for a setting.
+images. The popups take their ranges and options as arguments: `variation_popup` reads them from a `Config` value,
+and `parameter_popup` from a ControlNet value's `ParameterDef`.
 """
-from typing import Iterable, Optional
+from typing import Iterable, Optional, Sequence
 
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QIcon, QKeyEvent
 from PySide6.QtWidgets import QAbstractSpinBox, QApplication, QCheckBox, QDialog, QDoubleSpinBox, QGridLayout, \
     QLabel, QScrollArea, QSpinBox, QVBoxLayout, QWidget
+from sd_backend_client import ParameterDef
 
 from intrapaint.config.config import Config
-from intrapaint.controller.image_generation.variation_sweep import MAX_SWEEP_IMAGES, VariationSweep, resolve_seed, \
-    step_decimals, sweep_values
+from intrapaint.controller.image_generation.variation_sweep import MAX_SWEEP_IMAGES, ControlNetTarget, SweepTarget, \
+    SweepValue, VariationSweep, resolve_seed, step_decimals, sweep_values
 from intrapaint.ui.modal.dialog_footer import DialogFooter
+from intrapaint.ui.widget.parameter_def_widget import parameter_options, parameter_range
 from intrapaint.util.layout import add_layout
 from intrapaint.util.parameter import TYPE_STR
 from intrapaint.util.shared_constants import APP_ICON_PATH
@@ -39,6 +42,8 @@ DESCRIPTION_IMAGES_PER_VALUE = _tr('Each value gets the same images: image 1 of 
 LABEL_OPTIONS = _tr('Options to test:')
 VALUES_PREVIEW = _tr('Values: {values}')
 STATUS_TOO_MANY = _tr('That is more than {limit} images. Test fewer values or fewer images per value.')
+OPTION_ON = _tr('On', 'Test variations option for a checkbox setting')
+OPTION_OFF = _tr('Off', 'Test variations option for a checkbox setting')
 
 # The number of values the popup offers by default:
 DEFAULT_VALUE_COUNT = 5
@@ -53,14 +58,15 @@ VISIBLE_OPTION_ROWS = 10
 class SweepPopup(QDialog):
     """The parts every test variations popup shares: the seed, images per value, total, limit and Generate button.
 
-    `seed` is the cached seed. A seed of -1 is resolved once when the popup opens, and the popup names the seed every
-    value uses. A subclass adds its value fields between the seed text and `images_box`'s row, then calls
-    `_finish_layout`. `sweep` returns the run to start once the dialog is accepted.
+    `target` is the `Cache` key or ControlNet value to sweep. `seed` is the cached seed. A seed of -1 is resolved once
+    when the popup opens, and the popup names the seed every value uses. A subclass adds its value fields between the
+    seed text and `images_box`'s row, then calls `_finish_layout`. `sweep` returns the run to start once the dialog is
+    accepted.
     """
 
-    def __init__(self, key: str, label: str, seed: int | str, parent: Optional[QWidget] = None) -> None:
+    def __init__(self, target: SweepTarget, label: str, seed: int | str, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
-        self._key = key
+        self._target = target
         self._label = label
         self._seed = resolve_seed(seed)
         self._min_width = 0
@@ -107,6 +113,16 @@ class SweepPopup(QDialog):
     def _described_sweep(self) -> VariationSweep:
         """Returns the run the fields describe, whatever its size."""
         raise NotImplementedError()
+
+    def _make_sweep(self, values: tuple[SweepValue, ...], decimals: int = 0,
+                    option_text: tuple[tuple[SweepValue, str], ...] = ()) -> VariationSweep:
+        """Returns a run of `values` on the popup's target. `option_text` is kept only for a ControlNet target, whose
+        captions can't read option text from a `Config`."""
+        target = self._target
+        if isinstance(target, ControlNetTarget):
+            return VariationSweep(target.cache_key, self._label, values, self.images_box.value(), self._seed, decimals,
+                                  target, option_text)
+        return VariationSweep(target, self._label, values, self.images_box.value(), self._seed, decimals)
 
     @property
     def generate_button_enabled(self) -> bool:
@@ -161,18 +177,15 @@ class SweepPopup(QDialog):
 
 
 class VariationSweepModal(SweepPopup):
-    """Asks for the values of one numeric config setting to test, and how many images each value gets.
+    """Asks for the values of one numeric setting to test, and how many images each value gets.
 
-    The range fields default to the setting's full range from `Config.get_range`.
+    The range fields default to the setting's full range, from `minimum` to `maximum`. `step` is the setting's
+    smallest change, and an int `step` makes the values ints.
     """
 
-    def __init__(self, config: Config, key: str, label: str, seed: int | str,
-                 parent: Optional[QWidget] = None) -> None:
-        minimum, maximum, step = config.get_range(key)
-        if minimum is None or maximum is None or step is None:
-            raise ValueError(f'Config key {key} needs a numeric range')
-        super().__init__(key, label, seed, parent)
-        self._config = config
+    def __init__(self, target: SweepTarget, label: str, seed: int | str, minimum: int | float, maximum: int | float,
+                 step: int | float, parent: Optional[QWidget] = None) -> None:
+        super().__init__(target, label, seed, parent)
         self._step = step
         self._decimals = step_decimals(step)
         self._values_label = QLabel(self)
@@ -232,12 +245,12 @@ class VariationSweepModal(SweepPopup):
         layout.addWidget(self._values_label)
 
     def _show_values(self, sweep: VariationSweep) -> None:
-        self._values_label.setText(VALUES_PREVIEW.format(values=', '.join(sweep.format_value(value, self._config)
+        self._values_label.setText(VALUES_PREVIEW.format(values=', '.join(sweep.format_value(value)
                                                                           for value in sweep.values)))
 
     def _described_sweep(self) -> VariationSweep:
         values = sweep_values(self._start_box.value(), self._end_box.value(), self._count_box.value(), self._step)
-        return VariationSweep(self._key, self._label, values, self.images_box.value(), self._seed, self._decimals)
+        return self._make_sweep(values, self._decimals)
 
 
 class _OptionScrollArea(QScrollArea):
@@ -249,24 +262,24 @@ class _OptionScrollArea(QScrollArea):
 
 
 class OptionSweepModal(SweepPopup):
-    """Asks which options of one dropdown config setting to test, and how many images each option gets.
+    """Asks which options of one dropdown or checkbox setting to test, and how many images each option gets.
 
-    The options are listed as checkboxes in their config order, showing their display text, with only the current
-    value checked at first. The run tests the checked options in that order.
+    `options` pairs each option with its display text. They are listed as checkboxes in that order, with only
+    `current` checked at first. The run tests the checked options in that order.
     """
 
-    def __init__(self, config: Config, key: str, label: str, seed: int | str,
+    def __init__(self, target: SweepTarget, label: str, seed: int | str,
+                 options: Sequence[tuple[SweepValue, str]], current: SweepValue,
                  parent: Optional[QWidget] = None) -> None:
-        super().__init__(key, label, seed, parent)
-        current = config.get(key)
+        super().__init__(target, label, seed, parent)
+        self._option_text = tuple(options)
         self._layout.addWidget(QLabel(LABEL_OPTIONS, self))
         option_list = QWidget()
         option_layout = QVBoxLayout(option_list)
-        self._option_boxes: list[tuple[str, QCheckBox]] = []
-        for option in config.get_options(key):
-            option = str(option)
-            box = QCheckBox(config.get_option_display(key, option), option_list)
-            box.setChecked(option == current)
+        self._option_boxes: list[tuple[SweepValue, QCheckBox]] = []
+        for option, text in self._option_text:
+            box = QCheckBox(text, option_list)
+            box.setChecked(option == current and type(option) is type(current))
             box.toggled.connect(self._update_values)
             option_layout.addWidget(box)
             self._option_boxes.append((option, box))
@@ -296,21 +309,54 @@ class OptionSweepModal(SweepPopup):
         """Returns the option checkboxes, in option order."""
         return [box for _option, box in self._option_boxes]
 
-    def set_checked(self, options: Iterable[str], images_per_value: int = 1) -> None:
+    def set_checked(self, options: Iterable[SweepValue], images_per_value: int = 1) -> None:
         """Checks exactly the given untranslated options and sets the image count, as if the user had."""
-        checked = set(options)
+        checked = list(options)
         for option, box in self._option_boxes:
-            box.setChecked(option in checked)
+            box.setChecked(any(option == value and type(option) is type(value) for value in checked))
         self.images_box.setValue(images_per_value)
 
     def _described_sweep(self) -> VariationSweep:
         values = tuple(option for option, box in self._option_boxes if box.isChecked())
-        return VariationSweep(self._key, self._label, values, self.images_box.value(), self._seed)
+        return self._make_sweep(values, option_text=self._option_text)
 
 
 def variation_popup(config: Config, key: str, label: str, seed: int | str,
                     parent: Optional[QWidget] = None) -> SweepPopup:
-    """Returns the test variations popup for config value `key`: checkboxes for a dropdown, a range otherwise."""
+    """Returns the test variations popup for config value `key`: checkboxes for a dropdown, a range otherwise.
+
+    Raises
+    ------
+    ValueError
+        If a value that isn't a dropdown has no numeric range.
+    """
     if config.get_data_type(key) == TYPE_STR:
-        return OptionSweepModal(config, key, label, seed, parent)
-    return VariationSweepModal(config, key, label, seed, parent)
+        options = [(str(option), config.get_option_display(key, str(option))) for option in config.get_options(key)]
+        return OptionSweepModal(key, label, seed, options, config.get(key), parent)
+    minimum, maximum, step = config.get_range(key)
+    if minimum is None or maximum is None or step is None:
+        raise ValueError(f'Config key {key} needs a numeric range')
+    return VariationSweepModal(key, label, seed, minimum, maximum, step, parent)
+
+
+def parameter_popup(target: ControlNetTarget, parameter: ParameterDef, current: SweepValue, label: str,
+                    seed: int | str, parent: Optional[QWidget] = None) -> SweepPopup:
+    """Returns the test variations popup for a ControlNet value defined by `parameter`, now set to `current`.
+
+    A checkbox parameter lists On and Off, a dropdown parameter lists its options as its control shows them, and a
+    numeric one offers its range and step.
+
+    Raises
+    ------
+    ValueError
+        If the parameter has no options and no finite range (`parameter_range`).
+    """
+    if isinstance(parameter.default_value, bool):
+        return OptionSweepModal(target, label, seed, ((True, OPTION_ON), (False, OPTION_OFF)), current, parent)
+    options = parameter_options(parameter)
+    if options is not None:
+        return OptionSweepModal(target, label, seed, options, current, parent)
+    value_range = parameter_range(parameter)
+    if value_range is None:
+        raise ValueError(f'Parameter {parameter.key} needs options or a finite range')
+    return VariationSweepModal(target, label, seed, *value_range, parent=parent)

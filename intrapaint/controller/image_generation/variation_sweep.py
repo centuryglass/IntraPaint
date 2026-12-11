@@ -1,9 +1,12 @@
 """Describes a fixed-seed test variations run: one generation setting swept across a list of values.
 
-A numeric setting's values are numbers, and a dropdown's values are its untranslated `Cache` options.
+A sweep sets either a `Cache` value or one value of a ControlNet unit (`ControlNetTarget`). A numeric setting's values
+are numbers, a `Cache` dropdown's values are its untranslated options, and a ControlNet preprocessor parameter's values
+are its own options or bools.
 
 A sweep never writes its values into `Cache`. The generators patch each built request with `apply_sweep_value`
-(`sd_adapters/params_adapter.py`), so normal generation and the panel are untouched by a run. Every value gets the
+(`sd_adapters/params_adapter.py`), or build each ControlNet value's request with a `UnitOverride`
+(`sd_adapters/controlnet_adapter.py`), so normal generation and the panels are untouched by a run. Every value gets the
 same seed sequence: image `n` of each value uses `seed + n`.
 """
 import random
@@ -29,8 +32,9 @@ OPTION_CAPTION = _tr('{parameter} {value}', 'Test variations option caption, suc
 # The most images one sweep may generate, counting every value's images:
 MAX_SWEEP_IMAGES = 32
 
-# One swept value: a number for a numeric setting, an untranslated option for a dropdown.
-SweepValue = int | float | str
+# One swept value: a number for a numeric setting, an untranslated option for a dropdown, or a bool for a ControlNet
+# preprocessor checkbox.
+SweepValue = bool | int | float | str
 
 # A random seed resolved for a sweep stays below this, a limit both the WebUI and ComfyUI accept:
 RANDOM_SEED_LIMIT = 2 ** 32
@@ -75,12 +79,31 @@ def resolve_seed(seed: int | str) -> int:
 
 
 @dataclass(frozen=True)
+class ControlNetTarget:
+    """One value of a saved ControlNet unit that a sweep can set.
+
+    `cache_key` is the unit's `Cache.CONTROLNET_ARGS_*` key. `field` is a `ControlNetUnit` field (`control_strength`,
+    `control_start` or `control_end`), or a key of the unit's preprocessor parameters when `preprocessor_parameter` is
+    set.
+    """
+
+    cache_key: str
+    field: str
+    preprocessor_parameter: bool = False
+
+
+# What a "Test variations..." menu entry sweeps: a `Cache` key, or a ControlNet unit's value.
+SweepTarget = str | ControlNetTarget
+
+
+@dataclass(frozen=True)
 class VariationSweep:
     """One generation setting's values to test, with the seed and image count every value shares.
 
-    `key` is the `Cache` key the values stand in for, and `label` its display name. `seed` is already resolved, never
-    -1. Results are ordered by value, then by image: result `i` is image `i % images_per_value` of value
-    `i // images_per_value`, and uses seed `seed + i % images_per_value`.
+    `key` is the `Cache` key the values stand in for, and `label` its display name. A ControlNet sweep sets
+    `controlnet`, whose `cache_key` is also `key`, and `option_text`, the display text of each option it can test.
+    `seed` is already resolved, never -1. Results are ordered by value, then by image: result `i` is image
+    `i % images_per_value` of value `i // images_per_value`, and uses seed `seed + i % images_per_value`.
     """
 
     key: str
@@ -89,6 +112,17 @@ class VariationSweep:
     images_per_value: int
     seed: int
     decimals: int = 0
+    controlnet: Optional[ControlNetTarget] = None
+    option_text: tuple[tuple[SweepValue, str], ...] = ()
+
+    def __post_init__(self) -> None:
+        if self.controlnet is not None and self.controlnet.cache_key != self.key:
+            raise ValueError(f'ControlNet sweep key {self.key} does not match its unit {self.controlnet.cache_key}')
+
+    @property
+    def target(self) -> SweepTarget:
+        """The `Cache` key or ControlNet value the sweep sets."""
+        return self.key if self.controlnet is None else self.controlnet
 
     @property
     def image_count(self) -> int:
@@ -99,16 +133,21 @@ class VariationSweep:
         """Returns the value result `result_index` (zero is the first generated image) was generated with."""
         return self.values[result_index // self.images_per_value]
 
-    def format_value(self, value: SweepValue, config: Config) -> str:
-        """Returns a value as text: a number with the decimals of the setting's step, or an option as its dropdown
-        shows it. `config` is the config that holds the swept setting."""
-        if isinstance(value, str):
-            return config.get_option_display(self.key, value)
+    def format_value(self, value: SweepValue, config: Optional[Config] = None) -> str:
+        """Returns a value as text: a number with the decimals of the setting's step, or an option as its control
+        shows it. `config` is the config that holds a swept `Cache` dropdown."""
+        for option, text in self.option_text:
+            if option == value and type(option) is type(value):
+                return text
+        if isinstance(value, (str, bool)):
+            if config is not None and isinstance(value, str):
+                return config.get_option_display(self.key, value)
+            return str(value)
         if isinstance(value, int) or self.decimals == 0:
             return str(int(round(value)))
         return f'{value:.{self.decimals}f}'.rstrip('0').rstrip('.')
 
-    def caption(self, value: SweepValue, config: Config) -> str:
+    def caption(self, value: SweepValue, config: Optional[Config] = None) -> str:
         """Returns the caption of an option generated with `value`, such as "CFG scale 7.5". `config` is the config
         that holds the swept setting."""
         return OPTION_CAPTION.format(parameter=self.label, value=self.format_value(value, config))

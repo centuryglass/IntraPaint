@@ -1,7 +1,7 @@
 """Tests for the test variations sweep description: its values, seed and captions."""
 from intrapaint.config.cache import Cache
-from intrapaint.controller.image_generation.variation_sweep import RANDOM_SEED_LIMIT, VariationSweep, resolve_seed, \
-    step_decimals, sweep_values
+from intrapaint.controller.image_generation.variation_sweep import RANDOM_SEED_LIMIT, ControlNetTarget, \
+    VariationSweep, resolve_seed, step_decimals, sweep_values
 from intrapaint.controller.image_generation.sd_adapters.params_adapter import backend_sweep_keys
 from intrapaint.util.shared_constants import EDIT_MODE_IMG2IMG, EDIT_MODE_INPAINT, EDIT_MODE_TXT2IMG
 from test.base_test_case import IntraPaintTestCase
@@ -62,6 +62,20 @@ class VariationSweepTest(IntraPaintTestCase):
         self.assertEqual(steps.caption(20, self.cache), 'Steps 20')
         sampler = VariationSweep(Cache.SAMPLING_METHOD, 'Sampling method', ('DPM++ 2M',), 1, 99)
         self.assertEqual(sampler.caption('DPM++ 2M', self.cache), 'Sampling method DPM++ 2M')
+
+    def test_controlnet_captions(self) -> None:
+        """A ControlNet sweep captions numbers by its step and options by their own text, and targets its unit."""
+        weight = ControlNetTarget(Cache.CONTROLNET_ARGS_0_COMFYUI, 'control_strength')
+        sweep = VariationSweep(weight.cache_key, 'ControlNet 1 weight', (0.6, 1.25), 1, 0, 2, weight)
+        self.assertEqual(sweep.target, weight)
+        self.assertEqual(sweep.caption(0.6), 'ControlNet 1 weight 0.6')
+        invert = ControlNetTarget(Cache.CONTROLNET_ARGS_1_COMFYUI, 'invert', True)
+        sweep = VariationSweep(invert.cache_key, 'ControlNet 2 invert', (True, False), 1, 0, 0, invert,
+                               ((True, 'On'), (False, 'Off')))
+        self.assertEqual([sweep.caption(value, self.cache) for value in sweep.values],
+                         ['ControlNet 2 invert On', 'ControlNet 2 invert Off'])
+        with self.assertRaises(ValueError):
+            VariationSweep(Cache.CONTROLNET_ARGS_0_COMFYUI, 'ControlNet 1 invert', (True,), 1, 0, 0, invert)
 
     def test_backend_sweep_keys(self) -> None:
         """Both backends sweep steps, CFG scale, denoising strength, the sampler and the scheduler, only ComfyUI sweeps

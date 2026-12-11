@@ -1,6 +1,6 @@
 # AI Inpainting with IntraPaint
 
-I’ve spent the last two years experimenting with AI-driven image editing, and I’ve collected some useful tricks to get
+I’ve spent years experimenting with AI-driven image editing, and I’ve collected some useful tricks to get
 the best results with inpainting.  This guide will help you get the results you want with minimal hassle.
 
 If you don't have any previous experience with AI image editing with Stable Diffusion, you may want to review
@@ -96,7 +96,7 @@ Most Stable Diffusion models are variants of two different base model types, eac
 
 - [CommonCanvas](https://huggingface.co/papers/2310.16825): Uses the same architecture as Stable Diffusion, trained from scratch on a dataset that uses only Creative-Commons licensed images.
 - Stable Diffusion 2.1: An intermediate model with capabilities roughly between Stable Diffusion 1.5 and Stable Diffusion XL, not frequently used.
-- Stable Diffusion 3: Exceeds the capabilities of SDXL in many respects, but notoriously poor at reliably generating humans and animals without serious errors.
+- Stable Diffusion 3: Exceeds the capabilities of SDXL in many respects. Its first release was notoriously poor at reliably generating humans and animals without serious errors, which the later 3.5 release improved on.
 - Flux: Not a Stable Diffusion model, but many Stable Diffusion clients support it. Its capabilities dramatically surpass SDXL, but it's even slower and more resource-intensive.
 
 ### Community Models
