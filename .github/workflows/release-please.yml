@@ -4,8 +4,8 @@ name: release-please
 # into doc/CHANGELOG.md and bumping the version (release-please-config.json). Merging it tags the release and creates a
 # draft GitHub release. The release workflow attaches the bundles CI builds for that merge and publishes the draft.
 #
-# Pull requests opened with GITHUB_TOKEN don't trigger workflows, so CI has to be started by hand on the release pull
-# request.
+# Pull requests opened with GITHUB_TOKEN don't trigger workflows, so the ci and pr-title-lint workflows have to be
+# started by hand on the release pull request's branch.
 on:
   push:
     branches: [main]

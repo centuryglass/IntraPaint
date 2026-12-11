@@ -1,0 +1,54 @@
+name: pr-title-lint
+
+# Fails a pull request into main whose title isn't a Conventional Commits title. PRs are squash-merged and
+# release-please reads only the squash commit's title, so a malformed title drops the change from the changelog and the
+# version bump. The main ruleset requires the pr-title check alongside ci.
+#
+# pull_request_target runs with this repository's token even on fork PRs. The job reads only the PR title; checking out
+# or running the PR's code here would hand that token to it.
+#
+# release-please opens and updates its release PR with GITHUB_TOKEN, which triggers no workflows, so the check never
+# reports there on its own. Running this workflow by hand on the release-please branch passes the check without
+# linting, since release-please writes its own titles; a manual run on any other branch fails.
+on:
+  pull_request_target:
+    types: [opened, edited, synchronize, reopened]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  pull-requests: read
+
+jobs:
+  pr-title:
+    name: pr-title
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Accept a manual run only on the release-please branch
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          if [[ "$BRANCH" != release-please--* ]]; then
+            echo "Manual runs only report the check for release-please's release PR, not for $BRANCH."
+            exit 1
+          fi
+
+      - if: github.event_name == 'pull_request_target'
+        uses: amannn/action-semantic-pull-request@66e72920af32222769c386d81f89656ebcb6d6d5 # v6
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          # Keep in step with AGENTS.md, "Working with GitHub", and .github/pull_request_template.md.
+          types: |
+            feat
+            fix
+            docs
+            refactor
+            perf
+            test
+            build
+            ci
+            chore
+            revert
