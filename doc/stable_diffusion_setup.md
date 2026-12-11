@@ -7,36 +7,40 @@ to another program running in the background.  You will need to install one of t
 use IntraPaint's AI features.  Fortunately, this is a fairly simple process, and you have several convenient options
 available.
 
+*Automated backend setup, where IntraPaint finds or installs ComfyUI for you, is an upcoming feature. Until it is
+released, follow the steps in this guide. This guide will be rewritten around automated setup once it is available.*
+
 **If you just want to get it running as quickly as possible, skip to the
-[Stability Matrix setup section](#option-1-stability-matrix) and pick "Stable Diffusion WebUI reForge"** when asked to choose between Stable Diffusion packages.
+[Stability Matrix setup section](#option-1-stability-matrix) and pick "ComfyUI"** when asked to choose between Stable Diffusion packages.
 
 ---
 
 ## Table of Contents
 
 1. [Stable Diffusion generator options compared](#stable-diffusion-generator-options-compared)
-   - [Stable Diffusion WebUI](#stable-diffusion-webui)
-     - [IntraPaint features exclusive to the WebUI generator](#intrapaint-features-exclusive-to-the-webui-generator)
    - [ComfyUI](#comfyui)
      - [IntraPaint features exclusive to the ComfyUI generator](#intrapaint-features-exclusive-to-the-comfyui-generator)
+   - [Stable Diffusion WebUI](#stable-diffusion-webui)
+     - [IntraPaint features exclusive to the WebUI generator](#intrapaint-features-exclusive-to-the-webui-generator)
 2. [Stable Diffusion model files](#stable-diffusion-model-files)
 3. [Installation and setup](#installation-and-setup)
    - [Option 1: Stability Matrix](#option-1-stability-matrix)
-   - [Option 2: WebUI Forge package install](#option-2-webui-forge-package-install)
-   - [Option 3: ComfyUI package install](#option-3-comfyui-package-install)
+   - [Option 2: ComfyUI package install](#option-2-comfyui-package-install)
+   - [Option 3: WebUI Forge Neo install](#option-3-webui-forge-neo-install)
    - [Option 4: Manual setup with git, Python, and Anaconda](#option-4-manual-setup-with-git-python-and-anaconda)
 4. [Extra feature setup](#extra-feature-setup)
    - [ControlNet](#controlnet)
    - [Upscaling models and the Ultimate SD Upscaler](#upscaling-models-and-the-ultimate-sd-upscaler)
-     - [WebUI/WebUI Forge installation](#webuiwebui-forgewebui-reforge-installation)
+     - [WebUI installation](#webui-installation)
      - [ComfyUI installation](#comfyui-installation)
 
 ---
 
 ## Stable Diffusion generator options compared:
 
-There are two popular programs available for running Stable Diffusion that IntraPaint can use for image generation:
-the **Stable Diffusion WebUI**, and **ComfyUI**. Both options are nearly equivalent when used with IntraPaint, but each
+There are two kinds of programs available for running Stable Diffusion that IntraPaint can use for image generation:
+**ComfyUI**, and the **Stable Diffusion WebUI** and its forks. **ComfyUI is the recommended option**: it is the most
+reliable, and needs the least setup. Both options work nearly the same way when used with IntraPaint, but each
 provides a few minor exclusive features.
 
 Each of these programs also comes with its own interface, which can be accessed through a web browser. These interfaces
@@ -45,28 +49,51 @@ image generation or loading extensions.
 
 ---
 
+### ComfyUI
+
+[ComfyUI](https://github.com/Comfy-Org/ComfyUI#comfyui) is a popular Stable Diffusion interface
+with complex and powerful node-based controls. It is actively developed, and new model types usually reach it first.
+
+| ![Screenshot of the ComfyUI interface.](./generator_screenshots/comfyui.png) |
+|:----------------------------------------------------------------------------:|
+|                            The ComfyUI interface.                            |
+
+Its speed and efficiency are at least as good as WebUI Forge's. Its own interface is much more flexible than any of
+the WebUI options, but the learning curve is also much steeper. You don't need to learn it to use ComfyUI through
+IntraPaint.
+
+### IntraPaint features exclusive to the ComfyUI generator
+
+- Only the ComfyUI generator supports queued image generation. If you attempt to generate images with the ComfyUI generator active and some other program is using ComfyUI for image generation, you will be placed in a queue, and the loading screen will tell you your position in that queue.  When using the WebUI generator, image generation will immedately abort if you attempt it under the same circumstances.
+- Options from the [Advanced section](./stable-diffusion.md#advanced-section-comfyui-generator) are exclusive to the ComfyUI image generator:
+  - The option to apply a specific config file when loading models, instead of selecting one automatically.
+  - Tiled VAE encoding/decoding controls, which can decrease the amount of memory needed for generating very large images.
+  - A "Clear GPU memory" action in the Image Generation panel's More menu, that makes the ComfyUI generator unload cached AI models from memory and otherwise free up memory resources.
+
+---
+
 ### Stable Diffusion WebUI
 
 The Stable Diffusion WebUI is one of the first interfaces created for using Stable Diffusion to see widespread use.
 Several independent versions of the WebUI exist, with varying goals.  IntraPaint supports the [original Stable Diffusion WebUI
-(A1111)](https://github.com/AUTOMATIC1111/stable-diffusion-webui?tab=readme-ov-file#stable-diffusion-web-ui),
-[WebUI Forge](https://github.com/lllyasviel/stable-diffusion-webui-forge?tab=readme-ov-file#stable-diffusion-webui-forge),
-and [WebUI reForge](https://github.com/Panchovix/stable-diffusion-webui-reForge?tab=readme-ov-file#stable-diffusion-webui-forgereforge).
-Currently, **WebUI reForge is the recommended version** for use with IntraPaint.
+(A1111)](https://github.com/AUTOMATIC1111/stable-diffusion-webui#stable-diffusion-web-ui),
+[WebUI Forge](https://github.com/lllyasviel/stable-diffusion-webui-forge#stable-diffusion-webui-forge),
+and forks of Forge such as [WebUI Forge Neo](https://github.com/Haoming02/sd-webui-forge-classic).
+If you use a WebUI, **WebUI Forge Neo is the preferred version**.
 
 | ![Screenshot of the Stable Diffusion WebUI interface.](./generator_screenshots/webui.png) |
 |:-----------------------------------------------------------------------------------------:|
 |                      The original Stable Diffusion WebUI interface.                       |
 
-A brief comparison of the three WebUI options:
+A brief comparison of the WebUI options:
 
-- **The original (A1111) Stable Diffusion WebUI** is much less efficient than the alternatives, and performs poorly on older graphics cards.  It has the most powerful ControlNet capabilities, but it's also the only one where you need to manually install ControlNet as an extension.
-- **Stable Diffusion WebUI Forge** comes with vastly improved performance compared to the original WebUI, but it also comes with a lot of experimental features that break extension support. IntraPaint cannot use ControlNet through WebUI Forge unless you downgrade it to an older version.
-- **Stable Diffusion WebUI reForge** includes all the performance enhancements from WebUI Forge, without any of the experimental features that break compatibility.
+- **The original (A1111) Stable Diffusion WebUI** is much less efficient than the alternatives, and performs poorly on older graphics cards.  It's the only one where you need to manually install ControlNet as an extension.
+- **Stable Diffusion WebUI Forge** comes with vastly improved performance compared to the original WebUI, and has ControlNet built in. Some of its experimental features break older WebUI extensions.
+- **Stable Diffusion WebUI Forge Neo** is an actively developed fork of Forge, with Forge's performance and built-in ControlNet. It drops a few rarely used WebUI features, such as AI image description.
 
 ### IntraPaint features exclusive to the WebUI generator
 
-- The "Describe" action on the [Image generation panel](./stable-diffusion.md#image-generation-panel) that automatically generates a prompt by using AI image analysis is exclusive to the WebUI.
+- The "Describe" action on the [Image generation panel](./stable-diffusion.md#image-generation-panel) that automatically generates a prompt by using AI image analysis is exclusive to the WebUI. Forge Neo does not support it.
 - The [Saved Prompt Style](./menu_options.md#view-saved-prompt-styles-ctrlalt1) window can only be accessed when using the WebUI generator.
 - The [LoRA option window](./menu_options.md#view-lora-models-ctrlalt2) is only capable of loading image previews when used with the WebUI generator.
 - The [ControlNet Panel](./stable-diffusion.md#controlnet-panel) provides extra "Pixel perfect" and "Low VRAM" options when used with the WebUI generator.
@@ -77,28 +104,6 @@ A brief comparison of the three WebUI options:
   - Seed resize controls, which help you regenerate similar images at different sizes.
   - The "Tiling" checkbox, which lets you generate images that can be seamlessly tiled.
   - The "Restore faces" checkbox, which applies a secondary facial restoration AI to correct issues with face generation.
-
----
-
-### ComfyUI
-
-[ComfyUI](https://github.com/comfyanonymous/ComfyUI?tab=readme-ov-file#comfyui) is a popular Stable Diffusion interface
-with complex and powerful node-based controls.
-
-| ![Screenshot of the ComfyUI interface.](./generator_screenshots/comfyui.png) |
-|:----------------------------------------------------------------------------:|
-|                            The ComfyUI interface.                            |
-
- Its speed and efficiency are at least as good as WebUI Forge and reForge, if not slightly better. It is much more
-flexible than any of the WebUI options, but the learning curve is also much steeper.
-
-### IntraPaint features exclusive to the ComfyUI generator
-
-- Only the ComfyUI generator supports queued image generation. If you attempt to generate images with the ComfyUI generator active and some other program is using ComfyUI for image generation, you will be placed in a queue, and the loading screen will tell you your position in that queue.  When using the WebUI generator, image generation will immedately abort if you attempt it under the same circumstances.
-- Options from the [Advanced section](./stable-diffusion.md#advanced-section-comfyui-generator) are exclusive to the ComfyUI image generator:
-  - The option to apply a specific config file when loading models, instead of selecting one automatically.
-  - Tiled VAE encoding/decoding controls, which can decrease the amount of memory needed for generating very large images.
-  - A "Clear GPU memory" action in the Image Generation panel's More menu, that makes the ComfyUI generator unload cached AI models from memory and otherwise free up memory resources.
 
 ---
 
@@ -128,8 +133,8 @@ you will probably want to use Stability Matrix.
 
 ### Option 1: Stability Matrix
 
-Stability Matrix is an extremely useful tool that automates the Stable Diffusion installation process. Both ComfyUI and
-all three supported WebUI versions can be easily installed through Stability Matrix.
+Stability Matrix is an extremely useful tool that automates the Stable Diffusion installation process. ComfyUI and
+several WebUI versions can be easily installed through Stability Matrix.
 
 | ![Screenshot of Stabiltity Matrix](./generator_screenshots/stability_matrix.png) |
 |:--------------------------------------------------------------------------------:|
@@ -140,10 +145,9 @@ all three supported WebUI versions can be easily installed through Stability Mat
    - [macOS, Apple Silicon](https://github.com/LykosAI/StabilityMatrix/releases/latest/download/StabilityMatrix-macos-arm64.dmg)
    - [Linux AppImage](https://github.com/LykosAI/StabilityMatrix/releases/latest/download/StabilityMatrix-linux-x64.zip)
    - [Arch Linux AUR](https://aur.archlinux.org/packages/stabilitymatrix)
-2. Extract and launch the downloaded file. On the first launch it will ask you to select a data directory, and ask you to select a package to install.  If you aren't sure which to pick, **Stable Diffusion WebUI reForge** is the recommended option, but **Stable Diffusion WebUI**, **Stable Diffusion WebUI Forge**, and **ComfyUI** will all also work with IntraPaint.
+2. Extract and launch the downloaded file. On the first launch it will ask you to select a data directory, and ask you to select a package to install.  If you aren't sure which to pick, **ComfyUI** is the recommended option, but **Stable Diffusion WebUI Forge** and **Stable Diffusion WebUI** will also work with IntraPaint.
 3. If you've already downloaded Stable Diffusion or ControlNet models, go to the **Checkpoint Manager** tab on the left. Click the **⋯** menu button on the upper right, and choose **"Models Folder"**, and it will open the folder you need in the system file manager.  Copy Stable Diffusion models into the **"StableDiffusion"** subfolder.
 4. Next add any ControlNet models you've downloaded. Although the folder from the last step does contain a ControlNet section, it doesn't seem to properly share ControlNet models from that folder with Stable Diffusion. The location where you should actually put ControlNet models within the Stability Matrix data folder depends on which package you chose:
-   - reForge: `Packages/Stable Diffusion WebUI reForge/models/ControlNet`
    - Forge: `Packages/Stable Diffusion WebUI Forge/models/ControlNet`
    - Original WebUI: `Packages/Stable Diffusion WebUI/models/ControlNet`
    - ComfyUI: `Packages/ComfyUI/models/controlnet`
@@ -151,31 +155,30 @@ all three supported WebUI versions can be easily installed through Stability Mat
 6. Click the **Launch** button under the Stable Diffusion package you installed. A log screen will open up, showing the status of the package as it starts up.  This might take a couple of minutes the first time it runs, as it finishes the last few parts of the setup process.
 7. Once the **"Open Web UI"** button appears at the top of the window, Stable Diffusion is ready to use. If you launch IntraPaint on the same computer, it will automatically connect to Stable Diffusion.  If IntraPaint is already running, select it in the [image generator selection window](./menu_options.md#image-generator-selection-window) and click **Use this backend**.
 
-### Option 2: WebUI Forge package install
+### Option 2: ComfyUI package install
 
-Stable Diffusion WebUI Forge provides a one-click Windows installation package you can use to easily install the WebUI.
-If you use one of the older versions, this option supports all WebUI features, including ControlNet. This method won't
-work outside of Windows and requires a bit more file management, but it's still a good option if you don't need the
-extra features in Stability Matrix.
+ComfyUI also provides a pre-packaged Windows version you can download and run, if you'd rather not use Stability Matrix.
 
-1. Download the last stable [Forge package version](https://github.com/lllyasviel/stable-diffusion-webui-forge/releases/download/previous/webui_forge_cu121_torch21_f0017.7z). There are several other options linked on the [WebUI Forge README](https://github.com/lllyasviel/stable-diffusion-webui-forge?tab=readme-ov-file#installing-forge),  but newer versions may cause compatibility issues.
-2. Extract the downloaded package into a new folder. If you're not using Windows 11, you may need to install [7-Zip](https://www.7-zip.org) to extract the compressed files.
-3. Within the new WebUI-Forge folder, open the `webui\webui-user.bat` file in a text editor. Find the `set COMMANDLINE_ARGS=` line near the top of the file, and change it to `set COMMANDLINE_ARGS=--api`.  Save and close the file. This step is needed to make the WebUI acceptimage generation requests from IntraPaint.
-4. If you haven't already found at least one Stable Diffusion model file, do that now. Copy it into the WebUI-Forge folder under `webui\models\Stable-diffusion`.
-5. If you want to use ControlNet, put downloaded ControlNet models in the `webui\models\ControlNet` folder now.
-6. Launch the `run.bat` file in the WebUI-Forge folder to start Stable Diffusion.  A terminal window will open and print startup information as the WebUI initializes.
-7. Once you see `Running on local URL:  http://0.0.0.0:7860` in the terminal window, Stable Diffusion is ready to use.  Restart IntraPaint, or select the server in the [image generator selection window](./menu_options.md#image-generator-selection-window) and click **Use this backend**, to start using IntraPaint's AI image generation features.
-
-### Option 3: ComfyUI package install
-
-ComfyUI also provides a pre-packaged Windows version you can download and run, if you'd rather not use Stability Matrix or the WebUI.
-
-1. Download **ComfyUI_windows_portable_nvidia.7z**  from the most recent version listed on the [ComfyUI GitHub release page](https://github.com/comfyanonymous/ComfyUI/releases).
+1. Download **ComfyUI_windows_portable_nvidia.7z**  from the most recent version listed on the [ComfyUI GitHub release page](https://github.com/Comfy-Org/ComfyUI/releases).
 2. Extract the downloaded package into a new folder. If you're not using Windows 11, you may need to install [7-Zip](https://www.7-zip.org) to extract the compressed files.
 3. If you haven't already found at least one Stable Diffusion model file, do that now. Copy it into the ComfyUI folder under `ComfyUI\models\checkpoints`.
 4. If you want to use ControlNet, put downloaded ControlNet models in the `ComfyUI\models\controlnet` folder now.
 5. Launch the **run_nvidia_gpu.bat** file in the ComfyUI folder to start Stable Diffusion. A terminal window will open and print startup information as Comfy initializes.
 6. Once you see `To see the GUI go to: http://127.0.0.1:8188` in the terminal window, Stable Diffusion is ready to use. Restart IntraPaint, or select the server in the [image generator selection window](./menu_options.md#image-generator-selection-window) and click **Use this backend**, to start using IntraPaint's AI image generation features.
+
+### Option 3: WebUI Forge Neo install
+
+WebUI Forge Neo is the preferred WebUI version. Install it with the steps in the
+[Forge Neo README](https://github.com/Haoming02/sd-webui-forge-classic), then:
+
+1. Add `--api` to its launch arguments, so it accepts image generation requests from IntraPaint. In `webui-user.bat`,
+   find the `set COMMANDLINE_ARGS=` line and change it to `set COMMANDLINE_ARGS=--api`. If you start it another way,
+   add `--api` to that command.
+2. Copy Stable Diffusion model files into its `models/Stable-diffusion` folder, and any ControlNet models into
+   `models/ControlNet`.
+3. Start Forge Neo. Once it prints `Running on local URL`, Stable Diffusion is ready to use. Restart IntraPaint, or
+   select the server in the [image generator selection window](./menu_options.md#image-generator-selection-window) and
+   click **Use this backend**, to start using IntraPaint's AI image generation features.
 
 ### Option 4: Manual setup with git, Python, and Anaconda
 
@@ -186,8 +189,7 @@ and debugged Python dependency issues before.
 Because this option isn't recommended, IntraPaint won't provide a full guide, but here's some resources that should help:
 
 - [AUTOMATIC1111/stable-diffusion-webui: install on Windows using Anaconda](https://github.com/AUTOMATIC1111/stable-diffusion-webui/wiki/Install-and-Run-on-NVidia-GPUs#alternative-installation-on-windows-using-conda)
-- [Using Git to switch between WebUI versions](https://github.com/continue-revolution/sd-webui-animatediff/blob/forge/master/docs/how-to-use.md#you-have-a1111-and-you-know-git)
-- [ComfyUI Manual installation](https://github.com/comfyanonymous/ComfyUI?tab=readme-ov-file#manual-install-windows-linux)
+- [ComfyUI Manual installation](https://github.com/Comfy-Org/ComfyUI#manual-install)
 
 ---
 
@@ -197,7 +199,7 @@ A few features supported by IntraPaint require a bit more setup, depending on wh
 
 ### ControlNet
 
-ControlNet features in IntraPaint will only activate if IntraPaint detects installed ControlNet models.  If you followed the instructions above, that should already be done.  If you're using the original Stable Diffusion WebUI, you'll also need to follow a few extra steps to install the ControlNet extension.
+ControlNet features in IntraPaint will only activate if IntraPaint detects installed ControlNet models.  If you followed the instructions above, that should already be done.  ComfyUI, WebUI Forge and Forge Neo have ControlNet built in. If you're using the original Stable Diffusion WebUI, you'll also need to follow a few extra steps to install the ControlNet extension.
 
 1. Start the Stable Diffusion WebUI. On the same computer running the WebUI, open a web browser and navigate to (http://127.0.0.1:7860/) to access the web interface.
 2. Click the **"Extensions"** tab near the top of the window. Within the Extensions tab, click the **"Available"** tab on the next row down, and click the "Load from" button. A long list of extensions should load.
@@ -211,7 +213,7 @@ All Stable Diffusion image generators support AI upscaling through basic upscali
 IntraPaint also supports the [Ultimate SD Upscale script](https://github.com/Coyote-A/ultimate-upscale-for-automatic1111) through both the WebUI and ComfyUI generators.  This option uses Stable-Diffusion itself, optionally combined with a secondary upscaler and the ControlNet tile model, for extremely high quality AI upscaling.
 To use this option, you'll need to install the upscale script as an extension in the WebUI or ComfyUI.
 
-#### WebUI/WebUI Forge/WebUI reForge installation
+#### WebUI installation
 
 The setup process is identical for all versions of the WebUI:
 
@@ -222,9 +224,9 @@ The setup process is identical for all versions of the WebUI:
 
 #### ComfyUI installation
 
-1. To install ComfyUI extensions, you'll first want to install the [ComfyUI Manager](https://github.com/ltdrdata/ComfyUI-Manager).
+1. To install ComfyUI extensions, you'll first want to install the [ComfyUI Manager](https://github.com/Comfy-Org/ComfyUI-Manager).
    - If you installed ComfyUI using Stability Matrix, click the "Extension" button (with the puzzle piece icon) within ComfyUI's entry on the packages tab. Search for "ComfyUI-Manager", select it from the list, and click the "Install" button at the bottom.
-   - If you didn't use Stability Matrix, [follow the installation instructions on the ComfyUI-Manager GitHub page](https://github.com/ltdrdata/ComfyUI-Manager?tab=readme-ov-file#installation).
+   - If you didn't use Stability Matrix, [follow the installation instructions on the ComfyUI-Manager GitHub page](https://github.com/Comfy-Org/ComfyUI-Manager#installation).
 2. Once you restart ComfyUI, you should now see a "Manager" button near the bottom right. Click it, and the **ComfyUI Manager Menu** will open.
 3. In the manager menu, click **"Custom Nodes Manager"**, and a list of extensions should open.
 4. In the search box at the top, enter "UltimateSDUpscale", and the list should filter down to only one option. Click the "Install" button next to it and wait.

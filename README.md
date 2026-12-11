@@ -42,7 +42,9 @@ support is possible with manual setup and compilation.
 
 ### AI image generation features:
 
-- Integrates with Stable Diffusion, running locally or remotely (via API) using [Forge WebUI](https://github.com/lllyasviel/stable-diffusion-webui-forge) or [Automatic1111 WebUI](https://github.com/AUTOMATIC1111/stable-diffusion-webui).
+- Integrates with Stable Diffusion, running locally or remotely (via API) using [ComfyUI](https://github.com/Comfy-Org/ComfyUI),
+  [WebUI Forge Neo](https://github.com/Haoming02/sd-webui-forge-classic), [WebUI Forge](https://github.com/lllyasviel/stable-diffusion-webui-forge)
+  or the [Automatic1111 WebUI](https://github.com/AUTOMATIC1111/stable-diffusion-webui).
 - Supports **text-to-image**, **image-to-image**, and **inpainting**, allowing users to generate new images, refine existing ones, or apply specific edits using natural language prompts.
 - Advanced AI guidance through **ControlNet modules**, enabling features like depth mapping, recoloring, pose replication, and more.
 - **AI upscaling** via Stable Diffusion + ControlNet or other specialized models.
@@ -195,16 +197,26 @@ This installs two launchers that work from any folder:
 
 ## AI image generation setup (Stable Diffusion):
 
-To use AI features, you'll need a running Stable Diffusion client (either [ComfyUI](https://github.com/comfyanonymous/ComfyUI?tab=readme-ov-file#comfyui),
-[Forge WebUI](https://github.com/lllyasviel/stable-diffusion-webui-forge?tab=readme-ov-file#stable-diffusion-webui-forge) or the
-[Automatic1111 WebUI](https://github.com/AUTOMATIC1111/stable-diffusion-webui?tab=readme-ov-file#stable-diffusion-web-ui)) with API access enabled.  The simplest method for getting this is through. [Stability Matrix](https://github.com/LykosAI/StabilityMatrix).
+*Automated backend setup, where IntraPaint finds or installs ComfyUI for you, is an upcoming feature. Until it is
+released, set up a backend with the steps below.*
+
+To use AI features, you'll need a running Stable Diffusion backend with API access enabled. **ComfyUI is the
+recommended backend**: it is the most reliable and needs the least setup. IntraPaint can also use one of the Stable
+Diffusion WebUI versions, of which Forge Neo is the preferred one:
+
+- [ComfyUI](https://github.com/Comfy-Org/ComfyUI#comfyui) (recommended)
+- [WebUI Forge Neo](https://github.com/Haoming02/sd-webui-forge-classic)
+- [WebUI Forge](https://github.com/lllyasviel/stable-diffusion-webui-forge#stable-diffusion-webui-forge)
+- [Automatic1111 WebUI](https://github.com/AUTOMATIC1111/stable-diffusion-webui#stable-diffusion-web-ui)
+
+The simplest way to install ComfyUI is through [Stability Matrix](https://github.com/LykosAI/StabilityMatrix).
 
 1. Download and install Stability Matrix for your system:
    - [Windows 10, 11](https://github.com/LykosAI/StabilityMatrix/releases/latest/download/StabilityMatrix-win-x64.zip)
    - [Linux AppImage](https://github.com/LykosAI/StabilityMatrix/releases/latest/download/StabilityMatrix-linux-x64.zip)
    - [Arch Linux AUR](https://aur.archlinux.org/packages/stabilitymatrix)
    - [macOS, Apple Silicon](https://github.com/LykosAI/StabilityMatrix/releases/latest/download/StabilityMatrix-macos-arm64.dmg)
-2. Open Stability Matrix, click "Add Package", select "Stable Diffusion WebUI reForge", "Stable Diffusion WebUI Forge", "Stable Diffusion WebUI", or "ComfyUI" and wait for it to install.
+2. Open Stability Matrix, click "Add Package", select "ComfyUI", and wait for it to install. If you want a WebUI instead, select "Stable Diffusion WebUI Forge" or "Stable Diffusion WebUI".
 3. If you chose any of the WebUI options, click the gear icon next to package you just installed to the open launch options. Scroll to the bottom of the launch options, add `--api` to "Extra Launch Arguments", and click "Save"
 4. Click "Launch", and wait for the Stable Diffusion client to finish starting.
 5. Open IntraPaint, and it should automatically connect to the Stable Diffusion client. If IntraPaint is already running, open "Select image generator" under the Generation menu, select the client in the list of backends, and click "Use this backend". If it isn't listed, click "+ Add backend...", enter its address under "Connect to a server", and click "Connect".
@@ -228,7 +240,7 @@ These are third-party resources that I've found useful, I did not create or cont
 
 - [The Ultimate Guide to ControlNet](https://education.civitai.com/civitai-guide-to-controlnet/#what-do-the-models-do): An in-depth overview of ControlNet's capabilities.
 - [Stable Diffusion Samplers: A Comprehensive Guide](https://stable-diffusion-art.com/samplers/): Explains what the difference between Euler A/DPM++/UniPC/etc. is, and why you might want to choose any particular option.
-- [Automatic1111 WebUI Features](https://github.com/AUTOMATIC1111/stable-diffusion-webui/wiki/Features): All prompt-related features listed here will work within IntraPaint.
+- [Automatic1111 WebUI Features](https://github.com/AUTOMATIC1111/stable-diffusion-webui/wiki/Features): All prompt-related features listed here will work within IntraPaint when it uses a WebUI backend.
 
 ### FAQ:
 
@@ -241,11 +253,9 @@ If you need help locating libmypaint files for a particular system, open a GitHu
 
 #### Q: Where are the ControlNet options?
 
-The ControlNet panel only appears if the WebUI backend has a working ControlNet extension installed with API support,
-and ControlNet models have been downloaded.
+The ControlNet panel only appears if the backend supports ControlNet and ControlNet models have been downloaded.
 
-*If using WebUI Forge*:  The most recent version of the Forge WebUI (as of 8/30/24) does not have a working ControlNet
-API. Use Git to revert to commit `a9e0c38`, or install the [v0.0.17 release](https://github.com/lllyasviel/stable-diffusion-webui-forge/releases/download/previous/webui_forge_cu121_torch21_f0017.7z).
+*If using WebUI Forge or Forge Neo*: ControlNet is built in. You only need to download ControlNet model files.
 
 *If using the Automatic1111 WebUI*: The ControlNet panel only appears after you've installed the sd-webui-controlnet
 extension.  Installation instructions and links to required ControlNet model files can be found on the [ControlNet extension page](https://github.com/Mikubill/sd-webui-controlnet).
@@ -260,10 +270,10 @@ Version 0.1.0 of IntraPaint, released July 2022, was a much simpler program that
 
 ### Alternatives:
 
-- The [Krita AI Plugin](https://github.com/Acly/krita-ai-diffusion) shares many of the same goals as IntraPaint and executes them very well. If you already use [Krita](https://krita-artists.org/) or [ComfyUI](https://github.com/comfyanonymous/ComfyUI), this could be a great option for you.  This is the only item on this list that I've personally tested.
-- Several plugins exist for [GIMP](https://www.gimp.org/) with similar functionality:
+- The [Krita AI Plugin](https://github.com/Acly/krita-ai-diffusion) shares many of the same goals as IntraPaint and executes them very well. If you already use [Krita](https://krita.org/) or [ComfyUI](https://github.com/Comfy-Org/ComfyUI), this could be a great option for you.  This is the only item on this list that I've personally tested.
+- Several plugins exist for [GIMP](https://www.gimp.org/) 2.10 with similar functionality. GIMP 3 changed the plugin
+  API, so check each plugin's page for GIMP 3 support:
   - [Stable-Gimpfusion](https://github.com/ArtBIT/stable-gimpfusion)
-  - [gimp-stable-diffusion](https://github.com/blueturtleai/gimp-stable-diffusion)
   - [Stable Boy](https://github.com/thndrbrrr/gimp-stable-boy)
 
 ## Contributing:
