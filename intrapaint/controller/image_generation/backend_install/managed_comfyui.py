@@ -41,6 +41,7 @@ INSTALL_START_WITH_APP_KEY = 'start_with_intrapaint'
 """Whether IntraPaint starts the install at startup when its backend doesn't answer."""
 INSTALL_STOP_ON_EXIT_KEY = 'stop_on_exit'
 """Whether IntraPaint stops the process it started when it quits."""
+# The model folders of other installs, `model_folders.INSTALL_MODEL_FOLDERS_KEY`, are the remaining optional key.
 
 
 class InstallOwner(Enum):
@@ -79,7 +80,8 @@ class ManagedRunner(Protocol):
         """Stop the process, blocking until it ends."""
 
 
-# Takes the launch command, working directory, port and the `on_log` and `on_state` keyword callbacks:
+# Takes the launch command, working directory, port, the `on_log` and `on_state` keyword callbacks and the
+# `extra_model_paths_configs` keyword list:
 RunnerFactory = Callable[..., ManagedRunner]
 
 
@@ -172,7 +174,8 @@ class ManagedComfyUI(QObject):
 
     def __init__(self, launch_command: Sequence[str], install_path: str, port: int, parent: Optional[QObject] = None,
                  runner_factory: RunnerFactory = LibraryManagedComfyUI,
-                 stop_grace_seconds: float = DEFAULT_STOP_GRACE_SECONDS) -> None:
+                 stop_grace_seconds: float = DEFAULT_STOP_GRACE_SECONDS,
+                 extra_model_paths_configs: Sequence[str] = ()) -> None:
         """Set up the install to run, without starting it.
 
         Parameters
@@ -186,6 +189,8 @@ class ManagedComfyUI(QObject):
             The local port the server listens on.
         runner_factory: RunnerFactory
             Creates the process runner. Tests replace the library's `ManagedComfyUI` here.
+        extra_model_paths_configs: Sequence[str]
+            Extra model paths files ComfyUI reads, such as `BackendLauncher` writes from an entry's model folders.
 
         Raises
         ------
@@ -196,7 +201,8 @@ class ManagedComfyUI(QObject):
         self_ref = weakref.ref(self)
         # The callbacks hold only a weak reference, so the runner doesn't keep this QObject in a reference cycle:
         self._runner = runner_factory(launch_command, install_path, port, on_log=partial(_forward_log, self_ref),
-                                      on_state=partial(_forward_state, self_ref))
+                                      on_state=partial(_forward_state, self_ref),
+                                      extra_model_paths_configs=list(extra_model_paths_configs))
         self._stop_grace_seconds = stop_grace_seconds
         self._state = ManagedState.STOPPED
         self._launch_task: Optional[_LaunchTask] = None
@@ -206,8 +212,10 @@ class ManagedComfyUI(QObject):
 
     @staticmethod
     def from_install(install: Mapping[str, Any], parent: Optional[QObject] = None,
+                     extra_model_paths_configs: Sequence[str] = (),
                      runner_factory: RunnerFactory = LibraryManagedComfyUI) -> Optional['ManagedComfyUI']:
-        """Return the install a saved backend entry's `install` dict describes, or `None` if it can't be launched."""
+        """Return the install a saved backend entry's `install` dict describes, or `None` if it can't be launched.
+        `extra_model_paths_configs` are passed to ComfyUI."""
         launch_command = install.get(INSTALL_LAUNCH_COMMAND_KEY)
         path = install.get(INSTALL_PATH_KEY)
         port = install.get(INSTALL_PORT_KEY)
@@ -216,7 +224,8 @@ class ManagedComfyUI(QObject):
             logger.warning(f'Ignoring a ComfyUI install entry that cannot be launched: {dict(install)}')
             return None
         try:
-            return ManagedComfyUI(launch_command + install_extra_args(install), path, port, parent, runner_factory)
+            return ManagedComfyUI(launch_command + install_extra_args(install), path, port, parent, runner_factory,
+                                  extra_model_paths_configs=extra_model_paths_configs)
         except ValueError as err:
             logger.warning(f'Ignoring a ComfyUI install entry that cannot be launched: {err}')
             return None

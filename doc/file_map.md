@@ -121,6 +121,8 @@ Installing the Stable Diffusion backends IntraPaint can generate with.
   architecture and GPUs that decide which backend installs this computer can run.
 - `intrapaint/controller/image_generation/backend_install/managed_comfyui.py`: Runs a ComfyUI install that IntraPaint
   launches itself, reporting its output and state as Qt signals.
+- `intrapaint/controller/image_generation/backend_install/model_folders.py`: The model folders of other installs that a
+  launched ComfyUI reads in place, as a saved backend entry stores them.
 
 ## `intrapaint/controller/image_generation/sd_adapters`
 
@@ -713,6 +715,8 @@ The main window and its dock system, and the secondary windows such as navigatio
   panel in a `PanelDock` around it.
 - `intrapaint/ui/window/metadata_window.py`: View and edit the metadata an image carries: generation parameters, text
   entries, EXIF tags and other embedded data.
+- `intrapaint/ui/window/model_folders_section.py`: The backend page's Models section body: the model folders a
+  launchable ComfyUI reads, and its checkpoint count.
 - `intrapaint/ui/window/navigation_window.py`: Shows the edited image in a small viewer, with controls for moving the
   main image view and the generation area.
 - `intrapaint/ui/window/panel_dock.py`: A `QDockWidget` that hosts one main window panel and tells the panel where it is

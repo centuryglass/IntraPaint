@@ -1,6 +1,6 @@
 """Fake ComfyUI processes for tests of code that launches saved backends' installs, with no process or wait."""
 import threading
-from typing import Any, Callable, Mapping, Optional
+from typing import Any, Callable, Mapping, Optional, Sequence
 from unittest.mock import patch
 
 from PySide6.QtCore import QObject
@@ -18,8 +18,10 @@ class FakeRunner:
     crashes the process, and any other error leaves it starting."""
 
     def __init__(self, launch_command: list[str], cwd: str, port: int,
-                 on_log: Callable[[str], None], on_state: Callable[[ManagedState], None]) -> None:
+                 on_log: Callable[[str], None], on_state: Callable[[ManagedState], None],
+                 extra_model_paths_configs: Sequence[str] = ()) -> None:
         self.launch_command = launch_command
+        self.extra_model_paths_configs = list(extra_model_paths_configs)
         self.cwd = cwd
         self.port = port
         self.on_log = on_log
@@ -92,9 +94,11 @@ class FakeManagedProcesses:
         self.queued_tasks.clear()
         self.runners.clear()
 
-    def factory(self, install: Mapping[str, Any], parent: QObject) -> Optional[ManagedComfyUI]:
+    def factory(self, install: Mapping[str, Any], parent: QObject,
+                extra_model_paths_configs: Sequence[str] = ()) -> Optional[ManagedComfyUI]:
         """A `BackendLauncher` managed factory that builds each install with a `FakeRunner`."""
-        return ManagedComfyUI.from_install(install, parent, runner_factory=self._create_runner)
+        return ManagedComfyUI.from_install(install, parent, runner_factory=self._create_runner,
+                                           extra_model_paths_configs=extra_model_paths_configs)
 
     def _create_runner(self, launch_command: list[str], cwd: str, port: int, **callbacks: Any) -> FakeRunner:
         runner = FakeRunner(launch_command, cwd, port, **callbacks)

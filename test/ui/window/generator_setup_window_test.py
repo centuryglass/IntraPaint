@@ -303,7 +303,7 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
         with patch(f'{WINDOW_MODULE}.check_backend', return_value=CheckResult(True)) as check, \
                 patch(f'{WINDOW_MODULE}.probe_backend', return_value=BackendStatus(BackendState.REACHABLE)):
             window.check_action_buttons()[0].click()
-        check.assert_called_once_with(self.comfyui.url, None)
+        check.assert_called_once_with(self.comfyui.url, None, False)
         self.assertEqual(window.shown_checks(), [])
 
     def test_check_actions(self) -> None:
@@ -318,7 +318,7 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
         with patch(f'{WINDOW_MODULE}.check_backend', return_value=result) as check, \
                 patch('intrapaint.ui.window.backend_checks.Path.is_dir', return_value=True):
             window.check_selected()
-        check.assert_called_once_with('http://127.0.0.1:7860', '/drive/forge')
+        check.assert_called_once_with('http://127.0.0.1:7860', '/drive/forge', False)
         self.assertEqual([check.title for check in window.shown_checks()],
                          ['The API is turned off', 'Generation will be very slow',
                           "The install's files are in place"])

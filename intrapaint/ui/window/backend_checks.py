@@ -60,13 +60,16 @@ class CheckAction(Enum):
     OPEN_FOLDER = 'open_folder'
     RETRY = 'retry'
     OPEN_GUIDE = 'open_guide'
+    SHOW_MODELS = 'show_models'
+    """Opens the backend page's Models section. Its value is unused."""
 
 
 ACTION_LABELS = {
     CheckAction.COPY_LINE: _tr('Copy line'),
     CheckAction.OPEN_FOLDER: _tr('Open folder'),
     CheckAction.RETRY: _tr('Retry'),
-    CheckAction.OPEN_GUIDE: _tr('Setup guide')
+    CheckAction.OPEN_GUIDE: _tr('Setup guide'),
+    CheckAction.SHOW_MODELS: _tr('Model folders')
 }
 
 
@@ -138,9 +141,18 @@ LAUNCHABLE_DETAIL = _tr('"Use this backend" starts it.')
 WEBUI_NOT_RUNNING_DETAIL = _tr("IntraPaint doesn't start Forge or A1111. Run webui-user.bat (webui-user.sh on Linux "
                                'and macOS) with --api, then Retry.')
 OWNED_NOT_RUNNING_DETAIL = _tr('Start it from {app}, then Retry.')
+NO_CHECKPOINTS_LAUNCHABLE_DETAIL = _tr('Add a folder that holds Stable Diffusion checkpoints under Models, then '
+                                       'restart. The setup guide lists where to get a checkpoint.')
+NO_CHECKPOINTS_DETAIL = _tr("Put a Stable Diffusion checkpoint in the backend's models folder, then restart it. The "
+                            'setup guide lists where to get one.')
 SERVER_PASSED = _tr('The backend answers')
 INSTALL_PASSED = _tr("The install's files are in place")
 TORCH_PASSED = _tr('PyTorch is installed with GPU support')
+
+
+def checkpoints_passed(count: int) -> str:
+    """Returns the passing check's title for a backend that lists `count` checkpoints."""
+    return _tr('%n checkpoint(s) found', None, count)
 
 # Findings about an install's files, any of which fails `INSTALL_PASSED`:
 _INSTALL_FILE_CODES = (FindingCode.ENTRY_POINT_MISSING, FindingCode.INTERPRETER_MISSING,
@@ -215,6 +227,21 @@ def not_answering_check(url: str, address: str, kind_label: str, install_path: O
     return Check(CheckState.FAILED, NOT_ANSWERING_TITLE.format(address=address), detail, (retry,))
 
 
+def no_checkpoints_check(install_path: Optional[str], launchable: bool) -> Check:
+    """Returns the check for a backend that lists no checkpoints.
+
+    A launchable install's check opens its Models section. Any other install's opens its models folder.
+    """
+    title = FINDING_HINTS[FindingCode.NO_MODELS].title
+    guide = (CheckAction.OPEN_GUIDE, SETUP_GUIDE_URL)
+    if launchable:
+        return Check(CheckState.WARNING, title, NO_CHECKPOINTS_LAUNCHABLE_DETAIL,
+                     ((CheckAction.SHOW_MODELS, ''), guide))
+    folder = '' if install_path is None else _existing_folder(os.path.join(install_path, 'models'), install_path)
+    actions = ((CheckAction.OPEN_FOLDER, folder), guide) if folder else (guide,)
+    return Check(CheckState.WARNING, title, NO_CHECKPOINTS_DETAIL, actions)
+
+
 def build_checks(result: CheckResult, url: str, address: str, kind_label: str, install_path: Optional[str] = None,
                  launchable: bool = False, is_webui: bool = False, owner: str = '') -> list[Check]:
     """Returns a backend's checks, failures first. Passing checks are left out unless something failed.
@@ -246,6 +273,10 @@ def build_checks(result: CheckResult, url: str, address: str, kind_label: str, i
             checks.append(finding_check(finding, install_path))
     if result.reached and not codes & {FindingCode.API_DISABLED, FindingCode.AUTH_REQUIRED}:
         checks.append(Check(CheckState.PASSED, SERVER_PASSED))
+    if result.checkpoint_count == 0:
+        checks.append(no_checkpoints_check(install_path, launchable))
+    elif result.checkpoint_count is not None:
+        checks.append(Check(CheckState.PASSED, checkpoints_passed(result.checkpoint_count)))
     if result.install is not None:
         if not codes & set(_INSTALL_FILE_CODES):
             checks.append(Check(CheckState.PASSED, INSTALL_PASSED))

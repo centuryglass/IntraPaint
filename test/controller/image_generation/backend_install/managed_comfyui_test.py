@@ -3,7 +3,7 @@ import os
 import shutil
 import tempfile
 import threading
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Optional, Sequence
 from unittest.mock import patch
 
 from PySide6.QtCore import QThread
@@ -28,8 +28,10 @@ class _FakeRunner:
     """Stands in for the library's `ManagedComfyUI`: tests script what each blocking call does."""
 
     def __init__(self, launch_command: list[str], cwd: str, port: int,
-                 on_log: Callable[[str], None], on_state: Callable[[ManagedState], None]) -> None:
+                 on_log: Callable[[str], None], on_state: Callable[[ManagedState], None],
+                 extra_model_paths_configs: Sequence[str] = ()) -> None:
         self.arguments = (list(launch_command), cwd, port)
+        self.extra_model_paths_configs = list(extra_model_paths_configs)
         self.on_log = on_log
         self.on_state = on_state
         self.url = URL
@@ -270,9 +272,11 @@ class ManagedComfyUITest(IntraPaintTestCase):
         install = install_dict(INSTALL_PATH, LAUNCH_COMMAND, PORT, InstallOwner.INTRAPAINT)
         self.assertEqual(install['owner'], 'intrapaint')
         with patch.object(managed_comfyui, 'LibraryManagedComfyUI', self._create_runner):
-            loaded = ManagedComfyUI.from_install(install)
+            loaded = ManagedComfyUI.from_install(install, runner_factory=self._create_runner,
+                                                 extra_model_paths_configs=['/data/paths.yaml'])
             self.assertIsNotNone(loaded)
             self.assertEqual(self.runner.arguments, (LAUNCH_COMMAND, INSTALL_PATH, PORT))
+            self.assertEqual(self.runner.extra_model_paths_configs, ['/data/paths.yaml'])
             for broken in ({**install, 'port': '8189'}, {**install, 'launch_command': 'python main.py'},
                            {key: value for key, value in install.items() if key != 'path'}):
                 with self.assertLogs(managed_comfyui.logger, 'WARNING'):

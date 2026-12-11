@@ -9,8 +9,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional, Sequence
 
-from sd_backend_client import BackendKind, DetectedInstall, DetectedServer, Finding, FindingCode, InstallOwner, \
-    connect_to_backend, detect
+from sd_backend_client import BackendKind, DetectedInstall, DetectedServer, DetectionResult, Finding, FindingCode, \
+    InstallOwner, SDBackendError, connect_to_backend, detect
 from sd_backend_client.api.shared_data.backend import Backend
 from sd_backend_client.discovery.backend_detector import inspect_own_install, link_servers, probe_server, \
     scan_candidate_roots, scan_stability_matrix
@@ -71,10 +71,14 @@ class FoundBackend:
 
 @dataclass
 class CheckResult:
-    """What checking one saved backend found. `reached` is whether a server answered at its URL."""
+    """What checking one saved backend found. `reached` is whether a server answered at its URL.
+
+    `checkpoint_count` is how many checkpoints the server lists, or None if it didn't answer or couldn't list them.
+    """
     reached: bool
     findings: list[Finding] = field(default_factory=list)
     install: Optional[DetectedInstall] = None
+    checkpoint_count: Optional[int] = None
 
 
 def _arg_port(args: Optional[Sequence[str]]) -> Optional[int]:
@@ -124,9 +128,15 @@ def probe_local_servers() -> list[FoundBackend]:
     return found_backends([], [server for server in servers if server is not None])
 
 
-def find_local_backends() -> list[FoundBackend]:
+def detect_local() -> DetectionResult:
     """Returns every install and server detection finds on this computer. Blocks for the disk scan and probes."""
-    result = detect(connect=_connect)
+    return detect(connect=_connect)
+
+
+def find_local_backends() -> list[FoundBackend]:
+    """Returns every install and server detection finds on this computer, as `FoundBackend`s. Blocks for the disk
+    scan and probes."""
+    result = detect_local()
     return found_backends(result.installs, result.servers)
 
 
@@ -144,20 +154,36 @@ def find_in_folder(folder: str) -> list[FoundBackend]:
     return found_backends(result.installs, [])
 
 
-def check_backend(url: str, install_path: Optional[str]) -> CheckResult:
-    """Probes a saved backend's URL and inspects its install folder, if it has one. Blocks for both.
+def _checkpoint_count(url: str) -> Optional[int]:
+    """Returns how many checkpoints the server at `url` lists, or None if it can't list them."""
+    try:
+        return len(_connect(url).list_checkpoints())
+    except SDBackendError:
+        return None
 
-    A missing install folder is reported as `ENTRY_POINT_MISSING`.
+
+def check_backend(url: str, install_path: Optional[str], has_model_folders: bool = False) -> CheckResult:
+    """Probes a saved backend's URL, counts its checkpoints and inspects its install folder, if it has one. Blocks
+    for all three.
+
+    A missing install folder is reported as `ENTRY_POINT_MISSING`. The install's `NO_MODELS` finding is dropped once
+    the server reports a checkpoint count, and when `has_model_folders` says the backend also reads model folders
+    that detection doesn't search.
     """
     server = probe_server(url, _connect)
     result = CheckResult(server is not None, [] if server is None else list(server.findings))
+    if server is not None and not {finding.code for finding in server.findings} & {FindingCode.AUTH_REQUIRED,
+                                                                                    FindingCode.API_DISABLED}:
+        result.checkpoint_count = _checkpoint_count(url)
     if install_path is not None:
         install = inspect_own_install(Path(install_path), sys.platform)
         if install is None:
             result.findings.insert(0, Finding(FindingCode.ENTRY_POINT_MISSING, {'path': install_path}))
         else:
             result.install = install
-            result.findings[0:0] = install.findings
+            ignore_no_models = has_model_folders or result.checkpoint_count is not None
+            result.findings[0:0] = [finding for finding in install.findings
+                                    if not (ignore_no_models and finding.code == FindingCode.NO_MODELS)]
     return result
 
 
