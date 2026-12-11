@@ -684,6 +684,8 @@ The main window and its dock system, and the secondary windows such as navigatio
   problem with its fix and actions.
 - `intrapaint/ui/window/backend_list_widgets.py`: The backend window's list rows, badges, status strip, and the labels
   both of its pages use.
+- `intrapaint/ui/window/backend_row_state.py`: What the backend window knows about each list row: its status, Log,
+  launch state and checks, and its state text.
 - `intrapaint/ui/window/default_layouts.py`: Bundled dock layouts `MainWindow.reset_dock_layout` picks between by window
   size.
 - `intrapaint/ui/window/dock_groups.py`: Main window dock tab groups, which show one dock at a time with the edge rails
