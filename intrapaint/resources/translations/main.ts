@@ -4294,6 +4294,14 @@
     </message>
 </context>
 <context>
+    <name>controller.image_generation.backend_install.backend_launcher</name>
+    <message>
+        <location filename="../../controller/image_generation/backend_install/backend_launcher.py"/>
+        <source>IntraPaint could not write the model folder list, so ComfyUI starts without those folders: {error}</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>controller.image_generation.backend_status</name>
     <message>
         <location filename="../../controller/image_generation/backend_status.py"/>
@@ -10245,6 +10253,11 @@ Click to pick, or press Esc to cancel</source>
     </message>
     <message>
         <location filename="../../ui/window/backend_checks.py"/>
+        <source>Model folders</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_checks.py"/>
         <source>The install's files are missing</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10400,6 +10413,16 @@ Click to pick, or press Esc to cancel</source>
     </message>
     <message>
         <location filename="../../ui/window/backend_checks.py"/>
+        <source>Add a folder that holds Stable Diffusion checkpoints under Models, then restart. The setup guide lists where to get a checkpoint.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_checks.py"/>
+        <source>Put a Stable Diffusion checkpoint in the backend's models folder, then restart it. The setup guide lists where to get one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_checks.py"/>
         <source>The backend answers</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10412,6 +10435,11 @@ Click to pick, or press Esc to cancel</source>
         <location filename="../../ui/window/backend_checks.py"/>
         <source>PyTorch is installed with GPU support</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../ui/window/backend_checks.py"/>
+        <source>%n checkpoint(s) found</source>
+        <translation type="unfinished"><numerusform></numerusform></translation>
     </message>
 </context>
 <context>
@@ -10898,6 +10926,11 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/generator_setup_window.py"/>
         <source>Launch</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>Models</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -11452,6 +11485,114 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>EXIF tags</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ui.window.model_folders_section</name>
+    <message>
+        <location filename="../../ui/window/model_folders_section.py"/>
+        <source>Forge/A1111</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/model_folders_section.py"/>
+        <source>ComfyUI</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/model_folders_section.py"/>
+        <source>Stability Matrix</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/model_folders_section.py"/>
+        <source>{path} · this install</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/model_folders_section.py"/>
+        <source>{path} · {layout}, read in place</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/model_folders_section.py"/>
+        <source>Stop using this folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/model_folders_section.py"/>
+        <source>Suggested</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/model_folders_section.py"/>
+        <source>{layout} models folder found: {path}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/model_folders_section.py"/>
+        <source>Add</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/model_folders_section.py"/>
+        <source>Add folder...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/model_folders_section.py"/>
+        <source>Use models from another install's models folder, without copying them</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/model_folders_section.py"/>
+        <source>Choose a models folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/model_folders_section.py"/>
+        <source>Folder changes apply when ComfyUI restarts.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/model_folders_section.py"/>
+        <source>Looking for other models folders...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/model_folders_section.py"/>
+        <source>No models folder was found in {path}. Choose a Forge, A1111, ComfyUI or Stability Matrix models folder, or the install that holds it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/model_folders_section.py"/>
+        <source>ComfyUI already reads {path}.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/model_folders_section.py"/>
+        <source>The checkpoint count shows once the backend answers.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/model_folders_section.py"/>
+        <source>Add models in the app that runs this backend, then restart it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../ui/window/model_folders_section.py"/>
+        <source>%n checkpoint(s)</source>
+        <translation type="unfinished"><numerusform></numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../ui/window/model_folders_section.py"/>
+        <source>%n folder(s)</source>
+        <translation type="unfinished"><numerusform></numerusform></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/model_folders_section.py"/>
+        <source>{checkpoints} in {folders}</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

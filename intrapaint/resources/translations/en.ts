@@ -162,4 +162,25 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
         <translation><numerusform>%n color</numerusform><numerusform>%n colors</numerusform></translation>
     </message>
 </context>
+<context>
+    <name>ui.window.backend_checks</name>
+    <message numerus="yes">
+        <location filename="../../ui/window/backend_checks.py"/>
+        <source>%n checkpoint(s) found</source>
+        <translation><numerusform>%n checkpoint found</numerusform><numerusform>%n checkpoints found</numerusform></translation>
+    </message>
+</context>
+<context>
+    <name>ui.window.model_folders_section</name>
+    <message numerus="yes">
+        <location filename="../../ui/window/model_folders_section.py"/>
+        <source>%n checkpoint(s)</source>
+        <translation><numerusform>%n checkpoint</numerusform><numerusform>%n checkpoints</numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../ui/window/model_folders_section.py"/>
+        <source>%n folder(s)</source>
+        <translation><numerusform>%n folder</numerusform><numerusform>%n folders</numerusform></translation>
+    </message>
+</context>
 </TS>

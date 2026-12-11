@@ -10,16 +10,31 @@ from functools import partial
 from typing import Any, Callable, Mapping, Optional
 
 from PySide6.QtCore import QObject, Signal
-from sd_backend_client import ManagedState
+from PySide6.QtWidgets import QApplication
+from sd_backend_client import ManagedState, write_extra_model_paths
 
 from intrapaint.config.saved_backends import KIND_COMFYUI, SavedBackend
 from intrapaint.controller.image_generation.backend_install.managed_comfyui import DEFAULT_READY_TIMEOUT_SECONDS, \
     INSTALL_LAUNCH_COMMAND_KEY, INSTALL_START_WITH_APP_KEY, INSTALL_STOP_ON_EXIT_KEY, ManagedComfyUI, WaitResult, \
     install_switch
+from intrapaint.controller.image_generation.backend_install.model_folders import MODEL_PATHS_DIR, \
+    delete_model_paths_file, install_model_sources, model_paths_file
 from intrapaint.ui.layout.panel_fit import held_weakly
 from intrapaint.util.main_thread import assert_main_thread
 
 logger = logging.getLogger(__name__)
+
+# The `QCoreApplication.translate` context for strings in this file
+TR_ID = 'controller.image_generation.backend_install.backend_launcher'
+
+
+def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
+    """Helper to make `QCoreApplication.translate` more concise."""
+    return QApplication.translate(TR_ID, key, disambiguation, n)
+
+
+MODEL_PATHS_ERROR = _tr('IntraPaint could not write the model folder list, so ComfyUI starts without those folders: '
+                        '{error}')
 
 # How many of a launch's last output lines `launch_finished` carries:
 LOG_TAIL_LINES = 5
@@ -29,9 +44,9 @@ LOG_KEEP_LINES = 1000
 # The `install` keys that change what quitting or startup does, not how the process runs:
 _SWITCH_KEYS = (INSTALL_START_WITH_APP_KEY, INSTALL_STOP_ON_EXIT_KEY)
 
-# Builds the `ManagedComfyUI` for an `install` dict, parented to the given object, or returns None if it can't be
-# launched:
-ManagedFactory = Callable[[Mapping[str, Any], QObject], Optional[ManagedComfyUI]]
+# Builds the `ManagedComfyUI` for an `install` dict, parented to the given object and passing ComfyUI the given extra
+# model paths files, or returns None if it can't be launched:
+ManagedFactory = Callable[[Mapping[str, Any], QObject, list[str]], Optional[ManagedComfyUI]]
 
 
 class BackendLauncher(QObject):
@@ -51,10 +66,17 @@ class BackendLauncher(QObject):
     """The entry id and whether its process now runs, when a process this class started begins or stops running."""
 
     def __init__(self, parent: Optional[QObject] = None, managed_factory: ManagedFactory = ManagedComfyUI.from_install,
-                 ready_timeout_seconds: float = DEFAULT_READY_TIMEOUT_SECONDS) -> None:
-        """Holds no process until the first `launch`. Tests pass a `managed_factory` with a fake runner."""
+                 ready_timeout_seconds: float = DEFAULT_READY_TIMEOUT_SECONDS,
+                 model_paths_dir: str = MODEL_PATHS_DIR) -> None:
+        """Holds no process until the first `launch`. Tests pass a `managed_factory` with a fake runner.
+
+        Each entry's model folders are written to its file in `model_paths_dir` when its process is built.
+        """
         super().__init__(parent)
         self._managed_factory = managed_factory
+        self._model_paths_dir = model_paths_dir
+        # Why an entry's model paths file couldn't be written, shown at the start of its next launch's output:
+        self._model_paths_errors: dict[str, str] = {}
         self._ready_timeout_seconds = ready_timeout_seconds
         self._managed: dict[str, ManagedComfyUI] = {}
         self._installs: dict[str, dict[str, Any]] = {}
@@ -109,6 +131,8 @@ class BackendLauncher(QObject):
         if managed is None or managed.is_running or managed.is_waiting:
             return False
         self._output[entry.id] = deque(maxlen=LOG_KEEP_LINES)
+        if entry.id in self._model_paths_errors:
+            self._on_log(entry.id, MODEL_PATHS_ERROR.format(error=self._model_paths_errors[entry.id]))
         managed.start(self._ready_timeout_seconds)
         self.launch_started.emit(entry.id)
         return True
@@ -170,7 +194,7 @@ class BackendLauncher(QObject):
             return managed
         if managed is not None:
             self._discard(entry.id)
-        managed = self._managed_factory(entry.install, self)
+        managed = self._managed_factory(entry.install, self, self._write_model_paths(entry.id, entry.install))
         if managed is None:
             return None
         self._managed[entry.id] = managed
@@ -179,6 +203,23 @@ class BackendLauncher(QObject):
         managed.wait_result_signal.connect(held_weakly(partial(self._on_result, entry.id)))
         managed.state_signal.connect(held_weakly(partial(self._on_state, entry.id)))
         return managed
+
+    def _write_model_paths(self, entry_id: str, install: Mapping[str, Any]) -> list[str]:
+        """Writes an entry's model folders to its model paths file and returns the files to pass ComfyUI. With no
+        folders, deletes the file and returns none."""
+        self._model_paths_errors.pop(entry_id, None)
+        sources = install_model_sources(install)
+        if len(sources) == 0:
+            delete_model_paths_file(entry_id, self._model_paths_dir)
+            return []
+        path = model_paths_file(entry_id, self._model_paths_dir)
+        try:
+            write_extra_model_paths(path, sources)
+        except (OSError, ValueError) as err:
+            logger.warning(f'Could not write the model paths file of backend {entry_id}: {err}')
+            self._model_paths_errors[entry_id] = str(err)
+            return []
+        return [path]
 
     def _discard(self, entry_id: str) -> None:
         managed = self._managed.pop(entry_id)

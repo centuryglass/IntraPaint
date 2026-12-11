@@ -2,18 +2,20 @@
 
 The list on the left holds every saved backend (`Cache.BACKENDS`), each kind's unsaved local default server while it
 is in use or answering, and an "Other" section for the legacy and development generators. The right side shows the
-selected row's page, with its setup checks (`backend_checks`) and, for an install IntraPaint can start, its launch
-settings, or the add page (`AddBackendPage`), which finds backends to add. The window saves what the add page reports,
-so every `Cache.BACKENDS` write happens here.
+selected row's page, with its setup checks (`backend_checks`), its Models section (`model_folders_section`) and, for
+an install IntraPaint can start, its launch settings, or the add page (`AddBackendPage`), which finds backends to add.
+The window saves what the add page reports, so every `Cache.BACKENDS` write happens here.
 
 The window never loads a generator or runs an install itself: it emits `use_backend_requested`,
 `use_generator_requested`, `disconnect_requested`, `start_requested`, `stop_requested` and `restart_requested`, and
 `GeneratorManager` reports back with `mark_active_generator`, `show_connection_error`, `show_process_state` and the
-`show_launch_*` methods. Launch settings save to the entry at once, and `launch_settings_changed` reports each change.
+`show_launch_*` methods. Launch settings and model folders save to the entry at once, and `launch_settings_changed`
+reports each change.
 
 Network checks and detection run through a task runner, a `ResultTaskHolder` unless the owner passes another. They
 start only while the window is visible: a timer starts a status round whenever none is running, selecting a backend
-checks it, and showing the add page scans this computer.
+checks it, showing the add page scans this computer, and opening a launchable install's Models section scans it for
+model folders to suggest, once per window show.
 """
 import datetime
 from dataclasses import dataclass
@@ -24,14 +26,17 @@ from PySide6.QtCore import QSize, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QColor, QDesktopServices, QFont, QHideEvent, QIcon, QPalette, QShowEvent
 from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QLayout, QLineEdit, QPlainTextEdit, \
     QPushButton, QScrollArea, QStackedWidget, QVBoxLayout, QWidget
+from sd_backend_client import DetectionResult
 
 from intrapaint.config.cache import Cache
 from intrapaint.config.saved_backends import BackendTarget, KIND_COMFYUI, KIND_LABELS, KIND_WEBUI, \
     LOCAL_DEFAULT_ID_PREFIX, SavedBackend, is_local_default_url, load_backends, remove_backend, save_backend
 from intrapaint.controller.image_generation.backend_detection import CheckResult, FoundBackend, check_backend, \
-    entry_install_path, save_found, save_server
+    detect_local, entry_install_path, save_found, save_server
 from intrapaint.controller.image_generation.backend_install.managed_comfyui import INSTALL_LAUNCH_COMMAND_KEY, \
     INSTALL_OWNER_KEY
+from intrapaint.controller.image_generation.backend_install.model_folders import INSTALL_MODEL_FOLDERS_KEY, \
+    delete_model_paths_file, install_model_sources, suggested_sources
 from intrapaint.controller.image_generation.backend_status import BackendState, BackendStatus, probe_backend
 from intrapaint.controller.image_generation.image_generator import ImageGenerator
 from intrapaint.controller.image_generation.sd_generator import SDGenerator
@@ -45,6 +50,7 @@ from intrapaint.ui.window.backend_list_widgets import Badge, BackendRow, STRIP_M
     guide_link, heading_label
 from intrapaint.ui.window.found_backends_card import VARIANT_LABELS, entry_name
 from intrapaint.ui.window.launch_settings import ACCELERATOR_CHECKING, LaunchSettings, accelerator_text
+from intrapaint.ui.window.model_folders_section import ModelFolders, models_summary
 from intrapaint.util.layout import add_layout
 from intrapaint.util.result_task import ResultTaskHolder, TaskRunner
 from intrapaint.util.shared_constants import APP_ICON_PATH
@@ -95,6 +101,7 @@ NAME_TOOLTIP = _tr('Rename this backend')
 CONNECTION_SECTION_TITLE = _tr('Connection')
 ADDRESS_LABEL = _tr('Address')
 LAUNCH_SECTION_TITLE = _tr('Launch')
+MODELS_SECTION_TITLE = _tr('Models')
 LOG_SECTION_TITLE = _tr('Log')
 CHECKS_SECTION_TITLE = _tr('Checks')
 LOG_LINE = _tr('{time}  {message}')
@@ -231,6 +238,11 @@ class GeneratorSetupWindow(QWidget):
         # Each row's last setup checks, and the rows whose checks are running:
         self._checks: dict[str, list[Check]] = {}
         self._checking: set[str] = set()
+        # How many checkpoints each row's server listed at its last check, if it answered:
+        self._checkpoint_counts: dict[str, Optional[int]] = {}
+        # What this computer's scan for model folders found since the window was shown, and whether it runs:
+        self._model_scan: Optional[DetectionResult] = None
+        self._model_scanning = False
         self._active_key = ''
         self._has_active_generator = False
         self._selected_key = ''
@@ -363,6 +375,11 @@ class GeneratorSetupWindow(QWidget):
         self._launch_section = PanelSection(LAUNCH_SECTION_TITLE, self._launch_settings)
         self._launch_section.setVisible(False)
         layout.addWidget(self._launch_section)
+        self._model_folders = ModelFolders()
+        self._model_folders.folders_changed.connect(self._save_model_folders)
+        self._models_section = PanelSection(MODELS_SECTION_TITLE, self._model_folders, expanded=False)
+        self._models_section.expanded_changed.connect(self._models_expanded)
+        layout.addWidget(self._models_section)
 
         self._log_view = QPlainTextEdit()
         self._log_view.setReadOnly(True)
@@ -418,6 +435,14 @@ class GeneratorSetupWindow(QWidget):
     def is_launch_section_shown(self) -> bool:
         """Returns whether the selected page shows its launch settings."""
         return self._launch_section.isVisibleTo(self._backend_page)
+
+    def model_folders(self) -> ModelFolders:
+        """Returns the Models section's body."""
+        return self._model_folders
+
+    def models_section(self) -> PanelSection:
+        """Returns the Models section."""
+        return self._models_section
 
     def add_page(self) -> AddBackendPage:
         """Returns the add page."""
@@ -514,7 +539,9 @@ class GeneratorSetupWindow(QWidget):
             return
         self._checking.add(row.key)
         install_path = None if row.entry is None else entry_install_path(row.entry)
-        self._run(partial(_check, row.key, row.url, install_path), self._apply_check)
+        install = None if row.entry is None else row.entry.install
+        has_model_folders = install is not None and len(install_model_sources(install)) > 0
+        self._run(partial(_check, row.key, row.url, install_path, has_model_folders), self._apply_check)
 
     def poll_status(self) -> None:
         """Starts a status check of every saved backend and both local default servers, unless one is running."""
@@ -555,6 +582,7 @@ class GeneratorSetupWindow(QWidget):
         kind_label = VARIANT_LABELS.get(variant or '', KIND_LABELS[row.kind])
         owner = install.get(INSTALL_OWNER_KEY)
         self._accelerators[key] = accelerator_text(check)
+        self._checkpoint_counts[key] = check.checkpoint_count
         self._checks[key] = build_checks(check, url, _display_address(url), kind_label, install_path,
                                          launchable=row.kind == KIND_COMFYUI and INSTALL_LAUNCH_COMMAND_KEY in install,
                                          is_webui=row.kind == KIND_WEBUI, owner=owner if isinstance(owner, str) else '')
@@ -599,6 +627,9 @@ class GeneratorSetupWindow(QWidget):
             open_url(QUrl.fromLocalFile(value))
         elif action == CheckAction.OPEN_GUIDE:
             open_url(QUrl(value))
+        elif action == CheckAction.SHOW_MODELS:
+            self._models_section.set_expanded(True)
+            self._scroll_area.ensureWidgetVisible(self._models_section)
         else:
             assert action == CheckAction.RETRY
             self.poll_status()
@@ -655,7 +686,9 @@ class GeneratorSetupWindow(QWidget):
         elif row.key in self._starting or row.key in self._running:
             self.stop_requested.emit(row.key)
         remove_backend(self._cache, row.key)
+        delete_model_paths_file(row.key)
         self._checks.pop(row.key, None)
+        self._checkpoint_counts.pop(row.key, None)
         self._statuses.pop(row.key, None)
         self._logs.pop(row.key, None)
         self._starting.discard(row.key)
@@ -693,6 +726,27 @@ class GeneratorSetupWindow(QWidget):
         self.launch_settings_changed.emit(row.key)
         self._refresh()
 
+    def _save_model_folders(self, items: list) -> None:
+        self._save_install_value(INSTALL_MODEL_FOLDERS_KEY, items)
+
+    def _models_expanded(self, expanded: bool) -> None:
+        if expanded:
+            self._scan_model_folders()
+
+    def _scan_model_folders(self) -> None:
+        """Scans this computer for model folders to suggest, unless a scan ran since the window was shown or the
+        selected row isn't launchable."""
+        row = self._rows.get(self._selected_key)
+        if row is None or not _is_launchable(row) or self._model_scan is not None or self._model_scanning:
+            return
+        self._model_scanning = True
+        self._run(detect_local, self._apply_model_scan)
+
+    def _apply_model_scan(self, result: DetectionResult) -> None:
+        self._model_scanning = False
+        self._model_scan = result
+        self._refresh_page()
+
     # Window events:
 
     def showEvent(self, event: Optional[QShowEvent]) -> None:  # pylint: disable=invalid-name
@@ -704,9 +758,10 @@ class GeneratorSetupWindow(QWidget):
         self.check_selected()
 
     def hideEvent(self, event: Optional[QHideEvent]) -> None:  # pylint: disable=invalid-name
-        """Stops status polling."""
+        """Stops status polling, and drops the model folder scan so the next show scans again."""
         super().hideEvent(event)
         self._poll_timer.stop()
+        self._model_scan = None
 
     def sizeHint(self) -> QSize:  # pylint: disable=invalid-name
         """Leaves room for the list and a page with a long status detail."""
@@ -833,6 +888,7 @@ class GeneratorSetupWindow(QWidget):
             assert row.entry is not None and row.entry.install is not None
             self._launch_settings.show_install(row.entry.install,
                                                self._accelerators.get(row.key, ACCELERATOR_CHECKING))
+        self._refresh_models(row, launchable)
         if row.generator is not None:
             self._description.setText(row.generator.get_description())
             self._description.setVisible(True)
@@ -862,6 +918,23 @@ class GeneratorSetupWindow(QWidget):
         self._restart_button.setVisible(running)
         self._stop_button.setVisible(running)
         self._refresh_log()
+
+    def _refresh_models(self, row: _Row, launchable: bool) -> None:
+        self._models_section.setVisible(row.generator is None)
+        if row.generator is not None:
+            return
+        install = None if row.entry is None else row.entry.install
+        count = self._checkpoint_counts.get(row.key)
+        suggestions = None
+        if launchable and self._model_scan is not None:
+            assert install is not None
+            suggestions = suggested_sources(self._model_scan, entry_install_path(row.entry),
+                                            install_model_sources(install))
+        self._model_folders.show_backend(install, launchable, count, suggestions)
+        folder_count = 1 + len(install_model_sources(install)) if launchable and install is not None else None
+        self._models_section.set_summary(models_summary(count, folder_count))
+        if launchable and self._models_section.is_expanded():
+            self._scan_model_folders()
 
     def _fit_minimum_width(self) -> None:
         """Keeps the window wide enough for the pages' content, and for the vertical scroll bar that a tall page shows
@@ -893,6 +966,7 @@ def _probe_all(targets: list[tuple[str, str, str]]) -> list[tuple[str, BackendSt
     return [(key, probe_backend(kind, url)) for key, kind, url in targets]
 
 
-def _check(key: str, url: str, install_path: Optional[str]) -> tuple[str, str, CheckResult]:
+def _check(key: str, url: str, install_path: Optional[str], has_model_folders: bool) \
+        -> tuple[str, str, CheckResult]:
     """Checks a row's backend, returning its key and URL with the result. Runs off the main thread."""
-    return key, url, check_backend(url, install_path)
+    return key, url, check_backend(url, install_path, has_model_folders)

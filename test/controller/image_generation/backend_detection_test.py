@@ -1,8 +1,8 @@
 """Tests `backend_detection`: listing detection results, checking a saved backend, and saving a chosen result."""
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
-from sd_backend_client import BackendKind, DetectedServer, Finding, FindingCode, InstallOwner
+from sd_backend_client import BackendKind, DetectedServer, Finding, FindingCode, InstallOwner, ServerError
 
 from intrapaint.config.saved_backends import KIND_COMFYUI, KIND_WEBUI, load_backends
 from intrapaint.controller.image_generation.backend_detection import check_backend, entry_install_path, \
@@ -99,3 +99,26 @@ class BackendDetectionTest(IntraPaintTestCase):
         self.assertEqual([finding.code for finding in result.findings],
                          [FindingCode.NO_MODELS, FindingCode.AUTH_REQUIRED])
         self.assertIs(result.install, install)
+
+    def test_check_backend_counts_checkpoints(self) -> None:
+        """A server that answers reports its checkpoint count, which replaces the install's `NO_MODELS`. A server
+        that can't list them, or wants a login, reports no count."""
+        install = comfyui_install(findings=[Finding(FindingCode.NO_MODELS)])
+        backend = Mock()
+        backend.list_checkpoints.return_value = ['a.safetensors', 'b.safetensors']
+        with patch(f'{MODULE}.probe_server', return_value=server('http://localhost:8188')), \
+                patch(f'{MODULE}.inspect_own_install', return_value=install), \
+                patch(f'{MODULE}.connect_to_backend', return_value=backend):
+            result = check_backend('http://localhost:8188', '/home/user/ComfyUI')
+            self.assertEqual((result.checkpoint_count, result.findings), (2, []))
+            backend.list_checkpoints.side_effect = ServerError(500, 'error', '/models/checkpoints', 'GET')
+            result = check_backend('http://localhost:8188', '/home/user/ComfyUI')
+            self.assertEqual(result.checkpoint_count, None)
+            self.assertEqual([finding.code for finding in result.findings], [FindingCode.NO_MODELS])
+            result = check_backend('http://localhost:8188', '/home/user/ComfyUI', has_model_folders=True)
+            self.assertEqual(result.findings, [])
+        refused = DetectedServer('http://box:8188', None, findings=[Finding(FindingCode.AUTH_REQUIRED)])
+        with patch(f'{MODULE}.probe_server', return_value=refused), \
+                patch(f'{MODULE}.connect_to_backend') as connect:
+            self.assertIsNone(check_backend('http://box:8188', None).checkpoint_count)
+        connect.assert_not_called()

@@ -1,10 +1,17 @@
 """Tests `BackendLauncher` with fake processes: launch results, stopping, restarting, and what quitting stops."""
+import os
+import tempfile
+from unittest.mock import patch
+
 from sd_backend_client import BackendLaunchError, BackendTimeoutError
 
 from intrapaint.config.saved_backends import KIND_WEBUI, SavedBackend
+from intrapaint.controller.image_generation.backend_install import backend_launcher
 from intrapaint.controller.image_generation.backend_install.backend_launcher import BackendLauncher, LOG_TAIL_LINES
 from intrapaint.controller.image_generation.backend_install.managed_comfyui import INSTALL_EXTRA_ARGS_KEY, \
     INSTALL_OWNER_KEY, INSTALL_PATH_KEY, INSTALL_STOP_ON_EXIT_KEY, WaitResult
+from intrapaint.controller.image_generation.backend_install.model_folders import INSTALL_MODEL_FOLDERS_KEY, \
+    model_paths_file
 from test.base_test_case import IntraPaintTestCase
 from test.controller.image_generation.backend_install.fake_managed_processes import FakeManagedProcesses, \
     launchable_entry
@@ -201,3 +208,80 @@ class BackendLauncherTest(IntraPaintTestCase):
         self.launcher.update_install(entry)
         self.launcher.shutdown()
         self.assertEqual(self.processes.runners['first'].stopped, 0)
+
+
+def _fail_write(*_args) -> None:
+    """Raises a new error on each call, so no error outlives the test with a traceback holding the launcher."""
+    raise OSError('disk full')
+
+
+class BackendLauncherModelPathsTest(IntraPaintTestCase):
+    """Tests that `BackendLauncher` writes each entry's model folders to its own file and passes it to ComfyUI."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.processes = FakeManagedProcesses()
+        self.processes.start()
+        self.temp_dir = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
+        self.launcher = BackendLauncher(managed_factory=self.processes.factory, model_paths_dir=self.temp_dir.name)
+        self.lines: list[tuple[str, str]] = []
+        self.launcher.log_line.connect(self._record_line)
+
+    def tearDown(self) -> None:
+        self.processes.stop()
+        self.launcher.deleteLater()
+        self.launcher = None  # type: ignore[assignment]
+        self.temp_dir.cleanup()
+        super().tearDown()
+
+    def _record_line(self, entry_id: str, line: str) -> None:
+        self.lines.append((entry_id, line))
+
+    def test_folders_written_and_passed(self) -> None:
+        """An entry with model folders launches with its file, which lists them."""
+        entry = launchable_entry('first', 8189)
+        assert entry.install is not None
+        folder = os.path.abspath(os.path.join(self.temp_dir.name, 'forge', 'models'))
+        entry.install[INSTALL_MODEL_FOLDERS_KEY] = [{'path': folder, 'layout': 'webui'}]
+        self.launcher.launch(entry)
+        path = model_paths_file(entry.id, self.temp_dir.name)
+        self.assertEqual(self.processes.runners['first'].extra_model_paths_configs, [path])
+        with open(path, encoding='utf-8') as file:
+            self.assertIn(os.path.join(folder, 'Stable-diffusion'), file.read())
+
+    def test_no_folders_deletes_file(self) -> None:
+        """An entry without model folders launches with no file, and its stale file is deleted."""
+        entry = launchable_entry('first', 8189)
+        path = model_paths_file(entry.id, self.temp_dir.name)
+        with open(path, 'w', encoding='utf-8') as file:
+            file.write('stale')
+        self.launcher.launch(entry)
+        self.assertEqual(self.processes.runners['first'].extra_model_paths_configs, [])
+        self.assertFalse(os.path.exists(path))
+
+    def test_folder_change_needs_restart(self) -> None:
+        """Changing a running entry's model folders needs a restart, which passes the new file."""
+        entry = launchable_entry('first', 8189)
+        self.launcher.launch(entry)
+        self.processes.run_tasks()
+        assert entry.install is not None
+        folder = os.path.abspath(os.path.join(self.temp_dir.name, 'models'))
+        entry.install = {**entry.install, INSTALL_MODEL_FOLDERS_KEY: [{'path': folder, 'layout': 'comfyui'}]}
+        self.assertTrue(self.launcher.needs_restart(entry))
+        self.launcher.restart(entry)
+        self.processes.run_tasks()
+        self.assertEqual(self.processes.runners['first'].extra_model_paths_configs,
+                         [model_paths_file(entry.id, self.temp_dir.name)])
+
+    def test_write_failure_launches_without_file(self) -> None:
+        """A file that can't be written is logged, and the launch goes ahead without it."""
+        entry = launchable_entry('first', 8189)
+        assert entry.install is not None
+        entry.install[INSTALL_MODEL_FOLDERS_KEY] = [{'path': os.path.abspath('models'), 'layout': 'comfyui'}]
+        with patch.object(backend_launcher, 'write_extra_model_paths', _fail_write), \
+                self.assertLogs(backend_launcher.logger, 'WARNING'):
+            self.assertTrue(self.launcher.launch(entry))
+        self.processes.run_tasks()
+        self.assertEqual(self.processes.runners['first'].extra_model_paths_configs, [])
+        self.assertEqual(len(self.lines), 1)
+        self.assertIn('disk full', self.lines[0][1])

@@ -83,6 +83,29 @@ class BackendChecksTest(IntraPaintTestCase):
                           (CheckState.PASSED, "The install's files are in place"),
                           (CheckState.PASSED, 'PyTorch is installed with GPU support')])
 
+    def test_checkpoint_count(self) -> None:
+        """No checkpoints is a warning that opens a launchable install's Models section, or another install's models
+        folder. A count passes, and shows only beside a failure."""
+        with tempfile.TemporaryDirectory() as install_path:
+            empty = CheckResult(True, [], comfyui_install(), checkpoint_count=0)
+            launchable = build_checks(empty, 'http://127.0.0.1:8188', '', 'ComfyUI', install_path, launchable=True)
+            self.assertEqual([(check.state, check.title, check.actions) for check in launchable],
+                             [(CheckState.WARNING, 'No checkpoints found',
+                               ((CheckAction.SHOW_MODELS, ''), (CheckAction.OPEN_GUIDE, SETUP_GUIDE_URL))),
+                              (CheckState.PASSED, 'The backend answers', ()),
+                              (CheckState.PASSED, "The install's files are in place", ()),
+                              (CheckState.PASSED, 'PyTorch is installed with GPU support', ())])
+            other = build_checks(empty, 'http://127.0.0.1:8188', '', 'ComfyUI', install_path)
+            self.assertEqual(other[0].actions, ((CheckAction.OPEN_FOLDER, install_path),
+                                                (CheckAction.OPEN_GUIDE, SETUP_GUIDE_URL)))
+        remote = build_checks(CheckResult(True, checkpoint_count=0), 'http://box:8188', '', 'ComfyUI')
+        self.assertEqual(remote[0].actions, ((CheckAction.OPEN_GUIDE, SETUP_GUIDE_URL),))
+        self.assertEqual(build_checks(CheckResult(True, checkpoint_count=3), 'http://box:8188', '', 'ComfyUI'), [])
+        failing = build_checks(CheckResult(True, [Finding(FindingCode.CPU_ONLY_TORCH)], checkpoint_count=3),
+                               'http://box:8188', '', 'ComfyUI')
+        self.assertIn((CheckState.PASSED, '3 checkpoint(s) found'),
+                      [(check.state, check.title) for check in failing])
+
     def test_view_reports_actions(self) -> None:
         """A check's button reports its action and value."""
         view = ChecksView()
