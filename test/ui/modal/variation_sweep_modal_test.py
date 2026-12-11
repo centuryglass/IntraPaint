@@ -137,7 +137,7 @@ class OptionSweepModalTest(IntraPaintTestCase):
         """Each checkbox shows the option as the dropdown does, and the run holds the untranslated option."""
         modal = OptionSweepModal(self.cache, Cache.MASKED_CONTENT, 'Masked content', TEST_SEED)
         self.assertEqual([box.text() for box in modal.option_boxes()],
-                         [self.cache.get_option_display(option)
+                         [self.cache.get_option_display(Cache.MASKED_CONTENT, option)
                           for option in self.cache.get_options(Cache.MASKED_CONTENT)])
         modal.set_checked(['fill', 'latent nothing'])
         sweep = modal.sweep()

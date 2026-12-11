@@ -123,7 +123,8 @@ def create_control_widget(config: Config, key: str, connect_to_config: bool = Tr
     """Returns a widget that adjusts a config value. Unless connect_to_config is false, changes propagate to the
     config, and later config changes (including option list changes) propagate back to the widget."""
     entry = config.get_entry(key)
-    control_widget = create_input_widget(entry, multi_line, False, config.get_option_display)
+    control_widget = create_input_widget(entry, multi_line, False,
+                                         lambda option: config.get_option_display(key, option))
     control_widget.setValue(entry.get_value())
     if isinstance(control_widget, CheckBox):
         control_widget.setText(entry.name)
@@ -146,7 +147,7 @@ def create_control_widget(config: Config, key: str, connect_to_config: bool = Tr
                         while control_widget.count() > 0:
                             control_widget.removeItem(0)
                         for new_option in current_options:
-                            control_widget.addItem(config.get_option_display(new_option), userData=new_option)
+                            control_widget.addItem(config.get_option_display(key, new_option), userData=new_option)
             control_widget.setValue(new_value)
 
     config.connect(control_widget, key, _update_control)
@@ -163,7 +164,7 @@ def create_control_widget(config: Config, key: str, connect_to_config: bool = Tr
                 while combobox.count() > 0:
                     combobox.removeItem(0)
                 for option in new_options:
-                    combobox.addItem(config.get_option_display(option), userData=option)
+                    combobox.addItem(config.get_option_display(key, option), userData=option)
                 new_index = combobox.findData(last_selected)
                 if new_index >= 0:
                     combobox.setCurrentIndex(new_index)

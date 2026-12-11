@@ -64,7 +64,7 @@ class GeneratorPanelConfigTest(IntraPaintTestCase):
 
     def _assert_shared_panel_values(self, panel: StableDiffusionPanel) -> None:
         """Checks that `panel` shows the values `_set_shared_panel_values` set."""
-        self.assertEqual(panel.edit_mode_control.currentText(), EDIT_MODE_IMG2IMG)
+        self.assertEqual(panel.edit_mode_control.currentData(), EDIT_MODE_IMG2IMG)
         self.assertEqual(panel.mode_note.text(), NOTE_IMG2IMG)
         self.assertEqual(panel.model_combobox.currentText(), 'model-b')
         self.assertEqual(panel.prompt_textbox.toPlainText(), 'a lighthouse at dusk')
@@ -77,7 +77,7 @@ class GeneratorPanelConfigTest(IntraPaintTestCase):
         self.assertEqual(panel.resolution_input.value(), QSize(640, 768))
         self.assertEqual(panel.resolution_input.maximum, QSize(2000, 2000))
         self.assertEqual(panel._batch_count_field.value(), 3)
-        self.assertEqual(panel._resolution_rule_combobox.currentText(), RESOLUTION_RULE_MANUAL)
+        self.assertEqual(panel._resolution_rule_combobox.currentData(), RESOLUTION_RULE_MANUAL)
         self.assertEqual(panel._clip_skip_field.value(), 2)
         self.assertEqual(panel._mask_blur_field.value(), 9)
         denoising, cfg_scale, steps, batch_size, context = panel.action_fields

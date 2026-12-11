@@ -41,10 +41,10 @@ FLOAT_MAX = 9999999.0
 MAX_WIDGET_SIZE = 16777215
 
 # Editing modes. These are the stored `Cache.EDIT_MODE` values, so they must match the options in
-# cache_value_definitions.json and must not be translated.
-EDIT_MODE_INPAINT = 'Inpaint'
-EDIT_MODE_TXT2IMG = 'Text to Image'
-EDIT_MODE_IMG2IMG = 'Image to Image'
+# cache_value_definitions.json.
+EDIT_MODE_INPAINT = 'inpaint'
+EDIT_MODE_TXT2IMG = 'text_to_image'
+EDIT_MODE_IMG2IMG = 'image_to_image'
 
 # Argument used to disable or alter certain UI elements for better use in timelapse footage:
 TIMELAPSE_MODE_FLAG = '--timelapse_mode'

@@ -442,7 +442,8 @@ class GenerationAreaToolPanel(FitToolPanel):
 
     def _rule_text(self) -> str:
         cache = self._cache()
-        return cache.get_option_display(cache.get(Cache.GENERATION_RESOLUTION_RULE))
+        return cache.get_option_display(Cache.GENERATION_RESOLUTION_RULE,
+                                        cache.get(Cache.GENERATION_RESOLUTION_RULE))
 
     def resolution_summary(self) -> str:
         """Returns the resolution and rule on one line, as "Generates at 768 x 768, Match area"."""

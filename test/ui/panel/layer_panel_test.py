@@ -1444,20 +1444,20 @@ class LayerPanelTest(IntraPaintTestCase):
     def test_thumbnail_size_choice_resizes_rows(self) -> None:
         """A fixed thumbnail size applies to every row at once, and to rows created later. Auto goes back to the
         fitted size."""
-        sizes = {'Small': SMALL_THUMBNAIL_SIZE, 'Medium': MEDIUM_THUMBNAIL_SIZE, 'Large': LARGE_THUMBNAIL_SIZE}
+        sizes = {'small': SMALL_THUMBNAIL_SIZE, 'medium': MEDIUM_THUMBNAIL_SIZE, 'large': LARGE_THUMBNAIL_SIZE}
         for choice, size in sizes.items():
             self.cache.set(Cache.LAYER_THUMBNAIL_SIZE, choice)
             self.assertEqual({row.thumbnail.width() for row in self.panel.layer_list.rows}, {size}, choice)
         new_layer = self.image_stack.create_layer('new')
         self.assertEqual(self.row(new_layer).thumbnail.width(), LARGE_THUMBNAIL_SIZE)
-        self.cache.set(Cache.LAYER_THUMBNAIL_SIZE, 'Auto')
+        self.cache.set(Cache.LAYER_THUMBNAIL_SIZE, 'auto')
         self.panel.plan_in(Orientation.SIDE, QSize(170, 900))
         flush_layouts()
         self.assertEqual(self.row(self.bottom).thumbnail.width(), SMALL_THUMBNAIL_SIZE)
 
     def test_fixed_thumbnail_size_keeps_toggle_labels_fit_driven(self) -> None:
         """A fixed size doesn't change when the toggles get text labels."""
-        self.cache.set(Cache.LAYER_THUMBNAIL_SIZE, 'Small')
+        self.cache.set(Cache.LAYER_THUMBNAIL_SIZE, 'small')
         button = self._flag_button(LOCK_FLAG)
         self.panel.plan_in(Orientation.SIDE, QSize(600, 900))
         flush_layouts()
@@ -1470,9 +1470,9 @@ class LayerPanelTest(IntraPaintTestCase):
         assert content is not None
         box = content.findChild(QComboBox)
         assert box is not None
-        box.setCurrentIndex(box.findData('Medium'))
+        box.setCurrentIndex(box.findData('medium'))
         box.activated.emit(box.currentIndex())
-        self.assertEqual(self.cache.get(Cache.LAYER_THUMBNAIL_SIZE), 'Medium')
+        self.assertEqual(self.cache.get(Cache.LAYER_THUMBNAIL_SIZE), 'medium')
         self.assertEqual(self.row(self.bottom).thumbnail.width(), MEDIUM_THUMBNAIL_SIZE)
 
     def test_more_popover_selects_neighbor_layers(self) -> None:

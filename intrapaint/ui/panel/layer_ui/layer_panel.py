@@ -106,8 +106,8 @@ LARGE_PRIORITY = 2
 # the header:
 STRIP_SCROLL_LIMIT = 0.1
 # Thumbnail sizes of the Cache.LAYER_THUMBNAIL_SIZE choices other than Auto:
-THUMBNAIL_SIZE_AUTO = 'Auto'
-THUMBNAIL_SIZES = {'Small': SMALL_THUMBNAIL_SIZE, 'Medium': MEDIUM_THUMBNAIL_SIZE, 'Large': LARGE_THUMBNAIL_SIZE}
+THUMBNAIL_SIZE_AUTO = 'auto'
+THUMBNAIL_SIZES = {'small': SMALL_THUMBNAIL_SIZE, 'medium': MEDIUM_THUMBNAIL_SIZE, 'large': LARGE_THUMBNAIL_SIZE}
 # Forms of the mode and opacity row:
 CONTROLS_ONE_ROW = 0
 CONTROLS_STACKED = 1
@@ -284,7 +284,7 @@ class LayerPanel(DockPanel):
         size_row.addWidget(QLabel(THUMBNAIL_SIZE_LABEL))
         self._thumbnail_size_box = QComboBox()
         for option in cache.get_options(Cache.LAYER_THUMBNAIL_SIZE):
-            self._thumbnail_size_box.addItem(cache.get_option_display(option), option)
+            self._thumbnail_size_box.addItem(cache.get_option_display(Cache.LAYER_THUMBNAIL_SIZE, option), option)
         self._thumbnail_size_box.setCurrentIndex(cache.get_option_index(Cache.LAYER_THUMBNAIL_SIZE))
         self._thumbnail_size_box.activated.connect(self._thumbnail_size_chosen_slot)
         size_row.addWidget(self._thumbnail_size_box)

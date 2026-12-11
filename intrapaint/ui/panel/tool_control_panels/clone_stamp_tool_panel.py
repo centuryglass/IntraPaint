@@ -57,7 +57,7 @@ class CloneStampToolPanel(StrokeToolPanel):
         self._preview = preview
         self._source_xy = QPoint()
         self._source_mode_control = SegmentedControl(
-            [Segment(mode, cache.get_option_display(mode))
+            [Segment(mode, cache.get_option_display(Cache.CLONE_STAMP_TOOL_SOURCE_MODE, mode))
              for mode in (SOURCE_MODE_FIXED_OFFSET, SOURCE_MODE_DYNAMIC_OFFSET, SOURCE_MODE_STATIC)],
             display_mode=DisplayMode.LABEL, combo_fallback=True, parent=self)
         self._source_mode_control.set_value(cache.get(Cache.CLONE_STAMP_TOOL_SOURCE_MODE))

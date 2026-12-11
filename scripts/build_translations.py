@@ -282,10 +282,11 @@ def extract_python(path: str, display_path: str, location: str, catalog: Catalog
 
 def extract_definitions(path: str, display_path: str, location: str, context: str, catalog: Catalog,
                         problems: list[str]) -> None:
-    """Adds the labels, descriptions, categories and options of one config definition file.
+    """Adds the labels, descriptions, categories and option text of one config definition file.
 
     An entry marked `"translate": false` with no options is internal state that is never shown, so it is skipped. An
-    entry with options is always extracted: its options are stored untranslated, and widgets show their translation
+    entry with options is always extracted. Its option text is its `option_labels` where it has them, and its options
+    themselves otherwise: options are stored untranslated, and widgets show this text's translation
     (`Config.get_option_display`).
     """
     with open(path, encoding='utf-8') as json_file:
@@ -296,7 +297,8 @@ def extract_definitions(path: str, display_path: str, location: str, context: st
         if 'category' not in entry:
             problems.append(f'{display_path}: "{key}" has no category.')
             continue
-        texts = [entry['label'], entry['description'], *entry.get('options', []), entry['category']]
+        option_texts = entry['option_labels'].values() if 'option_labels' in entry else entry.get('options', [])
+        texts = [entry['label'], entry['description'], *option_texts, entry['category']]
         if 'subcategory' in entry:
             texts.append(entry['subcategory'])
         for text in texts:

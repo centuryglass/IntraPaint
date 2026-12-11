@@ -177,7 +177,7 @@ class _ColorSourceControl(QWidget):
         self.combo.setToolTip(cache.get_tooltip(source_key))
         self.combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         for option in cache.get_options(source_key):
-            self.combo.addItem(cache.get_option_display(option), option)
+            self.combo.addItem(cache.get_option_display(source_key, option), option)
         # The source has a line to itself, so it is wide enough for its longest option:
         self.combo.setMinimumContentsLength(max((len(self.combo.itemText(index))
                                                  for index in range(self.combo.count())), default=0))

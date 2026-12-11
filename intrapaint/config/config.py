@@ -159,6 +159,7 @@ class Config:
         self._notifiers: dict[str, _KeyNotifier] = {}
         self._connected: dict[str, dict[Any, _ConfigConnection]] = {}
         self._option_connected: dict[str, dict[Any, _ConfigConnection]] = {}
+        self._option_labels: dict[str, dict[str, str]] = {}
         self._json_path = saved_value_path
         self._tr_context = ''
         self._lock = Lock()
@@ -233,6 +234,8 @@ class Config:
                     tooltip = _tr_cfg(definition[DefinitionKey.TOOLTIP])
                     options = None if DefinitionKey.OPTIONS not in definition \
                         else list(definition[DefinitionKey.OPTIONS])
+                    if DefinitionKey.OPTION_LABELS in definition:
+                        self._option_labels[key] = dict(definition[DefinitionKey.OPTION_LABELS])
                     range_options = None if DefinitionKey.RANGE not in definition \
                         else dict(definition[DefinitionKey.RANGE])
                     if DefinitionKey.SAVED in definition:
@@ -285,6 +288,17 @@ class Config:
             saved_value = entry.saved_json_value(json_data[key])
             if saved_value == entry.default_json_value() or saved_value in self.PREVIOUS_DEFAULTS.get(key, []):
                 del json_data[key]
+
+    @staticmethod
+    def _rename_options(json_data: dict[str, Any], renamed: dict[str, dict[str, str]]) -> None:
+        """Rewrites saved option values through `renamed`, a map from each key to its old and new options.
+
+        A saved value missing from its key's map is left for `ConfigEntry` to reject when it loads.
+        """
+        for key, new_options in renamed.items():
+            saved_value = json_data.get(key)
+            if isinstance(saved_value, str) and saved_value in new_options:
+                json_data[key] = new_options[saved_value]
 
     def _migrations(self) -> list[Callable[[dict[str, Any]], None]]:
         """Returns the ordered migrations over the raw saved dict. Entry N migrates version N to version N + 1, and
@@ -405,16 +419,17 @@ class Config:
             raise KeyError(UNKNOWN_KEY_ERROR.format(key=key))
         return self._entries[key].description
 
-    def get_option_display(self, option: Any) -> str:
-        """Returns the text to show for one of this config's options.
+    def get_option_display(self, key: str, option: Any) -> str:
+        """Returns the text to show for one of a key's options.
 
-        The stored value is always the untranslated option. This text is for display only, and widgets should keep the
-        option itself as item data. Options with no translation, including ones loaded from a backend, display as
-        written.
+        The stored value is always the option itself. This text is for display only, and widgets should keep the
+        option as item data. An option with a label in its definition's `option_labels` shows the label's translation.
+        Any other option shows its own translation, so options loaded from a backend display as written.
         """
         if not isinstance(option, str):
             return str(option)
-        return QApplication.translate(self._tr_context, option)
+        label = self._option_labels.get(key, {}).get(option)
+        return QApplication.translate(self._tr_context, option if label is None else label)
 
     def set(self,
             key: str,

@@ -20,10 +20,10 @@ from intrapaint.config.cache import Cache
 from intrapaint.util.visual.gradient import Gradient
 
 # `Cache.SHAPE_TOOL_LINE_SOURCE` and `Cache.SHAPE_TOOL_FILL_SOURCE` option values.
-SOURCE_FOREGROUND = 'From foreground'
-SOURCE_BACKGROUND = 'From background'
-SOURCE_CUSTOM = 'Custom color'
-SOURCE_GRADIENT = 'From gradient'
+SOURCE_FOREGROUND = 'from_foreground'
+SOURCE_BACKGROUND = 'from_background'
+SOURCE_CUSTOM = 'custom_color'
+SOURCE_GRADIENT = 'from_gradient'
 
 MAX_RECENT_COLORS = 16
 MAX_SAVED_COLORS = 64

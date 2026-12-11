@@ -421,11 +421,11 @@ class ToolPanelsOnStrokeBlockTest(ToolTestCase):
     def test_clone_stamp_panel_has_a_clone_stamp_preview(self) -> None:
         """The Clone stamp panel's preview takes the same arrangements as Draw's in every source mode."""
         self.cache.update_options(Cache.CLONE_STAMP_TOOL_SOURCE_MODE,
-                               ['Fixed offset', 'Dynamic offset', 'Fixed position'])
+                               ['fixed_offset', 'dynamic_offset', 'fixed_position'])
         panel = CloneStampToolPanel(self.app_config, self.cache, self.key_config)
         preview_widget = panel.stroke_block._preview  # pylint: disable=protected-access
         assert isinstance(preview_widget, CloneStampStrokePreview)
-        for mode in ('Fixed offset', 'Dynamic offset', 'Fixed position'):
+        for mode in ('fixed_offset', 'dynamic_offset', 'fixed_position'):
             self.cache.set(Cache.CLONE_STAMP_TOOL_SOURCE_MODE, mode)
             for size, preview in ((QSize(260, 900), BELOW), (QSize(420, 900), BELOW), (QSize(420, 240), BESIDE), (QSize(260, 200), None)):
                 with self.subTest(mode=mode, size=size):
@@ -514,14 +514,14 @@ class ToolPanelsOnStrokeBlockTest(ToolTestCase):
     def test_clone_stamp_mode_binds_raw_values(self) -> None:
         """The source mode control stores the raw option, and the X/Y labels follow it."""
         self.cache.update_options(Cache.CLONE_STAMP_TOOL_SOURCE_MODE,
-                               ['Fixed offset', 'Dynamic offset', 'Fixed position'])
+                               ['fixed_offset', 'dynamic_offset', 'fixed_position'])
         panel = CloneStampToolPanel(self.app_config, self.cache, self.key_config)
         control = panel._source_mode_control
-        control.set_value('Fixed position')
-        self.assertEqual(self.cache.get(Cache.CLONE_STAMP_TOOL_SOURCE_MODE), 'Fixed position')
+        control.set_value('fixed_position')
+        self.assertEqual(self.cache.get(Cache.CLONE_STAMP_TOOL_SOURCE_MODE), 'fixed_position')
         self.assertEqual(panel._x_field.label(), 'Source X')
-        self.cache.set(Cache.CLONE_STAMP_TOOL_SOURCE_MODE, 'Dynamic offset')
-        self.assertEqual(control.value(), 'Dynamic offset')
+        self.cache.set(Cache.CLONE_STAMP_TOOL_SOURCE_MODE, 'dynamic_offset')
+        self.assertEqual(control.value(), 'dynamic_offset')
         self.assertEqual(panel._y_field.label(), 'Offset Y')
 
     def test_clone_stamp_source_xy_signal(self) -> None:
@@ -536,7 +536,7 @@ class ToolPanelsOnStrokeBlockTest(ToolTestCase):
 
     def test_clone_stamp_source_xy_reaches_the_preview(self) -> None:
         """A new offset in the fields makes the preview's render stale."""
-        self.cache.set(Cache.CLONE_STAMP_TOOL_SOURCE_MODE, 'Fixed offset')
+        self.cache.set(Cache.CLONE_STAMP_TOOL_SOURCE_MODE, 'fixed_offset')
         panel = CloneStampToolPanel(self.app_config, self.cache, self.key_config)
         preview = panel.stroke_block._preview  # pylint: disable=protected-access
         assert preview is not None

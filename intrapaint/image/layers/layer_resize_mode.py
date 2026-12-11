@@ -2,11 +2,10 @@
 from enum import Enum
 
 
-# Stored `Cache.CANVAS_RESIZE_LAYER_MODE` values; they must match cache_value_definitions.json and must not be
-# translated.
-RESIZE_OPTION_ALL = 'Expand all unlocked layers'
-RESIZE_OPTION_FULL_IMAGE = 'Only expand full-image layers'
-RESIZE_OPTION_NONE = 'Do not expand layers'
+# Stored `Cache.CANVAS_RESIZE_LAYER_MODE` values; they must match cache_value_definitions.json.
+RESIZE_OPTION_ALL = 'expand_all'
+RESIZE_OPTION_FULL_IMAGE = 'expand_full_image'
+RESIZE_OPTION_NONE = 'expand_none'
 
 
 class LayerResizeMode(Enum):

@@ -125,7 +125,7 @@ class TranslationTest(IntraPaintTestCase):
         self.assertEqual(SYSTEM_LANGUAGE, self.app_config.get_default(AppConfig.LANGUAGE))
         self.assertEqual(SYSTEM_LANGUAGE, self.app_config.get_options(AppConfig.LANGUAGE)[0])
         self.assertIn(ENGLISH, self.app_config.get_options(AppConfig.LANGUAGE))
-        self.assertEqual(ENGLISH_NAME, self.app_config.get_option_display(ENGLISH))
+        self.assertEqual(ENGLISH_NAME, self.app_config.get_option_display(AppConfig.LANGUAGE, ENGLISH))
 
     def test_installs_english_plurals_under_every_language(self) -> None:
         """English installs only `en.qm`, and another language installs on top of it, falling back to its forms."""

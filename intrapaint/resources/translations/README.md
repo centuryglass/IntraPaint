@@ -50,8 +50,8 @@ Where a language's glossary style section has punctuation or spacing rules that 
 Chinese full-width punctuation, the build fails on a translation that breaks them.
 Entries still marked unfinished are not compiled, so they show English.
 
-Option names in the settings and tool panels (for example the edit modes) are shown translated, but IntraPaint always
-saves the original English option, so translating them is safe.
+Option names in the settings and tool panels (for example the edit modes) are shown translated, but IntraPaint saves
+the option itself, never its name, so translating them is safe.
 
 ## Keeping the catalog current
 

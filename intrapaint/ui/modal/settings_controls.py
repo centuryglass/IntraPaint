@@ -40,8 +40,8 @@ OFF_LABEL = _tr('Off')
 OPTION_LABELS: dict[str, dict[str, str]] = {
     'always_init_metadata_on_save': {'always_ask': ASK_LABEL, 'confirm': ALWAYS_LABEL, 'cancel': NEVER_LABEL},
     'always_update_metadata_on_save': {'always_ask': ASK_LABEL, 'confirm': ALWAYS_LABEL, 'cancel': NEVER_LABEL},
-    'generation_area_follow_selection': {'Minimal move': MINIMAL_MOVE_LABEL, 'Center on selection': CENTER_LABEL,
-                                         'Off': OFF_LABEL},
+    'generation_area_follow_selection': {'minimal_move': MINIMAL_MOVE_LABEL, 'center_on_selection': CENTER_LABEL,
+                                         'off': OFF_LABEL},
 }
 
 # Numeric settings with a range at most this wide get a slider:

@@ -265,7 +265,7 @@ class OptionSweepModal(SweepPopup):
         self._option_boxes: list[tuple[str, QCheckBox]] = []
         for option in config.get_options(key):
             option = str(option)
-            box = QCheckBox(config.get_option_display(option), option_list)
+            box = QCheckBox(config.get_option_display(key, option), option_list)
             box.setChecked(option == current)
             box.toggled.connect(self._update_values)
             option_layout.addWidget(box)

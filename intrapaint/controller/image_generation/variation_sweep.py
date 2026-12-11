@@ -103,7 +103,7 @@ class VariationSweep:
         """Returns a value as text: a number with the decimals of the setting's step, or an option as its dropdown
         shows it. `config` is the config that holds the swept setting."""
         if isinstance(value, str):
-            return config.get_option_display(value)
+            return config.get_option_display(self.key, value)
         if isinstance(value, int) or self.decimals == 0:
             return str(int(round(value)))
         return f'{value:.{self.decimals}f}'.rstrip('0').rstrip('.')

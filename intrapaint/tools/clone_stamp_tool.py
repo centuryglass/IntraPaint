@@ -37,11 +37,10 @@ CLONE_STAMP_LABEL = _tr('Clone stamp')
 CLONE_STAMP_TOOLTIP = _tr('Copy image content from one area to another')
 CLONE_STAMP_CONTROL_HINT = _tr('{right_mouse_icon}: set source - {left_mouse_icon}: draw')
 
-# Stored `Cache.CLONE_STAMP_TOOL_SOURCE_MODE` values; they must match cache_value_definitions.json and must not be
-# translated.
-SOURCE_MODE_FIXED_OFFSET = 'Fixed offset'
-SOURCE_MODE_DYNAMIC_OFFSET = 'Dynamic offset'
-SOURCE_MODE_STATIC = 'Fixed position'
+# Stored `Cache.CLONE_STAMP_TOOL_SOURCE_MODE` values; they must match cache_value_definitions.json.
+SOURCE_MODE_FIXED_OFFSET = 'fixed_offset'
+SOURCE_MODE_DYNAMIC_OFFSET = 'dynamic_offset'
+SOURCE_MODE_STATIC = 'fixed_position'
 
 
 class CloneStampTool(QtPaintBrushTool):
