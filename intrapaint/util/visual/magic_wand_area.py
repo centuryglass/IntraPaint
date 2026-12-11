@@ -17,9 +17,9 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
 
 class FillArea(Enum):
     """The area a click selects. Values match the `Cache.SELECTION_FILL_AREA` options."""
-    CONNECTED = 'Connected'
-    BY_COLOR = 'By color'
-    HOLES = 'Holes'
+    CONNECTED = 'connected'
+    BY_COLOR = 'by_color'
+    HOLES = 'holes'
 
     @property
     def label(self) -> str:

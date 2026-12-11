@@ -140,7 +140,9 @@ class VariationSweep:
             if option == value and type(option) is type(value):
                 return text
         if isinstance(value, (str, bool)):
-            return config.get_option_display(value) if config is not None and isinstance(value, str) else str(value)
+            if config is not None and isinstance(value, str):
+                return config.get_option_display(self.key, value)
+            return str(value)
         if isinstance(value, int) or self.decimals == 0:
             return str(int(round(value)))
         return f'{value:.{self.decimals}f}'.rstrip('0').rstrip('.')

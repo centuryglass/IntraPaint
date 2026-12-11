@@ -44,6 +44,9 @@ class DefinitionKey:
     SUBCATEGORY = 'subcategory'
     TOOLTIP = 'description'
     OPTIONS = 'options'
+    # Optional dict from each option to its English display label, translated in the definition file's context.
+    # IntraPaint's own options are identifiers, and need a label to be shown (`Config.get_option_display`).
+    OPTION_LABELS = 'option_labels'
     RANGE = 'range_options'
     SAVED = 'saved'
     # Optional bool. When true, a saved entry stays in the config file even when it equals the default, so a later

@@ -20,12 +20,17 @@
         "category": "Cache",
         "description": "How the generation resolution follows generation area size changes. 'Match area' sets the resolution to the area size. 'Match area, upscale small areas' also scales small areas up by a whole-number factor until the shorter side reaches the minimum set in settings. 'Manual' leaves the resolution alone. Editing the resolution by hand selects 'Manual'.",
         "type": "string",
-        "default": "Match area, upscale small areas",
+        "default": "match_area_upscale_small",
         "options": [
-            "Match area",
-            "Match area, upscale small areas",
-            "Manual"
+            "match_area",
+            "match_area_upscale_small",
+            "manual"
         ],
+        "option_labels": {
+            "match_area": "Match area",
+            "match_area_upscale_small": "Match area, upscale small areas",
+            "manual": "Manual"
+        },
         "saved": true,
         "translate": false
     },
@@ -238,12 +243,17 @@
         "subcategory": "Selection",
         "description": "Which area the magic wand selects: 'Connected' selects the connected region matching the clicked color, 'By color' selects every pixel within the color threshold of the clicked color, and 'Holes' selects the enclosed gaps in the current selection.",
         "type": "string",
-        "default": "Connected",
+        "default": "connected",
         "options": [
-            "Connected",
-            "By color",
-            "Holes"
+            "connected",
+            "by_color",
+            "holes"
         ],
+        "option_labels": {
+            "connected": "Connected",
+            "by_color": "By color",
+            "holes": "Holes"
+        },
         "saved": true,
         "translate": false
     },
@@ -294,13 +304,19 @@
         "subcategory": "Selection",
         "description": "How new selection shapes combine with the existing selection: 'Add' adds to it, 'Subtract' removes from it, 'Replace' discards it, and 'Intersect' keeps only the overlap. The selection add and subtract modifiers override this for one gesture.",
         "type": "string",
-        "default": "Add",
+        "default": "add",
         "options": [
-            "Add",
-            "Subtract",
-            "Replace",
-            "Intersect"
+            "add",
+            "subtract",
+            "replace",
+            "intersect"
         ],
+        "option_labels": {
+            "add": "Add",
+            "subtract": "Subtract",
+            "replace": "Replace",
+            "intersect": "Intersect"
+        },
         "saved": true,
         "translate": false
     },
@@ -760,12 +776,17 @@
         "subcategory": "Clone Stamp Tool",
         "description": "Control if and when the source point tracks cursor movement.",
         "type": "string",
-        "default": "Fixed offset",
+        "default": "fixed_offset",
         "options": [
-            "Fixed offset",
-            "Dynamic offset",
-            "Fixed position"
+            "fixed_offset",
+            "dynamic_offset",
+            "fixed_position"
         ],
+        "option_labels": {
+            "fixed_offset": "Fixed offset",
+            "dynamic_offset": "Dynamic offset",
+            "fixed_position": "Fixed position"
+        },
         "saved": true,
         "translate": false
     },
@@ -812,12 +833,17 @@
         "subcategory": "Shape Tool",
         "description": "Where the shape outline color comes from: the foreground color, the custom line color, or the secondary gradient.",
         "type": "string",
-        "default": "From foreground",
+        "default": "from_foreground",
         "options": [
-            "From foreground",
-            "Custom color",
-            "From gradient"
+            "from_foreground",
+            "custom_color",
+            "from_gradient"
         ],
+        "option_labels": {
+            "from_foreground": "From foreground",
+            "custom_color": "Custom color",
+            "from_gradient": "From gradient"
+        },
         "saved": true,
         "translate": false
     },
@@ -886,13 +912,19 @@
         "subcategory": "Shape Tool",
         "description": "Where the shape fill color comes from: the background color, the foreground color, the custom fill color, or the main gradient.",
         "type": "string",
-        "default": "From background",
+        "default": "from_background",
         "options": [
-            "From background",
-            "From foreground",
-            "Custom color",
-            "From gradient"
+            "from_background",
+            "from_foreground",
+            "custom_color",
+            "from_gradient"
         ],
+        "option_labels": {
+            "from_background": "From background",
+            "from_foreground": "From foreground",
+            "custom_color": "Custom color",
+            "from_gradient": "From gradient"
+        },
         "saved": true,
         "translate": false
     },
@@ -969,8 +1001,19 @@
         "category": "Cache",
         "description": "Size of the previews in the layer panel's rows. 'Auto' uses large previews when the panel has room for them.",
         "type": "string",
-        "default": "Auto",
-        "options": ["Auto", "Small", "Medium", "Large"],
+        "default": "auto",
+        "options": [
+            "auto",
+            "small",
+            "medium",
+            "large"
+        ],
+        "option_labels": {
+            "auto": "Auto",
+            "small": "Small",
+            "medium": "Medium",
+            "large": "Large"
+        },
         "saved": true,
         "translate": false
     },
@@ -1040,12 +1083,17 @@
         "subcategory": "Image generation",
         "description": "Stable Diffusion image editing mode. 'Text to Image' completely replaces the selected image section with new content, 'Image to Image' creates altered versions of the image selection, and 'Inpaint' works like 'Image to Image' except that it only changes the selected parts of the generation area",
         "type": "string",
-        "default": "Inpaint",
+        "default": "inpaint",
         "options": [
-            "Inpaint",
-            "Image to Image",
-            "Text to Image"
+            "inpaint",
+            "image_to_image",
+            "text_to_image"
         ],
+        "option_labels": {
+            "inpaint": "Inpaint",
+            "image_to_image": "Image to Image",
+            "text_to_image": "Text to Image"
+        },
         "saved": true,
         "translate": false
     },
@@ -1120,13 +1168,17 @@
         "subcategory": "Resize image canvas",
         "description": "Sets which layers should be expanded to fill the image when resized",
         "type": "string",
-        "default": "Only expand full-image layers",
+        "default": "expand_full_image",
         "options": [
-            "Expand all unlocked layers",
-            "Only expand full-image layers",
-            "Do not expand layers"
-
+            "expand_all",
+            "expand_full_image",
+            "expand_none"
         ],
+        "option_labels": {
+            "expand_all": "Expand all unlocked layers",
+            "expand_full_image": "Only expand full-image layers",
+            "expand_none": "Do not expand layers"
+        },
         "saved": true,
         "translate": false
     },
@@ -1645,12 +1697,17 @@
         "subcategory": "Image generation",
         "description": "Controls how multi-layer images are scaled.",
         "type": "string",
-        "default": "Scale merged, keep source layers",
+        "default": "scale_merged_keep",
         "options": [
-            "Independent layer scaling",
-            "Scale merged, keep source layers",
-            "Scale merged, discard source layers"
+            "independent",
+            "scale_merged_keep",
+            "scale_merged_discard"
         ],
+        "option_labels": {
+            "independent": "Independent layer scaling",
+            "scale_merged_keep": "Scale merged, keep source layers",
+            "scale_merged_discard": "Scale merged, discard source layers"
+        },
         "saved": true,
         "translate": false
     },

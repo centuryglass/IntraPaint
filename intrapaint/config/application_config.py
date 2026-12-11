@@ -1,6 +1,6 @@
 """Provides access to the user-editable application config."""
 import os
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 from PySide6.QtWidgets import QStyleFactory
 
@@ -23,6 +23,15 @@ CONFIG_DEFINITIONS = f'{RESOURCES_DIR}/config/application_config_definitions.jso
 # System-based theme/style init constants
 DEFAULT_THEME_OPTIONS = [THEME_INK, THEME_SYSTEM]
 DARK_THEME_OPTIONS = ['qdarktheme_dark', 'qdarktheme_light', 'qdarktheme_auto']
+
+# English option labels saved by earlier versions, mapped to the identifiers those keys store now:
+_LEGACY_OPTION_LABELS = {
+    'generation_area_follow_selection': {
+        'Minimal move': 'minimal_move',
+        'Center on selection': 'center_on_selection',
+        'Off': 'off',
+    },
+}
 
 
 class AppConfig(AppConfigKeys, Config):
@@ -51,6 +60,13 @@ class AppConfig(AppConfigKeys, Config):
         # Set by `_adjust_defaults`, which runs during construction:
         self._language_codes: list[str] = []
         super().__init__(CONFIG_DEFINITIONS, json_path)
+
+    def _migrations(self) -> list[Callable[[dict[str, Any]], None]]:
+        return super()._migrations() + [self._migrate_option_labels]
+
+    def _migrate_option_labels(self, json_data: dict[str, Any]) -> None:
+        """Migration from version 1 to 2: replaces saved English option labels with option identifiers."""
+        self._rename_options(json_data, _LEGACY_OPTION_LABELS)
 
     def _adjust_defaults(self):
         """Dynamically initialize application style and theme options based on available modules."""
@@ -83,11 +99,11 @@ class AppConfig(AppConfigKeys, Config):
         self.update_options(AppConfig.PIL_UPSCALE_MODE, scaling_options)
         self.update_options(AppConfig.PIL_DOWNSCALE_MODE, scaling_options)
 
-    def get_option_display(self, option: Any) -> str:
+    def get_option_display(self, key: str, option: Any) -> str:
         """Shows `AppConfig.LANGUAGE`'s language codes by their own names, PIL scaling modes through
         `scaling_mode_display`, and every other option as `Config` does."""
         if isinstance(option, str) and option in self._language_codes:
             return language_name(option)
         if isinstance(option, str) and option in PIL_SCALING_MODES:
             return scaling_mode_display(option)
-        return super().get_option_display(option)
+        return super().get_option_display(key, option)

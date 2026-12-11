@@ -820,7 +820,7 @@ class ConfigMigrationTest(IntraPaintTestCase):
         config, saved = self._load(AppConfig, dict(custom))
         self.assertEqual(config.get(AppConfig.THEME), THEME_INK)
         self.assertEqual(config.get(AppConfig.STYLE), 'Fusion')
-        self.assertEqual(saved[CONFIG_VERSION_KEY], 1)
+        self.assertEqual(saved[CONFIG_VERSION_KEY], 2)
         self.assertNotIn(AppConfig.THEME, saved)
         self.assertNotIn(AppConfig.STYLE, saved)
         config, saved = self._load(AppConfig, {CONFIG_VERSION_KEY: 1, **custom})

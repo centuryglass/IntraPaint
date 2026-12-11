@@ -43,6 +43,63 @@ _LEGACY_TOOL_LABELS = {
     'Text': KeyConfigKeys.TEXT_TOOL_KEY,
 }
 
+# English option labels saved by earlier versions, mapped to the identifiers those keys store now:
+_LEGACY_OPTION_LABELS = {
+    'generation_resolution_rule': {
+        'Match area': 'match_area',
+        'Match area, upscale small areas': 'match_area_upscale_small',
+        'Manual': 'manual',
+    },
+    'selection_fill_area': {
+        'Connected': 'connected',
+        'By color': 'by_color',
+        'Holes': 'holes',
+    },
+    'selection_mode': {
+        'Add': 'add',
+        'Subtract': 'subtract',
+        'Replace': 'replace',
+        'Intersect': 'intersect',
+    },
+    'clone_stamp_tool_source_mode': {
+        'Fixed offset': 'fixed_offset',
+        'Dynamic offset': 'dynamic_offset',
+        'Fixed position': 'fixed_position',
+    },
+    'shape_tool_line_source': {
+        'From foreground': 'from_foreground',
+        'Custom color': 'custom_color',
+        'From gradient': 'from_gradient',
+    },
+    'shape_tool_fill_source': {
+        'From background': 'from_background',
+        'From foreground': 'from_foreground',
+        'Custom color': 'custom_color',
+        'From gradient': 'from_gradient',
+    },
+    'layer_thumbnail_size': {
+        'Auto': 'auto',
+        'Small': 'small',
+        'Medium': 'medium',
+        'Large': 'large',
+    },
+    'edit_mode': {
+        'Inpaint': 'inpaint',
+        'Image to Image': 'image_to_image',
+        'Text to Image': 'text_to_image',
+    },
+    'canvas_resize_layer_mode': {
+        'Expand all unlocked layers': 'expand_all',
+        'Only expand full-image layers': 'expand_full_image',
+        'Do not expand layers': 'expand_none',
+    },
+    'image_layer_scaling_behavior': {
+        'Independent layer scaling': 'independent',
+        'Scale merged, keep source layers': 'scale_merged_keep',
+        'Scale merged, discard source layers': 'scale_merged_discard',
+    },
+}
+
 
 class Cache(CacheKeys, Config):
     """Use the Config module's data sharing capabilities to cache temporary values."""
@@ -65,7 +122,8 @@ class Cache(CacheKeys, Config):
         self._last_bounds: dict[QWidget, QRect] = {}
 
     def _migrations(self) -> list[Callable[[dict[str, Any]], None]]:
-        return super()._migrations() + [self._migrate_tool_labels, self._migrate_server_urls]
+        return super()._migrations() + [self._migrate_tool_labels, self._migrate_server_urls,
+                                         self._migrate_option_labels]
 
     @staticmethod
     def _migrate_tool_labels(json_data: dict[str, Any]) -> None:
@@ -92,6 +150,10 @@ class Cache(CacheKeys, Config):
         `migrate_server_urls` describes which URLs become entries. It makes no network calls.
         """
         migrate_server_urls(json_data, {'sd_comfyui_server_url': KIND_COMFYUI, 'sd_webui_server_url': KIND_WEBUI})
+
+    def _migrate_option_labels(self, json_data: dict[str, Any]) -> None:
+        """Migration from version 3 to 4: replaces saved English option labels with option identifiers."""
+        self._rename_options(json_data, _LEGACY_OPTION_LABELS)
 
     def close(self) -> None:
         """Discards pending saves and connections, as `Config.close` does, and stops restoring window bounds."""

@@ -488,7 +488,8 @@ class GeneratedImageSelector(QWidget):
                 text = READY_COUNT.format(ready=ready, total=total)
         else:
             text = _tr('{mode}, {width} x {height}, %n option(s)', None, len(self._option_items) - batch.reference_count
-                       ).format(mode=self._cache().get_option_display(batch.edit_mode),
+                       ).format(mode=self._cache().get_option_display(Cache.EDIT_MODE,
+                                                                              batch.edit_mode),
                                 width=batch.generation_area.width(), height=batch.generation_area.height())
         if batch.variation is not None:
             text = VARIATION_STATUS.format(parameter=batch.variation.label, seed=batch.variation.seed, status=text)

@@ -11,17 +11,16 @@ from typing import Optional
 
 from PySide6.QtCore import QSize, QRect, QPoint, QPointF
 
-# Values of Cache.GENERATION_RESOLUTION_RULE. They must match the options in cache_value_definitions.json and must not
-# be translated.
-RESOLUTION_RULE_MATCH_AREA = 'Match area'
-RESOLUTION_RULE_MATCH_AREA_UPSCALED = 'Match area, upscale small areas'
-RESOLUTION_RULE_MANUAL = 'Manual'
+# Values of Cache.GENERATION_RESOLUTION_RULE. They must match the options in cache_value_definitions.json.
+RESOLUTION_RULE_MATCH_AREA = 'match_area'
+RESOLUTION_RULE_MATCH_AREA_UPSCALED = 'match_area_upscale_small'
+RESOLUTION_RULE_MANUAL = 'manual'
 
 # Values of AppConfig.GENERATION_AREA_FOLLOW_SELECTION. They must match the options in
-# application_config_definitions.json and must not be translated.
-FOLLOW_SELECTION_MINIMAL = 'Minimal move'
-FOLLOW_SELECTION_CENTER = 'Center on selection'
-FOLLOW_SELECTION_OFF = 'Off'
+# application_config_definitions.json.
+FOLLOW_SELECTION_MINIMAL = 'minimal_move'
+FOLLOW_SELECTION_CENTER = 'center_on_selection'
+FOLLOW_SELECTION_OFF = 'off'
 
 # Number of entries kept in Cache.RECENT_GENERATION_AREA_SIZES. It's larger than the number of recent frames shown, so
 # filtering out the full image and square frames still leaves enough to show.

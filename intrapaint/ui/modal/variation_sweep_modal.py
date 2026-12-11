@@ -331,7 +331,7 @@ def variation_popup(config: Config, key: str, label: str, seed: int | str,
         If a value that isn't a dropdown has no numeric range.
     """
     if config.get_data_type(key) == TYPE_STR:
-        options = [(str(option), config.get_option_display(str(option))) for option in config.get_options(key)]
+        options = [(str(option), config.get_option_display(key, str(option))) for option in config.get_options(key)]
         return OptionSweepModal(key, label, seed, options, config.get(key), parent)
     minimum, maximum, step = config.get_range(key)
     if minimum is None or maximum is None or step is None:

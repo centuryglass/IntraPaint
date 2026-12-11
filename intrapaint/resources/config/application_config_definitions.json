@@ -322,12 +322,17 @@
         "subcategory": "Size",
         "description": "In inpainting mode, how the generation area moves after the selection or context pins change. 'Minimal move' moves it only as far as needed to contain the selection, its context pins and inpaint context. 'Center' centers it on them. 'Off' leaves it in place. The area is never resized, and undo and redo never move it.",
         "type": "string",
-        "default": "Minimal move",
+        "default": "minimal_move",
         "options": [
-            "Minimal move",
-            "Center on selection",
-            "Off"
+            "minimal_move",
+            "center_on_selection",
+            "off"
         ],
+        "option_labels": {
+            "minimal_move": "Minimal move",
+            "center_on_selection": "Center on selection",
+            "off": "Off"
+        },
         "saved": true,
         "translate": false
     },

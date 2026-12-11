@@ -595,9 +595,11 @@ class TestUnsavedChanges(ImageIOTestCase):
         """Cancelling the file dialog leaves the modified image alone without asking."""
         self.image_io.load(LAYER_IMAGE)
         self.image_stack.create_layer('edit')
-        with patch(self.CHOICE) as choice, patch('intrapaint.controller.image_io.open_image_file', return_value=None):
+        with patch(self.CHOICE) as choice, \
+                patch('intrapaint.controller.image_io.open_image_file', return_value=None) as open_file:
             self.image_io.load()
         choice.assert_not_called()
+        self._forget_calls(open_file)
 
 
 class TestOpenAnimation(ImageIOTestCase):

@@ -55,7 +55,7 @@ class CacheBackendMigrationTest(IntraPaintTestCase):
                 self.assertEqual(backends, expected)
                 self.assertNotIn(COMFYUI_KEY, written)
                 self.assertNotIn(WEBUI_KEY, written)
-                self.assertEqual(written[CONFIG_VERSION_KEY], 3)
+                self.assertEqual(written[CONFIG_VERSION_KEY], 4)
 
     def test_unversioned_file_migrates(self) -> None:
         """A file from before versioning passes through every migration, its pinned URLs included."""
@@ -65,7 +65,7 @@ class CacheBackendMigrationTest(IntraPaintTestCase):
     def test_current_version_untouched(self) -> None:
         """A file already at the current version keeps its backends, and stray URL keys don't become entries."""
         stored = [{'id': 'a', 'name': 'Mine', 'kind': 'webui', 'url': 'http://box:7861'}]
-        backends, written = self._load({CONFIG_VERSION_KEY: 3, Cache.BACKENDS: stored,
+        backends, written = self._load({CONFIG_VERSION_KEY: 4, Cache.BACKENDS: stored,
                                         COMFYUI_KEY: 'http://other:8188'})
         self.assertEqual(backends, [('webui', 'Mine', 'http://box:7861')])
         self.assertEqual(written[Cache.BACKENDS], stored)

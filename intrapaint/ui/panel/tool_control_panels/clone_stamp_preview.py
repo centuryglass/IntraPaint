@@ -27,9 +27,9 @@ from intrapaint.ui.panel.tool_control_panels.stroke_preview import StrokePreview
 
 # Stored `Cache.CLONE_STAMP_TOOL_SOURCE_MODE` values; they match `intrapaint.tools.clone_stamp_tool` and the options in
 # cache_value_definitions.json. Code compares these raw values, never the translated labels.
-SOURCE_MODE_FIXED_OFFSET = 'Fixed offset'
-SOURCE_MODE_DYNAMIC_OFFSET = 'Dynamic offset'
-SOURCE_MODE_STATIC = 'Fixed position'
+SOURCE_MODE_FIXED_OFFSET = 'fixed_offset'
+SOURCE_MODE_DYNAMIC_OFFSET = 'dynamic_offset'
+SOURCE_MODE_STATIC = 'fixed_position'
 
 PREVIEW_MARGIN = 6.0
 # Brush diameter cap, wave amplitude and source path width, as fractions of the preview's usable height or width:

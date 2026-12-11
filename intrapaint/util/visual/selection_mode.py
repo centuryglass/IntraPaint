@@ -16,10 +16,10 @@ from intrapaint.config.key_config import KeyConfig
 
 class SelectionMode(Enum):
     """How a new shape combines with the existing selection. Values match the `Cache.SELECTION_MODE` options."""
-    ADD = 'Add'
-    SUBTRACT = 'Subtract'
-    REPLACE = 'Replace'
-    INTERSECT = 'Intersect'
+    ADD = 'add'
+    SUBTRACT = 'subtract'
+    REPLACE = 'replace'
+    INTERSECT = 'intersect'
 
     @property
     def keeps_unrelated_content(self) -> bool:

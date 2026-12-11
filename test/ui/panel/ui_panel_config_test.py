@@ -66,12 +66,12 @@ class UiPanelConfigTest(IntraPaintTestCase):
 
     def test_layer_panel(self) -> None:
         """The layer panel takes the stored thumbnail size, and its More buttons name the stored bindings."""
-        self.cache.set(Cache.LAYER_THUMBNAIL_SIZE, 'Large')
+        self.cache.set(Cache.LAYER_THUMBNAIL_SIZE, 'large')
         self.key_config.set(KeyConfig.SELECT_NEXT_LAYER_SHORTCUT, [STORED_BINDING])
         panel = LayerPanel(_image_stack(self.undo_stack, self.app_config, self.cache), self.cache, self.key_config)
         self.assertEqual(panel.layer_list.thumbnail_size, LARGE_THUMBNAIL_SIZE)
         # pylint: disable=protected-access
-        self.assertEqual(panel._thumbnail_size_box.currentData(), 'Large')
+        self.assertEqual(panel._thumbnail_size_box.currentData(), 'large')
         self.assertTrue(panel._select_next_button.text().endswith(f'({key_hint_text([STORED_BINDING])})'))
 
     def test_color_panel_tab(self) -> None:

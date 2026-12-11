@@ -102,8 +102,8 @@ class ToolPanelConfigTest(ToolTestCase):
     def test_clone_stamp_panel(self) -> None:
         """The Clone stamp panel shows the stored stroke values and source mode."""
         cache = self.cache
-        cache.update_options(Cache.CLONE_STAMP_TOOL_SOURCE_MODE, ['Fixed offset', 'Dynamic offset', 'Fixed position'])
-        cache.set(Cache.CLONE_STAMP_TOOL_SOURCE_MODE, 'Fixed position')
+        cache.update_options(Cache.CLONE_STAMP_TOOL_SOURCE_MODE, ['fixed_offset', 'dynamic_offset', 'fixed_position'])
+        cache.set(Cache.CLONE_STAMP_TOOL_SOURCE_MODE, 'fixed_position')
         panel = self._assert_stroke_block_reads(CloneStampToolPanel, Cache.CLONE_STAMP_TOOL_BRUSH_SIZE,
                                                 Cache.CLONE_STAMP_TOOL_OPACITY, Cache.CLONE_STAMP_TOOL_HARDNESS,
                                                 (Cache.CLONE_STAMP_TOOL_PRESSURE_SIZE,
@@ -112,7 +112,7 @@ class ToolPanelConfigTest(ToolTestCase):
                                                 Cache.CLONE_STAMP_TOOL_ANTIALIAS)
         assert isinstance(panel, CloneStampToolPanel)
         # pylint: disable=protected-access
-        self.assertEqual(panel._source_mode_control.value(), 'Fixed position')
+        self.assertEqual(panel._source_mode_control.value(), 'fixed_position')
         self.assertEqual(panel._x_field.label(), 'Source X')
 
     def test_filter_panel(self) -> None:
