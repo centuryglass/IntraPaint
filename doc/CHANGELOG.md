@@ -1,5 +1,21 @@
 # Changelog and release notes
 
+## [1.7.0](https://github.com/centuryglass/IntraPaint/compare/v1.6.0...v1.7.0) (2026-12-11)
+
+
+### Features
+
+* **generation:** choose existing model folders for a launched ComfyUI ([#1491](https://github.com/centuryglass/IntraPaint/issues/1491)) ([abb30ed](https://github.com/centuryglass/IntraPaint/commit/abb30eddc9d27c810e1ff245f2bc9af33ba9be42))
+* **generation:** install ComfyUI with uv and comfy-cli ([#1483](https://github.com/centuryglass/IntraPaint/issues/1483)) ([9184ee1](https://github.com/centuryglass/IntraPaint/commit/9184ee1c44d863d1545e9f83f529ccbbf2541d89)), closes [#867](https://github.com/centuryglass/IntraPaint/issues/867)
+* **generation:** test variations for ControlNet settings ([#1492](https://github.com/centuryglass/IntraPaint/issues/1492)) ([6cab846](https://github.com/centuryglass/IntraPaint/commit/6cab846b7343e2eb7ae041be6aa4d26f1d12cdc7)), closes [#1059](https://github.com/centuryglass/IntraPaint/issues/1059)
+* **ui:** move a whole docked panel group from the dock menu ([#1480](https://github.com/centuryglass/IntraPaint/issues/1480)) ([a84089f](https://github.com/centuryglass/IntraPaint/commit/a84089ffe81f9a6b937292f405d83586cf77a13d)), closes [#1475](https://github.com/centuryglass/IntraPaint/issues/1475)
+
+
+### Bug Fixes
+
+* **generation:** connect to a ComfyUI running on the CPU ([#1485](https://github.com/centuryglass/IntraPaint/issues/1485)) ([82bbc66](https://github.com/centuryglass/IntraPaint/commit/82bbc6607b704eaf3910331d0e8d86d9d638a143)), closes [#1484](https://github.com/centuryglass/IntraPaint/issues/1484)
+* **generation:** free ComfyUI's launch task when it finishes, not at a later garbage collection ([#1487](https://github.com/centuryglass/IntraPaint/issues/1487)) ([8052864](https://github.com/centuryglass/IntraPaint/commit/8052864a3eba4bea2006897e472ac216aa419b38))
+
 ## [1.6.0](https://github.com/centuryglass/IntraPaint/compare/v1.5.0...v1.6.0) (2026-12-09)
 
 1.6.0 makes Stable Diffusion backends much easier to set up, adds gradients and multi-layer editing, and brings a partial Simplified Chinese translation. The highlights are below, and the complete list of changes follows them.

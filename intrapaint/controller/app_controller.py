@@ -97,7 +97,7 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
 
 
 APP_NAME = 'IntraPaint'
-APP_VERSION = 'v1.6.0'  # x-release-please-version
+APP_VERSION = 'v1.7.0'  # x-release-please-version
 
 CONFIRM_QUIT_BUTTON = _tr('Quit without saving')
 
