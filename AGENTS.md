@@ -277,7 +277,8 @@ comments and docstrings you write or touch, to this file, and to new docs under 
     `.github/workflows/random-order.yml` runs it that way every week. `IntraPaintTestCase` fails a test that leaves the
     application's font, style, stylesheet or palette changed.
 - CI (`.github/workflows/ci.yml`) runs on every push and pull request: the suite on Python 3.11-3.14, the lint check
-  below, and the `bundle` job (see "Packaging"). Its `ci` job is the single check to require for merging.
+  below, and the `bundle` job (see "Packaging"). Its `ci` job is the one CI check the `main` ruleset requires, alongside
+  `pr-title` ("Working with GitHub").
 - Test coverage is sparse and unmeasured: treat the suite as a partial safety net, not an authoritative gate. A full
   run takes 10-15 minutes per Python version in CI.
 
@@ -339,11 +340,12 @@ PyMarkdown can make itself. It runs on every change, including Markdown-only one
   reach ("Testing", "Run the tests a change can reach"), `scripts/pylint_check.py` when it changes Python, and
   `scripts/markdown_lint.py` when it changes Markdown. Agents may also commit and push to their working branch and
   create issues without asking.
-- **PR titles use [Conventional Commits](https://www.conventionalcommits.org/) format:** `type: summary`, with a type
-  such as `feat`, `fix`, `docs`, `refactor`, `perf`, `test`, `build`, `ci` or `chore`, and an optional scope
-  (`fix(layers): ...`). Mark a breaking change with `!` (`feat!: ...`). PRs into `main` are squash-merged, so
-  the title becomes the commit release-please turns into a changelog entry and version bump (`feat`, `fix` and
-  `perf` appear in the changelog). Describe the change from a user's or contributor's point of view.
+- **PR titles use [Conventional Commits](https://www.conventionalcommits.org/) format:** `type: summary`, with one of
+  the types `feat`, `fix`, `docs`, `refactor`, `perf`, `test`, `build`, `ci`, `chore` or `revert`, and an optional
+  scope (`fix(layers): ...`). Mark a breaking change with `!` (`feat!: ...`). PRs into `main` are squash-merged, so
+  the title becomes the commit release-please turns into a changelog entry and version bump (`feat`, `fix`, `perf`
+  and `revert` appear in the changelog). The required `pr-title` check (`.github/workflows/pr-title-lint.yml`) fails
+  on any other title. Describe the change from a user's or contributor's point of view.
 - **A released bug's fix gets its own `fix` PR.** release-please reads only the squash commit's title, so a fix inside
   a `test`, `refactor` or `feat` PR never reaches the changelog.
   - `fix` is for a bug in the latest release: the commit that introduced it is an ancestor of the newest `v*` tag

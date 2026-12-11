@@ -281,8 +281,11 @@ To contribute a change:
 4. Install the development dependencies with `pip install -r requirements-dev.txt`, then run the tests with `pytest` and
    the lint check with `python scripts/pylint_check.py`.
 5. Open a pull request targeting `main`, with a [Conventional Commits](https://www.conventionalcommits.org/)
-   title (`fix: ...`, `feat: ...`, `docs: ...`). CI runs the tests and lint check on every pull request, and must pass
-   before it can be merged.
+   title (`fix: ...`, `feat: ...`, `docs: ...`). CI runs the tests and lint check on every pull request, and they and
+   a title check must pass before it can be merged. IntraPaint is a fork of `Jack000/glid-3-xl`, so GitHub suggests
+   that repository as the base: open
+   `https://github.com/centuryglass/IntraPaint/compare/main...<branch>` instead, with your branch name (as
+   `<user>:<branch>` from a fork).
 
 Releases are managed by [release-please](https://github.com/googleapis/release-please). It keeps a release pull request
 open against `main` that collects merged pull request titles into [doc/CHANGELOG.md](./doc/CHANGELOG.md). Merging it
