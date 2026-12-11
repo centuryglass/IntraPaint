@@ -243,6 +243,7 @@ class GeneratorManagerTest(IntraPaintTestCase):
         error_dialog.assert_called_once()
         self.assertIs(self.manager.generator, generators.test)
         self.assertEqual(self.loaded, [generators.test, generators.test])
+        error_dialog.reset_mock()
 
     @patch('intrapaint.controller.generator_manager.show_error_dialog')
     def test_failed_reload_falls_back_to_null(self, error_dialog) -> None:
@@ -254,6 +255,7 @@ class GeneratorManagerTest(IntraPaintTestCase):
         error_dialog.assert_called_once()
         self.assertIs(self.manager.generator, generators.null)
         self.assertEqual(self.loaded, [generators.test, generators.null])
+        error_dialog.reset_mock()
 
     def test_generate_opens_setup_window_without_generator(self) -> None:
         """Generating with the null generator opens the setup window instead, which lists the active generator."""
