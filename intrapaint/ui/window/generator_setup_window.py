@@ -4,7 +4,8 @@ The list on the left holds every saved backend (`Cache.BACKENDS`), each kind's u
 is in use or answering, and an "Other" section for the legacy and development generators. The right side shows the
 selected row's page, with its setup checks (`backend_checks`), its Models section (`model_folders_section`) and, for
 an install IntraPaint can start, its launch settings, or the add page (`AddBackendPage`), which finds backends to add.
-The window saves what the add page reports, so every `Cache.BACKENDS` write happens here.
+The window saves what the add page reports, so every `Cache.BACKENDS` write happens here. What the window knows
+about each row, such as its status, Log and launch state, is kept in a `RowStates` (`backend_row_state`).
 
 The window never loads a generator or runs an install itself: it emits `use_backend_requested`,
 `use_generator_requested`, `disconnect_requested`, `start_requested`, `stop_requested` and `restart_requested`, and
@@ -17,13 +18,12 @@ start only while the window is visible: a timer starts a status round whenever n
 checks it, showing the add page scans this computer, and opening a launchable install's Models section scans it for
 model folders to suggest, once per window show.
 """
-import datetime
 from dataclasses import dataclass
 from functools import partial
 from typing import Any, Optional
 
 from PySide6.QtCore import QSize, Qt, QTimer, QUrl, Signal
-from PySide6.QtGui import QColor, QDesktopServices, QFont, QHideEvent, QIcon, QPalette, QShowEvent
+from PySide6.QtGui import QDesktopServices, QFont, QHideEvent, QIcon, QPalette, QShowEvent
 from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QLayout, QLineEdit, QPlainTextEdit, \
     QPushButton, QScrollArea, QStackedWidget, QVBoxLayout, QWidget
 from sd_backend_client import DetectionResult
@@ -43,11 +43,12 @@ from intrapaint.controller.image_generation.sd_generator import SDGenerator
 from intrapaint.ui.button_weight import ButtonWeight, set_button_weight
 from intrapaint.ui.layout.panel_fit import held_weakly
 from intrapaint.ui.widget.panel_section import PanelSection
-from intrapaint.ui.widget.status_dot import OK_COLOR, failure_color, warning_color
+from intrapaint.ui.widget.status_dot import OK_COLOR
 from intrapaint.ui.window.add_backend_page import AddBackendPage
 from intrapaint.ui.window.backend_checks import Check, CheckAction, ChecksView, build_checks
 from intrapaint.ui.window.backend_list_widgets import Badge, BackendRow, STRIP_MARGIN, StatusStrip, dim_label, \
     guide_link, heading_label
+from intrapaint.ui.window.backend_row_state import STATE_CONNECTED, RowStates
 from intrapaint.ui.window.found_backends_card import VARIANT_LABELS, entry_name
 from intrapaint.ui.window.launch_settings import ACCELERATOR_CHECKING, LaunchSettings, accelerator_text
 from intrapaint.ui.window.model_folders_section import ModelFolders, models_summary
@@ -76,16 +77,8 @@ DEV_BADGE = _tr('Dev')
 LOCAL_DEFAULT_NAME = _tr('{kind} on this computer')
 ROW_SUBTITLE = _tr('{address} · {state}')
 
-STATE_CHECKING = _tr('Checking')
-STATE_CONNECTED = _tr('Connected and in use')
-STATE_REACHABLE = _tr('Reachable')
-STATE_LOGIN_REQUIRED = _tr('Login required')
-STATE_UNREACHABLE = _tr('Not reachable')
 STATE_NOT_IN_USE = _tr('Not in use')
-STATE_STARTING = _tr('Starting...')
 STARTING_DETAIL = _tr('Starting ComfyUI at {url}')
-LAUNCH_FAILED_LOG = _tr('Starting failed: {message}')
-LAUNCH_STOPPED_LOG = _tr('Start stopped')
 LOGIN_REQUIRED_DETAIL = _tr('"Use this backend" asks for the login.')
 
 USE_BUTTON = _tr('Use this backend')
@@ -104,7 +97,6 @@ LAUNCH_SECTION_TITLE = _tr('Launch')
 MODELS_SECTION_TITLE = _tr('Models')
 LOG_SECTION_TITLE = _tr('Log')
 CHECKS_SECTION_TITLE = _tr('Checks')
-LOG_LINE = _tr('{time}  {message}')
 
 # How often a visible window checks every backend's status:
 POLL_INTERVAL_MS = 10000
@@ -136,10 +128,6 @@ def _display_address(url: str) -> str:
     return url.split('://', 1)[-1].rstrip('/')
 
 
-def _time_now() -> str:
-    return datetime.datetime.now().strftime('%H:%M:%S')
-
-
 @dataclass
 class _Row:
     """One list entry. A Stable Diffusion row has a kind and URL, and `entry` if it is saved. An Other row has a
@@ -163,17 +151,6 @@ def _is_launchable(row: '_Row') -> bool:
     """Returns whether a row's saved install is one IntraPaint can start."""
     install = None if row.entry is None else row.entry.install
     return row.kind == KIND_COMFYUI and install is not None and INSTALL_LAUNCH_COMMAND_KEY in install
-
-
-def _status_color(state: Optional[BackendState], widget: QWidget) -> QColor:
-    """Returns the dot color for a status, or the dim color with no status."""
-    if state == BackendState.REACHABLE:
-        return OK_COLOR
-    if state == BackendState.LOGIN_REQUIRED:
-        return warning_color()
-    if state == BackendState.UNREACHABLE:
-        return failure_color()
-    return widget.palette().color(QPalette.ColorRole.Mid)
 
 
 def _open_folder(path: str) -> None:
@@ -225,21 +202,7 @@ class GeneratorSetupWindow(QWidget):
                                          badge=badge))
         # A bound method keeps its holder alive:
         self._run: TaskRunner = ResultTaskHolder().run if task_runner is None else task_runner
-        self._statuses: dict[str, BackendStatus] = {}
-        self._logs: dict[str, list[str]] = {}
-        self._starting: set[str] = set()
-        # Rows whose install IntraPaint started and still runs, and those of them running with older launch settings:
-        self._running: set[str] = set()
-        self._restart_needed: set[str] = set()
-        # What each launchable row's last check found about its PyTorch build:
-        self._accelerators: dict[str, str] = {}
-        # Each row's last launch failure, shown while the row stays unreachable:
-        self._launch_failures: dict[str, str] = {}
-        # Each row's last setup checks, and the rows whose checks are running:
-        self._checks: dict[str, list[Check]] = {}
-        self._checking: set[str] = set()
-        # How many checkpoints each row's server listed at its last check, if it answered:
-        self._checkpoint_counts: dict[str, Optional[int]] = {}
+        self._row_states = RowStates()
         # What this computer's scan for model folders found since the window was shown, and whether it runs:
         self._model_scan: Optional[DetectionResult] = None
         self._model_scanning = False
@@ -466,51 +429,40 @@ class GeneratorSetupWindow(QWidget):
 
     def show_connection_error(self, key: str, reason: str) -> None:
         """Shows that using a row's backend failed, with the reason, in its status and Log."""
-        self._statuses[key] = BackendStatus(BackendState.UNREACHABLE, reason)
-        self._log(key, reason)
+        state = self._row_states[key]
+        state.status = BackendStatus(BackendState.UNREACHABLE, reason)
+        state.add_log(reason)
         self._refresh()
 
     def is_starting(self, key: str) -> bool:
         """Returns whether a row's install is shown as starting."""
-        return key in self._starting
+        return self._row_states[key].starting
 
     def show_launch_started(self, key: str) -> None:
         """Shows that IntraPaint is starting a row's install, until `show_launch_failed` or `show_launch_ended`."""
-        self._starting.add(key)
-        self._launch_failures.pop(key, None)
-        self._statuses.pop(key, None)
+        self._row_states[key].launch_started()
         self._refresh()
 
     def show_launch_output(self, key: str, line: str) -> None:
         """Adds a line of a started install's output to its row's Log."""
-        self._log(key, line)
+        self._row_states[key].add_log(line)
         if key == self._selected_key:
             self._refresh_log()
 
     def show_launch_failed(self, key: str, message: str, log_tail: list[str]) -> None:
         """Shows why starting a row's install failed, with its last output lines, in the status strip and Log."""
-        self._starting.discard(key)
-        self._launch_failures[key] = '\n'.join([message, *log_tail])
-        self._statuses[key] = BackendStatus(BackendState.UNREACHABLE, message)
-        self._log(key, LAUNCH_FAILED_LOG.format(message=message))
+        self._row_states[key].launch_failed(message, log_tail)
         self._refresh()
 
     def show_launch_ended(self, key: str, stopped: bool = False) -> None:
         """Ends a row's starting state after a launch that succeeded, or was stopped if `stopped` is set."""
-        self._starting.discard(key)
-        if stopped:
-            self._statuses.pop(key, None)
-            self._log(key, LAUNCH_STOPPED_LOG)
+        self._row_states[key].launch_ended(stopped)
         self._refresh()
 
     def show_process_state(self, key: str, running: bool, restart_needed: bool) -> None:
         """Shows whether a row's install that IntraPaint started runs, and whether it runs with older launch
         settings."""
-        for keys, value in ((self._running, running), (self._restart_needed, running and restart_needed)):
-            if value:
-                keys.add(key)
-            else:
-                keys.discard(key)
+        self._row_states[key].set_process_state(running, restart_needed)
         self._refresh()
 
     def select_row(self, key: str) -> None:
@@ -535,9 +487,9 @@ class GeneratorSetupWindow(QWidget):
     def check_selected(self) -> None:
         """Checks the selected Stable Diffusion backend's server and install, unless its check is running."""
         row = self._rows.get(self._selected_key)
-        if row is None or row.generator is not None or row.key in self._checking:
+        if row is None or row.generator is not None or self._row_states[row.key].checking:
             return
-        self._checking.add(row.key)
+        self._row_states[row.key].checking = True
         install_path = None if row.entry is None else entry_install_path(row.entry)
         install = None if row.entry is None else row.entry.install
         has_model_folders = install is not None and len(install_model_sources(install)) > 0
@@ -556,23 +508,27 @@ class GeneratorSetupWindow(QWidget):
 
     def _apply_poll_results(self, results: list[tuple[str, BackendStatus]]) -> None:
         self._polling = False
-        selected_state = self._statuses.get(self._selected_key)
+        selected_status = self._row_states[self._selected_key].status
         for key, status in results:
-            if self._statuses.get(key) != status:
-                if key in self._rows or status.state != BackendState.UNREACHABLE:
-                    self._log(key, self._state_text(key, status) + (f': {status.reason}' if status.reason else ''))
-            self._statuses[key] = status
+            state = self._row_states[key]
+            changed = state.status != status
+            state.status = status
+            if changed and (key in self._rows or status.state != BackendState.UNREACHABLE):
+                state.add_log(state.state_text(key == self._active_key)
+                              + (f': {status.reason}' if status.reason else ''))
             if status.state != BackendState.UNREACHABLE:
-                self._launch_failures.pop(key, None)
+                state.launch_failure = None
         self._rebuild_list()
         self._refresh()
-        status = self._statuses.get(self._selected_key)
-        if self.isVisible() and status is not None and (selected_state is None or status.state != selected_state.state):
+        status = self._row_states[self._selected_key].status
+        if self.isVisible() and status is not None and (selected_status is None
+                                                        or status.state != selected_status.state):
             self.check_selected()
 
     def _apply_check(self, result: tuple[str, str, CheckResult]) -> None:
         key, url, check = result
-        self._checking.discard(key)
+        state = self._row_states[key]
+        state.checking = False
         row = self._rows.get(key)
         if row is None or row.url != url:
             return
@@ -581,9 +537,9 @@ class GeneratorSetupWindow(QWidget):
         variant = None if check.install is None else check.install.webui_variant
         kind_label = VARIANT_LABELS.get(variant or '', KIND_LABELS[row.kind])
         owner = install.get(INSTALL_OWNER_KEY)
-        self._accelerators[key] = accelerator_text(check)
-        self._checkpoint_counts[key] = check.checkpoint_count
-        self._checks[key] = build_checks(check, url, _display_address(url), kind_label, install_path,
+        state.accelerator = accelerator_text(check)
+        state.checkpoint_count = check.checkpoint_count
+        state.checks = build_checks(check, url, _display_address(url), kind_label, install_path,
                                          launchable=row.kind == KIND_COMFYUI and INSTALL_LAUNCH_COMMAND_KEY in install,
                                          is_webui=row.kind == KIND_WEBUI, owner=owner if isinstance(owner, str) else '')
         if key == self._selected_key:
@@ -603,7 +559,7 @@ class GeneratorSetupWindow(QWidget):
     def _show_added(self, key: str, running: bool) -> None:
         """Lists a row the add page added, and shows its page."""
         if running:
-            self._statuses[key] = BackendStatus(BackendState.REACHABLE)
+            self._row_states[key].status = BackendStatus(BackendState.REACHABLE)
         self._rebuild_list()
         self.select_row(key)
 
@@ -612,7 +568,7 @@ class GeneratorSetupWindow(QWidget):
         generators += [row.generator for row in self._other_rows if row.generator is not None]
         key = self.row_key_for_generator(generators[index])
         if key != '':
-            self._log(key, message)
+            self._row_states[key].add_log(message)
             if key == self._selected_key:
                 self._refresh_log()
 
@@ -639,15 +595,15 @@ class GeneratorSetupWindow(QWidget):
         row = self._rows.get(self._selected_key)
         if row is None:
             return
-        if row.key in self._starting:
+        if self._row_states[row.key].starting:
             self.stop_requested.emit(row.key)
         elif row.key == self._active_key:
             self.disconnect_requested.emit()
         elif row.generator is not None:
             self.use_generator_requested.emit(row.generator)
         else:
-            self._statuses.pop(row.key, None)
-            self._launch_failures.pop(row.key, None)
+            self._row_states[row.key].status = None
+            self._row_states[row.key].launch_failure = None
             self.use_backend_requested.emit(row.target)
 
     def _rename_selected(self) -> None:
@@ -671,7 +627,7 @@ class GeneratorSetupWindow(QWidget):
             return
         row.entry.url = url
         save_backend(self._cache, row.entry)
-        self._statuses.pop(row.key, None)
+        self._row_states[row.key].status = None
         self._rebuild_list()
         self._refresh()
         if row.key == self._active_key:
@@ -683,19 +639,11 @@ class GeneratorSetupWindow(QWidget):
             return
         if row.key == self._active_key:
             self.disconnect_requested.emit()
-        elif row.key in self._starting or row.key in self._running:
+        elif self._row_states[row.key].starting or self._row_states[row.key].running:
             self.stop_requested.emit(row.key)
         remove_backend(self._cache, row.key)
         delete_model_paths_file(row.key)
-        self._checks.pop(row.key, None)
-        self._checkpoint_counts.pop(row.key, None)
-        self._statuses.pop(row.key, None)
-        self._logs.pop(row.key, None)
-        self._starting.discard(row.key)
-        self._running.discard(row.key)
-        self._restart_needed.discard(row.key)
-        self._accelerators.pop(row.key, None)
-        self._launch_failures.pop(row.key, None)
+        self._row_states.forget(row.key)
         self._rebuild_list()
         if len(self._rows) == 0 or all(key.startswith('other:') for key in self._rows):
             self.show_add_page()
@@ -785,35 +733,11 @@ class GeneratorSetupWindow(QWidget):
                              badge=KIND_LABELS[kind])
         return rows
 
-    def _log(self, key: str, message: str) -> None:
-        self._logs.setdefault(key, []).append(LOG_LINE.format(time=_time_now(), message=message))
-
-    def _state_text(self, key: str, status: Optional[BackendStatus]) -> str:
-        if key in self._starting:
-            return STATE_STARTING
-        if key == self._active_key:
-            if status is not None and status.state == BackendState.UNREACHABLE:
-                return STATE_UNREACHABLE
-            return STATE_CONNECTED
-        if status is None:
-            return STATE_CHECKING
-        return {BackendState.REACHABLE: STATE_REACHABLE, BackendState.LOGIN_REQUIRED: STATE_LOGIN_REQUIRED,
-                BackendState.UNREACHABLE: STATE_UNREACHABLE}[status.state]
-
-    def _state_color(self, key: str, status: Optional[BackendStatus]) -> QColor:
-        if key in self._starting:
-            return self.palette().color(QPalette.ColorRole.Highlight)
-        if key == self._active_key and (status is None or status.state != BackendState.UNREACHABLE):
-            return OK_COLOR
-        if status is None:
-            return self.palette().color(QPalette.ColorRole.Highlight)
-        return _status_color(status.state, self)
-
     def _rebuild_list(self) -> None:
         """Rebuilds the rows when the set of rows or their names change, then refreshes them."""
         rows: dict[str, _Row] = {}
         for key, row in self._local_default_rows().items():
-            status = self._statuses.get(key)
+            status = self._row_states[key].status
             if key == self._active_key or key == self._selected_key or (
                     status is not None and status.state != BackendState.UNREACHABLE):
                 rows[key] = row
@@ -842,16 +766,17 @@ class GeneratorSetupWindow(QWidget):
         """Updates the rows, the list message and the selected page from the current state."""
         for key, widget in self._row_widgets.items():
             row = self._rows[key]
-            status = self._statuses.get(key)
+            state = self._row_states[key]
             widget.set_selected(key == self._selected_key)
             widget.in_use_badge.set_badge_text(IN_USE_BADGE if key == self._active_key else '')
             if row.generator is not None:
                 widget.dot.set_color(OK_COLOR if key == self._active_key else None)
                 widget.subtitle.set_full_text(row.generator.get_description())
             else:
-                widget.dot.set_color(self._state_color(key, status))
+                active = key == self._active_key
+                widget.dot.set_color(state.state_color(active, self.palette()))
                 widget.subtitle.set_full_text(ROW_SUBTITLE.format(address=_display_address(row.url),
-                                                            state=self._state_text(key, status).lower()))
+                                                                  state=state.state_text(active).lower()))
         sd_rows = [key for key in self._rows if not key.startswith('other:')]
         if len(sd_rows) == 0:
             self._list_message.setText(EMPTY_LIST_TEXT)
@@ -868,7 +793,8 @@ class GeneratorSetupWindow(QWidget):
         if row is None:
             return
         active = row.key == self._active_key
-        status = self._statuses.get(row.key)
+        state = self._row_states[row.key]
+        status = state.status
         if not self._name_field.hasFocus():
             self._name_field.setText(row.name)
             self._name_field.setCursorPosition(0)
@@ -886,8 +812,8 @@ class GeneratorSetupWindow(QWidget):
         self._launch_section.setVisible(launchable)
         if launchable:
             assert row.entry is not None and row.entry.install is not None
-            self._launch_settings.show_install(row.entry.install,
-                                               self._accelerators.get(row.key, ACCELERATOR_CHECKING))
+            accelerator = ACCELERATOR_CHECKING if state.accelerator is None else state.accelerator
+            self._launch_settings.show_install(row.entry.install, accelerator)
         self._refresh_models(row, launchable)
         if row.generator is not None:
             self._description.setText(row.generator.get_description())
@@ -897,22 +823,22 @@ class GeneratorSetupWindow(QWidget):
         else:
             self._description.setVisible(False)
             detail = ''
-            if row.key in self._starting:
+            if state.starting:
                 detail = STARTING_DETAIL.format(url=_display_address(row.url))
             elif status is not None and status.state == BackendState.UNREACHABLE:
-                detail = self._launch_failures.get(row.key, status.reason)
-            elif row.key in self._restart_needed:
+                detail = state.launch_failure if state.launch_failure is not None else status.reason
+            elif state.restart_needed:
                 detail = RESTART_DETAIL
             elif status is not None and status.state == BackendState.LOGIN_REQUIRED and not active:
                 detail = LOGIN_REQUIRED_DETAIL
-            self._strip.set_state(self._state_text(row.key, status), detail, self._state_color(row.key, status))
-        checks = [] if row.generator is not None or row.key in self._starting else self._checks.get(row.key, [])
+            self._strip.set_state(state.state_text(active), detail, state.state_color(active, self.palette()))
+        checks = [] if row.generator is not None or state.starting else state.checks
         self._checks_view.set_checks(checks)
         self._checks_section.setVisible(len(checks) > 0)
-        starting = row.key in self._starting
+        starting = state.starting
         self._strip.button.setText(STOP_BUTTON if starting else DISCONNECT_BUTTON if active else USE_BUTTON)
         set_button_weight(self._strip.button, ButtonWeight.STANDARD if active or starting else ButtonWeight.PRIMARY)
-        running = row.key in self._running and not starting
+        running = state.running and not starting
         answering = status is not None and status.state != BackendState.UNREACHABLE
         self._start_button.setVisible(launchable and not starting and not running and not active and not answering)
         self._restart_button.setVisible(running)
@@ -924,7 +850,7 @@ class GeneratorSetupWindow(QWidget):
         if row.generator is not None:
             return
         install = None if row.entry is None else row.entry.install
-        count = self._checkpoint_counts.get(row.key)
+        count = self._row_states[row.key].checkpoint_count
         suggestions = None
         if launchable and self._model_scan is not None:
             assert install is not None
@@ -954,7 +880,7 @@ class GeneratorSetupWindow(QWidget):
                                           + (0 if scroll_bar is None else scroll_bar.sizeHint().width()))
 
     def _refresh_log(self) -> None:
-        lines = self._logs.get(self._selected_key, [])
+        lines = self._row_states[self._selected_key].log
         text = '\n'.join(lines)
         if self._log_view.toPlainText() != text:
             self._log_view.setPlainText(text)
