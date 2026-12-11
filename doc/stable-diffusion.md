@@ -3,10 +3,10 @@
 This guide covers the controls IntraPaint provides for AI image generation.  To access these controls, first install and configure Stable Diffusion following the [Stable Diffusion setup guide](./stable_diffusion_setup.md), and activate it in the [generator selection window](./menu_options.md#image-generator-selection-window).  
 
 When setting up Stable Diffusion, you have the option to choose between using
-[ComfyUI](https://github.com/comfyanonymous/ComfyUI?tab=readme-ov-file#comfyui), the
-[Stable Diffusion WebUI](https://github.com/AUTOMATIC1111/stable-diffusion-webui?tab=readme-ov-file#stable-diffusion-web-ui),
-[WebUI Forge](https://github.com/lllyasviel/stable-diffusion-webui-forge?tab=readme-ov-file#stable-diffusion-webui-forge),
-or [WebUI reForge](https://github.com/Panchovix/stable-diffusion-webui-reForge?tab=readme-ov-file#stable-diffusion-webui-forgereforge)
+[ComfyUI](https://github.com/Comfy-Org/ComfyUI#comfyui) (recommended),
+[WebUI Forge Neo](https://github.com/Haoming02/sd-webui-forge-classic),
+[WebUI Forge](https://github.com/lllyasviel/stable-diffusion-webui-forge#stable-diffusion-webui-forge),
+or the original [Stable Diffusion WebUI](https://github.com/AUTOMATIC1111/stable-diffusion-webui#stable-diffusion-web-ui)
 to handle IntraPaint's AI image generation requests. In most cases these options will all work the same within IntraPaint,
 but there are a few minor differences in the available controls.
 
@@ -202,7 +202,7 @@ The sampling method controls how the image diffusion process is divided into sma
 - DPM (Diffusion probabilistic model solver): Solver variants released in 2022.
 - Heun: A slower but more precise variant of Euler.
 - LMS (Linear Multi-Step), PLMS (Pseudo Linear Multi-Step), and DDIM (Denoising Diffusion Implicit Model): Older methods, not commonly used.
-- Turbo: Extremely fast image generation (1 step), but requires an SDXL Turbo model.
+- Turbo: Extremely fast image generation (1 step), but requires a Turbo model such as SDXL Turbo.
 
 ### AI upscaling with IntraPaint:
 
@@ -211,10 +211,10 @@ For an overview of the basic image scaling interface, see the [menu option guide
 #### Prerequisites for effective upscaling:
 
 1. For the absolute best results, you'll need ControlNet support and a ControlNet tile model.  See [this section](../README.md#q-where-are-the-controlnet-options) if the ControlNet panel and upscaling options aren't showing up.
-2. The default installation of ControlNet only includes a version of the tile model that supports Stable Diffusion 1.5, so make sure you're not using an SDXL model.  If you do want to use SDXL, you'll need to find and install an SDXL tile model, then select it in the scale image window's **Tile ControlNet model** dropdown.
+2. A tile model only works with the base model type it was trained for. The official ControlNet tile model linked in the [setup guide](./stable_diffusion_setup.md#stable-diffusion-model-files) supports Stable Diffusion 1.5, so make sure you're not using an SDXL model with it.  If you do want to use SDXL, you'll need to find and install an SDXL tile model, then select it in the scale image window's **Tile ControlNet model** dropdown.
 3. If you've installed the [ultimate-upscale-for-automatic1111 extension](https://github.com/Coyote-A/ultimate-upscale-for-automatic1111), or [ComfyUI UltimateSDUpscale custom nodes](https://github.com/ssitu/ComfyUI_UltimateSDUpscale?tab=readme-ov-file), IntraPaint will use them to improve tiled upscaling.
-   - If you're using the Stable Diffusion WebUI image generator, you can open <http://localhost:7680> in a web browser, and from there follow [these instructions](https://github.com/Coyote-A/ultimate-upscale-for-automatic1111/wiki/How-to) to install the extension.
-   - If you're using the Stable Diffusion ComfyUI image generator, you can use [ComfyUI Manager](https://github.com/ltdrdata/ComfyUI-Manager?tab=readme-ov-file#comfyui-manager) to install the custom nodes, or use git to [clone the ComfyUI_UltimateSDUpscale repository in the ComfyUI/custom_nodes/ directory](https://github.com/ssitu/ComfyUI_UltimateSDUpscale?tab=readme-ov-file#installation).
+   - If you're using the Stable Diffusion WebUI image generator, you can open <http://localhost:7860> in a web browser, and from there follow [these instructions](https://github.com/Coyote-A/ultimate-upscale-for-automatic1111/wiki/How-to) to install the extension.
+   - If you're using the Stable Diffusion ComfyUI image generator, you can use [ComfyUI Manager](https://github.com/Comfy-Org/ComfyUI-Manager#comfyui-manager) to install the custom nodes, or use git to [clone the ComfyUI_UltimateSDUpscale repository in the ComfyUI/custom_nodes/ directory](https://github.com/ssitu/ComfyUI_UltimateSDUpscale?tab=readme-ov-file#installation).
 
 #### Steps for getting the best results:
 
