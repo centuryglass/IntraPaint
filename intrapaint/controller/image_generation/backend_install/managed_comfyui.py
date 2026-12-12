@@ -5,17 +5,21 @@ serves, and stops only a process it started. The library blocks and calls back o
 each blocking call in an `AsyncTask` and hands every callback to the main thread before emitting a signal.
 """
 import logging
+import os
 import threading
 import weakref
+from dataclasses import dataclass
 from enum import Enum
 from functools import partial
-from typing import Any, Callable, Mapping, Optional, Protocol, Sequence
+from pathlib import Path
+from typing import Any, Callable, Iterable, Mapping, Optional, Protocol, Sequence
 
 from shiboken6 import isValid
 from PySide6.QtCore import QObject, Signal, SignalInstance, Slot
 from sd_backend_client import BackendLaunchError, BackendTimeoutError, LaunchCancelledError, ManagedState
 from sd_backend_client import ManagedComfyUI as LibraryManagedComfyUI
 
+from intrapaint.controller.image_generation.backend_install.install_engine import Accelerator, InstalledBackend
 from intrapaint.util.async_task import AsyncTask
 from intrapaint.util.main_thread import assert_main_thread, run_on_main_thread
 
@@ -41,7 +45,19 @@ INSTALL_START_WITH_APP_KEY = 'start_with_intrapaint'
 """Whether IntraPaint starts the install at startup when its backend doesn't answer."""
 INSTALL_STOP_ON_EXIT_KEY = 'stop_on_exit'
 """Whether IntraPaint stops the process it started when it quits."""
+INSTALL_PENDING_KEY = 'pending_install'
+"""An install IntraPaint started and hasn't finished: a dict of the engine id, target folder and accelerator
+(`pending_install_dict`). An entry with it has no launch command, so nothing launches it until the install succeeds
+and `completed_install` drops it."""
 # The model folders of other installs, `model_folders.INSTALL_MODEL_FOLDERS_KEY`, are the remaining optional key.
+
+_PENDING_ENGINE_KEY = 'engine'
+_PENDING_TARGET_KEY = 'target'
+_PENDING_ACCELERATOR_KEY = 'accelerator'
+
+INSTALL_FOLDER_NAME = 'comfyui'
+"""The folder under `AppConfig.BACKEND_INSTALL_DIR` a new install goes in. Later ones add `-2`, `-3`..."""
+FIRST_INSTALL_PORT = 8188
 
 
 class InstallOwner(Enum):
@@ -110,6 +126,95 @@ def install_extra_args(install: Mapping[str, Any]) -> list[str]:
 def install_switch(install: Mapping[str, Any], key: str) -> bool:
     """Return a boolean switch of an `install` dict, which is on unless stored as `False`."""
     return install.get(key) is not False
+
+
+@dataclass(frozen=True)
+class PendingInstall:
+    """What `INSTALL_PENDING_KEY` records: enough to plan the install again and resume it."""
+    engine_id: str
+    target_dir: Path
+    accelerator: Accelerator
+
+
+def pending_install_dict(engine_id: str, target_dir: Path, accelerator: Accelerator) -> dict[str, str]:
+    """Returns the value `INSTALL_PENDING_KEY` stores for an install, which `pending_install` reads back."""
+    return {_PENDING_ENGINE_KEY: engine_id, _PENDING_TARGET_KEY: str(target_dir),
+            _PENDING_ACCELERATOR_KEY: accelerator.value}
+
+
+def pending_install(install: Optional[Mapping[str, Any]]) -> Optional[PendingInstall]:
+    """Returns an `install` dict's unfinished install, or None if it has none or it is malformed, logging a warning
+    for a malformed one."""
+    if install is None or INSTALL_PENDING_KEY not in install:
+        return None
+    pending = install[INSTALL_PENDING_KEY]
+    values = [pending.get(key) for key in (_PENDING_ENGINE_KEY, _PENDING_TARGET_KEY, _PENDING_ACCELERATOR_KEY)] \
+        if isinstance(pending, dict) else []
+    if len(values) == 0 or not all(isinstance(value, str) and value for value in values) \
+            or values[2] not in {accelerator.value for accelerator in Accelerator}:
+        logger.warning(f'Ignoring malformed pending install: {pending!r}')
+        return None
+    return PendingInstall(values[0], Path(values[1]), Accelerator(values[2]))
+
+
+def new_install_dict(pending: PendingInstall, port: int) -> dict[str, Any]:
+    """Returns the `install` dict of an entry whose install IntraPaint is starting: its folder, owner, port and
+    `INSTALL_PENDING_KEY`, with no launch command."""
+    return {
+        INSTALL_PATH_KEY: str(pending.target_dir),
+        INSTALL_PORT_KEY: port,
+        INSTALL_OWNER_KEY: InstallOwner.INTRAPAINT.value,
+        INSTALL_PENDING_KEY: pending_install_dict(pending.engine_id, pending.target_dir, pending.accelerator)
+    }
+
+
+def completed_install(install: Mapping[str, Any], installed: InstalledBackend) -> dict[str, Any]:
+    """Returns a pending entry's `install` dict once its install succeeded: `install_dict`'s keys for what was
+    installed, the entry's other values such as model folders, and no `INSTALL_PENDING_KEY`."""
+    port = install.get(INSTALL_PORT_KEY)
+    completed = {key: value for key, value in install.items() if key != INSTALL_PENDING_KEY}
+    completed.update(install_dict(str(installed.path), installed.launch_command,
+                                  port if isinstance(port, int) else FIRST_INSTALL_PORT, InstallOwner.INTRAPAINT))
+    for key in (INSTALL_START_WITH_APP_KEY, INSTALL_STOP_ON_EXIT_KEY):
+        if key in install:
+            completed[key] = install[key]
+    return completed
+
+
+def _install_folders(installs: Iterable[Mapping[str, Any]]) -> list[str]:
+    """Returns the folders saved installs use: each install's path and each pending install's target."""
+    folders = []
+    for install in installs:
+        pending = pending_install(install)
+        for path in (install.get(INSTALL_PATH_KEY), None if pending is None else str(pending.target_dir)):
+            if isinstance(path, str) and path:
+                folders.append(os.path.normcase(os.path.abspath(path)))
+    return folders
+
+
+def next_install_dir(installs: Iterable[Mapping[str, Any]], install_root: Path) -> Path:
+    """Returns the folder under `install_root` a new install goes in: `INSTALL_FOLDER_NAME`, or the first of
+    `INSTALL_FOLDER_NAME-2`, `-3`... that no saved install uses or lies inside.
+
+    A folder that exists but no saved install uses is returned, and the engine repairs or skips what it holds.
+    """
+    used = _install_folders(installs)
+    number = 1
+    while True:
+        folder = install_root / (INSTALL_FOLDER_NAME if number == 1 else f'{INSTALL_FOLDER_NAME}-{number}')
+        normalized = os.path.normcase(os.path.abspath(folder))
+        if not any(path == normalized or path.startswith(normalized + os.sep) for path in used):
+            return folder
+        number += 1
+
+
+def next_install_port(installs: Iterable[Mapping[str, Any]]) -> int:
+    """Returns `FIRST_INSTALL_PORT`, or the next port above it that no saved install uses."""
+    used = {install.get(INSTALL_PORT_KEY) for install in installs}
+    port = FIRST_INSTALL_PORT
+    while port in used:
+        port += 1
+    return port
 
 
 def _forward_log(managed_ref: 'weakref.ref[ManagedComfyUI]', line: str) -> None:

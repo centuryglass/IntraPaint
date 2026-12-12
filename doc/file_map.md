@@ -105,6 +105,8 @@ Image generator backends behind `ImageGenerator`, and the session that applies t
 
 Installing the Stable Diffusion backends IntraPaint can generate with.
 
+- `intrapaint/controller/image_generation/backend_install/backend_installer.py`: Runs backend installs off the main
+  thread, one per saved entry, reporting their progress and output as Qt signals.
 - `intrapaint/controller/image_generation/backend_install/backend_launcher.py`: Starts and stops the ComfyUI installs
   that saved backends describe, one `ManagedComfyUI` per saved entry.
 - `intrapaint/controller/image_generation/backend_install/comfy_cli_engine.py`: Installs ComfyUI with comfy-cli, under a
@@ -678,14 +680,16 @@ Color picker components that a panel or dialog arranges to fit its space.
 
 The main window and its dock system, and the secondary windows such as navigation and metadata.
 
-- `intrapaint/ui/window/add_backend_page.py`: The backend window's add page: the backends detection finds on this
-  computer, and a server to connect to by address.
+- `intrapaint/ui/window/add_backend_page.py`: The backend window's add page: backends found on this computer, a ComfyUI
+  install, and a server by address.
 - `intrapaint/ui/window/backend_checks.py`: The setup checks on a backend's page: each detection finding as a one-line
   problem with its fix and actions.
 - `intrapaint/ui/window/backend_list_widgets.py`: The backend window's list rows, badges, status strip, and the labels
   both of its pages use.
 - `intrapaint/ui/window/backend_row_state.py`: What the backend window knows about each list row: its status, Log,
-  launch state and checks, and its state text.
+  launch, install and checks, and its state text.
+- `intrapaint/ui/window/backend_rows.py`: The backend window's list rows: saved backends, unsaved local default servers
+  and "Other" generators, by key.
 - `intrapaint/ui/window/default_layouts.py`: Bundled dock layouts `MainWindow.reset_dock_layout` picks between by window
   size.
 - `intrapaint/ui/window/dock_groups.py`: Main window dock tab groups, which show one dock at a time with the edge rails
@@ -711,6 +715,10 @@ The main window and its dock system, and the secondary windows such as navigatio
   found, each with a button that saves it.
 - `intrapaint/ui/window/generator_setup_window.py`: The backend window: saved Stable Diffusion servers, their live
   status, and a page for adding a server.
+- `intrapaint/ui/window/install_plan_page.py`: The backend window's install plan page: an install's folder, accelerator
+  and sizes, before anything runs.
+- `intrapaint/ui/window/install_progress.py`: The install parts of a backend page: the status strip's install state and
+  buttons, and the list of install steps.
 - `intrapaint/ui/window/launch_settings.py`: The backend page's Launch section body: how IntraPaint runs a saved ComfyUI
   install it can start.
 - `intrapaint/ui/window/main_window.py`: The primary image editing window: the canvas in the center, with every other

@@ -7,12 +7,15 @@ It also starts a saved ComfyUI backend's install when nothing answers at its URL
 current generator stays loaded while the install starts, and the ComfyUI generator loads once it serves. The setup
 window's Start runs an install without loading its generator. Loading any other generator stops every process the
 launcher started.
+
+The setup window's "Install ComfyUI" runs through a `BackendInstaller`, which keeps running while the window is
+closed. Quitting cancels it, and the saved entry keeps its pending install, so a later session can resume it.
 """
 import logging
 from argparse import Namespace
 from dataclasses import dataclass
 from functools import partial
-from typing import Callable, Optional
+from typing import Callable, Optional, Sequence
 from weakref import WeakSet
 
 from PySide6.QtCore import QObject, Signal
@@ -22,7 +25,14 @@ from intrapaint.config.a1111_config import A1111Config
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
+from intrapaint.controller.image_generation.backend_install.backend_installer import BackendInstaller, \
+    InstallOutcome
 from intrapaint.controller.image_generation.backend_install.backend_launcher import BackendLauncher
+from intrapaint.controller.image_generation.backend_install.comfy_cli_engine import ComfyCliEngine
+from intrapaint.controller.image_generation.backend_install.install_engine import InstallEngine, InstallPlan, \
+    InstallProgress, InstallStepId
+from intrapaint.controller.image_generation.backend_install.install_manifest import InstallManifestError, \
+    load_install_manifest
 from intrapaint.controller.image_generation.backend_install.managed_comfyui import WaitResult
 from intrapaint.controller.image_generation.backend_status import BackendState, probe_backend
 from intrapaint.controller.image_generation.glid3_webservice_generator import Glid3WebserviceGenerator
@@ -43,7 +53,8 @@ from intrapaint.ui.layout.panel_fit import held_weakly
 from intrapaint.ui.modal.modal_utils import show_error_dialog
 from intrapaint.ui.panel.generators.stable_diffusion_panel import StableDiffusionPanel
 from intrapaint.ui.window.dock_registry import DockID
-from intrapaint.ui.window.generator_setup_window import GeneratorSetupWindow, row_key_for_target
+from intrapaint.ui.window.backend_rows import row_key_for_target
+from intrapaint.ui.window.generator_setup_window import GeneratorSetupWindow
 from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING
 from intrapaint.util.pyinstaller import is_pyinstaller_bundle
@@ -168,6 +179,16 @@ def choose_initial_generator(mode: str, dev: bool, generators: GeneratorSet, bun
     return generators.null
 
 
+def build_install_engines() -> list[InstallEngine]:
+    """Returns the engines the setup window may offer to install with: comfy-cli, from the bundled install manifest.
+    A manifest that won't load is logged, and offers none."""
+    try:
+        return [ComfyCliEngine(load_install_manifest())]
+    except InstallManifestError as err:
+        logger.error(f'Backend installs are unavailable: {err}')
+        return []
+
+
 def _answers(target: BackendTarget) -> bool:
     """Returns whether a server answers as its kind, with or without a login. Blocks for a network check."""
     return probe_backend(target.kind, target.url).state != BackendState.UNREACHABLE
@@ -185,7 +206,9 @@ class GeneratorManager(QObject):
     def __init__(self, window: MainWindow, image_stack: ImageStack, app_state: AppStateTracker, args: Namespace,
                  settings: SettingsController, app_config: AppConfig, cache: Cache, key_config: KeyConfig,
                  a1111_config: A1111Config, place_window: Callable[[QWidget], None],
-                 window_task_runner: Optional[TaskRunner] = None, launcher: Optional[BackendLauncher] = None) -> None:
+                 window_task_runner: Optional[TaskRunner] = None, launcher: Optional[BackendLauncher] = None,
+                 installer: Optional[BackendInstaller] = None,
+                 install_engines: Optional[Sequence[InstallEngine]] = None) -> None:
         """Builds every generator and the Generation menu. The menu is built with `generation_menu.build_menus()`,
         and no generator loads until `load_initial_generator`.
 
@@ -217,6 +240,10 @@ class GeneratorManager(QObject):
             Runs the setup window's network checks. Tests pass one that runs them in place.
         launcher: BackendLauncher, optional
             Starts and stops saved backends' installs. Tests pass one with a fake process runner.
+        installer: BackendInstaller, optional
+            Runs the installs the setup window asks for.
+        install_engines: Sequence[InstallEngine], optional
+            The engines the setup window may install with. Defaults to `build_install_engines`'s. Tests pass a fake.
         """
         super().__init__()
         self._window = window
@@ -238,6 +265,12 @@ class GeneratorManager(QObject):
         self._launcher.launch_finished.connect(self._launch_finished)
         self._launcher.log_line.connect(self._launch_output)
         self._launcher.running_changed.connect(self._running_changed)
+        self._app_config = app_config
+        self._install_engines = build_install_engines() if install_engines is None else list(install_engines)
+        self._installer = BackendInstaller(self) if installer is None else installer
+        self._installer.install_started.connect(self._install_started)
+        self._installer.install_progress.connect(self._install_progress)
+        self._installer.install_finished.connect(self._install_finished)
         # Entries whose generator loads once their launch is ready. A launch from the setup window's Start isn't here:
         self._connect_on_ready: set[str] = set()
         # Each entry's last launch failure message and output tail, for a setup window opened after it:
@@ -286,6 +319,11 @@ class GeneratorManager(QObject):
         """Starts and stops saved backends' installs."""
         return self._launcher
 
+    @property
+    def installer(self) -> BackendInstaller:
+        """Runs the installs the setup window asks for."""
+        return self._installer
+
     def load_initial_generator(self) -> None:
         """Loads the generator `choose_initial_generator` picks from the command line arguments.
 
@@ -326,7 +364,9 @@ class GeneratorManager(QObject):
         return None
 
     def shutdown(self) -> None:
-        """Stops the installs IntraPaint started whose "Stop on exit" is on. `AppController` calls this on quit."""
+        """Cancels running installs and waits for them, and stops the installs IntraPaint started whose "Stop on exit"
+        is on. `AppController` calls this on quit."""
+        self._installer.shutdown()
         self._launcher.shutdown()
 
     def load_backend(self, backend: SavedBackend) -> None:
@@ -457,6 +497,26 @@ class GeneratorManager(QObject):
             if window is not None:
                 window.show_launch_failed(entry_id, message, log_tail)
 
+    def _install_from_window(self, entry_id: str, plan: InstallPlan) -> None:
+        """Runs an install plan the setup window confirmed for a saved entry, with the engine that made it."""
+        engine = next((engine for engine in self._install_engines if engine.engine_id == plan.engine_id), None)
+        if engine is None:
+            logger.error(f'No install engine {plan.engine_id} for backend {entry_id}')
+            return
+        self._installer.install(entry_id, engine, plan)
+
+    def _install_started(self, entry_id: str) -> None:
+        if self._setup_window is not None:
+            self._setup_window.show_install_started(entry_id)
+
+    def _install_progress(self, entry_id: str, progress: InstallProgress) -> None:
+        if self._setup_window is not None:
+            self._setup_window.show_install_progress(entry_id, progress)
+
+    def _install_finished(self, entry_id: str, outcome: InstallOutcome) -> None:
+        if self._setup_window is not None:
+            self._setup_window.show_install_finished(entry_id, outcome)
+
     def _disconnect_from_window(self) -> None:
         """Switches to the null generator, for manual editing only."""
         self.load_image_generator(self._generators.null)
@@ -536,7 +596,8 @@ class GeneratorManager(QObject):
             legacy = [generator for generator in (generators.glid_local, generators.glid_web) if generator is not None]
             dev = [generators.test] if self._args.dev or self._generator == generators.test else []
             self._setup_window = GeneratorSetupWindow(self._cache, [generators.sd_webui, generators.sd_comfyui], legacy,
-                                                      dev, self._window_task_runner)
+                                                      dev, self._window_task_runner, self._app_config,
+                                                      self._install_engines)
             self._setup_window.use_backend_requested.connect(self._use_backend_from_window)
             self._setup_window.use_generator_requested.connect(self._use_generator_from_window)
             self._setup_window.disconnect_requested.connect(self._disconnect_from_window)
@@ -544,6 +605,8 @@ class GeneratorManager(QObject):
             self._setup_window.start_requested.connect(self._start_from_window)
             self._setup_window.restart_requested.connect(self._restart_from_window)
             self._setup_window.launch_settings_changed.connect(self._launch_settings_changed)
+            self._setup_window.install_requested.connect(self._install_from_window)
+            self._setup_window.cancel_install_requested.connect(self._installer.cancel)
             self._replay_launches(self._setup_window)
         self._setup_window.mark_active_generator(self._generator)
         self._place_window(self._setup_window)
@@ -551,9 +614,17 @@ class GeneratorManager(QObject):
         self._setup_window.raise_()
 
     def _replay_launches(self, window: GeneratorSetupWindow) -> None:
-        """Shows launches that began before the setup window existed: their output, and whether they are starting or
-        failed."""
+        """Shows installs and launches that began before the setup window existed: their output, an install's latest
+        step, and whether a launch is starting or failed."""
         for entry in load_backends(self._cache):
+            if self._installer.is_installing(entry.id):
+                window.show_install_started(entry.id)
+                progress = self._installer.progress(entry.id)
+                step = list(InstallStepId)[0] if progress is None else progress.step
+                for line in self._installer.output(entry.id):
+                    window.show_install_progress(entry.id, InstallProgress(step, None, line))
+                if progress is not None:
+                    window.show_install_progress(entry.id, InstallProgress(step, progress.fraction, None))
             for line in self._launcher.output(entry.id):
                 window.show_launch_output(entry.id, line)
             if self._launcher.is_running(entry.id):

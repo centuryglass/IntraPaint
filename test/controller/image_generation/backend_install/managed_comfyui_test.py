@@ -1,8 +1,10 @@
-"""Tests `ManagedComfyUI`'s signals and wait results with a fake library runner, and the backend install config."""
+"""Tests `ManagedComfyUI`'s signals and wait results with a fake library runner, the backend install config, and the
+`install` keys of an unfinished install."""
 import os
 import shutil
 import tempfile
 import threading
+from pathlib import Path
 from typing import Any, Callable, Optional, Sequence
 from unittest.mock import patch
 
@@ -12,8 +14,11 @@ from sd_backend_client import BackendLaunchError, BackendTimeoutError, LaunchCan
 
 from intrapaint.config.application_config import AppConfig, BACKEND_INSTALL_DIR_NAME
 from intrapaint.controller.image_generation.backend_install import managed_comfyui
-from intrapaint.controller.image_generation.backend_install.managed_comfyui import InstallOwner, ManagedComfyUI, \
-    WaitResult, install_dict
+from intrapaint.controller.image_generation.backend_install.install_engine import Accelerator, InstalledBackend
+from intrapaint.controller.image_generation.backend_install.managed_comfyui import INSTALL_LAUNCH_COMMAND_KEY, \
+    INSTALL_OWNER_KEY, INSTALL_PATH_KEY, INSTALL_PENDING_KEY, INSTALL_PORT_KEY, INSTALL_STOP_ON_EXIT_KEY, \
+    InstallOwner, ManagedComfyUI, PendingInstall, WaitResult, completed_install, install_dict, new_install_dict, \
+    next_install_dir, next_install_port, pending_install
 from intrapaint.util.async_task import AsyncTask
 from intrapaint.util.shared_constants import DATA_DIR, PROJECT_DIR
 from test.base_test_case import IntraPaintTestCase
@@ -330,3 +335,54 @@ class BackendInstallDirConfigTest(IntraPaintTestCase):
             self.assertEqual(reloaded.get(AppConfig.BACKEND_INSTALL_DIR), chosen)
         finally:
             reloaded.close()
+
+
+class PendingInstallTest(IntraPaintTestCase):
+    """Tests the `install` keys of an unfinished install, and the folder and port a new install takes."""
+
+    def test_pending_round_trip(self) -> None:
+        """A new install's dict records its folder, port and owner, and no launch command, and its pending install
+        reads back."""
+        pending = PendingInstall('comfy-cli', Path('/installs/comfyui'), Accelerator.AMD)
+        install = new_install_dict(pending, 8190)
+        self.assertNotIn(INSTALL_LAUNCH_COMMAND_KEY, install)
+        self.assertEqual((install[INSTALL_PATH_KEY], install[INSTALL_PORT_KEY], install[INSTALL_OWNER_KEY]),
+                         (str(Path('/installs/comfyui')), 8190, InstallOwner.INTRAPAINT.value))
+        self.assertEqual(pending_install(install), pending)
+        self.assertIsNone(pending_install({INSTALL_PATH_KEY: '/opt/ComfyUI'}))
+        self.assertIsNone(pending_install(None))
+
+    def test_malformed_pending_is_skipped(self) -> None:
+        """A pending install with a missing or unknown value reads as none, with a warning."""
+        for value in ('comfy-cli', {'engine': 'comfy-cli', 'target': '/x'},
+                      {'engine': 'comfy-cli', 'target': '/x', 'accelerator': 'quantum'}):
+            with self.subTest(value=value), self.assertLogs(managed_comfyui.logger, 'WARNING'):
+                self.assertIsNone(pending_install({INSTALL_PENDING_KEY: value}))
+
+    def test_completed_install(self) -> None:
+        """A finished install gets `install_dict`'s keys, keeps its port, switches and model folders, and drops its
+        pending install."""
+        install = new_install_dict(PendingInstall('comfy-cli', Path('/installs/comfyui'), Accelerator.CPU), 8190)
+        install[INSTALL_STOP_ON_EXIT_KEY] = False
+        install['model_folders'] = [{'path': '/models'}]
+        installed = InstalledBackend(Path('/installs/comfyui/ComfyUI'), ('python', 'main.py', '--cpu'))
+        completed = completed_install(install, installed)
+        expected = install_dict(str(installed.path), installed.launch_command, 8190, InstallOwner.INTRAPAINT,
+                                stop_on_exit=False)
+        expected['model_folders'] = [{'path': '/models'}]
+        self.assertEqual(completed, expected)
+
+    def test_next_install_dir(self) -> None:
+        """A new install takes `comfyui`, or the next numbered folder no saved install uses or lies inside."""
+        root = Path('/installs')
+        self.assertEqual(next_install_dir([], root), root / 'comfyui')
+        installs = [install_dict(str(root / 'comfyui' / 'ComfyUI'), ['python'], 8188, InstallOwner.INTRAPAINT),
+                    new_install_dict(PendingInstall('comfy-cli', root / 'comfyui-2', Accelerator.CPU), 8189),
+                    {INSTALL_PATH_KEY: '/elsewhere/comfyui-3'}]
+        self.assertEqual(next_install_dir(installs, root), root / 'comfyui-3')
+
+    def test_next_install_port(self) -> None:
+        """A new install takes 8188, or the next port no saved install uses."""
+        self.assertEqual(next_install_port([]), 8188)
+        self.assertEqual(next_install_port([{INSTALL_PORT_KEY: 8188}, {INSTALL_PORT_KEY: 8189},
+                                            {INSTALL_PORT_KEY: 8191}]), 8190)

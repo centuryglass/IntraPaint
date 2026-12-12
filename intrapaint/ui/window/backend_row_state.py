@@ -1,4 +1,4 @@
-"""What the backend window knows about each list row: its status, Log, launch state and checks, and its state text.
+"""What the backend window knows about each list row: its status, Log, launch, install and checks, and its state text.
 
 `GeneratorSetupWindow` keeps one `RowStates`, writes it as checks, launches and status rounds report back, and reads it
 on each refresh. A row's state outlives the row's list entry only until `RowStates.forget`, so a removed backend
@@ -6,11 +6,14 @@ leaves nothing behind.
 """
 import datetime
 from dataclasses import dataclass, field
+from enum import Enum
 from typing import Optional
 
 from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import QApplication
 
+from intrapaint.controller.image_generation.backend_install.backend_installer import InstallOutcome, InstallResult
+from intrapaint.controller.image_generation.backend_install.install_engine import InstallProgress, InstallStepId
 from intrapaint.controller.image_generation.backend_status import BackendState, BackendStatus
 from intrapaint.ui.widget.status_dot import OK_COLOR, failure_color, warning_color
 from intrapaint.ui.window.backend_checks import Check
@@ -33,10 +36,44 @@ STATE_STARTING = _tr('Starting...')
 LOG_LINE = _tr('{time}  {message}')
 LAUNCH_FAILED_LOG = _tr('Starting failed: {message}')
 LAUNCH_STOPPED_LOG = _tr('Start stopped')
+STATE_INSTALLING = _tr('Installing')
+STATE_INSTALLING_STEP = _tr('Installing, step {number} of {count}')
+STATE_INSTALL_FAILED = _tr('Install failed')
+STATE_INSTALL_STOPPED = _tr('Install stopped')
+STATE_INSTALLED = _tr('Installed')
+INSTALL_STARTED_LOG = _tr('Install started')
+INSTALL_FAILED_LOG = _tr('Install failed: {message}')
+INSTALL_STOPPED_LOG = _tr('Install stopped')
+INSTALL_SUCCEEDED_LOG = _tr('Install finished')
 
 
 def _time_now() -> str:
     return datetime.datetime.now().strftime('%H:%M:%S')
+
+
+class InstallPhase(Enum):
+    """Where an install IntraPaint runs for a row stands."""
+    RUNNING = 'running'
+    FAILED = 'failed'
+    STOPPED = 'stopped'
+    """Cancelled, or left unfinished by an earlier session."""
+    INSTALLED = 'installed'
+    """Succeeded, until the first launch begins."""
+
+
+@dataclass
+class InstallState:
+    """A row's install. `step` and `fraction` are the latest progress report's, and `message` is the failure's
+    untranslated message."""
+    phase: InstallPhase
+    step: Optional[InstallStepId] = None
+    fraction: Optional[float] = None
+    message: str = ''
+
+    @property
+    def step_number(self) -> int:
+        """Returns the current step's position in `InstallStepId`, counted from 1, or 1 before the first report."""
+        return 1 if self.step is None else list(InstallStepId).index(self.step) + 1
 
 
 @dataclass
@@ -62,6 +99,8 @@ class RowState:
     """Whether a check of the row runs."""
     checkpoint_count: Optional[int] = None
     """How many checkpoints the server listed at the last check, or None if it didn't answer."""
+    install: Optional[InstallState] = None
+    """The row's install, or None if IntraPaint isn't installing it."""
 
     def add_log(self, message: str) -> None:
         """Adds a line to the Log, with the current time."""
@@ -72,6 +111,7 @@ class RowState:
         self.starting = True
         self.launch_failure = None
         self.status = None
+        self.install = None
 
     def launch_failed(self, message: str, log_tail: list[str]) -> None:
         """Ends the starting state with a failure, keeping the message and the output's last lines for the strip."""
@@ -92,11 +132,54 @@ class RowState:
         self.running = running
         self.restart_needed = running and restart_needed
 
+    def install_started(self) -> None:
+        """Marks the row's install as running from its first step."""
+        self.install = InstallState(InstallPhase.RUNNING)
+        self.add_log(INSTALL_STARTED_LOG)
+
+    def install_progress(self, progress: InstallProgress) -> bool:
+        """Records an install's progress report, adding its output line to the Log. Returns whether the install's
+        phase, step or fraction changed, which an output line alone doesn't."""
+        before = None if self.install is None else (self.install.phase, self.install.step, self.install.fraction)
+        if self.install is None or self.install.phase != InstallPhase.RUNNING:
+            self.install = InstallState(InstallPhase.RUNNING)
+        self.install.step = progress.step
+        if progress.fraction is not None or progress.line is None:
+            self.install.fraction = progress.fraction
+        if progress.line is not None:
+            self.add_log(progress.line)
+        return before != (self.install.phase, self.install.step, self.install.fraction)
+
+    def install_finished(self, outcome: InstallOutcome) -> None:
+        """Ends a running install, keeping the failed step and its message."""
+        step = outcome.step
+        if step is None and self.install is not None:
+            step = self.install.step
+        if outcome.result == InstallResult.SUCCEEDED:
+            self.install = InstallState(InstallPhase.INSTALLED)
+            self.add_log(INSTALL_SUCCEEDED_LOG)
+        elif outcome.result == InstallResult.CANCELLED:
+            self.install = InstallState(InstallPhase.STOPPED, step)
+            self.add_log(INSTALL_STOPPED_LOG)
+        else:
+            self.install = InstallState(InstallPhase.FAILED, step, message=outcome.message)
+            self.add_log(INSTALL_FAILED_LOG.format(message=outcome.message))
+
+    def list_text(self, active: bool) -> str:
+        """Returns the row's state as its list row shows it: `state_text`, with a running install's step."""
+        if self.install is not None and self.install.phase == InstallPhase.RUNNING:
+            return STATE_INSTALLING_STEP.format(number=self.install.step_number, count=len(InstallStepId))
+        return self.state_text(active)
+
     def state_text(self, active: bool) -> str:
-        """Returns the row's state as the status strip and list show it. `active` is whether IntraPaint uses the
-        row's backend."""
+        """Returns the row's state as the status strip shows it. `active` is whether IntraPaint uses the row's
+        backend."""
         if self.starting:
             return STATE_STARTING
+        if self.install is not None:
+            return {InstallPhase.RUNNING: STATE_INSTALLING, InstallPhase.FAILED: STATE_INSTALL_FAILED,
+                    InstallPhase.STOPPED: STATE_INSTALL_STOPPED, InstallPhase.INSTALLED: STATE_INSTALLED}[
+                self.install.phase]
         if active:
             if self.status is not None and self.status.state == BackendState.UNREACHABLE:
                 return STATE_UNREACHABLE
@@ -107,9 +190,13 @@ class RowState:
                 BackendState.UNREACHABLE: STATE_UNREACHABLE}[self.status.state]
 
     def state_color(self, active: bool, palette: QPalette) -> QColor:
-        """Returns the row's status dot color: the highlight while starting or unknown, else the status's color."""
-        if self.starting:
+        """Returns the row's status dot color: the highlight while starting, installing or unknown, the install's
+        color after an install, else the status's color."""
+        if self.starting or (self.install is not None and self.install.phase == InstallPhase.RUNNING):
             return palette.color(QPalette.ColorRole.Highlight)
+        if self.install is not None:
+            return {InstallPhase.FAILED: failure_color(), InstallPhase.INSTALLED: OK_COLOR}.get(
+                self.install.phase, palette.color(QPalette.ColorRole.Mid))
         if active and (self.status is None or self.status.state != BackendState.UNREACHABLE):
             return OK_COLOR
         if self.status is None:
