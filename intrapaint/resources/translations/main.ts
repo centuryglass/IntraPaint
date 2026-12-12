@@ -10228,6 +10228,21 @@ Click to pick, or press Esc to cancel</source>
         <source>No ComfyUI, Forge or A1111 install in {folder}.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <location filename="../../ui/window/add_backend_page.py"/>
+        <source>Install ComfyUI</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/add_backend_page.py"/>
+        <source>Downloads ComfyUI and a matching PyTorch into a folder you choose. About {size} GB, plus a model.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/add_backend_page.py"/>
+        <source>Set up...</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>ui.window.backend_checks</name>
@@ -10495,6 +10510,54 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/backend_row_state.py"/>
         <source>Start stopped</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_row_state.py"/>
+        <source>Installing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_row_state.py"/>
+        <source>Installing, step {number} of {count}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_row_state.py"/>
+        <source>Install failed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_row_state.py"/>
+        <source>Install stopped</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_row_state.py"/>
+        <source>Installed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_row_state.py"/>
+        <source>Install started</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_row_state.py"/>
+        <source>Install failed: {message}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_row_state.py"/>
+        <source>Install finished</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ui.window.backend_rows</name>
+    <message>
+        <location filename="../../ui/window/backend_rows.py"/>
+        <source>{kind} on this computer</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -10848,11 +10911,6 @@ Click to pick, or press Esc to cancel</source>
     </message>
     <message>
         <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>{kind} on this computer</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
         <source>{address} · {state}</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10949,6 +11007,207 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/generator_setup_window.py"/>
         <source>Checks</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ui.window.install_plan_page</name>
+    <message>
+        <location filename="../../ui/window/install_plan_page.py"/>
+        <source>Install ComfyUI</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/install_plan_page.py"/>
+        <source>Location</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/install_plan_page.py"/>
+        <source>Change...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/install_plan_page.py"/>
+        <source>Choose where IntraPaint installs backends</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/install_plan_page.py"/>
+        <source>Accelerator</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/install_plan_page.py"/>
+        <source>{accelerator} (detected)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/install_plan_page.py"/>
+        <source>Download</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/install_plan_page.py"/>
+        <source>Space needed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/install_plan_page.py"/>
+        <source>Free on this drive</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/install_plan_page.py"/>
+        <source>about {size}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/install_plan_page.py"/>
+        <source>{size} GB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/install_plan_page.py"/>
+        <source>{size} MB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/install_plan_page.py"/>
+        <source>Installs a private Python, ComfyUI and PyTorch in this folder, with uv and comfy-cli. Nothing outside this folder changes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/install_plan_page.py"/>
+        <source>This drive needs {needed} free for the install, and has {free}. Choose another location, or free some space.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/install_plan_page.py"/>
+        <source>IntraPaint could not plan an install here: {error}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/install_plan_page.py"/>
+        <source>Back</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/install_plan_page.py"/>
+        <source>Install</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/install_plan_page.py"/>
+        <source>NVIDIA CUDA</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/install_plan_page.py"/>
+        <source>AMD ROCm</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/install_plan_page.py"/>
+        <source>Intel Arc</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/install_plan_page.py"/>
+        <source>Apple Silicon</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/install_plan_page.py"/>
+        <source>CPU only, very slow</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ui.window.install_progress</name>
+    <message>
+        <location filename="../../ui/window/install_progress.py"/>
+        <source>Download the uv installer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/install_progress.py"/>
+        <source>Install a private Python</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/install_progress.py"/>
+        <source>Install comfy-cli</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/install_progress.py"/>
+        <source>Install ComfyUI and PyTorch</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/install_progress.py"/>
+        <source>The uv installer could not be downloaded. Check the internet connection, then retry.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/install_progress.py"/>
+        <source>A private Python could not be installed in the install folder.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/install_progress.py"/>
+        <source>comfy-cli could not be installed in the install folder.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/install_progress.py"/>
+        <source>ComfyUI or PyTorch could not be installed. The Log shows what went wrong.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/install_progress.py"/>
+        <source>The install stopped with an error.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/install_progress.py"/>
+        <source>Step {number} of {count}: {step}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/install_progress.py"/>
+        <source>Resume continues where the install stopped.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/install_progress.py"/>
+        <source>Starting ComfyUI for the first time. It needs a model before it can generate images.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/install_progress.py"/>
+        <source>Cancel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/install_progress.py"/>
+        <source>Resume</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/install_progress.py"/>
+        <source>Retry</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/install_progress.py"/>
+        <source>Change location...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/install_progress.py"/>
+        <source>Install steps</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

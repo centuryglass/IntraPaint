@@ -1,5 +1,6 @@
 """Tests startup generator selection and `GeneratorManager`'s switching, with a main window and no `AppController`."""
 from contextlib import contextmanager
+from pathlib import Path
 from typing import Any, Iterator, Optional
 from unittest.mock import patch
 
@@ -10,17 +11,22 @@ from PySide6.QtCore import QSize
 from PySide6.QtGui import QColor, QImage
 from PySide6.QtWidgets import QLabel, QWidget
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.controller.generator_manager import GeneratorManager, GeneratorSet, choose_initial_generator, \
     GENERATION_MODE_AUTO, GENERATION_MODE_COMFYUI, GENERATION_MODE_LOCAL_GLID, GENERATION_MODE_NONE, \
     GENERATION_MODE_SD_WEBUI, GENERATION_MODE_TEST, GENERATION_MODE_WEB_GLID
+from intrapaint.controller.image_generation.backend_install import backend_installer
 from intrapaint.controller.image_generation.backend_install.backend_launcher import BackendLauncher
+from intrapaint.controller.image_generation.backend_install.install_engine import Accelerator
+from intrapaint.controller.image_generation.backend_install.managed_comfyui import PendingInstall, \
+    new_install_dict, pending_install
 from intrapaint.controller.image_generation.backend_status import BackendState, BackendStatus
 from intrapaint.controller.image_generation.image_generator import ImageGenerator
 from intrapaint.controller.image_generation.sd_adapters.controlnet_adapter import SavedControlNetUnit
 from intrapaint.controller.image_generation.sd_generator import SDGenerator
 from intrapaint.config.saved_backends import BackendTarget, DEFAULT_URLS, KIND_COMFYUI, \
-    KIND_WEBUI, SavedBackend
+    KIND_WEBUI, SavedBackend, load_backends
 from intrapaint.controller.settings_controller import SettingsController
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.panel.generators.stable_diffusion_panel import StableDiffusionPanel
@@ -31,6 +37,8 @@ from intrapaint.util.application_state import APP_STATE_EDITING
 from intrapaint.util.arg_parser import build_arg_parser
 from intrapaint.util.shared_constants import EDIT_MODE_TXT2IMG
 from test.base_test_case import IntraPaintTestCase
+from test.controller.image_generation.backend_install.fake_install_engine import FAKE_ENGINE_ID, NVIDIA_PROFILE, \
+    FakeInstallEngine
 from test.controller.image_generation.backend_install.fake_managed_processes import FakeManagedProcesses, \
     launchable_entry
 
@@ -206,9 +214,11 @@ class GeneratorManagerTest(IntraPaintTestCase):
                                            self.placed.append)
         self.processes = FakeManagedProcesses()
         self.processes.start()
+        self.install_engine = FakeInstallEngine()
         self.manager = GeneratorManager(self.window, image_stack, self.app_state, args, self.settings, self.app_config,
                                         self.cache, self.key_config, self.a1111_config, self.placed.append,
-                                        launcher=BackendLauncher(managed_factory=self.processes.factory))
+                                        launcher=BackendLauncher(managed_factory=self.processes.factory),
+                                        install_engines=[self.install_engine])
         self.manager.generation_menu.build_menus()
         self.loaded: list[Optional[ImageGenerator]] = []
         self.manager.generator_changed.connect(self.loaded.append)
@@ -614,3 +624,51 @@ class GeneratorManagerTest(IntraPaintTestCase):
             self.processes.run_tasks()
         self.assertIs(self.manager.generator, generators.null)
         self.assertEqual(self.processes.runners['managed'].stopped, 1)
+
+    # Installing backends:
+
+    def _confirm_install_in_window(self) -> tuple[GeneratorSetupWindow, str]:
+        """Opens the setup window, confirms a new install on its plan page, and returns the window and the entry id."""
+        self.app_config.set(AppConfig.BACKEND_INSTALL_DIR, '/installs')
+        self.manager.load_image_generator(self.manager.generators.null)
+        window = self._open_setup_window()
+        with patch('intrapaint.ui.window.add_backend_page.detect_machine_profile', return_value=NVIDIA_PROFILE):
+            window.add_page().detect_machine()
+            self.processes.run_tasks()
+        window.show_plan_page()
+        plan_page = window.plan_page()
+        assert plan_page is not None
+        plan_page.install_button.click()
+        return window, window.selected_key
+
+    def test_startup_skips_pending_install(self) -> None:
+        """An entry whose install hasn't finished is never launched at startup."""
+        entry = SavedBackend.create(KIND_COMFYUI, 'http://127.0.0.1:8188')
+        entry.install = new_install_dict(PendingInstall(FAKE_ENGINE_ID, Path('/installs/comfyui'), Accelerator.CPU),
+                                         8188)
+        self._start_in_mode(GENERATION_MODE_AUTO, [entry])
+        self.assertIs(self.manager.generator, self.manager.generators.null)
+        self.assertEqual(self.processes.queued_tasks, [])
+
+    def test_window_install_runs_then_starts(self) -> None:
+        """An install the window confirms runs with the engine that planned it, and the finished install starts
+        without loading its generator."""
+        window, entry_id = self._confirm_install_in_window()
+        self.assertTrue(self.manager.installer.is_installing(entry_id))
+        self.assertEqual(window.status_text()[0], 'Installing')
+        self.processes.run_tasks()
+        self.assertEqual([plan.target_dir for plan in self.install_engine.runs], [Path('/installs/comfyui')])
+        self.assertTrue(self.manager.launcher.is_running(entry_id))
+        self.assertEqual(self.processes.runners[str(Path('/installs/comfyui/ComfyUI'))].started, 1)
+        self.assertIs(self.manager.generator, self.manager.generators.null)
+
+    def test_quitting_cancels_install(self) -> None:
+        """Quitting cancels a running install, which keeps its pending install for the next session."""
+        window, entry_id = self._confirm_install_in_window()
+        with patch.object(backend_installer, 'SHUTDOWN_WAIT_SECONDS', 0), \
+                self.assertLogs(backend_installer.logger, 'WARNING'):
+            self.manager.shutdown()
+        self.processes.run_tasks()
+        self.assertFalse(self.manager.installer.is_installing(entry_id))
+        self.assertEqual(window.status_text()[0], 'Install stopped')
+        self.assertIsNotNone(pending_install(load_backends(self.cache)[0].install))

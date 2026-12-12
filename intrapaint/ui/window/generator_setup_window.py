@@ -3,24 +3,26 @@
 The list on the left holds every saved backend (`Cache.BACKENDS`), each kind's unsaved local default server while it
 is in use or answering, and an "Other" section for the legacy and development generators. The right side shows the
 selected row's page, with its setup checks (`backend_checks`), its Models section (`model_folders_section`) and, for
-an install IntraPaint can start, its launch settings, or the add page (`AddBackendPage`), which finds backends to add.
-The window saves what the add page reports, so every `Cache.BACKENDS` write happens here. What the window knows
-about each row, such as its status, Log and launch state, is kept in a `RowStates` (`backend_row_state`).
+an install IntraPaint can start, its launch settings, or the add page (`AddBackendPage`), which finds backends to add,
+or the install plan page (`InstallPlanPage`). The window saves what those pages report, so every `Cache.BACKENDS`
+write happens here. What the window knows about each row, such as its status, Log, launch and install state, is kept
+in a `RowStates` (`backend_row_state`).
 
-The window never loads a generator or runs an install itself: it emits `use_backend_requested`,
-`use_generator_requested`, `disconnect_requested`, `start_requested`, `stop_requested` and `restart_requested`, and
-`GeneratorManager` reports back with `mark_active_generator`, `show_connection_error`, `show_process_state` and the
-`show_launch_*` methods. Launch settings and model folders save to the entry at once, and `launch_settings_changed`
-reports each change.
+The window never loads a generator, starts a process or runs an install itself: it emits `use_backend_requested`,
+`use_generator_requested`, `disconnect_requested`, `start_requested`, `stop_requested`, `restart_requested`,
+`install_requested` and `cancel_install_requested`, and `GeneratorManager` reports back with `mark_active_generator`,
+`show_connection_error`, `show_process_state`, and the `show_launch_*` and `show_install_*` methods. Launch settings
+and model folders save to the entry at once, and `launch_settings_changed` reports each change. An entry an install
+runs for is saved with `INSTALL_PENDING_KEY` and no launch command, and gets its launch command once the install
+succeeds.
 
 Network checks and detection run through a task runner, a `ResultTaskHolder` unless the owner passes another. They
 start only while the window is visible: a timer starts a status round whenever none is running, selecting a backend
 checks it, showing the add page scans this computer, and opening a launchable install's Models section scans it for
 model folders to suggest, once per window show.
 """
-from dataclasses import dataclass
 from functools import partial
-from typing import Any, Optional
+from typing import Any, Optional, Sequence
 
 from PySide6.QtCore import QSize, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QFont, QHideEvent, QIcon, QPalette, QShowEvent
@@ -28,13 +30,17 @@ from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QLayout
     QPushButton, QScrollArea, QStackedWidget, QVBoxLayout, QWidget
 from sd_backend_client import DetectionResult
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.saved_backends import BackendTarget, KIND_COMFYUI, KIND_LABELS, KIND_WEBUI, \
-    LOCAL_DEFAULT_ID_PREFIX, SavedBackend, is_local_default_url, load_backends, remove_backend, save_backend
+    LOCAL_DEFAULT_ID_PREFIX, load_backends, remove_backend, save_backend
 from intrapaint.controller.image_generation.backend_detection import CheckResult, FoundBackend, check_backend, \
     detect_local, entry_install_path, save_found, save_server
+from intrapaint.controller.image_generation.backend_install.backend_installer import InstallOutcome, InstallResult
+from intrapaint.controller.image_generation.backend_install.install_engine import InstallEngine, InstallPlan, \
+    InstallProgress
 from intrapaint.controller.image_generation.backend_install.managed_comfyui import INSTALL_LAUNCH_COMMAND_KEY, \
-    INSTALL_OWNER_KEY
+    INSTALL_OWNER_KEY, completed_install, pending_install
 from intrapaint.controller.image_generation.backend_install.model_folders import INSTALL_MODEL_FOLDERS_KEY, \
     delete_model_paths_file, install_model_sources, suggested_sources
 from intrapaint.controller.image_generation.backend_status import BackendState, BackendStatus, probe_backend
@@ -45,11 +51,14 @@ from intrapaint.ui.layout.panel_fit import held_weakly
 from intrapaint.ui.widget.panel_section import PanelSection
 from intrapaint.ui.widget.status_dot import OK_COLOR
 from intrapaint.ui.window.add_backend_page import AddBackendPage
-from intrapaint.ui.window.backend_checks import Check, CheckAction, ChecksView, build_checks
+from intrapaint.ui.window.backend_checks import SETUP_GUIDE_URL, Check, CheckAction, ChecksView, build_checks
 from intrapaint.ui.window.backend_list_widgets import Badge, BackendRow, STRIP_MARGIN, StatusStrip, dim_label, \
     guide_link, heading_label
-from intrapaint.ui.window.backend_row_state import STATE_CONNECTED, RowStates
+from intrapaint.ui.window.backend_rows import ListRow, display_address, local_default_rows, row_key_for_target
+from intrapaint.ui.window.backend_row_state import STATE_CONNECTED, InstallPhase, InstallState, RowStates
 from intrapaint.ui.window.found_backends_card import VARIANT_LABELS, entry_name
+from intrapaint.ui.window.install_plan_page import InstallPlanPage, engine_for, planned_entry, resume_plan
+from intrapaint.ui.window.install_progress import InstallControls
 from intrapaint.ui.window.launch_settings import ACCELERATOR_CHECKING, LaunchSettings, accelerator_text
 from intrapaint.ui.window.model_folders_section import ModelFolders, models_summary
 from intrapaint.util.layout import add_layout
@@ -74,7 +83,6 @@ ADD_BACKEND_BUTTON = _tr('+ Add backend...')
 IN_USE_BADGE = _tr('In use')
 LEGACY_BADGE = _tr('Legacy')
 DEV_BADGE = _tr('Dev')
-LOCAL_DEFAULT_NAME = _tr('{kind} on this computer')
 ROW_SUBTITLE = _tr('{address} · {state}')
 
 STATE_NOT_IN_USE = _tr('Not in use')
@@ -113,46 +121,6 @@ def open_url(url: QUrl) -> None:
     QDesktopServices.openUrl(url)
 
 
-def row_key_for_target(target: BackendTarget) -> str:
-    """Returns the key of the list row a Stable Diffusion server belongs to, or '' if it has none, such as a
-    `--server_url` URL with no saved entry."""
-    if target.entry is not None:
-        return target.entry.id
-    if is_local_default_url(target.kind, target.url):
-        return f'{LOCAL_DEFAULT_ID_PREFIX}{target.kind}'
-    return ''
-
-
-def _display_address(url: str) -> str:
-    """Returns a URL without its scheme, as the list shows it."""
-    return url.split('://', 1)[-1].rstrip('/')
-
-
-@dataclass
-class _Row:
-    """One list entry. A Stable Diffusion row has a kind and URL, and `entry` if it is saved. An Other row has a
-    generator instead."""
-    key: str
-    name: str
-    kind: str = ''
-    url: str = ''
-    entry: Optional[SavedBackend] = None
-    generator: Optional[ImageGenerator] = None
-    badge: str = ''
-
-    @property
-    def target(self) -> BackendTarget:
-        """Returns the server this row connects to. Only Stable Diffusion rows have one."""
-        assert self.kind != ''
-        return BackendTarget.for_entry(self.entry) if self.entry is not None else BackendTarget.local_default(self.kind)
-
-
-def _is_launchable(row: '_Row') -> bool:
-    """Returns whether a row's saved install is one IntraPaint can start."""
-    install = None if row.entry is None else row.entry.install
-    return row.kind == KIND_COMFYUI and install is not None and INSTALL_LAUNCH_COMMAND_KEY in install
-
-
 def _open_folder(path: str) -> None:
     open_url(QUrl.fromLocalFile(path))
 
@@ -171,10 +139,14 @@ class GeneratorSetupWindow(QWidget):
     """The key of a row whose running install the user restarts."""
     launch_settings_changed = Signal(str)
     """The key of a row whose launch settings the user changed and the window saved."""
+    install_requested = Signal(str, object)
+    """The key of a saved entry with a pending install, and the `InstallPlan` to run for it."""
+    cancel_install_requested = Signal(str)
+    """The key of a row whose running install the user cancels or removes."""
 
     def __init__(self, cache: Cache, sd_generators: list[SDGenerator], other_generators: list[ImageGenerator],
-                 dev_generators: Optional[list[ImageGenerator]] = None,
-                 task_runner: Optional[TaskRunner] = None) -> None:
+                 dev_generators: Optional[list[ImageGenerator]] = None, task_runner: Optional[TaskRunner] = None,
+                 app_config: Optional[AppConfig] = None, install_engines: Sequence[InstallEngine] = ()) -> None:
         """Builds the window. It reads and writes `Cache.BACKENDS`, and lists generators without saved entries.
 
         Parameters
@@ -189,16 +161,20 @@ class GeneratorSetupWindow(QWidget):
             Development generators, listed under "Other" after the legacy ones.
         task_runner: TaskRunner, optional
             Runs network checks and detection off the main thread. Defaults to a `ResultTaskHolder`'s.
+        app_config: AppConfig, optional
+            Holds the folder installs go under. Required with `install_engines`.
+        install_engines: Sequence[InstallEngine], optional
+            The engines the add page may offer to install with. Without any, it offers no install.
         """
         super().__init__()
         self.setWindowTitle(GEN_SETUP_WINDOW_TITLE)
         self.setWindowIcon(QIcon(APP_ICON_PATH))
         self._cache = cache
         self._sd_generators = list(sd_generators)
-        self._other_rows: list[_Row] = []
+        self._other_rows: list[ListRow] = []
         for index, generator in enumerate(list(other_generators) + list(dev_generators or [])):
             badge = LEGACY_BADGE if generator in other_generators else DEV_BADGE
-            self._other_rows.append(_Row(f'other:{index}', generator.get_display_name(), generator=generator,
+            self._other_rows.append(ListRow(f'other:{index}', generator.get_display_name(), generator=generator,
                                          badge=badge))
         # A bound method keeps its holder alive:
         self._run: TaskRunner = ResultTaskHolder().run if task_runner is None else task_runner
@@ -211,7 +187,7 @@ class GeneratorSetupWindow(QWidget):
         self._selected_key = ''
         self._polling = False
         self._row_widgets: dict[str, BackendRow] = {}
-        self._rows: dict[str, _Row] = {}
+        self._rows: dict[str, ListRow] = {}
         self._poll_timer = QTimer(self)
         self._poll_timer.setInterval(POLL_INTERVAL_MS)
         self._poll_timer.timeout.connect(self.poll_status)
@@ -222,11 +198,19 @@ class GeneratorSetupWindow(QWidget):
         layout.addWidget(self._build_list())
         self._pages = QStackedWidget()
         self._backend_page = self._build_backend_page()
-        self._add_page = AddBackendPage(self._run)
+        self._add_page = AddBackendPage(self._run, install_engines)
         self._add_page.found_chosen.connect(self._choose_found)
         self._add_page.server_detected.connect(self._add_server)
+        self._add_page.install_setup_requested.connect(self.show_plan_page)
+        self._add_page.machine_detected.connect(self._refresh_page)
         self._pages.addWidget(self._backend_page)
         self._pages.addWidget(self._add_page)
+        assert app_config is not None or len(install_engines) == 0, 'Installs need the AppConfig'
+        self._plan_page = InstallPlanPage(app_config, cache) if app_config is not None else None
+        if self._plan_page is not None:
+            self._plan_page.back_requested.connect(self._leave_plan_page)
+            self._plan_page.install_confirmed.connect(self._confirm_install)
+            self._pages.addWidget(self._plan_page)
         scroll_area = QScrollArea()
         scroll_area.setWidgetResizable(True)
         scroll_area.setFrameShape(QFrame.Shape.NoFrame)
@@ -315,7 +299,14 @@ class GeneratorSetupWindow(QWidget):
         self._stop_button.clicked.connect(self._stop_selected)
         for button in (self._start_button, self._restart_button, self._stop_button):
             button.setVisible(False)
+        self._install_controls = InstallControls(self._strip)
+        self._install_controls.cancel_clicked.connect(self._cancel_selected_install)
+        self._install_controls.resume_clicked.connect(self._resume_selected_install)
+        self._install_controls.change_location_clicked.connect(self._change_install_location)
+        self._install_controls.guide_clicked.connect(
+            held_weakly(partial(self._run_check_action, CheckAction.OPEN_GUIDE, SETUP_GUIDE_URL)))
         layout.addWidget(self._strip)
+        layout.addWidget(self._install_controls.steps_view)
 
         self._checks_view = ChecksView()
         self._checks_view.action_triggered.connect(self._run_check_action)
@@ -386,10 +377,27 @@ class GeneratorSetupWindow(QWidget):
         return self._strip.button
 
     def strip_buttons(self) -> list[QPushButton]:
-        """Returns the status strip's shown buttons, in order: Start, Restart and Stop where they apply, then the
-        action button."""
-        buttons = [self._start_button, self._restart_button, self._stop_button, self._strip.button]
+        """Returns the status strip's shown buttons, in order: Start, Restart and Stop where they apply, an install's
+        buttons, then the action button."""
+        buttons = [self._start_button, self._restart_button, self._stop_button, *self._install_controls.buttons(),
+                   self._strip.button]
         return [button for button in buttons if button.isVisibleTo(self._strip)]
+
+    def install_controls(self) -> InstallControls:
+        """Returns the strip's install buttons and the steps view."""
+        return self._install_controls
+
+    def plan_page(self) -> Optional[InstallPlanPage]:
+        """Returns the install plan page, or None without an `AppConfig`."""
+        return self._plan_page
+
+    def is_plan_page_shown(self) -> bool:
+        """Returns whether the install plan page shows."""
+        return self._plan_page is not None and self._pages.currentWidget() is self._plan_page
+
+    def log_section(self) -> PanelSection:
+        """Returns the Log section."""
+        return self._log_section
 
     def launch_settings(self) -> LaunchSettings:
         """Returns the Launch section's settings widget."""
@@ -465,6 +473,49 @@ class GeneratorSetupWindow(QWidget):
         self._row_states[key].set_process_state(running, restart_needed)
         self._refresh()
 
+    def show_install_started(self, key: str) -> None:
+        """Shows that IntraPaint is installing a saved entry, until `show_install_finished`."""
+        self._row_states[key].install_started()
+        self._refresh()
+
+    def show_install_progress(self, key: str, progress: InstallProgress) -> None:
+        """Shows an install's step on its row and page, and adds its output line to the row's Log."""
+        if self._row_states[key].install_progress(progress):
+            self._refresh()
+        elif key == self._selected_key:
+            self._refresh_log()
+
+    def show_install_finished(self, key: str, outcome: InstallOutcome) -> None:
+        """Shows how an install ended. Success gives the entry its launch command and asks to start it, opening the
+        Models section if it has no model folders. Failure opens the Log. An entry removed since is ignored."""
+        row = self._rows.get(key)
+        if row is None:
+            return
+        self._row_states[key].install_finished(outcome)
+        entry = row.entry
+        if outcome.result == InstallResult.SUCCEEDED and entry is not None and entry.install is not None \
+                and outcome.installed is not None:
+            entry.install = completed_install(entry.install, outcome.installed)
+            save_backend(self._cache, entry)
+            self._rebuild_list()
+            if key == self._selected_key and len(install_model_sources(entry.install)) == 0:
+                self._models_section.set_expanded(True)
+            self.start_requested.emit(key)
+        elif outcome.result == InstallResult.FAILED and key == self._selected_key:
+            self._log_section.set_expanded(True)
+        self._refresh()
+
+    def show_plan_page(self, entry_id: str = '') -> None:
+        """Shows the install plan page for a new install, or for a saved entry's pending install. Does nothing until
+        the add page knows this computer and an engine supports it."""
+        if self._plan_page is None or not self._plan_page.open_plan(self._add_page.offered_engines,
+                                                                    self._add_page.machine_profile, entry_id):
+            return
+        self._selected_key = entry_id
+        self._pages.setCurrentWidget(self._plan_page)
+        self._add_button.setChecked(entry_id == '')
+        self._refresh()
+
     def select_row(self, key: str) -> None:
         """Shows a listed row's page."""
         assert key in self._rows, f'No row {key}'
@@ -499,7 +550,7 @@ class GeneratorSetupWindow(QWidget):
         """Starts a status check of every saved backend and both local default servers, unless one is running."""
         if self._polling:
             return
-        targets = [(key, row.kind, row.url) for key, row in self._local_default_rows().items()]
+        targets = [(key, row.kind, row.url) for key, row in local_default_rows().items()]
         targets += [(entry.id, entry.kind, entry.url) for entry in load_backends(self._cache)]
         self._polling = True
         self._run(partial(_probe_all, targets), self._apply_poll_results)
@@ -511,7 +562,7 @@ class GeneratorSetupWindow(QWidget):
         selected_status = self._row_states[self._selected_key].status
         for key, status in results:
             state = self._row_states[key]
-            changed = state.status != status
+            changed = state.status != status and state.install is None
             state.status = status
             if changed and (key in self._rows or status.state != BackendState.UNREACHABLE):
                 state.add_log(state.state_text(key == self._active_key)
@@ -539,7 +590,7 @@ class GeneratorSetupWindow(QWidget):
         owner = install.get(INSTALL_OWNER_KEY)
         state.accelerator = accelerator_text(check)
         state.checkpoint_count = check.checkpoint_count
-        state.checks = build_checks(check, url, _display_address(url), kind_label, install_path,
+        state.checks = build_checks(check, url, display_address(url), kind_label, install_path,
                                          launchable=row.kind == KIND_COMFYUI and INSTALL_LAUNCH_COMMAND_KEY in install,
                                          is_webui=row.kind == KIND_WEBUI, owner=owner if isinstance(owner, str) else '')
         if key == self._selected_key:
@@ -637,6 +688,9 @@ class GeneratorSetupWindow(QWidget):
         row = self._rows.get(self._selected_key)
         if row is None or row.entry is None:
             return
+        install = self._row_states[row.key].install
+        if install is not None and install.phase == InstallPhase.RUNNING:
+            self.cancel_install_requested.emit(row.key)
         if row.key == self._active_key:
             self.disconnect_requested.emit()
         elif self._row_states[row.key].starting or self._row_states[row.key].running:
@@ -662,6 +716,43 @@ class GeneratorSetupWindow(QWidget):
         if self._selected_key in self._rows:
             self.stop_requested.emit(self._selected_key)
 
+    def _cancel_selected_install(self) -> None:
+        if self._selected_key in self._rows:
+            self.cancel_install_requested.emit(self._selected_key)
+
+    def _change_install_location(self) -> None:
+        self.show_plan_page(self._selected_key)
+
+    def _resume_selected_install(self) -> None:
+        """Plans the selected entry's pending install again and asks to run it, or shows its plan page when it can't
+        start, such as on a drive without room."""
+        row = self._rows.get(self._selected_key)
+        if row is None or row.entry is None:
+            return
+        plan = resume_plan(self._add_page.offered_engines, self._add_page.machine_profile, row.entry)
+        if plan is None:
+            self.show_plan_page(row.key)
+        else:
+            self.install_requested.emit(row.key, plan)
+
+    def _leave_plan_page(self) -> None:
+        assert self._plan_page is not None
+        if self._plan_page.entry_id in self._rows:
+            self.select_row(self._plan_page.entry_id)
+        else:
+            self.show_add_page()
+
+    def _confirm_install(self, plan: InstallPlan) -> None:
+        """Saves the entry a confirmed install runs for, with its pending install, shows its page, and asks to run
+        it. A new install gets the next free port."""
+        assert self._plan_page is not None
+        row = self._rows.get(self._plan_page.entry_id)
+        entry = planned_entry(plan, None if row is None else row.entry, load_backends(self._cache))
+        save_backend(self._cache, entry)
+        self._rebuild_list()
+        self.select_row(entry.id)
+        self.install_requested.emit(entry.id, plan)
+
     def _save_install_value(self, key: str, value: Any) -> None:
         """Saves one value of the selected row's `install` dict, and reports the change."""
         row = self._rows.get(self._selected_key)
@@ -685,7 +776,7 @@ class GeneratorSetupWindow(QWidget):
         """Scans this computer for model folders to suggest, unless a scan ran since the window was shown or the
         selected row isn't launchable."""
         row = self._rows.get(self._selected_key)
-        if row is None or not _is_launchable(row) or self._model_scan is not None or self._model_scanning:
+        if row is None or not row.is_launchable or self._model_scan is not None or self._model_scanning:
             return
         self._model_scanning = True
         self._run(detect_local, self._apply_model_scan)
@@ -701,6 +792,7 @@ class GeneratorSetupWindow(QWidget):
         """Fits the minimum width to the polished page, starts status polling, and checks the selected backend."""
         super().showEvent(event)
         self._fit_minimum_width()
+        self._add_page.detect_machine()
         self.poll_status()
         self._poll_timer.start()
         self.check_selected()
@@ -724,25 +816,19 @@ class GeneratorSetupWindow(QWidget):
             return row_key_for_target(generator.backend_target)
         return next((row.key for row in self._other_rows if row.generator is generator), '')
 
-    def _local_default_rows(self) -> dict[str, _Row]:
-        rows = {}
-        for kind in (KIND_COMFYUI, KIND_WEBUI):
-            target = BackendTarget.local_default(kind)
-            key = f'{LOCAL_DEFAULT_ID_PREFIX}{kind}'
-            rows[key] = _Row(key, LOCAL_DEFAULT_NAME.format(kind=KIND_LABELS[kind]), kind, target.url,
-                             badge=KIND_LABELS[kind])
-        return rows
-
     def _rebuild_list(self) -> None:
         """Rebuilds the rows when the set of rows or their names change, then refreshes them."""
-        rows: dict[str, _Row] = {}
-        for key, row in self._local_default_rows().items():
+        rows: dict[str, ListRow] = {}
+        for key, row in local_default_rows().items():
             status = self._row_states[key].status
             if key == self._active_key or key == self._selected_key or (
                     status is not None and status.state != BackendState.UNREACHABLE):
                 rows[key] = row
         for entry in load_backends(self._cache):
-            rows[entry.id] = _Row(entry.id, entry.name, entry.kind, entry.url, entry, badge=KIND_LABELS[entry.kind])
+            rows[entry.id] = ListRow(entry.id, entry.name, entry.kind, entry.url, entry, badge=KIND_LABELS[entry.kind])
+            state = self._row_states[entry.id]
+            if state.install is None and not state.starting and pending_install(entry.install) is not None:
+                state.install = InstallState(InstallPhase.STOPPED)
         sd_order = [key for key in rows if not key.startswith(LOCAL_DEFAULT_ID_PREFIX)] \
             + [key for key in rows if key.startswith(LOCAL_DEFAULT_ID_PREFIX)]
         rows = {key: rows[key] for key in sd_order}
@@ -775,8 +861,8 @@ class GeneratorSetupWindow(QWidget):
             else:
                 active = key == self._active_key
                 widget.dot.set_color(state.state_color(active, self.palette()))
-                widget.subtitle.set_full_text(ROW_SUBTITLE.format(address=_display_address(row.url),
-                                                                  state=state.state_text(active).lower()))
+                widget.subtitle.set_full_text(ROW_SUBTITLE.format(address=display_address(row.url),
+                                                                  state=state.list_text(active).lower()))
         sd_rows = [key for key in self._rows if not key.startswith('other:')]
         if len(sd_rows) == 0:
             self._list_message.setText(EMPTY_LIST_TEXT)
@@ -803,12 +889,13 @@ class GeneratorSetupWindow(QWidget):
         self._kind_badge.set_badge_text(row.badge)
         self._in_use_badge.set_badge_text(IN_USE_BADGE if active else '')
         self._remove_button.setVisible(row.entry is not None)
-        self._connection_section.setVisible(row.generator is None)
+        pending = row.is_pending
+        self._connection_section.setVisible(row.generator is None and not pending)
         if not self._address_field.hasFocus():
             self._address_field.setText(row.url)
             self._address_field.setCursorPosition(0)
         self._address_field.setReadOnly(row.entry is None)
-        launchable = _is_launchable(row)
+        launchable = row.is_launchable
         self._launch_section.setVisible(launchable)
         if launchable:
             assert row.entry is not None and row.entry.install is not None
@@ -824,7 +911,7 @@ class GeneratorSetupWindow(QWidget):
             self._description.setVisible(False)
             detail = ''
             if state.starting:
-                detail = STARTING_DETAIL.format(url=_display_address(row.url))
+                detail = STARTING_DETAIL.format(url=display_address(row.url))
             elif status is not None and status.state == BackendState.UNREACHABLE:
                 detail = state.launch_failure if state.launch_failure is not None else status.reason
             elif state.restart_needed:
@@ -832,7 +919,7 @@ class GeneratorSetupWindow(QWidget):
             elif status is not None and status.state == BackendState.LOGIN_REQUIRED and not active:
                 detail = LOGIN_REQUIRED_DETAIL
             self._strip.set_state(state.state_text(active), detail, state.state_color(active, self.palette()))
-        checks = [] if row.generator is not None or state.starting else state.checks
+        checks = [] if row.generator is not None or state.starting or pending else state.checks
         self._checks_view.set_checks(checks)
         self._checks_section.setVisible(len(checks) > 0)
         starting = state.starting
@@ -840,13 +927,18 @@ class GeneratorSetupWindow(QWidget):
         set_button_weight(self._strip.button, ButtonWeight.STANDARD if active or starting else ButtonWeight.PRIMARY)
         running = state.running and not starting
         answering = status is not None and status.state != BackendState.UNREACHABLE
-        self._start_button.setVisible(launchable and not starting and not running and not active and not answering)
-        self._restart_button.setVisible(running)
-        self._stop_button.setVisible(running)
+        can_resume = self._add_page.machine_profile is not None and row.entry is not None \
+            and engine_for(self._add_page.offered_engines, row.entry.install) is not None
+        installing = self._install_controls.show_row(state, can_resume, self.palette())
+        self._strip.button.setVisible(not installing)
+        self._start_button.setVisible(launchable and not starting and not running and not active and not answering
+                                      and not installing)
+        self._restart_button.setVisible(running and not installing)
+        self._stop_button.setVisible(running and not installing)
         self._refresh_log()
 
-    def _refresh_models(self, row: _Row, launchable: bool) -> None:
-        self._models_section.setVisible(row.generator is None)
+    def _refresh_models(self, row: ListRow, launchable: bool) -> None:
+        self._models_section.setVisible(row.generator is None and not row.is_pending)
         if row.generator is not None:
             return
         install = None if row.entry is None else row.entry.install
