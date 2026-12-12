@@ -1,5 +1,4 @@
-"""The backend window's add page: the backends detection finds on this computer, an install IntraPaint can run, and a
-server to connect to by address.
+"""The backend window's add page: backends found on this computer, a ComfyUI install, and a server by address.
 
 The page saves nothing. It reports a found backend the user chose with `found_chosen`, and the kind of server that
 answered at the entered address with `server_detected`, and `GeneratorSetupWindow` saves and selects it, so every

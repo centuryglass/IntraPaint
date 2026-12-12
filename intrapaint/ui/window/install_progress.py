@@ -1,5 +1,4 @@
-"""The install parts of a backend page: the strip's state and buttons while IntraPaint installs a backend, and the list
-of install steps under the strip.
+"""The install parts of a backend page: the status strip's install state and buttons, and the list of install steps.
 
 `GeneratorSetupWindow` builds one `InstallControls` on its status strip, and calls `InstallControls.show_row` on each
 refresh. While a row has an install state, the controls own the strip, and the window hides its other strip buttons.

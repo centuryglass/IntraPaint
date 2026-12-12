@@ -1,5 +1,4 @@
-"""What each row of the backend window's list is: a saved backend, a kind's unsaved local default server, or a
-generator under "Other", with the key that names it.
+"""The backend window's list rows: saved backends, unsaved local default servers and "Other" generators, by key.
 
 `GeneratorSetupWindow` builds its `ListRow`s from `Cache.BACKENDS` on each rebuild, so a row holds no state of its own.
 What the window knows about a row's server is in `backend_row_state`.

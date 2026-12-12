@@ -1,5 +1,4 @@
-"""The backend window's install plan page: where an install goes, what it builds for, and what it downloads, before
-anything runs.
+"""The backend window's install plan page: an install's folder, accelerator and sizes, before anything runs.
 
 The page plans with `InstallEngine.plan`, which runs no command, each time the location or accelerator changes, and
 again on Install to measure free space. It saves no backend: Install emits `install_confirmed` with the plan, and
