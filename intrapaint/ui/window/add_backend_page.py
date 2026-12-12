@@ -1,12 +1,15 @@
-"""The backend window's add page: the backends detection finds on this computer, and a server to connect to by address.
+"""The backend window's add page: the backends detection finds on this computer, an install IntraPaint can run, and a
+server to connect to by address.
 
 The page saves nothing. It reports a found backend the user chose with `found_chosen`, and the kind of server that
 answered at the entered address with `server_detected`, and `GeneratorSetupWindow` saves and selects it, so every
-`Cache.BACKENDS` write stays in the window. Detection runs through the window's task runner, and a scan of this
-computer starts each time the page is shown.
+`Cache.BACKENDS` write stays in the window. "Set up..." on the "Install ComfyUI" card emits `install_setup_requested`,
+which the window answers with its plan page. Detection runs through the window's task runner. A scan of this computer
+starts each time the page is shown, and the window has the page detect the machine profile once per window show.
 """
 from functools import partial
-from typing import Optional
+from pathlib import Path
+from typing import Optional, Sequence
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QFont, QPalette, QShowEvent
@@ -15,6 +18,9 @@ from PySide6.QtWidgets import QApplication, QFileDialog, QFrame, QHBoxLayout, QL
 
 from intrapaint.controller.image_generation.backend_detection import FoundBackend, find_in_folder, \
     find_local_backends, probe_local_servers
+from intrapaint.controller.image_generation.backend_install.install_engine import InstallEngine, offered_engines
+from intrapaint.controller.image_generation.backend_install.machine_profile import MachineProfile, \
+    detect_machine_profile
 from intrapaint.controller.image_generation.backend_status import DetectedBackend, detect_backend
 from intrapaint.ui.button_weight import ButtonWeight, set_button_weight
 from intrapaint.ui.window.backend_list_widgets import STRIP_MARGIN, dim_label, guide_link, heading_label
@@ -40,6 +46,10 @@ CONNECTING_TEXT = _tr('Connecting to {url}...')
 CHOOSE_FOLDER_TITLE = _tr('Choose a ComfyUI, Forge or A1111 folder')
 FOLDER_EMPTY_TEXT = _tr('No ComfyUI, Forge or A1111 install in {folder}.')
 ADDRESS_PLACEHOLDER = 'http://192.168.1.20:8188'
+INSTALL_CARD_TITLE = _tr('Install ComfyUI')
+INSTALL_CARD_TEXT = _tr('Downloads ComfyUI and a matching PyTorch into a folder you choose. About {size} GB, plus a '
+                        'model.')
+INSTALL_BUTTON = _tr('Set up...')
 
 
 def choose_folder(parent: QWidget) -> str:
@@ -54,13 +64,22 @@ class AddBackendPage(QWidget):
     """A `FoundBackend` the user chose from the "Found on this computer" card."""
     server_detected = Signal(str, str)
     """The kind and URL of a server that answered at the address the user entered."""
+    install_setup_requested = Signal()
+    """"Set up..." on the "Install ComfyUI" card."""
+    machine_detected = Signal()
+    """`detect_machine` finished, and `machine_profile` and `offered_engines` are current."""
 
-    def __init__(self, task_runner: TaskRunner) -> None:
-        """Builds the page, which runs detection through `task_runner`."""
+    def __init__(self, task_runner: TaskRunner, install_engines: Sequence[InstallEngine] = ()) -> None:
+        """Builds the page, which runs detection through `task_runner`. `install_engines` are the engines the
+        "Install ComfyUI" card may offer. Without any, the card never shows."""
         super().__init__()
         self._run = task_runner
         self._scanning = False
         self._connecting = False
+        self._install_engines = list(install_engines)
+        self._detecting_machine = False
+        self._profile: Optional[MachineProfile] = None
+        self._offered: list[InstallEngine] = []
         layout = QVBoxLayout(self)
         layout.setContentsMargins(STRIP_MARGIN * 2, STRIP_MARGIN * 2, STRIP_MARGIN * 2, STRIP_MARGIN * 2)
         layout.setSpacing(STRIP_MARGIN + 2)
@@ -71,17 +90,18 @@ class AddBackendPage(QWidget):
         self._found_card.scan_requested.connect(self.scan_for_backends)
         self._found_card.choose_folder_requested.connect(self._choose_folder)
         layout.addWidget(self._found_card)
-        card = QFrame()
-        card.setFrameShape(QFrame.Shape.StyledPanel)
-        card.setAutoFillBackground(True)
-        card.setBackgroundRole(QPalette.ColorRole.AlternateBase)
-        card_layout = QVBoxLayout(card)
-        card_layout.setContentsMargins(STRIP_MARGIN + 4, STRIP_MARGIN + 2, STRIP_MARGIN + 4, STRIP_MARGIN + 2)
-        title = QLabel(CONNECT_CARD_TITLE)
-        title_font = title.font()
-        title_font.setWeight(QFont.Weight.DemiBold)
-        title.setFont(title_font)
-        card_layout.addWidget(title)
+        self._install_card, install_layout = _card(INSTALL_CARD_TITLE)
+        self._install_text = dim_label()
+        install_layout.addWidget(self._install_text)
+        install_row = QHBoxLayout()
+        self.install_button = QPushButton(INSTALL_BUTTON)
+        self.install_button.clicked.connect(self.install_setup_requested)
+        install_row.addWidget(self.install_button)
+        install_row.addStretch(1)
+        add_layout(install_layout, install_row)
+        self._install_card.setVisible(False)
+        layout.addWidget(self._install_card)
+        card, card_layout = _card(CONNECT_CARD_TITLE)
         url_row = QHBoxLayout()
         self.url_field = QLineEdit()
         self.url_field.setPlaceholderText(ADDRESS_PLACEHOLDER)
@@ -105,6 +125,28 @@ class AddBackendPage(QWidget):
     def found_card(self) -> FoundBackendsCard:
         """Returns the "Found on this computer" card."""
         return self._found_card
+
+    def is_install_card_shown(self) -> bool:
+        """Returns whether the page offers "Install ComfyUI"."""
+        return self._install_card.isVisibleTo(self)
+
+    @property
+    def machine_profile(self) -> Optional[MachineProfile]:
+        """This computer's profile, or None before `detect_machine` first finishes."""
+        return self._profile
+
+    @property
+    def offered_engines(self) -> list[InstallEngine]:
+        """The engines that support this computer, the default first, or [] before `detect_machine` finishes."""
+        return list(self._offered)
+
+    def detect_machine(self) -> None:
+        """Detects this computer's profile, then shows the "Install ComfyUI" card if an engine supports it. Does
+        nothing without engines, or while detection runs. The last profile stays in use until the new one is known."""
+        if len(self._install_engines) == 0 or self._detecting_machine:
+            return
+        self._detecting_machine = True
+        self._run(partial(_detect_machine, self._install_engines), self._apply_machine)
 
     def connect_message(self) -> str:
         """Returns the text under the address field: a hint, progress, or why the last connection failed."""
@@ -135,6 +177,13 @@ class AddBackendPage(QWidget):
         """Scans this computer each time the page is shown."""
         super().showEvent(event)
         self.scan_for_backends()
+
+    def _apply_machine(self, result: tuple[MachineProfile, list[InstallEngine], int]) -> None:
+        self._detecting_machine = False
+        self._profile, self._offered, download_bytes = result
+        self._install_text.setText(INSTALL_CARD_TEXT.format(size=max(1, round(download_bytes / 1000 ** 3))))
+        self._install_card.setVisible(len(self._offered) > 0)
+        self.machine_detected.emit()
 
     def _apply_quick_scan(self, results: list[FoundBackend]) -> None:
         self._found_card.set_results(results)
@@ -174,6 +223,34 @@ class AddBackendPage(QWidget):
         self._connect_message.setText(CONNECT_HINT)
         self.url_field.clear()
         self.server_detected.emit(detected.kind, url)
+
+
+def _card(title_text: str) -> tuple[QFrame, QVBoxLayout]:
+    """Returns one of the page's cards with its bold title, and the card's layout."""
+    card = QFrame()
+    card.setFrameShape(QFrame.Shape.StyledPanel)
+    card.setAutoFillBackground(True)
+    card.setBackgroundRole(QPalette.ColorRole.AlternateBase)
+    card_layout = QVBoxLayout(card)
+    card_layout.setContentsMargins(STRIP_MARGIN + 4, STRIP_MARGIN + 2, STRIP_MARGIN + 4, STRIP_MARGIN + 2)
+    title = QLabel(title_text)
+    title_font = title.font()
+    title_font.setWeight(QFont.Weight.DemiBold)
+    title.setFont(title_font)
+    card_layout.addWidget(title)
+    return card, card_layout
+
+
+def _detect_machine(engines: list[InstallEngine]) -> tuple[MachineProfile, list[InstallEngine], int]:
+    """Detects this computer's profile, and returns it with the engines that support it and the default engine's
+    estimated download for the detected accelerator. Runs off the main thread.
+
+    The download doesn't depend on the target folder, so the plan's target is the home folder.
+    """
+    profile = detect_machine_profile()
+    offered = offered_engines(engines, profile)
+    download_bytes = 0 if len(offered) == 0 else offered[0].plan(profile, Path.home()).download_bytes
+    return profile, offered, download_bytes
 
 
 def _find_in_folder(folder: str) -> tuple[str, list[FoundBackend]]:
