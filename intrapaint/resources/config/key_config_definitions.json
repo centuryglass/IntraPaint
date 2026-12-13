@@ -1273,10 +1273,10 @@
         "saved": true
     },
     "generator_select_shortcut": {
-        "label": "Select image generator...",
+        "label": "Manage image generators...",
         "category": "Menu Shortcuts",
         "subcategory": "Generation Menu",
-        "description": "Selects an AI image generator",
+        "description": "Opens the window that installs, connects and switches AI image generators",
         "type": "list",
         "default": [
             "Ctrl+F4"

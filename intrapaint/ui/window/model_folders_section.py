@@ -46,8 +46,8 @@ SCANNING_TEXT = _tr('Looking for other models folders...')
 NO_LAYOUT_MESSAGE = _tr('No models folder was found in {path}. Choose a Forge, A1111, ComfyUI or Stability Matrix '
                         'models folder, or the install that holds it.')
 ALREADY_USED_MESSAGE = _tr('ComfyUI already reads {path}.')
-COUNT_UNKNOWN_TEXT = _tr('The checkpoint count shows once the backend answers.')
-OTHER_BACKEND_TEXT = _tr('Add models in the app that runs this backend, then restart it.')
+COUNT_UNKNOWN_TEXT = _tr('The checkpoint count shows once the image generator answers.')
+OTHER_BACKEND_TEXT = _tr('Add models where this image generator runs, then restart it.')
 
 
 def checkpoint_text(count: int) -> str:

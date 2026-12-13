@@ -145,7 +145,7 @@ class ModelFoldersSectionTest(IntraPaintTestCase):
             window.check_selected()
         self.assertEqual(window.models_section().summary(), '5 checkpoints')
         self.assertEqual(window.model_folders().row_texts(),
-                         ['Add models in the app that runs this backend, then restart it.'])
+                         ['Add models where this image generator runs, then restart it.'])
         self.assertFalse(window.model_folders().add_folder_button.isVisibleTo(window.model_folders()))
         self._expand(window)
         self.assertEqual(self.scans, 0)

@@ -111,14 +111,14 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
         window = self._window((self.comfyui,))
         cases = ((BackendStatus(BackendState.REACHABLE), ('Reachable', '')),
                  (BackendStatus(BackendState.LOGIN_REQUIRED), ('Login required',
-                                                               '"Use this backend" asks for the login.')),
+                                                               '"Use this image generator" asks for the login.')),
                  (BackendStatus(BackendState.UNREACHABLE, 'Nothing answered.'), ('Not reachable', 'Nothing answered.')))
         for status, expected in cases:
             with self.subTest(state=status.state):
                 self.statuses = {self.comfyui.url: status}
                 self._poll(window)
                 self.assertEqual(window.status_text(), expected)
-                self.assertEqual(window.strip_button().text(), 'Use this backend')
+                self.assertEqual(window.strip_button().text(), 'Use this image generator')
         self.statuses = {self.comfyui.url: BackendStatus(BackendState.REACHABLE)}
         self._poll(window)
         window.mark_active_generator(_sd_generator(BackendTarget.for_entry(self.comfyui)))
@@ -151,7 +151,7 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
         self.assertEqual(len(used), 1)
 
     def test_connection_error_shows_in_strip_and_log(self) -> None:
-        """A failed "Use this backend" shows its reason in the strip and the Log."""
+        """A failed "Use this image generator" shows its reason in the strip and the Log."""
         window = self._window((self.comfyui,))
         window.show_connection_error(self.comfyui.id, 'Failed to connect: refused')
         self.assertEqual(window.status_text(), ('Not reachable', 'Failed to connect: refused'))
@@ -174,7 +174,7 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
         self.assertEqual(stops, [self.comfyui.id])
         window.show_launch_ended(self.comfyui.id, stopped=True)
         self.assertFalse(window.is_starting(self.comfyui.id))
-        self.assertEqual(window.strip_button().text(), 'Use this backend')
+        self.assertEqual(window.strip_button().text(), 'Use this image generator')
 
     def test_launch_failure_shows_message_and_tail(self) -> None:
         """A failed launch shows its message and output tail in the strip until the backend answers."""
@@ -410,22 +410,22 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
         requests: list[tuple[str, str]] = []
         for name in ('start', 'restart', 'stop'):
             getattr(window, f'{name}_requested').connect(lambda key, action=name: requests.append((action, key)))
-        self.assertEqual(self._button_texts(window), ['Start', 'Use this backend'])
+        self.assertEqual(self._button_texts(window), ['Start', 'Use this image generator'])
         window.strip_buttons()[0].click()
         window.show_launch_started(entry.id)
         window.show_process_state(entry.id, True, False)
         self.assertEqual(self._button_texts(window), ['Stop'])
         window.show_launch_ended(entry.id)
-        self.assertEqual(self._button_texts(window), ['Restart', 'Stop', 'Use this backend'])
+        self.assertEqual(self._button_texts(window), ['Restart', 'Stop', 'Use this image generator'])
         for button in window.strip_buttons()[:2]:
             button.click()
         window.show_process_state(entry.id, False, False)
         self.statuses = {entry.url: BackendStatus(BackendState.REACHABLE)}
         self._poll(window)
-        self.assertEqual(self._button_texts(window), ['Use this backend'])
+        self.assertEqual(self._button_texts(window), ['Use this image generator'])
         self.assertEqual(requests, [('start', entry.id), ('restart', entry.id), ('stop', entry.id)])
         window.select_row(self.webui.id)
-        self.assertEqual(self._button_texts(window), ['Use this backend'])
+        self.assertEqual(self._button_texts(window), ['Use this image generator'])
 
     def test_restart_hint(self) -> None:
         """A running install with older launch settings says a restart applies them."""

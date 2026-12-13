@@ -97,7 +97,7 @@ BUTTON_TOOLTIP_STYLES = _tr('Add saved prompt styles to the prompt')
 
 MENU_TEXT_DESCRIBE = _tr('Describe')
 TOOLTIP_DESCRIBE = _tr('Replace the prompt with a description of the generation area')
-MENU_TEXT_SETUP = _tr('Select image generator...')
+MENU_TEXT_SETUP = _tr('Manage image generators...')
 MENU_TEXT_SETTINGS = _tr('Stable Diffusion settings...')
 MENU_TEXT_LCM_MODE = _tr('LCM mode')
 MENU_TEXT_CLEAR_MEMORY = _tr('Clear GPU memory')

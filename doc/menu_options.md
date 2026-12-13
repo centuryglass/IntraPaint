@@ -101,8 +101,8 @@ This guide explains all of IntraPaint's menu options. All menu option shortcuts 
    - [View LoRA models (Ctrl+Alt+2)](#view-lora-models-ctrlalt2)
    - [LCM mode (F10)](#lcm-mode-f10)
    - [Clear GPU memory](#clear-gpu-memory)
-   - [Select image generator (Ctrl+F4)](#select-image-generator-ctrlf4)
-     - [Image Generator Selection window](#image-generator-selection-window)
+   - [Manage image generators (Ctrl+F4)](#manage-image-generators-ctrlf4)
+     - [Image Generators window](#image-generators-window)
 9. [Window menu](#window-menu)
    - [Panels](#panels)
    - [Layers panel (F7)](#layers-panel-f7)
@@ -333,7 +333,7 @@ Scaling the image behaves differently depending on whether AI upscaling is in us
 
 1. **Scaling mode selection**: Choose between different types of image scaling. Depending on image generator setup, not all types may be available. If only one type is available, this selector is hidden. Possible options:
    - **Basic**: Scale the image entirely within IntraPaint, using basic (non-AI) image scaling algorithms.
-   - **Generator**: Scale the image using a scaling mode provided by the [image generator](#image-generator-selection-window). This option will only be available if the connected image generator provides at least one upscaling method.
+   - **Generator**: Scale the image using a scaling mode provided by the [image generator](#image-generators-window). This option will only be available if the connected image generator provides at least one upscaling method.
    - **AI upscaling**: Use Stable Diffusion to upscale an image, adding detail while scaling. For this option to be available, you must be using a Stable Diffusion image generator with either the "Ultimate SD Upscale" script or a Tile ControlNet model installed. See the [image upscaling section in the Stable Diffusion setup guide](./stable_diffusion_setup.md#upscaling-models-and-the-ultimate-sd-upscaler) for more information.
 2. **Upscale method selection**: Choose between different methods for upscaling the image. Options vary depending on the selected scaling mode:
    - In **Basic** mode, the **"Scaling algorithm"** dropdown selects between image scaling algorithms that use different methods of blending scaled pixels.
@@ -699,18 +699,18 @@ This option is only visible when using Stable Diffusion, when the LCM LoRA model
 
 Removes cached models from GPU memory within ComfyUI. This entry is only shown when the ComfyUI generator is active.
 
-### Select image generator (Ctrl+F4)
+### Manage image generators (Ctrl+F4)
 
-Opens a window where you can enable or disable AI image generation, or select alternate AI image generators.  IntraPaint still provides limited support for the obsolete GLID-3-XL image generator, but in most cases you'll probably want to use the Stable Diffusion image generator instead.  Support for other AI image generators may become available in the future.
+Opens the Image Generators window, where you add, switch between and disconnect AI image generators. IntraPaint still provides limited support for the obsolete GLID-3-XL image generator, but in most cases you'll want a Stable Diffusion server (ComfyUI or WebUI) instead.
 
-#### Image Generator Selection window
+#### Image Generators window
 
 The window lists the Stable Diffusion servers IntraPaint knows about, and shows whether each one is answering.
 
-- **Backends list**: Each saved server, with a status dot, its name, its kind (ComfyUI or WebUI), and its address and state. "In use" marks the one IntraPaint is using. A ComfyUI or WebUI running on this computer at its usual port is listed while it answers or is in use, without being saved.
+- **Image generators list**: Each saved server, with a status dot, its name, its kind (ComfyUI or WebUI), and its address and state. "In use" marks the one IntraPaint is using. A ComfyUI or WebUI running on this computer at its usual port is listed while it answers or is in use, without being saved.
 - **Other**: The legacy GLID-3-XL generators. With `--dev`, the mock generator for testing is listed here too.
-- **+ Add backend...**: Opens the add page. Enter a server's address under **Connect to a server** and click **Connect**. IntraPaint checks whether a ComfyUI or WebUI answers there, saves it with the kind it found, and shows its page. With no saved servers, the window opens on this page.
-- **Status strip**: The selected server's state: Checking, Connected and in use, Reachable, Login required, or Not reachable with the reason. **Use this backend** connects to it, and **Disconnect** on the server in use switches to manual editing only. A WebUI that needs a login asks for it when you click **Use this backend**.
+- **+ Add image generator...**: Opens the add page. Enter a server's address under **Connect to a server** and click **Connect**. IntraPaint checks whether a ComfyUI or WebUI answers there, saves it with the kind it found, and shows its page. With no saved servers, the window opens on this page.
+- **Status strip**: The selected server's state: Checking, Connected and in use, Reachable, Login required, or Not reachable with the reason. **Use this image generator** connects to it, and **Disconnect** on the server in use switches to manual editing only. A WebUI that needs a login asks for it when you click **Use this image generator**.
 - **Connection**: The server's address. Editing it updates the saved server, and reconnects if it is in use.
 - **Log**: Status messages for this server, newest last.
 - **Remove from list**: Forgets a saved server.
