@@ -874,12 +874,12 @@
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Image generator install directory:</source>
-        <translation type="unfinished"></translation>
+        <translation>图像生成器安装目录：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Directory where IntraPaint installs image generators. Installs can take many gigabytes, so this can be on another drive.</source>
-        <translation type="unfinished"></translation>
+        <translation>IntraPaint 安装图像生成器的目录。安装可能占用数 GB 甚至更多空间，因此可以设在其他磁盘上。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
@@ -3704,12 +3704,12 @@
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Manage image generators...</source>
-        <translation type="unfinished"></translation>
+        <translation>管理图像生成器...</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Opens the window that installs, connects and switches AI image generators</source>
-        <translation type="unfinished"></translation>
+        <translation>打开用于安装、连接和切换 AI 图像生成器的窗口</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
@@ -9043,7 +9043,7 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     <message>
         <location filename="../../ui/panel/generators/stable_diffusion_panel.py"/>
         <source>Manage image generators...</source>
-        <translation type="unfinished"></translation>
+        <translation>管理图像生成器...</translation>
     </message>
     <message>
         <location filename="../../ui/panel/generators/stable_diffusion_panel.py"/>
@@ -11340,7 +11340,7 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/backend_checks.py"/>
         <source>Retry</source>
-        <translation type="unfinished"></translation>
+        <translation>重试</translation>
     </message>
     <message>
         <location filename="../../ui/window/backend_checks.py"/>
@@ -11360,7 +11360,7 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/backend_checks.py"/>
         <source>{path} wasn't found. Add the install again, or remove this image generator.</source>
-        <translation type="unfinished"></translation>
+        <translation>未找到“{path}”。请重新添加该安装，或移除此图像生成器。</translation>
     </message>
     <message>
         <location filename="../../ui/window/backend_checks.py"/>
@@ -11420,7 +11420,7 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/backend_checks.py"/>
         <source>Put a Stable Diffusion checkpoint in the models folder, then restart the image generator.</source>
-        <translation type="unfinished"></translation>
+        <translation>将 Stable Diffusion 模型放入模型文件夹，然后重启图像生成器。</translation>
     </message>
     <message>
         <location filename="../../ui/window/backend_checks.py"/>
@@ -11460,7 +11460,7 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/backend_checks.py"/>
         <source>IntraPaint needs the API. Make sure the WebUI starts with --api.</source>
-        <translation type="unfinished"></translation>
+        <translation>IntraPaint 需要 API。请确保 WebUI 启动时带有 --api 参数。</translation>
     </message>
     <message>
         <location filename="../../ui/window/backend_checks.py"/>
@@ -11470,7 +11470,7 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/backend_checks.py"/>
         <source>"Use this image generator" asks for the login.</source>
-        <translation type="unfinished"></translation>
+        <translation>点击“使用此图像生成器”时会要求登录。</translation>
     </message>
     <message>
         <location filename="../../ui/window/backend_checks.py"/>
@@ -11480,12 +11480,12 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/backend_checks.py"/>
         <source>Start the image generator, then Retry.</source>
-        <translation type="unfinished"></translation>
+        <translation>请启动图像生成器，然后点击“重试”。</translation>
     </message>
     <message>
         <location filename="../../ui/window/backend_checks.py"/>
         <source>Is it started with --listen? Without it, the server only answers its own computer.</source>
-        <translation type="unfinished"></translation>
+        <translation>启动时是否带有 --listen 参数？没有该参数时，服务器只响应本机的请求。</translation>
     </message>
     <message>
         <location filename="../../ui/window/backend_checks.py"/>
@@ -11495,7 +11495,7 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/backend_checks.py"/>
         <source>"Use this image generator" starts it.</source>
-        <translation type="unfinished"></translation>
+        <translation>点击“使用此图像生成器”即可启动。</translation>
     </message>
     <message>
         <location filename="../../ui/window/backend_checks.py"/>
@@ -11515,12 +11515,12 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/backend_checks.py"/>
         <source>Put a Stable Diffusion checkpoint in the image generator's models folder, then restart it. The setup guide lists where to get one.</source>
-        <translation type="unfinished"></translation>
+        <translation>将 Stable Diffusion 模型放入图像生成器的模型文件夹，然后重启它。设置指南列出了获取模型的途径。</translation>
     </message>
     <message>
         <location filename="../../ui/window/backend_checks.py"/>
         <source>The server answers</source>
-        <translation type="unfinished"></translation>
+        <translation>服务器有响应</translation>
     </message>
     <message>
         <location filename="../../ui/window/backend_checks.py"/>
@@ -11948,22 +11948,22 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/generator_setup_window.py"/>
         <source>Image Generators</source>
-        <translation type="unfinished"></translation>
+        <translation>图像生成器</translation>
     </message>
     <message>
         <location filename="../../ui/window/generator_setup_window.py"/>
         <source>Image generators</source>
-        <translation type="unfinished"></translation>
+        <translation>图像生成器</translation>
     </message>
     <message>
         <location filename="../../ui/window/generator_setup_window.py"/>
         <source>No image generators yet. Manual editing works without one.</source>
-        <translation type="unfinished"></translation>
+        <translation>尚无图像生成器。没有图像生成器也可以手动编辑。</translation>
     </message>
     <message>
         <location filename="../../ui/window/generator_setup_window.py"/>
         <source>No image generator in use</source>
-        <translation type="unfinished"></translation>
+        <translation>未使用图像生成器</translation>
     </message>
     <message>
         <location filename="../../ui/window/generator_setup_window.py"/>
@@ -11973,7 +11973,7 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/generator_setup_window.py"/>
         <source>+ Add image generator...</source>
-        <translation type="unfinished"></translation>
+        <translation>+ 添加图像生成器...</translation>
     </message>
     <message>
         <location filename="../../ui/window/generator_setup_window.py"/>
@@ -12008,12 +12008,12 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/generator_setup_window.py"/>
         <source>"Use this image generator" asks for the login.</source>
-        <translation type="unfinished"></translation>
+        <translation>点击“使用此图像生成器”时会要求登录。</translation>
     </message>
     <message>
         <location filename="../../ui/window/generator_setup_window.py"/>
         <source>Use this image generator</source>
-        <translation type="unfinished"></translation>
+        <translation>使用此图像生成器</translation>
     </message>
     <message>
         <location filename="../../ui/window/generator_setup_window.py"/>
@@ -12058,7 +12058,7 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/generator_setup_window.py"/>
         <source>Rename this image generator</source>
-        <translation type="unfinished"></translation>
+        <translation>重命名此图像生成器</translation>
     </message>
     <message>
         <location filename="../../ui/window/generator_setup_window.py"/>
@@ -12156,7 +12156,7 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/install_plan_page.py"/>
         <source>Choose where IntraPaint installs image generators</source>
-        <translation type="unfinished"></translation>
+        <translation>选择 IntraPaint 安装图像生成器的位置</translation>
     </message>
     <message>
         <location filename="../../ui/window/install_plan_page.py"/>
@@ -12324,7 +12324,7 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/install_progress.py"/>
         <source>Retry</source>
-        <translation type="unfinished"></translation>
+        <translation>重试</translation>
     </message>
     <message>
         <location filename="../../ui/window/install_progress.py"/>
@@ -12965,12 +12965,12 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/model_folders_section.py"/>
         <source>The checkpoint count shows once the image generator answers.</source>
-        <translation type="unfinished"></translation>
+        <translation>图像生成器响应后显示模型数量。</translation>
     </message>
     <message>
         <location filename="../../ui/window/model_folders_section.py"/>
         <source>Add models where this image generator runs, then restart it.</source>
-        <translation type="unfinished"></translation>
+        <translation>在此图像生成器所在的位置添加模型，然后重启它。</translation>
     </message>
     <message numerus="yes">
         <location filename="../../ui/window/model_folders_section.py"/>
