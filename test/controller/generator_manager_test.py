@@ -367,7 +367,7 @@ class GeneratorManagerTest(IntraPaintTestCase):
         return window
 
     def test_setup_window_uses_chosen_backend(self) -> None:
-        """"Use this backend" on a saved entry or a local default connects its kind's generator to that server and
+        """"Use this image generator" on a saved entry or a local default connects its kind's generator to that server and
         makes it the active backend."""
         generators = self.manager.generators
         saved = SavedBackend.create(KIND_WEBUI, 'http://box:7861')
@@ -585,7 +585,7 @@ class GeneratorManagerTest(IntraPaintTestCase):
         self.processes.run_tasks()
         self.assertTrue(self.manager.launcher.is_running(entry.id))
         self.assertIs(self.manager.generator, self.manager.generators.null)
-        self.assertEqual([button.text() for button in window.strip_buttons()], ['Restart', 'Stop', 'Use this backend'])
+        self.assertEqual([button.text() for button in window.strip_buttons()], ['Restart', 'Stop', 'Use this image generator'])
         window.stop_requested.emit(entry.id)
         self.processes.run_tasks()
         self.assertFalse(self.manager.launcher.is_running(entry.id))

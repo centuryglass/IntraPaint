@@ -1,6 +1,6 @@
 # Stable Diffusion Image Generation Controls
 
-This guide covers the controls IntraPaint provides for AI image generation.  To access these controls, first install and configure Stable Diffusion following the [Stable Diffusion setup guide](./stable_diffusion_setup.md), and activate it in the [generator selection window](./menu_options.md#image-generator-selection-window).  
+This guide covers the controls IntraPaint provides for AI image generation.  To access these controls, first install and configure Stable Diffusion following the [Stable Diffusion setup guide](./stable_diffusion_setup.md), and activate it in the [Image Generators window](./menu_options.md#image-generators-window).  
 
 When setting up Stable Diffusion, you have the option to choose between using
 [ComfyUI](https://github.com/Comfy-Org/ComfyUI#comfyui) (recommended),
@@ -64,7 +64,7 @@ Which controls are shown depends on the edit mode: the **Mask** section and the 
 17. **LoRA button**: Opens the [LoRA model window](./menu_options.md#view-lora-models-ctrlalt2), for adding LoRA models to the prompt. It is only shown when at least one LoRA model is available. When using the WebUI generator, a **Styles** button beside it opens the [saved prompt style window](./menu_options.md#view-saved-prompt-styles-ctrlalt1), if any prompt styles are saved.
 18. **More menu**: Holds less frequently used actions:
     - **Describe** (WebUI generator only): Use AI image analysis to automatically generate a description of the section of the image in the generation area.  The new description will replace the current prompt.
-    - **Select image generator...**: Opens the [generator selection window](./menu_options.md#image-generator-selection-window).
+    - **Manage image generators...**: Opens the [Image Generators window](./menu_options.md#image-generators-window).
     - **Stable Diffusion settings...**: Opens the [Stable Diffusion settings](#stable-diffusion-settings).
     - **LCM mode**: Adjusts generation settings for use with an LCM model, see [LCM mode](./menu_options.md#lcm-mode-f10). It is only shown when LCM support is detected.
     - **Clear GPU memory** (ComfyUI generator only): Sends a request to ComfyUI to free up memory and unload cached models.  This might be useful if you're seeing worse performance after switching between multiple models, but it will probably make the next set of generated images load slightly slower.

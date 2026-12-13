@@ -93,7 +93,7 @@ class FindingHint:
 FINDING_HINTS: dict[FindingCode, FindingHint] = {
     FindingCode.ENTRY_POINT_MISSING: FindingHint(
         _tr("The install's files are missing"),
-        _tr('{path} wasn\'t found. Add the install again, or remove this backend.'), CheckAction.OPEN_FOLDER),
+        _tr('{path} wasn\'t found. Add the install again, or remove this image generator.'), CheckAction.OPEN_FOLDER),
     FindingCode.INTERPRETER_MISSING: FindingHint(
         _tr("The install's Python environment is broken"),
         _tr('{environment} has no Python in it. Run the install\'s setup script again.'), CheckAction.OPEN_FOLDER),
@@ -113,7 +113,7 @@ FINDING_HINTS: dict[FindingCode, FindingHint] = {
         CheckAction.COPY_LINE),
     FindingCode.NO_MODELS: FindingHint(
         _tr('No checkpoints found'),
-        _tr('Put a Stable Diffusion checkpoint in the models folder, then restart the backend.'),
+        _tr('Put a Stable Diffusion checkpoint in the models folder, then restart the image generator.'),
         CheckAction.OPEN_FOLDER),
     FindingCode.PYTHON_VERSION_MISMATCH: FindingHint(
         _tr('The Python version may not work'),
@@ -127,25 +127,25 @@ FINDING_HINTS: dict[FindingCode, FindingHint] = {
         _tr('IntraPaint can\'t check its packages. It may still work.')),
     FindingCode.API_FLAG_UNKNOWN: FindingHint(
         _tr("The launch arguments weren't found"),
-        _tr('IntraPaint needs the API. Make sure the backend starts with --api.')),
+        _tr('IntraPaint needs the API. Make sure the WebUI starts with --api.')),
     FindingCode.AUTH_REQUIRED: FindingHint(
         _tr('The server wants a login'),
-        _tr('"Use this backend" asks for the login.'))
+        _tr('"Use this image generator" asks for the login.'))
 }
 
 NOT_ANSWERING_TITLE = _tr('Nothing answers at {address}')
-NOT_ANSWERING_LOCAL = _tr('Start the backend, then Retry.')
-NOT_ANSWERING_REMOTE = _tr('Is it started with --listen? Without it, a backend only answers its own computer.')
+NOT_ANSWERING_LOCAL = _tr('Start the image generator, then Retry.')
+NOT_ANSWERING_REMOTE = _tr('Is it started with --listen? Without it, the server only answers its own computer.')
 NOT_RUNNING_TITLE = _tr("{kind} isn't running")
-LAUNCHABLE_DETAIL = _tr('"Use this backend" starts it.')
+LAUNCHABLE_DETAIL = _tr('"Use this image generator" starts it.')
 WEBUI_NOT_RUNNING_DETAIL = _tr("IntraPaint doesn't start Forge or A1111. Run webui-user.bat (webui-user.sh on Linux "
                                'and macOS) with --api, then Retry.')
 OWNED_NOT_RUNNING_DETAIL = _tr('Start it from {app}, then Retry.')
 NO_CHECKPOINTS_LAUNCHABLE_DETAIL = _tr('Add a folder that holds Stable Diffusion checkpoints under Models, then '
                                        'restart. The setup guide lists where to get a checkpoint.')
-NO_CHECKPOINTS_DETAIL = _tr("Put a Stable Diffusion checkpoint in the backend's models folder, then restart it. The "
-                            'setup guide lists where to get one.')
-SERVER_PASSED = _tr('The backend answers')
+NO_CHECKPOINTS_DETAIL = _tr("Put a Stable Diffusion checkpoint in the image generator's models folder, then restart "
+                            'it. The setup guide lists where to get one.')
+SERVER_PASSED = _tr('The server answers')
 INSTALL_PASSED = _tr("The install's files are in place")
 TORCH_PASSED = _tr('PyTorch is installed with GPU support')
 

@@ -92,7 +92,7 @@ class BackendChecksTest(IntraPaintTestCase):
             self.assertEqual([(check.state, check.title, check.actions) for check in launchable],
                              [(CheckState.WARNING, 'No checkpoints found',
                                ((CheckAction.SHOW_MODELS, ''), (CheckAction.OPEN_GUIDE, SETUP_GUIDE_URL))),
-                              (CheckState.PASSED, 'The backend answers', ()),
+                              (CheckState.PASSED, 'The server answers', ()),
                               (CheckState.PASSED, "The install's files are in place", ()),
                               (CheckState.PASSED, 'PyTorch is installed with GPU support', ())])
             other = build_checks(empty, 'http://127.0.0.1:8188', '', 'ComfyUI', install_path)

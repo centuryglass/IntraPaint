@@ -37,7 +37,7 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
 PLAN_TITLE = _tr('Install ComfyUI')
 LOCATION_LABEL = _tr('Location')
 CHANGE_BUTTON = _tr('Change...')
-CHOOSE_ROOT_TITLE = _tr('Choose where IntraPaint installs backends')
+CHOOSE_ROOT_TITLE = _tr('Choose where IntraPaint installs image generators')
 ACCELERATOR_LABEL = _tr('Accelerator')
 DETECTED_ACCELERATOR = _tr('{accelerator} (detected)')
 DOWNLOAD_LABEL = _tr('Download')

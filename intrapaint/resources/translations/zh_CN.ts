@@ -873,13 +873,13 @@
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
-        <source>Stable Diffusion backend directory:</source>
-        <translation>Stable Diffusion 后端目录：</translation>
+        <source>Image generator install directory:</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
-        <source>Directory where IntraPaint installs Stable Diffusion backends. Installs can take many gigabytes, so this can be on another drive.</source>
-        <translation>IntraPaint 安装 Stable Diffusion 后端的目录。安装可能占用数 GB 甚至更多空间，因此可以设在其他磁盘上。</translation>
+        <source>Directory where IntraPaint installs image generators. Installs can take many gigabytes, so this can be on another drive.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
@@ -910,6 +910,14 @@
         <location filename="../config/application_config_definitions.json"/>
         <source>Longest time between recovery copy updates while you keep editing without a pause. Updates still wait for the current brush stroke or image generation to finish.</source>
         <translation>持续编辑不停顿时，两次更新恢复副本之间的最长间隔。更新仍会等待当前笔触或图像生成完成。</translation>
+    </message>
+    <message>
+        <source>Stable Diffusion backend directory:</source>
+        <translation type="vanished">Stable Diffusion 后端目录：</translation>
+    </message>
+    <message>
+        <source>Directory where IntraPaint installs Stable Diffusion backends. Installs can take many gigabytes, so this can be on another drive.</source>
+        <translation type="vanished">IntraPaint 安装 Stable Diffusion 后端的目录。安装可能占用数 GB 甚至更多空间，因此可以设在其他磁盘上。</translation>
     </message>
 </context>
 <context>
@@ -3695,12 +3703,12 @@
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
-        <source>Select image generator...</source>
+        <source>Manage image generators...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
-        <source>Selects an AI image generator</source>
+        <source>Opens the window that installs, connects and switches AI image generators</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -9034,8 +9042,8 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     </message>
     <message>
         <location filename="../../ui/panel/generators/stable_diffusion_panel.py"/>
-        <source>Select image generator...</source>
-        <translation>选择图像生成器...</translation>
+        <source>Manage image generators...</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../ui/panel/generators/stable_diffusion_panel.py"/>
@@ -9106,6 +9114,10 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
         <location filename="../../ui/panel/generators/stable_diffusion_panel.py"/>
         <source>defaults</source>
         <translation>默认</translation>
+    </message>
+    <message>
+        <source>Select image generator...</source>
+        <translation type="vanished">选择图像生成器...</translation>
     </message>
 </context>
 <context>
@@ -11347,7 +11359,7 @@ Click to pick, or press Esc to cancel</source>
     </message>
     <message>
         <location filename="../../ui/window/backend_checks.py"/>
-        <source>{path} wasn't found. Add the install again, or remove this backend.</source>
+        <source>{path} wasn't found. Add the install again, or remove this image generator.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -11407,7 +11419,7 @@ Click to pick, or press Esc to cancel</source>
     </message>
     <message>
         <location filename="../../ui/window/backend_checks.py"/>
-        <source>Put a Stable Diffusion checkpoint in the models folder, then restart the backend.</source>
+        <source>Put a Stable Diffusion checkpoint in the models folder, then restart the image generator.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -11447,7 +11459,7 @@ Click to pick, or press Esc to cancel</source>
     </message>
     <message>
         <location filename="../../ui/window/backend_checks.py"/>
-        <source>IntraPaint needs the API. Make sure the backend starts with --api.</source>
+        <source>IntraPaint needs the API. Make sure the WebUI starts with --api.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -11457,7 +11469,7 @@ Click to pick, or press Esc to cancel</source>
     </message>
     <message>
         <location filename="../../ui/window/backend_checks.py"/>
-        <source>"Use this backend" asks for the login.</source>
+        <source>"Use this image generator" asks for the login.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -11467,12 +11479,12 @@ Click to pick, or press Esc to cancel</source>
     </message>
     <message>
         <location filename="../../ui/window/backend_checks.py"/>
-        <source>Start the backend, then Retry.</source>
+        <source>Start the image generator, then Retry.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../ui/window/backend_checks.py"/>
-        <source>Is it started with --listen? Without it, a backend only answers its own computer.</source>
+        <source>Is it started with --listen? Without it, the server only answers its own computer.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -11482,7 +11494,7 @@ Click to pick, or press Esc to cancel</source>
     </message>
     <message>
         <location filename="../../ui/window/backend_checks.py"/>
-        <source>"Use this backend" starts it.</source>
+        <source>"Use this image generator" starts it.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -11502,12 +11514,12 @@ Click to pick, or press Esc to cancel</source>
     </message>
     <message>
         <location filename="../../ui/window/backend_checks.py"/>
-        <source>Put a Stable Diffusion checkpoint in the backend's models folder, then restart it. The setup guide lists where to get one.</source>
+        <source>Put a Stable Diffusion checkpoint in the image generator's models folder, then restart it. The setup guide lists where to get one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../ui/window/backend_checks.py"/>
-        <source>The backend answers</source>
+        <source>The server answers</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -11935,23 +11947,22 @@ Click to pick, or press Esc to cancel</source>
     <name>ui.window.generator_setup_window</name>
     <message>
         <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Image Generator Selection</source>
-        <translatorcomment>glossary: not "Selection" - choosing a generator, not an image selection.</translatorcomment>
-        <translation>选择图像生成器</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Backends</source>
+        <source>Image Generators</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>No backends yet. Manual editing works without one.</source>
+        <source>Image generators</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>No backend in use</source>
+        <source>No image generators yet. Manual editing works without one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup_window.py"/>
+        <source>No image generator in use</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -11961,7 +11972,7 @@ Click to pick, or press Esc to cancel</source>
     </message>
     <message>
         <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>+ Add backend...</source>
+        <source>+ Add image generator...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -11996,12 +12007,12 @@ Click to pick, or press Esc to cancel</source>
     </message>
     <message>
         <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>"Use this backend" asks for the login.</source>
+        <source>"Use this image generator" asks for the login.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Use this backend</source>
+        <source>Use this image generator</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -12046,7 +12057,7 @@ Click to pick, or press Esc to cancel</source>
     </message>
     <message>
         <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Rename this backend</source>
+        <source>Rename this image generator</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -12078,6 +12089,11 @@ Click to pick, or press Esc to cancel</source>
         <location filename="../../ui/window/generator_setup_window.py"/>
         <source>Checks</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Image Generator Selection</source>
+        <translatorcomment>glossary: not "Selection" - choosing a generator, not an image selection.</translatorcomment>
+        <translation type="vanished">选择图像生成器</translation>
     </message>
     <message>
         <source>Activate</source>
@@ -12139,7 +12155,7 @@ Click to pick, or press Esc to cancel</source>
     </message>
     <message>
         <location filename="../../ui/window/install_plan_page.py"/>
-        <source>Choose where IntraPaint installs backends</source>
+        <source>Choose where IntraPaint installs image generators</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -12948,12 +12964,12 @@ Click to pick, or press Esc to cancel</source>
     </message>
     <message>
         <location filename="../../ui/window/model_folders_section.py"/>
-        <source>The checkpoint count shows once the backend answers.</source>
+        <source>The checkpoint count shows once the image generator answers.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../ui/window/model_folders_section.py"/>
-        <source>Add models in the app that runs this backend, then restart it.</source>
+        <source>Add models where this image generator runs, then restart it.</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">

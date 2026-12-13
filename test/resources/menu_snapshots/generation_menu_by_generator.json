@@ -7,13 +7,13 @@
     "LCM mode",
     "Clear GPU memory",
     "----",
-    "Select image generator..."
+    "Manage image generators..."
   ],
   "mock": [
     "Generate",
     "Reopen last generated options",
     "----",
-    "Select image generator..."
+    "Manage image generators..."
   ],
   "webui": [
     "Generate",
@@ -23,6 +23,6 @@
     "LCM mode",
     "View saved prompt styles...",
     "----",
-    "Select image generator..."
+    "Manage image generators..."
   ]
 }
