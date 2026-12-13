@@ -220,6 +220,7 @@ class CacheKeys:
     SHAPE_TOOL_STAR_INNER_POINT_FRACTION: Final = 'shape_tool_star_inner_point_fraction'
     SHAPE_TOOL_VERTEX_COUNT: Final = 'shape_tool_vertex_count'
     SHOW_CANVAS_EXTRAS: Final = 'show_canvas_extras'
+    SKIP_GENERATOR_SETUP_AT_STARTUP: Final = 'skip_generator_setup_at_startup'
     SKIP_STEPS: Final = 'skip_steps'
     SMUDGE_TOOL_ANTIALIAS: Final = 'smudge_tool_antialias'
     SMUDGE_TOOL_BRUSH_SIZE: Final = 'smudge_tool_brush_size'

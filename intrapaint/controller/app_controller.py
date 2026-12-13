@@ -328,6 +328,7 @@ class AppController(MenuBuilder):
             self._image_stack.undo_stack.mark_modified()
 
         self._app_state.set_app_state(APP_STATE_EDITING if self._image_stack.has_image else APP_STATE_NO_IMAGE)
+        self._generators.offer_setup_at_startup()
         app.exec()
         self._autosave.shutdown()
         self._generators.shutdown()
