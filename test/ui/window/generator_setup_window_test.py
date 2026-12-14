@@ -255,6 +255,22 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
         window.show()
         self.assertEqual(rounds, [True], 'Showing the window on its add page started no scan')
 
+    def test_startup_footer(self) -> None:
+        """The add page's startup footer closes the window on "Continue without an image generator", and is gone when
+        the window opens again."""
+        window = self._window((self.comfyui,), runner=lambda _work, _done: None)
+        page = window.add_page()
+        self.assertFalse(page.is_startup_footer_shown())
+        window.show_add_page()
+        page.set_startup_footer(True)
+        window.show()
+        self.assertTrue(page.is_startup_footer_shown())
+        page.continue_button.click()
+        self.assertFalse(window.isVisible())
+        window.show()
+        self.assertFalse(page.is_startup_footer_shown())
+        window.hide()
+
     def _check(self, window: GeneratorSetupWindow, result: CheckResult) -> None:
         """Checks the selected backend, finding `result`."""
         with patch(f'{WINDOW_MODULE}.check_backend', return_value=result):

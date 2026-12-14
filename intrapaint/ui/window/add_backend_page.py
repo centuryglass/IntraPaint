@@ -5,6 +5,10 @@ answered at the entered address with `server_detected`, and `GeneratorSetupWindo
 `Cache.BACKENDS` write stays in the window. "Set up..." on the "Install ComfyUI" card emits `install_setup_requested`,
 which the window answers with its plan page. Detection runs through the window's task runner. A scan of this computer
 starts each time the page is shown, and the window has the page detect the machine profile once per window show.
+
+When the window opens at startup, `set_startup_footer` adds "Don't show at startup" and "Continue without an image
+generator" to the footer, which report through `skip_at_startup_changed` and `continue_requested`. The window closes
+on `continue_requested`, and hides the startup controls again when it closes.
 """
 from functools import partial
 from pathlib import Path
@@ -12,8 +16,8 @@ from typing import Optional, Sequence
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QFont, QPalette, QShowEvent
-from PySide6.QtWidgets import QApplication, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit, QPushButton, \
-    QVBoxLayout, QWidget
+from PySide6.QtWidgets import QApplication, QCheckBox, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit, \
+    QPushButton, QVBoxLayout, QWidget
 
 from intrapaint.controller.image_generation.backend_detection import FoundBackend, find_in_folder, \
     find_local_backends, probe_local_servers
@@ -49,6 +53,8 @@ INSTALL_CARD_TITLE = _tr('Install ComfyUI')
 INSTALL_CARD_TEXT = _tr('Downloads ComfyUI and a matching PyTorch into a folder you choose. About {size} GB, plus a '
                         'model.')
 INSTALL_BUTTON = _tr('Set up...')
+SKIP_AT_STARTUP_LABEL = _tr("Don't show at startup")
+CONTINUE_BUTTON = _tr('Continue without an image generator')
 
 
 def choose_folder(parent: QWidget) -> str:
@@ -61,6 +67,10 @@ class AddBackendPage(QWidget):
 
     found_chosen = Signal(object)
     """A `FoundBackend` the user chose from the "Found on this computer" card."""
+    skip_at_startup_changed = Signal(bool)
+    """The user checked or cleared the startup footer's "Don't show at startup"."""
+    continue_requested = Signal()
+    """The startup footer's "Continue without an image generator"."""
     server_detected = Signal(str, str)
     """The kind and URL of a server that answered at the address the user entered."""
     install_setup_requested = Signal()
@@ -119,7 +129,27 @@ class AddBackendPage(QWidget):
         footer = QHBoxLayout()
         footer.addWidget(guide_link())
         footer.addStretch(1)
+        self.skip_at_startup_box = QCheckBox(SKIP_AT_STARTUP_LABEL)
+        self.skip_at_startup_box.toggled.connect(self.skip_at_startup_changed)
+        footer.addWidget(self.skip_at_startup_box)
+        self.continue_button = QPushButton(CONTINUE_BUTTON)
+        self.continue_button.clicked.connect(self.continue_requested)
+        footer.addWidget(self.continue_button)
         add_layout(layout, footer)
+        self.set_startup_footer(False)
+
+    def set_startup_footer(self, shown: bool, skip_at_startup: bool = False) -> None:
+        """Shows or hides the footer's startup controls, with "Don't show at startup" set to `skip_at_startup`
+        without emitting `skip_at_startup_changed`."""
+        self.skip_at_startup_box.blockSignals(True)
+        self.skip_at_startup_box.setChecked(skip_at_startup)
+        self.skip_at_startup_box.blockSignals(False)
+        self.skip_at_startup_box.setVisible(shown)
+        self.continue_button.setVisible(shown)
+
+    def is_startup_footer_shown(self) -> bool:
+        """Returns whether the footer shows its startup controls."""
+        return self.continue_button.isVisibleTo(self)
 
     def found_card(self) -> FoundBackendsCard:
         """Returns the "Found on this computer" card."""

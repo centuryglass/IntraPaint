@@ -203,6 +203,7 @@ class GeneratorSetupWindow(QWidget):
         self._add_page.server_detected.connect(self._add_server)
         self._add_page.install_setup_requested.connect(self.show_plan_page)
         self._add_page.machine_detected.connect(self._refresh_page)
+        self._add_page.continue_requested.connect(self.close)
         self._pages.addWidget(self._backend_page)
         self._pages.addWidget(self._add_page)
         assert app_config is not None or len(install_engines) == 0, 'Installs need the AppConfig'
@@ -798,8 +799,11 @@ class GeneratorSetupWindow(QWidget):
         self.check_selected()
 
     def hideEvent(self, event: Optional[QHideEvent]) -> None:  # pylint: disable=invalid-name
-        """Stops status polling, and drops the model folder scan so the next show scans again."""
+        """Stops status polling, drops the model folder scan so the next show scans again, and hides the add page's
+        startup footer unless the window was only minimized."""
         super().hideEvent(event)
+        if event is None or not event.spontaneous():
+            self._add_page.set_startup_footer(False)
         self._poll_timer.stop()
         self._model_scan = None
 

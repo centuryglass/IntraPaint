@@ -11334,6 +11334,16 @@ Click to pick, or press Esc to cancel</source>
         <source>Set up...</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <location filename="../../ui/window/add_backend_page.py"/>
+        <source>Don't show at startup</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/add_backend_page.py"/>
+        <source>Continue without an image generator</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>ui.window.backend_checks</name>

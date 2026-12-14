@@ -10,6 +10,10 @@ launcher started.
 
 The setup window's "Install ComfyUI" runs through a `BackendInstaller`, which keeps running while the window is
 closed. Quitting cancels it, and the saved entry keeps its pending install, so a later session can resume it.
+
+When auto-detection at startup finds nothing to load, launch or start later, `offer_setup_at_startup` opens the setup
+window on its add page with the page's startup footer, once per launch. The footer's "Don't show at startup" writes
+`Cache.SKIP_GENERATOR_SETUP_AT_STARTUP`.
 """
 import logging
 from argparse import Namespace
@@ -273,6 +277,8 @@ class GeneratorManager(QObject):
         self._installer.install_finished.connect(self._install_finished)
         # Entries whose generator loads once their launch is ready. A launch from the setup window's Start isn't here:
         self._connect_on_ready: set[str] = set()
+        # Whether `offer_setup_at_startup` opens the setup window, set by `load_initial_generator`:
+        self._offer_setup = False
         # Each entry's last launch failure message and output tail, for a setup window opened after it:
         self._launch_failures: dict[str, tuple[str, list[str]]] = {}
         self._generators = GeneratorSet(
@@ -330,6 +336,10 @@ class GeneratorManager(QObject):
         Without `--server_url`, a saved ComfyUI backend whose install has "Start with IntraPaint" on is launched
         when auto-detection found nothing, or when `--mode comfyui` names it and it doesn't answer. The null
         generator loads while it starts.
+
+        Also decides whether `offer_setup_at_startup` opens the setup window: only in auto mode without
+        `--server_url`, when the null generator loads, no saved entry is launchable, and
+        `Cache.SKIP_GENERATOR_SETUP_AT_STARTUP` is off.
         """
         cache = self._cache
         backends = load_backends(cache)
@@ -337,11 +347,23 @@ class GeneratorManager(QObject):
         generator = choose_initial_generator(self._args.mode, self._args.dev, self._generators,
                                              is_pyinstaller_bundle(), self._args.server_url, backends, active_id)
         launch_entry = self._startup_launch_entry(generator, backends, active_id)
+        self._offer_setup = self._args.mode == GENERATION_MODE_AUTO and not self._args.server_url \
+            and generator is self._generators.null \
+            and not any(self._launcher.is_launchable(entry) for entry in backends) \
+            and not cache.get(Cache.SKIP_GENERATOR_SETUP_AT_STARTUP)
         if launch_entry is None:
             self.load_image_generator(generator)
             return
         self.load_image_generator(self._generators.null)
         self._launch_and_connect(launch_entry)
+
+    def offer_setup_at_startup(self) -> None:
+        """Opens the setup window on its add page with the startup footer, if `load_initial_generator` found no
+        generator to use. Does nothing after the first call. `AppController` calls this once the main window shows."""
+        if not self._offer_setup:
+            return
+        self._offer_setup = False
+        self._open_setup_window(at_startup=True)
 
     def _startup_launch_entry(self, generator: ImageGenerator, backends: list[SavedBackend],
                               active_id: str) -> Optional[SavedBackend]:
@@ -590,6 +612,11 @@ class GeneratorManager(QObject):
     def show_generator_window(self) -> None:
         """Shows the generator setup window. Its "Other" section lists the test generator only with `--dev` or while
         it's active."""
+        self._open_setup_window()
+
+    def _open_setup_window(self, at_startup: bool = False) -> None:
+        """Builds the setup window if needed and shows it, on the add page with its startup footer if `at_startup`
+        is set."""
         assert self._generator is not None
         generators = self._generators
         if self._setup_window is None:
@@ -607,11 +634,19 @@ class GeneratorManager(QObject):
             self._setup_window.launch_settings_changed.connect(self._launch_settings_changed)
             self._setup_window.install_requested.connect(self._install_from_window)
             self._setup_window.cancel_install_requested.connect(self._installer.cancel)
+            self._setup_window.add_page().skip_at_startup_changed.connect(self._save_skip_at_startup)
             self._replay_launches(self._setup_window)
         self._setup_window.mark_active_generator(self._generator)
+        if at_startup:
+            self._setup_window.show_add_page()
+            skip_at_startup = self._cache.get(Cache.SKIP_GENERATOR_SETUP_AT_STARTUP)
+            self._setup_window.add_page().set_startup_footer(True, skip_at_startup)
         self._place_window(self._setup_window)
         self._setup_window.show()
         self._setup_window.raise_()
+
+    def _save_skip_at_startup(self, skip: bool) -> None:
+        self._cache.set(Cache.SKIP_GENERATOR_SETUP_AT_STARTUP, skip)
 
     def _replay_launches(self, window: GeneratorSetupWindow) -> None:
         """Shows installs and launches that began before the setup window existed: their output, an install's latest

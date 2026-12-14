@@ -498,6 +498,24 @@ class GeneratorManagerTest(IntraPaintTestCase):
             self.manager.load_image_generator(generators.null)
         self.assertEqual(self.processes.runners, {})
 
+    def test_startup_offer_follows_auto_detection(self) -> None:
+        """Auto mode offers the setup window only when it loads the null generator and launches nothing."""
+        entry = launchable_entry('managed', 8189)
+        remote = SavedBackend.create(KIND_COMFYUI, 'http://box:8188')
+        generators = self.manager.generators
+        cases = (('nothing answers', [remote], (), True),
+                 ('a saved server answers', [remote], (remote.url,), False),
+                 ('a saved install launches', [entry], (), False))
+        for name, backends, answering, offered in cases:
+            with self.subTest(name), self._connect_offline(generators.sd_comfyui), \
+                    patch.object(self.manager, '_open_setup_window') as open_window:
+                self._start_in_mode(GENERATION_MODE_AUTO, backends, answering)
+                self.manager.offer_setup_at_startup()
+                self.manager.offer_setup_at_startup()
+                self.assertEqual(open_window.call_count, 1 if offered else 0)
+                self.processes.run_tasks()
+                self.manager.load_image_generator(generators.null)
+
     def test_start_with_app_off(self) -> None:
         """An install with "Start with IntraPaint" off isn't launched at startup, but "Use" in the window launches
         it."""

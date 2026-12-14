@@ -1421,6 +1421,16 @@
         "saved": true,
         "translate": false
     },
+    "skip_generator_setup_at_startup": {
+        "label": "Don't show at startup",
+        "category": "Cache",
+        "subcategory": "Image generation",
+        "description": "Whether the image generator window stays closed when IntraPaint starts in auto mode with no image generator it can reach or start.",
+        "type": "bool",
+        "default": false,
+        "saved": true,
+        "translate": false
+    },
     "glid_server_url": {
         "label": "GLID-3-XL server URL:",
         "category": "Cache",
