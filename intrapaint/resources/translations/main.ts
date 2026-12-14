@@ -530,6 +530,16 @@
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
+        <source>Undo memory limit (MB):</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/application_config_definitions.json"/>
+        <source>Memory the undo history may use. Past this limit the oldest undo steps are removed, but the newest step is always kept.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/application_config_definitions.json"/>
         <source>Saved colors:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -11304,6 +11314,11 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/main_window.py"/>
         <source>Generation finished without any images.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/main_window.py"/>
+        <source>Oldest undo steps removed to stay under the undo memory limit.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

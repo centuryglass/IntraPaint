@@ -81,6 +81,7 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
 DEFAULT_LOADING_MESSAGE = _tr('Loading...')
 TOAST_GENERATION_STOPPED_EMPTY = _tr('Generation stopped before any images were ready.')
 TOAST_GENERATION_EMPTY = _tr('Generation finished without any images.')
+TOAST_UNDO_HISTORY_TRIMMED = _tr('Oldest undo steps removed to stay under the undo memory limit.')
 
 CLAMP_DELAY_MS = 50
 
@@ -170,6 +171,7 @@ class MainWindow(QMainWindow):
         self._image_selector: Optional[GeneratedImageSelector] = None
         self._toast_message: Optional[ToastMessageItem] = None
         self._previous_options_available = False
+        image_stack.undo_stack.history_trimmed.connect(self._on_history_trimmed)
 
         # The central widget shows the canvas, or the generated image selector in its place:
         self._image_panel = ImagePanel(image_stack, hotkey_filter, app_config, cache, key_config,
@@ -563,6 +565,10 @@ class MainWindow(QMainWindow):
         if not self._generation_session.failed:
             message = TOAST_GENERATION_STOPPED_EMPTY if self._generation_session.stopped else TOAST_GENERATION_EMPTY
             self._toast_message = ToastMessageItem(message, self._image_panel.image_viewer)
+
+    def _on_history_trimmed(self, _removed_count: int) -> None:
+        """Says on the canvas that the undo memory limit removed steps. A dialog would interrupt a held shortcut."""
+        self._toast_message = ToastMessageItem(TOAST_UNDO_HISTORY_TRIMMED, self._image_panel.image_viewer)
 
     def is_image_selector_visible(self) -> bool:
         """Returns whether the generated image selection screen is showing."""

@@ -67,6 +67,7 @@ class AppConfigKeys:
     TABLET_PRESSURE_CURVE: Final = 'tablet_pressure_curve'
     THEME: Final = 'theme'
     TOOLBAR_TOOL_BUTTON_COUNT: Final = 'toolbar_tool_button_count'
+    UNDO_MEMORY_LIMIT: Final = 'undo_memory_limit'
     USE_ERROR_HANDLER: Final = 'use_error_handler'
     WARN_BEFORE_COLOR_LOSS: Final = 'warn_before_color_loss'
     WARN_BEFORE_FIXED_SIZE_SAVE: Final = 'warn_before_fixed_size_save'

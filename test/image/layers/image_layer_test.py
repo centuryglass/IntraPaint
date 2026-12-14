@@ -5,6 +5,7 @@ from PySide6.QtCore import QSize, QRect, QPoint, QRectF
 from PySide6.QtGui import QColor, QImage, QPainter, QTransform, Qt, QPainterPath, QPolygonF
 from PySide6.QtWidgets import QApplication
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.image.composite_mode import CompositeMode
 from intrapaint.image.layers.image_layer import ImageLayer
 from intrapaint.util.visual.geometry_utils import map_rect_precise
@@ -422,3 +423,33 @@ class ImageLayerTest(IntraPaintTestCase):
 
         self.image_layer.render(base_image=base_image, transform=transform, image_bounds=image_bounds)
         self.assert_images_equal(base_image, expected_image)
+
+
+class ImageLayerUndoSizeTest(IntraPaintTestCase):
+    """Tests the memory ImageLayer's whole-image undo steps report to the undo memory limit."""
+
+    def test_image_change_counts_both_snapshots(self) -> None:
+        """Replacing the image holds the old and new image while done and while undone."""
+        self.undo_stack.clear()
+        layer = ImageLayer(IMG_SIZE, LAYER_NAME, self.undo_stack)
+        image_bytes = layer.get_qimage().sizeInBytes()
+        layer.image = create_transparent_image(IMG_SIZE)
+        self.assertEqual(self.undo_stack.history_bytes(), 2 * image_bytes)
+        self.undo_stack.undo()
+        self.assertEqual(self.undo_stack.history_bytes(), 2 * image_bytes)
+
+    def test_repeated_edits_stay_under_limit(self) -> None:
+        """Repeated whole-layer edits keep history under the memory limit, and undo stops at the oldest kept step."""
+        self.app_config.set(AppConfig.UNDO_MEMORY_LIMIT, 64)
+        self.undo_stack.clear()
+        size = QSize(2048, 2048)  # 16 MB per image, two images per step.
+        layer = ImageLayer(size, LAYER_NAME, self.undo_stack)
+        for value in range(1, 6):
+            image = create_transparent_image(size)
+            image.fill(QColor(value, 0, 0))
+            layer.image = image
+            self.assertLessEqual(self.undo_stack.history_bytes(), 64 * 1024 * 1024)
+        self.assertEqual(self.undo_stack.undo_count(), 2)
+        for _ in range(5):
+            self.undo_stack.undo()
+        self.assertEqual(layer.get_qimage().pixelColor(0, 0).red(), 3)

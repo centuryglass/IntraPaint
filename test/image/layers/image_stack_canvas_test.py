@@ -15,6 +15,7 @@ from intrapaint.image.layers.layer_resize_mode import LayerResizeMode
 from intrapaint.image.layers.merge_ops import layer_to_image_size
 from intrapaint.image.layers.text_layer import TextLayer
 from intrapaint.image.text_rect import TextRect
+from intrapaint.image.undo_size import held_bytes
 from intrapaint.util.visual.image_utils import create_transparent_image, image_data_as_numpy_8bit
 
 
@@ -129,6 +130,22 @@ class ResizeCanvasTest(ImageStackOpTestCase):
             image.fill(Qt.GlobalColor.blue)
         self.image_stack.flush_render()
         self.assertEqual(QColor(Qt.GlobalColor.blue), self.image_stack.qimage().pixelColor(27, 19))
+
+    def test_crop_holds_deleted_layer_while_done(self) -> None:
+        """A crop's undo step holds the saved layer states, and the layers it deleted while it is done."""
+        self.app_config.set(AppConfig.WARN_WHEN_CROP_DELETES_LAYERS, False)
+        outside = self.add_layer('outside', 4, QSize(4, 4), QPoint(26, 18))
+        self.image_stack.move_layer(outside, self.image_stack.layer_stack, 0)
+        state_bytes = held_bytes(self.image_stack.layer_stack.save_state())
+        self.undo_stack.clear()
+        resize_canvas(self.image_stack, CROP_RECT.size(), -CROP_RECT.x(), -CROP_RECT.y(),
+                      LayerResizeMode.RESIZE_NONE, True)
+        self.assertFalse(self.image_stack.layer_stack.contains_recursive(outside))
+        self.assertEqual(self.undo_stack.history_bytes(), state_bytes + held_bytes(outside))
+        self.undo_stack.undo()
+        self.assertEqual(self.undo_stack.history_bytes(), state_bytes)
+        self.undo_stack.redo()
+        self.assertFalse(self.image_stack.layer_stack.contains_recursive(outside))
 
     @patch(ERROR_DIALOG)
     def test_crop_blocked_by_locked_layer(self, error_dialog) -> None:

@@ -19,6 +19,7 @@ from intrapaint.image.layers.layer_content_ops import get_layer_selection_mask
 from intrapaint.image.layers.layer_group import LayerGroup
 from intrapaint.image.layers.non_destructive_layer import NonDestructiveLayer
 from intrapaint.image.layers.transform_layer import TransformLayer
+from intrapaint.image.undo_size import held_bytes
 from intrapaint.ui.modal.image_filter_modal import ImageFilterModal
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING
 from intrapaint.util.async_task import AsyncTask
@@ -334,7 +335,9 @@ class ImageFilter:
                     if isinstance(updated_layer, (ImageLayer, LayerGroup)):
                         updated_layer.set_image(image)
 
-            self._image_stack.undo_stack.commit_action(_apply_filters, _undo_filters, 'ImageFilter.apply_filters')
+            size = held_bytes(*source_images.values(), *updated_layer_images.values())
+            self._image_stack.undo_stack.commit_action(_apply_filters, _undo_filters, 'ImageFilter.apply_filters',
+                                                       done_bytes=size, undone_bytes=size)
 
         task.finish_signal.connect(_finish)
         task.start()

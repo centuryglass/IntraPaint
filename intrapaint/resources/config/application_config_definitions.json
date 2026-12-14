@@ -380,6 +380,19 @@
         "default": 30,
         "saved": true
     },
+    "undo_memory_limit": {
+        "label": "Undo memory limit (MB):",
+        "category": "Editing",
+        "description": "Memory the undo history may use. Past this limit the oldest undo steps are removed, but the newest step is always kept.",
+        "type": "int",
+        "default": 2048,
+        "saved": true,
+        "range_options": {
+            "min": 64,
+            "max": 1048576,
+            "step": 64
+        }
+    },
     "saved_colors": {
         "label": "Saved colors:",
         "category": "Editing",

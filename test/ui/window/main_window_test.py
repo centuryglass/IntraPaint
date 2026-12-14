@@ -6,8 +6,9 @@ from PySide6.QtCore import QSize
 from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import QApplication
 
+from intrapaint.config.application_config import AppConfig
 from intrapaint.image.layers.image_stack import ImageStack
-from intrapaint.ui.window.main_window import MainWindow
+from intrapaint.ui.window.main_window import MainWindow, TOAST_UNDO_HISTORY_TRIMMED
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)
@@ -109,3 +110,19 @@ class MainWindowTest(IntraPaintTestCase):
         self.assertTrue(loading_widget.isVisible())
         child_widgets = [child for child in self.window.children() if child.isWidgetType()]
         self.assertIs(child_widgets[-1], loading_widget)
+
+    def test_memory_trim_shows_toast(self) -> None:
+        """Each trim by the undo memory limit shows one canvas toast, and steps dropped by the step count show none."""
+        shown: list[str] = []
+        self.app_config.set(AppConfig.MAX_UNDO, 2)
+        self.app_config.set(AppConfig.UNDO_MEMORY_LIMIT, 64)
+        self.undo_stack.clear()
+        with patch('intrapaint.ui.window.main_window.ToastMessageItem',
+                   new=lambda message, _view: shown.append(message)):
+            for _ in range(3):
+                self.undo_stack.commit_action(lambda: None, lambda: None, 'test.small')
+            self.assertEqual(shown, [])
+            for _ in range(2):
+                self.undo_stack.commit_action(lambda: None, lambda: None, 'test.large', done_bytes=40 * 1024 * 1024,
+                                              undone_bytes=40 * 1024 * 1024)
+        self.assertEqual(shown, [TOAST_UNDO_HISTORY_TRIMMED])

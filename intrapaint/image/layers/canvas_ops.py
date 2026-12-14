@@ -16,10 +16,12 @@ from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.image.layers.canvas_follower import CanvasFollower
 from intrapaint.image.layers.image_layer import ImageLayer
+from intrapaint.image.layers.layer import Layer
 from intrapaint.image.layers.layer_group import LayerGroup
 from intrapaint.image.layers.layer_resize_mode import LayerResizeMode
 from intrapaint.image.layers.non_destructive_layer import NonDestructiveLayer
 from intrapaint.image.layers.transform_layer import TransformLayer
+from intrapaint.image.undo_size import held_bytes
 from intrapaint.ui.modal.modal_utils import show_error_dialog, show_warning_dialog
 from intrapaint.util.rich_text import escape_rich_text
 from intrapaint.util.visual.geometry_utils import map_rect_precise, transform_needs_smooth_sampling
@@ -117,7 +119,8 @@ def resize_canvas(image_stack: ImageStack, new_size: QSize, x_offset: int, y_off
 
         layer_state = image_stack.layer_stack.save_state()
 
-        def _resize(bounds=canvas_image_bounds, translate=transform):
+        # The first call collects the layers the crop removes in deleted, which history holds while the resize is done:
+        def _resize(bounds=canvas_image_bounds, translate=transform, deleted: Optional[list[Layer]] = None):
             with image_stack.batching_content_updates():
                 image_stack.size = bounds.size()
                 _transform_followers(follower_states, translate, bounds)
@@ -152,6 +155,8 @@ def resize_canvas(image_stack: ImageStack, new_size: QSize, x_offset: int, y_off
                         if final_bounds.isEmpty():
                             deleted_layer_names.append(layer.name)
                             image_stack.remove_layer_without_undo(layer)
+                            if deleted is not None:
+                                deleted.append(layer)
                         elif final_bounds != new_bounds:
                             mapped_bounds = layer.map_rect_from_image(final_bounds)
                             layer.adjust_local_bounds(mapped_bounds, False)
@@ -173,7 +178,12 @@ def resize_canvas(image_stack: ImageStack, new_size: QSize, x_offset: int, y_off
                 image_stack.update_z_values()
                 _restore_followers(follower_states)
 
-        image_stack.undo_stack.commit_action(_resize, _undo_resize, 'ImageStack.resize_canvas')
+        deleted_layers: list[Layer] = []
+        _resize(deleted=deleted_layers)
+        state_size = held_bytes(layer_state)
+        image_stack.undo_stack.commit_action(_resize, _undo_resize, 'ImageStack.resize_canvas', skip_initial_call=True,
+                                             done_bytes=state_size + held_bytes(*deleted_layers),
+                                             undone_bytes=state_size)
 
 
 def _save_followers(image_stack: ImageStack) -> list[tuple[CanvasFollower, object]]:

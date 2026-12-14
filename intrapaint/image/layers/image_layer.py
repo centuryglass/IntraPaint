@@ -11,6 +11,7 @@ from PySide6.QtWidgets import QApplication
 
 from intrapaint.image.composite_mode import CompositeMode
 from intrapaint.image.layers.transform_layer import TransformLayer
+from intrapaint.image.undo_size import held_bytes
 from intrapaint.ui.modal.modal_utils import show_error_dialog
 from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.image_utils import (image_content_bounds, create_transparent_image,
@@ -134,7 +135,8 @@ class ImageLayer(TransformLayer):
         def _undo_image(img=last_image, off=undo_offset) -> None:
             self._restore_snapshot(img, off)
 
-        self.undo_stack.commit_action(_update_image, _undo_image, 'Layer.image')
+        size = held_bytes(last_image, new_image)
+        self.undo_stack.commit_action(_update_image, _undo_image, 'Layer.image', done_bytes=size, undone_bytes=size)
 
     def set_image(self, new_image: QImage, offset: Optional[QPoint] = None) -> None:
         """Updates the layer image."""
@@ -177,7 +179,9 @@ class ImageLayer(TransformLayer):
                 self._apply_borrowed_content(c, b)
                 self.signal_content_changed(change_bounds)
 
-            self.undo_stack.commit_action(_apply, _undo, 'ImageLayer.borrow_image', skip_initial_call=True)
+            size = held_bytes(initial_bounds_content, updated_content)
+            self.undo_stack.commit_action(_apply, _undo, 'ImageLayer.borrow_image', skip_initial_call=True,
+                                          done_bytes=size, undone_bytes=size)
 
             self.signal_content_changed(change_bounds)
 
@@ -247,7 +251,9 @@ class ImageLayer(TransformLayer):
             def _restore(img=source_image, off=source_offset):
                 self._restore_snapshot(img, off)
 
-            self.undo_stack.commit_action(_resize, _restore, 'ImageLayer.adjust_local_bounds')
+            size = held_bytes(source_image, new_image)
+            self.undo_stack.commit_action(_resize, _restore, 'ImageLayer.adjust_local_bounds', done_bytes=size,
+                                          undone_bytes=size)
         else:
             self.set_image(new_image, offset)
 
@@ -390,7 +396,9 @@ class ImageLayer(TransformLayer):
                     self._restore_snapshot(img)
                     self.set_transform(matrix)
 
-            self.undo_stack.commit_action(_do_crop, _undo_crop, 'ImageLayer.crop_to_content')
+            size = held_bytes(full_image, cropped_image)
+            self.undo_stack.commit_action(_do_crop, _undo_crop, 'ImageLayer.crop_to_content', done_bytes=size,
+                                          undone_bytes=size)
 
     def crop_to_content(self, show_warnings: bool = True):
         """Crops the layer to remove transparent areas."""
