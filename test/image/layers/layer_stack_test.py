@@ -71,3 +71,21 @@ class LayerStackTest(IntraPaintTestCase):
         self.assertEqual([], emitted)
         self.layer_stack.flush_content_changed()
         self.assertEqual(1, len(emitted))
+
+    def test_copy_holds_layer_only_while_undone(self) -> None:
+        """A copied layer costs history memory only while the copy is undone and out of the stack."""
+        image = self._add_image_layer('mask')
+        self.undo_stack.clear()
+        self.layer_stack.copy_layer(image)
+        self.assertEqual(self.undo_stack.history_bytes(), 0)
+        self.undo_stack.undo()
+        self.assertEqual(self.undo_stack.history_bytes(), image.get_qimage().sizeInBytes())
+
+    def test_remove_holds_layer_only_while_done(self) -> None:
+        """A removed layer costs history memory only while the removal is done."""
+        image = self._add_image_layer('mask')
+        self.undo_stack.clear()
+        self.layer_stack.remove_layer(image)
+        self.assertEqual(self.undo_stack.history_bytes(), image.get_qimage().sizeInBytes())
+        self.undo_stack.undo()
+        self.assertEqual(self.undo_stack.history_bytes(), 0)

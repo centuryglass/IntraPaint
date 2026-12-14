@@ -1,6 +1,7 @@
 """Tests the UndoStack module."""
 import sys
 import unittest
+import weakref
 from typing import Optional
 from unittest.mock import MagicMock
 
@@ -21,7 +22,7 @@ class UndoStackTestCase(IntraPaintTestCase):
         self.value = 0
 
     def commit_value(self, new_value: int, action_type: str = 'test.set_value',
-                     merge_target: Optional[object] = None) -> None:
+                     merge_target: Optional[object] = None, done_bytes: int = 0, undone_bytes: int = 0) -> None:
         """Commits an action that changes self.value, standing in for an edit to application state."""
         old_value = self.value
 
@@ -31,7 +32,8 @@ class UndoStackTestCase(IntraPaintTestCase):
         def _revert(value=old_value) -> None:
             self.value = value
 
-        self.undo_stack.commit_action(_apply, _revert, action_type, merge_target=merge_target)
+        self.undo_stack.commit_action(_apply, _revert, action_type, merge_target=merge_target, done_bytes=done_bytes,
+                                      undone_bytes=undone_bytes)
 
 
 class UndoStackTest(UndoStackTestCase):
@@ -416,6 +418,205 @@ class UndoStackCleanStateTest(UndoStackTestCase):
         self.undo_stack.undo()
         self.assertEqual(self.value, 1)
         self.assertTrue(self.undo_stack.is_clean())
+
+
+# A tenth of the memory budget the tests set, which the config keeps at 64 MB or more:
+UNIT = 8 * 1024 * 1024
+
+
+class UndoStackMemoryLimitTest(UndoStackTestCase):
+    """Tests releasing the oldest steps past AppConfig.UNDO_MEMORY_LIMIT."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.app_config.set(AppConfig.UNDO_MEMORY_LIMIT, 80)
+        self.trims: list[int] = []
+        self.undo_stack.history_trimmed.connect(self.trims.append)
+
+    def commit_sized(self, new_value: int, size_units: float) -> None:
+        """Commits a value change that holds size_units units in both directions."""
+        size = int(size_units * UNIT)
+        self.commit_value(new_value, done_bytes=size, undone_bytes=size)
+
+    def test_steps_under_budget_are_kept(self) -> None:
+        """Steps that fit the budget all stay undoable, and nothing is trimmed."""
+        for value in range(1, 6):
+            self.commit_sized(value, 2)
+        self.assertEqual(self.undo_stack.undo_count(), 5)
+        self.assertEqual(self.undo_stack.history_bytes(), 10 * UNIT)
+        self.assertEqual(self.trims, [])
+
+    def test_oldest_steps_dropped_past_budget(self) -> None:
+        """Past the budget the oldest steps go first, and undo stops at the oldest kept step."""
+        for value in range(1, 6):
+            self.commit_sized(value, 4)
+        self.assertEqual(self.undo_stack.undo_count(), 2)
+        self.assertEqual(self.undo_stack.history_bytes(), 8 * UNIT)
+        for _ in range(4):
+            self.undo_stack.undo()
+        self.assertEqual(self.value, 3)
+        self.assertEqual(self.undo_stack.undo_count(), 0)
+        self.assertEqual(self.undo_stack.redo_count(), 2)
+        self.undo_stack.redo()
+        self.undo_stack.redo()
+        self.assertEqual(self.value, 5)
+
+    def test_single_oversized_step_is_kept(self) -> None:
+        """The newest step survives even when it alone exceeds the budget."""
+        self.commit_sized(1, 1)
+        self.commit_sized(2, 50)
+        self.assertEqual(self.undo_stack.undo_count(), 1)
+        self.assertEqual(self.trims, [1])
+        self.undo_stack.undo()
+        self.assertEqual(self.value, 1)
+
+    def test_released_steps_free_their_callables(self) -> None:
+        """A released step drops its callables, so the objects they captured can be freed."""
+
+        class _Held:
+            pass
+        held = _Held()
+        held_ref = weakref.ref(held)
+        self.undo_stack.commit_action(lambda h=held: None, lambda h=held: None, 'test.held', done_bytes=8 * UNIT,
+                                      undone_bytes=8 * UNIT)
+        del held
+        self.assertIsNotNone(held_ref())
+        self.commit_sized(1, 8)
+        self.assertIsNone(held_ref())
+
+    def test_cutoff_survives_count_limit(self) -> None:
+        """Qt dropping entries at AppConfig.MAX_UNDO doesn't leave released entries counted as undoable."""
+        self.app_config.set(AppConfig.MAX_UNDO, 4)
+        self.undo_stack.clear()
+        for value in range(1, 9):
+            self.commit_sized(value, 4)
+            self.assertEqual(self.undo_stack.undo_count(), min(value, 2))
+        for _ in range(4):
+            self.undo_stack.undo()
+        self.assertEqual(self.value, 6)
+
+    def test_count_limit_alone_does_not_signal(self) -> None:
+        """Steps that only AppConfig.MAX_UNDO drops don't emit history_trimmed."""
+        self.app_config.set(AppConfig.MAX_UNDO, 2)
+        self.undo_stack.clear()
+        for value in range(1, 6):
+            self.commit_sized(value, 1)
+        self.assertEqual(self.undo_stack.undo_count(), 2)
+        self.assertEqual(self.trims, [])
+
+    def test_group_counts_children_and_closing_enforces(self) -> None:
+        """A group's size is its children's, enforced when the outermost group closes, not on each commit inside."""
+        self.commit_sized(1, 4)
+        with self.undo_stack.combining_actions('test.group'):
+            with self.undo_stack.combining_actions('test.inner'):
+                self.commit_sized(2, 4)
+                self.commit_sized(3, 4)
+            self.assertEqual(self.trims, [])
+        self.assertEqual(self.trims, [1])
+        self.assertEqual(self.undo_stack.undo_count(), 1)
+        self.assertEqual(self.undo_stack.history_bytes(), 8 * UNIT)
+        self.undo_stack.undo()
+        self.assertEqual(self.value, 1)
+
+    def test_released_group_frees_children(self) -> None:
+        """Releasing a group entry releases each of its commands."""
+        with self.undo_stack.combining_actions('test.group'):
+            self.commit_sized(1, 4)
+            self.commit_sized(2, 4)
+        self.commit_sized(3, 4)
+        self.assertEqual(self.undo_stack.undo_count(), 1)
+        self.assertEqual(self.undo_stack.history_bytes(), 4 * UNIT)
+
+    def test_gesture_end_enforces(self) -> None:
+        """Ending a gesture closes its group, which enforces the budget."""
+        self.commit_sized(1, 8)
+        self.undo_stack.begin_gesture('test.gesture')
+        self.commit_sized(2, 8)
+        self.assertEqual(self.undo_stack.undo_count(), 1)
+        self.undo_stack.end_gesture()
+        self.assertEqual(self.trims, [1])
+        self.assertEqual(self.undo_stack.undo_count(), 1)
+
+    def test_undo_and_redo_never_trim(self) -> None:
+        """Undo and redo move memory between the document and history without trimming."""
+        self.commit_value(1, done_bytes=0, undone_bytes=8 * UNIT)
+        self.commit_value(2, done_bytes=0, undone_bytes=8 * UNIT)
+        self.undo_stack.undo()
+        self.undo_stack.undo()
+        self.assertEqual(self.undo_stack.history_bytes(), 16 * UNIT)
+        self.undo_stack.redo()
+        self.undo_stack.redo()
+        self.assertEqual(self.trims, [])
+        self.assertEqual(self.undo_stack.undo_count(), 2)
+
+    def test_direction_dependent_sizes(self) -> None:
+        """A step counts done_bytes while done and undone_bytes while undone, so undoing a step that holds memory
+        only while undone counts it."""
+        self.commit_value(1, done_bytes=0, undone_bytes=3 * UNIT)
+        self.commit_value(2, done_bytes=5 * UNIT, undone_bytes=0)
+        self.assertEqual(self.undo_stack.history_bytes(), 5 * UNIT)
+        self.undo_stack.undo()
+        self.assertEqual(self.undo_stack.history_bytes(), 0)
+        self.undo_stack.undo()
+        self.assertEqual(self.undo_stack.history_bytes(), 3 * UNIT)
+
+    def test_layer_held_while_undone_does_not_trim_on_commit(self) -> None:
+        """A step whose memory is held only while undone counts nothing after commit."""
+        for value in range(1, 6):
+            self.commit_value(value, done_bytes=0, undone_bytes=8 * UNIT)
+        self.assertEqual(self.undo_stack.undo_count(), 5)
+        self.assertEqual(self.trims, [])
+
+    def test_merged_step_keeps_larger_sizes(self) -> None:
+        """A merged step keeps the larger of each byte count."""
+        target = object()
+        with self.undo_stack.combining_actions('test.group'):
+            self.commit_value(1, merge_target=target, done_bytes=2 * UNIT, undone_bytes=1 * UNIT)
+            self.commit_value(2, merge_target=target, done_bytes=1 * UNIT, undone_bytes=3 * UNIT)
+        self.assertEqual(self.undo_stack.history_bytes(), 2 * UNIT)
+        self.undo_stack.undo()
+        self.assertEqual(self.value, 0)
+        self.assertEqual(self.undo_stack.history_bytes(), 3 * UNIT)
+
+    def test_trim_signals(self) -> None:
+        """history_trimmed fires once per trim with the count, and the count signals reflect the dropped steps."""
+        undo_counts: list[int] = []
+        self.undo_stack.undo_count_changed.connect(undo_counts.append)
+        self.commit_sized(1, 4)
+        self.commit_sized(2, 4)
+        self.commit_sized(3, 7)
+        self.assertEqual(self.trims, [2])
+        self.assertEqual(undo_counts, [1, 2, 3, 1])
+        self.commit_sized(4, 1)
+        self.assertEqual(self.trims, [2])
+
+    def test_limit_change_applies_without_restart(self) -> None:
+        """A lower limit applies from the next commit."""
+        for value in range(1, 5):
+            self.commit_sized(value, 2)
+        self.app_config.set(AppConfig.UNDO_MEMORY_LIMIT, 64)
+        self.commit_sized(5, 2)
+        self.assertEqual(self.undo_stack.undo_count(), 4)
+        self.assertEqual(self.trims, [1])
+
+    def test_released_clean_entry(self) -> None:
+        """A clean state above the released entries stays reachable, and one below them can't be reached."""
+        self.commit_sized(1, 4)
+        self.undo_stack.save_point()()
+        self.commit_sized(2, 4)
+        self.commit_sized(3, 4)
+        self.undo_stack.undo()
+        self.undo_stack.undo()
+        self.assertEqual(self.value, 1)
+        self.assertTrue(self.undo_stack.is_clean())
+        self.undo_stack.undo()
+        self.assertEqual(self.value, 1)
+        self.undo_stack.redo()
+        self.commit_sized(4, 8)
+        self.assertFalse(self.undo_stack.is_clean())
+        self.undo_stack.undo()
+        self.assertEqual(self.value, 2)
+        self.assertFalse(self.undo_stack.is_clean())
 
 
 if __name__ == '__main__':
