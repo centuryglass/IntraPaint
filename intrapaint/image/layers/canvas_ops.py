@@ -5,10 +5,11 @@ step.
 """
 from __future__ import annotations
 
+import math
 from typing import Optional, TYPE_CHECKING
 
 from PIL import Image
-from PySide6.QtCore import QSize, QPoint, QRect, QRectF
+from PySide6.QtCore import QSize, QPoint, QPointF, QRect, QRectF
 from PySide6.QtGui import QTransform, QPolygonF
 from PySide6.QtWidgets import QApplication
 
@@ -291,6 +292,23 @@ def crop_image_stack_to_gen_area(image_stack: ImageStack) -> None:
     crop_image_stack_to_bounds(image_stack, gen_area_bounds)
 
 
+def _scaled_layer_image_size(layer: ImageLayer, scale_transform: QTransform) -> QSize:
+    """Returns the pixel size that keeps a layer's resolution when scale_transform scales the canvas.
+
+    Each layer axis scales by how much the canvas scale stretches it after the layer's own transform, so a rotated
+    layer's axes take the canvas axis they lie along.
+    """
+    sizes = []
+    for axis_point, length in ((QPointF(1.0, 0.0), layer.image.width()), (QPointF(0.0, 1.0), layer.image.height())):
+        origin = layer.transform.map(QPointF())
+        axis = layer.transform.map(axis_point) - origin
+        scaled_axis = scale_transform.map(axis)
+        axis_length = math.hypot(axis.x(), axis.y())
+        scale = 1.0 if axis_length == 0 else math.hypot(scaled_axis.x(), scaled_axis.y()) / axis_length
+        sizes.append(max(1, round(length * scale)))
+    return QSize(sizes[0], sizes[1])
+
+
 def scale_all_layers(image_stack: ImageStack, width: int, height: int,
                      image_scale_mode: Optional[Image.Resampling] = None) -> None:
     """Scale all layer content by applying PIL scaling or adjusting layer transformations, as one undo action.
@@ -315,11 +333,13 @@ def scale_all_layers(image_stack: ImageStack, width: int, height: int,
                     continue
                 if isinstance(layer, ImageLayer) and image_scale_mode is not None:
                     image = layer.image
-                    if image.size() == initial_size:
-                        new_size = QSize(width, height)
-                    else:
-                        new_size = QSize(round(image.width() * x_scale), round(image.height() * y_scale))
+                    new_size = _scaled_layer_image_size(layer, scale_transform)
                     layer.image = pil_image_resized(image, new_size, image_scale_mode)
+                    # Pixels scale in layer space, so the transform maps resized pixels back to where the scaled
+                    # image places them:
+                    local_unscale = QTransform.fromScale(image.width() / new_size.width(),
+                                                         image.height() / new_size.height())
+                    layer.transform = local_unscale * layer.transform * scale_transform
                 else:
                     layer.transform = layer.transform * scale_transform
             new_size = QSize(width, height)
