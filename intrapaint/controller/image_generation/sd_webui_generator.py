@@ -36,6 +36,7 @@ from intrapaint.ui.panel.generators.stable_diffusion_panel import StableDiffusio
 from intrapaint.ui.panel.generators.webui_advanced_controls import WebUIAdvancedControls
 from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.ui.window.prompt_style_window import PromptStyleWindow
+from intrapaint.ui.window.raise_window import raise_window
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_NO_IMAGE
 from intrapaint.util.async_task import AsyncTask
 from intrapaint.util.menu_builder import menu_action
@@ -624,8 +625,7 @@ class SDWebUIGenerator(SDGenerator):
         """Show the saved prompt style window without blocking the main window, or raise it if it is already open."""
         if self._style_window is not None:
             if self._style_window.isVisible():
-                self._style_window.raise_()
-                self._style_window.activateWindow()
+                raise_window(self._style_window)
                 return
             self._style_window.deleteLater()
         self._style_window = PromptStyleWindow(self._cache())

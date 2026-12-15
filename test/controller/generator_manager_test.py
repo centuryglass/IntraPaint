@@ -366,6 +366,17 @@ class GeneratorManagerTest(IntraPaintTestCase):
         assert window is not None
         return window
 
+    def test_reopening_setup_window_raises_it_without_moving_it(self) -> None:
+        """Opening the setup window while it is showing raises it and leaves its geometry alone."""
+        self.manager.load_image_generator(self.manager.generators.test)
+        window = self._open_setup_window()
+        placed_before = len(self.placed)
+        with patch.object(window, 'isVisible', return_value=True), \
+                patch('intrapaint.controller.generator_manager.raise_window') as raise_mock:
+            self.manager.show_generator_window()
+        self.assertEqual(placed_before, len(self.placed))
+        raise_mock.assert_called_once_with(window)
+
     def test_setup_window_uses_chosen_backend(self) -> None:
         """"Use this image generator" on a saved entry or a local default connects its kind's generator to that server and
         makes it the active backend."""

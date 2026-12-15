@@ -39,6 +39,7 @@ from intrapaint.ui.panel.controlnet_panel import ControlNetPanel, unit_sweep_par
 from intrapaint.ui.panel.generators.stable_diffusion_panel import AdvancedControls, StableDiffusionPanel
 from intrapaint.ui.window.extra_network_window import ExtraNetworkWindow
 from intrapaint.ui.window.main_window import MainWindow
+from intrapaint.ui.window.raise_window import raise_window
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_LOADING, APP_STATE_EDITING
 from intrapaint.util.async_task import AsyncTask
 from intrapaint.util.menu_builder import menu_action
@@ -813,8 +814,7 @@ class SDGenerator(ImageGenerator, ABC):
         assert self._lora_images is not None
         if self._lora_window is not None:
             if self._lora_window.isVisible():
-                self._lora_window.raise_()
-                self._lora_window.activateWindow()
+                raise_window(self._lora_window)
                 return
             self._lora_window.deleteLater()
         self._lora_window = ExtraNetworkWindow(loras, self._lora_images, self._cache())

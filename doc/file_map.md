@@ -744,6 +744,7 @@ The main window and its dock system, and the secondary windows such as navigatio
 - `intrapaint/ui/window/rail_overflow.py`: The overflow button at the end of a dock rail, and its menu of the docks
   whose buttons the rail has no room for.
 - `intrapaint/ui/window/rail_style.py`: Sizes and drawing shared by the widgets in a dock rail.
+- `intrapaint/ui/window/raise_window.py`: Brings an already-open top-level window to the front and gives it focus.
 - `intrapaint/ui/window/recent_tool_strip.py`: The recent tools strip in a dock rail: buttons for the most recently used
   tools, as many as fit.
 - `intrapaint/ui/window/saved_layouts.py`: Named dock layouts, stored in the `Cache.SAVED_LAYOUTS` dict.
