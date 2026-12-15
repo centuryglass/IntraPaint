@@ -1,4 +1,4 @@
-"""What the backend window knows about each list row: its status, Log, launch, install and checks, and its state text.
+"""What the backend window knows about each list row: its status, Log, launch, install, download and checks.
 
 `GeneratorSetupWindow` keeps one `RowStates`, writes it as checks, launches and status rounds report back, and reads it
 on each refresh. A row's state outlives the row's list entry only until `RowStates.forget`, so a removed backend
@@ -14,6 +14,8 @@ from PySide6.QtWidgets import QApplication
 
 from intrapaint.controller.image_generation.backend_install.backend_installer import InstallOutcome, InstallResult
 from intrapaint.controller.image_generation.backend_install.install_engine import InstallProgress, InstallStepId
+from intrapaint.controller.image_generation.backend_install.model_downloader import DownloadOutcome, \
+    DownloadProgress, DownloadResult
 from intrapaint.controller.image_generation.backend_status import BackendState, BackendStatus
 from intrapaint.ui.widget.status_dot import OK_COLOR, failure_color, warning_color
 from intrapaint.ui.window.backend_checks import Check
@@ -45,6 +47,11 @@ INSTALL_STARTED_LOG = _tr('Install started')
 INSTALL_FAILED_LOG = _tr('Install failed: {message}')
 INSTALL_STOPPED_LOG = _tr('Install stopped')
 INSTALL_SUCCEEDED_LOG = _tr('Install finished')
+STATE_DOWNLOADING = _tr('Downloading a model, {percent}%')
+DOWNLOAD_STARTED_LOG = _tr('Downloading {model}')
+DOWNLOAD_SUCCEEDED_LOG = _tr('Downloaded {model}')
+DOWNLOAD_STOPPED_LOG = _tr('Download of {model} stopped')
+DOWNLOAD_FAILED_LOG = _tr('Downloading {model} failed: {message}')
 
 
 def _time_now() -> str:
@@ -101,6 +108,10 @@ class RowState:
     """How many checkpoints the server listed at the last check, or None if it didn't answer."""
     install: Optional[InstallState] = None
     """The row's install, or None if IntraPaint isn't installing it."""
+    download: Optional[DownloadProgress] = None
+    """The latest progress of the row's running starter model download, or None if none runs."""
+    download_failure: Optional[DownloadOutcome] = None
+    """How the row's last starter model download failed, until another starts. None after success or a cancel."""
 
     def add_log(self, message: str) -> None:
         """Adds a line to the Log, with the current time."""
@@ -165,10 +176,34 @@ class RowState:
             self.install = InstallState(InstallPhase.FAILED, step, message=outcome.message)
             self.add_log(INSTALL_FAILED_LOG.format(message=outcome.message))
 
+    def download_progress(self, progress: DownloadProgress) -> None:
+        """Records a starter model download's progress, logging its start."""
+        if self.download is None:
+            self.add_log(DOWNLOAD_STARTED_LOG.format(model=progress.model.name))
+        self.download = progress
+        self.download_failure = None
+
+    def download_finished(self, outcome: DownloadOutcome) -> None:
+        """Ends a starter model download, keeping a failure to show."""
+        self.download = None
+        name = outcome.model.name
+        if outcome.result == DownloadResult.SUCCEEDED:
+            self.download_failure = None
+            self.add_log(DOWNLOAD_SUCCEEDED_LOG.format(model=name))
+        elif outcome.result == DownloadResult.CANCELLED:
+            self.download_failure = None
+            self.add_log(DOWNLOAD_STOPPED_LOG.format(model=name))
+        else:
+            self.download_failure = outcome
+            self.add_log(DOWNLOAD_FAILED_LOG.format(model=name, message=outcome.message))
+
     def list_text(self, active: bool) -> str:
-        """Returns the row's state as its list row shows it: `state_text`, with a running install's step."""
+        """Returns the row's state as its list row shows it: `state_text`, with a running install's step or a
+        running download's progress."""
         if self.install is not None and self.install.phase == InstallPhase.RUNNING:
             return STATE_INSTALLING_STEP.format(number=self.install.step_number, count=len(InstallStepId))
+        if self.download is not None:
+            return STATE_DOWNLOADING.format(percent=self.download.percent)
         return self.state_text(active)
 
     def state_text(self, active: bool) -> str:

@@ -11369,7 +11369,7 @@ Click to pick, or press Esc to cancel</source>
     </message>
     <message>
         <location filename="../../ui/window/backend_checks.py"/>
-        <source>Model folders</source>
+        <source>Models</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -11529,7 +11529,7 @@ Click to pick, or press Esc to cancel</source>
     </message>
     <message>
         <location filename="../../ui/window/backend_checks.py"/>
-        <source>Add a folder that holds Stable Diffusion checkpoints under Models, then restart. The setup guide lists where to get a checkpoint.</source>
+        <source>Download a starter model under Models, or add a folder that holds Stable Diffusion checkpoints there and restart.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -11651,6 +11651,31 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/backend_row_state.py"/>
         <source>Install finished</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_row_state.py"/>
+        <source>Downloading a model, {percent}%</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_row_state.py"/>
+        <source>Downloading {model}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_row_state.py"/>
+        <source>Downloaded {model}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_row_state.py"/>
+        <source>Download of {model} stopped</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_row_state.py"/>
+        <source>Downloading {model} failed: {message}</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -13014,6 +13039,14 @@ Click to pick, or press Esc to cancel</source>
     </message>
 </context>
 <context>
+    <name>ui.window.models_section</name>
+    <message>
+        <location filename="../../ui/window/models_section.py"/>
+        <source>Downloading {model}, {percent}%</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>ui.window.navigation_window</name>
     <message>
         <location filename="../../ui/window/navigation_window.py"/>
@@ -13187,6 +13220,84 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/standalone_metadata_window.py"/>
         <source>IntraPaint can't write metadata into {file_format} files. Save a PNG copy of the image with the metadata instead?</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ui.window.starter_model_downloads</name>
+    <message>
+        <location filename="../../ui/window/starter_model_downloads.py"/>
+        <source>Starter models</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/starter_model_downloads.py"/>
+        <source>Downloads into this install's checkpoints folder. ComfyUI lists a model once it finishes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/starter_model_downloads.py"/>
+        <source>Stable Diffusion 1.5</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/starter_model_downloads.py"/>
+        <source>Stable Diffusion XL</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/starter_model_downloads.py"/>
+        <source>{base} · {size} · license: {license}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/starter_model_downloads.py"/>
+        <source>Works best at {width}x{height}, with the {sampler} sampler and {scheduler} scheduler, {min_steps}-{max_steps} steps and guidance scale {cfg_scale}.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/starter_model_downloads.py"/>
+        <source>see the model page</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/starter_model_downloads.py"/>
+        <source>Model page</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/starter_model_downloads.py"/>
+        <source>Download</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/starter_model_downloads.py"/>
+        <source>Cancel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/starter_model_downloads.py"/>
+        <source>Downloaded</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/starter_model_downloads.py"/>
+        <source>{done} of {total}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/starter_model_downloads.py"/>
+        <source>{model} needs {needed} more free space on this drive, which has {free}. Free some space, then download it again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/starter_model_downloads.py"/>
+        <source>{model} did not download correctly, so it was deleted. Download it again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/starter_model_downloads.py"/>
+        <source>{model} could not be downloaded. Check the internet connection, then download it again. The Log shows the error.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
