@@ -81,6 +81,7 @@ class FillTool(BaseTool):
         """Returns a panel providing controls for customizing tool behavior, or None if no such panel is needed."""
         if self._control_panel is None:
             self._control_panel = FillToolPanel(self._app_config(), self.cache, self.key_config)
+            self._control_panel.setEnabled(self._can_fill_active_layer())
         return self._control_panel
 
     def mouse_click(self, event: Optional[QMouseEvent], image_coordinates: QPoint) -> bool:
@@ -161,6 +162,9 @@ class FillTool(BaseTool):
             active_layer.lock_changed.connect(self._layer_lock_change_slot)
             self._layer = active_layer
             self._layer_lock_change_slot(self._layer, self._layer.locked or self._layer.parent_locked)
+
+    def _can_fill_active_layer(self) -> bool:
+        return isinstance(self._layer, ImageLayer) and not (self._layer.locked or self._layer.parent_locked)
 
     def _layer_lock_change_slot(self, layer: Layer, locked: bool) -> None:
         assert layer == self._layer or isinstance(layer, LayerGroup) and layer.contains_recursive(self._layer)

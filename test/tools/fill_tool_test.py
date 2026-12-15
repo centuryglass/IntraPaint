@@ -347,6 +347,24 @@ class FillToolTest(ToolTestCase):
         self.assertEqual(self.undo_stack.undo_count(), 0)
         self.layer.locked = False
 
+    def test_panel_created_on_locked_layer_is_disabled(self) -> None:
+        """A control panel first created while the active layer is locked starts disabled, and enables on unlock."""
+        self.layer.locked = True
+        panel = self.fill_tool.get_control_panel()
+        assert panel is not None
+        self.assertFalse(panel.isEnabled())
+        self.layer.locked = False
+        self.assertTrue(panel.isEnabled())
+
+    def test_panel_created_on_layer_group_is_disabled(self) -> None:
+        """A control panel first created while a layer group is active starts disabled."""
+        self.image_stack.active_layer = self.image_stack.create_layer_group('group')
+        panel = self.fill_tool.get_control_panel()
+        assert panel is not None
+        self.assertFalse(panel.isEnabled())
+        self.image_stack.active_layer = self.layer
+        self.assertTrue(panel.isEnabled())
+
     def test_layer_in_hidden_group_refuses_fill(self) -> None:
         """A click on a visible layer inside a hidden group shows an error naming the group, and changes nothing."""
         group = self.image_stack.create_layer_group('hidden group')
