@@ -1,6 +1,7 @@
 """Tests the panel component kit: PanelSection, PanelHeader, DisabledBanner, button weights, LabelColumnLayout and
 the reset helper. Events are synthesized and nothing waits on the event loop."""
 import sys
+from unittest import mock
 
 from PySide6.QtCore import QObject, QPoint, QRect, Qt, Signal
 from PySide6.QtGui import QColor, QImage
@@ -465,6 +466,24 @@ class PinnedPopoverTest(IntraPaintTestCase):
         self.assertEqual(self.popover.windowType(), Qt.WindowType.Popup)
         self.assertTrue(self.popover.isVisible())
         self.assertIs(self.popover.content, self.body)
+
+    def test_pinning_passes_through_a_plain_window_type(self) -> None:
+        """Pinning and unpinning set a plain window type between Popup and Tool, which makes Qt's Wayland plugin
+        replace the surface instead of giving it a second role (`PanelPopover.set_pinned`)."""
+        types: list[Qt.WindowType] = []
+        set_flags = self.popover.setWindowFlags
+
+        def record(flags: Qt.WindowType) -> None:
+            types.append(flags & Qt.WindowType.WindowType_Mask)
+            set_flags(flags)
+
+        with mock.patch.object(self.popover, 'setWindowFlags', side_effect=record):
+            self.popover.set_pinned(True)
+            self.assertEqual(types, [Qt.WindowType.Window, Qt.WindowType.Tool])
+            types.clear()
+            self.popover.set_pinned(False)
+            self.assertEqual(types, [Qt.WindowType.Window, Qt.WindowType.Popup])
+        self.assertTrue(self.popover.isVisible())
 
     def test_unpinned_popover_closes_when_a_dialog_shows(self) -> None:
         """Without a pin, a dialog closes the popover and the body returns to its section."""
