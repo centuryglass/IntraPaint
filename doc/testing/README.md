@@ -67,7 +67,7 @@ few things still change how a line parses:
 - A step that starts with a quote must be quoted whole: `- 'Clicking "Save" adds it.'` or reworded.
 - A colon followed by a space makes a step a mapping: `- Note: click` fails the check. Reword it, or quote the step.
 - A space followed by `#` starts a comment, which drops the rest of the line without an error.
-- A long step continues on the next line, indented past its `- `.
+- A long step continues on the next line, indented past its dash.
 
 ## Case IDs
 
