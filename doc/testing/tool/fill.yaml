@@ -1,0 +1,454 @@
+area: tool.fill
+title: Fill tool
+written_against: e108a4a1
+cases:
+  - id: tool.fill:001
+    title: The F key and the toolbar button select the fill tool
+    priority: core
+    backend: none
+    fixtures: [fill_regions]
+    steps:
+      - Select the Brush tool, then click the image once so it has keyboard focus.
+      - Press F.
+      - Select the Brush tool again, then click the "Color fill" button in the tool panel.
+    expect:
+      - Both times, "Color fill" becomes the active tool, and the cursor over the image is a paint bucket.
+      - The tool's control panel shows a Paint section, holding the color pair, Pattern, "Only inside selection" and
+        Gradient, and a Region section, holding "Color threshold" and "Sample merged".
+      - The status bar hint names left-click as fill and Ctrl as pick color.
+
+  - id: tool.fill:002
+    title: A click fills the connected region of the clicked color, in one undo step
+    priority: core
+    backend: none
+    fixtures: [fill_regions]
+    steps:
+      - Select the fill tool. Set Pattern to Solid, uncheck "Only inside selection", Gradient and "Sample merged",
+        and set "Color threshold" to 0.
+      - Set the foreground color to blue.
+      - Left-click inside square A.
+      - Choose Edit > Undo.
+    expect:
+      - After the click, every pixel of square A is blue, with no unfilled pixels at its edges.
+      - Strip B, square C, the white background and region D are unchanged.
+      - Edit > Undo restores square A to red in one step, and Edit > Redo fills it again.
+
+  - id: tool.fill:003
+    title: Color threshold widens the colors a fill accepts
+    priority: standard
+    backend: none
+    fixtures: [fill_regions]
+    steps:
+      - Select the fill tool, with the settings from tool.fill:002 and a blue foreground color.
+      - Set "Color threshold" to 20 and left-click inside square A.
+      - Undo, set "Color threshold" to 150, and left-click inside square A.
+    expect:
+      - At 20, square A and strip B fill blue, and the white background stays white.
+      - At 150, the white background also fills, along with square C, which the white connects to A. Region D stays
+        transparent.
+
+  - id: tool.fill:004
+    title: The Color threshold field is shared with the magic wand and remembered
+    priority: standard
+    backend: none
+    steps:
+      - Select the fill tool and drag the "Color threshold" slider. Then type 42 in its number box and press Enter.
+      - Press W to select the Magic wand tool, then press F to return to the fill tool.
+      - Quit IntraPaint and start it again, then select the fill tool.
+    expect:
+      - The slider and the number box always show the same value, and the field accepts values from 0 to 300.
+      - The Magic wand's "Color threshold" shows 42.
+      - After the restart, the fill tool's "Color threshold" is still 42.
+      - Hovering the field shows a tooltip saying 0 fills only exact matches and that the value is shared with the
+        magic wand.
+
+  - id: tool.fill:005
+    title: A fill only reaches pixels of the clicked region, not separate regions of the same color
+    priority: standard
+    backend: none
+    fixtures: [fill_regions]
+    steps:
+      - Select the fill tool, with the settings from tool.fill:002 and a blue foreground color.
+      - Left-click inside square C.
+    expect:
+      - Square C fills blue.
+      - Square A, which is the same red but separated from C by white, is unchanged.
+
+  - id: tool.fill:006
+    title: Fills on transparent areas
+    priority: standard
+    backend: none
+    fixtures: [fill_regions]
+    steps:
+      - Select the fill tool, with the settings from tool.fill:002 and a blue foreground color.
+      - Left-click inside region D.
+    expect:
+      - All of region D becomes opaque blue, and nothing outside it changes.
+
+  - id: tool.fill:007
+    title: A translucent foreground color blends over the region
+    priority: standard
+    backend: none
+    fixtures: [fill_regions]
+    steps:
+      - Select the fill tool, with the settings from tool.fill:002.
+      - Click the foreground swatch, set the color to blue with 50% opacity, and confirm the color dialog.
+      - Left-click inside square A, then inside region D.
+    expect:
+      - Square A becomes a purple blend of the red and the translucent blue, the same across the whole square.
+      - Region D becomes translucent blue, showing the transparency checkerboard through it.
+      - Clicking square A a second time fills the purple region again, blending it further toward blue.
+
+  - id: tool.fill:008
+    title: Only inside selection limits the fill to selected pixels
+    priority: core
+    backend: none
+    fixtures: [sel_left_of_a]
+    steps:
+      - Select the fill tool, with the settings from tool.fill:002 and a blue foreground color.
+      - Check "Only inside selection".
+      - Left-click inside the selected half of square A.
+      - Undo, then left-click inside the unselected half of square A.
+    expect:
+      - The first click fills only the selected half of square A. The unselected half stays red.
+      - The second click fills the same selected half. The region is found from the clicked point, and the
+        selection then clips it.
+      - No white pixels change in either fill.
+
+  - id: tool.fill:009
+    title: With Only inside selection unchecked, the selection doesn't limit a fill
+    priority: standard
+    backend: none
+    fixtures: [sel_left_of_a]
+    steps:
+      - Select the fill tool, with the settings from tool.fill:002 and a blue foreground color.
+      - Uncheck "Only inside selection" and left-click inside square A.
+    expect:
+      - All of square A fills blue, on both sides of the selection's edge.
+      - The selection is unchanged.
+
+  - id: tool.fill:010
+    title: Only inside selection with nothing selected refuses the fill
+    priority: edge
+    backend: none
+    fixtures: [fill_regions]
+    steps:
+      - Select the fill tool, choose Select > Select none, and check "Only inside selection".
+      - Left-click inside square A.
+    expect:
+      - An "Editing failed" dialog says changes are restricted to selected content but nothing is selected.
+      - After closing it, the image is unchanged and Edit > Undo has nothing new to undo.
+
+  - id: tool.fill:011
+    title: Pattern fills part of the region in a regular pattern
+    priority: standard
+    backend: none
+    fixtures: [fill_regions]
+    steps:
+      - Select the fill tool, with the settings from tool.fill:002 and a blue foreground color.
+      - Open the Pattern dropdown and look at its options.
+      - Choose "Dithered, 50%" and left-click inside square A. Zoom in on square A.
+      - Undo, choose "Horizontal lines", and left-click inside square A.
+    expect:
+      - The dropdown lists Solid, the dithered patterns, and the line patterns. It has no "None" option. Each option's
+        icon shows its pattern in the foreground color.
+      - With "Dithered, 50%", about half of square A's pixels turn blue in a checkerboard; the rest stay red.
+      - With "Horizontal lines", square A shows blue horizontal lines over red.
+      - No pixel outside square A changes in either fill.
+
+  - id: tool.fill:012
+    title: The foreground swatch sets the fill color
+    priority: core
+    backend: none
+    fixtures: [fill_regions]
+    steps:
+      - Select the fill tool, with the settings from tool.fill:002.
+      - Hover the foreground (top left) swatch in the Paint section, then click it.
+      - Choose green in the color dialog and confirm it.
+      - Left-click inside square A.
+    expect:
+      - The hover tooltip says the swatch is the foreground color, and that it can be clicked or have a color dragged
+        onto it.
+      - The swatch and the Pattern dropdown's icons turn green.
+      - Square A fills green.
+
+  - id: tool.fill:013
+    title: The background swatch, swap and reset controls and their keys
+    priority: standard
+    backend: none
+    fixtures: [fill_regions]
+    steps:
+      - Select the fill tool, with the settings from tool.fill:002 and a blue foreground color.
+      - Click the background (bottom right) swatch, choose yellow, and confirm the dialog.
+      - Click the swap control at the color pair's top right corner, then left-click inside square A.
+      - Press X, then left-click inside square C.
+      - Press D, then left-click inside strip B.
+      - Set the foreground to blue again, then click the reset control at the color pair's bottom left corner.
+    expect:
+      - After the swap, the foreground is yellow and the background blue, and square A fills yellow.
+      - X swaps the colors back, and square C fills blue.
+      - D sets the foreground to black and the background to white, and strip B fills black.
+      - The reset control has the same effect as D. Hovering the swap and reset controls shows tooltips naming
+        their keys.
+
+  - id: tool.fill:014
+    title: Dragging a color onto a swatch sets it
+    priority: edge
+    backend: none
+    steps:
+      - Select the fill tool, and set the foreground to red and the background to blue.
+      - Drag from the background swatch and drop on the foreground swatch.
+    expect:
+      - While dragging over the foreground swatch, it shows a highlight.
+      - After the drop, the foreground is blue, and the background is still blue.
+
+  - id: tool.fill:015
+    title: Holding Ctrl picks a color without filling
+    priority: core
+    backend: none
+    fixtures: [fill_regions]
+    steps:
+      - Select the fill tool, with the settings from tool.fill:002 and a blue foreground color.
+      - Hold Ctrl and left-click inside strip B. Release Ctrl.
+      - Left-click inside region D.
+    expect:
+      - While Ctrl is held, the cursor and status bar hint change to the color picker's.
+      - The Ctrl-click changes no pixels and adds no undo step. The foreground color becomes strip B's dark red.
+      - After releasing Ctrl, the fill tool is active again, and the click fills region D dark red.
+
+  - id: tool.fill:016
+    title: Clicks other than a left-click don't fill
+    priority: edge
+    backend: none
+    fixtures: [fill_regions]
+    steps:
+      - Select the fill tool, with the settings from tool.fill:002.
+      - Right-click inside square A.
+      - Left-click outside the image, on the canvas background.
+    expect:
+      - Neither click changes the image or adds an undo step.
+
+  - id: tool.fill:017
+    title: Sample merged chooses which layers decide the filled region
+    priority: core
+    backend: none
+    fixtures: [fill_regions_new_layer]
+    steps:
+      - Select the fill tool, with the settings from tool.fill:002 and a blue foreground color.
+      - Left-click inside square A.
+      - Undo, check "Sample merged", and left-click inside square A.
+    expect:
+      - Unchecked, the click fills the whole empty layer, since the active layer is all one color.
+      - Checked, the click fills only square A's shape, read from the layer below.
+      - Both times the blue goes onto the new layer, and the image layer below is unchanged.
+      - Hovering "Sample merged" shows a tooltip saying it is shared with the magic wand, and the Magic wand's
+        "Sample merged" matches it.
+
+  - id: tool.fill:018
+    title: A locked layer disables the tool and refuses fills
+    priority: standard
+    backend: none
+    fixtures: [fill_regions]
+    steps:
+      - Lock the image's layer, with its Lock toggle in the Layers panel.
+      - Press F to select the fill tool, and hover over the image.
+      - Left-click inside square A, and close the dialog that opens.
+      - Unlock the layer.
+    expect:
+      - While the layer is locked, the fill tool's control panel is disabled and the cursor shows the fill tool is
+        unavailable.
+      - The click opens an "Editing failed" dialog saying the layer is locked, with a highlighted OK button.
+      - The image is unchanged and no undo step is added.
+      - After unlocking, the control panel and cursor return to normal, and a click fills square A.
+
+  - id: tool.fill:019
+    title: A layer in a locked group refuses fills
+    priority: edge
+    backend: none
+    fixtures: [fill_regions]
+    steps:
+      - Choose Layer > New layer group, and drag the image's layer into the group in the Layers panel.
+      - Lock the group, then select the image's layer and the fill tool.
+      - Left-click inside square A.
+    expect:
+      - The control panel is disabled while the group is locked.
+      - The click opens an "Editing failed" dialog saying the layer is in a locked group, and the image is unchanged.
+
+  - id: tool.fill:020
+    title: A hidden layer, or a layer in a hidden group, refuses fills
+    priority: standard
+    backend: none
+    fixtures: [fill_regions]
+    steps:
+      - Select the fill tool. Hide the image's layer with its visibility toggle in the Layers panel.
+      - Left-click where square A is.
+      - Show the layer again. Choose Layer > New layer group, move the image's layer into it, and hide the group.
+      - Select the image's layer and left-click where square A is.
+    expect:
+      - The first click opens an "Editing failed" dialog saying the layer is hidden.
+      - The second click opens one naming the hidden group.
+      - Neither click changes the image or adds an undo step.
+
+  - id: tool.fill:021
+    title: A group or text layer as the active layer refuses fills
+    priority: edge
+    backend: none
+    fixtures: [fill_regions]
+    steps:
+      - Choose Layer > New layer group, select the group in the Layers panel, then select the fill tool.
+      - Left-click inside the image.
+      - Select the Text tool, click the image and type a word to create a text layer. Select the fill tool and
+        left-click the text.
+    expect:
+      - With the group active, the fill tool's control panel is disabled.
+      - Each click opens an "Editing failed" dialog saying the layer is not an image layer.
+      - Neither click changes any layer.
+
+  - id: tool.fill:022
+    title: Fills land under the cursor on a moved or scaled layer
+    priority: standard
+    backend: none
+    fixtures: [fill_regions]
+    steps:
+      - Select the Transform layers tool, move the image's layer about 100 pixels right, and scale it to about 50%.
+      - Select the fill tool, with the settings from tool.fill:002 and a blue foreground color.
+      - Left-click inside square A where it now appears.
+      - Left-click inside the image bounds but outside the moved layer.
+    expect:
+      - The first click fills square A as it appears on screen, with no offset.
+      - The second click changes nothing and adds no undo step.
+
+  - id: tool.fill:023
+    title: Gradient fills stretch the gradient over the filled region
+    priority: core
+    backend: none
+    fixtures: [fill_regions]
+    steps:
+      - Select the fill tool, with the settings from tool.fill:002. Set the foreground to blue and the background to
+        yellow.
+      - Check Gradient.
+      - In the Gradient section, set Type to Linear, Spread to Pad and Angle to 0, and click "Foreground to
+        background".
+      - Left-click inside square A.
+    expect:
+      - Checking Gradient shows a Gradient section after the Paint section, and the Pattern dropdown's icons show the
+        gradient.
+      - Square A fills with a gradient running from blue at its left edge to yellow at its right edge. Strip B, which
+        isn't filled, doesn't widen it.
+      - Pixels outside square A are unchanged, and Edit > Undo removes the fill in one step.
+      - Unchecking Gradient hides the Gradient section and returns the icons to the foreground color.
+
+  - id: tool.fill:024
+    title: Gradient fills respect the pattern and the selection
+    priority: standard
+    backend: none
+    fixtures: [sel_left_of_a]
+    steps:
+      - Set up a blue-to-yellow gradient fill as in tool.fill:023.
+      - Check "Only inside selection" and left-click inside square A.
+      - Undo, uncheck "Only inside selection", set Pattern to "Vertical lines", and left-click inside square A.
+    expect:
+      - With the selection, only the selected half of square A fills, and the whole gradient, blue to yellow, fits
+        across that half.
+      - With the pattern, square A shows vertical lines colored by the gradient over red.
+
+  - id: tool.fill:025
+    title: The default gradient follows the foreground and background colors
+    priority: standard
+    backend: none
+    fixtures: [fill_regions]
+    steps:
+      - Set up a blue-to-yellow gradient fill as in tool.fill:023.
+      - Set the foreground color to green.
+      - Click the leftmost stop's marker below the gradient bar, click "Stop color", and choose red.
+      - Set the foreground color to black.
+      - Click "Foreground to background".
+    expect:
+      - Setting the foreground to green turns the gradient's start green.
+      - After editing a stop, the gradient keeps its colors when the foreground changes to black.
+      - Clicking "Foreground to background" makes the gradient run from black to yellow and follow the colors again.
+
+  - id: tool.fill:026
+    title: Editing gradient stops
+    priority: standard
+    backend: none
+    steps:
+      - Select the fill tool, check Gradient, and click "Foreground to background".
+      - Click the middle of the gradient bar.
+      - Drag the new stop's marker left along the bar.
+      - Drag that marker well above the bar and release it.
+      - Click the bar again to add a stop. Right-click its marker and choose "Delete gradient stop".
+      - Add another stop, and with it selected, press Delete. Add another, and click the trash can button.
+      - Select one of the two remaining stops and click the trash can button.
+    expect:
+      - Clicking the bar adds a stop with the color already at that point, so the gradient looks the same.
+      - Dragging a marker moves its stop, and the gradient changes as it moves.
+      - Dragging off the bar, the right-click action, the Delete key and the trash can button each remove a stop.
+      - With two stops left, no control removes another.
+
+  - id: tool.fill:027
+    title: Gradient type, spread and angle
+    priority: standard
+    backend: none
+    fixtures: [fill_regions]
+    steps:
+      - Set up a blue-to-yellow gradient fill as in tool.fill:023.
+      - Set Angle to 90 and fill square A. Undo.
+      - Set Angle to 0 and Type to Radial, and fill square A. Undo.
+      - Set Type to Conical and fill square A. Undo.
+      - Set Type to Linear. Drag both stops' markers toward the middle of the bar, set Spread to Repeat, and fill
+        square A. Undo, set Spread to Reflect, and fill it again.
+    expect:
+      - At 90 degrees the linear gradient runs from blue at the bottom of square A to yellow at the top.
+      - Radial spreads out from square A's center in a circle fitted to the square.
+      - Conical sweeps around square A's center.
+      - Pad keeps the end colors past the stops, Repeat starts the gradient over, and Reflect runs it backwards.
+      - The Gradient section's header summary names the type and angle.
+
+  - id: tool.fill:028
+    title: Saved gradients are shared with the shape tool and remembered
+    priority: standard
+    backend: none
+    steps:
+      - Select the fill tool and check Gradient. Make a gradient with three stops, and click Save. Make a different
+        one and click Save.
+      - Click the first saved gradient.
+      - Drag the second saved gradient before the first.
+      - Right-click a saved gradient and choose Remove. Click the other, and click the Remove button.
+      - Save a gradient again. Select the Draw shapes tool, set its fill to "From gradient", and look at its saved
+        gradients.
+      - Quit IntraPaint, start it again, and select the fill tool.
+    expect:
+      - Save adds the current gradient to the end of the row. Clicking a saved gradient makes it the current one.
+      - Dragging reorders the row.
+      - The right-click Remove and the Remove button each take a gradient out of the row.
+      - The Draw shapes tool shows the same saved gradients.
+      - After the restart, the saved gradient, the current gradient and the checked Gradient box are still there.
+
+  - id: tool.fill:029
+    title: A small panel collapses the Gradient section to a header that opens a popup
+    priority: edge
+    backend: none
+    steps:
+      - Select the fill tool and check Gradient.
+      - Shrink the tool panel until the gradient editor no longer fits.
+      - Click the Gradient section's header.
+      - Dock the tool panel along the bottom of the window as a strip.
+    expect:
+      - When the editor doesn't fit, the section shrinks to its header, showing a small preview of the gradient with
+        its type and angle. No part of the editor is cut off and no scroll bar appears.
+      - Clicking the header opens the gradient editor in a popup, and edits there change the gradient.
+      - In the strip, the sections sit side by side, and checking Gradient doesn't make the strip taller.
+
+  - id: tool.fill:030
+    title: Fill tool settings are remembered between sessions
+    priority: standard
+    backend: none
+    steps:
+      - Select the fill tool. Set Pattern to "Crossed lines", check "Only inside selection" and "Sample merged", and
+        set "Color threshold" to 17.
+      - Quit IntraPaint and start it again, then select the fill tool.
+    expect:
+      - Pattern, "Only inside selection", "Sample merged" and "Color threshold" keep the values set before the
+        restart.
+      - The foreground and background colors are also unchanged.

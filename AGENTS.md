@@ -63,8 +63,8 @@ pip install -r requirements-dev.txt   # for development: adds the test, lint and
   `python setup.py build_ext --inplace`. The build output is gitignored; don't commit it.
 - **`requirements.txt` pins dependency versions exactly,** and is the lock for checkouts, CI and bundles.
   `pyproject.toml` holds the version ranges `pip install .` resolves, and `test/pyproject_dependencies_test.py` fails
-  when a pin leaves its range. Dependabot proposes bumps for most of them; numpy, setuptools and pyinstaller are
-  bumped by hand with `pur` (`.github/dependabot.yml` explains why).
+  when a pin leaves its range. Dependabot proposes bumps for most of them; numpy, setuptools, PyYAML and pyinstaller
+  are bumped by hand with `pur` (`.github/dependabot.yml` explains why).
 - **`pip install .` installs two launchers for `intrapaint.startup:main`:** `intrapaint`, which runs without a console
   on Windows, and `intrapaint-cli`, which prints there. `setup.py` builds `image_fill` and picks the building
   platform's `intrapaint/lib/` binaries. CI's `pip-install` job launch-tests an installed wheel.
@@ -222,8 +222,9 @@ comments and docstrings you write or touch, to this file, and to new docs under 
     or avoid the code path.
 - **Run the tests a change can reach, not the whole suite.** CI runs every test on every push, so a local run only has
   to catch what the change could break.
-  - A change confined to files no test imports runs no tests: Markdown, `doc/`, `scripts/` (except
-    `build_translations.py`, which `test/scripts/` tests), `.claude/`, `.opencode/`, `.githooks/` and `.github/`.
+  - A change confined to files no test imports runs no tests: Markdown, `doc/` (except `doc/testing/`),
+    `scripts/` (except `build_translations.py` and `test_plan.py`), `.claude/`, `.opencode/`, `.githooks/` and
+    `.github/`. `test/scripts/` tests the exceptions.
   - A change under `intrapaint/` runs the matching directory under `test/` (`intrapaint/tools/` runs `test/tools/`), and
     every test file that names a changed module (`grep -rl <module> test/`).
   - A change to any Python file also runs `test/layout_item_calls_test.py`, which reads every Python file under `intrapaint/`,
@@ -234,6 +235,8 @@ comments and docstrings you write or touch, to this file, and to new docs under 
   - The full suite runs when a change touches what every test depends on (`intrapaint/config/`, `intrapaint/util/`,
     `intrapaint/ui/theme.py`, `intrapaint/resources/`, `conftest.py`, `test/base_test_case.py`, `requirements*.txt`),
     when changing the cycle check (`test/qt_cycles.py`), and when the scope is unclear.
+- **The manual test plan lives in `doc/testing/`,** one YAML file of cases per area; its README describes the format
+  and `test/scripts/test_plan_test.py` validates it.
 - **Tests extend `IntraPaintTestCase`** (`test/base_test_case.py`), in files named `<name>_test.py` under `test/`. Its
   `setUp` creates a fresh `AppServices` as `services` and `tearDown` closes it, so every test gets new configs and
   services, read through properties like `self.undo_stack`. `setUp` also changes to the project root. Tests share one
