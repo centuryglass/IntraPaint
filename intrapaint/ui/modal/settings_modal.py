@@ -18,7 +18,7 @@ from typing import Any, Optional
 from PySide6.QtCore import QSize, QUrl, Qt, Signal
 from PySide6.QtGui import QColor, QDesktopServices, QIcon
 from PySide6.QtWidgets import QApplication, QDialog, QHBoxLayout, QLabel, QLineEdit, QListWidget, QPushButton, \
-    QScrollArea, QStackedWidget, QVBoxLayout, QWidget
+    QScrollArea, QStackedWidget, QStyle, QVBoxLayout, QWidget
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
@@ -238,10 +238,30 @@ class SettingsModal(QDialog):
         layout.addWidget(self._footer)
 
     def sizeHint(self) -> QSize:  # pylint: disable=invalid-name
-        """Returns room for a page of settings beside the sidebar, or more if the content needs it to fit."""
+        """Returns room for a page of settings beside the sidebar, or more if the widest page needs it to fit.
+
+        The placement code clamps the hint to the screen, so a page wider than the screen scrolls sideways.
+        """
         metrics = self.fontMetrics()
         preferred = QSize(metrics.averageCharWidth() * HINT_WIDTH_CHARS, metrics.height() * HINT_HEIGHT_LINES)
-        return preferred.expandedTo(super().sizeHint())
+        content = super().sizeHint()
+        stack_width = self._stack.sizeHint().width()
+        content.setWidth(content.width() - stack_width + max(stack_width, self._page_width()))
+        return preferred.expandedTo(content)
+
+    def _page_width(self) -> int:
+        """Returns the width the widest page needs to show without scrolling sideways, with its vertical scroll bar.
+
+        `QScrollArea.sizeHint` can't be used here: it caps its width at a multiple of the font height, and omits a
+        scroll bar that only shows when needed.
+        """
+        width = 0
+        for page in self._pages.values():
+            body = page.scroll.widget()
+            scroll_bar = page.scroll.style().pixelMetric(QStyle.PixelMetric.PM_ScrollBarExtent, None,
+                                                         page.scroll.verticalScrollBar())
+            width = max(width, body.sizeHint().width() + scroll_bar + 2 * page.scroll.frameWidth())
+        return width
 
     # -----------------------------------------------------------------------------------------------------------------
     # Filling the window

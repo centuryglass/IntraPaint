@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 from PySide6.QtCore import QEvent, QSize, Qt
 from PySide6.QtGui import QFocusEvent, QKeyEvent, QKeySequence
-from PySide6.QtWidgets import QApplication, QKeySequenceEdit, QToolButton, QWidget
+from PySide6.QtWidgets import QApplication, QKeySequenceEdit, QStyle, QToolButton, QWidget
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.key_config import DIGIT_KEY_USE, KeyConfig
@@ -60,6 +60,20 @@ class SettingsModalTest(IntraPaintTestCase):
                                             super(SettingsModal, self.modal).sizeHint().height()))
         self.assertGreaterEqual(hint.width(), metrics.averageCharWidth() * HINT_WIDTH_CHARS)
         self.assertTrue(hint.expandedTo(super(SettingsModal, self.modal).sizeHint()) == hint)
+
+    def test_size_hint_fits_widest_page(self) -> None:
+        """At its size hint, every page has room for its content and a vertical scroll bar, however wide it is."""
+        page = self.modal._pages['Interface']  # pylint: disable=protected-access
+        wide = QWidget()
+        wide.setMinimumWidth(self.modal.fontMetrics().height() * 60)
+        page.layout.insertWidget(0, wide)
+        self.modal.resize(self.modal.sizeHint())
+        self.modal.layout().activate()
+        stack_width = self.modal._stack.width()  # pylint: disable=protected-access
+        for name, page in self.modal._pages.items():  # pylint: disable=protected-access
+            scroll_bar = page.scroll.style().pixelMetric(QStyle.PixelMetric.PM_ScrollBarExtent, None,
+                                                         page.scroll.verticalScrollBar())
+            self.assertGreaterEqual(stack_width, page.scroll.widget().sizeHint().width() + scroll_bar, name)
 
     def test_categories_match_config(self) -> None:
         """Every config category with a control gets a sidebar entry, in definition order."""
