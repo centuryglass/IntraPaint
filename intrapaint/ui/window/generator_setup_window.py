@@ -58,7 +58,8 @@ from intrapaint.ui.window.add_backend_page import AddBackendPage
 from intrapaint.ui.window.backend_checks import SETUP_GUIDE_URL, Check, CheckAction, ChecksView, build_checks
 from intrapaint.ui.window.backend_list_widgets import Badge, BackendRow, STRIP_MARGIN, StatusStrip, dim_label, \
     guide_link, heading_label
-from intrapaint.ui.window.backend_rows import ListRow, display_address, local_default_rows, row_key_for_target
+from intrapaint.ui.window.backend_rows import ListRow, display_address, local_default_rows, row_key_for_target, \
+    shown_row_key
 from intrapaint.ui.window.backend_row_state import STATE_CONNECTED, InstallPhase, InstallState, RowStates
 from intrapaint.ui.window.found_backends_card import VARIANT_LABELS, entry_name
 from intrapaint.ui.window.install_plan_page import InstallPlanPage, engine_for, planned_entry, resume_plan
@@ -192,6 +193,8 @@ class GeneratorSetupWindow(QWidget):
         self._run: TaskRunner = ResultTaskHolder().run if task_runner is None else task_runner
         self._row_states = RowStates()
         self._starter_models = starter_models
+        # The in-use generator's own row key. `_active_key` is the key of the row the list shows for it:
+        self._active_target_key = ''
         self._active_key = ''
         self._has_active_generator = False
         self._selected_key = ''
@@ -443,13 +446,13 @@ class GeneratorSetupWindow(QWidget):
         """Shows which generator IntraPaint is using. A generator with no row, such as the null generator, marks
         none."""
         self._has_active_generator = True
-        self._active_key = self.row_key_for_generator(generator)
+        self._active_target_key = self.row_key_for_generator(generator)
         self._rebuild_list()
         self._refresh()
 
     def show_connection_error(self, key: str, reason: str) -> None:
         """Shows that using a row's backend failed, with the reason, in its status and Log."""
-        state = self._row_states[key]
+        state = self._row_states[shown_row_key(key, load_backends(self._cache))]
         state.status = BackendStatus(BackendState.UNREACHABLE, reason)
         state.add_log(reason)
         self._refresh()
@@ -645,7 +648,7 @@ class GeneratorSetupWindow(QWidget):
     def _on_generator_status(self, index: int, message: str) -> None:
         generators: list[ImageGenerator] = [*self._sd_generators]
         generators += [row.generator for row in self._other_rows if row.generator is not None]
-        key = self.row_key_for_generator(generators[index])
+        key = shown_row_key(self.row_key_for_generator(generators[index]), load_backends(self._cache))
         if key != '':
             self._row_states[key].add_log(message)
             if key == self._selected_key:
@@ -841,12 +844,15 @@ class GeneratorSetupWindow(QWidget):
     def _rebuild_list(self) -> None:
         """Rebuilds the rows when the set of rows or their names change, then refreshes them."""
         rows: dict[str, ListRow] = {}
+        backends = load_backends(self._cache)
+        self._active_key = shown_row_key(self._active_target_key, backends)
+        self._selected_key = shown_row_key(self._selected_key, backends)
         for key, row in local_default_rows().items():
             status = self._row_states[key].status
-            if key == self._active_key or key == self._selected_key or (
-                    status is not None and status.state != BackendState.UNREACHABLE):
+            if shown_row_key(key, backends) == key and (key == self._active_key or key == self._selected_key or (
+                    status is not None and status.state != BackendState.UNREACHABLE)):
                 rows[key] = row
-        for entry in load_backends(self._cache):
+        for entry in backends:
             rows[entry.id] = ListRow(entry.id, entry.name, entry.kind, entry.url, entry, badge=KIND_LABELS[entry.kind])
             state = self._row_states[entry.id]
             if state.install is None and not state.starting and pending_install(entry.install) is not None:

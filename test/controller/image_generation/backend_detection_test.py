@@ -4,7 +4,7 @@ from unittest.mock import Mock, patch
 
 from sd_backend_client import BackendKind, DetectedServer, Finding, FindingCode, InstallOwner, ServerError
 
-from intrapaint.config.saved_backends import KIND_COMFYUI, KIND_WEBUI, load_backends
+from intrapaint.config.saved_backends import KIND_COMFYUI, KIND_WEBUI, SavedBackend, load_backends, save_backend
 from intrapaint.controller.image_generation.backend_detection import check_backend, entry_install_path, \
     install_url, save_found
 from intrapaint.controller.image_generation.backend_install.managed_comfyui import INSTALL_LAUNCH_COMMAND_KEY, \
@@ -59,6 +59,28 @@ class BackendDetectionTest(IntraPaintTestCase):
         self.assertEqual(save_found(self.cache, other, ''), key)
         self.assertEqual([(entry.id, entry.url, entry.install) for entry in load_backends(self.cache)],
                          [(key, 'http://localhost:8190', None)])
+
+    def test_save_running_server_reuses_local_entries(self) -> None:
+        """A running local server reuses an entry saved for the same port under another local host name, and the
+        entry saved at its kind's local default URL."""
+        default_entry = SavedBackend.create(KIND_COMFYUI, 'http://127.0.0.1:8188')
+        other_entry = SavedBackend.create(KIND_COMFYUI, 'http://127.0.0.1:8190')
+        save_backend(self.cache, default_entry)
+        save_backend(self.cache, other_entry)
+        local, other = found(servers=(server('http://localhost:8188'), server('http://localhost:8190')))
+        self.assertEqual(save_found(self.cache, local, ''), default_entry.id)
+        self.assertEqual(save_found(self.cache, other, ''), other_entry.id)
+        self.assertEqual(load_backends(self.cache), [default_entry, other_entry])
+
+    def test_save_running_install_reuses_folder_entry(self) -> None:
+        """An install saved while stopped is the entry its running server reuses, whatever URL the server is at."""
+        install = comfyui_install(launch_command=['python', 'main.py', '--port', '8190'])
+        key = save_found(self.cache, found(install)[0], 'name')
+        install.server = server('http://localhost:8190')
+        running = found(install)[0]
+        self.assertTrue(running.is_running)
+        self.assertEqual(save_found(self.cache, running, 'name'), key)
+        self.assertEqual([entry.id for entry in load_backends(self.cache)], [key])
 
     def test_save_launchable_install(self) -> None:
         """A launchable ComfyUI is saved with its launch command and port, once per folder."""

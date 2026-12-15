@@ -1,7 +1,7 @@
 """Tests the saved backend model: parsing stored entries, naming them, and which URLs are saved."""
 from intrapaint.config.saved_backends import BackendTarget, KIND_COMFYUI, KIND_WEBUI, \
-    SavedBackend, default_name, is_local_default_url, load_backends, parse_backends, remove_backend, save_backend, \
-    target_for_active_id
+    SavedBackend, default_name, find_by_url, is_local_default_url, load_backends, local_default_entry, \
+    parse_backends, remove_backend, save_backend, target_for_active_id
 from test.base_test_case import IntraPaintTestCase
 
 
@@ -40,6 +40,26 @@ class SavedBackendTest(IntraPaintTestCase):
                                     (KIND_WEBUI, 'http://192.168.1.20:7860', False)):
             with self.subTest(kind=kind, url=url):
                 self.assertEqual(is_local_default_url(kind, url), expected)
+
+    def test_local_host_names_match(self) -> None:
+        """An entry's URL matches a URL that names this computer with another local host name, at the same port."""
+        saved = SavedBackend.create(KIND_COMFYUI, 'http://127.0.0.1:8190')
+        for url, expected in (('http://localhost:8190/', saved), ('http://[::1]:8190', saved),
+                              ('localhost:8190', saved), ('http://localhost:8191', None),
+                              ('http://box:8190', None)):
+            with self.subTest(url=url):
+                self.assertIs(find_by_url([saved], KIND_COMFYUI, url), expected)
+
+    def test_local_default_entry(self) -> None:
+        """A kind's local default entry is its first entry at the local default URL, under any local host name."""
+        remote = SavedBackend.create(KIND_COMFYUI, 'http://box:8188')
+        other_port = SavedBackend.create(KIND_COMFYUI, 'http://127.0.0.1:8190')
+        first = SavedBackend.create(KIND_COMFYUI, 'http://127.0.0.1:8188')
+        second = SavedBackend.create(KIND_COMFYUI, 'http://localhost:8188')
+        backends = [remote, other_port, first, second]
+        self.assertIs(local_default_entry(backends, KIND_COMFYUI), first)
+        self.assertIsNone(local_default_entry(backends, KIND_WEBUI))
+        self.assertIsNone(local_default_entry([remote, other_port], KIND_COMFYUI))
 
     def test_default_names(self) -> None:
         """Names give the kind and host, and the port only when it isn't the kind's default."""

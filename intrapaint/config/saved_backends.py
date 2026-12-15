@@ -2,7 +2,10 @@
 
 A local server at its kind's default port is never saved by URL alone: several installs can share that port, so each
 session finds whichever one answers there by probing. Every other URL is saved as its own `SavedBackend`, and so is
-an install on this computer, whatever its URL, since its folder tells it apart.
+an install on this computer, whatever its URL, since its folder tells it apart. A saved install at the default port
+stands for that local default server in the backend list (`local_default_entry`).
+
+Every name in `LOCAL_HOSTS` names this computer, so URLs that differ only in which one they use name the same server.
 """
 import logging
 import uuid
@@ -63,12 +66,19 @@ def _split_url(url: str) -> tuple[str, str, Optional[int]]:
 
 def normalize_url(url: str) -> str:
     """Returns a URL in the form two URLs naming the same server share: no trailing slash, lowercase scheme and
-    host."""
+    host, and `localhost` for every local host name."""
     url = url.strip().rstrip('/')
     if '://' not in url:
         url = f'http://{url}'
     parts = urlsplit(url)
-    return parts._replace(scheme=parts.scheme.lower(), netloc=parts.netloc.lower()).geturl()
+    netloc = parts.netloc.lower()
+    if (parts.hostname or '').lower() in LOCAL_HOSTS:
+        try:
+            port = parts.port
+        except ValueError:
+            port = None
+        netloc = 'localhost' if port is None else f'localhost:{port}'
+    return parts._replace(scheme=parts.scheme.lower(), netloc=netloc).geturl()
 
 
 def is_local_default_url(kind: str, url: str) -> bool:
@@ -165,6 +175,13 @@ def find_by_url(backends: list[SavedBackend], kind: str, url: str) -> Optional[S
     """Returns the first entry of a kind whose URL names the same server as `url`, if any."""
     url = normalize_url(url)
     return next((backend for backend in backends if backend.kind == kind and normalize_url(backend.url) == url), None)
+
+
+def local_default_entry(backends: list[SavedBackend], kind: str) -> Optional[SavedBackend]:
+    """Returns the first entry of a kind at its local default URL, if any, which the backend list shows in place of
+    that kind's local default row."""
+    return next((backend for backend in backends
+                 if backend.kind == kind and is_local_default_url(kind, backend.url)), None)
 
 
 @dataclass(frozen=True)
