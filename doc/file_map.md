@@ -869,6 +869,8 @@ Developer tools: builds, CI checks, code generation and UI captures. None of the
   performance between commits.
 - `scripts/smoke_test_bundle.py`: Launch test for a packaged IntraPaint build: fail unless the build starts and reaches
   the editing state.
+- `scripts/test_plan.py`: Loads and validates the manual test plan: the area files under doc/testing/, its fixtures and
+  its retired IDs.
 - `scripts/timelapse.sh`: Record timelapse videos with ffmpeg, running IntraPaint with animations turned off to suppress
   excess frame updates.
 - `scripts/update_install_manifest.py`: Updates the pins in `intrapaint/resources/install_manifest.json`, reading uv

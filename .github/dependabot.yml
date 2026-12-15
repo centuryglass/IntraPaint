@@ -2,8 +2,9 @@ version: 2
 updates:
   # Proposes bumps to the pinned versions in requirements.txt and requirements-dev.txt, and CI checks each one.
   # Dependabot also reads optional-requirements.txt and requirements-glid.txt, whose GLID-3-XL constraints must stay
-  # as they are, so only dependencies that appear in neither of those are allowed here. numpy and setuptools appear in
-  # both, so they're bumped by hand with `pur`, as is pyinstaller, since its updates change the packaged builds.
+  # as they are, so only dependencies that appear in neither of those are allowed here. numpy, setuptools and PyYAML
+  # appear in them, so they're bumped by hand with `pur`, as is pyinstaller, since its updates change the packaged
+  # builds.
   #
   # Dependabot also edits the version ranges in pyproject.toml, and test/pyproject_dependencies_test.py fails when a
   # pin falls outside its range. It isn't yet confirmed that Dependabot edits the range in the same PR as the pin: if a

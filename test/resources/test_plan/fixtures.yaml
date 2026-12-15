@@ -1,0 +1,29 @@
+# Named starting states for the manual test plan (doc/testing/README.md, "Fixtures"). Automated tests load the same
+# files. `file` is relative to this directory; `setup` lists the steps that build state no file stores.
+fixtures:
+  - name: fill_regions
+    description: >-
+      fill_regions.png, a 512x512 image on one layer. On a white background: square A, pure red (#ff0000), at the top
+      left; strip B, a darker red (#e60000), touching A's right edge; square C, pure red, below A with white between
+      them; and region D, fully transparent, down the right side. Color threshold 20 joins B to A without reaching the
+      white; 150 reaches the white.
+    file: fill_regions.png
+    setup:
+      - Choose File > Open and open fill_regions.png from test/resources/test_plan/.
+
+  - name: fill_regions_new_layer
+    description: >-
+      The fill_regions image with an empty, transparent layer above it, which is the active layer.
+    file: fill_regions.png
+    setup:
+      - Load the fill_regions fixture.
+      - Choose Layer > New layer. The new, empty layer is above the image and is the active layer.
+
+  - name: sel_left_of_a
+    description: >-
+      On the fill_regions image, a rectangular selection covering the left half of square A and the white to its
+      left and above it.
+    setup:
+      - Load the fill_regions fixture.
+      - Select the Rectangle/Ellipse selection tool, with its shape set to rectangle, and drag from the image's top left corner to the middle of square A's
+        bottom edge.
