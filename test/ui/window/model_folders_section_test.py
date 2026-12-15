@@ -23,6 +23,7 @@ app = QApplication.instance() or QApplication(sys.argv)
 
 WINDOW_MODULE = 'intrapaint.ui.window.generator_setup_window'
 SECTION_MODULE = 'intrapaint.ui.window.model_folders_section'
+SCAN_MODULE = 'intrapaint.ui.window.models_section'
 
 
 class ModelFoldersSectionTest(IntraPaintTestCase):
@@ -62,7 +63,7 @@ class ModelFoldersSectionTest(IntraPaintTestCase):
         return self.detection
 
     def _expand(self, window: GeneratorSetupWindow) -> None:
-        with patch(f'{WINDOW_MODULE}.detect_local', self._detect):
+        with patch(f'{SCAN_MODULE}.detect_local', self._detect):
             window.models_section().set_expanded(True)
 
     def _saved_folders(self) -> list:
@@ -131,7 +132,7 @@ class ModelFoldersSectionTest(IntraPaintTestCase):
         checks = window.shown_checks()
         self.assertEqual(checks[0].title, 'No checkpoints found')
         self.assertEqual(window.models_section().summary(), '0 checkpoints in 2 folders')
-        with patch(f'{WINDOW_MODULE}.detect_local', self._detect):
+        with patch(f'{SCAN_MODULE}.detect_local', self._detect):
             window.check_action_buttons()[0].click()
         self.assertTrue(window.models_section().is_expanded())
         self.assertEqual(self.scans, 1)

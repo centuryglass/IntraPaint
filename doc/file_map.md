@@ -736,6 +736,8 @@ The main window and its dock system, and the secondary windows such as navigatio
   entries, EXIF tags and other embedded data.
 - `intrapaint/ui/window/model_folders_section.py`: The backend page's Models section body: the model folders a
   launchable ComfyUI reads, and its checkpoint count.
+- `intrapaint/ui/window/models_section.py`: The backend page's Models section: its body, its summary, and the scan for
+  other installs' model folders.
 - `intrapaint/ui/window/navigation_window.py`: Shows the edited image in a small viewer, with controls for moving the
   main image view and the generation area.
 - `intrapaint/ui/window/panel_dock.py`: A `QDockWidget` that hosts one main window panel and tells the panel where it is
