@@ -26,7 +26,7 @@ from typing import Any, Optional, Sequence
 
 from PySide6.QtCore import QSize, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QFont, QHideEvent, QIcon, QPalette, QShowEvent
-from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QLayout, QLineEdit, QPlainTextEdit, \
+from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QLayout, QLineEdit, \
     QPushButton, QScrollArea, QStackedWidget, QVBoxLayout, QWidget
 from sd_backend_client import DetectionResult
 
@@ -48,6 +48,7 @@ from intrapaint.controller.image_generation.image_generator import ImageGenerato
 from intrapaint.controller.image_generation.sd_generator import SDGenerator
 from intrapaint.ui.button_weight import ButtonWeight, set_button_weight
 from intrapaint.ui.layout.panel_fit import held_weakly
+from intrapaint.ui.widget.log_view import LogView
 from intrapaint.ui.widget.panel_section import PanelSection
 from intrapaint.ui.widget.status_dot import OK_COLOR
 from intrapaint.ui.window.add_backend_page import AddBackendPage
@@ -185,6 +186,8 @@ class GeneratorSetupWindow(QWidget):
         self._active_key = ''
         self._has_active_generator = False
         self._selected_key = ''
+        # The row whose Log the Log view shows, so that switching rows starts the view at the end:
+        self._log_key: Optional[str] = None
         self._polling = False
         self._row_widgets: dict[str, BackendRow] = {}
         self._rows: dict[str, ListRow] = {}
@@ -336,9 +339,7 @@ class GeneratorSetupWindow(QWidget):
         self._models_section.expanded_changed.connect(self._models_expanded)
         layout.addWidget(self._models_section)
 
-        self._log_view = QPlainTextEdit()
-        self._log_view.setReadOnly(True)
-        self._log_view.setLineWrapMode(QPlainTextEdit.LineWrapMode.WidgetWidth)
+        self._log_view = LogView()
         self._log_view.setMinimumHeight(self._log_view.fontMetrics().lineSpacing() * LOG_MIN_LINES)
         self._log_section = PanelSection(LOG_SECTION_TITLE, self._log_view, expanded=False)
         layout.addWidget(self._log_section)
@@ -977,9 +978,8 @@ class GeneratorSetupWindow(QWidget):
 
     def _refresh_log(self) -> None:
         lines = self._row_states[self._selected_key].log
-        text = '\n'.join(lines)
-        if self._log_view.toPlainText() != text:
-            self._log_view.setPlainText(text)
+        self._log_view.set_log('\n'.join(lines), scroll_to_end=self._log_key != self._selected_key)
+        self._log_key = self._selected_key
         self._log_section.set_summary(lines[-1] if lines else '')
 
 
