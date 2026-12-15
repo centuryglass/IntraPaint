@@ -1,9 +1,9 @@
 """Loads and validates the bundled install manifest, the pinned upstream downloads and versions installers use.
 
 The manifest ships in `intrapaint/resources/` and is never fetched, so each release installs exactly the versions and
-starter models its own tests ran on. `scripts/update_install_manifest.py` fills in a new `uv` pin. Every model rejects unknown keys, so a
-new manifest section needs its own model here. A manifest that fails validation is a packaging bug: callers log
-`InstallManifestError` and hide the install route rather than crash.
+starter models its own tests ran on. `scripts/update_install_manifest.py` fills in a new `uv` pin. Every model rejects
+unknown keys, so a new manifest section needs its own model here. A manifest that fails validation is a packaging bug:
+callers log `InstallManifestError` and hide the install route rather than crash.
 """
 import re
 from enum import Enum

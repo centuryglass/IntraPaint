@@ -5,7 +5,6 @@ and the window replays `output` and `progress` when it opens. Each install runs 
 whose signals carry the engine's worker-thread callbacks to the main thread before this class emits anything.
 """
 import logging
-import threading
 from collections import deque
 from dataclasses import dataclass
 from enum import Enum
@@ -16,6 +15,7 @@ from PySide6.QtCore import QObject, Signal, SignalInstance
 
 from intrapaint.controller.image_generation.backend_install.install_engine import InstallCancelledError, \
     InstallEngine, InstalledBackend, InstallError, InstallPlan, InstallProgress, InstallStepId
+from intrapaint.controller.image_generation.backend_install.worker_tasks import WorkerFlags, WorkerSet, run_worker
 from intrapaint.ui.layout.panel_fit import held_weakly
 from intrapaint.util.async_task import AsyncTask
 from intrapaint.util.main_thread import assert_main_thread
@@ -52,40 +52,27 @@ class _InstallTask(AsyncTask):
     progress_signal = Signal(object)
     outcome_signal = Signal(object)
 
-    def __init__(self, engine: InstallEngine, plan: InstallPlan, cancel: threading.Event,
-                 done: threading.Event) -> None:
-        super().__init__(partial(_run_install, engine, plan, cancel, done))
+    def __init__(self, engine: InstallEngine, plan: InstallPlan, flags: WorkerFlags) -> None:
+        super().__init__(partial(_run_install, engine, plan, flags))
 
     def signals(self) -> list[SignalInstance]:
         """Passes the progress and outcome signals to the worker."""
         return [self.progress_signal, self.outcome_signal]
 
 
-def _run_install(engine: InstallEngine, plan: InstallPlan, cancel: threading.Event, done: threading.Event,
-                 progress_signal: SignalInstance, outcome_signal: SignalInstance) -> None:
-    """Runs `plan` and emits its outcome. Runs on the worker thread, and sets `done` once the engine returns."""
-    try:
-        installed = engine.run(plan, progress_signal.emit, cancel.is_set)
-        outcome = InstallOutcome(InstallResult.SUCCEEDED, installed)
-    except InstallCancelledError as err:
-        outcome = InstallOutcome(InstallResult.CANCELLED, step=err.step, message=str(err))
-    except InstallError as err:
-        outcome = InstallOutcome(InstallResult.FAILED, step=err.step, message=str(err))
-    except Exception as err:  # pylint: disable=broad-exception-caught
-        # Any other error would end the worker silently, leaving the install shown as running forever:
-        logger.exception('Install failed unexpectedly')
-        outcome = InstallOutcome(InstallResult.FAILED, message=f'{type(err).__name__}: {err}')
-    finally:
-        done.set()
-    outcome_signal.emit(outcome)
+def _run_install(engine: InstallEngine, plan: InstallPlan, flags: WorkerFlags, progress_signal: SignalInstance,
+                 outcome_signal: SignalInstance) -> None:
+    """Runs `plan` and emits its outcome. Runs on the worker thread."""
 
+    def install() -> InstallOutcome:
+        try:
+            return InstallOutcome(InstallResult.SUCCEEDED, engine.run(plan, progress_signal.emit, flags.cancel.is_set))
+        except InstallCancelledError as err:
+            return InstallOutcome(InstallResult.CANCELLED, step=err.step, message=str(err))
+        except InstallError as err:
+            return InstallOutcome(InstallResult.FAILED, step=err.step, message=str(err))
 
-@dataclass
-class _Running:
-    """One running install's task and its cancel and done flags."""
-    task: _InstallTask
-    cancel: threading.Event
-    done: threading.Event
+    run_worker(install, lambda message: InstallOutcome(InstallResult.FAILED, message=message), flags, outcome_signal)
 
 
 class BackendInstaller(QObject):
@@ -103,7 +90,7 @@ class BackendInstaller(QObject):
 
     def __init__(self, parent: Optional[QObject] = None) -> None:
         super().__init__(parent)
-        self._running: dict[str, _Running] = {}
+        self._running = WorkerSet()
         self._output: dict[str, deque[str]] = {}
         self._progress: dict[str, InstallProgress] = {}
 
@@ -126,12 +113,11 @@ class BackendInstaller(QObject):
         assert_main_thread('BackendInstaller.install')
         if entry_id in self._running:
             return False
-        cancel = threading.Event()
-        done = threading.Event()
-        task = _InstallTask(engine, plan, cancel, done)
+        flags = WorkerFlags()
+        task = _InstallTask(engine, plan, flags)
         task.progress_signal.connect(held_weakly(partial(self._on_progress, entry_id)))
         task.outcome_signal.connect(held_weakly(partial(self._on_outcome, entry_id)))
-        self._running[entry_id] = _Running(task, cancel, done)
+        self._running.add(entry_id, task, flags)
         self._output[entry_id] = deque(maxlen=LOG_KEEP_LINES)
         self._progress.pop(entry_id, None)
         self.install_started.emit(entry_id)
@@ -140,19 +126,14 @@ class BackendInstaller(QObject):
 
     def cancel(self, entry_id: str) -> None:
         """Asks an entry's running install to stop. It ends with `InstallResult.CANCELLED` once the engine notices."""
-        running = self._running.get(entry_id)
-        if running is not None:
-            running.cancel.set()
+        self._running.cancel(entry_id)
 
     def shutdown(self) -> None:
         """Cancels every running install and waits for each engine to stop, up to `SHUTDOWN_WAIT_SECONDS` apiece. For
         app quit. The entries keep their pending install, so the next session offers to resume it."""
         assert_main_thread('BackendInstaller.shutdown')
-        for running in self._running.values():
-            running.cancel.set()
-        for entry_id, running in self._running.items():
-            if not running.done.wait(SHUTDOWN_WAIT_SECONDS):
-                logger.warning(f'The install of backend {entry_id} did not stop in time')
+        self._running.cancel_all_and_wait(SHUTDOWN_WAIT_SECONDS, lambda entry_id: logger.warning(
+            f'The install of backend {entry_id} did not stop in time'))
 
     def _on_progress(self, entry_id: str, progress: InstallProgress) -> None:
         if entry_id not in self._running:
@@ -163,7 +144,7 @@ class BackendInstaller(QObject):
         self.install_progress.emit(entry_id, progress)
 
     def _on_outcome(self, entry_id: str, outcome: InstallOutcome) -> None:
-        self._running.pop(entry_id, None)
+        self._running.remove(entry_id)
         self._progress.pop(entry_id, None)
         if outcome.result == InstallResult.FAILED:
             logger.warning(f'Installing backend {entry_id} failed: {outcome.message}')

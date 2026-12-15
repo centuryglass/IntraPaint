@@ -5,7 +5,6 @@ and the window shows `progress` when it opens. Each download runs `download_file
 carry the worker thread's reports to the main thread before this class emits anything.
 """
 import logging
-import threading
 from dataclasses import dataclass
 from enum import Enum
 from functools import partial
@@ -19,6 +18,7 @@ from intrapaint.controller.image_generation.backend_install.download import Chec
     DownloadCancelledError, DownloadError, InsufficientDiskSpaceError, download_file
 from intrapaint.controller.image_generation.backend_install.install_manifest import StarterModel
 from intrapaint.controller.image_generation.backend_install.model_folders import own_models_folder
+from intrapaint.controller.image_generation.backend_install.worker_tasks import WorkerFlags, WorkerSet, run_worker
 from intrapaint.ui.layout.panel_fit import held_weakly
 from intrapaint.util.async_task import AsyncTask
 from intrapaint.util.main_thread import assert_main_thread
@@ -87,19 +87,17 @@ class _DownloadTask(AsyncTask):
     progress_signal = Signal(object)
     outcome_signal = Signal(object)
 
-    def __init__(self, download: DownloadFunction, model: StarterModel, target: Path,
-                 cancel: threading.Event, done: threading.Event) -> None:
-        super().__init__(partial(_run_download, download, model, target, cancel, done))
+    def __init__(self, download: DownloadFunction, model: StarterModel, target: Path, flags: WorkerFlags) -> None:
+        super().__init__(partial(_run_download, download, model, target, flags))
 
     def signals(self) -> list[SignalInstance]:
         """Passes the progress and outcome signals to the worker."""
         return [self.progress_signal, self.outcome_signal]
 
 
-def _run_download(download: DownloadFunction, model: StarterModel, target: Path, cancel: threading.Event,
-                  done: threading.Event, progress_signal: SignalInstance, outcome_signal: SignalInstance) -> None:
-    """Downloads `model` to `target` and emits its outcome. Runs on the worker thread, and sets `done` once the
-    download returns."""
+def _run_download(download: DownloadFunction, model: StarterModel, target: Path, flags: WorkerFlags,
+                  progress_signal: SignalInstance, outcome_signal: SignalInstance) -> None:
+    """Downloads `model` to `target` and emits its outcome. Runs on the worker thread."""
     last_percent = -1
 
     def report(downloaded: int, _total: Optional[int]) -> None:
@@ -109,34 +107,21 @@ def _run_download(download: DownloadFunction, model: StarterModel, target: Path,
             last_percent = progress.percent
             progress_signal.emit(progress)
 
-    try:
-        download(model.file.url, target, model.file.sha256, expected_size=model.file.size, progress=report,
-                 is_cancelled=cancel.is_set)
-        outcome = DownloadOutcome(model, DownloadResult.SUCCEEDED)
-    except DownloadCancelledError as err:
-        outcome = DownloadOutcome(model, DownloadResult.CANCELLED, str(err))
-    except InsufficientDiskSpaceError as err:
-        outcome = DownloadOutcome(model, DownloadResult.NO_SPACE, str(err), err.required, err.available)
-    except ChecksumMismatchError as err:
-        outcome = DownloadOutcome(model, DownloadResult.CHECKSUM_MISMATCH, str(err))
-    except (DownloadError, requests.RequestException, OSError) as err:
-        outcome = DownloadOutcome(model, DownloadResult.FAILED, str(err))
-    except Exception as err:  # pylint: disable=broad-exception-caught
-        # Any other error would end the worker silently, leaving the download shown as running forever:
-        logger.exception('Model download failed unexpectedly')
-        outcome = DownloadOutcome(model, DownloadResult.FAILED, f'{type(err).__name__}: {err}')
-    finally:
-        done.set()
-    outcome_signal.emit(outcome)
+    def fetch() -> DownloadOutcome:
+        try:
+            download(model.file.url, target, model.file.sha256, expected_size=model.file.size, progress=report,
+                     is_cancelled=flags.cancel.is_set)
+            return DownloadOutcome(model, DownloadResult.SUCCEEDED)
+        except DownloadCancelledError as err:
+            return DownloadOutcome(model, DownloadResult.CANCELLED, str(err))
+        except InsufficientDiskSpaceError as err:
+            return DownloadOutcome(model, DownloadResult.NO_SPACE, str(err), err.required, err.available)
+        except ChecksumMismatchError as err:
+            return DownloadOutcome(model, DownloadResult.CHECKSUM_MISMATCH, str(err))
+        except (DownloadError, requests.RequestException, OSError) as err:
+            return DownloadOutcome(model, DownloadResult.FAILED, str(err))
 
-
-@dataclass
-class _Running:
-    """One running download's task, its latest progress, and its cancel and done flags."""
-    task: _DownloadTask
-    cancel: threading.Event
-    done: threading.Event
-    progress: DownloadProgress
+    run_worker(fetch, lambda message: DownloadOutcome(model, DownloadResult.FAILED, message), flags, outcome_signal)
 
 
 class ModelDownloader(QObject):
@@ -157,7 +142,8 @@ class ModelDownloader(QObject):
     def __init__(self, parent: Optional[QObject] = None, download: DownloadFunction = download_file) -> None:
         super().__init__(parent)
         self._download = download
-        self._running: dict[str, _Running] = {}
+        self._running = WorkerSet()
+        self._progress: dict[str, DownloadProgress] = {}
 
     def is_downloading(self, entry_id: str) -> bool:
         """Returns whether an entry's download has yet to emit `download_finished`."""
@@ -165,8 +151,7 @@ class ModelDownloader(QObject):
 
     def progress(self, entry_id: str) -> Optional[DownloadProgress]:
         """Returns the latest progress of an entry's running download, or None if none runs."""
-        running = self._running.get(entry_id)
-        return None if running is None else running.progress
+        return self._progress.get(entry_id) if entry_id in self._running else None
 
     def download(self, entry_id: str, model: StarterModel, install_path: str) -> bool:
         """Starts downloading `model` into the checkpoints folder of the install at `install_path`, returning whether
@@ -174,41 +159,36 @@ class ModelDownloader(QObject):
         assert_main_thread('ModelDownloader.download')
         if entry_id in self._running:
             return False
-        cancel = threading.Event()
-        done = threading.Event()
-        task = _DownloadTask(self._download, model, starter_model_path(install_path, model), cancel, done)
+        flags = WorkerFlags()
+        task = _DownloadTask(self._download, model, starter_model_path(install_path, model), flags)
         task.progress_signal.connect(held_weakly(partial(self._on_progress, entry_id)))
         task.outcome_signal.connect(held_weakly(partial(self._on_outcome, entry_id)))
-        self._running[entry_id] = _Running(task, cancel, done, DownloadProgress(model, 0, model.file.size))
+        self._running.add(entry_id, task, flags)
+        self._progress[entry_id] = DownloadProgress(model, 0, model.file.size)
         self.download_started.emit(entry_id, model)
         task.start()
         return True
 
     def cancel(self, entry_id: str) -> None:
         """Asks an entry's running download to stop. It ends with `DownloadResult.CANCELLED` after its next chunk."""
-        running = self._running.get(entry_id)
-        if running is not None:
-            running.cancel.set()
+        self._running.cancel(entry_id)
 
     def shutdown(self) -> None:
         """Cancels every running download and waits for each to stop, up to `SHUTDOWN_WAIT_SECONDS` apiece. For app
         quit. Each keeps its `.part` file, so downloading the model again resumes it."""
         assert_main_thread('ModelDownloader.shutdown')
-        for running in self._running.values():
-            running.cancel.set()
-        for entry_id, running in self._running.items():
-            if not running.done.wait(SHUTDOWN_WAIT_SECONDS):
-                logger.warning(f'The model download for backend {entry_id} did not stop in time')
+        self._running.cancel_all_and_wait(SHUTDOWN_WAIT_SECONDS, lambda entry_id: logger.warning(
+            f'The model download for backend {entry_id} did not stop in time'))
 
     def _on_progress(self, entry_id: str, progress: DownloadProgress) -> None:
-        running = self._running.get(entry_id)
-        if running is None:
+        if entry_id not in self._running:
             return
-        running.progress = progress
+        self._progress[entry_id] = progress
         self.download_progress.emit(entry_id, progress)
 
     def _on_outcome(self, entry_id: str, outcome: DownloadOutcome) -> None:
-        self._running.pop(entry_id, None)
+        self._running.remove(entry_id)
+        self._progress.pop(entry_id, None)
         if outcome.result not in (DownloadResult.SUCCEEDED, DownloadResult.CANCELLED):
             logger.warning(f'Downloading {outcome.model.id} for backend {entry_id} failed: {outcome.message}')
         self.download_finished.emit(entry_id, outcome)

@@ -8,7 +8,7 @@ from unittest.mock import patch
 from PySide6.QtCore import QCoreApplication, QThreadPool
 from PySide6.QtWidgets import QApplication
 
-from intrapaint.controller.image_generation.backend_install import backend_installer
+from intrapaint.controller.image_generation.backend_install import worker_tasks
 from intrapaint.controller.image_generation.backend_install.backend_installer import BackendInstaller, \
     InstallOutcome, InstallResult
 from intrapaint.controller.image_generation.backend_install.install_engine import InstallError, InstallProgress, \
@@ -102,7 +102,7 @@ class BackendInstallerTest(IntraPaintTestCase):
     def test_unexpected_error_fails(self) -> None:
         """An error the engine doesn't wrap still ends the install, as a failure naming it."""
         self.engine.error = lambda: RuntimeError('boom')  # type: ignore[assignment,return-value]
-        with self._queue_tasks(), patch.object(backend_installer.logger, 'exception'):
+        with self._queue_tasks(), patch.object(worker_tasks.logger, 'exception'):
             self.installer.install('entry', self.engine, self.plan)
             self._run_queued()
         outcome = self._finished_outcome()

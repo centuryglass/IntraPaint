@@ -1,4 +1,5 @@
 """Tests startup generator selection and `GeneratorManager`'s switching, with a main window and no `AppController`."""
+import tempfile
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterator, Optional
@@ -16,9 +17,12 @@ from intrapaint.config.cache import Cache
 from intrapaint.controller.generator_manager import GeneratorManager, GeneratorSet, choose_initial_generator, \
     GENERATION_MODE_AUTO, GENERATION_MODE_COMFYUI, GENERATION_MODE_LOCAL_GLID, GENERATION_MODE_NONE, \
     GENERATION_MODE_SD_WEBUI, GENERATION_MODE_TEST, GENERATION_MODE_WEB_GLID
-from intrapaint.controller.image_generation.backend_install import backend_installer
+from intrapaint.controller.image_generation.backend_install import backend_installer, model_downloader
 from intrapaint.controller.image_generation.backend_install.backend_launcher import BackendLauncher
 from intrapaint.controller.image_generation.backend_install.install_engine import Accelerator
+from intrapaint.controller.image_generation.backend_install.install_manifest import load_install_manifest
+from intrapaint.controller.image_generation.backend_install.model_downloader import DownloadResult, \
+    ModelDownloader, is_downloaded
 from intrapaint.controller.image_generation.backend_install.managed_comfyui import PendingInstall, \
     new_install_dict, pending_install
 from intrapaint.controller.image_generation.backend_status import BackendState, BackendStatus
@@ -39,10 +43,12 @@ from intrapaint.util.shared_constants import EDIT_MODE_TXT2IMG
 from test.base_test_case import IntraPaintTestCase
 from test.controller.image_generation.backend_install.fake_install_engine import FAKE_ENGINE_ID, NVIDIA_PROFILE, \
     FakeInstallEngine
+from test.controller.image_generation.backend_install.model_downloader_test import FakeDownload
 from test.controller.image_generation.backend_install.fake_managed_processes import FakeManagedProcesses, \
     launchable_entry
 
 MANAGER_MODULE = 'intrapaint.controller.generator_manager'
+MODEL = load_install_manifest().models[0]
 
 class _FakeGenerator:
     """Stands in for a generator in `choose_initial_generator`, which only checks availability and sets targets."""
@@ -215,10 +221,12 @@ class GeneratorManagerTest(IntraPaintTestCase):
         self.processes = FakeManagedProcesses()
         self.processes.start()
         self.install_engine = FakeInstallEngine()
+        self.download = FakeDownload()
         self.manager = GeneratorManager(self.window, image_stack, self.app_state, args, self.settings, self.app_config,
                                         self.cache, self.key_config, self.a1111_config, self.placed.append,
                                         launcher=BackendLauncher(managed_factory=self.processes.factory),
-                                        install_engines=[self.install_engine])
+                                        install_engines=[self.install_engine],
+                                        downloader=ModelDownloader(download=self.download))
         self.manager.generation_menu.build_menus()
         self.loaded: list[Optional[ImageGenerator]] = []
         self.manager.generator_changed.connect(self.loaded.append)
@@ -226,6 +234,7 @@ class GeneratorManagerTest(IntraPaintTestCase):
     def tearDown(self) -> None:
         self.processes.stop()
         super().tearDown()
+
 
     def test_initial_generator_follows_mode(self) -> None:
         """`load_initial_generator` loads the generator the mode names, and reports it once."""
@@ -712,3 +721,47 @@ class GeneratorManagerTest(IntraPaintTestCase):
         self.assertFalse(self.manager.installer.is_installing(entry_id))
         self.assertEqual(window.status_text()[0], 'Install stopped')
         self.assertIsNotNone(pending_install(load_backends(self.cache)[0].install))
+
+    # Downloading starter models:
+
+    def _temp_install_path(self) -> str:
+        temp_dir = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
+        self.addCleanup(temp_dir.cleanup)
+        return str(Path(temp_dir.name) / 'ComfyUI')
+
+    def test_window_download_reaches_the_install(self) -> None:
+        """A starter model the window asks for downloads into the entry's install, and the window shows its progress
+        and end."""
+        install_path = self._temp_install_path()
+        entry = launchable_entry(install_path, 8189)
+        self.cache.set(Cache.BACKENDS, [entry.to_json()])
+        self.manager.load_image_generator(self.manager.generators.null)
+        window = self._open_setup_window()
+        finished: list = []
+        window.download_model_requested.emit(entry.id, MODEL)
+        self.manager.downloader.download_finished.connect(lambda _key, outcome: finished.append(outcome.result))
+        self.assertTrue(self.manager.downloader.is_downloading(entry.id))
+        self.assertEqual(window.models_section().summary(), f'Downloading {MODEL.name}, 0%')
+        self.processes.run_tasks()
+        self.assertEqual(finished, [DownloadResult.SUCCEEDED])
+        self.assertEqual(self.download.calls[0]['url'], MODEL.file.url)
+        self.assertTrue(is_downloaded(install_path, MODEL))
+        self.assertNotIn('Downloading', window.models_section().summary())
+
+    def test_reopened_window_shows_a_running_download(self) -> None:
+        """A download that began before the window was rebuilt shows its progress once the window reopens, and
+        quitting cancels it."""
+        install_path = self._temp_install_path()
+        entry = launchable_entry(install_path, 8189)
+        self.cache.set(Cache.BACKENDS, [entry.to_json()])
+        self.manager.load_image_generator(self.manager.generators.null)
+        self.manager.downloader.download(entry.id, MODEL, install_path)
+        window = self._open_setup_window()
+        self.assertEqual(window.models_section().summary(), f'Downloading {MODEL.name}, 0%')
+        with patch.object(model_downloader, 'SHUTDOWN_WAIT_SECONDS', 0), \
+                patch.object(backend_installer, 'SHUTDOWN_WAIT_SECONDS', 0), \
+                self.assertLogs(model_downloader.logger, 'WARNING'):
+            self.manager.shutdown()
+        self.processes.run_tasks()
+        self.assertFalse(self.manager.downloader.is_downloading(entry.id))
+        self.assertFalse(is_downloaded(install_path, MODEL))

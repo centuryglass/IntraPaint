@@ -9,7 +9,9 @@ window's Start runs an install without loading its generator. Loading any other 
 launcher started.
 
 The setup window's "Install ComfyUI" runs through a `BackendInstaller`, which keeps running while the window is
-closed. Quitting cancels it, and the saved entry keeps its pending install, so a later session can resume it.
+closed. Quitting cancels it, and the saved entry keeps its pending install, so a later session can resume it. Starter
+model downloads from the window's Models section run the same way, through a `ModelDownloader`; a cancelled download
+keeps its partial file, so downloading the model again resumes it.
 
 When auto-detection at startup finds nothing to load, launch or start later, `offer_setup_at_startup` opens the setup
 window on its add page with the page's startup footer, once per launch. The footer's "Don't show at startup" writes
@@ -29,6 +31,7 @@ from intrapaint.config.a1111_config import A1111Config
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
+from intrapaint.controller.image_generation.backend_detection import entry_install_path
 from intrapaint.controller.image_generation.backend_install.backend_installer import BackendInstaller, \
     InstallOutcome
 from intrapaint.controller.image_generation.backend_install.backend_launcher import BackendLauncher
@@ -36,8 +39,9 @@ from intrapaint.controller.image_generation.backend_install.comfy_cli_engine imp
 from intrapaint.controller.image_generation.backend_install.install_engine import InstallEngine, InstallPlan, \
     InstallProgress, InstallStepId
 from intrapaint.controller.image_generation.backend_install.install_manifest import InstallManifestError, \
-    load_install_manifest
+    StarterModel, load_install_manifest
 from intrapaint.controller.image_generation.backend_install.managed_comfyui import WaitResult
+from intrapaint.controller.image_generation.backend_install.model_downloader import DownloadOutcome, ModelDownloader
 from intrapaint.controller.image_generation.backend_status import BackendState, probe_backend
 from intrapaint.controller.image_generation.glid3_webservice_generator import Glid3WebserviceGenerator
 from intrapaint.controller.image_generation.glid3_xl_generator import Glid3XLGenerator
@@ -194,6 +198,16 @@ def build_install_engines() -> list[InstallEngine]:
         return []
 
 
+def load_starter_models() -> tuple[StarterModel, ...]:
+    """Returns the starter models in the bundled install manifest. A manifest that won't load is logged, and offers
+    none."""
+    try:
+        return load_install_manifest().models
+    except InstallManifestError as err:
+        logger.error(f'Starter model downloads are unavailable: {err}')
+        return ()
+
+
 def _answers(target: BackendTarget) -> bool:
     """Returns whether a server answers as its kind, with or without a login. Blocks for a network check."""
     return probe_backend(target.kind, target.url).state != BackendState.UNREACHABLE
@@ -213,7 +227,9 @@ class GeneratorManager(QObject):
                  a1111_config: A1111Config, place_window: Callable[[QWidget], None],
                  window_task_runner: Optional[TaskRunner] = None, launcher: Optional[BackendLauncher] = None,
                  installer: Optional[BackendInstaller] = None,
-                 install_engines: Optional[Sequence[InstallEngine]] = None) -> None:
+                 install_engines: Optional[Sequence[InstallEngine]] = None,
+                 downloader: Optional[ModelDownloader] = None,
+                 starter_models: Optional[Sequence[StarterModel]] = None) -> None:
         """Builds every generator and the Generation menu. The menu is built with `generation_menu.build_menus()`,
         and no generator loads until `load_initial_generator`.
 
@@ -249,6 +265,10 @@ class GeneratorManager(QObject):
             Runs the installs the setup window asks for.
         install_engines: Sequence[InstallEngine], optional
             The engines the setup window may install with. Defaults to `build_install_engines`'s. Tests pass a fake.
+        downloader: ModelDownloader, optional
+            Runs the starter model downloads the setup window asks for. Tests pass one with a fake download.
+        starter_models: Sequence[StarterModel], optional
+            The models the setup window offers to download. Defaults to `load_starter_models`'s.
         """
         super().__init__()
         self._window = window
@@ -276,6 +296,11 @@ class GeneratorManager(QObject):
         self._installer.install_started.connect(self._install_started)
         self._installer.install_progress.connect(self._install_progress)
         self._installer.install_finished.connect(self._install_finished)
+        self._starter_models = load_starter_models() if starter_models is None else tuple(starter_models)
+        self._downloader = ModelDownloader(self) if downloader is None else downloader
+        self._downloader.download_started.connect(self._download_progress)
+        self._downloader.download_progress.connect(self._download_progress)
+        self._downloader.download_finished.connect(self._download_finished)
         # Entries whose generator loads once their launch is ready. A launch from the setup window's Start isn't here:
         self._connect_on_ready: set[str] = set()
         # Whether `offer_setup_at_startup` opens the setup window, set by `load_initial_generator`:
@@ -330,6 +355,11 @@ class GeneratorManager(QObject):
     def installer(self) -> BackendInstaller:
         """Runs the installs the setup window asks for."""
         return self._installer
+
+    @property
+    def downloader(self) -> ModelDownloader:
+        """Returns the downloader that runs the setup window's starter model downloads."""
+        return self._downloader
 
     def load_initial_generator(self) -> None:
         """Loads the generator `choose_initial_generator` picks from the command line arguments.
@@ -394,6 +424,7 @@ class GeneratorManager(QObject):
         """Cancels running installs and waits for them, and stops the installs IntraPaint started whose "Stop on exit"
         is on. `AppController` calls this on quit."""
         self._installer.shutdown()
+        self._downloader.shutdown()
         self._launcher.shutdown()
 
     def load_backend(self, backend: SavedBackend) -> None:
@@ -544,6 +575,24 @@ class GeneratorManager(QObject):
         if self._setup_window is not None:
             self._setup_window.show_install_finished(entry_id, outcome)
 
+    def _download_from_window(self, entry_id: str, model: StarterModel) -> None:
+        """Downloads a starter model into the install of a saved entry the setup window chose it for."""
+        entry = self._saved_entry(entry_id)
+        install_path = None if entry is None else entry_install_path(entry)
+        if install_path is None:
+            logger.error(f'Backend {entry_id} has no install to download {model.id} into')
+            return
+        self._downloader.download(entry_id, model, install_path)
+
+    def _download_progress(self, entry_id: str, *_args) -> None:
+        progress = self._downloader.progress(entry_id)
+        if self._setup_window is not None and progress is not None:
+            self._setup_window.show_download_progress(entry_id, progress)
+
+    def _download_finished(self, entry_id: str, outcome: DownloadOutcome) -> None:
+        if self._setup_window is not None:
+            self._setup_window.show_download_finished(entry_id, outcome)
+
     def _disconnect_from_window(self) -> None:
         """Switches to the null generator, for manual editing only."""
         self.load_image_generator(self._generators.null)
@@ -629,7 +678,7 @@ class GeneratorManager(QObject):
             dev = [generators.test] if self._args.dev or self._generator == generators.test else []
             self._setup_window = GeneratorSetupWindow(self._cache, [generators.sd_webui, generators.sd_comfyui], legacy,
                                                       dev, self._window_task_runner, self._app_config,
-                                                      self._install_engines)
+                                                      self._install_engines, self._starter_models)
             self._setup_window.use_backend_requested.connect(self._use_backend_from_window)
             self._setup_window.use_generator_requested.connect(self._use_generator_from_window)
             self._setup_window.disconnect_requested.connect(self._disconnect_from_window)
@@ -639,6 +688,8 @@ class GeneratorManager(QObject):
             self._setup_window.launch_settings_changed.connect(self._launch_settings_changed)
             self._setup_window.install_requested.connect(self._install_from_window)
             self._setup_window.cancel_install_requested.connect(self._installer.cancel)
+            self._setup_window.download_model_requested.connect(self._download_from_window)
+            self._setup_window.cancel_download_requested.connect(self._downloader.cancel)
             self._setup_window.add_page().skip_at_startup_changed.connect(self._save_skip_at_startup)
             self._replay_launches(self._setup_window)
         self._setup_window.mark_active_generator(self._generator)
@@ -665,6 +716,7 @@ class GeneratorManager(QObject):
                     window.show_install_progress(entry.id, InstallProgress(step, None, line))
                 if progress is not None:
                     window.show_install_progress(entry.id, InstallProgress(step, progress.fraction, None))
+            self._download_progress(entry.id)
             for line in self._launcher.output(entry.id):
                 window.show_launch_output(entry.id, line)
             if self._launcher.is_running(entry.id):

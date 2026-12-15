@@ -69,7 +69,7 @@ ACTION_LABELS = {
     CheckAction.OPEN_FOLDER: _tr('Open folder'),
     CheckAction.RETRY: _tr('Retry'),
     CheckAction.OPEN_GUIDE: _tr('Setup guide'),
-    CheckAction.SHOW_MODELS: _tr('Model folders')
+    CheckAction.SHOW_MODELS: _tr('Models')
 }
 
 
@@ -141,8 +141,8 @@ LAUNCHABLE_DETAIL = _tr('"Use this image generator" starts it.')
 WEBUI_NOT_RUNNING_DETAIL = _tr("IntraPaint doesn't start Forge or A1111. Run webui-user.bat (webui-user.sh on Linux "
                                'and macOS) with --api, then Retry.')
 OWNED_NOT_RUNNING_DETAIL = _tr('Start it from {app}, then Retry.')
-NO_CHECKPOINTS_LAUNCHABLE_DETAIL = _tr('Add a folder that holds Stable Diffusion checkpoints under Models, then '
-                                       'restart. The setup guide lists where to get a checkpoint.')
+NO_CHECKPOINTS_LAUNCHABLE_DETAIL = _tr('Download a starter model under Models, or add a folder that holds Stable '
+                                       'Diffusion checkpoints there and restart.')
 NO_CHECKPOINTS_DETAIL = _tr("Put a Stable Diffusion checkpoint in the image generator's models folder, then restart "
                             'it. The setup guide lists where to get one.')
 SERVER_PASSED = _tr('The server answers')

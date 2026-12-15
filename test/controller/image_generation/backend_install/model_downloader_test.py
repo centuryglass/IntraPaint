@@ -11,6 +11,7 @@ import requests
 from PySide6.QtCore import QCoreApplication, QThreadPool
 from PySide6.QtWidgets import QApplication
 
+from intrapaint.controller.image_generation.backend_install import worker_tasks
 from intrapaint.controller.image_generation.backend_install.download import ChecksumMismatchError, \
     DownloadCancelledError, InsufficientDiskSpaceError
 from intrapaint.controller.image_generation.backend_install.install_manifest import load_install_manifest
@@ -160,6 +161,14 @@ class ModelDownloaderTest(IntraPaintTestCase):
                 outcome = self._download_queued()
                 self.assertEqual((outcome.result, outcome.message), (result, str(error())))
                 self.assertFalse(is_downloaded(self.install_path, MODEL))
+
+    def test_unexpected_error_fails(self) -> None:
+        """An error the download function doesn't raise on purpose still ends the download, as a failure naming
+        it."""
+        self.fake.error = lambda: RuntimeError('boom')
+        with patch.object(worker_tasks.logger, 'exception'):
+            outcome = self._download_queued()
+        self.assertEqual((outcome.result, outcome.message), (DownloadResult.FAILED, 'RuntimeError: boom'))
 
     def test_no_space(self) -> None:
         """A full drive reports the bytes needed and free."""

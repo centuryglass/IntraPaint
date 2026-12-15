@@ -130,6 +130,8 @@ Installing the Stable Diffusion backends IntraPaint can generate with.
   launched ComfyUI reads in place, as a saved backend entry stores them.
 - `intrapaint/controller/image_generation/backend_install/process_records.py`: Records the ComfyUI processes IntraPaint
   launches, and stops those a previous IntraPaint left running.
+- `intrapaint/controller/image_generation/backend_install/worker_tasks.py`: Keyed worker tasks for backend installs and
+  downloads: their cancel and done flags, outcomes, and stopping at quit.
 
 ## `intrapaint/controller/image_generation/sd_adapters`
 
@@ -698,7 +700,7 @@ The main window and its dock system, and the secondary windows such as navigatio
 - `intrapaint/ui/window/backend_list_widgets.py`: The backend window's list rows, badges, status strip, and the labels
   both of its pages use.
 - `intrapaint/ui/window/backend_row_state.py`: What the backend window knows about each list row: its status, Log,
-  launch, install and checks, and its state text.
+  launch, install, download and checks.
 - `intrapaint/ui/window/backend_rows.py`: The backend window's list rows: saved backends, unsaved local default servers
   and "Other" generators, by key.
 - `intrapaint/ui/window/default_layouts.py`: Bundled dock layouts `MainWindow.reset_dock_layout` picks between by window
@@ -738,8 +740,8 @@ The main window and its dock system, and the secondary windows such as navigatio
   entries, EXIF tags and other embedded data.
 - `intrapaint/ui/window/model_folders_section.py`: The backend page's Models section body: the model folders a
   launchable ComfyUI reads, and its checkpoint count.
-- `intrapaint/ui/window/models_section.py`: The backend page's Models section: its body, its summary, and the scan for
-  other installs' model folders.
+- `intrapaint/ui/window/models_section.py`: The backend page's Models section: model folders, starter model downloads,
+  and the scan for other installs' folders.
 - `intrapaint/ui/window/navigation_window.py`: Shows the edited image in a small viewer, with controls for moving the
   main image view and the generation area.
 - `intrapaint/ui/window/panel_dock.py`: A `QDockWidget` that hosts one main window panel and tells the panel where it is
@@ -760,6 +762,8 @@ The main window and its dock system, and the secondary windows such as navigatio
 - `intrapaint/ui/window/saved_layouts.py`: Named dock layouts, stored in the `Cache.SAVED_LAYOUTS` dict.
 - `intrapaint/ui/window/standalone_metadata_window.py`: The metadata window of the standalone metadata mode
   (`IntraPaint.py --metadata`), which edits a file directly.
+- `intrapaint/ui/window/starter_model_downloads.py`: The Models section's starter model list: each curated model to
+  download into a launchable install, and progress.
 - `intrapaint/ui/window/window_geometry.py`: Saves and restores top-level window geometry without letting saved values
   outrank the current displays.
 
