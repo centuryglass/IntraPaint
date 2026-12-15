@@ -6,6 +6,7 @@ import tempfile
 import threading
 from pathlib import Path
 from typing import Any, Callable, Optional, Sequence
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from PySide6.QtCore import QThread
@@ -19,13 +20,17 @@ from intrapaint.controller.image_generation.backend_install.managed_comfyui impo
     INSTALL_OWNER_KEY, INSTALL_PATH_KEY, INSTALL_PENDING_KEY, INSTALL_PORT_KEY, INSTALL_STOP_ON_EXIT_KEY, \
     InstallOwner, ManagedComfyUI, PendingInstall, WaitResult, completed_install, install_dict, new_install_dict, \
     next_install_dir, next_install_port, pending_install
+from intrapaint.controller.image_generation.backend_install.process_records import ProcessRecords
 from intrapaint.util.async_task import AsyncTask
 from intrapaint.util.shared_constants import DATA_DIR, PROJECT_DIR
 from test.base_test_case import IntraPaintTestCase
+from test.controller.image_generation.backend_install.fake_managed_processes import FakeProcessTable
 
 INSTALL_PATH = '/opt/ComfyUI'
 LAUNCH_COMMAND = ['/opt/ComfyUI/venv/bin/python', '/opt/ComfyUI/main.py', '--lowvram']
 PORT = 8189
+OWNER_PID = 10
+RECORDED_PID = 4242
 URL = f'http://127.0.0.1:{PORT}'
 
 
@@ -34,8 +39,10 @@ class _FakeRunner:
 
     def __init__(self, launch_command: list[str], cwd: str, port: int,
                  on_log: Callable[[str], None], on_state: Callable[[ManagedState], None],
-                 extra_model_paths_configs: Sequence[str] = ()) -> None:
+                 extra_model_paths_configs: Sequence[str] = (),
+                 process_factory: Optional[Callable[[list[str], str, dict[str, str]], Any]] = None) -> None:
         self.arguments = (list(launch_command), cwd, port)
+        self.process_factory = process_factory
         self.extra_model_paths_configs = list(extra_model_paths_configs)
         self.on_log = on_log
         self.on_state = on_state
@@ -48,10 +55,12 @@ class _FakeRunner:
         self.wait_calls: list[tuple[float, Optional[threading.Event]]] = []
 
     def start(self) -> None:
-        """Raise `start_error`, or report `STARTING`."""
+        """Raise `start_error`, or launch through `process_factory` if given and report `STARTING`."""
         self.started += 1
         if self.start_error is not None:
             raise self.start_error()
+        if self.process_factory is not None:
+            self.process_factory(list(self.arguments[0]), self.arguments[1], {})
         self.on_state(ManagedState.STARTING)
 
     def wait_until_ready(self, timeout: float = 0.0, cancel: Optional[threading.Event] = None) -> None:
@@ -260,6 +269,43 @@ class ManagedComfyUITest(IntraPaintTestCase):
         self.managed.stop_blocking(grace_seconds=1.5)
         self.assertEqual(self.runner.stop_grace, [1.5])
         self.assertEqual(self.started_tasks, [])
+
+    def _recording_managed(self, records_dir: str) -> ManagedComfyUI:
+        """Returns a `ManagedComfyUI` that records its processes in `records_dir`, launching each as pid
+        `RECORDED_PID` in a fake process table."""
+        table = FakeProcessTable(OWNER_PID)
+
+        def _launch(command: list[str], cwd: str, env: dict[str, str]) -> SimpleNamespace:
+            del command, cwd, env
+            table.processes[RECORDED_PID] = 'comfyui'
+            return SimpleNamespace(pid=RECORDED_PID)
+        popen_patch = patch.object(managed_comfyui, '_library_popen', _launch)
+        popen_patch.start()
+        self.addCleanup(popen_patch.stop)
+        managed = ManagedComfyUI(LAUNCH_COMMAND, INSTALL_PATH, PORT, runner_factory=self._create_runner,
+                                 process_records=ProcessRecords(records_dir, table))
+        self.addCleanup(managed.deleteLater)
+        return managed
+
+    def test_launched_process_is_recorded_until_it_ends(self) -> None:
+        """A process launched with records has a record from launch until it exits."""
+        with tempfile.TemporaryDirectory() as records_dir:
+            managed = self._recording_managed(records_dir)
+            managed.start()
+            self._run_task()
+            self.assertEqual(os.listdir(records_dir), [f'{RECORDED_PID}.json'])
+            self.runner.on_state(ManagedState.CRASHED)
+            self._deliver_queued()
+            self.assertEqual(os.listdir(records_dir), [])
+
+    def test_stop_blocking_deletes_the_record(self) -> None:
+        """Stopping at quit deletes the record without waiting for the state change to reach the main thread."""
+        with tempfile.TemporaryDirectory() as records_dir:
+            managed = self._recording_managed(records_dir)
+            managed.start()
+            self._run_task()
+            managed.stop_blocking()
+            self.assertEqual(os.listdir(records_dir), [])
 
     def test_stale_result_is_ignored(self) -> None:
         """A task's result arriving after the instance moved to another task is not emitted."""

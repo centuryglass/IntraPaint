@@ -12,9 +12,10 @@ from intrapaint.controller.image_generation.backend_install.managed_comfyui impo
     INSTALL_OWNER_KEY, INSTALL_PATH_KEY, INSTALL_STOP_ON_EXIT_KEY, WaitResult
 from intrapaint.controller.image_generation.backend_install.model_folders import INSTALL_MODEL_FOLDERS_KEY, \
     model_paths_file
+from intrapaint.controller.image_generation.backend_install.process_records import ProcessRecords
 from test.base_test_case import IntraPaintTestCase
 from test.controller.image_generation.backend_install.fake_managed_processes import FakeManagedProcesses, \
-    launchable_entry
+    FakeProcessTable, launchable_entry
 
 
 class BackendLauncherTest(IntraPaintTestCase):
@@ -285,3 +286,41 @@ class BackendLauncherModelPathsTest(IntraPaintTestCase):
         self.assertEqual(self.processes.runners['first'].extra_model_paths_configs, [])
         self.assertEqual(len(self.lines), 1)
         self.assertIn('disk full', self.lines[0][1])
+
+
+class BackendLauncherProcessRecordsTest(IntraPaintTestCase):
+    """Tests that `BackendLauncher` passes its records to each process it builds, and stops leftovers from them."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.processes = FakeManagedProcesses()
+        self.processes.start()
+        self.temp_dir = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
+        self.table = FakeProcessTable(100)
+        self.launcher = BackendLauncher(managed_factory=self.processes.factory,
+                                        process_records=ProcessRecords(self.temp_dir.name, self.table))
+
+    def tearDown(self) -> None:
+        self.processes.stop()
+        self.launcher.deleteLater()
+        self.launcher = None  # type: ignore[assignment]
+        self.temp_dir.cleanup()
+        super().tearDown()
+
+    def test_launch_records_its_process(self) -> None:
+        """The runner of a launched install gets a process factory that records what it launches."""
+        self.assertTrue(self.launcher.launch(launchable_entry('first', 8188)))
+        self.assertIsNotNone(self.processes.runners['first'].process_factory)
+
+    def test_leftover_of_a_dead_intrapaint_is_stopped(self) -> None:
+        """`stop_leftover_processes` stops a process a previous IntraPaint recorded and left running."""
+        self.table.processes[200] = 'comfyui'
+        ProcessRecords(self.temp_dir.name, self.table).add(200, 8188)
+        self.table.restart_owner(101)
+        launcher = BackendLauncher(managed_factory=self.processes.factory,
+                                   process_records=ProcessRecords(self.temp_dir.name, self.table))
+        self.addCleanup(launcher.deleteLater)
+        with self.assertLogs(level='WARNING'):
+            launcher.stop_leftover_processes()
+        self.assertEqual(self.table.signals, [(200, False)])
+        self.assertEqual(os.listdir(self.temp_dir.name), [])
