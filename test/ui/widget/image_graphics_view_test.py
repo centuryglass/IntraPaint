@@ -276,6 +276,34 @@ class OffsetTest(ImageGraphicsViewTestCase):
         self.assertEqual(self.view.offset, QPointF(0.0, 0.0))
         self.assertTrue(self.view.is_at_default_view)
 
+    def test_content_size_change_resets_zoom(self) -> None:
+        """A content size change returns to the fitted scale and emits it through scale_changed."""
+        self.view.scene_scale = 3.0
+        scales: list[float] = []
+        self.view.scale_changed.connect(scales.append)
+        self.view.content_size = QSize(CONTENT_SIZE.width() * 2, CONTENT_SIZE.height())
+        self.assertTrue(self.view.is_at_default_view)
+        self.assertAlmostEqual(scales[-1], self.view.scene_scale)
+
+    def test_content_size_change_with_same_fit_emits_reset_scale(self) -> None:
+        """A content size change that leaves the fitted scale unchanged still emits the reset scale."""
+        fitted = self.view.scene_scale
+        self.view.scene_scale = 3.0
+        scales: list[float] = []
+        self.view.scale_changed.connect(scales.append)
+        self.view.content_size = QSize(CONTENT_SIZE.width() // 2, CONTENT_SIZE.height())
+        self.assertAlmostEqual(self.view.scene_scale, fitted)
+        self.assertEqual(scales, [self.view.scene_scale])
+
+    def test_larger_content_after_zoom_out_keeps_positive_scale(self) -> None:
+        """Zooming out by more than a larger content size's fitted scale, then setting that size, leaves the view at
+        that fitted scale, not flipped by a negative scale."""
+        self.view.scene_scale = MIN_IMAGE_ZOOM
+        self.view.content_size = CONTENT_SIZE * 8
+        self.assertGreater(self.view.scene_scale, 0.0)
+        self.assertGreater(self.view.transform().m11(), 0.0)
+        self.assertTrue(self.view.is_at_default_view)
+
 
 class PanDragTest(ImageGraphicsViewTestCase):
     """Tests middle-button pan drags, which keep the grabbed scene point under the cursor at any drag speed."""

@@ -404,13 +404,20 @@ class ImageGraphicsView(QGraphicsView):
 
     @content_size.setter
     def content_size(self, new_size: QSize) -> None:
-        """Updates the actual (not displayed) size of the viewed image content."""
+        """Updates the actual (not displayed) size of the viewed image content, and resets zoom and pan to the default
+        fit as reset_scale does. Keeping the zoom, a difference from the fit scale, could make the scale negative."""
         assert isinstance(new_size, QSize)
         if new_size == self._content_size:
             return
+        last_default_scale = self._default_content_scale
+        was_adjusted = self._content_scale_adjustment != 0.0
         self._content_size.setWidth(new_size.width())
         self._content_size.setHeight(new_size.height())
+        self._content_scale_adjustment = 0.0
         self.center_on_point(self._content_center())
+        # _update_scale_and_transform emits scale_changed only when the fit scale changes:
+        if was_adjusted and self._default_content_scale == last_default_scale:
+            self.scale_changed.emit(self.scene_scale)
         self.resetCachedContent()
         self.update()
 
