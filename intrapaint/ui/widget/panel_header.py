@@ -209,6 +209,7 @@ class PanelPopover(QFrame):
             #   a client tries.
             # - Qt's Wayland plugin replaces the surface only when the change crosses its popup check. Before the fix
             #   for QTBUG-136110, that check counts Tool as a popup, since Qt::Tool holds all of Qt::Popup's bits.
+            # - Removing this step once the minimum Qt has the fix is #1536.
             self.setWindowFlags(Qt.WindowType.Window | Qt.WindowType.FramelessWindowHint)
             self.setWindowFlags(flags)
             if visible:
