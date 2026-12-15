@@ -2,7 +2,7 @@
 
 The list on the left holds every saved backend (`Cache.BACKENDS`), each kind's unsaved local default server while it
 is in use or answering, and an "Other" section for the legacy and development generators. The right side shows the
-selected row's page, with its setup checks (`backend_checks`), its Models section (`model_folders_section`) and, for
+selected row's page, with its setup checks (`backend_checks`), its Models section (`models_section`) and, for
 an install IntraPaint can start, its launch settings, or the add page (`AddBackendPage`), which finds backends to add,
 or the install plan page (`InstallPlanPage`). The window saves what those pages report, so every `Cache.BACKENDS`
 write happens here. What the window knows about each row, such as its status, Log, launch and install state, is kept
@@ -28,21 +28,20 @@ from PySide6.QtCore import QSize, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QFont, QHideEvent, QIcon, QPalette, QShowEvent
 from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QLayout, QLineEdit, \
     QPushButton, QScrollArea, QStackedWidget, QVBoxLayout, QWidget
-from sd_backend_client import DetectionResult
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.saved_backends import BackendTarget, KIND_COMFYUI, KIND_LABELS, KIND_WEBUI, \
     LOCAL_DEFAULT_ID_PREFIX, load_backends, remove_backend, save_backend
 from intrapaint.controller.image_generation.backend_detection import CheckResult, FoundBackend, check_backend, \
-    detect_local, entry_install_path, save_found, save_server
+    entry_install_path, save_found, save_server
 from intrapaint.controller.image_generation.backend_install.backend_installer import InstallOutcome, InstallResult
 from intrapaint.controller.image_generation.backend_install.install_engine import InstallEngine, InstallPlan, \
     InstallProgress
 from intrapaint.controller.image_generation.backend_install.managed_comfyui import INSTALL_LAUNCH_COMMAND_KEY, \
     INSTALL_OWNER_KEY, completed_install, pending_install
 from intrapaint.controller.image_generation.backend_install.model_folders import INSTALL_MODEL_FOLDERS_KEY, \
-    delete_model_paths_file, install_model_sources, suggested_sources
+    delete_model_paths_file, install_model_sources
 from intrapaint.controller.image_generation.backend_status import BackendState, BackendStatus, probe_backend
 from intrapaint.controller.image_generation.image_generator import ImageGenerator
 from intrapaint.controller.image_generation.sd_generator import SDGenerator
@@ -61,7 +60,8 @@ from intrapaint.ui.window.found_backends_card import VARIANT_LABELS, entry_name
 from intrapaint.ui.window.install_plan_page import InstallPlanPage, engine_for, planned_entry, resume_plan
 from intrapaint.ui.window.install_progress import InstallControls
 from intrapaint.ui.window.launch_settings import ACCELERATOR_CHECKING, LaunchSettings, accelerator_text
-from intrapaint.ui.window.model_folders_section import ModelFolders, models_summary
+from intrapaint.ui.window.model_folders_section import ModelFolders
+from intrapaint.ui.window.models_section import ModelsSection
 from intrapaint.util.layout import add_layout
 from intrapaint.util.result_task import ResultTaskHolder, TaskRunner
 from intrapaint.util.shared_constants import APP_ICON_PATH
@@ -180,9 +180,6 @@ class GeneratorSetupWindow(QWidget):
         # A bound method keeps its holder alive:
         self._run: TaskRunner = ResultTaskHolder().run if task_runner is None else task_runner
         self._row_states = RowStates()
-        # What this computer's scan for model folders found since the window was shown, and whether it runs:
-        self._model_scan: Optional[DetectionResult] = None
-        self._model_scanning = False
         self._active_key = ''
         self._has_active_generator = False
         self._selected_key = ''
@@ -333,10 +330,9 @@ class GeneratorSetupWindow(QWidget):
         self._launch_section = PanelSection(LAUNCH_SECTION_TITLE, self._launch_settings)
         self._launch_section.setVisible(False)
         layout.addWidget(self._launch_section)
-        self._model_folders = ModelFolders()
-        self._model_folders.folders_changed.connect(self._save_model_folders)
-        self._models_section = PanelSection(MODELS_SECTION_TITLE, self._model_folders, expanded=False)
-        self._models_section.expanded_changed.connect(self._models_expanded)
+        self._models = ModelsSection(MODELS_SECTION_TITLE, self._run, self)
+        self._models.folders_changed.connect(self._save_model_folders)
+        self._models_section = self._models.section
         layout.addWidget(self._models_section)
 
         self._log_view = LogView()
@@ -411,7 +407,7 @@ class GeneratorSetupWindow(QWidget):
 
     def model_folders(self) -> ModelFolders:
         """Returns the Models section's body."""
-        return self._model_folders
+        return self._models.folders
 
     def models_section(self) -> PanelSection:
         """Returns the Models section."""
@@ -770,24 +766,6 @@ class GeneratorSetupWindow(QWidget):
     def _save_model_folders(self, items: list) -> None:
         self._save_install_value(INSTALL_MODEL_FOLDERS_KEY, items)
 
-    def _models_expanded(self, expanded: bool) -> None:
-        if expanded:
-            self._scan_model_folders()
-
-    def _scan_model_folders(self) -> None:
-        """Scans this computer for model folders to suggest, unless a scan ran since the window was shown or the
-        selected row isn't launchable."""
-        row = self._rows.get(self._selected_key)
-        if row is None or not row.is_launchable or self._model_scan is not None or self._model_scanning:
-            return
-        self._model_scanning = True
-        self._run(detect_local, self._apply_model_scan)
-
-    def _apply_model_scan(self, result: DetectionResult) -> None:
-        self._model_scanning = False
-        self._model_scan = result
-        self._refresh_page()
-
     # Window events:
 
     def showEvent(self, event: Optional[QShowEvent]) -> None:  # pylint: disable=invalid-name
@@ -806,7 +784,7 @@ class GeneratorSetupWindow(QWidget):
         if event is None or not event.spontaneous():
             self._add_page.set_startup_footer(False)
         self._poll_timer.stop()
-        self._model_scan = None
+        self._models.forget_scan()
 
     def sizeHint(self) -> QSize:  # pylint: disable=invalid-name
         """Leaves room for the list and a page with a long status detail."""
@@ -906,7 +884,7 @@ class GeneratorSetupWindow(QWidget):
             assert row.entry is not None and row.entry.install is not None
             accelerator = ACCELERATOR_CHECKING if state.accelerator is None else state.accelerator
             self._launch_settings.show_install(row.entry.install, accelerator)
-        self._refresh_models(row, launchable)
+        self._models.show_row(row, state.checkpoint_count)
         if row.generator is not None:
             self._description.setText(row.generator.get_description())
             self._description.setVisible(True)
@@ -941,23 +919,6 @@ class GeneratorSetupWindow(QWidget):
         self._restart_button.setVisible(running and not installing)
         self._stop_button.setVisible(running and not installing)
         self._refresh_log()
-
-    def _refresh_models(self, row: ListRow, launchable: bool) -> None:
-        self._models_section.setVisible(row.generator is None and not row.is_pending)
-        if row.generator is not None:
-            return
-        install = None if row.entry is None else row.entry.install
-        count = self._row_states[row.key].checkpoint_count
-        suggestions = None
-        if launchable and self._model_scan is not None:
-            assert install is not None
-            suggestions = suggested_sources(self._model_scan, entry_install_path(row.entry),
-                                            install_model_sources(install))
-        self._model_folders.show_backend(install, launchable, count, suggestions)
-        folder_count = 1 + len(install_model_sources(install)) if launchable and install is not None else None
-        self._models_section.set_summary(models_summary(count, folder_count))
-        if launchable and self._models_section.is_expanded():
-            self._scan_model_folders()
 
     def _fit_minimum_width(self) -> None:
         """Keeps the window wide enough for the pages' content, and for the vertical scroll bar that a tall page shows
