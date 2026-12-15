@@ -35,7 +35,7 @@ from intrapaint.config.cache import Cache
 from intrapaint.config.saved_backends import BackendTarget, KIND_COMFYUI, KIND_LABELS, KIND_WEBUI, \
     LOCAL_DEFAULT_ID_PREFIX, load_backends, remove_backend, save_backend
 from intrapaint.controller.image_generation.backend_detection import CheckResult, FoundBackend, check_backend, \
-    entry_install_path, save_found, save_server
+    entry_environments, entry_install_path, save_found, save_server
 from intrapaint.controller.image_generation.backend_install.backend_installer import InstallOutcome, InstallResult
 from intrapaint.controller.image_generation.backend_install.install_engine import InstallEngine, InstallPlan, \
     InstallProgress
@@ -572,7 +572,8 @@ class GeneratorSetupWindow(QWidget):
         install_path = None if row.entry is None else entry_install_path(row.entry)
         install = None if row.entry is None else row.entry.install
         has_model_folders = install is not None and len(install_model_sources(install)) > 0
-        self._run(partial(_check, row.key, row.url, install_path, has_model_folders), self._apply_check)
+        environments = [] if row.entry is None else entry_environments(row.entry)
+        self._run(partial(_check, row.key, row.url, install_path, has_model_folders, environments), self._apply_check)
 
     def poll_status(self) -> None:
         """Starts a status check of every saved backend and both local default servers, unless one is running."""
@@ -988,7 +989,7 @@ def _probe_all(targets: list[tuple[str, str, str]]) -> list[tuple[str, BackendSt
     return [(key, probe_backend(kind, url)) for key, kind, url in targets]
 
 
-def _check(key: str, url: str, install_path: Optional[str], has_model_folders: bool) \
+def _check(key: str, url: str, install_path: Optional[str], has_model_folders: bool, environments: list[str]) \
         -> tuple[str, str, CheckResult]:
     """Checks a row's backend, returning its key and URL with the result. Runs off the main thread."""
-    return key, url, check_backend(url, install_path, has_model_folders)
+    return key, url, check_backend(url, install_path, has_model_folders, environments)

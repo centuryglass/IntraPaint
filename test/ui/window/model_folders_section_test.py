@@ -11,6 +11,7 @@ from sd_backend_client import BackendKind, DetectedInstall, DetectionResult, Ins
 from intrapaint.config.cache import Cache
 from intrapaint.config.saved_backends import KIND_COMFYUI, SavedBackend, load_backends
 from intrapaint.controller.image_generation.backend_detection import CheckResult
+from intrapaint.controller.image_generation.backend_install.managed_comfyui import INSTALL_LAUNCH_COMMAND_KEY
 from intrapaint.controller.image_generation.backend_install.model_folders import INSTALL_MODEL_FOLDERS_KEY
 from intrapaint.controller.image_generation.null_generator import NullGenerator
 from intrapaint.image.layers.image_stack import ImageStack
@@ -121,14 +122,16 @@ class ModelFoldersSectionTest(IntraPaintTestCase):
 
     def test_no_checkpoints_opens_models(self) -> None:
         """A launchable install whose server lists no checkpoints gets a check whose button opens the Models
-        section, and the check knows the install has model folders."""
+        section, and the check knows the install has model folders and the venv beside it."""
+        venv = self.comfyui_path.parent / 'venv'
         self.entry.install = {**(self.entry.install or {}),
+                              INSTALL_LAUNCH_COMMAND_KEY: [str(venv / 'bin' / 'python'), 'main.py'],
                               INSTALL_MODEL_FOLDERS_KEY: [{'path': str(self.forge_path / 'models'),
                                                            'layout': 'webui'}]}
         window = self._window(self.entry)
         with patch(f'{WINDOW_MODULE}.check_backend', return_value=CheckResult(True, checkpoint_count=0)) as check:
             window.check_selected()
-        check.assert_called_once_with(self.entry.url, str(self.comfyui_path), True)
+        check.assert_called_once_with(self.entry.url, str(self.comfyui_path), True, [str(venv)])
         checks = window.shown_checks()
         self.assertEqual(checks[0].title, 'No checkpoints found')
         self.assertEqual(window.models_section().summary(), '0 checkpoints in 2 folders')
