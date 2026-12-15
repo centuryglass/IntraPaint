@@ -19,6 +19,7 @@ from intrapaint.controller.image_generation.backend_install.managed_comfyui impo
     install_switch
 from intrapaint.controller.image_generation.backend_install.model_folders import MODEL_PATHS_DIR, \
     delete_model_paths_file, install_model_sources, model_paths_file
+from intrapaint.controller.image_generation.backend_install.process_records import ProcessRecords
 from intrapaint.ui.layout.panel_fit import held_weakly
 from intrapaint.util.main_thread import assert_main_thread
 
@@ -44,9 +45,9 @@ LOG_KEEP_LINES = 1000
 # The `install` keys that change what quitting or startup does, not how the process runs:
 _SWITCH_KEYS = (INSTALL_START_WITH_APP_KEY, INSTALL_STOP_ON_EXIT_KEY)
 
-# Builds the `ManagedComfyUI` for an `install` dict, parented to the given object and passing ComfyUI the given extra
-# model paths files, or returns None if it can't be launched:
-ManagedFactory = Callable[[Mapping[str, Any], QObject, list[str]], Optional[ManagedComfyUI]]
+# Builds the `ManagedComfyUI` for an `install` dict, parented to the given object, passing ComfyUI the given extra
+# model paths files and recording its processes in the given records, or returns None if it can't be launched:
+ManagedFactory = Callable[[Mapping[str, Any], QObject, list[str], ProcessRecords], Optional[ManagedComfyUI]]
 
 
 class BackendLauncher(QObject):
@@ -67,12 +68,14 @@ class BackendLauncher(QObject):
 
     def __init__(self, parent: Optional[QObject] = None, managed_factory: ManagedFactory = ManagedComfyUI.from_install,
                  ready_timeout_seconds: float = DEFAULT_READY_TIMEOUT_SECONDS,
-                 model_paths_dir: str = MODEL_PATHS_DIR) -> None:
+                 model_paths_dir: str = MODEL_PATHS_DIR, process_records: Optional[ProcessRecords] = None) -> None:
         """Holds no process until the first `launch`. Tests pass a `managed_factory` with a fake runner.
 
-        Each entry's model folders are written to its file in `model_paths_dir` when its process is built.
+        Each entry's model folders are written to its file in `model_paths_dir` when its process is built. Each
+        process launched is recorded in `process_records`, by default the shared records folder.
         """
         super().__init__(parent)
+        self._records = ProcessRecords() if process_records is None else process_records
         self._managed_factory = managed_factory
         self._model_paths_dir = model_paths_dir
         # Why an entry's model paths file couldn't be written, shown at the start of its next launch's output:
@@ -173,6 +176,15 @@ class BackendLauncher(QObject):
                 self._restarts.pop(entry_id, None)
                 managed.stop()
 
+    def stop_leftover_processes(self) -> None:
+        """Stops each ComfyUI process an IntraPaint that has since exited launched and left running, before
+        returning. For startup, before any backend is checked or launched.
+
+        Such a process is never reused: its output pipe has no reader, so every generation it runs fails.
+        """
+        assert_main_thread('BackendLauncher.stop_leftover_processes')
+        self._records.stop_leftovers()
+
     def shutdown(self) -> None:
         """Stops, before returning, each process this class started whose install has "Stop on exit" on. For app
         quit."""
@@ -194,7 +206,8 @@ class BackendLauncher(QObject):
             return managed
         if managed is not None:
             self._discard(entry.id)
-        managed = self._managed_factory(entry.install, self, self._write_model_paths(entry.id, entry.install))
+        managed = self._managed_factory(entry.install, self, self._write_model_paths(entry.id, entry.install),
+                                        self._records)
         if managed is None:
             return None
         self._managed[entry.id] = managed

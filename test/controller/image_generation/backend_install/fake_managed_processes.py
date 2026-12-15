@@ -10,17 +10,21 @@ from intrapaint.config.saved_backends import KIND_COMFYUI, SavedBackend
 from intrapaint.controller.image_generation.backend_install import managed_comfyui
 from intrapaint.controller.image_generation.backend_install.managed_comfyui import InstallOwner, ManagedComfyUI, \
     install_dict
+from intrapaint.controller.image_generation.backend_install.process_records import ProcessRecords
 from intrapaint.util.async_task import AsyncTask
 
 
 class FakeRunner:
     """Stands in for the library's `ManagedComfyUI`. Tests set `wait_error` to make the wait fail. A launch error
-    crashes the process, and any other error leaves it starting."""
+    crashes the process, and any other error leaves it starting. `process_factory` is kept but never called, since it
+    launches a real process."""
 
     def __init__(self, launch_command: list[str], cwd: str, port: int,
                  on_log: Callable[[str], None], on_state: Callable[[ManagedState], None],
-                 extra_model_paths_configs: Sequence[str] = ()) -> None:
+                 extra_model_paths_configs: Sequence[str] = (),
+                 process_factory: Optional[Callable[[list[str], str, dict[str, str]], Any]] = None) -> None:
         self.launch_command = launch_command
+        self.process_factory = process_factory
         self.extra_model_paths_configs = list(extra_model_paths_configs)
         self.cwd = cwd
         self.port = port
@@ -94,11 +98,12 @@ class FakeManagedProcesses:
         self.queued_tasks.clear()
         self.runners.clear()
 
-    def factory(self, install: Mapping[str, Any], parent: QObject,
-                extra_model_paths_configs: Sequence[str] = ()) -> Optional[ManagedComfyUI]:
+    def factory(self, install: Mapping[str, Any], parent: QObject, extra_model_paths_configs: Sequence[str] = (),
+                process_records: Optional[ProcessRecords] = None) -> Optional[ManagedComfyUI]:
         """A `BackendLauncher` managed factory that builds each install with a `FakeRunner`."""
         return ManagedComfyUI.from_install(install, parent, runner_factory=self._create_runner,
-                                           extra_model_paths_configs=extra_model_paths_configs)
+                                           extra_model_paths_configs=extra_model_paths_configs,
+                                           process_records=process_records)
 
     def _create_runner(self, launch_command: list[str], cwd: str, port: int, **callbacks: Any) -> FakeRunner:
         runner = FakeRunner(launch_command, cwd, port, **callbacks)
@@ -109,3 +114,47 @@ class FakeManagedProcesses:
         """Runs every queued task on this thread, in order, including tasks they queue."""
         while self.queued_tasks:
             self.queued_tasks.pop(0).run()
+
+
+class FakeProcessTable:
+    """Live processes by pid, each with an identity. Ending a process removes it unless it ignores the request."""
+
+    def __init__(self, own_pid: int) -> None:
+        self.own = own_pid
+        self.processes: dict[int, str] = {own_pid: f'owner-{own_pid}'}
+        self.ignores_request: set[int] = set()
+        self.refuses_signal: set[int] = set()
+        self.signals: list[tuple[int, bool]] = []
+        self.time = 0.0
+
+    def own_pid(self) -> int:
+        """Returns the pid set as this process's."""
+        return self.own
+
+    def identity(self, pid: int) -> Optional[str]:
+        """Returns a live process's identity."""
+        return self.processes.get(pid)
+
+    def end(self, pid: int, force: bool) -> None:
+        """Records the signal, and removes the process unless it ignores a request to exit."""
+        self.signals.append((pid, force))
+        if pid in self.refuses_signal:
+            raise PermissionError(f'cannot signal {pid}')
+        if pid not in self.processes:
+            raise ProcessLookupError(pid)
+        if force or pid not in self.ignores_request:
+            del self.processes[pid]
+
+    def sleep(self, seconds: float) -> None:
+        """Advances the fake clock."""
+        self.time += seconds
+
+    def clock(self) -> float:
+        """Returns the fake clock."""
+        return self.time
+
+    def restart_owner(self, new_pid: int) -> None:
+        """Ends this IntraPaint without stopping its children, and starts another one as `new_pid`."""
+        del self.processes[self.own]
+        self.own = new_pid
+        self.processes[new_pid] = f'owner-{new_pid}'

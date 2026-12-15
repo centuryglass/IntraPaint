@@ -18,8 +18,11 @@ from shiboken6 import isValid
 from PySide6.QtCore import QObject, Signal, SignalInstance, Slot
 from sd_backend_client import BackendLaunchError, BackendTimeoutError, LaunchCancelledError, ManagedState
 from sd_backend_client import ManagedComfyUI as LibraryManagedComfyUI
+# The library's own process launcher, so every spawn option it sets still applies to recorded processes:
+from sd_backend_client.launch.managed_comfyui import _popen as _library_popen
 
 from intrapaint.controller.image_generation.backend_install.install_engine import Accelerator, InstalledBackend
+from intrapaint.controller.image_generation.backend_install.process_records import ProcessRecords
 from intrapaint.util.async_task import AsyncTask
 from intrapaint.util.main_thread import assert_main_thread, run_on_main_thread
 
@@ -44,7 +47,8 @@ INSTALL_EXTRA_ARGS_KEY = 'extra_args'
 INSTALL_START_WITH_APP_KEY = 'start_with_intrapaint'
 """Whether IntraPaint starts the install at startup when its backend doesn't answer."""
 INSTALL_STOP_ON_EXIT_KEY = 'stop_on_exit'
-"""Whether IntraPaint stops the process it started when it quits."""
+"""Whether IntraPaint stops the process it started when it quits. With it off, the next IntraPaint still stops
+the process at startup (`ProcessRecords.stop_leftovers`), since its output pipe no longer has a reader."""
 INSTALL_PENDING_KEY = 'pending_install'
 """An install IntraPaint started and hasn't finished: a dict of the engine id, target folder and accelerator
 (`pending_install_dict`). An entry with it has no launch command, so nothing launches it until the install succeeds
@@ -97,8 +101,29 @@ class ManagedRunner(Protocol):
 
 
 # Takes the launch command, working directory, port, the `on_log` and `on_state` keyword callbacks and the
-# `extra_model_paths_configs` keyword list:
+# `extra_model_paths_configs` keyword list, and the `process_factory` keyword when the process is recorded:
 RunnerFactory = Callable[..., ManagedRunner]
+
+_EXITED_STATES = (ManagedState.STOPPED, ManagedState.EXITED, ManagedState.CRASHED)
+
+
+class _RecordingProcessFactory:
+    """The library runner's `process_factory`: launches the process with the library's launcher and records it in
+    `ProcessRecords`, so a later IntraPaint can stop it if this one dies. Runs on the launch task's thread."""
+
+    def __init__(self, records: ProcessRecords, port: int) -> None:
+        self._records = records
+        self._port = port
+        self.pid: Optional[int] = None
+        """The pid of the latest process launched, until `ManagedComfyUI` deletes its record."""
+
+    def __call__(self, command: list[str], cwd: str, env: dict[str, str]) -> Any:
+        process = _library_popen(command, cwd, env)
+        pid = getattr(process, 'pid', None)
+        if isinstance(pid, int):
+            self.pid = pid
+            self._records.add(pid, self._port)
+        return process
 
 
 def install_dict(path: str, launch_command: Sequence[str], port: int, owner: InstallOwner,
@@ -280,7 +305,8 @@ class ManagedComfyUI(QObject):
     def __init__(self, launch_command: Sequence[str], install_path: str, port: int, parent: Optional[QObject] = None,
                  runner_factory: RunnerFactory = LibraryManagedComfyUI,
                  stop_grace_seconds: float = DEFAULT_STOP_GRACE_SECONDS,
-                 extra_model_paths_configs: Sequence[str] = ()) -> None:
+                 extra_model_paths_configs: Sequence[str] = (),
+                 process_records: Optional[ProcessRecords] = None) -> None:
         """Set up the install to run, without starting it.
 
         Parameters
@@ -296,6 +322,9 @@ class ManagedComfyUI(QObject):
             Creates the process runner. Tests replace the library's `ManagedComfyUI` here.
         extra_model_paths_configs: Sequence[str]
             Extra model paths files ComfyUI reads, such as `BackendLauncher` writes from an entry's model folders.
+        process_records: Optional[ProcessRecords]
+            Where to record each process launched, until it ends. Without it, the runner launches processes itself
+            and nothing records them.
 
         Raises
         ------
@@ -304,10 +333,16 @@ class ManagedComfyUI(QObject):
         """
         super().__init__(parent)
         self_ref = weakref.ref(self)
+        self._records = process_records
+        self._recorder: Optional[_RecordingProcessFactory] = None
+        recording: dict[str, Any] = {}
+        if process_records is not None:
+            self._recorder = _RecordingProcessFactory(process_records, port)
+            recording['process_factory'] = self._recorder
         # The callbacks hold only a weak reference, so the runner doesn't keep this QObject in a reference cycle:
         self._runner = runner_factory(launch_command, install_path, port, on_log=partial(_forward_log, self_ref),
                                       on_state=partial(_forward_state, self_ref),
-                                      extra_model_paths_configs=list(extra_model_paths_configs))
+                                      extra_model_paths_configs=list(extra_model_paths_configs), **recording)
         self._stop_grace_seconds = stop_grace_seconds
         self._state = ManagedState.STOPPED
         self._launch_task: Optional[_LaunchTask] = None
@@ -318,9 +353,11 @@ class ManagedComfyUI(QObject):
     @staticmethod
     def from_install(install: Mapping[str, Any], parent: Optional[QObject] = None,
                      extra_model_paths_configs: Sequence[str] = (),
+                     process_records: Optional[ProcessRecords] = None,
                      runner_factory: RunnerFactory = LibraryManagedComfyUI) -> Optional['ManagedComfyUI']:
         """Return the install a saved backend entry's `install` dict describes, or `None` if it can't be launched.
-        `extra_model_paths_configs` are passed to ComfyUI."""
+        `extra_model_paths_configs` are passed to ComfyUI, and each process launched is recorded in
+        `process_records`."""
         launch_command = install.get(INSTALL_LAUNCH_COMMAND_KEY)
         path = install.get(INSTALL_PATH_KEY)
         port = install.get(INSTALL_PORT_KEY)
@@ -330,7 +367,8 @@ class ManagedComfyUI(QObject):
             return None
         try:
             return ManagedComfyUI(launch_command + install_extra_args(install), path, port, parent, runner_factory,
-                                  extra_model_paths_configs=extra_model_paths_configs)
+                                  extra_model_paths_configs=extra_model_paths_configs,
+                                  process_records=process_records)
         except ValueError as err:
             logger.warning(f'Ignoring a ComfyUI install entry that cannot be launched: {err}')
             return None
@@ -410,13 +448,22 @@ class ManagedComfyUI(QObject):
         assert_main_thread('ManagedComfyUI.stop_blocking')
         self._request_stop()
         self._runner.stop(grace_seconds)
+        # The state change that would delete the record reaches the main thread after the event loop has ended:
+        self._remove_record()
 
     def set_state(self, state: ManagedState) -> None:
         """Record a state the library reported and emit `state_signal`. Only the runner's callbacks call this."""
         assert_main_thread('ManagedComfyUI.set_state')
+        if state in _EXITED_STATES:
+            self._remove_record()
         if state != self._state:
             self._state = state
             self.state_signal.emit(state)
+
+    def _remove_record(self) -> None:
+        if self._records is not None and self._recorder is not None and self._recorder.pid is not None:
+            self._records.remove(self._recorder.pid)
+            self._recorder.pid = None
 
     def _request_stop(self) -> None:
         if self._cancel is not None and self._stop is not None:

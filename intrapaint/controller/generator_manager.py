@@ -341,7 +341,11 @@ class GeneratorManager(QObject):
         Also decides whether `offer_setup_at_startup` opens the setup window: only in auto mode without
         `--server_url`, when the null generator loads, no saved entry is launchable, and
         `Cache.SKIP_GENERATOR_SETUP_AT_STARTUP` is off.
+
+        First stops any ComfyUI a previous IntraPaint launched and left running (`BackendLauncher`'s
+        `stop_leftover_processes`), so detection never finds it.
         """
+        self._launcher.stop_leftover_processes()
         cache = self._cache
         backends = load_backends(cache)
         active_id = cache.get(Cache.ACTIVE_BACKEND)

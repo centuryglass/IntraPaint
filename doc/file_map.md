@@ -126,6 +126,8 @@ Installing the Stable Diffusion backends IntraPaint can generate with.
   launches itself, reporting its output and state as Qt signals.
 - `intrapaint/controller/image_generation/backend_install/model_folders.py`: The model folders of other installs that a
   launched ComfyUI reads in place, as a saved backend entry stores them.
+- `intrapaint/controller/image_generation/backend_install/process_records.py`: Records the ComfyUI processes IntraPaint
+  launches, and stops those a previous IntraPaint left running.
 
 ## `intrapaint/controller/image_generation/sd_adapters`
 

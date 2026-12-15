@@ -234,6 +234,17 @@ class GeneratorManagerTest(IntraPaintTestCase):
         self.assertEqual(self.loaded, [self.manager.generators.test])
         self.assertIs(self.window.dock(DockID.GENERATION).content, self.manager.control_panel)
 
+    def test_initial_load_stops_leftover_processes_first(self) -> None:
+        """`load_initial_generator` stops a previous IntraPaint's leftover ComfyUI before choosing a generator, so
+        detection never finds it."""
+        calls: list[str] = []
+        launcher = self.manager._launcher  # pylint: disable=protected-access
+        with patch.object(launcher, 'stop_leftover_processes', lambda: calls.append('stop')), \
+                patch('intrapaint.controller.generator_manager.choose_initial_generator',
+                      side_effect=lambda *args: calls.append('choose') or self.manager.generators.test):
+            self.manager.load_initial_generator()
+        self.assertEqual(calls, ['stop', 'choose'])
+
     def test_switch_reports_each_load(self) -> None:
         """Each successful load fires `generator_changed` once."""
         generators = self.manager.generators
