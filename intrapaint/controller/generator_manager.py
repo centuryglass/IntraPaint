@@ -59,6 +59,7 @@ from intrapaint.ui.panel.generators.stable_diffusion_panel import StableDiffusio
 from intrapaint.ui.window.dock_registry import DockID
 from intrapaint.ui.window.backend_rows import row_key_for_target
 from intrapaint.ui.window.generator_setup_window import GeneratorSetupWindow
+from intrapaint.ui.window.raise_window import raise_window
 from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING
 from intrapaint.util.pyinstaller import is_pyinstaller_bundle
@@ -641,9 +642,9 @@ class GeneratorManager(QObject):
             self._setup_window.show_add_page()
             skip_at_startup = self._cache.get(Cache.SKIP_GENERATOR_SETUP_AT_STARTUP)
             self._setup_window.add_page().set_startup_footer(True, skip_at_startup)
-        self._place_window(self._setup_window)
-        self._setup_window.show()
-        self._setup_window.raise_()
+        if not self._setup_window.isVisible():
+            self._place_window(self._setup_window)
+        raise_window(self._setup_window)
 
     def _save_skip_at_startup(self, skip: bool) -> None:
         self._cache.set(Cache.SKIP_GENERATOR_SETUP_AT_STARTUP, skip)

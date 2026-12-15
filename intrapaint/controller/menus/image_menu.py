@@ -18,6 +18,7 @@ from intrapaint.ui.modal.image_scale_modal import ImageScaleModal
 from intrapaint.ui.modal.resize_canvas_modal import ResizeCanvasModal
 from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.ui.window.metadata_window import MetadataWindow, EditorFileHooks
+from intrapaint.ui.window.raise_window import raise_window
 from intrapaint.undo_stack import UndoStackRef
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_SELECTION
 from intrapaint.util.menu_builder import MenuBuilder, MenuPath, menu_action
@@ -172,9 +173,7 @@ class ImageMenu(MenuBuilder):
             self._image_io.on_metadata_replaced = self._metadata_window.set_metadata
         else:
             self._metadata_window.set_metadata(metadata)
-        self._metadata_window.show()
-        self._metadata_window.raise_()
-        self._metadata_window.activateWindow()
+        raise_window(self._metadata_window)
 
     def _apply_edited_metadata(self, metadata: ImageMetadata) -> None:
         """Makes the metadata window's applied edits the image's metadata, which the next save writes."""
