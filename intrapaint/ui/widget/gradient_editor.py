@@ -804,6 +804,7 @@ class GradientEditor(QWidget):
 
         - The dialog isn't modal, and a popover holding the editor is pinned while it is open, so the gradient stays in
           view and the main window stays usable.
+        - On Wayland the pinned popover is hidden while the dialog is open (#1536).
         - Selecting another stop loads its color into the dialog.
         - OK keeps the edits. Cancel restores the gradient the dialog opened on.
         - Resetting to the color pair, loading a saved gradient, `set_key` and hiding the editor close the dialog and

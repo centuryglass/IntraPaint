@@ -204,6 +204,13 @@ class PanelPopover(QFrame):
         flags = (Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint) if pinned else Qt.WindowType.Popup
         self._changing_flags = True
         try:
+            # Popup and Tool pass through a plain window type, so the Wayland plugin gives the window a new surface.
+            # - A surface's xdg_popup or xdg_toplevel role can't change, and the compositor ends the connection when
+            #   a client tries.
+            # - Qt's Wayland plugin replaces the surface only when the change crosses its popup check. Before the fix
+            #   for QTBUG-136110, that check counts Tool as a popup, since Qt::Tool holds all of Qt::Popup's bits.
+            # - Removing this step once the minimum Qt has the fix is #1536.
+            self.setWindowFlags(Qt.WindowType.Window | Qt.WindowType.FramelessWindowHint)
             self.setWindowFlags(flags)
             if visible:
                 self.setGeometry(geometry)
