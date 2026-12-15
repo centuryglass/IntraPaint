@@ -627,6 +627,8 @@ Widgets shared across panels and windows: panel parts, color controls, labels, r
 - `intrapaint/ui/widget/keycap_badge.py`: A small row of raised keycaps showing a fixed key binding, for panel section
   headers and panel headers.
 - `intrapaint/ui/widget/loading_widget.py`: Animated widget used to indicate a loading state.
+- `intrapaint/ui/widget/log_view.py`: A read-only log text view that follows new lines while scrolled to the end, and
+  otherwise keeps its position.
 - `intrapaint/ui/widget/option_filmstrip.py`: A row of thumbnails of a batch's generated options, each labeled with the
   number key that opens it.
 - `intrapaint/ui/widget/panel_header.py`: A panel header: the panel or tool's icon, name and key, a description, and
