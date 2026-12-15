@@ -1,5 +1,4 @@
-"""Downloads starter models into managed installs off the main thread, one per saved entry, reporting progress as Qt
-signals.
+"""Downloads starter models into managed installs off the main thread, one per saved entry, with Qt progress signals.
 
 `GeneratorManager` owns it beside `BackendInstaller`, so a download keeps running while the backend window is closed,
 and the window shows `progress` when it opens. Each download runs `download_file` in an `AsyncTask`, whose signals
