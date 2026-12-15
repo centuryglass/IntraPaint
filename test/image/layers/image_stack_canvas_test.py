@@ -262,6 +262,29 @@ class ScaleAllLayersTest(ImageStackOpTestCase):
         for layer, initial_image in zip(layers, initial_images):
             self.assert_images_equal(layer.image, initial_image)
 
+    def _assert_layer_bounds_scale(self, transform: QTransform, size: QSize) -> None:
+        """Scales the image to size with resampling, checking that the layer's bounds scale with the canvas."""
+        layer = self.add_layer('layer', 1, QSize(16, 8))
+        layer.set_transform(transform)
+        old_bounds = layer.transformed_bounds
+        x_scale = size.width() / CANVAS_SIZE.width()
+        y_scale = size.height() / CANVAS_SIZE.height()
+        expected = QRect(round(old_bounds.x() * x_scale), round(old_bounds.y() * y_scale),
+                         round(old_bounds.width() * x_scale), round(old_bounds.height() * y_scale))
+        self.assert_undo_redo(lambda: scale_all_layers(self.image_stack, size.width(), size.height(),
+                                                       Image.Resampling.NEAREST))
+        self.assertEqual(expected, layer.transformed_bounds)
+
+    def test_resampled_scale_moves_translated_layer(self) -> None:
+        """Resampling a translated layer scales its offset with the canvas."""
+        self._assert_layer_bounds_scale(QTransform.fromTranslate(4, 6), CANVAS_SIZE * 2)
+
+    def test_resampled_scale_keeps_rotated_layer_in_place(self) -> None:
+        """Resampling a rotated layer scales its bounds with the canvas, with each axis taking the canvas axis it
+        lies along."""
+        rotation = QTransform.fromTranslate(-8, -4) * QTransform().rotate(90) * QTransform.fromTranslate(12, 10)
+        self._assert_layer_bounds_scale(rotation, QSize(CANVAS_SIZE.width() * 2, CANVAS_SIZE.height() * 3))
+
     def _assert_selection_scaled(self, size: QSize, expected_bounds: QRect) -> None:
         """Selects a rectangle, scales the image to size, and checks the selection mask under undo and redo."""
         self.add_layer('layer', 1)
