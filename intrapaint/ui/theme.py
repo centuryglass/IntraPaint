@@ -1,4 +1,4 @@
-"""Applies the application's Qt style, theme and font size.
+"""Applies the application's Qt style, theme, font size and tooltip wrapping.
 
 The default theme, IntraPaint Ink, fixes the interface font and every palette color from
 `intrapaint/resources/themes/intrapaint_ink.json`, so widget metrics and colors don't depend on the platform. It also
@@ -14,6 +14,7 @@ from PySide6.QtGui import QColor, QFont, QFontDatabase, QPalette
 from PySide6.QtWidgets import QApplication, QStyleFactory
 
 from intrapaint.ui.ink_style import InkColors, InkStyle
+from intrapaint.ui.tooltip_wrap import install_tooltip_wrapping
 from intrapaint.util.gc_paused import gc_paused
 from intrapaint.util.optional_import import optional_import
 from intrapaint.util.shared_constants import RESOURCE_ROOT, RESOURCES_DIR
@@ -227,12 +228,13 @@ def apply_font_point_size(font_pt: int) -> None:
 
 
 def apply_appearance_config(config: 'AppConfig', connected_object: Optional[object] = None) -> None:
-    """Applies the config's scroll bar, popup, style, theme and font size options to the application.
+    """Applies the config's scroll bar, popup, style, theme and font size options, and tooltip wrapping, to the app.
 
     With `connected_object`, each option is also reapplied when it changes, through a config connection owned by that
     object. Widgets copy the palette and font when they are created, so call this before creating the main window.
     `intrapaint/config/application_config.py` imports this module, so the config is passed in and not imported here.
     """
+    install_tooltip_wrapping(_app())
     # The scroll bar, popup and style options come before the theme, so THEME_INK installs InkStyle with them set:
     for key, apply_fn in ((config.OVERLAY_SCROLL_BARS, apply_overlay_scroll_bars),
                           (config.ROUNDED_POPUPS, apply_rounded_popups),

@@ -334,7 +334,9 @@ The Qt user interface: windows, panels, widgets, input fields, canvas items, and
   primary actions.
 - `intrapaint/ui/metadata_mode.py`: Runs the standalone metadata mode, `IntraPaint.py --metadata [image]`, which opens
   only the metadata window.
-- `intrapaint/ui/theme.py`: Applies the application's Qt style, theme and font size.
+- `intrapaint/ui/theme.py`: Applies the application's Qt style, theme, font size and tooltip wrapping.
+- `intrapaint/ui/tooltip_wrap.py`: Wraps every plain-text tooltip wider than a cap, so long tooltips don't stretch
+  across the screen.
 
 ## `intrapaint/ui/graphics_items`
 
