@@ -55,5 +55,49 @@
       "download_bytes": 1500000000,
       "disk_bytes": 4500000000
     }
-  }
+  },
+  "models": [
+    {
+      "id": "dreamshaper-8-lcm",
+      "name": "DreamShaper 8 LCM",
+      "base": "sd15",
+      "license": "other",
+      "page_url": "https://huggingface.co/Lykon/DreamShaper",
+      "file": {
+        "url": "https://huggingface.co/Lykon/DreamShaper/resolve/228d79cb20811466f5c5710aa91f05dabd0b8a14/DreamShaper8_LCM.safetensors",
+        "sha256": "a4f3e1526c5dc4fcbe342f5c410d83ae202c7a415fcefcbb92e0f93fcd0a87c3",
+        "size": 2133804992
+      },
+      "recommended": {
+        "width": 512,
+        "height": 512,
+        "sampler": "lcm",
+        "scheduler": "normal",
+        "min_steps": 5,
+        "max_steps": 15,
+        "cfg_scale": 2.0
+      }
+    },
+    {
+      "id": "dreamshaper-xl-turbo-sfw",
+      "name": "DreamShaper XL Turbo",
+      "base": "sdxl",
+      "license": "openrail++",
+      "page_url": "https://huggingface.co/Lykon/dreamshaper-xl-turbo",
+      "file": {
+        "url": "https://huggingface.co/Lykon/dreamshaper-xl-turbo/resolve/402d2e0210f3d6ea01d91a4485869f31be633dca/DreamShaperXL_Turbo_SFWdpmppSde_half_pruned.safetensors",
+        "sha256": "3a22504d8a995171b7d10a618a11614e4c15313f8277b742596299fdb07d227f",
+        "size": 6939220250
+      },
+      "recommended": {
+        "width": 1024,
+        "height": 1024,
+        "sampler": "dpmpp_sde",
+        "scheduler": "karras",
+        "min_steps": 4,
+        "max_steps": 8,
+        "cfg_scale": 2.0
+      }
+    }
+  ]
 }

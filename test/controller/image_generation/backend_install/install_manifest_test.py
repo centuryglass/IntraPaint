@@ -1,6 +1,7 @@
 """Tests that the bundled install manifest loads and that each kind of invalid manifest raises InstallManifestError."""
 import copy
 import json
+import re
 import tempfile
 from pathlib import Path
 from typing import Any, Callable
@@ -39,12 +40,15 @@ class InstallManifestTest(IntraPaintTestCase):
         self.assertIn(field, message)
 
     def test_bundled_manifest_loads(self) -> None:
-        """The bundled manifest is valid, with a uv build for every platform and an estimate for every
-        accelerator."""
+        """The bundled manifest is valid, with a uv build for every platform, an estimate for every accelerator and at
+        least one starter model."""
         manifest = load_install_manifest()
         self.assertEqual(manifest.manifest_version, 1)
         self.assertEqual(set(manifest.uv.builds), set(Platform))
         self.assertEqual(set(manifest.estimates), set(Accelerator))
+        self.assertGreater(len(manifest.models), 0)
+        for model in manifest.models:
+            self.assertTrue(model.file.file_name.endswith('.safetensors'), model.id)
 
     def test_unedited_copy_loads(self) -> None:
         """The edit helper loads an unedited copy, so each rejection below comes from its edit."""
@@ -102,7 +106,7 @@ class InstallManifestTest(IntraPaintTestCase):
 
     def test_unknown_top_level_key_rejected(self) -> None:
         """A section with no model is rejected."""
-        self._assert_rejected(lambda data: data.update(models={}), 'models')
+        self._assert_rejected(lambda data: data.update(extras={}), 'extras')
 
     def test_unreadable_file_rejected(self) -> None:
         """A missing file and invalid JSON raise InstallManifestError too."""
@@ -113,3 +117,48 @@ class InstallManifestTest(IntraPaintTestCase):
         broken.write_text('{', encoding='utf-8')
         with self.assertRaises(InstallManifestError):
             load_install_manifest(broken)
+
+    def test_model_url_must_be_pinned_to_a_commit(self) -> None:
+        """A model URL on a branch such as `main`, rather than a commit SHA, is rejected."""
+        def edit(data: dict[str, Any]) -> None:
+            file = data['models'][0]['file']
+            file['url'] = re.sub('/resolve/[0-9a-f]{40}/', '/resolve/main/', file['url'])
+        self._assert_rejected(edit, 'models.0.file.url')
+
+    def test_model_url_on_other_host_rejected(self) -> None:
+        """A model URL that isn't on huggingface.co, or isn't https, is rejected."""
+        def other_host(data: dict[str, Any]) -> None:
+            file = data['models'][0]['file']
+            file['url'] = file['url'].replace('huggingface.co', 'huggingface.co.example.invalid')
+        self._assert_rejected(other_host, 'models.0.file.url')
+
+        def plain_http(data: dict[str, Any]) -> None:
+            file = data['models'][0]['file']
+            file['url'] = file['url'].replace('https://', 'http://')
+        self._assert_rejected(plain_http, 'models.0.file.url')
+
+    def test_model_file_must_be_safetensors(self) -> None:
+        """A model file other than `.safetensors`, which can't run code when loaded, is rejected."""
+        def edit(data: dict[str, Any]) -> None:
+            file = data['models'][0]['file']
+            file['url'] = file['url'].replace('.safetensors', '.ckpt')
+        self._assert_rejected(edit, 'models.0.file.url')
+
+    def test_duplicate_model_rejected(self) -> None:
+        """Two models with the same ID, or saving to the same file name, are rejected."""
+        def same_id(data: dict[str, Any]) -> None:
+            data['models'][1]['id'] = data['models'][0]['id']
+        self._assert_rejected(same_id, 'duplicate model ID')
+
+        def same_file(data: dict[str, Any]) -> None:
+            data['models'][1]['file'] = data['models'][0]['file']
+        self._assert_rejected(same_file, 'duplicate model file name')
+
+    def test_model_steps_range_checked(self) -> None:
+        """A recommended step range whose minimum is above its maximum is rejected."""
+        self._assert_rejected(lambda data: data['models'][0]['recommended'].update(min_steps=50),
+                              'models.0.recommended')
+
+    def test_unknown_model_base_rejected(self) -> None:
+        """A base other than a ModelBase value is rejected."""
+        self._assert_rejected(lambda data: data['models'][0].update(base='sd3'), 'models.0.base')
