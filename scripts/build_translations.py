@@ -24,6 +24,13 @@ Extraction fails, naming the file and line, on calls it can't extract:
   Pass the variable parts as `str.format` placeholders.
 - A `_tr` call with a plural count whose source text has no `%n`.
 - A `translate` call whose literal context is neither the file's `TR_ID` nor a config definition context.
+- A `TR_ID` that isn't the file's module path below `intrapaint`, like `ui.window.main_window` (`expected_tr_id`).
+
+Since the context follows the module path, moving or renaming a module renames its context, and a plain rebuild would
+turn the old context's translations into vanished ones. `--rename-context OLD NEW` carries them over instead: a string
+of context NEW that has no translation of its own takes the translation of the same string under OLD, keeping its
+finished state. A translation file that loses every string of a context with finished translations, and gets no
+`--rename-context` for it, gets a warning naming the flag.
 
 A translation file fails when it doesn't match a fresh merge, when its `.qm` file is missing or stale, or when a
 finished translation:
@@ -48,9 +55,11 @@ English instead of shipping its draft.
 `machine_translated` value is true or false. The language picker labels a machine-translated language as such
 (`intrapaint/util/translation.py`). An entry with no translation file fails.
 
-Usage: python scripts/build_translations.py [--check]
+Usage: python scripts/build_translations.py [--check] [--rename-context OLD NEW]...
   Without options, rewrites main.ts, merges every translation file and rebuilds its .qm file.
   --check changes nothing, and exits with status 1 if a rebuild would change any file or any problem is found.
+  --rename-context carries translations from context OLD to context NEW. It can be repeated, and several OLD contexts
+    may name one NEW context. OLD must be in a translation file and NEW in the catalog.
 """
 import argparse
 import ast
@@ -184,6 +193,14 @@ def _module_tr_id(tree: ast.Module) -> Optional[str]:
     return None
 
 
+def expected_tr_id(display_path: str) -> str:
+    """Returns the `TR_ID` a source file must have: its module path below `intrapaint`, like `ui.window.main_window`."""
+    module_path = os.path.splitext(display_path)[0].split('/')
+    if module_path[0] == SOURCE_DIR:
+        module_path = module_path[1:]
+    return '.'.join(module_path)
+
+
 def _call_argument(call: ast.Call, index: int, name: str) -> Optional[ast.expr]:
     """Returns a call's argument by position or keyword, or None if it wasn't passed."""
     if len(call.args) > index:
@@ -225,6 +242,13 @@ def extract_python(path: str, display_path: str, location: str, catalog: Catalog
     def _problem(node: ast.AST, text: str) -> None:
         line = getattr(node, 'lineno', 0)
         problems.append(f'{display_path}:{line}: {text}')
+
+    if tr_id is not None and tr_id != expected_tr_id(display_path):
+        tr_id_node = next(statement for statement in tree.body if isinstance(statement, ast.Assign)
+                          and isinstance(statement.targets[0], ast.Name) and statement.targets[0].id == TR_ID_NAME)
+        _problem(tr_id_node, f'{TR_ID_NAME} is {tr_id!r}, but must be the module path {expected_tr_id(display_path)!r}. '
+                             f'Rename it, and run `{UPDATE_COMMAND} --rename-context {tr_id} '
+                             f'{expected_tr_id(display_path)}` to keep its translations.')
 
     calls = sorted((node for node in ast.walk(tree) if isinstance(node, ast.Call)),
                    key=lambda call: (call.lineno, call.col_offset))
@@ -380,16 +404,33 @@ def read_ts(path: str) -> tuple[Optional[str], list[Message]]:
     return root.get('language'), messages
 
 
-def merge_translations(catalog: Catalog, existing: list[Message]) -> Catalog:
+def merge_translations(catalog: Catalog, existing: list[Message],
+                       renames: Optional[dict[str, str]] = None) -> Catalog:
     """Returns a copy of the catalog carrying the translations of an existing translation file.
 
     A translation of a string that is no longer in the catalog is kept as vanished, so rewording a string doesn't
     discard work a translator may reuse. A vanished translation whose string returns comes back unfinished.
+
+    `renames` maps an old context to the context that replaces it. A message with no translation under its own
+    context takes the one under an old context that maps to it, as if it had never moved.
     """
     previous = {message.key: message for message in existing}
+    old_contexts: dict[str, list[str]] = {}
+    for old_context, new_context in sorted((renames or {}).items()):
+        old_contexts.setdefault(new_context, []).append(old_context)
+    used: set[tuple[str, str, Optional[str]]] = set()
+
+    def _old_message(message: Message) -> Optional[Message]:
+        for context in [message.context, *old_contexts.get(message.context, [])]:
+            key = (context, message.source, message.comment)
+            if key in previous:
+                used.add(key)
+                return previous[key]
+        return None
+
     merged = Catalog()
     for message in catalog.all_messages():
-        old = previous.pop(message.key, None)
+        old = _old_message(message)
         new_message = Message(message.context, message.source, message.comment, list(message.locations),
                               plural=message.plural)
         if old is not None:
@@ -405,11 +446,40 @@ def merge_translations(catalog: Catalog, existing: list[Message]) -> Catalog:
             else:
                 new_message.translation_type = None
         merged.add_message(new_message)
-    for old in previous.values():
-        if old.translated:
+    for key, old in previous.items():
+        if old.translated and key not in used:
             merged.add_message(Message(old.context, old.source, old.comment, [], old.translation, VANISHED,
                                        old.translator_comment, old.plural, list(old.forms)))
     return merged
+
+
+def lost_context_warnings(file_name: str, catalog: Catalog, existing: list[Message],
+                          renames: dict[str, str]) -> list[str]:
+    """Warns of each context with finished translations in `existing` that has left the catalog and isn't renamed.
+
+    Those translations become vanished in this build. A deleted module's translations are kept that way on purpose,
+    so this is a warning, and it appears only in the build that makes them vanish.
+    """
+    catalog_contexts = set(catalog.contexts())
+    lost = sorted({message.context for message in existing
+                   if message.translated and message.translation_type is None
+                   and message.context not in catalog_contexts and message.context not in renames})
+    return [f'{file_name}: context {context!r} is no longer in the catalog, so its translations become vanished. If '
+            f'its module moved, run `{UPDATE_COMMAND} --rename-context {context} <new context>` to keep them.'
+            for context in lost]
+
+
+def rename_problems(catalog: Catalog, existing_contexts: set[str], renames: dict[str, str]) -> list[str]:
+    """Reports `--rename-context` pairs whose old context is in no translation file or whose new one isn't cataloged."""
+    problems = []
+    for old_context, new_context in sorted(renames.items()):
+        if old_context not in existing_contexts:
+            problems.append(f'--rename-context {old_context} {new_context}: no translation file has context '
+                            f'{old_context!r}.')
+        if new_context not in catalog.contexts():
+            problems.append(f'--rename-context {old_context} {new_context}: the catalog has no context '
+                            f'{new_context!r}.')
+    return problems
 
 
 def _placeholders(text: str) -> Optional[list[str]]:
@@ -897,7 +967,8 @@ def glossary_problems(file_name: str, glossary: Glossary, catalog: Catalog) -> l
     return problems
 
 
-def english_plural_catalog(catalog: Catalog, existing: list[Message]) -> Catalog:
+def english_plural_catalog(catalog: Catalog, existing: list[Message],
+                           renames: Optional[dict[str, str]] = None) -> Catalog:
     """Returns the English plural file's messages: the catalog's plural messages, with forms kept from `existing`.
 
     Each message has ENGLISH_PLURAL_FORM_COUNT forms, and is finished when all of them are written, so an author only
@@ -908,7 +979,7 @@ def english_plural_catalog(catalog: Catalog, existing: list[Message]) -> Catalog
         if message.plural:
             plurals.add_message(message)
     english = Catalog()
-    for message in merge_translations(plurals, existing).all_messages():
+    for message in merge_translations(plurals, existing, renames).all_messages():
         if message.translation_type == VANISHED:
             continue
         message.forms += [''] * (ENGLISH_PLURAL_FORM_COUNT - len(message.forms))
@@ -990,8 +1061,16 @@ def _relative_problems(project_dir: str, problems: list[str]) -> list[str]:
     return [problem.replace(project_dir + os.sep, '') for problem in problems]
 
 
-def build(project_dir: str = PROJECT_DIR, check: bool = False) -> tuple[list[str], list[str]]:
+def build(project_dir: str = PROJECT_DIR, check: bool = False, renames: Optional[dict[str, str]] = None,
+          warnings: Optional[list[str]] = None) -> tuple[list[str], list[str]]:
     """Rebuilds the catalog and translation files, or only checks them.
+
+    Parameters
+    ----------
+    renames: dict[str, str], optional
+        Old contexts mapped to the contexts that replace them, as `merge_translations` takes them.
+    warnings: list[str], optional
+        Receives notices that don't fail the build, like `lost_context_warnings`.
 
     Returns
     -------
@@ -1000,7 +1079,10 @@ def build(project_dir: str = PROJECT_DIR, check: bool = False) -> tuple[list[str
     stale: list[str]
         Project-relative paths of files a rebuild changes. When `check` is False they have been rewritten.
     """
+    renames = renames or {}
+    warnings = [] if warnings is None else warnings
     catalog, problems = build_catalog(project_dir)
+    existing_contexts: set[str] = set()
     stale: list[str] = []
     translation_dir = os.path.join(project_dir, TRANSLATION_DIR)
 
@@ -1035,8 +1117,10 @@ def build(project_dir: str = PROJECT_DIR, check: bool = False) -> tuple[list[str
     english_name = f'{ENGLISH_PLURALS_STEM}.ts'
     english_path = os.path.join(translation_dir, english_name)
     english_existing = read_ts(english_path)[1] if os.path.isfile(english_path) else None
+    if english_existing is not None:
+        existing_contexts.update(message.context for message in english_existing)
     if english_existing is not None or any(message.plural for message in catalog.all_messages()):
-        english = english_plural_catalog(catalog, english_existing or [])
+        english = english_plural_catalog(catalog, english_existing or [], renames)
         problems.extend(english_plural_problems(f'{TRANSLATION_DIR}/{english_name}', english))
         _update_translation(english_name, english, ENGLISH_PLURALS_STEM)
 
@@ -1065,7 +1149,9 @@ def build(project_dir: str = PROJECT_DIR, check: bool = False) -> tuple[list[str
         if not language:
             problems.append(f'{TRANSLATION_DIR}/{file_name} has no language attribute.')
             continue
-        merged = merge_translations(catalog, existing)
+        existing_contexts.update(message.context for message in existing)
+        warnings.extend(lost_context_warnings(f'{TRANSLATION_DIR}/{file_name}', catalog, existing, renames))
+        merged = merge_translations(catalog, existing, renames)
         problems.extend(placeholder_problems(f'{TRANSLATION_DIR}/{file_name}', merged))
         problems.extend(markup_problems(f'{TRANSLATION_DIR}/{file_name}', merged))
         problems.extend(accelerator_problems(f'{TRANSLATION_DIR}/{file_name}', language, merged))
@@ -1079,6 +1165,7 @@ def build(project_dir: str = PROJECT_DIR, check: bool = False) -> tuple[list[str
             if not glossary_parse_problems:
                 problems.extend(glossary_problems(f'{TRANSLATION_DIR}/{file_name}', glossary, merged))
         _update_translation(file_name, merged, language)
+    problems.extend(rename_problems(catalog, existing_contexts, renames))
     return problems, stale
 
 
@@ -1086,8 +1173,17 @@ def main() -> int:
     """Runs the build or check, prints what it found, and returns the exit status."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--check', action='store_true', help='change nothing, and fail if anything is stale')
+    parser.add_argument('--rename-context', nargs=2, action='append', default=[], metavar=('OLD', 'NEW'),
+                        help='carry translations from context OLD to context NEW; may be repeated')
     args = parser.parse_args()
-    problems, stale = build(check=args.check)
+    renames: dict[str, str] = {}
+    for old_context, new_context in args.rename_context:
+        if renames.setdefault(old_context, new_context) != new_context:
+            parser.error(f'--rename-context names {old_context} twice, with different new contexts.')
+    warnings: list[str] = []
+    problems, stale = build(check=args.check, renames=renames, warnings=warnings)
+    for warning in warnings:
+        print(f'Warning: {warning}')
     for problem in problems:
         print(problem)
     if args.check and stale:

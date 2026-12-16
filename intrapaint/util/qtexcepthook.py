@@ -49,7 +49,7 @@ from intrapaint.util.shared_constants import LOG_FILE_PATH
 logger = logging.getLogger(__name__)
 
 #: The :meth:`QCoreApplication.translate` context for strings in this file
-TR_ID = 'excepthook'
+TR_ID = 'util.qtexcepthook'
 
 
 def _tr(*args):

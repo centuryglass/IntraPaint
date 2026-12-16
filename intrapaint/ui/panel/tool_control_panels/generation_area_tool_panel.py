@@ -51,7 +51,7 @@ from intrapaint.util.generation_area_utils import (RESOLUTION_RULE_MANUAL, full_
 from intrapaint.util.visual.key_hint_text import key_hint_text
 
 # The `QCoreApplication.translate` context for strings in this file
-TR_ID = 'ui.panel.tool_control_panel.generation_area_tool_panel'
+TR_ID = 'ui.panel.tool_control_panels.generation_area_tool_panel'
 
 
 def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:

@@ -14,7 +14,7 @@ from intrapaint.util.shared_constants import SMALL_ICON_SIZE
 from intrapaint.util.visual.image_utils import get_color_icon
 
 # The `QCoreApplication.translate` context for strings in this file
-TR_ID = 'ui.widget.brush_color_button'
+TR_ID = 'ui.widget.color_button'
 
 
 def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:

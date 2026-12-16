@@ -7,7 +7,7 @@ from PySide6.QtGui import QPainterPath
 from PySide6.QtWidgets import QApplication
 
 # The `QCoreApplication.translate` context for strings in this file
-TR_ID = 'ui.panel.tool_control_panels.shape_tool_panel'
+TR_ID = 'util.visual.shape_mode'
 
 
 def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:

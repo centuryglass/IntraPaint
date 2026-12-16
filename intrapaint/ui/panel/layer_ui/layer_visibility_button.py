@@ -11,7 +11,7 @@ from intrapaint.util.visual.palette_icon import palette_icon
 
 
 # The QCoreApplication.translate context for strings in this file
-TR_ID = 'ui.panel.layer.layer_visibility_button'
+TR_ID = 'ui.panel.layer_ui.layer_visibility_button'
 
 
 def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:

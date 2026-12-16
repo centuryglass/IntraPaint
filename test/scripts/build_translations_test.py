@@ -429,6 +429,108 @@ class BuildTranslationsTest(IntraPaintTestCase):
         self.assertTrue(translator.load(self._path('intrapaint/resources/translations/de_DE.qm')))
         self.assertEqual('', translator.translate('ui.example', 'Open'))
 
+    def test_tr_id_must_be_the_module_path(self) -> None:
+        """A `TR_ID` that isn't the file's module path below `intrapaint` is reported with the fix."""
+        self._write('intrapaint/ui/window/moved.py', """
+            TR_ID = 'ui.moved'
+            LABEL = _tr('Label')
+        """)
+        _, problems = build_translations.build_catalog(self.project)
+        self.assertEqual(1, len(problems), problems)
+        self.assertTrue(problems[0].startswith('intrapaint/ui/window/moved.py:2: '), problems[0])
+        self.assertIn('--rename-context ui.moved ui.window.moved', problems[0])
+        self.assertEqual('ui.window.moved', build_translations.expected_tr_id('intrapaint/ui/window/moved.py'))
+
+    def _move_example_module(self) -> None:
+        """Moves the example module to `ui/window/example.py`, as a module move with an updated `TR_ID` does."""
+        os.remove(self._path('intrapaint/ui/example.py'))
+        self._write('intrapaint/ui/window/example.py', TRANSLATED_MODULE.replace("'ui.example'", "'ui.window.example'"))
+
+    def test_rename_context_keeps_translations_of_a_moved_module(self) -> None:
+        """`--rename-context` carries finished translations to the new context, where a plain build would vanish them."""
+        translations = [('ui.example', 'Open', 'Öffnen'), ('ui.example', 'First', 'Erste')]
+        self._write_translation('de_DE', translations)
+        self._write_translation('fr_FR', [('ui.example', 'Open', 'Ouvrir')], ' type="unfinished"')
+        self._write('intrapaint/resources/translations/languages.json',
+                    '{"de_DE": {"machine_translated": true}, "fr_FR": {"machine_translated": true}}')
+        self.assertEqual([], build_translations.build(self.project)[0])
+        self._move_example_module()
+
+        warnings: list[str] = []
+        problems, _ = build_translations.build(self.project, check=True, warnings=warnings)
+        self.assertEqual([], problems)
+        self.assertEqual(1, len(warnings), warnings)
+        self.assertIn("de_DE.ts: context 'ui.example' is no longer in the catalog", warnings[0])
+        self.assertIn('--rename-context ui.example <new context>', warnings[0])
+
+        warnings = []
+        renames = {'ui.example': 'ui.window.example'}
+        self.assertEqual([], build_translations.build(self.project, renames=renames, warnings=warnings)[0])
+        self.assertEqual([], warnings)
+        self.assertEqual(([], []), build_translations.build(self.project, check=True))
+        _, messages = build_translations.read_ts(self._path('intrapaint/resources/translations/de_DE.ts'))
+        by_key = {message.key: message for message in messages}
+        self.assertNotIn('ui.example', {message.context for message in messages})
+        self.assertEqual(('Öffnen', None), (by_key[('ui.window.example', 'Open', None)].translation,
+                                            by_key[('ui.window.example', 'Open', None)].translation_type))
+        self.assertEqual(('Erste', None), (by_key[('ui.window.example', 'First', None)].translation,
+                                           by_key[('ui.window.example', 'First', None)].translation_type))
+        _, messages = build_translations.read_ts(self._path('intrapaint/resources/translations/fr_FR.ts'))
+        self.assertEqual('unfinished', {message.key: message for message in messages}[
+            ('ui.window.example', 'Open', None)].translation_type)
+        translator = QTranslator()
+        self.assertTrue(translator.load(self._path('intrapaint/resources/translations/de_DE.qm')))
+        self.assertEqual('Öffnen', translator.translate('ui.window.example', 'Open'))
+
+    def test_rename_context_splits_a_shared_context(self) -> None:
+        """A module leaving a context another module keeps takes its strings' translations, and the other keeps its own."""
+        self._write('intrapaint/ui/labels.py', """
+            TR_ID = 'ui.example'
+            LABEL = _tr('Label')
+            OPEN = _tr('Open')
+        """)
+        self._write_translation('de_DE', [('ui.example', 'Open', 'Öffnen'), ('ui.example', 'Label', 'Beschriftung')])
+        self.assertIn('ui.labels', build_translations.build(self.project)[0][0])
+        self._write('intrapaint/ui/labels.py', """
+            TR_ID = 'ui.labels'
+            LABEL = _tr('Label')
+            OPEN = _tr('Open')
+        """)
+        self.assertEqual([], build_translations.build(self.project, renames={'ui.example': 'ui.labels'})[0])
+        _, messages = build_translations.read_ts(self._path('intrapaint/resources/translations/de_DE.ts'))
+        finished = {message.key: message.translation for message in messages if message.translation_type is None}
+        self.assertEqual({('ui.example', 'Open', None): 'Öffnen', ('ui.labels', 'Open', None): 'Öffnen',
+                          ('ui.labels', 'Label', None): 'Beschriftung'}, finished)
+        self.assertNotIn(('ui.example', 'Label', None), {message.key for message in messages})
+
+    def test_rename_context_reports_unknown_contexts(self) -> None:
+        """A rename whose old context is in no translation file, or whose new context isn't cataloged, is a problem."""
+        self._write_translation('de_DE', [('ui.example', 'Open', 'Öffnen')])
+        problems, _ = build_translations.build(self.project, check=True,
+                                               renames={'ui.typo': 'ui.example', 'ui.example': 'ui.missing'})
+        self.assertEqual(2, len(problems), problems)
+        self.assertIn("no translation file has context 'ui.typo'", problems[1])
+        self.assertIn("the catalog has no context 'ui.missing'", problems[0])
+
+    def test_rename_context_keeps_english_plural_forms(self) -> None:
+        """`en.ts` drops a plural message whose context leaves the catalog, unless the context is renamed."""
+        self._write_plural_module()
+        self._write_english_forms('%n file in {folder}', '%n files in {folder}')
+        self.assertEqual([], build_translations.build(self.project)[0])
+        os.remove(self._path('intrapaint/ui/plural.py'))
+        self._write('intrapaint/ui/window/plural.py', """
+            from PySide6.QtWidgets import QApplication
+            TR_ID = 'ui.window.plural'
+            def _tr(key, disambiguation=None, n=-1):
+                return QApplication.translate(TR_ID, key, disambiguation, n)
+            FILES = _tr('%n file(s) in {folder}', None, 2)
+        """)
+        self.assertEqual([], build_translations.build(self.project, renames={'ui.plural': 'ui.window.plural'})[0])
+        translator = QTranslator()
+        self.assertTrue(translator.load(self._path('intrapaint/resources/translations/en.qm')))
+        self.assertEqual('%n files in {folder}',
+                         translator.translate('ui.window.plural', '%n file(s) in {folder}', None, 3))
+
 
 ENGLISH_GLOSSARY = """
     # English glossary
