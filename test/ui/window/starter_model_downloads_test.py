@@ -31,11 +31,11 @@ FIRST, SECOND = MODELS[0], MODELS[1]
 
 
 def _downloads(window: GeneratorSetupWindow) -> StarterModelDownloads:
-    return window._models.downloads  # pylint: disable=protected-access
+    return window.backend_page().models().downloads
 
 
 def _log(window: GeneratorSetupWindow) -> str:
-    return window._log_view.toPlainText()  # pylint: disable=protected-access
+    return window.backend_page().log_view().toPlainText()
 
 
 class StarterModelDownloadsTest(IntraPaintTestCase):
@@ -109,8 +109,8 @@ class StarterModelDownloadsTest(IntraPaintTestCase):
         self.assertTrue(self._visible(window, row.progress_bar))
         self.assertEqual(row.progress_bar.value(), 50)
         self.assertFalse(downloads.model_row(SECOND.id).download_button.isEnabled())
-        self.assertEqual(window.models_section().summary(), f'Downloading {FIRST.name}, 50%')
-        subtitle = window._row_widgets[self.entry.id].subtitle  # pylint: disable=protected-access
+        self.assertEqual(window.backend_page().models_section().summary(), f'Downloading {FIRST.name}, 50%')
+        subtitle = window.backend_list().row_widget(self.entry.id).subtitle
         self.assertIn('downloading a model, 50%', subtitle.full_text)
         row.cancel_button.click()
         self.assertEqual(self.cancels, [self.entry.id])
@@ -122,7 +122,7 @@ class StarterModelDownloadsTest(IntraPaintTestCase):
         with patch(f'{WINDOW_MODULE}.check_backend', return_value=CheckResult(True, checkpoint_count=1)) as check:
             window.show_download_finished(self.entry.id, DownloadOutcome(FIRST, DownloadResult.SUCCEEDED))
         check.assert_called_once()
-        self.assertEqual(window.models_section().summary(), '1 checkpoint in 1 folder')
+        self.assertEqual(window.backend_page().models_section().summary(), '1 checkpoint in 1 folder')
         log = _log(window)
         self.assertIn(f'Downloading {FIRST.name}', log)
         self.assertIn(f'Downloaded {FIRST.name}', log)
@@ -146,7 +146,7 @@ class StarterModelDownloadsTest(IntraPaintTestCase):
         window = self._window(self.entry)
         window.show_download_progress(self.entry.id, DownloadProgress(FIRST, 0, FIRST.file.size))
         with patch(f'{WINDOW_MODULE}.delete_model_paths_file'):
-            window._remove_button.click()  # pylint: disable=protected-access
+            window.backend_page().remove_button().click()
         self.assertEqual(self.cancels, [self.entry.id])
 
     def test_no_checkpoints_check_points_to_downloads(self) -> None:
@@ -155,10 +155,10 @@ class StarterModelDownloadsTest(IntraPaintTestCase):
         window = self._window(self.entry)
         with patch(f'{WINDOW_MODULE}.check_backend', return_value=CheckResult(True, checkpoint_count=0)):
             window.check_selected()
-        check = window.shown_checks()[0]
+        check = window.backend_page().shown_checks()[0]
         self.assertIn('starter model', check.detail)
-        button = window.check_action_buttons()[0]
+        button = window.backend_page().check_action_buttons()[0]
         self.assertEqual(button.text(), 'Models')
         with patch(f'{SCAN_MODULE}.detect_local', MagicMock()):
             button.click()
-        self.assertTrue(window.models_section().is_expanded())
+        self.assertTrue(window.backend_page().models_section().is_expanded())

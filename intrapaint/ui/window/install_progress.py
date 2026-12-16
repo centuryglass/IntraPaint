@@ -1,7 +1,8 @@
 """The install parts of a backend page: the status strip's install state and buttons, and the list of install steps.
 
-`GeneratorSetupWindow` builds one `InstallControls` on its status strip, and calls `InstallControls.show_row` on each
-refresh. While a row has an install state, the controls own the strip, and the window hides its other strip buttons.
+`BackendPage` builds one `InstallControls` on its status strip, and calls `InstallControls.show_row` on each refresh.
+While a row has an install state, the controls own the strip, and the page hides its other strip buttons
+(`backend_row_state.strip_view`).
 Each `InstallStepId` has its label and its failure sentence here.
 """
 from typing import Optional

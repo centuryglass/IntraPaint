@@ -1,6 +1,6 @@
 """The backend window's list rows, badges, status strip, and the labels both of its pages use.
 
-`GeneratorSetupWindow` and `AddBackendPage` fill them in. They hold no backend state, only what the window last showed.
+`BackendList`, `BackendPage` and `AddBackendPage` fill them in. They hold no backend state, only what they last showed.
 """
 from typing import Optional
 

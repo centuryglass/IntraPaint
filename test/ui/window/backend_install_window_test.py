@@ -83,7 +83,7 @@ class BackendInstallWindowTest(IntraPaintTestCase):
 
     @staticmethod
     def _strip_texts(window: GeneratorSetupWindow) -> list[str]:
-        return [button.text() for button in window.strip_buttons()]
+        return [button.text() for button in window.backend_page().strip_buttons()]
 
     def test_card_follows_offered_engines(self) -> None:
         """The add page offers "Install ComfyUI" only once an engine supports this computer, with its download
@@ -163,18 +163,19 @@ class BackendInstallWindowTest(IntraPaintTestCase):
         window.show_install_started(entry.id)
         window.show_install_progress(entry.id, InstallProgress(InstallStepId.INSTALL_PYTHON, None, None))
         window.show_install_progress(entry.id, InstallProgress(InstallStepId.INSTALL_PYTHON, None, 'Using CPython'))
-        row = window._row_widgets[entry.id]  # pylint: disable=protected-access
+        row = window.backend_list().row_widget(entry.id)
         self.assertIn('installing, step 2 of 4', row.subtitle.full_text)
-        self.assertEqual(window.status_text(), ('Installing',
-                                                f'Step 2 of 4: {STEP_LABELS[InstallStepId.INSTALL_PYTHON]}'))
+        page = window.backend_page()
+        self.assertEqual(page.status_text(), ('Installing', f'Step 2 of 4: {STEP_LABELS[InstallStepId.INSTALL_PYTHON]}'))
         self.assertEqual(self._strip_texts(window), ['Cancel'])
-        steps = window.install_controls().steps_view
+        steps = page.install_controls().steps_view
         self.assertTrue(steps.isVisibleTo(window))
         self.assertEqual(steps.step_marks(), ['✓', '●', '○', '○'])
-        self.assertTrue(window._log_view.toPlainText().endswith('Using CPython'))  # pylint: disable=protected-access
-        for section in ('_connection_section', '_launch_section', '_models_section'):
-            self.assertFalse(getattr(window, section).isVisibleTo(window), section)
-        window.strip_buttons()[0].click()
+        self.assertTrue(page.log_view().toPlainText().endswith('Using CPython'))
+        self.assertFalse(page.address_field().isVisibleTo(window))
+        self.assertFalse(page.is_launch_section_shown())
+        self.assertFalse(page.models_section().isVisibleTo(window))
+        page.strip_buttons()[0].click()
         self.assertEqual(self.cancels, [entry.id])
 
     def test_hidden_window_keeps_install_state(self) -> None:
@@ -189,7 +190,7 @@ class BackendInstallWindowTest(IntraPaintTestCase):
                 patch(f'{WINDOW_MODULE}.probe_backend', return_value=BackendStatus(BackendState.UNREACHABLE)), \
                 patch(f'{WINDOW_MODULE}.check_backend', return_value=CheckResult(False)):
             window.show()
-        self.assertEqual(window.status_text()[0], 'Installing')
+        self.assertEqual(window.backend_page().status_text()[0], 'Installing')
         window.hide()
 
     def test_stopped_install_resumes(self) -> None:
@@ -197,15 +198,16 @@ class BackendInstallWindowTest(IntraPaintTestCase):
         again."""
         entry = self._pending_entry()
         window = self._window((entry,))
-        self.assertEqual(window.status_text(), ('Install stopped', 'Resume continues where the install stopped.'))
+        self.assertEqual(window.backend_page().status_text(),
+                         ('Install stopped', 'Resume continues where the install stopped.'))
         self.assertEqual(self._strip_texts(window), ['Resume'])
-        self.assertEqual(window.install_controls().steps_view.step_marks(), ['\u25cb'] * 4)
-        window.strip_buttons()[0].click()
+        self.assertEqual(window.backend_page().install_controls().steps_view.step_marks(), ['\u25cb'] * 4)
+        window.backend_page().strip_buttons()[0].click()
         self.assertEqual([(key, plan.target_dir, plan.accelerator) for key, plan in self.requests],
                          [(entry.id, ROOT / 'comfyui', Accelerator.AMD)])
         window.show_install_started(entry.id)
         window.show_install_finished(entry.id, InstallOutcome(InstallResult.CANCELLED, step=InstallStepId.DOWNLOAD_UV))
-        self.assertEqual(window.status_text()[0], 'Install stopped')
+        self.assertEqual(window.backend_page().status_text()[0], 'Install stopped')
 
     def test_resume_waits_for_profile(self) -> None:
         """Resume is disabled until the machine profile is known."""
@@ -213,7 +215,7 @@ class BackendInstallWindowTest(IntraPaintTestCase):
         self.cache.set(Cache.BACKENDS, [entry.to_json()])
         window = GeneratorSetupWindow(self.cache, [], [], [], lambda _work, _done: None, self.app_config,
                                       [self.engine])
-        self.assertFalse(window.strip_buttons()[0].isEnabled())
+        self.assertFalse(window.backend_page().strip_buttons()[0].isEnabled())
 
     def test_failure_and_retry(self) -> None:
         """A failure says which step failed with the engine's message, opens the Log, and offers Retry, Change
@@ -224,16 +226,17 @@ class BackendInstallWindowTest(IntraPaintTestCase):
         window.show_install_progress(entry.id, InstallProgress(InstallStepId.INSTALL_COMFYUI, None, None))
         window.show_install_finished(entry.id, InstallOutcome(InstallResult.FAILED, step=InstallStepId.INSTALL_COMFYUI,
                                                               message='comfy exited with code 1'))
-        self.assertEqual(window.status_text(), ('Install failed', f'{STEP_FAILURES[InstallStepId.INSTALL_COMFYUI]}\n'
-                                                                  'comfy exited with code 1'))
+        self.assertEqual(window.backend_page().status_text(),
+                         ('Install failed', f'{STEP_FAILURES[InstallStepId.INSTALL_COMFYUI]}\ncomfy exited with code 1'))
         self.assertEqual(self._strip_texts(window), ['Change location...', 'Manual setup guide', 'Retry'])
-        self.assertTrue(window.log_section().is_expanded())
-        self.assertEqual(window.install_controls().steps_view.step_marks(), ['\u2713', '\u2713', '\u2713', '\u2715'])
+        self.assertTrue(window.backend_page().log_section().is_expanded())
+        self.assertEqual(window.backend_page().install_controls().steps_view.step_marks(),
+                         ['\u2713', '\u2713', '\u2713', '\u2715'])
         opened: list[Any] = []
         with patch(f'{WINDOW_MODULE}.open_url', opened.append):
-            window.strip_buttons()[1].click()
+            window.backend_page().strip_buttons()[1].click()
         self.assertEqual([url.toString() for url in opened], [SETUP_GUIDE_URL])
-        window.strip_buttons()[2].click()
+        window.backend_page().strip_buttons()[2].click()
         self.assertEqual([key for key, _plan in self.requests], [entry.id])
 
     def test_change_location_updates_entry(self) -> None:
@@ -241,7 +244,7 @@ class BackendInstallWindowTest(IntraPaintTestCase):
         entry = self._pending_entry()
         window = self._window((entry,))
         window.show_install_finished(entry.id, InstallOutcome(InstallResult.FAILED, step=InstallStepId.DOWNLOAD_UV))
-        window.strip_buttons()[0].click()
+        window.backend_page().strip_buttons()[0].click()
         page = self._plan_page(window)
         self.assertEqual((page.entry_id, page.location_field.text()), (entry.id, str(ROOT / 'comfyui')))
         self.assertEqual(page.accelerator_combo.currentData(), Accelerator.AMD)
@@ -262,7 +265,7 @@ class BackendInstallWindowTest(IntraPaintTestCase):
         self.engine.free_bytes = 0
         entry = self._pending_entry()
         window = self._window((entry,))
-        window.strip_buttons()[0].click()
+        window.backend_page().strip_buttons()[0].click()
         self.assertTrue(window.is_plan_page_shown())
         self.assertEqual(self.requests, [])
 
@@ -279,18 +282,18 @@ class BackendInstallWindowTest(IntraPaintTestCase):
         self.assertEqual((saved.install[INSTALL_LAUNCH_COMMAND_KEY], saved.install[INSTALL_PORT_KEY]),
                          (['python', 'main.py'], 8190))
         self.assertEqual(self.starts, [entry.id])
-        self.assertEqual(window.status_text()[0], 'Installed')
-        self.assertTrue(window.models_section().is_expanded())
-        self.assertTrue(window.is_launch_section_shown())
+        self.assertEqual(window.backend_page().status_text()[0], 'Installed')
+        self.assertTrue(window.backend_page().models_section().is_expanded())
+        self.assertTrue(window.backend_page().is_launch_section_shown())
         window.show_launch_started(entry.id)
-        self.assertEqual(window.status_text()[0], 'Starting...')
+        self.assertEqual(window.backend_page().status_text()[0], 'Starting...')
 
     def test_remove_cancels_install(self) -> None:
         """Removing an entry whose install runs cancels it, then removes it, keeping its files."""
         window = self._window()
         entry = self._install(window)
         window.show_install_started(entry.id)
-        window._remove_button.click()  # pylint: disable=protected-access
+        window.backend_page().remove_button().click()
         self.assertEqual(self.cancels, [entry.id])
         self.assertEqual(load_backends(self.cache), [])
         window.show_install_finished(entry.id, InstallOutcome(InstallResult.CANCELLED))
