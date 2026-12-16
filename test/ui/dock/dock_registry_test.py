@@ -1,4 +1,4 @@
-"""Tests the dock declarations in `intrapaint.ui.window.dock_registry` and how `MainWindow` builds and places their
+"""Tests the dock declarations in `intrapaint.ui.dock.dock_registry` and how `MainWindow` builds and places their
 docks."""
 import sys
 from types import SimpleNamespace
@@ -8,9 +8,9 @@ from PySide6.QtCore import QSize, Qt
 from PySide6.QtWidgets import QApplication, QLabel
 
 from intrapaint.image.layers.image_stack import ImageStack
-from intrapaint.ui.window.default_layouts import LAYOUT_1080P
-from intrapaint.ui.window.dock_registry import DOCK_SPECS, DockGroup, DockID, DockSpec
-from intrapaint.ui.window.dock_state import read_dock_groups
+from intrapaint.ui.dock.default_layouts import LAYOUT_1080P
+from intrapaint.ui.dock.dock_registry import DOCK_SPECS, DockGroup, DockID, DockSpec
+from intrapaint.ui.dock.dock_state import read_dock_groups
 from intrapaint.ui.window.main_window import MainWindow, DOCK_STATE_VERSION
 from test.base_test_case import IntraPaintTestCase
 

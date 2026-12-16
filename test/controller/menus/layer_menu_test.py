@@ -8,7 +8,7 @@ from intrapaint.controller.menu_requirements import met_requirements
 from intrapaint.controller.menus.layer_menu import LayerMenu, MENU_LAYER
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.panel.layer_ui.layer_panel import LayerPanel
-from intrapaint.ui.window.dock_registry import DockID
+from intrapaint.ui.dock.dock_registry import DockID
 from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.util.application_state import APP_STATE_EDITING
 from test.base_test_case import IntraPaintTestCase

@@ -10,7 +10,7 @@ Initialization:
 - Create or load the initial image, depending on command line options.
 - Build the main application menu structure, and configure when all menu options should be enabled.
 - Load application themes, styles, and other display options.
-- Create the ToolController, and have the main window build its dock panels (`intrapaint/ui/window/dock_registry.py`).
+- Create the ToolController, and have the main window build its dock panels (`intrapaint/ui/dock/dock_registry.py`).
 
 Image generator management:
 - Owns the GeneratorManager (`intrapaint/controller/generator_manager.py`), which builds, selects and switches
@@ -75,7 +75,7 @@ from intrapaint.tools.generation_area_tool import GenerationAreaTool
 from intrapaint.ui.layout.panel_fit import held_weakly
 from intrapaint.ui.panel.generators.stable_diffusion_panel import StableDiffusionPanel
 from intrapaint.ui.theme import apply_appearance_config
-from intrapaint.ui.window.dock_registry import PanelContext
+from intrapaint.ui.dock.dock_registry import PanelContext
 from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.ui.window.window_geometry import restore_window
 from intrapaint.undo_stack import UndoStack

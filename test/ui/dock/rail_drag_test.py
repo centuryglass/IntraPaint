@@ -8,15 +8,15 @@ from PySide6.QtGui import QDragEnterEvent, QDragLeaveEvent, QDragMoveEvent, QDro
 from PySide6.QtWidgets import QApplication, QLabel, QWidget
 
 from intrapaint.image.layers.image_stack import ImageStack
-from intrapaint.ui.window.dock_rail import RailButton
-from intrapaint.ui.window.floating_title_bar import FloatingTitleBar
-from intrapaint.ui.window.dock_registry import DockID
+from intrapaint.ui.dock.dock_rail import RailButton
+from intrapaint.ui.dock.floating_title_bar import FloatingTitleBar
+from intrapaint.ui.dock.dock_registry import DockID
 from intrapaint.ui.window.main_window import MainWindow
-from intrapaint.ui.window.panel_dock import PanelDock
-from intrapaint.ui.window.qt_dock_drag import TITLE_PRESS_INSET, TITLE_PRESS_Y
-from intrapaint.ui.window.rail_drag import DRAG_DISTANCE, PLATFORM_DOCK_DRAG_FORMAT, RailReorder
+from intrapaint.ui.dock.panel_dock import PanelDock
+from intrapaint.ui.dock.qt_dock_drag import TITLE_PRESS_INSET, TITLE_PRESS_Y
+from intrapaint.ui.dock.rail_drag import DRAG_DISTANCE, PLATFORM_DOCK_DRAG_FORMAT, RailReorder
 from test.base_test_case import IntraPaintTestCase
-from test.ui.window.procedural_layout import use_procedural_layout
+from test.ui.dock.procedural_layout import use_procedural_layout
 
 app = QApplication.instance() or QApplication(sys.argv)
 
@@ -437,7 +437,7 @@ class RailDragTest(IntraPaintTestCase):
         dock.open_in_group()
         dock.setFloating(True)
         target = self._center(self._button(window.dock(DockID.TOOLS)))
-        with patch('intrapaint.ui.window.rail_drag.uses_platform_dock_drag', return_value=True):
+        with patch('intrapaint.ui.dock.rail_drag.uses_platform_dock_drag', return_value=True):
             _send(dock, QEvent.Type.MouseMove, target, NO_BUTTON, LEFT)
             self.assertFalse(window.rail_drag.marker.isVisible())
             _send(dock, QEvent.Type.MouseButtonRelease, target, LEFT, NO_BUTTON)
@@ -456,8 +456,8 @@ class RailDragTest(IntraPaintTestCase):
             return send_event(widget, event)
         send_event = QApplication.sendEvent
         start = dock.notch.mapToGlobal(QPoint(2, 2))
-        with patch('intrapaint.ui.window.qt_dock_drag.uses_platform_dock_drag', return_value=True), \
-                patch('intrapaint.ui.window.qt_dock_drag.QApplication.sendEvent', side_effect=record):
+        with patch('intrapaint.ui.dock.qt_dock_drag.uses_platform_dock_drag', return_value=True), \
+                patch('intrapaint.ui.dock.qt_dock_drag.QApplication.sendEvent', side_effect=record):
             _send(dock.notch, QEvent.Type.MouseButtonPress, start, LEFT, LEFT)
             _send(dock.notch, QEvent.Type.MouseMove, start + QPoint(DRAG_DISTANCE, DRAG_DISTANCE), NO_BUTTON, LEFT)
         self.assertEqual(sent, [QEvent.Type.MouseButtonPress, QEvent.Type.MouseMove])

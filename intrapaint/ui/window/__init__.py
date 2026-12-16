@@ -1,1 +1,1 @@
-"""The main window and its dock system, and the secondary windows such as navigation and metadata."""
+"""The main window and the secondary windows such as metadata, prompt styles and backend setup."""

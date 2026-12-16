@@ -24,7 +24,7 @@ from intrapaint.ui.layout.panel_fit import set_own_side_width
 from intrapaint.ui.widget.elided_label import ElidedLabel
 from intrapaint.ui.widget.keycap_badge import KeycapBadge
 from intrapaint.ui.widget.shortcut_tooltip import shortcut_tooltip_text
-from intrapaint.ui.window.floating_edge import draw_dock_frame
+from intrapaint.ui.dock.floating_edge import draw_dock_frame
 from intrapaint.util.layout import add_layout
 from intrapaint.util.visual.key_hint_text import KeyHintSource, key_hint_labels
 

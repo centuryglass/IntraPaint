@@ -14,15 +14,15 @@ from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.ink_style import PRIMARY_BUTTON_PROPERTY, caution_color
 from intrapaint.ui.widget.key_hint_label import KeyHintLabel
 from intrapaint.ui.widget.tool_button import ToolButton
-from intrapaint.ui.window.dock_placement import DockEdge
-from intrapaint.ui.window.dock_rail import RULE_SPACE, DockRail
-from intrapaint.ui.window.rail_drag import RailDrop, RailReorder
-from intrapaint.ui.window.rail_style import RAIL_SPACING, SIDE_RAIL_WIDTH
-from intrapaint.ui.window.dock_registry import DockID
+from intrapaint.ui.dock.dock_placement import DockEdge
+from intrapaint.ui.dock.dock_rail import RULE_SPACE, DockRail
+from intrapaint.ui.dock.rail_drag import RailDrop, RailReorder
+from intrapaint.ui.dock.rail_style import RAIL_SPACING, SIDE_RAIL_WIDTH
+from intrapaint.ui.dock.dock_registry import DockID
 from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.util.application_state import APP_STATE_EDITING
 from test.base_test_case import IntraPaintTestCase
-from test.ui.window.procedural_layout import use_procedural_layout
+from test.ui.dock.procedural_layout import use_procedural_layout
 
 app = QApplication.instance() or QApplication(sys.argv)
 

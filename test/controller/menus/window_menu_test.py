@@ -6,8 +6,8 @@ from PySide6.QtCore import QSize
 from intrapaint.controller.menus.window_menu import WindowMenu, MENU_WINDOW, MENU_WINDOW_LAYOUTS, \
     MENU_WINDOW_MOVE_ALL_PANELS, MENU_WINDOW_PANELS, LAYOUT_ACTION_PROPERTY
 from intrapaint.image.layers.image_stack import ImageStack
-from intrapaint.ui.window import saved_layouts
-from intrapaint.ui.window.dock_placement import DockEdge
+from intrapaint.ui.dock import saved_layouts
+from intrapaint.ui.dock.dock_placement import DockEdge
 from intrapaint.ui.window.main_window import MainWindow
 from test.base_test_case import IntraPaintTestCase
 

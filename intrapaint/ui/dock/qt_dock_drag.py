@@ -1,7 +1,7 @@
 """Starts Qt's own dock drag for a docked `PanelDock` from code, for drags that don't begin on Qt's title bar.
 
-Those drags begin on a rail button (`intrapaint.ui.window.rail_drag`) or the dock's corner notch
-(`intrapaint.ui.window.dock_notch`).
+Those drags begin on a rail button (`intrapaint.ui.dock.rail_drag`) or the dock's corner notch
+(`intrapaint.ui.dock.dock_notch`).
 
 The dock opens with its title bar, and gets a synthetic press near the bar's left end and moves, as if that bar had been
 dragged. Qt floats the dock with that point under the pointer and follows the mouse from there. This relies on Qt
@@ -22,7 +22,7 @@ from PySide6.QtWidgets import QApplication, QMainWindow, QWidget
 
 
 if TYPE_CHECKING:
-    from intrapaint.ui.window.panel_dock import PanelDock
+    from intrapaint.ui.dock.panel_dock import PanelDock
 
 # Distance from a dock's left edge to the point a hand-off presses in its title bar:
 TITLE_PRESS_INSET = 10

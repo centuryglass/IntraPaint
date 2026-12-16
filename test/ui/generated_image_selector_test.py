@@ -21,7 +21,7 @@ from intrapaint.ui.generated_image_selector import (CURRENT_CONTENT_LABEL, Gener
 from intrapaint.ui.generated_option_view import CAPTION_HEIGHT, ImageOption, OptionOverlay, overlay_sampling
 from intrapaint.ui.generated_selector_bars import (CANCEL_BUTTON_TEXT, CLOSE_BUTTON_TEXT, USE_OPTION_BUTTON_TEXT,
                                                    VIEW_GRID, VIEW_SINGLE, _control_hint)
-from intrapaint.ui.window.dock_registry import DockID
+from intrapaint.ui.dock.dock_registry import DockID
 from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.util.application_state import APP_STATE_EDITING, APP_STATE_SELECTION
 from intrapaint.util.async_task import AsyncTask

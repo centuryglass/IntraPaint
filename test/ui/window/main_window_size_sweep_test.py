@@ -6,8 +6,8 @@ from unittest.mock import patch
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtWidgets import QApplication
 
-from intrapaint.ui.window.dock_placement import DockEdge
-from intrapaint.ui.window.dock_registry import DockID
+from intrapaint.ui.dock.dock_placement import DockEdge
+from intrapaint.ui.dock.dock_registry import DockID
 from intrapaint.ui.window.main_window import MainWindow, MIN_CANVAS_SIZE
 from test.base_test_case import IntraPaintTestCase
 from test.ui.panel_capture import mock_app_controller

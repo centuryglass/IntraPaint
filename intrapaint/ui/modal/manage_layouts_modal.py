@@ -8,7 +8,7 @@ from intrapaint.config.cache import Cache
 from intrapaint.ui.modal.dialog_footer import DialogFooter
 from intrapaint.ui.modal.layout_name_modal import TITLE_RENAME, prompt_layout_name
 from intrapaint.ui.modal.modal_utils import request_confirmation
-from intrapaint.ui.window import saved_layouts
+from intrapaint.ui.dock import saved_layouts
 from intrapaint.util.shared_constants import APP_ICON_PATH
 from intrapaint.util.rich_text import rich_text_format
 

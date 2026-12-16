@@ -2,8 +2,8 @@
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QLabel, QMainWindow
 
-from intrapaint.ui.window.floating_edge import FloatingEdge
-from intrapaint.ui.window.panel_dock import PanelDock
+from intrapaint.ui.dock.floating_edge import FloatingEdge
+from intrapaint.ui.dock.panel_dock import PanelDock
 from test.base_test_case import IntraPaintTestCase
 
 

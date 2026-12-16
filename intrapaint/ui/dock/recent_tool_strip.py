@@ -12,7 +12,7 @@ from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.tool_controller import ToolController
 from intrapaint.tools.base_tool import BaseTool
 from intrapaint.ui.widget.tool_button import ToolButton
-from intrapaint.ui.window.rail_style import RAIL_SPACING, SIDE_RAIL_WIDTH
+from intrapaint.ui.dock.rail_style import RAIL_SPACING, SIDE_RAIL_WIDTH
 
 # Smallest tool button the recent tools strip draws in a side rail:
 RECENT_TOOL_SIZE = SIDE_RAIL_WIDTH

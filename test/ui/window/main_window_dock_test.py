@@ -1,4 +1,4 @@
-"""Tests MainWindow's docks: the procedural layout (`test.ui.window.procedural_layout`), docks without content, keys,
+"""Tests MainWindow's docks: the procedural layout (`test.ui.dock.procedural_layout`), docks without content, keys,
 saved layouts, the image selector, and the orientation and size each dock reports to its panel."""
 import sys
 from types import SimpleNamespace
@@ -11,11 +11,11 @@ from intrapaint.config.cache import Cache
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.layout.dock_panel import DockPanel, PanelLayout
 from intrapaint.ui.layout.panel_fit import REQUIRED, Orientation
-from intrapaint.ui.window.dock_registry import DockID
+from intrapaint.ui.dock.dock_registry import DockID
 from intrapaint.ui.window.main_window import MainWindow, DEFAULT_SIDE_DOCK_WIDTH, DOCK_STATE_VERSION
-from intrapaint.ui.window.panel_dock import PanelDock
+from intrapaint.ui.dock.panel_dock import PanelDock
 from test.base_test_case import IntraPaintTestCase
-from test.ui.window.procedural_layout import use_procedural_layout
+from test.ui.dock.procedural_layout import use_procedural_layout
 
 app = QApplication.instance() or QApplication(sys.argv)
 
@@ -160,7 +160,7 @@ class MainWindowDockTest(IntraPaintTestCase):
         window.dock(DockID.TOOLS).toggle_from_key()
         self.assertFalse(window.dock(DockID.TOOLS).isHidden())
         deferred = []
-        with patch('intrapaint.ui.window.panel_dock.QTimer.singleShot',
+        with patch('intrapaint.ui.dock.panel_dock.QTimer.singleShot',
                    new=lambda _msec, _context, call: deferred.append(call)):
             window.dock(DockID.GENERATION).setFloating(False)
         self.assertTrue(window.dock(DockID.TOOLS).isHidden())

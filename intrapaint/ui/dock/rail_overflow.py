@@ -14,12 +14,12 @@ from PySide6.QtWidgets import QApplication, QMenu, QSizePolicy, QToolButton
 from intrapaint.config.config import ConfigRef
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.ui.layout.panel_fit import held_weakly
-from intrapaint.ui.window.panel_dock import PanelDock
-from intrapaint.ui.window.rail_style import draw_badge, draw_press_plate
+from intrapaint.ui.dock.panel_dock import PanelDock
+from intrapaint.ui.dock.rail_style import draw_badge, draw_press_plate
 from intrapaint.util.shared_constants import RESOURCES_DIR
 
 # The `QCoreApplication.translate` context for strings in this file
-TR_ID = 'ui.window.rail_overflow'
+TR_ID = 'ui.dock.rail_overflow'
 
 
 def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:

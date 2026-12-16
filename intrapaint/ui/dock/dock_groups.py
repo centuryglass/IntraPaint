@@ -12,8 +12,8 @@ from typing import Optional
 from PySide6.QtCore import QChildEvent, QEvent, QObject, Qt
 from PySide6.QtWidgets import QMainWindow, QSizePolicy, QTabBar
 
-from intrapaint.ui.window.dock_state import read_dock_groups
-from intrapaint.ui.window.panel_dock import PanelDock
+from intrapaint.ui.dock.dock_state import read_dock_groups
+from intrapaint.ui.dock.panel_dock import PanelDock
 
 
 class _TabBarZeroer(QObject):

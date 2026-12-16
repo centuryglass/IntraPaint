@@ -1,7 +1,7 @@
 """Bundled dock layouts `MainWindow.reset_dock_layout` picks between by window size.
 
 Each constant is `MainWindow.save_dock_state` text for one hand-arranged layout, saved under the matching name in
-`intrapaint.ui.window.saved_layouts` and copied here. Regenerate a constant by saving a layout under that name, reading
+`intrapaint.ui.dock.saved_layouts` and copied here. Regenerate a constant by saving a layout under that name, reading
 it back from the cache file's `saved_layouts` entry, and pasting its `state` value in. They are tied to
 `MainWindow.DOCK_STATE_VERSION`: bumping that version invalidates these the same way it invalidates a user's saved
 layouts.

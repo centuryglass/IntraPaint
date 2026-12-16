@@ -11,7 +11,7 @@
 - A docked dock has no title bar; its rail button names it and moves it, and the notch in its upper-left corner
   (`DockNotch`) drags it. A floating dock shows the title bar set with `set_floating_title_bar`, or Qt's without one,
   and is dragged by it. `show_title_bar_for_drag` shows Qt's title bar while docked, so a rail button or notch drag can
-  hand off to Qt's own dock drag (see `intrapaint.ui.window.qt_dock_drag`).
+  hand off to Qt's own dock drag (see `intrapaint.ui.dock.qt_dock_drag`).
 - The dock's owner can set a badge (`set_badge`), a short text its rail buttons draw while the dock is not showing. A
   caution badge marks settings that won't apply as set.
 - A `DockPanel`'s title note (`DockPanel.set_title_note`) is the dock's `title_note`, which its floating title bar
@@ -35,10 +35,10 @@ from PySide6.QtWidgets import QDockWidget, QMainWindow, QWidget
 
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.ui.layout.dock_panel import DockPanel
-from intrapaint.ui.window.dock_notch import DockNotch
-from intrapaint.ui.window.dock_state import SavedGroup, move_dock_in_tab_group, read_dock_groups
-from intrapaint.ui.window.floating_edge import FloatingEdge
-from intrapaint.ui.window.qt_dock_drag import start_qt_dock_drag
+from intrapaint.ui.dock.dock_notch import DockNotch
+from intrapaint.ui.dock.dock_state import SavedGroup, move_dock_in_tab_group, read_dock_groups
+from intrapaint.ui.dock.floating_edge import FloatingEdge
+from intrapaint.ui.dock.qt_dock_drag import start_qt_dock_drag
 from intrapaint.util.application_state import APP_STATE_SELECTION, AppStateTracker
 
 

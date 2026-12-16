@@ -33,19 +33,19 @@ from intrapaint.controller.tool_controller import ToolController
 from intrapaint.ui.ink_style import set_primary_button
 from intrapaint.ui.layout.panel_fit import held_weakly
 from intrapaint.ui.widget.shortcut_tooltip import set_shortcut_tooltip
-from intrapaint.ui.window.dock_groups import docked_groups
-from intrapaint.ui.window.panel_dock import PanelDock
-from intrapaint.ui.window.rail_overflow import RailOverflowButton
-from intrapaint.ui.window.rail_style import (BUTTON_MARGIN, PLATE_RADIUS, RAIL_SPACING, SIDE_RAIL_WIDTH, draw_badge,
-                                            draw_press_plate, plate_rect)
-from intrapaint.ui.window.recent_tool_strip import RecentToolStrip
+from intrapaint.ui.dock.dock_groups import docked_groups
+from intrapaint.ui.dock.panel_dock import PanelDock
+from intrapaint.ui.dock.rail_overflow import RailOverflowButton
+from intrapaint.ui.dock.rail_style import (BUTTON_MARGIN, PLATE_RADIUS, RAIL_SPACING, SIDE_RAIL_WIDTH, draw_badge,
+                                           draw_press_plate, plate_rect)
+from intrapaint.ui.dock.recent_tool_strip import RecentToolStrip
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING
 from intrapaint.util.shared_constants import RESOURCES_DIR
 from intrapaint.util.visual.key_hint_text import fitted_key_hint_labels, key_hint_labels
 from intrapaint.util.visual.keycap import draw_keycap_row, keycap_font, keycap_row_size
 
 # The `QCoreApplication.translate` context for strings in this file
-TR_ID = 'ui.window.dock_rail'
+TR_ID = 'ui.dock.dock_rail'
 
 
 def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:

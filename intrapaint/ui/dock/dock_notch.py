@@ -14,7 +14,7 @@ from PySide6.QtWidgets import QApplication, QWidget
 from intrapaint.ui.layout.panel_fit import held_weakly
 
 # The `QCoreApplication.translate` context for strings in this file
-TR_ID = 'ui.window.dock_notch'
+TR_ID = 'ui.dock.dock_notch'
 
 
 def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:

@@ -7,16 +7,16 @@ from PySide6.QtGui import QAction, QContextMenuEvent
 from PySide6.QtWidgets import QApplication, QLabel, QMenu, QTabBar
 
 from intrapaint.image.layers.image_stack import ImageStack
-from intrapaint.ui.window.dock_menu import MENU_DOCK, MENU_FLOAT, MENU_GROUP, MENU_HIDE_PANEL, \
+from intrapaint.ui.dock.dock_menu import MENU_DOCK, MENU_FLOAT, MENU_GROUP, MENU_HIDE_PANEL, \
     MENU_MOVE_ALL_TO_EDGE, MENU_MOVE_GROUP_TO_EDGE, MENU_MOVE_TO_EDGE, MENU_SPLIT_BESIDE, MENU_SPLIT_GROUP_BESIDE, \
     MENU_TAB_GROUP_WITH, MENU_TAB_WITH, edge_title, group_label, side_title
-from intrapaint.ui.window.dock_placement import DockEdge, SplitSide, move_all_to_edge, move_to_edge, tab_with
-from intrapaint.ui.window.dock_registry import DockID
-from intrapaint.ui.window.dock_state import read_dock_groups
+from intrapaint.ui.dock.dock_placement import DockEdge, SplitSide, move_all_to_edge, move_to_edge, tab_with
+from intrapaint.ui.dock.dock_registry import DockID
+from intrapaint.ui.dock.dock_state import read_dock_groups
 from intrapaint.ui.window.main_window import MainWindow
-from intrapaint.ui.window.panel_dock import PanelDock
+from intrapaint.ui.dock.panel_dock import PanelDock
 from test.base_test_case import IntraPaintTestCase
-from test.ui.window.procedural_layout import use_procedural_layout
+from test.ui.dock.procedural_layout import use_procedural_layout
 
 app = QApplication.instance() or QApplication(sys.argv)
 

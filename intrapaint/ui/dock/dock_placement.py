@@ -18,8 +18,8 @@ from typing import Optional
 from PySide6.QtCore import QByteArray, Qt
 from PySide6.QtWidgets import QMainWindow
 
-from intrapaint.ui.window.dock_state import move_dock_to_area_start, split_dock_beside
-from intrapaint.ui.window.panel_dock import PanelDock
+from intrapaint.ui.dock.dock_state import move_dock_to_area_start, split_dock_beside
+from intrapaint.ui.dock.panel_dock import PanelDock
 
 logger = logging.getLogger(__name__)
 
