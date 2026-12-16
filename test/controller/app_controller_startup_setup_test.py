@@ -16,7 +16,7 @@ from intrapaint.controller.image_generation.glid3_xl_generator import Glid3XLGen
 from intrapaint.controller.image_generation.null_generator import NullGenerator
 from intrapaint.controller.image_generation.sd_comfyui_generator import SDComfyUIGenerator
 from intrapaint.controller.image_generation.sd_webui_generator import SDWebUIGenerator
-from intrapaint.ui.window.generator_setup_window import GeneratorSetupWindow
+from intrapaint.ui.window.generator_setup.generator_setup_window import GeneratorSetupWindow
 from intrapaint.util.arg_parser import build_arg_parser
 from test.base_test_case import IntraPaintTestCase
 from test.controller.image_generation.backend_install.fake_managed_processes import launchable_entry

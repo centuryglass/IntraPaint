@@ -12,13 +12,13 @@ from PySide6.QtWidgets import QApplication, QFrame, QLabel, QPushButton, QVBoxLa
 
 from intrapaint.ui.widget.panel_section import PanelSection
 from intrapaint.ui.widget.status_dot import OK_COLOR
-from intrapaint.ui.window.backend_list_widgets import BackendRow, STRIP_MARGIN, dim_label
-from intrapaint.ui.window.backend_rows import ListRow, display_address
-from intrapaint.ui.window.backend_row_state import RowStates
+from intrapaint.ui.window.generator_setup.backend_list_widgets import BackendRow, STRIP_MARGIN, dim_label
+from intrapaint.ui.window.generator_setup.backend_rows import ListRow, display_address
+from intrapaint.ui.window.generator_setup.backend_row_state import RowStates
 from intrapaint.util.layout import add_layout
 
 # The QCoreApplication.translate context for strings in this file
-TR_ID = 'ui.window.backend_list'
+TR_ID = 'ui.window.generator_setup.backend_list'
 
 
 def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:

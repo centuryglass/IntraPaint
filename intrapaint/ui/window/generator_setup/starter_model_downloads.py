@@ -14,12 +14,12 @@ from intrapaint.controller.image_generation.backend_install.install_manifest imp
 from intrapaint.controller.image_generation.backend_install.model_downloader import DownloadOutcome, \
     DownloadProgress, DownloadResult, is_downloaded
 from intrapaint.ui.layout.panel_fit import held_weakly
-from intrapaint.ui.window.backend_list_widgets import Badge, dim_label
-from intrapaint.ui.window.install_plan_page import format_size
+from intrapaint.ui.window.generator_setup.backend_list_widgets import Badge, dim_label
+from intrapaint.ui.window.generator_setup.install_plan_page import format_size
 from intrapaint.util.layout import add_layout
 
 # The QCoreApplication.translate context for strings in this file
-TR_ID = 'ui.window.starter_model_downloads'
+TR_ID = 'ui.window.generator_setup.starter_model_downloads'
 
 
 def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:

@@ -48,21 +48,22 @@ from intrapaint.controller.image_generation.backend_status import BackendState, 
 from intrapaint.controller.image_generation.image_generator import ImageGenerator
 from intrapaint.controller.image_generation.sd_generator import SDGenerator
 from intrapaint.ui.layout.panel_fit import held_weakly
-from intrapaint.ui.window.add_backend_page import AddBackendPage
-from intrapaint.ui.window.backend_checks import CheckAction, build_checks
-from intrapaint.ui.window.backend_list import BackendList, LIST_WIDTH_CHARS
-from intrapaint.ui.window.backend_page import BackendPage
-from intrapaint.ui.window.backend_rows import ListRow, display_address, list_rows, local_default_rows, \
+from intrapaint.ui.window.generator_setup.add_backend_page import AddBackendPage
+from intrapaint.ui.window.generator_setup.backend_checks import CheckAction, build_checks
+from intrapaint.ui.window.generator_setup.backend_list import BackendList, LIST_WIDTH_CHARS
+from intrapaint.ui.window.generator_setup.backend_page import BackendPage
+from intrapaint.ui.window.generator_setup.backend_rows import ListRow, display_address, list_rows, local_default_rows, \
     row_key_for_target, shown_row_key
-from intrapaint.ui.window.backend_row_state import InstallPhase, RowStates
-from intrapaint.ui.window.found_backends_card import VARIANT_LABELS, entry_name
-from intrapaint.ui.window.install_plan_page import InstallPlanPage, engine_for, planned_entry, resume_plan
-from intrapaint.ui.window.launch_settings import accelerator_text
+from intrapaint.ui.window.generator_setup.backend_row_state import InstallPhase, RowStates
+from intrapaint.ui.window.generator_setup.found_backends_card import VARIANT_LABELS, entry_name
+from intrapaint.ui.window.generator_setup.install_plan_page import (InstallPlanPage, engine_for, planned_entry,
+                                                                    resume_plan)
+from intrapaint.ui.window.generator_setup.launch_settings import accelerator_text
 from intrapaint.util.result_task import ResultTaskHolder, TaskRunner
 from intrapaint.util.shared_constants import APP_ICON_PATH
 
 # The QCoreApplication.translate context for strings in this file
-TR_ID = 'ui.window.generator_setup_window'
+TR_ID = 'ui.window.generator_setup.generator_setup_window'
 
 
 def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:

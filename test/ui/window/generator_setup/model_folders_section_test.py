@@ -15,16 +15,16 @@ from intrapaint.controller.image_generation.backend_install.managed_comfyui impo
 from intrapaint.controller.image_generation.backend_install.model_folders import INSTALL_MODEL_FOLDERS_KEY
 from intrapaint.controller.image_generation.null_generator import NullGenerator
 from intrapaint.image.layers.image_stack import ImageStack
-from intrapaint.ui.window.generator_setup_window import GeneratorSetupWindow
+from intrapaint.ui.window.generator_setup.generator_setup_window import GeneratorSetupWindow
 from test.base_test_case import IntraPaintTestCase
 from test.controller.image_generation.backend_install.fake_managed_processes import launchable_entry
-from test.ui.window.add_backend_page_test import run_in_place
+from test.ui.window.generator_setup.add_backend_page_test import run_in_place
 
 app = QApplication.instance() or QApplication(sys.argv)
 
-WINDOW_MODULE = 'intrapaint.ui.window.generator_setup_window'
-SECTION_MODULE = 'intrapaint.ui.window.model_folders_section'
-SCAN_MODULE = 'intrapaint.ui.window.models_section'
+WINDOW_MODULE = 'intrapaint.ui.window.generator_setup.generator_setup_window'
+SECTION_MODULE = 'intrapaint.ui.window.generator_setup.model_folders_section'
+SCAN_MODULE = 'intrapaint.ui.window.generator_setup.models_section'
 
 
 class ModelFoldersSectionTest(IntraPaintTestCase):

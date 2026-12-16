@@ -35,7 +35,7 @@ from intrapaint.controller.settings_controller import SettingsController
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.panel.generators.stable_diffusion_panel import StableDiffusionPanel
 from intrapaint.ui.dock.dock_registry import DockID
-from intrapaint.ui.window.generator_setup_window import GeneratorSetupWindow
+from intrapaint.ui.window.generator_setup.generator_setup_window import GeneratorSetupWindow
 from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.util.application_state import APP_STATE_EDITING
 from intrapaint.util.arg_parser import build_arg_parser
@@ -683,7 +683,8 @@ class GeneratorManagerTest(IntraPaintTestCase):
         self.app_config.set(AppConfig.BACKEND_INSTALL_DIR, '/installs')
         self.manager.load_image_generator(self.manager.generators.null)
         window = self._open_setup_window()
-        with patch('intrapaint.ui.window.add_backend_page.detect_machine_profile', return_value=NVIDIA_PROFILE):
+        with patch('intrapaint.ui.window.generator_setup.add_backend_page.detect_machine_profile',
+                   return_value=NVIDIA_PROFILE):
             window.add_page().detect_machine()
             self.processes.run_tasks()
         window.show_plan_page()

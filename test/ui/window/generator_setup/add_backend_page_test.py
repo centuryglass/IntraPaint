@@ -9,13 +9,13 @@ from sd_backend_client import InstallOwner
 from intrapaint.config.saved_backends import KIND_COMFYUI, KIND_WEBUI
 from intrapaint.controller.image_generation.backend_detection import FoundBackend
 from intrapaint.controller.image_generation.backend_status import DetectedBackend
-from intrapaint.ui.window.add_backend_page import AddBackendPage
+from intrapaint.ui.window.generator_setup.add_backend_page import AddBackendPage
 from test.base_test_case import IntraPaintTestCase
 from test.controller.image_generation.detection_fixtures import comfyui_install, forge_install, found, server
 
 app = QApplication.instance() or QApplication(sys.argv)
 
-PAGE_MODULE = 'intrapaint.ui.window.add_backend_page'
+PAGE_MODULE = 'intrapaint.ui.window.generator_setup.add_backend_page'
 
 
 def run_in_place(work: Callable[[], Any], on_done: Callable[[Any], None]) -> None:

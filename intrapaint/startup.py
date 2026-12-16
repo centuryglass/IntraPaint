@@ -156,7 +156,7 @@ def _install_window_event_filter(app: QApplication) -> QObject:
     from intrapaint.ui.modal.settings_modal import SettingsModal
     from intrapaint.ui.panel.layer_ui.layer_panel import LayerPanel
     from intrapaint.ui.window.extra_network_window import ExtraNetworkWindow
-    from intrapaint.ui.window.generator_setup_window import GeneratorSetupWindow
+    from intrapaint.ui.window.generator_setup.generator_setup_window import GeneratorSetupWindow
     from intrapaint.ui.window.main_window import MainWindow
     from intrapaint.ui.window.navigation_window import NavigationWindow
     from intrapaint.ui.window.prompt_style_window import PromptStyleWindow

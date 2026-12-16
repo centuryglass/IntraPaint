@@ -27,7 +27,7 @@ from intrapaint.ui.widget.status_dot import OK_COLOR, failure_color, warning_col
 from intrapaint.util.layout import add_layout
 
 # The QCoreApplication.translate context for strings in this file
-TR_ID = 'ui.window.backend_checks'
+TR_ID = 'ui.window.generator_setup.backend_checks'
 
 
 def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:

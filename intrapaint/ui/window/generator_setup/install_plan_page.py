@@ -22,11 +22,11 @@ from intrapaint.controller.image_generation.backend_install.machine_profile impo
 from intrapaint.controller.image_generation.backend_install.managed_comfyui import INSTALL_FOLDER_NAME, \
     INSTALL_PORT_KEY, PendingInstall, new_install_dict, next_install_dir, next_install_port, pending_install
 from intrapaint.ui.button_weight import ButtonWeight, set_button_weight
-from intrapaint.ui.window.backend_list_widgets import STRIP_MARGIN, dim_label, heading_label
+from intrapaint.ui.window.generator_setup.backend_list_widgets import STRIP_MARGIN, dim_label, heading_label
 from intrapaint.util.layout import add_layout
 
 # The QCoreApplication.translate context for strings in this file
-TR_ID = 'ui.window.install_plan_page'
+TR_ID = 'ui.window.generator_setup.install_plan_page'
 
 
 def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:

@@ -6,8 +6,9 @@ from PySide6.QtWidgets import QApplication
 from sd_backend_client import Finding, FindingCode
 
 from intrapaint.controller.image_generation.backend_detection import CheckResult
-from intrapaint.ui.window.backend_checks import CheckAction, CheckState, FINDING_HINTS, SETUP_GUIDE_URL, \
-    ChecksView, api_line, build_checks, finding_check
+from intrapaint.ui.window.generator_setup.backend_checks import (CheckAction, CheckState, FINDING_HINTS,
+                                                                 SETUP_GUIDE_URL, ChecksView, api_line, build_checks,
+                                                                 finding_check)
 from test.base_test_case import IntraPaintTestCase
 from test.controller.image_generation.detection_fixtures import comfyui_install
 

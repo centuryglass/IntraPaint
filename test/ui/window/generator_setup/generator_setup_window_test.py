@@ -18,15 +18,15 @@ from intrapaint.controller.image_generation.null_generator import NullGenerator
 from intrapaint.controller.image_generation.sd_generator import SDGenerator
 from intrapaint.controller.image_generation.test_generator import TestGenerator
 from intrapaint.image.layers.image_stack import ImageStack
-from intrapaint.ui.window.generator_setup_window import GeneratorSetupWindow
+from intrapaint.ui.window.generator_setup.generator_setup_window import GeneratorSetupWindow
 from test.base_test_case import IntraPaintTestCase
 from test.controller.image_generation.backend_install.fake_managed_processes import launchable_entry
 from test.controller.image_generation.detection_fixtures import comfyui_install, forge_install, found, server
-from test.ui.window.add_backend_page_test import run_in_place
+from test.ui.window.generator_setup.add_backend_page_test import run_in_place
 
 app = QApplication.instance() or QApplication(sys.argv)
 
-WINDOW_MODULE = 'intrapaint.ui.window.generator_setup_window'
+WINDOW_MODULE = 'intrapaint.ui.window.generator_setup.generator_setup_window'
 
 
 def _sd_generator(target: BackendTarget) -> MagicMock:
@@ -348,7 +348,7 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
         result = CheckResult(True, [*install.findings, Finding(FindingCode.CPU_ONLY_TORCH, {'torch_version': '2'})],
                              install)
         with patch(f'{WINDOW_MODULE}.check_backend', return_value=result) as check, \
-                patch('intrapaint.ui.window.backend_checks.Path.is_dir', return_value=True):
+                patch('intrapaint.ui.window.generator_setup.backend_checks.Path.is_dir', return_value=True):
             window.check_selected()
         check.assert_called_once_with('http://127.0.0.1:7860', '/drive/forge', False, [])
         self.assertEqual([check.title for check in window.backend_page().shown_checks()],

@@ -9,7 +9,7 @@ from intrapaint.config.saved_backends import KIND_COMFYUI, KIND_LABELS, KIND_WEB
     BackendTarget, SavedBackend
 from intrapaint.controller.image_generation.backend_status import BackendState, BackendStatus
 from intrapaint.controller.image_generation.image_generator import ImageGenerator
-from intrapaint.ui.window.backend_rows import ListRow, list_rows
+from intrapaint.ui.window.generator_setup.backend_rows import ListRow, list_rows
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)

@@ -11400,552 +11400,6 @@ Click to pick, or press Esc to cancel</source>
     </message>
 </context>
 <context>
-    <name>ui.window.add_backend_page</name>
-    <message>
-        <location filename="../../ui/window/add_backend_page.py"/>
-        <source>Set up AI image generation</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/add_backend_page.py"/>
-        <source>IntraPaint generates images with ComfyUI or Forge/A1111 running on this computer or another one.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/add_backend_page.py"/>
-        <source>Connect to a server</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/add_backend_page.py"/>
-        <source>Connect</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/add_backend_page.py"/>
-        <source>The kind is detected from the address.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/add_backend_page.py"/>
-        <source>Connecting to {url}...</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/add_backend_page.py"/>
-        <source>Choose a ComfyUI, Forge or A1111 folder</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/add_backend_page.py"/>
-        <source>No ComfyUI, Forge or A1111 install in {folder}.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/add_backend_page.py"/>
-        <source>Install ComfyUI</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/add_backend_page.py"/>
-        <source>Downloads ComfyUI and a matching PyTorch into a folder you choose. About {size} GB, plus a model.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/add_backend_page.py"/>
-        <source>Set up...</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/add_backend_page.py"/>
-        <source>Don't show at startup</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/add_backend_page.py"/>
-        <source>Continue without an image generator</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>ui.window.backend_checks</name>
-    <message>
-        <location filename="../../ui/window/backend_checks.py"/>
-        <source>Copy line</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_checks.py"/>
-        <source>Open folder</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_checks.py"/>
-        <source>Retry</source>
-        <translation>重试</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_checks.py"/>
-        <source>Setup guide</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_checks.py"/>
-        <source>Models</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_checks.py"/>
-        <source>The install's files are missing</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_checks.py"/>
-        <source>{path} wasn't found. Add the install again, or remove this image generator.</source>
-        <translation>未找到“{path}”。请重新添加该安装，或移除此图像生成器。</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_checks.py"/>
-        <source>The install's Python environment is broken</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_checks.py"/>
-        <source>{environment} has no Python in it. Run the install's setup script again.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_checks.py"/>
-        <source>The Python the install was set up with is gone</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_checks.py"/>
-        <source>Its environment uses {home}. Reinstall that Python, or run the install's setup script again.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_checks.py"/>
-        <source>PyTorch isn't installed</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_checks.py"/>
-        <source>Run the install's setup script again to install its packages.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_checks.py"/>
-        <source>The install didn't finish</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_checks.py"/>
-        <source>Finish or repair it in the app that installed it.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_checks.py"/>
-        <source>The API is turned off</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_checks.py"/>
-        <source>Add --api to COMMANDLINE_ARGS in webui-user.bat (webui-user.sh on Linux and macOS), then restart it.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_checks.py"/>
-        <source>No checkpoints found</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_checks.py"/>
-        <source>Put a Stable Diffusion checkpoint in the models folder, then restart the image generator.</source>
-        <translation>将 Stable Diffusion 模型放入模型文件夹，然后重启图像生成器。</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_checks.py"/>
-        <source>The Python version may not work</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_checks.py"/>
-        <source>The install uses Python {version}, and expects {expected}.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_checks.py"/>
-        <source>Generation will be very slow</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_checks.py"/>
-        <source>PyTorch {torch_version} has no GPU support. The setup guide explains how to replace it.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_checks.py"/>
-        <source>The install's Python wasn't found</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_checks.py"/>
-        <source>IntraPaint can't check its packages. It may still work.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_checks.py"/>
-        <source>The launch arguments weren't found</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_checks.py"/>
-        <source>IntraPaint needs the API. Make sure the WebUI starts with --api.</source>
-        <translation>IntraPaint 需要 API。请确保 WebUI 启动时带有 --api 参数。</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_checks.py"/>
-        <source>The server wants a login</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_checks.py"/>
-        <source>"Use this image generator" asks for the login.</source>
-        <translation>点击“使用此图像生成器”时会要求登录。</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_checks.py"/>
-        <source>Nothing answers at {address}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_checks.py"/>
-        <source>Start the image generator, then Retry.</source>
-        <translation>请启动图像生成器，然后点击“重试”。</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_checks.py"/>
-        <source>Is it started with --listen? Without it, the server only answers its own computer.</source>
-        <translation>启动时是否带有 --listen 参数？没有该参数时，服务器只响应本机的请求。</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_checks.py"/>
-        <source>{kind} isn't running</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_checks.py"/>
-        <source>"Use this image generator" starts it.</source>
-        <translation>点击“使用此图像生成器”即可启动。</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_checks.py"/>
-        <source>IntraPaint doesn't start Forge or A1111. Run webui-user.bat (webui-user.sh on Linux and macOS) with --api, then Retry.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_checks.py"/>
-        <source>Start it from {app}, then Retry.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_checks.py"/>
-        <source>Download a starter model under Models, or add a folder that holds Stable Diffusion checkpoints there and restart.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_checks.py"/>
-        <source>Put a Stable Diffusion checkpoint in the image generator's models folder, then restart it. The setup guide lists where to get one.</source>
-        <translation>将 Stable Diffusion 模型放入图像生成器的模型文件夹，然后重启它。设置指南列出了获取模型的途径。</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_checks.py"/>
-        <source>The server answers</source>
-        <translation>服务器有响应</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_checks.py"/>
-        <source>The install's files are in place</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_checks.py"/>
-        <source>PyTorch is installed with GPU support</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../../ui/window/backend_checks.py"/>
-        <source>%n checkpoint(s) found</source>
-        <translation type="unfinished"><numerusform></numerusform></translation>
-    </message>
-</context>
-<context>
-    <name>ui.window.backend_list</name>
-    <message>
-        <location filename="../../ui/window/backend_list.py"/>
-        <source>Image generators</source>
-        <translation>图像生成器</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_list.py"/>
-        <source>No image generators yet. Manual editing works without one.</source>
-        <translation>尚无图像生成器。没有图像生成器也可以手动编辑。</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_list.py"/>
-        <source>No image generator in use</source>
-        <translation>未使用图像生成器</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_list.py"/>
-        <source>Other</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_list.py"/>
-        <source>+ Add image generator...</source>
-        <translation>+ 添加图像生成器...</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_list.py"/>
-        <source>In use</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_list.py"/>
-        <source>{address} · {state}</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>ui.window.backend_list_widgets</name>
-    <message>
-        <location filename="../../ui/window/backend_list_widgets.py"/>
-        <source>Manual setup guide</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>ui.window.backend_page</name>
-    <message>
-        <location filename="../../ui/window/backend_page.py"/>
-        <source>Not in use</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_page.py"/>
-        <source>Start</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_page.py"/>
-        <source>Start this install without switching to it</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_page.py"/>
-        <source>Restart</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_page.py"/>
-        <source>Stop the ComfyUI IntraPaint started</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_page.py"/>
-        <source>Remove from list</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_page.py"/>
-        <source>Rename this image generator</source>
-        <translation>重命名此图像生成器</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_page.py"/>
-        <source>Connection</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_page.py"/>
-        <source>Address</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_page.py"/>
-        <source>Launch</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_page.py"/>
-        <source>Models</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_page.py"/>
-        <source>Log</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_page.py"/>
-        <source>Checks</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>ui.window.backend_row_state</name>
-    <message>
-        <location filename="../../ui/window/backend_row_state.py"/>
-        <source>Checking</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_row_state.py"/>
-        <source>Connected and in use</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_row_state.py"/>
-        <source>Reachable</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_row_state.py"/>
-        <source>Login required</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_row_state.py"/>
-        <source>Not reachable</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_row_state.py"/>
-        <source>Starting...</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_row_state.py"/>
-        <source>{time}  {message}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_row_state.py"/>
-        <source>Starting failed: {message}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_row_state.py"/>
-        <source>Start stopped</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_row_state.py"/>
-        <source>Installing</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_row_state.py"/>
-        <source>Installing, step {number} of {count}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_row_state.py"/>
-        <source>Install failed</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_row_state.py"/>
-        <source>Install stopped</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_row_state.py"/>
-        <source>Installed</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_row_state.py"/>
-        <source>Install started</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_row_state.py"/>
-        <source>Install failed: {message}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_row_state.py"/>
-        <source>Install finished</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_row_state.py"/>
-        <source>Downloading a model, {percent}%</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_row_state.py"/>
-        <source>Downloading {model}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_row_state.py"/>
-        <source>Downloaded {model}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_row_state.py"/>
-        <source>Download of {model} stopped</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_row_state.py"/>
-        <source>Downloading {model} failed: {message}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_row_state.py"/>
-        <source>Starting ComfyUI at {url}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_row_state.py"/>
-        <source>"Use this image generator" asks for the login.</source>
-        <translation>点击“使用此图像生成器”时会要求登录。</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_row_state.py"/>
-        <source>Restart to apply the new launch settings.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_row_state.py"/>
-        <source>Use this image generator</source>
-        <translation>使用此图像生成器</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_row_state.py"/>
-        <source>Disconnect</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/backend_row_state.py"/>
-        <source>Stop</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>ui.window.backend_rows</name>
-    <message>
-        <location filename="../../ui/window/backend_rows.py"/>
-        <source>{kind} on this computer</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
     <name>ui.window.extra_network_window</name>
     <message>
         <location filename="../../ui/window/extra_network_window.py"/>
@@ -11989,110 +11443,1132 @@ Click to pick, or press Esc to cancel</source>
     </message>
 </context>
 <context>
-    <name>ui.window.found_backends_card</name>
+    <name>ui.window.generator_setup.add_backend_page</name>
     <message>
-        <location filename="../../ui/window/found_backends_card.py"/>
+        <location filename="../../ui/window/generator_setup/add_backend_page.py"/>
+        <source>Set up AI image generation</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/add_backend_page.py"/>
+        <source>IntraPaint generates images with ComfyUI or Forge/A1111 running on this computer or another one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/add_backend_page.py"/>
+        <source>Connect to a server</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/add_backend_page.py"/>
+        <source>Connect</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/add_backend_page.py"/>
+        <source>The kind is detected from the address.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/add_backend_page.py"/>
+        <source>Connecting to {url}...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/add_backend_page.py"/>
+        <source>Choose a ComfyUI, Forge or A1111 folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/add_backend_page.py"/>
+        <source>No ComfyUI, Forge or A1111 install in {folder}.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/add_backend_page.py"/>
+        <source>Install ComfyUI</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/add_backend_page.py"/>
+        <source>Downloads ComfyUI and a matching PyTorch into a folder you choose. About {size} GB, plus a model.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/add_backend_page.py"/>
+        <source>Set up...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/add_backend_page.py"/>
+        <source>Don't show at startup</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/add_backend_page.py"/>
+        <source>Continue without an image generator</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ui.window.generator_setup.backend_checks</name>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_checks.py"/>
+        <source>Copy line</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_checks.py"/>
+        <source>Open folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_checks.py"/>
+        <source>Retry</source>
+        <translation>重试</translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_checks.py"/>
+        <source>Setup guide</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_checks.py"/>
+        <source>Models</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_checks.py"/>
+        <source>The install's files are missing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_checks.py"/>
+        <source>{path} wasn't found. Add the install again, or remove this image generator.</source>
+        <translation>未找到“{path}”。请重新添加该安装，或移除此图像生成器。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_checks.py"/>
+        <source>The install's Python environment is broken</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_checks.py"/>
+        <source>{environment} has no Python in it. Run the install's setup script again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_checks.py"/>
+        <source>The Python the install was set up with is gone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_checks.py"/>
+        <source>Its environment uses {home}. Reinstall that Python, or run the install's setup script again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_checks.py"/>
+        <source>PyTorch isn't installed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_checks.py"/>
+        <source>Run the install's setup script again to install its packages.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_checks.py"/>
+        <source>The install didn't finish</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_checks.py"/>
+        <source>Finish or repair it in the app that installed it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_checks.py"/>
+        <source>The API is turned off</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_checks.py"/>
+        <source>Add --api to COMMANDLINE_ARGS in webui-user.bat (webui-user.sh on Linux and macOS), then restart it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_checks.py"/>
+        <source>No checkpoints found</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_checks.py"/>
+        <source>Put a Stable Diffusion checkpoint in the models folder, then restart the image generator.</source>
+        <translation>将 Stable Diffusion 模型放入模型文件夹，然后重启图像生成器。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_checks.py"/>
+        <source>The Python version may not work</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_checks.py"/>
+        <source>The install uses Python {version}, and expects {expected}.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_checks.py"/>
+        <source>Generation will be very slow</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_checks.py"/>
+        <source>PyTorch {torch_version} has no GPU support. The setup guide explains how to replace it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_checks.py"/>
+        <source>The install's Python wasn't found</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_checks.py"/>
+        <source>IntraPaint can't check its packages. It may still work.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_checks.py"/>
+        <source>The launch arguments weren't found</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_checks.py"/>
+        <source>IntraPaint needs the API. Make sure the WebUI starts with --api.</source>
+        <translation>IntraPaint 需要 API。请确保 WebUI 启动时带有 --api 参数。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_checks.py"/>
+        <source>The server wants a login</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_checks.py"/>
+        <source>"Use this image generator" asks for the login.</source>
+        <translation>点击“使用此图像生成器”时会要求登录。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_checks.py"/>
+        <source>Nothing answers at {address}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_checks.py"/>
+        <source>Start the image generator, then Retry.</source>
+        <translation>请启动图像生成器，然后点击“重试”。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_checks.py"/>
+        <source>Is it started with --listen? Without it, the server only answers its own computer.</source>
+        <translation>启动时是否带有 --listen 参数？没有该参数时，服务器只响应本机的请求。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_checks.py"/>
+        <source>{kind} isn't running</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_checks.py"/>
+        <source>"Use this image generator" starts it.</source>
+        <translation>点击“使用此图像生成器”即可启动。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_checks.py"/>
+        <source>IntraPaint doesn't start Forge or A1111. Run webui-user.bat (webui-user.sh on Linux and macOS) with --api, then Retry.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_checks.py"/>
+        <source>Start it from {app}, then Retry.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_checks.py"/>
+        <source>Download a starter model under Models, or add a folder that holds Stable Diffusion checkpoints there and restart.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_checks.py"/>
+        <source>Put a Stable Diffusion checkpoint in the image generator's models folder, then restart it. The setup guide lists where to get one.</source>
+        <translation>将 Stable Diffusion 模型放入图像生成器的模型文件夹，然后重启它。设置指南列出了获取模型的途径。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_checks.py"/>
+        <source>The server answers</source>
+        <translation>服务器有响应</translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_checks.py"/>
+        <source>The install's files are in place</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_checks.py"/>
+        <source>PyTorch is installed with GPU support</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../ui/window/generator_setup/backend_checks.py"/>
+        <source>%n checkpoint(s) found</source>
+        <translation type="unfinished"><numerusform></numerusform></translation>
+    </message>
+</context>
+<context>
+    <name>ui.window.generator_setup.backend_list</name>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_list.py"/>
+        <source>Image generators</source>
+        <translation>图像生成器</translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_list.py"/>
+        <source>No image generators yet. Manual editing works without one.</source>
+        <translation>尚无图像生成器。没有图像生成器也可以手动编辑。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_list.py"/>
+        <source>No image generator in use</source>
+        <translation>未使用图像生成器</translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_list.py"/>
+        <source>Other</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_list.py"/>
+        <source>+ Add image generator...</source>
+        <translation>+ 添加图像生成器...</translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_list.py"/>
+        <source>In use</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_list.py"/>
+        <source>{address} · {state}</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ui.window.generator_setup.backend_list_widgets</name>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_list_widgets.py"/>
+        <source>Manual setup guide</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ui.window.generator_setup.backend_page</name>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_page.py"/>
+        <source>Not in use</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_page.py"/>
+        <source>Start</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_page.py"/>
+        <source>Start this install without switching to it</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_page.py"/>
+        <source>Restart</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_page.py"/>
+        <source>Stop the ComfyUI IntraPaint started</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_page.py"/>
+        <source>Remove from list</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_page.py"/>
+        <source>Rename this image generator</source>
+        <translation>重命名此图像生成器</translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_page.py"/>
+        <source>Connection</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_page.py"/>
+        <source>Address</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_page.py"/>
+        <source>Launch</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_page.py"/>
+        <source>Models</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_page.py"/>
+        <source>Log</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_page.py"/>
+        <source>Checks</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ui.window.generator_setup.backend_row_state</name>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_row_state.py"/>
+        <source>Checking</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_row_state.py"/>
+        <source>Connected and in use</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_row_state.py"/>
+        <source>Reachable</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_row_state.py"/>
+        <source>Login required</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_row_state.py"/>
+        <source>Not reachable</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_row_state.py"/>
+        <source>Starting...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_row_state.py"/>
+        <source>{time}  {message}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_row_state.py"/>
+        <source>Starting failed: {message}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_row_state.py"/>
+        <source>Start stopped</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_row_state.py"/>
+        <source>Installing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_row_state.py"/>
+        <source>Installing, step {number} of {count}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_row_state.py"/>
+        <source>Install failed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_row_state.py"/>
+        <source>Install stopped</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_row_state.py"/>
+        <source>Installed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_row_state.py"/>
+        <source>Install started</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_row_state.py"/>
+        <source>Install failed: {message}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_row_state.py"/>
+        <source>Install finished</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_row_state.py"/>
+        <source>Downloading a model, {percent}%</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_row_state.py"/>
+        <source>Downloading {model}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_row_state.py"/>
+        <source>Downloaded {model}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_row_state.py"/>
+        <source>Download of {model} stopped</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_row_state.py"/>
+        <source>Downloading {model} failed: {message}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_row_state.py"/>
+        <source>Starting ComfyUI at {url}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_row_state.py"/>
+        <source>"Use this image generator" asks for the login.</source>
+        <translation>点击“使用此图像生成器”时会要求登录。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_row_state.py"/>
+        <source>Restart to apply the new launch settings.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_row_state.py"/>
+        <source>Use this image generator</source>
+        <translation>使用此图像生成器</translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_row_state.py"/>
+        <source>Disconnect</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_row_state.py"/>
+        <source>Stop</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ui.window.generator_setup.backend_rows</name>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_rows.py"/>
+        <source>{kind} on this computer</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ui.window.generator_setup.found_backends_card</name>
+    <message>
+        <location filename="../../ui/window/generator_setup/found_backends_card.py"/>
         <source>Found on this computer</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/window/found_backends_card.py"/>
+        <location filename="../../ui/window/generator_setup/found_backends_card.py"/>
         <source>{count} results</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/window/found_backends_card.py"/>
+        <location filename="../../ui/window/generator_setup/found_backends_card.py"/>
         <source>1 result</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/window/found_backends_card.py"/>
+        <location filename="../../ui/window/generator_setup/found_backends_card.py"/>
         <source>Scanning...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/window/found_backends_card.py"/>
+        <location filename="../../ui/window/generator_setup/found_backends_card.py"/>
         <source>No ComfyUI, Forge or A1111 install found.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/window/found_backends_card.py"/>
+        <location filename="../../ui/window/generator_setup/found_backends_card.py"/>
         <source>Choose folder...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/window/found_backends_card.py"/>
+        <location filename="../../ui/window/generator_setup/found_backends_card.py"/>
         <source>Scan again</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/window/found_backends_card.py"/>
+        <location filename="../../ui/window/generator_setup/found_backends_card.py"/>
         <source>Use</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/window/found_backends_card.py"/>
+        <location filename="../../ui/window/generator_setup/found_backends_card.py"/>
         <source>Add to list</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/window/found_backends_card.py"/>
+        <location filename="../../ui/window/generator_setup/found_backends_card.py"/>
         <source>running at {address}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/window/found_backends_card.py"/>
+        <location filename="../../ui/window/generator_setup/found_backends_card.py"/>
         <source>not running</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/window/found_backends_card.py"/>
+        <location filename="../../ui/window/generator_setup/found_backends_card.py"/>
         <source>{app} install</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/window/found_backends_card.py"/>
+        <location filename="../../ui/window/generator_setup/found_backends_card.py"/>
         <source>start it from {app}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/window/found_backends_card.py"/>
+        <location filename="../../ui/window/generator_setup/found_backends_card.py"/>
         <source>starts when used</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/window/found_backends_card.py"/>
+        <location filename="../../ui/window/generator_setup/found_backends_card.py"/>
         <source>start it yourself with --api</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/window/found_backends_card.py"/>
+        <location filename="../../ui/window/generator_setup/found_backends_card.py"/>
         <source>{kind} · {state}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/window/found_backends_card.py"/>
+        <location filename="../../ui/window/generator_setup/found_backends_card.py"/>
         <source>{kind} ({place})</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
-    <name>ui.window.generator_setup_window</name>
+    <name>ui.window.generator_setup.generator_setup_window</name>
     <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
+        <location filename="../../ui/window/generator_setup/generator_setup_window.py"/>
         <source>Image Generators</source>
         <translation>图像生成器</translation>
     </message>
     <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
+        <location filename="../../ui/window/generator_setup/generator_setup_window.py"/>
         <source>Legacy</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
+        <location filename="../../ui/window/generator_setup/generator_setup_window.py"/>
         <source>Dev</source>
         <translation type="unfinished"></translation>
     </message>
+</context>
+<context>
+    <name>ui.window.generator_setup.install_plan_page</name>
+    <message>
+        <location filename="../../ui/window/generator_setup/install_plan_page.py"/>
+        <source>Install ComfyUI</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/install_plan_page.py"/>
+        <source>Location</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/install_plan_page.py"/>
+        <source>Change...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/install_plan_page.py"/>
+        <source>Choose where IntraPaint installs image generators</source>
+        <translation>选择 IntraPaint 安装图像生成器的位置</translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/install_plan_page.py"/>
+        <source>Accelerator</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/install_plan_page.py"/>
+        <source>{accelerator} (detected)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/install_plan_page.py"/>
+        <source>Download</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/install_plan_page.py"/>
+        <source>Space needed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/install_plan_page.py"/>
+        <source>Free on this drive</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/install_plan_page.py"/>
+        <source>about {size}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/install_plan_page.py"/>
+        <source>{size} GB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/install_plan_page.py"/>
+        <source>{size} MB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/install_plan_page.py"/>
+        <source>Installs a private Python, ComfyUI and PyTorch in this folder, with uv and comfy-cli. Nothing outside this folder changes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/install_plan_page.py"/>
+        <source>This drive needs {needed} free for the install, and has {free}. Choose another location, or free some space.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/install_plan_page.py"/>
+        <source>IntraPaint could not plan an install here: {error}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/install_plan_page.py"/>
+        <source>Back</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/install_plan_page.py"/>
+        <source>Install</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/install_plan_page.py"/>
+        <source>NVIDIA CUDA</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/install_plan_page.py"/>
+        <source>AMD ROCm</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/install_plan_page.py"/>
+        <source>Intel Arc</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/install_plan_page.py"/>
+        <source>Apple Silicon</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/install_plan_page.py"/>
+        <source>CPU only, very slow</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ui.window.generator_setup.install_progress</name>
+    <message>
+        <location filename="../../ui/window/generator_setup/install_progress.py"/>
+        <source>Download the uv installer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/install_progress.py"/>
+        <source>Install a private Python</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/install_progress.py"/>
+        <source>Install comfy-cli</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/install_progress.py"/>
+        <source>Install ComfyUI and PyTorch</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/install_progress.py"/>
+        <source>The uv installer could not be downloaded. Check the internet connection, then retry.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/install_progress.py"/>
+        <source>A private Python could not be installed in the install folder.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/install_progress.py"/>
+        <source>comfy-cli could not be installed in the install folder.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/install_progress.py"/>
+        <source>ComfyUI or PyTorch could not be installed. The Log shows what went wrong.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/install_progress.py"/>
+        <source>The install stopped with an error.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/install_progress.py"/>
+        <source>Step {number} of {count}: {step}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/install_progress.py"/>
+        <source>Resume continues where the install stopped.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/install_progress.py"/>
+        <source>Starting ComfyUI for the first time. It needs a model before it can generate images.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/install_progress.py"/>
+        <source>Cancel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/install_progress.py"/>
+        <source>Resume</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/install_progress.py"/>
+        <source>Retry</source>
+        <translation>重试</translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/install_progress.py"/>
+        <source>Change location...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/install_progress.py"/>
+        <source>Install steps</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ui.window.generator_setup.launch_settings</name>
+    <message>
+        <location filename="../../ui/window/generator_setup/launch_settings.py"/>
+        <source>Install</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/launch_settings.py"/>
+        <source>Open</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/launch_settings.py"/>
+        <source>Accelerator</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/launch_settings.py"/>
+        <source>Whether ComfyUI runs on a GPU or the CPU depends on the PyTorch build installed with it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/launch_settings.py"/>
+        <source>Checking...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/launch_settings.py"/>
+        <source>Unknown</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/launch_settings.py"/>
+        <source>Set by its PyTorch install</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/launch_settings.py"/>
+        <source>CPU only (PyTorch {version})</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/launch_settings.py"/>
+        <source>None: PyTorch is not installed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/launch_settings.py"/>
+        <source>Extra arguments</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/launch_settings.py"/>
+        <source>Arguments added to the ComfyUI command line. IntraPaint sets --port and --listen itself.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/launch_settings.py"/>
+        <source>Start with IntraPaint</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/launch_settings.py"/>
+        <source>Start this install when IntraPaint opens and nothing answers at its address</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/launch_settings.py"/>
+        <source>Stop on exit</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/launch_settings.py"/>
+        <source>Stop this install when IntraPaint quits, if IntraPaint started it</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ui.window.generator_setup.model_folders_section</name>
+    <message>
+        <location filename="../../ui/window/generator_setup/model_folders_section.py"/>
+        <source>Forge/A1111</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/model_folders_section.py"/>
+        <source>ComfyUI</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/model_folders_section.py"/>
+        <source>Stability Matrix</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/model_folders_section.py"/>
+        <source>{path} · this install</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/model_folders_section.py"/>
+        <source>{path} · {layout}, read in place</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/model_folders_section.py"/>
+        <source>Stop using this folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/model_folders_section.py"/>
+        <source>Suggested</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/model_folders_section.py"/>
+        <source>{layout} models folder found: {path}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/model_folders_section.py"/>
+        <source>Add</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/model_folders_section.py"/>
+        <source>Add folder...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/model_folders_section.py"/>
+        <source>Use models from another install's models folder, without copying them</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/model_folders_section.py"/>
+        <source>Choose a models folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/model_folders_section.py"/>
+        <source>Folder changes apply when ComfyUI restarts.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/model_folders_section.py"/>
+        <source>Looking for other models folders...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/model_folders_section.py"/>
+        <source>No models folder was found in {path}. Choose a Forge, A1111, ComfyUI or Stability Matrix models folder, or the install that holds it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/model_folders_section.py"/>
+        <source>ComfyUI already reads {path}.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/model_folders_section.py"/>
+        <source>The checkpoint count shows once the image generator answers.</source>
+        <translation>图像生成器响应后显示模型数量。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/model_folders_section.py"/>
+        <source>Add models where this image generator runs, then restart it.</source>
+        <translation>在此图像生成器所在的位置添加模型，然后重启它。</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../ui/window/generator_setup/model_folders_section.py"/>
+        <source>%n checkpoint(s)</source>
+        <translation type="unfinished"><numerusform></numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../ui/window/generator_setup/model_folders_section.py"/>
+        <source>%n folder(s)</source>
+        <translation type="unfinished"><numerusform></numerusform></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/model_folders_section.py"/>
+        <source>{checkpoints} in {folders}</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ui.window.generator_setup.models_section</name>
+    <message>
+        <location filename="../../ui/window/generator_setup/models_section.py"/>
+        <source>Downloading {model}, {percent}%</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ui.window.generator_setup.starter_model_downloads</name>
+    <message>
+        <location filename="../../ui/window/generator_setup/starter_model_downloads.py"/>
+        <source>Starter models</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/starter_model_downloads.py"/>
+        <source>Downloads into this install's checkpoints folder. ComfyUI lists a model once it finishes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/starter_model_downloads.py"/>
+        <source>Stable Diffusion 1.5</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/starter_model_downloads.py"/>
+        <source>Stable Diffusion XL</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/starter_model_downloads.py"/>
+        <source>{base} · {size} · license: {license}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/starter_model_downloads.py"/>
+        <source>Works best at {width}x{height}, with the {sampler} sampler and {scheduler} scheduler, {min_steps}-{max_steps} steps and guidance scale {cfg_scale}.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/starter_model_downloads.py"/>
+        <source>see the model page</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/starter_model_downloads.py"/>
+        <source>Model page</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/starter_model_downloads.py"/>
+        <source>Download</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/starter_model_downloads.py"/>
+        <source>Cancel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/starter_model_downloads.py"/>
+        <source>Downloaded</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/starter_model_downloads.py"/>
+        <source>{done} of {total}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/starter_model_downloads.py"/>
+        <source>{model} needs {needed} more free space on this drive, which has {free}. Free some space, then download it again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/starter_model_downloads.py"/>
+        <source>{model} did not download correctly, so it was deleted. Download it again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/starter_model_downloads.py"/>
+        <source>{model} could not be downloaded. Check the internet connection, then download it again. The Log shows the error.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ui.window.generator_setup_window</name>
     <message>
         <source>Image Generator Selection</source>
         <translatorcomment>glossary: not "Selection" - choosing a generator, not an image selection.</translatorcomment>
@@ -12137,285 +12613,6 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <source>Setup Guide</source>
         <translation type="vanished">设置指南</translation>
-    </message>
-</context>
-<context>
-    <name>ui.window.install_plan_page</name>
-    <message>
-        <location filename="../../ui/window/install_plan_page.py"/>
-        <source>Install ComfyUI</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/install_plan_page.py"/>
-        <source>Location</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/install_plan_page.py"/>
-        <source>Change...</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/install_plan_page.py"/>
-        <source>Choose where IntraPaint installs image generators</source>
-        <translation>选择 IntraPaint 安装图像生成器的位置</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/install_plan_page.py"/>
-        <source>Accelerator</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/install_plan_page.py"/>
-        <source>{accelerator} (detected)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/install_plan_page.py"/>
-        <source>Download</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/install_plan_page.py"/>
-        <source>Space needed</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/install_plan_page.py"/>
-        <source>Free on this drive</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/install_plan_page.py"/>
-        <source>about {size}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/install_plan_page.py"/>
-        <source>{size} GB</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/install_plan_page.py"/>
-        <source>{size} MB</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/install_plan_page.py"/>
-        <source>Installs a private Python, ComfyUI and PyTorch in this folder, with uv and comfy-cli. Nothing outside this folder changes.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/install_plan_page.py"/>
-        <source>This drive needs {needed} free for the install, and has {free}. Choose another location, or free some space.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/install_plan_page.py"/>
-        <source>IntraPaint could not plan an install here: {error}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/install_plan_page.py"/>
-        <source>Back</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/install_plan_page.py"/>
-        <source>Install</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/install_plan_page.py"/>
-        <source>NVIDIA CUDA</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/install_plan_page.py"/>
-        <source>AMD ROCm</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/install_plan_page.py"/>
-        <source>Intel Arc</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/install_plan_page.py"/>
-        <source>Apple Silicon</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/install_plan_page.py"/>
-        <source>CPU only, very slow</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>ui.window.install_progress</name>
-    <message>
-        <location filename="../../ui/window/install_progress.py"/>
-        <source>Download the uv installer</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/install_progress.py"/>
-        <source>Install a private Python</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/install_progress.py"/>
-        <source>Install comfy-cli</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/install_progress.py"/>
-        <source>Install ComfyUI and PyTorch</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/install_progress.py"/>
-        <source>The uv installer could not be downloaded. Check the internet connection, then retry.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/install_progress.py"/>
-        <source>A private Python could not be installed in the install folder.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/install_progress.py"/>
-        <source>comfy-cli could not be installed in the install folder.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/install_progress.py"/>
-        <source>ComfyUI or PyTorch could not be installed. The Log shows what went wrong.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/install_progress.py"/>
-        <source>The install stopped with an error.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/install_progress.py"/>
-        <source>Step {number} of {count}: {step}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/install_progress.py"/>
-        <source>Resume continues where the install stopped.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/install_progress.py"/>
-        <source>Starting ComfyUI for the first time. It needs a model before it can generate images.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/install_progress.py"/>
-        <source>Cancel</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/install_progress.py"/>
-        <source>Resume</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/install_progress.py"/>
-        <source>Retry</source>
-        <translation>重试</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/install_progress.py"/>
-        <source>Change location...</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/install_progress.py"/>
-        <source>Install steps</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>ui.window.launch_settings</name>
-    <message>
-        <location filename="../../ui/window/launch_settings.py"/>
-        <source>Install</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/launch_settings.py"/>
-        <source>Open</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/launch_settings.py"/>
-        <source>Accelerator</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/launch_settings.py"/>
-        <source>Whether ComfyUI runs on a GPU or the CPU depends on the PyTorch build installed with it.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/launch_settings.py"/>
-        <source>Checking...</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/launch_settings.py"/>
-        <source>Unknown</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/launch_settings.py"/>
-        <source>Set by its PyTorch install</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/launch_settings.py"/>
-        <source>CPU only (PyTorch {version})</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/launch_settings.py"/>
-        <source>None: PyTorch is not installed</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/launch_settings.py"/>
-        <source>Extra arguments</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/launch_settings.py"/>
-        <source>Arguments added to the ComfyUI command line. IntraPaint sets --port and --listen itself.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/launch_settings.py"/>
-        <source>Start with IntraPaint</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/launch_settings.py"/>
-        <source>Start this install when IntraPaint opens and nothing answers at its address</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/launch_settings.py"/>
-        <source>Stop on exit</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/launch_settings.py"/>
-        <source>Stop this install when IntraPaint quits, if IntraPaint started it</source>
-        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -12889,122 +13086,6 @@ Click to pick, or press Esc to cancel</source>
     </message>
 </context>
 <context>
-    <name>ui.window.model_folders_section</name>
-    <message>
-        <location filename="../../ui/window/model_folders_section.py"/>
-        <source>Forge/A1111</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/model_folders_section.py"/>
-        <source>ComfyUI</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/model_folders_section.py"/>
-        <source>Stability Matrix</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/model_folders_section.py"/>
-        <source>{path} · this install</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/model_folders_section.py"/>
-        <source>{path} · {layout}, read in place</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/model_folders_section.py"/>
-        <source>Stop using this folder</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/model_folders_section.py"/>
-        <source>Suggested</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/model_folders_section.py"/>
-        <source>{layout} models folder found: {path}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/model_folders_section.py"/>
-        <source>Add</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/model_folders_section.py"/>
-        <source>Add folder...</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/model_folders_section.py"/>
-        <source>Use models from another install's models folder, without copying them</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/model_folders_section.py"/>
-        <source>Choose a models folder</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/model_folders_section.py"/>
-        <source>Folder changes apply when ComfyUI restarts.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/model_folders_section.py"/>
-        <source>Looking for other models folders...</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/model_folders_section.py"/>
-        <source>No models folder was found in {path}. Choose a Forge, A1111, ComfyUI or Stability Matrix models folder, or the install that holds it.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/model_folders_section.py"/>
-        <source>ComfyUI already reads {path}.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/model_folders_section.py"/>
-        <source>The checkpoint count shows once the image generator answers.</source>
-        <translation>图像生成器响应后显示模型数量。</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/model_folders_section.py"/>
-        <source>Add models where this image generator runs, then restart it.</source>
-        <translation>在此图像生成器所在的位置添加模型，然后重启它。</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../../ui/window/model_folders_section.py"/>
-        <source>%n checkpoint(s)</source>
-        <translation type="unfinished"><numerusform></numerusform></translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../../ui/window/model_folders_section.py"/>
-        <source>%n folder(s)</source>
-        <translation type="unfinished"><numerusform></numerusform></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/model_folders_section.py"/>
-        <source>{checkpoints} in {folders}</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>ui.window.models_section</name>
-    <message>
-        <location filename="../../ui/window/models_section.py"/>
-        <source>Downloading {model}, {percent}%</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
     <name>ui.window.navigation_window</name>
     <message>
         <location filename="../../ui/window/navigation_window.py"/>
@@ -13170,84 +13251,6 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/standalone_metadata_window.py"/>
         <source>IntraPaint can't write metadata into {file_format} files. Save a PNG copy of the image with the metadata instead?</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>ui.window.starter_model_downloads</name>
-    <message>
-        <location filename="../../ui/window/starter_model_downloads.py"/>
-        <source>Starter models</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/starter_model_downloads.py"/>
-        <source>Downloads into this install's checkpoints folder. ComfyUI lists a model once it finishes.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/starter_model_downloads.py"/>
-        <source>Stable Diffusion 1.5</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/starter_model_downloads.py"/>
-        <source>Stable Diffusion XL</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/starter_model_downloads.py"/>
-        <source>{base} · {size} · license: {license}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/starter_model_downloads.py"/>
-        <source>Works best at {width}x{height}, with the {sampler} sampler and {scheduler} scheduler, {min_steps}-{max_steps} steps and guidance scale {cfg_scale}.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/starter_model_downloads.py"/>
-        <source>see the model page</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/starter_model_downloads.py"/>
-        <source>Model page</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/starter_model_downloads.py"/>
-        <source>Download</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/starter_model_downloads.py"/>
-        <source>Cancel</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/starter_model_downloads.py"/>
-        <source>Downloaded</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/starter_model_downloads.py"/>
-        <source>{done} of {total}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/starter_model_downloads.py"/>
-        <source>{model} needs {needed} more free space on this drive, which has {free}. Free some space, then download it again.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/starter_model_downloads.py"/>
-        <source>{model} did not download correctly, so it was deleted. Download it again.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/starter_model_downloads.py"/>
-        <source>{model} could not be downloaded. Check the internet connection, then download it again. The Log shows the error.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

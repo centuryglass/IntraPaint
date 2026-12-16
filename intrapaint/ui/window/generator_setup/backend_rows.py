@@ -16,7 +16,7 @@ from intrapaint.controller.image_generation.backend_status import BackendState, 
 from intrapaint.controller.image_generation.image_generator import ImageGenerator
 
 # The QCoreApplication.translate context for strings in this file
-TR_ID = 'ui.window.backend_rows'
+TR_ID = 'ui.window.generator_setup.backend_rows'
 
 
 def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
