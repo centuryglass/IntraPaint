@@ -13,9 +13,9 @@ from intrapaint.tools.generation_area_tool import GenerationAreaTool
 from intrapaint.ui.image_viewer import ImageViewer
 from intrapaint.ui.input_fields.segmented_control import DisplayMode
 from intrapaint.ui.layout.panel_fit import Orientation
-from intrapaint.ui.window.navigation_window import (ZoomTool, NavigationWindow, ZOOM_LABEL, GENERATION_AREA_LABEL,
-                                             GENERATION_AREA_LABEL_SHORT, VIEW_HINT_LINES, GEN_AREA_HINT_LINES,
-                                             CONTEXT_PIN_HINT)
+from intrapaint.ui.panel.navigation_panel import (ZoomTool, NavigationPanel, ZOOM_LABEL, GENERATION_AREA_LABEL,
+                                                  GENERATION_AREA_LABEL_SHORT, VIEW_HINT_LINES, GEN_AREA_HINT_LINES,
+                                                  CONTEXT_PIN_HINT)
 from test.base_test_case import IntraPaintTestCase
 from test.tools.tool_test_case import ToolTestCase
 
@@ -107,8 +107,8 @@ class NavigationPanelTest(IntraPaintTestCase):
             widget.deleteLater()
         super().tearDown()
 
-    def _new_panel(self) -> NavigationWindow:
-        panel = NavigationWindow(self.image_stack, self.main_viewer, self.app_config, self.cache, self.key_config,
+    def _new_panel(self) -> NavigationPanel:
+        panel = NavigationPanel(self.image_stack, self.main_viewer, self.app_config, self.cache, self.key_config,
                                  include_zoom_controls=False)
         panel.resize(300, 300)
         panel.show()
@@ -218,17 +218,17 @@ class NavigationPanelTest(IntraPaintTestCase):
         self.assertGreaterEqual(toggle.width(), toggle.minimumSizeHint().width())
 
 
-class NavigationWindowResizeTest(IntraPaintTestCase):
-    """Resizes the floating navigation window, which has the image panel's zoom controls."""
+class NavigationPanelResizeTest(IntraPaintTestCase):
+    """Resizes a navigation panel built with the image panel's zoom controls, which the dock leaves out."""
 
     def test_resize_plans_the_canvas_bar(self) -> None:
-        """Resizing the window plans its canvas bar: Reset view shows its label when wide and its glyph when
+        """Resizing the panel plans its canvas bar: Reset view shows its label when wide and its glyph when
         narrow."""
         image_stack = ImageStack(QSize(128, 96), QSize(128, 96), QSize(8, 8), QSize(2048, 2048),
                                  self.undo_stack, self.app_config, self.cache)
         main_viewer = ImageViewer(None, image_stack, self.hotkey_filter, self.app_config, self.cache,
                                   use_keybindings=False)
-        window = NavigationWindow(image_stack, main_viewer, self.app_config, self.cache, self.key_config)
+        window = NavigationPanel(image_stack, main_viewer, self.app_config, self.cache, self.key_config)
         window.show()
         try:
             bar = window.control_bar

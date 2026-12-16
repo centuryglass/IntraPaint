@@ -20,7 +20,7 @@ from intrapaint.config.key_config import KeyConfig
 from intrapaint.ui.panel.color_panel import ColorDockPanel
 from intrapaint.ui.panel.layer_ui.layer_panel import LayerPanel
 from intrapaint.ui.panel.tool_panel import ToolPanel
-from intrapaint.ui.window.navigation_window import NavigationWindow
+from intrapaint.ui.panel.navigation_panel import NavigationPanel
 from intrapaint.util.shared_constants import RESOURCES_DIR
 
 if TYPE_CHECKING:
@@ -122,7 +122,7 @@ def _build_color_panel(context: PanelContext) -> QWidget:
 
 def _build_navigation_panel(context: PanelContext) -> QWidget:
     """Returns a navigation panel that leaves zooming and panning its own view to its controls."""
-    panel = NavigationWindow(context.image_stack, context.image_viewer, context.app_config, context.cache,
+    panel = NavigationPanel(context.image_stack, context.image_viewer, context.app_config, context.cache,
                              context.key_config, include_zoom_controls=False, use_keybindings=False)
     panel.mouse_navigation_enabled = False
     return panel

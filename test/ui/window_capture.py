@@ -11,8 +11,8 @@ scene builds and renders. Panel and main window captures are in `test/ui/panel_c
 - A window is captured at the size the app opens it at (`opened`), its minimum size hint where that differs, and for
   resizable windows a large size. A top-level window can't be sized below its minimum, so captures report the size
   they got.
-- The Generated image selector, the navigation window and the GLID-3-XL quick edit window are out of scope: the
-  first two are covered by panel captures, and the last is legacy.
+- The Generated image selector and the GLID-3-XL quick edit window are out of scope: the first is covered by panel
+  captures, and the last is legacy.
 """
 from contextlib import AbstractContextManager, ExitStack, contextmanager, nullcontext
 from dataclasses import dataclass, field

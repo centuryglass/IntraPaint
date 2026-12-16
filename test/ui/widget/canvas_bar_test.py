@@ -324,7 +324,7 @@ class CanvasBarTest(IntraPaintTestCase):
 
 
 class PlainCanvasBarTest(IntraPaintTestCase):
-    """Tests a bar without toggles, as in the navigation window."""
+    """Tests a bar without toggles, as in the Navigation panel."""
 
     def test_no_toggles_and_no_more_button(self) -> None:
         """Without toggles, the bar never shows "...", and its popover holds only the hints toggle."""

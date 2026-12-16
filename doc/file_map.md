@@ -544,6 +544,8 @@ Dock panels: image, tools, layers, color, brushes, ControlNet and generator cont
   drawn on tiles and buttons.
 - `intrapaint/ui/panel/mypaint_brush_panel.py`: Selects between the MyPaint brushes found in resources/brushes and
   AppConfig.ADDED_MYPAINT_BRUSH_DIR.
+- `intrapaint/ui/panel/navigation_panel.py`: Shows the edited image in a small viewer, with controls for moving the main
+  image view and the generation area.
 - `intrapaint/ui/panel/panel_reset.py`: Restores a panel's or active tool's config values to the defaults in their
   definition files.
 - `intrapaint/ui/panel/tool_panel.py`: The Tools dock's panel: a grid of tool buttons, a header naming the active tool,
@@ -735,8 +737,6 @@ The main window and the secondary windows such as metadata, prompt styles and ba
   panel in a `PanelDock` around it.
 - `intrapaint/ui/window/metadata_window.py`: View and edit the metadata an image carries: generation parameters, text
   entries, EXIF tags and other embedded data.
-- `intrapaint/ui/window/navigation_window.py`: Shows the edited image in a small viewer, with controls for moving the
-  main image view and the generation area.
 - `intrapaint/ui/window/prompt_style_window.py`: View, apply, and update saved Stable Diffusion WebUI prompt info.
 - `intrapaint/ui/window/quickedit_window.py`: Minimal editing window meant for performing a single inpainting operation
   using GLID-3-XL.
