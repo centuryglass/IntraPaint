@@ -71,14 +71,14 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
         """With no saved backends, the window opens on the add page, and the list says editing works without one."""
         window = self._window()
         self.assertTrue(window.is_add_page_shown())
-        self.assertIn('Manual editing works without one', window._list_message.text())  # pylint: disable=W0212
+        self.assertIn('Manual editing works without one', window.backend_list().message_text())
 
     def test_saved_backends_open_first_page(self) -> None:
         """With saved backends, the window lists them in order and shows the first one's page."""
         window = self._window((self.comfyui, self.webui))
         self.assertEqual(window.row_keys(), [self.comfyui.id, self.webui.id])
         self.assertEqual(window.selected_key, self.comfyui.id)
-        self.assertEqual(window.status_text()[0], 'Checking')
+        self.assertEqual(window.backend_page().status_text()[0], 'Checking')
 
     def test_detected_server_saved(self) -> None:
         """A server the add page detects is saved once, by kind and URL, and its page shows without using it."""
@@ -93,7 +93,7 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
                 saved = find_by_url(load_backends(self.cache), kind, url)
                 assert saved is not None
                 self.assertEqual(window.selected_key, saved.id)
-                self.assertEqual(window.status_text()[0], 'Reachable')
+                self.assertEqual(window.backend_page().status_text()[0], 'Reachable')
         self.assertEqual([(backend.kind, backend.url) for backend in load_backends(self.cache)],
                          [(KIND_COMFYUI, 'http://box:8188'), (KIND_WEBUI, 'http://other:7861')])
         self.assertEqual(requests, [])
@@ -104,7 +104,7 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
         window.add_page().server_detected.emit(KIND_COMFYUI, 'http://localhost:8188')
         self.assertEqual(load_backends(self.cache), [])
         self.assertEqual(window.selected_key, 'local:comfyui')
-        self.assertEqual(window.status_text()[0], 'Reachable')
+        self.assertEqual(window.backend_page().status_text()[0], 'Reachable')
 
     def test_strip_states(self) -> None:
         """The strip shows each status a check reports, and Connected for the backend in use."""
@@ -117,13 +117,13 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
             with self.subTest(state=status.state):
                 self.statuses = {self.comfyui.url: status}
                 self._poll(window)
-                self.assertEqual(window.status_text(), expected)
-                self.assertEqual(window.strip_button().text(), 'Use this image generator')
+                self.assertEqual(window.backend_page().status_text(), expected)
+                self.assertEqual(window.backend_page().strip_button().text(), 'Use this image generator')
         self.statuses = {self.comfyui.url: BackendStatus(BackendState.REACHABLE)}
         self._poll(window)
         window.mark_active_generator(_sd_generator(BackendTarget.for_entry(self.comfyui)))
-        self.assertEqual(window.status_text(), ('Connected and in use', ''))
-        self.assertEqual(window.strip_button().text(), 'Disconnect')
+        self.assertEqual(window.backend_page().status_text(), ('Connected and in use', ''))
+        self.assertEqual(window.backend_page().strip_button().text(), 'Disconnect')
 
     def test_local_default_rows_follow_status(self) -> None:
         """A local default server's row shows while it answers, and while it is in use."""
@@ -147,7 +147,7 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
         self.assertEqual(window.row_keys(), [install.id])
         window.mark_active_generator(_sd_generator(BackendTarget.local_default(KIND_COMFYUI)))
         self.assertEqual(window.row_keys(), [install.id])
-        self.assertEqual(window.status_text(), ('Connected and in use', ''))
+        self.assertEqual(window.backend_page().status_text(), ('Connected and in use', ''))
         window.show_add_page()
         window.add_page().server_detected.emit(KIND_COMFYUI, 'http://localhost:8188')
         self.assertEqual((window.selected_key, load_backends(self.cache)), (install.id, [install]))
@@ -159,10 +159,10 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
         disconnects: list[bool] = []
         window.use_backend_requested.connect(used.append)
         window.disconnect_requested.connect(lambda: disconnects.append(True))
-        window.strip_button().click()
+        window.backend_page().strip_button().click()
         self.assertEqual(used, [BackendTarget.for_entry(self.comfyui)])
         window.mark_active_generator(_sd_generator(BackendTarget.for_entry(self.comfyui)))
-        window.strip_button().click()
+        window.backend_page().strip_button().click()
         self.assertEqual(disconnects, [True])
         self.assertEqual(len(used), 1)
 
@@ -170,8 +170,8 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
         """A failed "Use this image generator" shows its reason in the strip and the Log."""
         window = self._window((self.comfyui,))
         window.show_connection_error(self.comfyui.id, 'Failed to connect: refused')
-        self.assertEqual(window.status_text(), ('Not reachable', 'Failed to connect: refused'))
-        self.assertTrue(window._log_section.summary().endswith('Failed to connect: refused'))  # pylint: disable=W0212
+        self.assertEqual(window.backend_page().status_text(), ('Not reachable', 'Failed to connect: refused'))
+        self.assertTrue(window.backend_page().log_section().summary().endswith('Failed to connect: refused'))
 
     def test_launch_states(self) -> None:
         """A starting install shows in the row and strip, and survives polls. Its button stops it, and its output goes
@@ -181,43 +181,43 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
         window.stop_requested.connect(stops.append)
         window.show_launch_started(self.comfyui.id)
         self._poll(window)
-        self.assertEqual(window.status_text(), ('Starting...', 'Starting ComfyUI at box:8188'))
-        self.assertIn('starting', window._row_widgets[self.comfyui.id].subtitle.full_text)  # pylint: disable=W0212
+        self.assertEqual(window.backend_page().status_text(), ('Starting...', 'Starting ComfyUI at box:8188'))
+        self.assertIn('starting', window.backend_list().row_widget(self.comfyui.id).subtitle.full_text)
         window.show_launch_output(self.comfyui.id, 'Starting server')
-        self.assertTrue(window._log_section.summary().endswith('Starting server'))  # pylint: disable=W0212
-        self.assertEqual(window.strip_button().text(), 'Stop')
-        window.strip_button().click()
+        self.assertTrue(window.backend_page().log_section().summary().endswith('Starting server'))
+        self.assertEqual(window.backend_page().strip_button().text(), 'Stop')
+        window.backend_page().strip_button().click()
         self.assertEqual(stops, [self.comfyui.id])
         window.show_launch_ended(self.comfyui.id, stopped=True)
         self.assertFalse(window.is_starting(self.comfyui.id))
-        self.assertEqual(window.strip_button().text(), 'Use this image generator')
+        self.assertEqual(window.backend_page().strip_button().text(), 'Use this image generator')
 
     def test_launch_failure_shows_message_and_tail(self) -> None:
         """A failed launch shows its message and output tail in the strip until the backend answers."""
         window = self._window((self.comfyui,))
         window.show_launch_started(self.comfyui.id)
         window.show_launch_failed(self.comfyui.id, 'exited with code 1', ['Port 8188 is already in use'])
-        self.assertEqual(window.status_text(), ('Not reachable', 'exited with code 1\nPort 8188 is already in use'))
+        self.assertEqual(window.backend_page().status_text(),
+                         ('Not reachable', 'exited with code 1\nPort 8188 is already in use'))
         self._poll(window)
-        self.assertEqual(window.status_text()[1], 'exited with code 1\nPort 8188 is already in use')
+        self.assertEqual(window.backend_page().status_text()[1], 'exited with code 1\nPort 8188 is already in use')
         self.statuses[self.comfyui.url] = BackendStatus(BackendState.REACHABLE)
         self._poll(window)
-        self.assertEqual(window.status_text(), ('Reachable', ''))
+        self.assertEqual(window.backend_page().status_text(), ('Reachable', ''))
 
     def test_rename_edit_address_and_remove(self) -> None:
         """Renaming, editing the address and removing a backend update the saved list."""
         window = self._window((self.comfyui, self.webui))
-        # pylint: disable=protected-access
-        window._name_field.setText('Studio PC')
-        window._name_field.editingFinished.emit()
-        window._address_field.setText('http://studio:8189')
-        window._address_field.editingFinished.emit()
+        window.backend_page().name_field().setText('Studio PC')
+        window.backend_page().name_field().editingFinished.emit()
+        window.backend_page().address_field().setText('http://studio:8189')
+        window.backend_page().address_field().editingFinished.emit()
         saved = load_backends(self.cache)[0]
         self.assertEqual((saved.name, saved.url), ('Studio PC', 'http://studio:8189'))
-        window._remove_button.click()
+        window.backend_page().remove_button().click()
         self.assertEqual(load_backends(self.cache), [self.webui])
         self.assertEqual(window.selected_key, self.webui.id)
-        window._remove_button.click()
+        window.backend_page().remove_button().click()
         self.assertTrue(window.is_add_page_shown())
 
     def test_editing_address_in_use_reconnects(self) -> None:
@@ -226,8 +226,8 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
         window.mark_active_generator(_sd_generator(BackendTarget.for_entry(self.comfyui)))
         used: list[BackendTarget] = []
         window.use_backend_requested.connect(used.append)
-        window._address_field.setText('http://studio:8189')  # pylint: disable=protected-access
-        window._address_field.editingFinished.emit()  # pylint: disable=protected-access
+        window.backend_page().address_field().setText('http://studio:8189')
+        window.backend_page().address_field().editingFinished.emit()
         self.assertEqual([target.url for target in used], ['http://studio:8189'])
 
     def test_removing_backend_in_use_disconnects(self) -> None:
@@ -236,7 +236,7 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
         window.mark_active_generator(_sd_generator(BackendTarget.for_entry(self.comfyui)))
         disconnects: list[bool] = []
         window.disconnect_requested.connect(lambda: disconnects.append(True))
-        window._remove_button.click()  # pylint: disable=protected-access
+        window.backend_page().remove_button().click()
         self.assertEqual(disconnects, [True])
         self.assertEqual(load_backends(self.cache), [])
 
@@ -248,8 +248,8 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
         used: list[Any] = []
         window.use_generator_requested.connect(used.append)
         window.select_row(key)
-        self.assertEqual(window.status_text()[0], 'Not in use')
-        window.strip_button().click()
+        self.assertEqual(window.backend_page().status_text()[0], 'Not in use')
+        window.backend_page().strip_button().click()
         self.assertEqual(used, [self.test_generator])
         self.assertEqual(self._window().row_key_for_generator(self.test_generator), '')
 
@@ -329,14 +329,14 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
         checks again."""
         window = self._window((self.comfyui,))
         self._check(window, CheckResult(False))
-        checks = window.shown_checks()
+        checks = window.backend_page().shown_checks()
         self.assertEqual(checks[0].title, 'Nothing answers at box:8188')
         self.assertIn('--listen', checks[0].detail)
         with patch(f'{WINDOW_MODULE}.check_backend', return_value=CheckResult(True)) as check, \
                 patch(f'{WINDOW_MODULE}.probe_backend', return_value=BackendStatus(BackendState.REACHABLE)):
-            window.check_action_buttons()[0].click()
+            window.backend_page().check_action_buttons()[0].click()
         check.assert_called_once_with(self.comfyui.url, None, False, [])
-        self.assertEqual(window.shown_checks(), [])
+        self.assertEqual(window.backend_page().shown_checks(), [])
 
     def test_check_actions(self) -> None:
         """A check's buttons copy the launch line, and open the install folder or the guide."""
@@ -351,12 +351,12 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
                 patch('intrapaint.ui.window.backend_checks.Path.is_dir', return_value=True):
             window.check_selected()
         check.assert_called_once_with('http://127.0.0.1:7860', '/drive/forge', False, [])
-        self.assertEqual([check.title for check in window.shown_checks()],
+        self.assertEqual([check.title for check in window.backend_page().shown_checks()],
                          ['The API is turned off', 'Generation will be very slow',
                           "The install's files are in place"])
         opened: list[QUrl] = []
         with patch(f'{WINDOW_MODULE}.open_url', opened.append):
-            for button in window.check_action_buttons():
+            for button in window.backend_page().check_action_buttons():
                 button.click()
         clipboard = QApplication.clipboard()
         assert clipboard is not None
@@ -369,14 +369,14 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
         window = self._window((self.comfyui, self.webui))
         self._check(window, CheckResult(False))
         window.select_row(self.webui.id)
-        self.assertEqual(window.shown_checks(), [])
+        self.assertEqual(window.backend_page().shown_checks(), [])
         window.select_row(self.comfyui.id)
-        self.assertEqual(len(window.shown_checks()), 1)
+        self.assertEqual(len(window.backend_page().shown_checks()), 1)
         window.show_launch_started(self.comfyui.id)
-        self.assertEqual(window.shown_checks(), [])
+        self.assertEqual(window.backend_page().shown_checks(), [])
 
     def _button_texts(self, window: GeneratorSetupWindow) -> list[str]:
-        return [button.text() for button in window.strip_buttons()]
+        return [button.text() for button in window.backend_page().strip_buttons()]
 
     def test_launch_section_only_for_launchable(self) -> None:
         """Only a ComfyUI entry with a launch command shows launch settings, filled from its install."""
@@ -386,8 +386,8 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
         folder_only = SavedBackend.create(KIND_COMFYUI, 'http://127.0.0.1:8190')
         folder_only.install = {'path': '/sm/ComfyUI', 'owner': 'stability_matrix'}
         window = self._window((launchable, folder_only, self.webui))
-        settings = window.launch_settings()
-        self.assertTrue(window.is_launch_section_shown())
+        settings = window.backend_page().launch_settings()
+        self.assertTrue(window.backend_page().is_launch_section_shown())
         self.assertEqual(settings.install_field.text(), '/home/user/ComfyUI')
         self.assertEqual(settings.extra_args_field.text(), '--output-directory "/my images"')
         self.assertFalse(settings.start_with_app_box.isChecked())
@@ -396,7 +396,7 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
         for key in (folder_only.id, self.webui.id):
             with self.subTest(key=key):
                 window.select_row(key)
-                self.assertFalse(window.is_launch_section_shown())
+                self.assertFalse(window.backend_page().is_launch_section_shown())
 
     def test_launch_settings_save(self) -> None:
         """Each launch setting saves to the entry and reports the change, and "Open" opens the install folder."""
@@ -404,7 +404,7 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
         window = self._window((entry,))
         changes: list[str] = []
         window.launch_settings_changed.connect(changes.append)
-        settings = window.launch_settings()
+        settings = window.backend_page().launch_settings()
         settings.start_with_app_box.click()
         settings.stop_on_exit_box.click()
         settings.extra_args_field.setText('--lowvram  --output-directory "/my images"')
@@ -432,7 +432,7 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
             with self.subTest(expected=expected):
                 install = None if findings is None else comfyui_install(findings=findings)
                 self._check(window, CheckResult(False, [], install))
-                self.assertEqual(window.launch_settings().accelerator_value.text(), expected)
+                self.assertEqual(window.backend_page().launch_settings().accelerator_value.text(), expected)
 
     def test_strip_launch_buttons(self) -> None:
         """Start shows while the install isn't running, starting or answering, and Restart and Stop while the
@@ -443,13 +443,13 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
         for name in ('start', 'restart', 'stop'):
             getattr(window, f'{name}_requested').connect(lambda key, action=name: requests.append((action, key)))
         self.assertEqual(self._button_texts(window), ['Start', 'Use this image generator'])
-        window.strip_buttons()[0].click()
+        window.backend_page().strip_buttons()[0].click()
         window.show_launch_started(entry.id)
         window.show_process_state(entry.id, True, False)
         self.assertEqual(self._button_texts(window), ['Stop'])
         window.show_launch_ended(entry.id)
         self.assertEqual(self._button_texts(window), ['Restart', 'Stop', 'Use this image generator'])
-        for button in window.strip_buttons()[:2]:
+        for button in window.backend_page().strip_buttons()[:2]:
             button.click()
         window.show_process_state(entry.id, False, False)
         self.statuses = {entry.url: BackendStatus(BackendState.REACHABLE)}
@@ -466,9 +466,10 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
         self.statuses = {entry.url: BackendStatus(BackendState.REACHABLE)}
         self._poll(window)
         window.show_process_state(entry.id, True, True)
-        self.assertEqual(window.status_text(), ('Reachable', 'Restart to apply the new launch settings.'))
+        self.assertEqual(window.backend_page().status_text(),
+                         ('Reachable', 'Restart to apply the new launch settings.'))
         window.show_process_state(entry.id, False, True)
-        self.assertEqual(window.status_text(), ('Reachable', ''))
+        self.assertEqual(window.backend_page().status_text(), ('Reachable', ''))
 
     def test_removing_running_install_stops_it(self) -> None:
         """Removing a backend whose install IntraPaint runs stops it."""
@@ -477,5 +478,5 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
         stops: list[str] = []
         window.stop_requested.connect(stops.append)
         window.show_process_state(entry.id, True, False)
-        window._remove_button.click()  # pylint: disable=protected-access
+        window.backend_page().remove_button().click()
         self.assertEqual(stops, [entry.id])

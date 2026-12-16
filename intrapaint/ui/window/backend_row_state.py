@@ -2,7 +2,7 @@
 
 `GeneratorSetupWindow` keeps one `RowStates`, writes it as checks, launches and status rounds report back, and reads it
 on each refresh. A row's state outlives the row's list entry only until `RowStates.forget`, so a removed backend
-leaves nothing behind.
+leaves nothing behind. `strip_view` turns a row's state into what the backend page's status strip shows.
 """
 import datetime
 from dataclasses import dataclass, field
@@ -13,12 +13,16 @@ from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import QApplication
 
 from intrapaint.controller.image_generation.backend_install.backend_installer import InstallOutcome, InstallResult
+from intrapaint.config.saved_backends import SavedBackend
 from intrapaint.controller.image_generation.backend_install.install_engine import InstallProgress, InstallStepId
+from intrapaint.controller.image_generation.backend_install.managed_comfyui import pending_install
 from intrapaint.controller.image_generation.backend_install.model_downloader import DownloadOutcome, \
     DownloadProgress, DownloadResult
 from intrapaint.controller.image_generation.backend_status import BackendState, BackendStatus
+from intrapaint.ui.button_weight import ButtonWeight
 from intrapaint.ui.widget.status_dot import OK_COLOR, failure_color, warning_color
 from intrapaint.ui.window.backend_checks import Check
+from intrapaint.ui.window.backend_rows import ListRow, display_address
 
 # The QCoreApplication.translate context for strings in this file
 TR_ID = 'ui.window.backend_row_state'
@@ -52,6 +56,12 @@ DOWNLOAD_STARTED_LOG = _tr('Downloading {model}')
 DOWNLOAD_SUCCEEDED_LOG = _tr('Downloaded {model}')
 DOWNLOAD_STOPPED_LOG = _tr('Download of {model} stopped')
 DOWNLOAD_FAILED_LOG = _tr('Downloading {model} failed: {message}')
+STARTING_DETAIL = _tr('Starting ComfyUI at {url}')
+LOGIN_REQUIRED_DETAIL = _tr('"Use this image generator" asks for the login.')
+RESTART_DETAIL = _tr('Restart to apply the new launch settings.')
+USE_BUTTON = _tr('Use this image generator')
+DISCONNECT_BUTTON = _tr('Disconnect')
+STOP_BUTTON = _tr('Stop')
 
 
 def _time_now() -> str:
@@ -250,6 +260,54 @@ def status_color(state: Optional[BackendState], palette: QPalette) -> QColor:
     return palette.color(QPalette.ColorRole.Mid)
 
 
+@dataclass(frozen=True)
+class StripView:
+    """What the backend page's status strip shows for a row, apart from the state text and color an install's controls
+    set."""
+    detail: str
+    """The status detail of a Stable Diffusion row. An Other row's is always ''."""
+    button_text: str
+    button_weight: ButtonWeight
+    show_button: bool
+    """Whether the main button shows. It hides while an install shows its own buttons."""
+    show_start: bool
+    show_restart_stop: bool
+
+
+def strip_view(row: ListRow, state: RowState, active: bool) -> StripView:
+    """Returns what the status strip shows for a row. `active` is whether IntraPaint uses the row's generator.
+
+    A row's install shows on the strip, in place of the main button, under the same condition `InstallControls.show_row`
+    shows it.
+    """
+    status = state.status
+    starting = state.starting
+    installing = state.install is not None and not starting
+    running = state.running and not starting
+    answering = status is not None and status.state != BackendState.UNREACHABLE
+    return StripView(detail=_strip_detail(row, state, active),
+                     button_text=STOP_BUTTON if starting else DISCONNECT_BUTTON if active else USE_BUTTON,
+                     button_weight=ButtonWeight.STANDARD if active or starting else ButtonWeight.PRIMARY,
+                     show_button=not installing,
+                     show_start=row.is_launchable and not (starting or running or active or answering or installing),
+                     show_restart_stop=running and not installing)
+
+
+def _strip_detail(row: ListRow, state: RowState, active: bool) -> str:
+    status = state.status
+    if row.generator is not None:
+        return ''
+    if state.starting:
+        return STARTING_DETAIL.format(url=display_address(row.url))
+    if status is not None and status.state == BackendState.UNREACHABLE:
+        return state.launch_failure if state.launch_failure is not None else status.reason
+    if state.restart_needed:
+        return RESTART_DETAIL
+    if status is not None and status.state == BackendState.LOGIN_REQUIRED and not active:
+        return LOGIN_REQUIRED_DETAIL
+    return ''
+
+
 class RowStates:
     """Each row's `RowState`, by row key. A key's state is created empty on first use."""
 
@@ -263,6 +321,13 @@ class RowStates:
             state = RowState()
             self._states[key] = state
         return state
+
+    def mark_pending_installs(self, backends: list[SavedBackend]) -> None:
+        """Shows each saved entry's unfinished install as stopped, unless IntraPaint is installing or starting it."""
+        for entry in backends:
+            state = self[entry.id]
+            if state.install is None and not state.starting and pending_install(entry.install) is not None:
+                state.install = InstallState(InstallPhase.STOPPED)
 
     def forget(self, key: str) -> None:
         """Drops everything known about a row, for a removed backend."""

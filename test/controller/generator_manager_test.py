@@ -434,7 +434,7 @@ class GeneratorManagerTest(IntraPaintTestCase):
             window.use_backend_requested.emit(BackendTarget.for_entry(saved))
         error_dialog.assert_not_called()
         self.assertIs(self.manager.generator, generators.test)
-        self.assertEqual(window.status_text(), ('Not reachable', 'Nothing answered'))
+        self.assertEqual(window.backend_page().status_text(), ('Not reachable', 'Nothing answered'))
 
     @patch('intrapaint.controller.generator_manager.show_error_dialog')
     def test_failed_switch_restores_previous_server(self, _error_dialog) -> None:
@@ -560,7 +560,7 @@ class GeneratorManagerTest(IntraPaintTestCase):
         self.assertTrue(self.manager.launcher.is_starting(entry.id))
         self.assertTrue(window.is_starting(entry.id))
         window.select_row(entry.id)
-        window.strip_button().click()
+        window.backend_page().strip_button().click()
         self.processes.run_tasks()
         self.assertFalse(self.manager.launcher.is_running(entry.id))
         self.assertFalse(window.is_starting(entry.id))
@@ -588,7 +588,8 @@ class GeneratorManagerTest(IntraPaintTestCase):
         self.assertIs(self.manager.generator, self.manager.generators.null)
         window = self._open_setup_window()
         window.select_row(entry.id)
-        self.assertEqual(window.status_text(), ('Not reachable', 'exited with code 1\nPort 8189 is already in use'))
+        self.assertEqual(window.backend_page().status_text(),
+                         ('Not reachable', 'exited with code 1\nPort 8189 is already in use'))
 
     def test_switching_stops_only_owned_process(self) -> None:
         """Using another backend, or disconnecting, stops the install IntraPaint started, and never touches one it
@@ -634,7 +635,8 @@ class GeneratorManagerTest(IntraPaintTestCase):
         self.processes.run_tasks()
         self.assertTrue(self.manager.launcher.is_running(entry.id))
         self.assertIs(self.manager.generator, self.manager.generators.null)
-        self.assertEqual([button.text() for button in window.strip_buttons()], ['Restart', 'Stop', 'Use this image generator'])
+        self.assertEqual([button.text() for button in window.backend_page().strip_buttons()],
+                         ['Restart', 'Stop', 'Use this image generator'])
         window.stop_requested.emit(entry.id)
         self.processes.run_tasks()
         self.assertFalse(self.manager.launcher.is_running(entry.id))
@@ -650,15 +652,15 @@ class GeneratorManagerTest(IntraPaintTestCase):
             self.processes.run_tasks()
             window = self._open_setup_window()
             window.select_row(entry.id)
-            window.launch_settings().extra_args_field.setText('--lowvram')
-            window.launch_settings().extra_args_field.editingFinished.emit()
-            self.assertEqual(window.status_text()[1], 'Restart to apply the new launch settings.')
+            window.backend_page().launch_settings().extra_args_field.setText('--lowvram')
+            window.backend_page().launch_settings().extra_args_field.editingFinished.emit()
+            self.assertEqual(window.backend_page().status_text()[1], 'Restart to apply the new launch settings.')
             self.loaded.clear()
             window.restart_requested.emit(entry.id)
             self.processes.run_tasks()
             self.assertEqual(self.processes.runners['managed'].launch_command, ['python', 'main.py', '--lowvram'])
             self.assertEqual(self.loaded, [generators.sd_comfyui])
-            self.assertEqual(window.status_text()[1], '')
+            self.assertEqual(window.backend_page().status_text()[1], '')
             self.manager.load_image_generator(generators.null)
 
     def test_stop_in_use_disconnects(self) -> None:
@@ -704,7 +706,7 @@ class GeneratorManagerTest(IntraPaintTestCase):
         without loading its generator."""
         window, entry_id = self._confirm_install_in_window()
         self.assertTrue(self.manager.installer.is_installing(entry_id))
-        self.assertEqual(window.status_text()[0], 'Installing')
+        self.assertEqual(window.backend_page().status_text()[0], 'Installing')
         self.processes.run_tasks()
         self.assertEqual([plan.target_dir for plan in self.install_engine.runs], [Path('/installs/comfyui')])
         self.assertTrue(self.manager.launcher.is_running(entry_id))
@@ -719,7 +721,7 @@ class GeneratorManagerTest(IntraPaintTestCase):
             self.manager.shutdown()
         self.processes.run_tasks()
         self.assertFalse(self.manager.installer.is_installing(entry_id))
-        self.assertEqual(window.status_text()[0], 'Install stopped')
+        self.assertEqual(window.backend_page().status_text()[0], 'Install stopped')
         self.assertIsNotNone(pending_install(load_backends(self.cache)[0].install))
 
     # Downloading starter models:
@@ -741,12 +743,12 @@ class GeneratorManagerTest(IntraPaintTestCase):
         window.download_model_requested.emit(entry.id, MODEL)
         self.manager.downloader.download_finished.connect(lambda _key, outcome: finished.append(outcome.result))
         self.assertTrue(self.manager.downloader.is_downloading(entry.id))
-        self.assertEqual(window.models_section().summary(), f'Downloading {MODEL.name}, 0%')
+        self.assertEqual(window.backend_page().models_section().summary(), f'Downloading {MODEL.name}, 0%')
         self.processes.run_tasks()
         self.assertEqual(finished, [DownloadResult.SUCCEEDED])
         self.assertEqual(self.download.calls[0]['url'], MODEL.file.url)
         self.assertTrue(is_downloaded(install_path, MODEL))
-        self.assertNotIn('Downloading', window.models_section().summary())
+        self.assertNotIn('Downloading', window.backend_page().models_section().summary())
 
     def test_reopened_window_shows_a_running_download(self) -> None:
         """A download that began before the window was rebuilt shows its progress once the window reopens, and
@@ -757,7 +759,7 @@ class GeneratorManagerTest(IntraPaintTestCase):
         self.manager.load_image_generator(self.manager.generators.null)
         self.manager.downloader.download(entry.id, MODEL, install_path)
         window = self._open_setup_window()
-        self.assertEqual(window.models_section().summary(), f'Downloading {MODEL.name}, 0%')
+        self.assertEqual(window.backend_page().models_section().summary(), f'Downloading {MODEL.name}, 0%')
         with patch.object(model_downloader, 'SHUTDOWN_WAIT_SECONDS', 0), \
                 patch.object(backend_installer, 'SHUTDOWN_WAIT_SECONDS', 0), \
                 self.assertLogs(model_downloader.logger, 'WARNING'):
