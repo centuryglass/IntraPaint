@@ -136,6 +136,22 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
         window.mark_active_generator(_sd_generator(BackendTarget.local_default(KIND_COMFYUI)))
         self.assertEqual(window.row_keys(), [self.comfyui.id, 'local:comfyui', 'local:webui'])
 
+    def test_saved_local_install_replaces_local_default_row(self) -> None:
+        """An entry saved at a kind's local default URL stands for that server: the local default row stays hidden
+        while it answers or is in use, the entry's row shows the in-use badge, and the add page selects the entry."""
+        install = SavedBackend.create(KIND_COMFYUI, 'http://127.0.0.1:8188')
+        window = self._window((install,))
+        self.statuses = {'http://localhost:8188': BackendStatus(BackendState.REACHABLE),
+                         install.url: BackendStatus(BackendState.REACHABLE)}
+        self._poll(window)
+        self.assertEqual(window.row_keys(), [install.id])
+        window.mark_active_generator(_sd_generator(BackendTarget.local_default(KIND_COMFYUI)))
+        self.assertEqual(window.row_keys(), [install.id])
+        self.assertEqual(window.status_text(), ('Connected and in use', ''))
+        window.show_add_page()
+        window.add_page().server_detected.emit(KIND_COMFYUI, 'http://localhost:8188')
+        self.assertEqual((window.selected_key, load_backends(self.cache)), (install.id, [install]))
+
     def test_strip_button_requests(self) -> None:
         """The strip's button asks to use a backend not in use, and to disconnect the one in use."""
         window = self._window((self.comfyui,))
