@@ -1,9 +1,9 @@
 """The backend page's Models section: model folders, starter model downloads, and the scan for other installs' folders.
 
-`GeneratorSetupWindow` builds one and calls `ModelsSection.show_row` on each refresh of the backend page. Opening the
-section for a launchable install scans this computer with `detect_local`, at most once until `forget_scan`, which the
-window calls when it hides. Folder changes go out through `folders_changed`, and the window saves them to the entry.
-Download requests go out through `download_requested` and `cancel_download_requested`.
+`BackendPage` builds one and calls `ModelsSection.show_row` on each refresh. Opening the section for a launchable
+install scans this computer with `detect_local`, at most once until `forget_scan`, which runs when the window hides.
+Folder changes go out through `folders_changed`, and the window saves them to the entry. Download requests go out
+through `download_requested` and `cancel_download_requested`.
 """
 from typing import Optional, Sequence
 

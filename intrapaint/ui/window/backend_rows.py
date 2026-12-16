@@ -1,10 +1,10 @@
 """The backend window's list rows: saved backends, unsaved local default servers and "Other" generators, by key.
 
-`GeneratorSetupWindow` builds its `ListRow`s from `Cache.BACKENDS` on each rebuild, so a row holds no state of its own.
-What the window knows about a row's server is in `backend_row_state`.
+`GeneratorSetupWindow` builds its `ListRow`s from `Cache.BACKENDS` with `list_rows` on each rebuild, so a row holds no
+state of its own. What the window knows about a row's server is in `backend_row_state`.
 """
 from dataclasses import dataclass
-from typing import Optional
+from typing import Callable, Container, Optional
 
 from PySide6.QtWidgets import QApplication
 
@@ -12,6 +12,7 @@ from intrapaint.config.saved_backends import BackendTarget, KIND_COMFYUI, KIND_L
     LOCAL_DEFAULT_ID_PREFIX, SavedBackend, is_local_default_url, local_default_entry
 from intrapaint.controller.image_generation.backend_install.managed_comfyui import INSTALL_LAUNCH_COMMAND_KEY, \
     INSTALL_PENDING_KEY
+from intrapaint.controller.image_generation.backend_status import BackendState, BackendStatus
 from intrapaint.controller.image_generation.image_generator import ImageGenerator
 
 # The QCoreApplication.translate context for strings in this file
@@ -88,4 +89,23 @@ def local_default_rows() -> dict[str, ListRow]:
         key = f'{LOCAL_DEFAULT_ID_PREFIX}{kind}'
         rows[key] = ListRow(key, LOCAL_DEFAULT_NAME.format(kind=KIND_LABELS[kind]), kind, target.url,
                             badge=KIND_LABELS[kind])
+    return rows
+
+
+def list_rows(backends: list[SavedBackend], other_rows: list[ListRow], kept_keys: Container[str],
+              status: Callable[[str], Optional[BackendStatus]]) -> dict[str, ListRow]:
+    """Returns the rows the list shows, by key, in order: each saved entry, then each kind's local default row, then
+    `other_rows`.
+
+    A local default row shows unless a saved entry stands for it (`shown_row_key`), and only while its key is in
+    `kept_keys`, such as the in-use and selected rows' keys, or while `status` reports its server answering.
+    """
+    rows = {entry.id: ListRow(entry.id, entry.name, entry.kind, entry.url, entry, badge=KIND_LABELS[entry.kind])
+            for entry in backends}
+    for key, row in local_default_rows().items():
+        row_status = status(key)
+        if shown_row_key(key, backends) == key and (key in kept_keys or (
+                row_status is not None and row_status.state != BackendState.UNREACHABLE)):
+            rows[key] = row
+    rows.update((row.key, row) for row in other_rows)
     return rows
