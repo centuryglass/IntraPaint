@@ -683,7 +683,8 @@ class GeneratorManagerTest(IntraPaintTestCase):
         self.app_config.set(AppConfig.BACKEND_INSTALL_DIR, '/installs')
         self.manager.load_image_generator(self.manager.generators.null)
         window = self._open_setup_window()
-        with patch('intrapaint.ui.window.generator_setup.add_backend_page.detect_machine_profile', return_value=NVIDIA_PROFILE):
+        with patch('intrapaint.ui.window.generator_setup.add_backend_page.detect_machine_profile',
+                   return_value=NVIDIA_PROFILE):
             window.add_page().detect_machine()
             self.processes.run_tasks()
         window.show_plan_page()

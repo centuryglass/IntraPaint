@@ -56,7 +56,8 @@ from intrapaint.ui.window.generator_setup.backend_rows import ListRow, display_a
     row_key_for_target, shown_row_key
 from intrapaint.ui.window.generator_setup.backend_row_state import InstallPhase, RowStates
 from intrapaint.ui.window.generator_setup.found_backends_card import VARIANT_LABELS, entry_name
-from intrapaint.ui.window.generator_setup.install_plan_page import InstallPlanPage, engine_for, planned_entry, resume_plan
+from intrapaint.ui.window.generator_setup.install_plan_page import (InstallPlanPage, engine_for, planned_entry,
+                                                                    resume_plan)
 from intrapaint.ui.window.generator_setup.launch_settings import accelerator_text
 from intrapaint.util.result_task import ResultTaskHolder, TaskRunner
 from intrapaint.util.shared_constants import APP_ICON_PATH

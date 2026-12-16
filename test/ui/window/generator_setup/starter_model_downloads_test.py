@@ -17,7 +17,8 @@ from intrapaint.controller.image_generation.backend_install.model_downloader imp
 from intrapaint.controller.image_generation.null_generator import NullGenerator
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.window.generator_setup.generator_setup_window import GeneratorSetupWindow
-from intrapaint.ui.window.generator_setup.starter_model_downloads import StarterModelDownloads, failure_text, recommended_text
+from intrapaint.ui.window.generator_setup.starter_model_downloads import (StarterModelDownloads, failure_text,
+                                                                          recommended_text)
 from test.base_test_case import IntraPaintTestCase
 from test.controller.image_generation.backend_install.fake_managed_processes import launchable_entry
 from test.ui.window.generator_setup.add_backend_page_test import run_in_place

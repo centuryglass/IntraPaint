@@ -18,8 +18,8 @@ from intrapaint.ui.widget.panel_section import PanelSection
 from intrapaint.ui.widget.status_dot import OK_COLOR
 from intrapaint.ui.window.generator_setup.backend_checks import SETUP_GUIDE_URL, Check, CheckAction, ChecksView
 from intrapaint.ui.window.generator_setup.backend_list import IN_USE_BADGE
-from intrapaint.ui.window.generator_setup.backend_list_widgets import Badge, STRIP_MARGIN, StatusStrip, dim_label, guide_link, \
-    heading_label
+from intrapaint.ui.window.generator_setup.backend_list_widgets import (Badge, STRIP_MARGIN, StatusStrip, dim_label,
+                                                                       guide_link, heading_label)
 from intrapaint.ui.window.generator_setup.backend_rows import ListRow
 from intrapaint.ui.window.generator_setup.backend_row_state import STATE_CONNECTED, STOP_BUTTON, RowState, strip_view
 from intrapaint.ui.window.generator_setup.install_progress import InstallControls
