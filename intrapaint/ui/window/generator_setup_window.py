@@ -25,7 +25,7 @@ model folders to suggest, once per window show.
 from functools import partial
 from typing import Any, Optional, Sequence
 
-from PySide6.QtCore import QSize, Qt, QTimer, QUrl, Signal
+from PySide6.QtCore import QSize, Qt, QTimer, QUrl, Signal, SignalInstance
 from PySide6.QtGui import QDesktopServices, QFont, QHideEvent, QIcon, QPalette, QShowEvent
 from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QLayout, QLineEdit, \
     QPushButton, QScrollArea, QStackedWidget, QVBoxLayout, QWidget
@@ -307,16 +307,17 @@ class GeneratorSetupWindow(QWidget):
         self._strip.button.clicked.connect(self._strip_button_clicked)
         self._start_button = self._strip.add_button(START_BUTTON)
         self._start_button.setToolTip(START_TOOLTIP)
-        self._start_button.clicked.connect(self._start_selected)
+        self._start_button.clicked.connect(held_weakly(partial(self._emit_for_selected, self.start_requested)))
         self._restart_button = self._strip.add_button(RESTART_BUTTON)
-        self._restart_button.clicked.connect(self._restart_selected)
+        self._restart_button.clicked.connect(held_weakly(partial(self._emit_for_selected, self.restart_requested)))
         self._stop_button = self._strip.add_button(STOP_BUTTON)
         self._stop_button.setToolTip(STOP_TOOLTIP)
-        self._stop_button.clicked.connect(self._stop_selected)
+        self._stop_button.clicked.connect(held_weakly(partial(self._emit_for_selected, self.stop_requested)))
         for button in (self._start_button, self._restart_button, self._stop_button):
             button.setVisible(False)
         self._install_controls = InstallControls(self._strip)
-        self._install_controls.cancel_clicked.connect(self._cancel_selected_install)
+        self._install_controls.cancel_clicked.connect(
+            held_weakly(partial(self._emit_for_selected, self.cancel_install_requested)))
         self._install_controls.resume_clicked.connect(self._resume_selected_install)
         self._install_controls.change_location_clicked.connect(self._change_install_location)
         self._install_controls.guide_clicked.connect(
@@ -348,7 +349,8 @@ class GeneratorSetupWindow(QWidget):
         self._models = ModelsSection(MODELS_SECTION_TITLE, self._run, self._starter_models, self)
         self._models.folders_changed.connect(self._save_model_folders)
         self._models.download_requested.connect(self._download_model)
-        self._models.cancel_download_requested.connect(self._cancel_download)
+        self._models.cancel_download_requested.connect(
+            held_weakly(partial(self._emit_for_selected, self.cancel_download_requested)))
         self._models_section = self._models.section
         layout.addWidget(self._models_section)
 
@@ -738,21 +740,11 @@ class GeneratorSetupWindow(QWidget):
         else:
             self.select_row(next(iter(self._rows)))
 
-    def _start_selected(self) -> None:
+    def _emit_for_selected(self, signal: SignalInstance, *_signal_args: object) -> None:
+        """Emits a signal that takes a row key with the selected row's, while a row is selected. Ignores the
+        arguments of the signal that calls it, such as `clicked`'s checked state."""
         if self._selected_key in self._rows:
-            self.start_requested.emit(self._selected_key)
-
-    def _restart_selected(self) -> None:
-        if self._selected_key in self._rows:
-            self.restart_requested.emit(self._selected_key)
-
-    def _stop_selected(self) -> None:
-        if self._selected_key in self._rows:
-            self.stop_requested.emit(self._selected_key)
-
-    def _cancel_selected_install(self) -> None:
-        if self._selected_key in self._rows:
-            self.cancel_install_requested.emit(self._selected_key)
+            signal.emit(self._selected_key)
 
     def _change_install_location(self) -> None:
         self.show_plan_page(self._selected_key)
@@ -805,9 +797,6 @@ class GeneratorSetupWindow(QWidget):
     def _download_model(self, model: StarterModel) -> None:
         if self._selected_key in self._rows:
             self.download_model_requested.emit(self._selected_key, model)
-
-    def _cancel_download(self) -> None:
-        self.cancel_download_requested.emit(self._selected_key)
 
     # Window events:
 
