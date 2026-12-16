@@ -1702,12 +1702,12 @@
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Removed panels</source>
-        <translation type="unfinished"></translation>
+        <translation>已移除的面板</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Which panel docks the user removed from the window when it last closed, by dock object name. A dock not listed takes its default.</source>
-        <translation type="unfinished"></translation>
+        <translation>窗口上次关闭时用户从窗口中移除的停靠面板，按停靠对象名称记录。未列出的停靠面板使用其默认设置。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
@@ -1752,57 +1752,57 @@
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Prompt:</source>
-        <translation type="unfinished"></translation>
+        <translation>提示词：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Description that generated images should match.</source>
-        <translation type="unfinished"></translation>
+        <translation>生成的图像应当符合的描述。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Image generation</source>
-        <translation type="unfinished"></translation>
+        <translation>图像生成</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Negative prompt:</source>
-        <translation type="unfinished"></translation>
+        <translation>负面提示词：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Description that generated images should not match.</source>
-        <translation type="unfinished"></translation>
+        <translation>生成的图像不应符合的描述。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>CFG scale:</source>
-        <translation type="unfinished"></translation>
+        <translation>CFG Scale:</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Controls how strongly the prompt and negative prompt are applied, through classifier-free guidance (CFG).</source>
-        <translation type="unfinished"></translation>
+        <translation>通过无分类器引导（CFG）控制提示词和负面提示词的作用强度。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Batch size:</source>
-        <translation type="unfinished"></translation>
+        <translation>每批数量：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Number of image options to simultaneously create in a single image editing operation.</source>
-        <translation type="unfinished"></translation>
+        <translation>一次图像编辑操作中同时生成的候选图像数量。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Batch count:</source>
-        <translation type="unfinished"></translation>
+        <translation>生成批次：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Number of image batches to create in a single image editing operation. Increasing this value doesn't require additional memory, but it slows down image editing more than increasing the batch size does.</source>
-        <translation type="unfinished"></translation>
+        <translation>一次图像编辑操作中生成的批次数。增大此值不需要额外的内存，但与增大每批数量相比，会让图像编辑变得更慢。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
@@ -1812,7 +1812,7 @@
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Stable Diffusion image editing mode. 'Text to Image' completely replaces the selected image section with new content, 'Image to Image' creates altered versions of the image selection, and 'Inpaint' works like 'Image to Image' except that it only changes the selected parts of the generation area</source>
-        <translation type="unfinished"></translation>
+        <translation>Stable Diffusion 图像编辑模式。“文生图”用新内容完全替换所选的图像部分，“图生图”生成图像选区的修改版本，“局部重绘”与“图生图”类似，但只改变生成区域中被选中的部分</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
@@ -1862,12 +1862,12 @@
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Steps:</source>
-        <translation type="unfinished"></translation>
+        <translation>采样步数：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Number of diffusion operations to perform when generating image data. Higher values take longer, but often produce more detailed and accurate results. Different Stable Diffusion models and samplers have different requirements, but in most cases setting this higher than 30 has only minimal benefits</source>
-        <translation type="unfinished"></translation>
+        <translation>生成图像数据时执行的扩散运算次数。数值越高，耗时越长，但通常能得到更细致、更准确的结果。不同的 Stable Diffusion 模型和采样器要求不同，但大多数情况下，将其设为高于 30 的值收益甚微</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
@@ -1882,447 +1882,450 @@
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Sampling method:</source>
-        <translation type="unfinished"></translation>
+        <translation>采样方法：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Mathematical technique used to transform image data during the generation process. 'Euler a' works well in most cases, but certain models or extensions might perform better with other options.</source>
-        <translation type="unfinished"></translation>
+        <translation>生成过程中用于变换图像数据的数学方法。“Euler a”在大多数情况下效果很好，但某些模型或扩展使用其他选项可能效果更好。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Scheduler:</source>
-        <translation type="unfinished"></translation>
+        <translation>调度器：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Noise schedule that spaces the sampler's steps. Automatic uses the sampler's own default.</source>
-        <translation type="unfinished"></translation>
+        <translatorcomment>glossary: not "Steps" - the sampler's individual steps, not the step count setting.</translatorcomment>
+        <translation>决定采样器各步之间间隔的噪声调度。“自动”使用采样器自身的默认值。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Automatic</source>
-        <translation type="unfinished"></translation>
+        <translation>自动</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Layer expand mode:</source>
-        <translation type="unfinished"></translation>
+        <translation>图层扩展模式：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Sets which layers should be expanded to fill the image when resized</source>
-        <translation type="unfinished"></translation>
+        <translatorcomment>glossary: not "Fill" - expanding to cover the image's extent, not the Fill command or tool.</translatorcomment>
+        <translation>设置调整画布大小时哪些图层扩展以填满图像</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Expand all unlocked layers</source>
-        <translation type="unfinished"></translation>
+        <translation>扩展所有未锁定的图层</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Only expand full-image layers</source>
-        <translation type="unfinished"></translation>
+        <translation>仅扩展与图像等大的图层</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Do not expand layers</source>
-        <translation type="unfinished"></translation>
+        <translation>不扩展图层</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Resize image canvas</source>
-        <translation type="unfinished"></translation>
+        <translation>调整图像画布大小</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Crop layers to new image bounds</source>
-        <translation type="unfinished"></translation>
+        <translation>将图层裁剪到新的图像边界</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Sets whether layers should be cropped to image bounds when the image is resized.</source>
-        <translation type="unfinished"></translation>
+        <translation>设置调整画布大小时是否将图层裁剪到图像边界。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Width:</source>
-        <translation type="unfinished"></translation>
+        <translation>宽度：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Width in pixels of the line Edit &gt; Stroke selection draws.</source>
-        <translation type="unfinished"></translation>
+        <translation>“编辑 &gt; 描边选区”所绘线条的宽度（像素）。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Stroke selection</source>
-        <translation type="unfinished"></translation>
+        <translation>描边选区</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Position:</source>
-        <translation type="unfinished"></translation>
+        <translation>位置：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Whether Edit &gt; Stroke selection draws its line inside, centered on, or outside the selection edge.</source>
-        <translation type="unfinished"></translation>
+        <translation>“编辑 &gt; 描边选区”将线条绘制在选区边缘的内侧、正中还是外侧。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>inside</source>
-        <translation type="unfinished"></translation>
+        <translation>内部</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>center</source>
-        <translation type="unfinished"></translation>
+        <translation>居中</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>outside</source>
-        <translation type="unfinished"></translation>
+        <translation>居外</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Save as an animation</source>
-        <translation type="unfinished"></translation>
+        <translation>保存为动画</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Saves each top-level layer as one frame of the animation. When unchecked, the image is saved flattened.</source>
-        <translation type="unfinished"></translation>
+        <translation>将每个顶层图层保存为动画的一帧。取消勾选时，图像拼合后保存。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Save animation</source>
-        <translation type="unfinished"></translation>
+        <translation>保存动画</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Default frame duration (ms):</source>
-        <translation type="unfinished"></translation>
+        <translation>默认帧时长（ms）：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Display time in milliseconds for frames whose layer names have no duration tag like "(120ms)".</source>
-        <translation type="unfinished"></translation>
+        <translation>图层名称中没有“(120ms)”这类时长标记的帧的显示时间（毫秒）。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Loop forever</source>
-        <translation type="unfinished"></translation>
+        <translation>无限循环</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Repeats the animation until it is stopped.</source>
-        <translation type="unfinished"></translation>
+        <translation>重复播放动画，直到被停止。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Loop count:</source>
-        <translation type="unfinished"></translation>
+        <translation>循环次数：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Number of times the animation repeats when it doesn't loop forever.</source>
-        <translation type="unfinished"></translation>
+        <translation>动画不无限循环时重复播放的次数。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Seed:</source>
-        <translation type="unfinished"></translation>
+        <translation>随机种子：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Number used to control pseudo-random aspects of image generation. In most cases, using the same seed with the same settings and inputs will always produce the same results. If set to -1, a different random seed will be used for each image generation.</source>
-        <translation type="unfinished"></translation>
+        <translation>用于控制图像生成中伪随机因素的数字。大多数情况下，使用相同的随机种子以及相同的设置和输入，总会得到相同的结果。设为 -1 时，每次图像生成都使用不同的随机种子。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Last seed:</source>
-        <translation type="unfinished"></translation>
+        <translation>上次随机种子：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Last seed used for image generation</source>
-        <translation type="unfinished"></translation>
+        <translation>上次图像生成使用的随机种子</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Limit context to the selection</source>
-        <translation type="unfinished"></translation>
+        <translation>将周边范围限制在选区周围</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>On: generate only the selection and the context around it, at the full generation resolution, for finer detail. Off: generate the whole generation area.</source>
-        <translation type="unfinished"></translation>
+        <translation>开启：只以完整的生成分辨率生成选区及其周边范围，细节更精细。关闭：生成整个生成区域。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Context:</source>
-        <translation type="unfinished"></translation>
+        <translation>周边范围：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>How far past the selection, in pixels, the generator sees while context is limited. Less context gives finer detail, and more gives better awareness of the surrounding image. Context pins stretch it further.</source>
-        <translation type="unfinished"></translation>
+        <translation>限制周边范围时，生成器能看到选区之外多远（像素）。周边范围越小，细节越精细；越大，越能顾及周围的图像。周边范围锚点可将其进一步扩展。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Detail reference count (cutn):</source>
-        <translation type="unfinished"></translation>
+        <translation>细节参考数量（cutn）：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Determines how many random cutouts from the input image are used to guide image generation (GLID-3-XL). Higher values can introduce more detail and variation, but may also introduce more noise and irrelevant information.</source>
-        <translation type="unfinished"></translation>
+        <translation>决定使用输入图像中多少个随机裁切块来引导图像生成（GLID-3-XL）。数值越高，可能带来更多细节和变化，但也可能引入更多噪声和无关信息。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Skip steps:</source>
-        <translation type="unfinished"></translation>
+        <translation>跳过的采样步数：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Number of diffusion steps to skip (GLID-3-XL). Higher values will result in faster image generation with decreased detail and accuracy.</source>
-        <translation type="unfinished"></translation>
+        <translation>要跳过的扩散采样步数（GLID-3-XL）。数值越高，图像生成越快，但细节和准确度会降低。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Stable Diffusion model:</source>
-        <translation type="unfinished"></translation>
+        <translation>Stable Diffusion 模型：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Stable Diffusion model to use for image generation.</source>
-        <translation type="unfinished"></translation>
+        <translation>用于图像生成的 Stable Diffusion 模型。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>CLIP skip:</source>
-        <translation type="unfinished"></translation>
+        <translation>CLIP 跳过层：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>How many of the text encoder's final layers to skip when reading the prompt. Usually best left at one, but some models produce better results at two.</source>
-        <translation type="unfinished"></translation>
+        <translatorcomment>glossary: not "Layer" - the text encoder's neural network layers, not image layers.</translatorcomment>
+        <translation>读取提示词时要跳过的文本编码器末尾层数。通常最好保持为 1，但某些模型设为 2 时效果更好。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Model config:</source>
-        <translation type="unfinished"></translation>
+        <translation>模型配置：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Configuration file used when loading image generation models.</source>
-        <translation type="unfinished"></translation>
+        <translation>加载图像生成模型时使用的配置文件。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>auto</source>
-        <translation type="unfinished"></translation>
+        <translation>自动</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>ComfyUI</source>
-        <translation type="unfinished"></translation>
+        <translation>ComfyUI</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Load checkpoint as inpainting model</source>
-        <translation type="unfinished"></translation>
+        <translation>将模型作为局部重绘模型加载</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Load the selected Stable Diffusion model as an inpainting model.</source>
-        <translation type="unfinished"></translation>
+        <translation>将所选的 Stable Diffusion 模型作为局部重绘模型加载。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Use tiled VAE image encoding</source>
-        <translation type="unfinished"></translation>
+        <translation>使用分块 VAE 图像编码</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Encode and decode latent images in tiled blocks, decreasing GPU memory use.</source>
-        <translation type="unfinished"></translation>
+        <translation>以分块方式编码和解码潜空间图像，减少显存占用。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>VAE tile size:</source>
-        <translation type="unfinished"></translation>
+        <translation>VAE 分块大小：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Tile size when using tiled VAE encoding/decoding. Smaller values decrease memory further, but may increase image generation time.</source>
-        <translation type="unfinished"></translation>
+        <translation>使用分块 VAE 编码/解码时的分块大小。数值越小，显存占用越少，但可能延长图像生成时间。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Tiling</source>
-        <translation type="unfinished"></translation>
+        <translation>平铺</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Generate tiling images that can be seamlessly repeated. Inpainting ignores the context limit while tiling is on.</source>
-        <translation type="unfinished"></translation>
+        <translation>生成可无缝重复拼接的平铺图像。平铺开启时，局部重绘会忽略周边范围限制。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>WebUI</source>
-        <translation type="unfinished"></translation>
+        <translation>WebUI</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Restore faces</source>
-        <translation type="unfinished"></translation>
+        <translation>面部修复</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Use a face restoration model to correct image data after Stable Diffusion runs. In most cases you'll probably get better results without it.</source>
-        <translation type="unfinished"></translation>
+        <translation>在 Stable Diffusion 运行后使用面部修复模型校正图像数据。大多数情况下，不使用它效果可能更好。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Variation seed:</source>
-        <translation type="unfinished"></translation>
+        <translation>差异种子：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Controls randomness across images generated in the same batch.</source>
-        <translation type="unfinished"></translation>
+        <translation>控制同一批生成的图像之间的随机性。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Last variation seed:</source>
-        <translation type="unfinished"></translation>
+        <translation>上次差异种子：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Last variation seed used for image generation</source>
-        <translation type="unfinished"></translation>
+        <translation>上次图像生成使用的差异种子</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Variation strength:</source>
-        <translation type="unfinished"></translation>
+        <translation>差异强度：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Controls the amount of variation within images in the same batch. Lower values will have less variation. If set to zero, this setting is ignored.</source>
-        <translation type="unfinished"></translation>
+        <translation>控制同一批图像之间的差异程度。数值越低，差异越小。设为 0 时忽略此设置。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Resize seed from alternate resolution</source>
-        <translation type="unfinished"></translation>
+        <translation>从其他分辨率调整随机种子</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>If enabled, reusing the same seed value will produce a similar image even if the resolution changes.</source>
-        <translation type="unfinished"></translation>
+        <translation>启用后，即使分辨率改变，重用相同的随机种子也会生成相似的图像。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Resize from resolution:</source>
-        <translation type="unfinished"></translation>
+        <translation>从以下分辨率调整：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Generated images using the same seed will match images created at this resolution, regardless of generation resolution.</source>
-        <translation type="unfinished"></translation>
+        <translation>使用相同随机种子生成的图像将与以此分辨率创建的图像一致，与生成分辨率无关。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Image scaling behavior:</source>
-        <translation type="unfinished"></translation>
+        <translation>图像缩放方式：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Controls how multi-layer images are scaled.</source>
-        <translation type="unfinished"></translation>
+        <translation>控制多图层图像的缩放方式。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Independent layer scaling</source>
-        <translation type="unfinished"></translation>
+        <translation>分别缩放各图层</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Scale merged, keep source layers</source>
-        <translation type="unfinished"></translation>
+        <translation>合并后缩放，保留源图层</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Scale merged, discard source layers</source>
-        <translation type="unfinished"></translation>
+        <translation>合并后缩放，丢弃源图层</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Stable Diffusion upscaling:</source>
-        <translation type="unfinished"></translation>
+        <translation>Stable Diffusion 放大：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>If selected, Stable Diffusion will be used for upscaling, and settings within the Image Generation panel will affect the upscaling process.</source>
-        <translation type="unfinished"></translation>
+        <translation>选中后将使用 Stable Diffusion 进行放大，“图像生成”面板中的设置会影响放大过程。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>ControlNet</source>
-        <translation type="unfinished"></translation>
+        <translation>ControlNet</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Controls how much freedom Stable Diffusion will be given to adjust the image during upscaling.</source>
-        <translation type="unfinished"></translation>
+        <translation>控制 Stable Diffusion 在放大过程中调整图像的自由度。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Stable Diffusion Upscale</source>
-        <translation type="unfinished"></translation>
+        <translation>Stable Diffusion 放大</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Number of denoising steps to use when upscaling with Stable Diffusion</source>
-        <translation type="unfinished"></translation>
+        <translation>使用 Stable Diffusion 放大时的采样步数</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Tile ControlNet model list:</source>
-        <translation type="unfinished"></translation>
+        <translation>ControlNet Tile 模型列表：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>List of ControlNet tile model options for Stable Diffusion upscaling.</source>
-        <translation type="unfinished"></translation>
+        <translation>可用于 Stable Diffusion 放大的 ControlNet Tile 模型选项列表。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Use the "Ultimate SD Upscale" script:</source>
-        <translation type="unfinished"></translation>
+        <translation>使用“Ultimate SD Upscale”放大脚本：</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>If selected, the "Ultimate SD Upscale" script will be used for enhanced image upscaling</source>
-        <translation type="unfinished"></translation>
+        <translation>选中后，将使用“Ultimate SD Upscale”脚本进行增强的图像放大</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Soft inpainting</source>
-        <translation type="unfinished"></translation>
+        <translation>柔和局部重绘</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Treat the blurred edge of the inpainting mask as a gradual, per-pixel change, so inpainted content blends into its surroundings at high denoising strength. A wider mask blur widens the gradual band.</source>
-        <translation type="unfinished"></translation>
+        <translation>将局部重绘蒙版的模糊边缘视为逐像素的渐变，使重绘内容在较高的重绘幅度下也能与周围融合。蒙版模糊越宽，渐变带越宽。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Stable Diffusion</source>
-        <translation type="unfinished"></translation>
+        <translation>Stable Diffusion</translation>
     </message>
 </context>
 <context>

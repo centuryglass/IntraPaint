@@ -12,7 +12,7 @@ from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.ui.input_fields import geometry_block
 from intrapaint.ui.input_fields.number_field import NumberField
-from intrapaint.ui.modal.image_scale_modal import ImageScaleModal
+from intrapaint.ui.modal.image_scale_modal import ImageScaleModal, _plain_label
 from intrapaint.ui.modal.image_scale_modal import MODE_AI, MODE_BASIC, MODE_GENERATOR, UNIT_PCT
 from test.base_test_case import IntraPaintTestCase
 
@@ -191,6 +191,11 @@ class ImageScaleModalTest(IntraPaintTestCase):
         dropdown.setCurrentIndex(dropdown.findData('Nearest'))
         self.assertEqual('Nearest', cache.get(Cache.SCALING_MODE))
         self.assertEqual('NEAREST', dropdown.currentText())
+
+    def test_plain_label_strips_ascii_and_full_width_colons(self) -> None:
+        """A field label loses its trailing colon in both forms the translations use."""
+        self.assertEqual('Steps', _plain_label('Steps:'))
+        self.assertEqual('采样步数', _plain_label('采样步数：'))
 
     def test_ultimate_upscale_limits_scale(self) -> None:
         """The Ultimate SD Upscale script limits the size to four times the current size in AI mode only."""

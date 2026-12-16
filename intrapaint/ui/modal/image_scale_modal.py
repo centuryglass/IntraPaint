@@ -98,8 +98,8 @@ EXCLUDED_PREPROCESSOR_PARAM_KEYS = (RESIZE_MODE_PARAM_KEY, CONTROL_MODE_PARAM_KE
 
 
 def _plain_label(label: str) -> str:
-    """Returns a form-style label ("Steps:") without its colon, for a field that draws its own label."""
-    return label.rstrip(': ')
+    """Returns a form-style label ("Steps:", "采样步数：") without its colon, for a field that draws its own label."""
+    return label.rstrip(': ：')
 
 
 def _labeled_row(label: str, widget: QWidget, parent: QWidget, match_fields: bool = False) -> QWidget:

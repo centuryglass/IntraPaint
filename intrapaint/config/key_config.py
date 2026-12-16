@@ -304,8 +304,8 @@ class KeyConfig(KeyConfigKeys, Config):
         return problems
 
     def _binding_name(self, config_key: str) -> str:
-        """Returns a keybinding's label without the trailing colon it has as a row label."""
-        return self.get_label(config_key).strip().rstrip(':')
+        """Returns a keybinding's label without the trailing colon, ASCII or full-width, it has as a row label."""
+        return self.get_label(config_key).strip().rstrip(':：')
 
     def _check_bindings(self, bindings: dict[str, list[str] | str]) -> list[tuple[list[str], str, Optional[str]]]:
         """Returns (config keys involved, message, shared key or None) for each problem found in keybinding values.
