@@ -13,11 +13,11 @@ from PySide6.QtWidgets import QApplication, QGridLayout, QLabel, QProgressBar, Q
 
 from intrapaint.controller.image_generation.backend_install.install_engine import InstallStepId
 from intrapaint.ui.button_weight import ButtonWeight, set_button_weight
-from intrapaint.ui.window.backend_list_widgets import GUIDE_LINK, StatusStrip
-from intrapaint.ui.window.backend_row_state import InstallPhase, InstallState, RowState
+from intrapaint.ui.window.generator_setup.backend_list_widgets import GUIDE_LINK, StatusStrip
+from intrapaint.ui.window.generator_setup.backend_row_state import InstallPhase, InstallState, RowState
 
 # The QCoreApplication.translate context for strings in this file
-TR_ID = 'ui.window.install_progress'
+TR_ID = 'ui.window.generator_setup.install_progress'
 
 
 def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:

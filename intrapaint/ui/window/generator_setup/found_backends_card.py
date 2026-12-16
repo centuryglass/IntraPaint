@@ -19,11 +19,11 @@ from intrapaint.ui.button_weight import ButtonWeight, set_button_weight
 from intrapaint.ui.layout.panel_fit import held_weakly
 from intrapaint.ui.widget.elided_label import ElidedLabel
 from intrapaint.ui.widget.status_dot import OK_COLOR, StatusDot, warning_color
-from intrapaint.ui.window.backend_checks import FINDING_HINTS, OWNER_LABELS
+from intrapaint.ui.window.generator_setup.backend_checks import FINDING_HINTS, OWNER_LABELS
 from intrapaint.util.layout import add_layout
 
 # The QCoreApplication.translate context for strings in this file
-TR_ID = 'ui.window.found_backends_card'
+TR_ID = 'ui.window.generator_setup.found_backends_card'
 
 
 def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:

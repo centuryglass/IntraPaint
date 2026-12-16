@@ -729,40 +729,12 @@ Color picker components that a panel or dialog arranges to fit its space.
 
 The main window and the secondary windows such as metadata, prompt styles and backend setup.
 
-- `intrapaint/ui/window/add_backend_page.py`: The backend window's add page: backends found on this computer, a ComfyUI
-  install, and a server by address.
-- `intrapaint/ui/window/backend_checks.py`: The setup checks on a backend's page: each detection finding as a one-line
-  problem with its fix and actions.
-- `intrapaint/ui/window/backend_list.py`: The backend window's list: a row for each backend, the "Other" section of
-  legacy generators, and the add button.
-- `intrapaint/ui/window/backend_list_widgets.py`: The backend window's list rows, badges, status strip, and the labels
-  both of its pages use.
-- `intrapaint/ui/window/backend_page.py`: The backend window's page for one listed row: its status strip, setup checks,
-  settings, Models section and Log.
-- `intrapaint/ui/window/backend_row_state.py`: What the backend window knows about each list row: its status, Log,
-  launch, install, download and checks.
-- `intrapaint/ui/window/backend_rows.py`: The backend window's list rows: saved backends, unsaved local default servers
-  and "Other" generators, by key.
 - `intrapaint/ui/window/extra_network_window.py`: Search and pick extra networks (currently LoRA models) to add to the
   prompt, as a grid of cards.
-- `intrapaint/ui/window/found_backends_card.py`: The add page's "Found on this computer" card: backends that detection
-  found, each with a button that saves it.
-- `intrapaint/ui/window/generator_setup_window.py`: The backend window: saved Stable Diffusion servers, their live
-  status, and a page for adding a server.
-- `intrapaint/ui/window/install_plan_page.py`: The backend window's install plan page: an install's folder, accelerator
-  and sizes, before anything runs.
-- `intrapaint/ui/window/install_progress.py`: The install parts of a backend page: the status strip's install state and
-  buttons, and the list of install steps.
-- `intrapaint/ui/window/launch_settings.py`: The backend page's Launch section body: how IntraPaint runs a saved ComfyUI
-  install it can start.
 - `intrapaint/ui/window/main_window.py`: The primary image editing window: the canvas in the center, with every other
   panel in a `PanelDock` around it.
 - `intrapaint/ui/window/metadata_window.py`: View and edit the metadata an image carries: generation parameters, text
   entries, EXIF tags and other embedded data.
-- `intrapaint/ui/window/model_folders_section.py`: The backend page's Models section body: the model folders a
-  launchable ComfyUI reads, and its checkpoint count.
-- `intrapaint/ui/window/models_section.py`: The backend page's Models section: model folders, starter model downloads,
-  and the scan for other installs' folders.
 - `intrapaint/ui/window/navigation_window.py`: Shows the edited image in a small viewer, with controls for moving the
   main image view and the generation area.
 - `intrapaint/ui/window/prompt_style_window.py`: View, apply, and update saved Stable Diffusion WebUI prompt info.
@@ -771,10 +743,43 @@ The main window and the secondary windows such as metadata, prompt styles and ba
 - `intrapaint/ui/window/raise_window.py`: Brings an already-open top-level window to the front and gives it focus.
 - `intrapaint/ui/window/standalone_metadata_window.py`: The metadata window of the standalone metadata mode
   (`IntraPaint.py --metadata`), which edits a file directly.
-- `intrapaint/ui/window/starter_model_downloads.py`: The Models section's starter model list: each curated model to
-  download into a launchable install, and progress.
 - `intrapaint/ui/window/window_geometry.py`: Saves and restores top-level window geometry without letting saved values
   outrank the current displays.
+
+## `intrapaint/ui/window/generator_setup`
+
+The backend setup window: its backend list, each backend's page, install planning and progress, and model setup.
+
+- `intrapaint/ui/window/generator_setup/add_backend_page.py`: The backend window's add page: backends found on this
+  computer, a ComfyUI install, and a server by address.
+- `intrapaint/ui/window/generator_setup/backend_checks.py`: The setup checks on a backend's page: each detection finding
+  as a one-line problem with its fix and actions.
+- `intrapaint/ui/window/generator_setup/backend_list.py`: The backend window's list: a row for each backend, the "Other"
+  section of legacy generators, and the add button.
+- `intrapaint/ui/window/generator_setup/backend_list_widgets.py`: The backend window's list rows, badges, status strip,
+  and the labels both of its pages use.
+- `intrapaint/ui/window/generator_setup/backend_page.py`: The backend window's page for one listed row: its status
+  strip, setup checks, settings, Models section and Log.
+- `intrapaint/ui/window/generator_setup/backend_row_state.py`: What the backend window knows about each list row: its
+  status, Log, launch, install, download and checks.
+- `intrapaint/ui/window/generator_setup/backend_rows.py`: The backend window's list rows: saved backends, unsaved local
+  default servers and "Other" generators, by key.
+- `intrapaint/ui/window/generator_setup/found_backends_card.py`: The add page's "Found on this computer" card: backends
+  that detection found, each with a button that saves it.
+- `intrapaint/ui/window/generator_setup/generator_setup_window.py`: The backend window: saved Stable Diffusion servers,
+  their live status, and a page for adding a server.
+- `intrapaint/ui/window/generator_setup/install_plan_page.py`: The backend window's install plan page: an install's
+  folder, accelerator and sizes, before anything runs.
+- `intrapaint/ui/window/generator_setup/install_progress.py`: The install parts of a backend page: the status strip's
+  install state and buttons, and the list of install steps.
+- `intrapaint/ui/window/generator_setup/launch_settings.py`: The backend page's Launch section body: how IntraPaint runs
+  a saved ComfyUI install it can start.
+- `intrapaint/ui/window/generator_setup/model_folders_section.py`: The backend page's Models section body: the model
+  folders a launchable ComfyUI reads, and its checkpoint count.
+- `intrapaint/ui/window/generator_setup/models_section.py`: The backend page's Models section: model folders, starter
+  model downloads, and the scan for other installs' folders.
+- `intrapaint/ui/window/generator_setup/starter_model_downloads.py`: The Models section's starter model list: each
+  curated model to download into a launchable install, and progress.
 
 ## `intrapaint/util`
 

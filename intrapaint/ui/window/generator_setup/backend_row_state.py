@@ -21,11 +21,11 @@ from intrapaint.controller.image_generation.backend_install.model_downloader imp
 from intrapaint.controller.image_generation.backend_status import BackendState, BackendStatus
 from intrapaint.ui.button_weight import ButtonWeight
 from intrapaint.ui.widget.status_dot import OK_COLOR, failure_color, warning_color
-from intrapaint.ui.window.backend_checks import Check
-from intrapaint.ui.window.backend_rows import ListRow, display_address
+from intrapaint.ui.window.generator_setup.backend_checks import Check
+from intrapaint.ui.window.generator_setup.backend_rows import ListRow, display_address
 
 # The QCoreApplication.translate context for strings in this file
-TR_ID = 'ui.window.backend_row_state'
+TR_ID = 'ui.window.generator_setup.backend_row_state'
 
 
 def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:

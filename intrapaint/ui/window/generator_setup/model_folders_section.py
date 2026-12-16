@@ -15,11 +15,11 @@ from intrapaint.controller.image_generation.backend_install.managed_comfyui impo
 from intrapaint.controller.image_generation.backend_install.model_folders import contains_source, folder_source, \
     install_model_sources, model_folder_item, own_models_folder
 from intrapaint.ui.layout.panel_fit import held_weakly
-from intrapaint.ui.window.backend_list_widgets import Badge, dim_label
+from intrapaint.ui.window.generator_setup.backend_list_widgets import Badge, dim_label
 from intrapaint.util.layout import add_layout
 
 # The QCoreApplication.translate context for strings in this file
-TR_ID = 'ui.window.model_folders_section'
+TR_ID = 'ui.window.generator_setup.model_folders_section'
 
 
 def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:

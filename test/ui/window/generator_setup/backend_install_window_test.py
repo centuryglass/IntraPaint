@@ -19,20 +19,20 @@ from intrapaint.controller.image_generation.backend_install.managed_comfyui impo
 from intrapaint.controller.image_generation.backend_detection import CheckResult
 from intrapaint.controller.image_generation.backend_status import BackendState, BackendStatus
 from intrapaint.controller.image_generation.null_generator import NullGenerator
-from intrapaint.ui.window.backend_checks import SETUP_GUIDE_URL
-from intrapaint.ui.window.generator_setup_window import GeneratorSetupWindow
-from intrapaint.ui.window.install_plan_page import DOWNLOAD_LABEL, FREE_LABEL, InstallPlanPage
-from intrapaint.ui.window.install_progress import STEP_FAILURES, STEP_LABELS
+from intrapaint.ui.window.generator_setup.backend_checks import SETUP_GUIDE_URL
+from intrapaint.ui.window.generator_setup.generator_setup_window import GeneratorSetupWindow
+from intrapaint.ui.window.generator_setup.install_plan_page import DOWNLOAD_LABEL, FREE_LABEL, InstallPlanPage
+from intrapaint.ui.window.generator_setup.install_progress import STEP_FAILURES, STEP_LABELS
 from test.base_test_case import IntraPaintTestCase
 from test.controller.image_generation.backend_install.fake_install_engine import GB, NVIDIA_PROFILE, \
     UNSUPPORTED_PROFILE, FakeInstallEngine
-from test.ui.window.add_backend_page_test import run_in_place
+from test.ui.window.generator_setup.add_backend_page_test import run_in_place
 
 app = QApplication.instance() or QApplication(sys.argv)
 
-WINDOW_MODULE = 'intrapaint.ui.window.generator_setup_window'
-PAGE_MODULE = 'intrapaint.ui.window.add_backend_page'
-PLAN_MODULE = 'intrapaint.ui.window.install_plan_page'
+WINDOW_MODULE = 'intrapaint.ui.window.generator_setup.generator_setup_window'
+PAGE_MODULE = 'intrapaint.ui.window.generator_setup.add_backend_page'
+PLAN_MODULE = 'intrapaint.ui.window.generator_setup.install_plan_page'
 ROOT = Path('/installs')
 
 

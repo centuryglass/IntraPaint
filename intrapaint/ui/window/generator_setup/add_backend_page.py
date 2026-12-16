@@ -26,13 +26,13 @@ from intrapaint.controller.image_generation.backend_install.machine_profile impo
     detect_machine_profile
 from intrapaint.controller.image_generation.backend_status import DetectedBackend, detect_backend
 from intrapaint.ui.button_weight import ButtonWeight, set_button_weight
-from intrapaint.ui.window.backend_list_widgets import STRIP_MARGIN, dim_label, guide_link, heading_label
-from intrapaint.ui.window.found_backends_card import FoundBackendsCard
+from intrapaint.ui.window.generator_setup.backend_list_widgets import STRIP_MARGIN, dim_label, guide_link, heading_label
+from intrapaint.ui.window.generator_setup.found_backends_card import FoundBackendsCard
 from intrapaint.util.layout import add_layout
 from intrapaint.util.result_task import TaskRunner
 
 # The QCoreApplication.translate context for strings in this file
-TR_ID = 'ui.window.add_backend_page'
+TR_ID = 'ui.window.generator_setup.add_backend_page'
 
 
 def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:

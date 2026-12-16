@@ -17,14 +17,14 @@ from intrapaint.controller.image_generation.backend_install.model_folders import
     suggested_sources
 from intrapaint.ui.layout.panel_fit import held_weakly
 from intrapaint.ui.widget.panel_section import PanelSection
-from intrapaint.ui.window.backend_rows import ListRow
-from intrapaint.ui.window.backend_row_state import RowState
-from intrapaint.ui.window.model_folders_section import ModelFolders, models_summary
-from intrapaint.ui.window.starter_model_downloads import StarterModelDownloads
+from intrapaint.ui.window.generator_setup.backend_rows import ListRow
+from intrapaint.ui.window.generator_setup.backend_row_state import RowState
+from intrapaint.ui.window.generator_setup.model_folders_section import ModelFolders, models_summary
+from intrapaint.ui.window.generator_setup.starter_model_downloads import StarterModelDownloads
 from intrapaint.util.result_task import TaskRunner
 
 # The QCoreApplication.translate context for strings in this file
-TR_ID = 'ui.window.models_section'
+TR_ID = 'ui.window.generator_setup.models_section'
 
 
 def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:

@@ -15,7 +15,7 @@ from intrapaint.controller.image_generation.backend_install.managed_comfyui impo
     INSTALL_PATH_KEY, INSTALL_START_WITH_APP_KEY, INSTALL_STOP_ON_EXIT_KEY, install_extra_args, install_switch
 
 # The QCoreApplication.translate context for strings in this file
-TR_ID = 'ui.window.launch_settings'
+TR_ID = 'ui.window.generator_setup.launch_settings'
 
 
 def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:

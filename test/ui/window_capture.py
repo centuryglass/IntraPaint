@@ -259,7 +259,7 @@ def _generator_setup(controller: 'AppController', cache: 'Cache') -> QWidget:
     from intrapaint.config.cache import Cache
     from intrapaint.config.saved_backends import KIND_COMFYUI, KIND_WEBUI, SavedBackend
     from intrapaint.controller.image_generation.backend_status import BackendState, BackendStatus
-    from intrapaint.ui.window.generator_setup_window import GeneratorSetupWindow
+    from intrapaint.ui.window.generator_setup.generator_setup_window import GeneratorSetupWindow
     generators = controller._generators.generators
     backends = [SavedBackend.create(KIND_COMFYUI, 'http://192.168.1.20:8188'),
                 SavedBackend.create(KIND_WEBUI, 'http://studio:7861'),
@@ -285,7 +285,7 @@ def _generator_setup_launch(controller: 'AppController', cache: 'Cache') -> QWid
     from intrapaint.controller.image_generation.backend_detection import CheckResult
     from intrapaint.controller.image_generation.backend_install.managed_comfyui import InstallOwner, install_dict
     from intrapaint.controller.image_generation.backend_status import BackendState, BackendStatus
-    from intrapaint.ui.window.generator_setup_window import GeneratorSetupWindow
+    from intrapaint.ui.window.generator_setup.generator_setup_window import GeneratorSetupWindow
     generators = controller._generators.generators
     entry = SavedBackend.create(KIND_COMFYUI, 'http://127.0.0.1:8189')
     entry.name = 'ComfyUI'
@@ -308,7 +308,7 @@ def _generator_setup_empty(controller: 'AppController', cache: 'Cache') -> QWidg
     # pylint: disable=import-outside-toplevel,protected-access
     from intrapaint.config.cache import Cache
     from intrapaint.controller.image_generation.backend_status import DetectedBackend
-    from intrapaint.ui.window.generator_setup_window import GeneratorSetupWindow
+    from intrapaint.ui.window.generator_setup.generator_setup_window import GeneratorSetupWindow
     generators = controller._generators.generators
     cache.set(Cache.BACKENDS, [])
     window = GeneratorSetupWindow(cache, [generators.sd_webui, generators.sd_comfyui], [generators.glid_web], [],
@@ -337,7 +337,7 @@ def _generator_setup_install(controller: 'AppController', app_config: 'AppConfig
         InstallStepId
     from intrapaint.controller.image_generation.backend_install.managed_comfyui import PendingInstall, \
         new_install_dict
-    from intrapaint.ui.window.generator_setup_window import GeneratorSetupWindow
+    from intrapaint.ui.window.generator_setup.generator_setup_window import GeneratorSetupWindow
     from test.controller.image_generation.backend_install.fake_install_engine import NVIDIA_PROFILE, \
         FakeInstallEngine
     generators = controller._generators.generators

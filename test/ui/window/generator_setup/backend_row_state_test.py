@@ -16,8 +16,8 @@ from intrapaint.controller.image_generation.backend_status import BackendState, 
 from intrapaint.controller.image_generation.image_generator import ImageGenerator
 from intrapaint.ui.button_weight import ButtonWeight
 from intrapaint.ui.widget.status_dot import OK_COLOR, failure_color, warning_color
-from intrapaint.ui.window.backend_rows import ListRow
-from intrapaint.ui.window.backend_row_state import DISCONNECT_BUTTON, LOGIN_REQUIRED_DETAIL, RESTART_DETAIL, \
+from intrapaint.ui.window.generator_setup.backend_rows import ListRow
+from intrapaint.ui.window.generator_setup.backend_row_state import DISCONNECT_BUTTON, LOGIN_REQUIRED_DETAIL, RESTART_DETAIL, \
     STATE_CHECKING, STATE_CONNECTED, STATE_INSTALL_FAILED, STATE_INSTALL_STOPPED, STATE_INSTALLED, STATE_INSTALLING, \
     STATE_LOGIN_REQUIRED, STATE_REACHABLE, STATE_STARTING, STATE_UNREACHABLE, STOP_BUTTON, USE_BUTTON, InstallPhase, \
     InstallState, RowState, RowStates, StripView, strip_view

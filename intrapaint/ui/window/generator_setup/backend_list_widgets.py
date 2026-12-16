@@ -11,11 +11,11 @@ from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QPushBu
 from intrapaint.ui.ink_style import RADIUS, ink_colors
 from intrapaint.ui.widget.elided_label import ElidedLabel
 from intrapaint.ui.widget.status_dot import StatusDot
-from intrapaint.ui.window.backend_checks import SETUP_GUIDE_URL
+from intrapaint.ui.window.generator_setup.backend_checks import SETUP_GUIDE_URL
 from intrapaint.util.layout import add_layout
 
 # The QCoreApplication.translate context for strings in this file
-TR_ID = 'ui.window.backend_list_widgets'
+TR_ID = 'ui.window.generator_setup.backend_list_widgets'
 
 
 def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
