@@ -94,7 +94,7 @@ class ImagePanelRulerTest(IntraPaintTestCase):
             self.assertAlmostEqual(self.vertical.image_to_position(scene_point.y()), expected_y, delta=1.0)
 
     def test_panels_have_no_rulers_by_default(self) -> None:
-        """Rulers are opt-in, so the navigation window's panel has none."""
+        """Rulers are opt-in, so the Navigation panel has none."""
         panel = ImagePanel(self.image_stack, self.hotkey_filter, self.app_config, self.cache, self.key_config)
         self.assertEqual(panel.rulers, (None, None))
 

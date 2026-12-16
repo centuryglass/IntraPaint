@@ -164,7 +164,7 @@ class ImageGraphicsView(QGraphicsView):
 
     def _register_pan_key(self) -> None:
         """Tracks the pan key, which pans on left-button drags while it is held. Every view does this, including the
-        ones without keybindings, so Space pans in the navigation window too. The binding holds the view weakly, and
+        ones without keybindings, so Space pans in the Navigation panel too. The binding holds the view weakly, and
         goes away with it."""
         view_ref = ref(self)
 

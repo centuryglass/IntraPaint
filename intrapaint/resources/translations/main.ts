@@ -8882,6 +8882,79 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     </message>
 </context>
 <context>
+    <name>ui.panel.navigation_panel</name>
+    <message>
+        <location filename="../../ui/panel/navigation_panel.py"/>
+        <source>Navigate</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/navigation_panel.py"/>
+        <source>Move view</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/navigation_panel.py"/>
+        <source>Left-click to pan, Shift + left-click to draw viewport</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/navigation_panel.py"/>
+        <source>Move gen. area</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/navigation_panel.py"/>
+        <source>View</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/navigation_panel.py"/>
+        <source>Gen. area</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/navigation_panel.py"/>
+        <source>Reset view</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/navigation_panel.py"/>
+        <source>Zoom {percent}%</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/navigation_panel.py"/>
+        <source>Drag: pan</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/navigation_panel.py"/>
+        <source>Shift+drag: draw new view</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/navigation_panel.py"/>
+        <source>Right-click: add, move or remove context pins</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/navigation_panel.py"/>
+        <source>Drag: move area</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/navigation_panel.py"/>
+        <source>Right-drag: resize area</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/navigation_panel.py"/>
+        <source>, </source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>ui.panel.tool_control_panels.brush_selection_panel</name>
     <message>
         <location filename="../../ui/panel/tool_control_panels/brush_selection_panel.py"/>
@@ -11940,79 +12013,6 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>EXIF tags</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>ui.window.navigation_window</name>
-    <message>
-        <location filename="../../ui/window/navigation_window.py"/>
-        <source>Navigate</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/navigation_window.py"/>
-        <source>Move view</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/navigation_window.py"/>
-        <source>Left-click to pan, Shift + left-click to draw viewport</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/navigation_window.py"/>
-        <source>Move gen. area</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/navigation_window.py"/>
-        <source>View</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/navigation_window.py"/>
-        <source>Gen. area</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/navigation_window.py"/>
-        <source>Reset view</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/navigation_window.py"/>
-        <source>Zoom {percent}%</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/navigation_window.py"/>
-        <source>Drag: pan</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/navigation_window.py"/>
-        <source>Shift+drag: draw new view</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/navigation_window.py"/>
-        <source>Right-click: add, move or remove context pins</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/navigation_window.py"/>
-        <source>Drag: move area</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/navigation_window.py"/>
-        <source>Right-drag: resize area</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/navigation_window.py"/>
-        <source>, </source>
         <translation type="unfinished"></translation>
     </message>
 </context>

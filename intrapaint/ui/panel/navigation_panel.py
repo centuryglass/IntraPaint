@@ -1,6 +1,6 @@
 """Shows the edited image in a small viewer, with controls for moving the main image view and the generation area.
 
-The same panel fills the Navigation dock and the floating navigation window. It plans its own layout from its size:
+It fills the Navigation dock, docked or floating. It plans its own layout from its size:
 
 - The viewer sits above the controls (`Orientation.SIDE`) or left of them (`Orientation.STRIP`), whichever leaves the
   viewer larger. The viewer is sized to the image's aspect ratio, so it shows no empty bands, and the panel's spare
@@ -40,7 +40,7 @@ from intrapaint.ui.widget.panel_header import GlyphButton
 from intrapaint.util.shared_constants import APP_ICON_PATH, RESOURCES_DIR
 
 # The `QCoreApplication.translate` context for strings in this file
-TR_ID = 'ui.window.navigation_window'
+TR_ID = 'ui.panel.navigation_panel'
 
 
 def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
@@ -68,7 +68,7 @@ ICON_PATH_ZOOM_TOOL = f'{RESOURCES_DIR}/icons/tools/zoom_icon.svg'
 ICON_PATH_GEN_AREA_TOOL = f'{RESOURCES_DIR}/icons/tools/gen_area_icon.svg'
 MIN_AREA = 4
 
-# Planner items, in `NavigationWindow._items` order:
+# Planner items, in `NavigationPanel._items` order:
 TOGGLE_ITEM = 0
 RESET_ITEM = 1
 HINT_ITEM = 2
@@ -87,7 +87,7 @@ HINT_ONE_LINE = 1
 
 
 class ZoomTool(BaseTool):
-    """Tool used to control the zoom level of the primary image view from within the navigation window."""
+    """Tool used to control the zoom level of the primary image view from within the navigation panel."""
 
     def __init__(self, image_stack: ImageStack, main_view: ImageViewer, controller_view: ImageViewer, cache: Cache,
                  key_config: KeyConfig) -> None:
@@ -183,7 +183,7 @@ class _NavigationBody(QWidget):
         self._on_resize()
 
 
-class NavigationWindow(ImagePanel):
+class NavigationPanel(ImagePanel):
     """Shows the edited image in a small viewer, with controls for moving the main image view and the generation
     area."""
 
