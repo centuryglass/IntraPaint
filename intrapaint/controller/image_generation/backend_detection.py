@@ -19,14 +19,16 @@ from sd_backend_client.discovery.detected_backend import DEFAULT_COMFYUI_URL, DE
 from intrapaint.config.cache import Cache
 from intrapaint.config.saved_backends import DEFAULT_PORTS, KIND_COMFYUI, KIND_WEBUI, LOCAL_DEFAULT_ID_PREFIX, \
     SavedBackend, find_by_url, is_local_default_url, load_backends, local_default_entry, save_backend
-from intrapaint.controller.image_generation.backend_install.managed_comfyui import INSTALL_OWNER_KEY, \
-    INSTALL_PATH_KEY, InstallOwner as SavedInstallOwner, install_dict
+from intrapaint.controller.image_generation.backend_install.managed_comfyui import INSTALL_LAUNCH_COMMAND_KEY, \
+    INSTALL_OWNER_KEY, INSTALL_PATH_KEY, InstallOwner as SavedInstallOwner, install_dict
 
 # How long each server probe waits for an answer:
 PROBE_TIMEOUT_SECONDS = 3.0
 # The host a found install that isn't running is saved with. A launched ComfyUI listens here:
 LOCAL_HOST = '127.0.0.1'
 PORT_ARG = '--port'
+# The folders a venv keeps its interpreter in, on POSIX and Windows:
+ENVIRONMENT_SCRIPT_FOLDERS = ('bin', 'Scripts')
 
 _KINDS = {BackendKind.COMFYUI: KIND_COMFYUI, BackendKind.WEBUI: KIND_WEBUI}
 
@@ -162,13 +164,15 @@ def _checkpoint_count(url: str) -> Optional[int]:
         return None
 
 
-def check_backend(url: str, install_path: Optional[str], has_model_folders: bool = False) -> CheckResult:
+def check_backend(url: str, install_path: Optional[str], has_model_folders: bool = False,
+                  environments: Sequence[str] = ()) -> CheckResult:
     """Probes a saved backend's URL, counts its checkpoints and inspects its install folder, if it has one. Blocks
     for all three.
 
-    A missing install folder is reported as `ENTRY_POINT_MISSING`. The install's `NO_MODELS` finding is dropped once
-    the server reports a checkpoint count, and when `has_model_folders` says the backend also reads model folders
-    that detection doesn't search.
+    `environments` are Python environment folders searched for the install's interpreter after the ones inside its
+    folder (`entry_environments`). A missing install folder is reported as `ENTRY_POINT_MISSING`. The install's
+    `NO_MODELS` finding is dropped once the server reports a checkpoint count, and when `has_model_folders` says the
+    backend also reads model folders that detection doesn't search.
     """
     server = probe_server(url, _connect)
     result = CheckResult(server is not None, [] if server is None else list(server.findings))
@@ -176,7 +180,8 @@ def check_backend(url: str, install_path: Optional[str], has_model_folders: bool
                                                                                     FindingCode.API_DISABLED}:
         result.checkpoint_count = _checkpoint_count(url)
     if install_path is not None:
-        install = inspect_own_install(Path(install_path), sys.platform)
+        install = inspect_own_install(Path(install_path), sys.platform,
+                                      [Path(environment) for environment in environments])
         if install is None:
             result.findings.insert(0, Finding(FindingCode.ENTRY_POINT_MISSING, {'path': install_path}))
         else:
@@ -191,6 +196,21 @@ def entry_install_path(entry: SavedBackend) -> Optional[str]:
     """Returns the install folder a saved entry records, if any."""
     path = None if entry.install is None else entry.install.get(INSTALL_PATH_KEY)
     return path if isinstance(path, str) and path else None
+
+
+def entry_environments(entry: SavedBackend) -> list[str]:
+    """Returns the Python environment folder of the interpreter a saved entry's launch command starts, if it names one.
+
+    IntraPaint's installer keeps that environment beside the ComfyUI checkout (`ComfyCliLayout`), where inspecting the
+    install folder alone doesn't find it.
+    """
+    command = None if entry.install is None else entry.install.get(INSTALL_LAUNCH_COMMAND_KEY)
+    if not isinstance(command, list) or len(command) == 0 or not isinstance(command[0], str):
+        return []
+    interpreter = Path(command[0])
+    if not interpreter.is_absolute() or interpreter.parent.name not in ENVIRONMENT_SCRIPT_FOLDERS:
+        return []
+    return [str(interpreter.parent.parent)]
 
 
 def _same_path(first: str, second: str) -> bool:

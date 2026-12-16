@@ -1,12 +1,14 @@
 """Tests `backend_detection`: listing detection results, checking a saved backend, and saving a chosen result."""
+import tempfile
 from pathlib import Path
+from typing import Optional
 from unittest.mock import Mock, patch
 
 from sd_backend_client import BackendKind, DetectedServer, Finding, FindingCode, InstallOwner, ServerError
 
 from intrapaint.config.saved_backends import KIND_COMFYUI, KIND_WEBUI, SavedBackend, load_backends, save_backend
-from intrapaint.controller.image_generation.backend_detection import check_backend, entry_install_path, \
-    install_url, save_found
+from intrapaint.controller.image_generation.backend_detection import check_backend, entry_environments, \
+    entry_install_path, install_url, save_found
 from intrapaint.controller.image_generation.backend_install.managed_comfyui import INSTALL_LAUNCH_COMMAND_KEY, \
     INSTALL_OWNER_KEY, INSTALL_PORT_KEY
 from test.base_test_case import IntraPaintTestCase
@@ -121,6 +123,51 @@ class BackendDetectionTest(IntraPaintTestCase):
         self.assertEqual([finding.code for finding in result.findings],
                          [FindingCode.NO_MODELS, FindingCode.AUTH_REQUIRED])
         self.assertIs(result.install, install)
+
+    def test_check_backend_finds_installed_environment(self) -> None:
+        """An install IntraPaint created, whose venv is beside its ComfyUI folder, has its interpreter found through
+        `entry_environments`, and gets no `INTERPRETER_UNKNOWN`."""
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            comfyui = root / 'ComfyUI'
+            (comfyui / 'comfy').mkdir(parents=True)
+            (comfyui / 'models' / 'checkpoints').mkdir(parents=True)
+            for name in ('main.py', 'nodes.py', 'models/checkpoints/model.safetensors'):
+                (comfyui / name).touch()
+            venv = root / 'venv'
+            for interpreter in ('bin/python3', 'Scripts/python.exe'):
+                (venv / interpreter).parent.mkdir(parents=True, exist_ok=True)
+                (venv / interpreter).touch()
+            (venv / 'pyvenv.cfg').write_text(f'home = {root}\nversion_info = 3.12.8\n', encoding='utf-8')
+            for site_packages in ('lib/python3.12/site-packages', 'Lib/site-packages'):
+                (venv / site_packages / 'torch-2.5.1+cu124.dist-info').mkdir(parents=True, exist_ok=True)
+            entry = SavedBackend('id', 'name', KIND_COMFYUI, 'http://127.0.0.1:8188',
+                                 {'path': str(comfyui), INSTALL_LAUNCH_COMMAND_KEY: [str(venv / 'bin' / 'python3'),
+                                                                                     str(comfyui / 'main.py')]})
+            with patch(f'{MODULE}.probe_server', return_value=None):
+                unknown = check_backend(entry.url, str(comfyui))
+                result = check_backend(entry.url, str(comfyui), environments=entry_environments(entry))
+            self.assertIn(FindingCode.INTERPRETER_UNKNOWN, [finding.code for finding in unknown.findings])
+            self.assertEqual(result.findings, [])
+            assert result.install is not None and result.install.interpreter is not None
+            self.assertEqual(result.install.interpreter.parent.parent, venv)
+
+    def test_entry_environments(self) -> None:
+        """An entry's environment is the folder holding its launch interpreter's `bin` or `Scripts` folder, and an
+        entry with no launch command, or one starting a bare `python`, has none."""
+        def entry(install: Optional[dict]) -> SavedBackend:
+            return SavedBackend('id', 'name', KIND_COMFYUI, 'http://127.0.0.1:8188', install)
+
+        posix = str(Path('/', 'apps', 'comfyui', 'venv', 'bin', 'python'))
+        windows = str(Path(Path.cwd().anchor, 'apps', 'comfyui', 'venv', 'Scripts', 'python.exe'))
+        self.assertEqual(entry_environments(entry({INSTALL_LAUNCH_COMMAND_KEY: [posix, 'main.py']})),
+                         [str(Path(posix).parent.parent)])
+        self.assertEqual(entry_environments(entry({INSTALL_LAUNCH_COMMAND_KEY: [windows, 'main.py']})),
+                         [str(Path(windows).parent.parent)])
+        for install in (None, {'path': '/apps/comfyui/ComfyUI'}, {INSTALL_LAUNCH_COMMAND_KEY: ['python', 'main.py']},
+                        {INSTALL_LAUNCH_COMMAND_KEY: []}):
+            with self.subTest(install=install):
+                self.assertEqual(entry_environments(entry(install)), [])
 
     def test_check_backend_counts_checkpoints(self) -> None:
         """A server that answers reports its checkpoint count, which replaces the install's `NO_MODELS`. A server

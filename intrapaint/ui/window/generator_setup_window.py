@@ -25,7 +25,7 @@ model folders to suggest, once per window show.
 from functools import partial
 from typing import Any, Optional, Sequence
 
-from PySide6.QtCore import QSize, Qt, QTimer, QUrl, Signal
+from PySide6.QtCore import QSize, Qt, QTimer, QUrl, Signal, SignalInstance
 from PySide6.QtGui import QDesktopServices, QFont, QHideEvent, QIcon, QPalette, QShowEvent
 from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QLayout, QLineEdit, \
     QPushButton, QScrollArea, QStackedWidget, QVBoxLayout, QWidget
@@ -35,7 +35,7 @@ from intrapaint.config.cache import Cache
 from intrapaint.config.saved_backends import BackendTarget, KIND_COMFYUI, KIND_LABELS, KIND_WEBUI, \
     LOCAL_DEFAULT_ID_PREFIX, load_backends, remove_backend, save_backend
 from intrapaint.controller.image_generation.backend_detection import CheckResult, FoundBackend, check_backend, \
-    entry_install_path, save_found, save_server
+    entry_environments, entry_install_path, save_found, save_server
 from intrapaint.controller.image_generation.backend_install.backend_installer import InstallOutcome, InstallResult
 from intrapaint.controller.image_generation.backend_install.install_engine import InstallEngine, InstallPlan, \
     InstallProgress
@@ -307,16 +307,17 @@ class GeneratorSetupWindow(QWidget):
         self._strip.button.clicked.connect(self._strip_button_clicked)
         self._start_button = self._strip.add_button(START_BUTTON)
         self._start_button.setToolTip(START_TOOLTIP)
-        self._start_button.clicked.connect(self._start_selected)
+        self._start_button.clicked.connect(held_weakly(partial(self._emit_for_selected, self.start_requested)))
         self._restart_button = self._strip.add_button(RESTART_BUTTON)
-        self._restart_button.clicked.connect(self._restart_selected)
+        self._restart_button.clicked.connect(held_weakly(partial(self._emit_for_selected, self.restart_requested)))
         self._stop_button = self._strip.add_button(STOP_BUTTON)
         self._stop_button.setToolTip(STOP_TOOLTIP)
-        self._stop_button.clicked.connect(self._stop_selected)
+        self._stop_button.clicked.connect(held_weakly(partial(self._emit_for_selected, self.stop_requested)))
         for button in (self._start_button, self._restart_button, self._stop_button):
             button.setVisible(False)
         self._install_controls = InstallControls(self._strip)
-        self._install_controls.cancel_clicked.connect(self._cancel_selected_install)
+        self._install_controls.cancel_clicked.connect(
+            held_weakly(partial(self._emit_for_selected, self.cancel_install_requested)))
         self._install_controls.resume_clicked.connect(self._resume_selected_install)
         self._install_controls.change_location_clicked.connect(self._change_install_location)
         self._install_controls.guide_clicked.connect(
@@ -348,7 +349,8 @@ class GeneratorSetupWindow(QWidget):
         self._models = ModelsSection(MODELS_SECTION_TITLE, self._run, self._starter_models, self)
         self._models.folders_changed.connect(self._save_model_folders)
         self._models.download_requested.connect(self._download_model)
-        self._models.cancel_download_requested.connect(self._cancel_download)
+        self._models.cancel_download_requested.connect(
+            held_weakly(partial(self._emit_for_selected, self.cancel_download_requested)))
         self._models_section = self._models.section
         layout.addWidget(self._models_section)
 
@@ -575,7 +577,8 @@ class GeneratorSetupWindow(QWidget):
         install_path = None if row.entry is None else entry_install_path(row.entry)
         install = None if row.entry is None else row.entry.install
         has_model_folders = install is not None and len(install_model_sources(install)) > 0
-        self._run(partial(_check, row.key, row.url, install_path, has_model_folders), self._apply_check)
+        environments = [] if row.entry is None else entry_environments(row.entry)
+        self._run(partial(_check, row.key, row.url, install_path, has_model_folders, environments), self._apply_check)
 
     def poll_status(self) -> None:
         """Starts a status check of every saved backend and both local default servers, unless one is running."""
@@ -737,21 +740,11 @@ class GeneratorSetupWindow(QWidget):
         else:
             self.select_row(next(iter(self._rows)))
 
-    def _start_selected(self) -> None:
+    def _emit_for_selected(self, signal: SignalInstance, *_signal_args: object) -> None:
+        """Emits a signal that takes a row key with the selected row's, while a row is selected. Ignores the
+        arguments of the signal that calls it, such as `clicked`'s checked state."""
         if self._selected_key in self._rows:
-            self.start_requested.emit(self._selected_key)
-
-    def _restart_selected(self) -> None:
-        if self._selected_key in self._rows:
-            self.restart_requested.emit(self._selected_key)
-
-    def _stop_selected(self) -> None:
-        if self._selected_key in self._rows:
-            self.stop_requested.emit(self._selected_key)
-
-    def _cancel_selected_install(self) -> None:
-        if self._selected_key in self._rows:
-            self.cancel_install_requested.emit(self._selected_key)
+            signal.emit(self._selected_key)
 
     def _change_install_location(self) -> None:
         self.show_plan_page(self._selected_key)
@@ -804,9 +797,6 @@ class GeneratorSetupWindow(QWidget):
     def _download_model(self, model: StarterModel) -> None:
         if self._selected_key in self._rows:
             self.download_model_requested.emit(self._selected_key, model)
-
-    def _cancel_download(self) -> None:
-        self.cancel_download_requested.emit(self._selected_key)
 
     # Window events:
 
@@ -994,7 +984,7 @@ def _probe_all(targets: list[tuple[str, str, str]]) -> list[tuple[str, BackendSt
     return [(key, probe_backend(kind, url)) for key, kind, url in targets]
 
 
-def _check(key: str, url: str, install_path: Optional[str], has_model_folders: bool) \
+def _check(key: str, url: str, install_path: Optional[str], has_model_folders: bool, environments: list[str]) \
         -> tuple[str, str, CheckResult]:
     """Checks a row's backend, returning its key and URL with the result. Runs off the main thread."""
-    return key, url, check_backend(url, install_path, has_model_folders)
+    return key, url, check_backend(url, install_path, has_model_folders, environments)
