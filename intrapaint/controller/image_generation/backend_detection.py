@@ -18,7 +18,7 @@ from sd_backend_client.discovery.detected_backend import DEFAULT_COMFYUI_URL, DE
 
 from intrapaint.config.cache import Cache
 from intrapaint.config.saved_backends import DEFAULT_PORTS, KIND_COMFYUI, KIND_WEBUI, LOCAL_DEFAULT_ID_PREFIX, \
-    SavedBackend, find_by_url, is_local_default_url, load_backends, save_backend
+    SavedBackend, find_by_url, is_local_default_url, load_backends, local_default_entry, save_backend
 from intrapaint.controller.image_generation.backend_install.managed_comfyui import INSTALL_OWNER_KEY, \
     INSTALL_PATH_KEY, InstallOwner as SavedInstallOwner, install_dict
 
@@ -201,11 +201,16 @@ def _same_path(first: str, second: str) -> bool:
 
 
 def save_server(cache: Cache, kind: str, url: str) -> str:
-    """Saves an entry for a server by URL, unless one is saved, and returns its row key. At its kind's local default URL
-    nothing is saved, and the key is that row's."""
+    """Saves an entry for a server by URL, unless one is saved, and returns its row key.
+
+    At its kind's local default URL nothing is saved, and the key is that of the row the list shows for it: the
+    `local_default_entry`'s, or else the local default row's.
+    """
+    backends = load_backends(cache)
     if is_local_default_url(kind, url):
-        return f'{LOCAL_DEFAULT_ID_PREFIX}{kind}'
-    entry = find_by_url(load_backends(cache), kind, url)
+        local_entry = local_default_entry(backends, kind)
+        return f'{LOCAL_DEFAULT_ID_PREFIX}{kind}' if local_entry is None else local_entry.id
+    entry = find_by_url(backends, kind, url)
     if entry is None:
         entry = SavedBackend.create(kind, url)
         save_backend(cache, entry)
@@ -215,19 +220,20 @@ def save_server(cache: Cache, kind: str, url: str) -> str:
 def save_found(cache: Cache, found: FoundBackend, name: str) -> str:
     """Saves the entry for a backend the user chose from detection, unless one is saved, and returns its row key.
 
-    - A running server is saved by URL, with `save_server`.
+    - An install with a saved entry for its folder reuses that entry, running or not.
+    - A running server is saved by URL, with `save_server`, which reuses an entry with the same URL.
     - An install that isn't running is saved with its local URL and an `install` dict holding its path and owner.
       A launchable one's dict also holds its launch command and port, so using the entry starts it.
-    An entry with the same URL, or the same install folder, is reused.
     """
-    if found.is_running or found.install is None:
+    if found.install is None:
         return save_server(cache, found.kind, found.url)
-    backends = load_backends(cache)
     path = str(found.install.path)
-    entry = next((backend for backend in backends if backend.kind == found.kind
+    entry = next((backend for backend in load_backends(cache) if backend.kind == found.kind
                   and (saved_path := entry_install_path(backend)) is not None and _same_path(saved_path, path)), None)
     if entry is not None:
         return entry.id
+    if found.is_running:
+        return save_server(cache, found.kind, found.url)
     if found.is_launchable:
         assert found.install.launch_command is not None
         port = _arg_port(found.install.launch_command) or DEFAULT_PORTS[KIND_COMFYUI]

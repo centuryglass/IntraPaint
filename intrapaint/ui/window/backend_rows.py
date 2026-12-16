@@ -9,7 +9,7 @@ from typing import Optional
 from PySide6.QtWidgets import QApplication
 
 from intrapaint.config.saved_backends import BackendTarget, KIND_COMFYUI, KIND_LABELS, KIND_WEBUI, \
-    LOCAL_DEFAULT_ID_PREFIX, SavedBackend, is_local_default_url
+    LOCAL_DEFAULT_ID_PREFIX, SavedBackend, is_local_default_url, local_default_entry
 from intrapaint.controller.image_generation.backend_install.managed_comfyui import INSTALL_LAUNCH_COMMAND_KEY, \
     INSTALL_PENDING_KEY
 from intrapaint.controller.image_generation.image_generator import ImageGenerator
@@ -34,6 +34,15 @@ def row_key_for_target(target: BackendTarget) -> str:
     if is_local_default_url(target.kind, target.url):
         return f'{LOCAL_DEFAULT_ID_PREFIX}{target.kind}'
     return ''
+
+
+def shown_row_key(key: str, backends: list[SavedBackend]) -> str:
+    """Returns the key of the row the list shows for a row key: a local default row's `local_default_entry`, if it has
+    one, or else the key itself. The list hides a local default row that has one."""
+    if not key.startswith(LOCAL_DEFAULT_ID_PREFIX):
+        return key
+    entry = local_default_entry(backends, key[len(LOCAL_DEFAULT_ID_PREFIX):])
+    return key if entry is None else entry.id
 
 
 def display_address(url: str) -> str:
