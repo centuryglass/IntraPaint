@@ -60,7 +60,7 @@ from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.layout.panel_fit import held_weakly
 from intrapaint.ui.modal.modal_utils import show_error_dialog
 from intrapaint.ui.panel.generators.stable_diffusion_panel import StableDiffusionPanel
-from intrapaint.ui.window.dock_registry import DockID
+from intrapaint.ui.dock.dock_registry import DockID
 from intrapaint.ui.window.backend_rows import row_key_for_target
 from intrapaint.ui.window.generator_setup_window import GeneratorSetupWindow
 from intrapaint.ui.window.raise_window import raise_window

@@ -9,10 +9,10 @@ from intrapaint.config.key_config import KeyConfig
 from intrapaint.ui.modal.layout_name_modal import prompt_layout_name, TITLE_SAVE
 from intrapaint.ui.modal.manage_layouts_modal import ManageLayoutsModal
 from intrapaint.ui.modal.modal_utils import show_error_dialog
-from intrapaint.ui.window import saved_layouts
-from intrapaint.ui.window.dock_menu import MENU_MOVE_ALL_TO_EDGE, edge_title
-from intrapaint.ui.window.dock_placement import DockEdge
-from intrapaint.ui.window.dock_registry import DOCK_SPECS, DockID
+from intrapaint.ui.dock import saved_layouts
+from intrapaint.ui.dock.dock_menu import MENU_MOVE_ALL_TO_EDGE, edge_title
+from intrapaint.ui.dock.dock_placement import DockEdge
+from intrapaint.ui.dock.dock_registry import DOCK_SPECS, DockID
 from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_NO_IMAGE
 from intrapaint.util.menu_builder import MenuBuilder, MenuPath, menu_action

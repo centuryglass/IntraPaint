@@ -15,7 +15,7 @@ from intrapaint.image.layers.transform_group import TransformGroup
 from intrapaint.image.layers.transform_layer import TransformLayer
 from intrapaint.ui.panel.layer_ui.layer_menu import delete_layers_text, duplicate_layers_text, merge_layers_text
 from intrapaint.ui.panel.layer_ui.layer_panel import LayerPanel
-from intrapaint.ui.window.dock_registry import DockID
+from intrapaint.ui.dock.dock_registry import DockID
 from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_SELECTION
 from intrapaint.util.menu_builder import MenuBuilder, MenuPath, menu_action, MENU_DATA_ATTR, MenuData

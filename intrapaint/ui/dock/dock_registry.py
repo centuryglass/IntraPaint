@@ -29,7 +29,7 @@ if TYPE_CHECKING:
     from intrapaint.ui.image_viewer import ImageViewer
 
 # The `QCoreApplication.translate` context for strings in this file
-TR_ID = 'ui.window.dock_registry'
+TR_ID = 'ui.dock.dock_registry'
 
 
 def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:

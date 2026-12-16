@@ -24,11 +24,11 @@ from PySide6.QtGui import QCursor, QDrag, QDragLeaveEvent, QDropEvent, QMouseEve
     QPen
 from PySide6.QtWidgets import QApplication, QMainWindow, QWidget
 
-from intrapaint.ui.window.dock_placement import SplitSide, reorder_in_group, split_beside, tab_with
-from intrapaint.ui.window.dock_rail import DockRail, DockRails, RailButton
-from intrapaint.ui.window.rail_style import RAIL_SPACING
-from intrapaint.ui.window.panel_dock import PanelDock
-from intrapaint.ui.window.qt_dock_drag import start_qt_dock_drag, uses_platform_dock_drag
+from intrapaint.ui.dock.dock_placement import SplitSide, reorder_in_group, split_beside, tab_with
+from intrapaint.ui.dock.dock_rail import DockRail, DockRails, RailButton
+from intrapaint.ui.dock.rail_style import RAIL_SPACING
+from intrapaint.ui.dock.panel_dock import PanelDock
+from intrapaint.ui.dock.qt_dock_drag import start_qt_dock_drag, uses_platform_dock_drag
 
 DRAG_DISTANCE = 6
 # How far the pointer may stray past a rail's edges before the drag leaves the rail:

@@ -34,7 +34,7 @@ from intrapaint.ui.layout.dock_panel import DockPanel
 from intrapaint.ui.layout.panel_fit import (HYSTERESIS, FitContent, Orientation, cross_extent, field_width_cap,
                                             has_own_side_width, scroll_extent, side_column_max_width)
 from intrapaint.ui.widget.panel_section import PanelSection
-from intrapaint.ui.window.dock_registry import DOCK_SPECS, DockID
+from intrapaint.ui.dock.dock_registry import DOCK_SPECS, DockID
 from intrapaint.util.application_state import AppStateTracker
 
 if TYPE_CHECKING:

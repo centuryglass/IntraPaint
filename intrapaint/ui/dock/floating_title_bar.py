@@ -15,11 +15,11 @@ from PySide6.QtWidgets import QApplication, QHBoxLayout, QLabel, QStyle, QToolBu
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.key_config import KeyConfig
-from intrapaint.ui.window.dock_rail import RailButton
-from intrapaint.ui.window.panel_dock import PanelDock
+from intrapaint.ui.dock.dock_rail import RailButton
+from intrapaint.ui.dock.panel_dock import PanelDock
 
 # The `QCoreApplication.translate` context for strings in this file
-TR_ID = 'ui.window.floating_title_bar'
+TR_ID = 'ui.dock.floating_title_bar'
 
 
 def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:

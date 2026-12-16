@@ -519,7 +519,7 @@ def _layout_name(_controller: 'AppController') -> QWidget:
 def _saved_layouts(cache: 'Cache') -> Iterator[None]:
     # pylint: disable=import-outside-toplevel
     from intrapaint.config.cache import Cache
-    from intrapaint.ui.window import saved_layouts
+    from intrapaint.ui.dock import saved_layouts
     names = ('Inpainting', 'Painting', 'Wide monitor')
     existing = set(saved_layouts.layout_names(cache))
     for name in names:

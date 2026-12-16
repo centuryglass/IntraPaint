@@ -344,6 +344,42 @@ The Qt user interface: windows, panels, widgets, input fields, canvas items, and
 - `intrapaint/ui/tooltip_wrap.py`: Wraps every plain-text tooltip wider than a cap, so long tooltips don't stretch
   across the screen.
 
+## `intrapaint/ui/dock`
+
+The dock system: the panel docks, the rails they collapse to, docking and floating behavior, and saved layouts.
+
+- `intrapaint/ui/dock/default_layouts.py`: Bundled dock layouts `MainWindow.reset_dock_layout` picks between by window
+  size.
+- `intrapaint/ui/dock/dock_groups.py`: Main window dock tab groups, which show one dock at a time with the edge rails as
+  their tabs.
+- `intrapaint/ui/dock/dock_menu.py`: The dock context menu, which offers the moves in
+  `intrapaint.ui.dock.dock_placement`.
+- `intrapaint/ui/dock/dock_notch.py`: The accent-colored triangle in a docked `PanelDock`'s upper-left corner, which
+  drags the dock like a title bar.
+- `intrapaint/ui/dock/dock_placement.py`: Moves that place a main window dock: tab it with a group, split it beside a
+  group, or move it to a window edge.
+- `intrapaint/ui/dock/dock_rail.py`: Icon rails along the main window's edges, with one button per `PanelDock`, the
+  recent tools and Generate.
+- `intrapaint/ui/dock/dock_registry.py`: Declares every main window dock panel in `DOCK_SPECS`, with the factory that
+  builds its content.
+- `intrapaint/ui/dock/dock_state.py`: Reads and edits the byte layout of `QMainWindow.saveState`, for dock facts and
+  placements Qt has no API for.
+- `intrapaint/ui/dock/floating_edge.py`: The outline of a floating `PanelDock`, drawn over the dock's content.
+- `intrapaint/ui/dock/floating_title_bar.py`: The title bar of a floating `PanelDock`: its rail button, its title note,
+  then buttons to dock and close it.
+- `intrapaint/ui/dock/panel_dock.py`: A `QDockWidget` that hosts one main window panel and tells the panel where it is
+  docked.
+- `intrapaint/ui/dock/qt_dock_drag.py`: Starts Qt's own dock drag for a docked `PanelDock` from code, for drags that
+  don't begin on Qt's title bar.
+- `intrapaint/ui/dock/rail_drag.py`: Dragging a dock's rail button: within its rail to tab or split the dock, or out of
+  the rail into Qt's dock drag.
+- `intrapaint/ui/dock/rail_overflow.py`: The overflow button at the end of a dock rail, and its menu of the docks whose
+  buttons the rail has no room for.
+- `intrapaint/ui/dock/rail_style.py`: Sizes and drawing shared by the widgets in a dock rail.
+- `intrapaint/ui/dock/recent_tool_strip.py`: The recent tools strip in a dock rail: buttons for the most recently used
+  tools, as many as fit.
+- `intrapaint/ui/dock/saved_layouts.py`: Named dock layouts, stored in the `Cache.SAVED_LAYOUTS` dict.
+
 ## `intrapaint/ui/graphics_items`
 
 QGraphicsItem subclasses drawn on the canvas: outlines, handles, pins, markers and temporary previews.
@@ -691,7 +727,7 @@ Color picker components that a panel or dialog arranges to fit its space.
 
 ## `intrapaint/ui/window`
 
-The main window and its dock system, and the secondary windows such as navigation and metadata.
+The main window and the secondary windows such as metadata, prompt styles and backend setup.
 
 - `intrapaint/ui/window/add_backend_page.py`: The backend window's add page: backends found on this computer, a ComfyUI
   install, and a server by address.
@@ -707,27 +743,8 @@ The main window and its dock system, and the secondary windows such as navigatio
   launch, install, download and checks.
 - `intrapaint/ui/window/backend_rows.py`: The backend window's list rows: saved backends, unsaved local default servers
   and "Other" generators, by key.
-- `intrapaint/ui/window/default_layouts.py`: Bundled dock layouts `MainWindow.reset_dock_layout` picks between by window
-  size.
-- `intrapaint/ui/window/dock_groups.py`: Main window dock tab groups, which show one dock at a time with the edge rails
-  as their tabs.
-- `intrapaint/ui/window/dock_menu.py`: The dock context menu, which offers the moves in
-  `intrapaint.ui.window.dock_placement`.
-- `intrapaint/ui/window/dock_notch.py`: The accent-colored triangle in a docked `PanelDock`'s upper-left corner, which
-  drags the dock like a title bar.
-- `intrapaint/ui/window/dock_placement.py`: Moves that place a main window dock: tab it with a group, split it beside a
-  group, or move it to a window edge.
-- `intrapaint/ui/window/dock_rail.py`: Icon rails along the main window's edges, with one button per `PanelDock`, the
-  recent tools and Generate.
-- `intrapaint/ui/window/dock_registry.py`: Declares every main window dock panel in `DOCK_SPECS`, with the factory that
-  builds its content.
-- `intrapaint/ui/window/dock_state.py`: Reads and edits the byte layout of `QMainWindow.saveState`, for dock facts and
-  placements Qt has no API for.
 - `intrapaint/ui/window/extra_network_window.py`: Search and pick extra networks (currently LoRA models) to add to the
   prompt, as a grid of cards.
-- `intrapaint/ui/window/floating_edge.py`: The outline of a floating `PanelDock`, drawn over the dock's content.
-- `intrapaint/ui/window/floating_title_bar.py`: The title bar of a floating `PanelDock`: its rail button, its title
-  note, then buttons to dock and close it.
 - `intrapaint/ui/window/found_backends_card.py`: The add page's "Found on this computer" card: backends that detection
   found, each with a button that saves it.
 - `intrapaint/ui/window/generator_setup_window.py`: The backend window: saved Stable Diffusion servers, their live
@@ -748,22 +765,10 @@ The main window and its dock system, and the secondary windows such as navigatio
   and the scan for other installs' folders.
 - `intrapaint/ui/window/navigation_window.py`: Shows the edited image in a small viewer, with controls for moving the
   main image view and the generation area.
-- `intrapaint/ui/window/panel_dock.py`: A `QDockWidget` that hosts one main window panel and tells the panel where it is
-  docked.
 - `intrapaint/ui/window/prompt_style_window.py`: View, apply, and update saved Stable Diffusion WebUI prompt info.
-- `intrapaint/ui/window/qt_dock_drag.py`: Starts Qt's own dock drag for a docked `PanelDock` from code, for drags that
-  don't begin on Qt's title bar.
 - `intrapaint/ui/window/quickedit_window.py`: Minimal editing window meant for performing a single inpainting operation
   using GLID-3-XL.
-- `intrapaint/ui/window/rail_drag.py`: Dragging a dock's rail button: within its rail to tab or split the dock, or out
-  of the rail into Qt's dock drag.
-- `intrapaint/ui/window/rail_overflow.py`: The overflow button at the end of a dock rail, and its menu of the docks
-  whose buttons the rail has no room for.
-- `intrapaint/ui/window/rail_style.py`: Sizes and drawing shared by the widgets in a dock rail.
 - `intrapaint/ui/window/raise_window.py`: Brings an already-open top-level window to the front and gives it focus.
-- `intrapaint/ui/window/recent_tool_strip.py`: The recent tools strip in a dock rail: buttons for the most recently used
-  tools, as many as fit.
-- `intrapaint/ui/window/saved_layouts.py`: Named dock layouts, stored in the `Cache.SAVED_LAYOUTS` dict.
 - `intrapaint/ui/window/standalone_metadata_window.py`: The metadata window of the standalone metadata mode
   (`IntraPaint.py --metadata`), which edits a file directly.
 - `intrapaint/ui/window/starter_model_downloads.py`: The Models section's starter model list: each curated model to

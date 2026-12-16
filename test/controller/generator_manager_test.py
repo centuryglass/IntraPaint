@@ -34,7 +34,7 @@ from intrapaint.config.saved_backends import BackendTarget, DEFAULT_URLS, KIND_C
 from intrapaint.controller.settings_controller import SettingsController
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.panel.generators.stable_diffusion_panel import StableDiffusionPanel
-from intrapaint.ui.window.dock_registry import DockID
+from intrapaint.ui.dock.dock_registry import DockID
 from intrapaint.ui.window.generator_setup_window import GeneratorSetupWindow
 from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.util.application_state import APP_STATE_EDITING

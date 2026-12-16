@@ -12,14 +12,14 @@ from intrapaint.config.cache import Cache
 from intrapaint.controller.menus.window_menu import MENU_WINDOW_PANELS, WindowMenu
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.modal.modal_utils import REMEMBER_OPTION_CONFIRM
-from intrapaint.ui.window import saved_layouts
-from intrapaint.ui.window.dock_groups import tab_groups
-from intrapaint.ui.window.dock_menu import (MENU_ADD_PANEL_BACK, MENU_HIDE_PANEL, MENU_REMOVE_PANEL)
-from intrapaint.ui.window.dock_registry import DOCK_SPECS, DockID
+from intrapaint.ui.dock import saved_layouts
+from intrapaint.ui.dock.dock_groups import tab_groups
+from intrapaint.ui.dock.dock_menu import (MENU_ADD_PANEL_BACK, MENU_HIDE_PANEL, MENU_REMOVE_PANEL)
+from intrapaint.ui.dock.dock_registry import DOCK_SPECS, DockID
 from intrapaint.ui.window.main_window import MainWindow
-from intrapaint.ui.window.panel_dock import PanelDock
+from intrapaint.ui.dock.panel_dock import PanelDock
 from test.base_test_case import IntraPaintTestCase
-from test.ui.window.procedural_layout import use_procedural_layout
+from test.ui.dock.procedural_layout import use_procedural_layout
 
 CONFIRM_PATH = 'intrapaint.ui.window.main_window.request_confirmation'
 

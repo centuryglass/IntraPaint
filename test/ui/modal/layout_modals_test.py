@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 from intrapaint.ui.modal.layout_name_modal import LayoutNameModal, prompt_layout_name
 from intrapaint.ui.modal.manage_layouts_modal import ManageLayoutsModal
-from intrapaint.ui.window import saved_layouts
+from intrapaint.ui.dock import saved_layouts
 from test.base_test_case import IntraPaintTestCase
 
 NAME_MODAL = 'intrapaint.ui.modal.layout_name_modal'

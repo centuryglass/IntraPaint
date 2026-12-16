@@ -1,4 +1,4 @@
-"""Tests the bundled default dock layouts in `intrapaint.ui.window.default_layouts` and how
+"""Tests the bundled default dock layouts in `intrapaint.ui.dock.default_layouts` and how
 `MainWindow.reset_dock_layout` picks between them."""
 import sys
 from types import SimpleNamespace
@@ -8,9 +8,9 @@ from PySide6.QtCore import QSize, Qt
 from PySide6.QtWidgets import QApplication, QLabel
 
 from intrapaint.image.layers.image_stack import ImageStack
-from intrapaint.ui.window import default_layouts
-from intrapaint.ui.window.default_layouts import LAYOUT_1080P, LAYOUT_4K_TALL, LAYOUT_SMALL, select_default_layout_state
-from intrapaint.ui.window.dock_registry import DockID
+from intrapaint.ui.dock import default_layouts
+from intrapaint.ui.dock.default_layouts import LAYOUT_1080P, LAYOUT_4K_TALL, LAYOUT_SMALL, select_default_layout_state
+from intrapaint.ui.dock.dock_registry import DockID
 from intrapaint.ui.window.main_window import MainWindow
 from test.base_test_case import IntraPaintTestCase
 

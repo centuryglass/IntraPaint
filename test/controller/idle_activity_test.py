@@ -15,7 +15,7 @@ from PySide6.QtWidgets import QApplication
 from intrapaint.controller.app_controller import AppController
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.ui.graphics_items.outline import Outline
-from intrapaint.ui.window.dock_groups import docked_groups
+from intrapaint.ui.dock.dock_groups import docked_groups
 from intrapaint.util.application_state import APP_STATE_EDITING
 from intrapaint.util.arg_parser import build_arg_parser
 from test.base_test_case import IntraPaintTestCase

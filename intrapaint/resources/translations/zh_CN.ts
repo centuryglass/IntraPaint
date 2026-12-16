@@ -6877,6 +6877,184 @@ Choose "No" to open only the first frame.</source>
     </message>
 </context>
 <context>
+    <name>ui.dock.dock_menu</name>
+    <message>
+        <location filename="../../ui/dock/dock_menu.py"/>
+        <source>Tab with</source>
+        <translation>合并为标签页</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dock/dock_menu.py"/>
+        <source>Split beside</source>
+        <translation>拆分到旁边</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dock/dock_menu.py"/>
+        <source>Move to edge</source>
+        <translation>移到边缘</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dock/dock_menu.py"/>
+        <source>Move all panels to edge</source>
+        <translation>将所有面板移到边缘</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dock/dock_menu.py"/>
+        <source>Group</source>
+        <translation>面板组</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dock/dock_menu.py"/>
+        <source>Move group to edge</source>
+        <translation>将面板组移到边缘</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dock/dock_menu.py"/>
+        <source>Tab group with</source>
+        <translation>将面板组合并为标签页</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dock/dock_menu.py"/>
+        <source>Split group beside</source>
+        <translation>将面板组拆分到旁边</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dock/dock_menu.py"/>
+        <source>Float</source>
+        <translation>浮动</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dock/dock_menu.py"/>
+        <source>Dock</source>
+        <translation>停靠</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dock/dock_menu.py"/>
+        <source>Hide panel</source>
+        <translation>隐藏面板</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dock/dock_menu.py"/>
+        <source>Remove panel...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/dock/dock_menu.py"/>
+        <source>Add panel back</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/dock/dock_menu.py"/>
+        <source>{front_title} (+{count})</source>
+        <translation>{front_title}（+{count}）</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dock/dock_menu.py"/>
+        <source>Left</source>
+        <translation>左侧</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dock/dock_menu.py"/>
+        <source>Right</source>
+        <translation>右侧</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dock/dock_menu.py"/>
+        <source>Top</source>
+        <translation>顶部</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dock/dock_menu.py"/>
+        <source>Bottom</source>
+        <translation>底部</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dock/dock_menu.py"/>
+        <source>Above</source>
+        <translation>上方</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dock/dock_menu.py"/>
+        <source>Below</source>
+        <translation>下方</translation>
+    </message>
+</context>
+<context>
+    <name>ui.dock.dock_notch</name>
+    <message>
+        <location filename="../../ui/dock/dock_notch.py"/>
+        <source>Drag to move panel</source>
+        <translation>拖动以移动面板</translation>
+    </message>
+</context>
+<context>
+    <name>ui.dock.dock_rail</name>
+    <message>
+        <location filename="../../ui/dock/dock_rail.py"/>
+        <source>Generate</source>
+        <translation>生成</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dock/dock_rail.py"/>
+        <source>Start image generation</source>
+        <translation>开始图像生成</translation>
+    </message>
+</context>
+<context>
+    <name>ui.dock.dock_registry</name>
+    <message>
+        <location filename="../../ui/dock/dock_registry.py"/>
+        <source>Tools</source>
+        <translation>工具</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dock/dock_registry.py"/>
+        <source>Image Generation</source>
+        <translation>图像生成</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dock/dock_registry.py"/>
+        <source>ControlNet</source>
+        <translation>ControlNet</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dock/dock_registry.py"/>
+        <source>Layers</source>
+        <translation>图层</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dock/dock_registry.py"/>
+        <source>Color</source>
+        <translation>颜色</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dock/dock_registry.py"/>
+        <source>Navigation</source>
+        <translation>导航</translation>
+    </message>
+</context>
+<context>
+    <name>ui.dock.floating_title_bar</name>
+    <message>
+        <location filename="../../ui/dock/floating_title_bar.py"/>
+        <source>Dock panel</source>
+        <translation>停靠面板</translation>
+    </message>
+    <message>
+        <location filename="../../ui/dock/floating_title_bar.py"/>
+        <source>Hide panel</source>
+        <translation>隐藏面板</translation>
+    </message>
+</context>
+<context>
+    <name>ui.dock.rail_overflow</name>
+    <message>
+        <location filename="../../ui/dock/rail_overflow.py"/>
+        <source>More panels</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>ui.generated_image_selector</name>
     <message>
         <location filename="../../ui/generated_image_selector.py"/>
@@ -11768,163 +11946,6 @@ Click to pick, or press Esc to cancel</source>
     </message>
 </context>
 <context>
-    <name>ui.window.dock_menu</name>
-    <message>
-        <location filename="../../ui/window/dock_menu.py"/>
-        <source>Tab with</source>
-        <translation>合并为标签页</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/dock_menu.py"/>
-        <source>Split beside</source>
-        <translation>拆分到旁边</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/dock_menu.py"/>
-        <source>Move to edge</source>
-        <translation>移到边缘</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/dock_menu.py"/>
-        <source>Move all panels to edge</source>
-        <translation>将所有面板移到边缘</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/dock_menu.py"/>
-        <source>Group</source>
-        <translation>面板组</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/dock_menu.py"/>
-        <source>Move group to edge</source>
-        <translation>将面板组移到边缘</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/dock_menu.py"/>
-        <source>Tab group with</source>
-        <translation>将面板组合并为标签页</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/dock_menu.py"/>
-        <source>Split group beside</source>
-        <translation>将面板组拆分到旁边</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/dock_menu.py"/>
-        <source>Float</source>
-        <translation>浮动</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/dock_menu.py"/>
-        <source>Dock</source>
-        <translation>停靠</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/dock_menu.py"/>
-        <source>Hide panel</source>
-        <translation>隐藏面板</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/dock_menu.py"/>
-        <source>Remove panel...</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/dock_menu.py"/>
-        <source>Add panel back</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/dock_menu.py"/>
-        <source>{front_title} (+{count})</source>
-        <translation>{front_title}（+{count}）</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/dock_menu.py"/>
-        <source>Left</source>
-        <translation>左侧</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/dock_menu.py"/>
-        <source>Right</source>
-        <translation>右侧</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/dock_menu.py"/>
-        <source>Top</source>
-        <translation>顶部</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/dock_menu.py"/>
-        <source>Bottom</source>
-        <translation>底部</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/dock_menu.py"/>
-        <source>Above</source>
-        <translation>上方</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/dock_menu.py"/>
-        <source>Below</source>
-        <translation>下方</translation>
-    </message>
-</context>
-<context>
-    <name>ui.window.dock_notch</name>
-    <message>
-        <location filename="../../ui/window/dock_notch.py"/>
-        <source>Drag to move panel</source>
-        <translation>拖动以移动面板</translation>
-    </message>
-</context>
-<context>
-    <name>ui.window.dock_rail</name>
-    <message>
-        <location filename="../../ui/window/dock_rail.py"/>
-        <source>Generate</source>
-        <translation>生成</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/dock_rail.py"/>
-        <source>Start image generation</source>
-        <translation>开始图像生成</translation>
-    </message>
-</context>
-<context>
-    <name>ui.window.dock_registry</name>
-    <message>
-        <location filename="../../ui/window/dock_registry.py"/>
-        <source>Tools</source>
-        <translation>工具</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/dock_registry.py"/>
-        <source>Image Generation</source>
-        <translation>图像生成</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/dock_registry.py"/>
-        <source>ControlNet</source>
-        <translation>ControlNet</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/dock_registry.py"/>
-        <source>Layers</source>
-        <translation>图层</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/dock_registry.py"/>
-        <source>Color</source>
-        <translation>颜色</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/dock_registry.py"/>
-        <source>Navigation</source>
-        <translation>导航</translation>
-    </message>
-</context>
-<context>
     <name>ui.window.extra_network_window</name>
     <message>
         <location filename="../../ui/window/extra_network_window.py"/>
@@ -11965,19 +11986,6 @@ Click to pick, or press Esc to cancel</source>
         <location filename="../../ui/window/extra_network_window.py"/>
         <source>No LoRA models match the search.</source>
         <translation>没有与搜索匹配的 LoRA 模型。</translation>
-    </message>
-</context>
-<context>
-    <name>ui.window.floating_title_bar</name>
-    <message>
-        <location filename="../../ui/window/floating_title_bar.py"/>
-        <source>Dock panel</source>
-        <translation>停靠面板</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/floating_title_bar.py"/>
-        <source>Hide panel</source>
-        <translation>隐藏面板</translation>
     </message>
 </context>
 <context>
@@ -13110,14 +13118,6 @@ Click to pick, or press Esc to cancel</source>
         <location filename="../../ui/window/prompt_style_window.py"/>
         <source>Close</source>
         <translation>关闭</translation>
-    </message>
-</context>
-<context>
-    <name>ui.window.rail_overflow</name>
-    <message>
-        <location filename="../../ui/window/rail_overflow.py"/>
-        <source>More panels</source>
-        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>

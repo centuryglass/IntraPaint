@@ -4,10 +4,10 @@ The primary image editing window: the canvas in the center, with every other pan
 - Docks float, tabify and nest freely. Their arrangement is saved with `saveState` (`save_dock_state`) and restored
   once at startup with `restore_dock_state`. `__init__` lays out the first-run layout, which stays when nothing is
   saved or a restore fails. `apply_dock_state` applies a saved layout at any time, for named layouts
-  (`intrapaint.ui.window.saved_layouts`).
+  (`intrapaint.ui.dock.saved_layouts`).
 - Each tab group shows one dock at a time, and Qt's dock tab bars are never drawn (see
-  `intrapaint.ui.window.dock_groups`).
-- `intrapaint.ui.window.dock_registry` declares the docks, and `build_panels` fills them.
+  `intrapaint.ui.dock.dock_groups`).
+- `intrapaint.ui.dock.dock_registry` declares the docks, and `build_panels` fills them.
 - Which docks the user removed (`PanelDock.set_removed`) is part of the layout: `removed_dock_state` and the
   `removed_state` arguments of `restore_dock_state` and `apply_dock_state` carry it beside the `saveState` text.
 - The Tools, Image Generation and ControlNet docks always exist, so a restore can place them even before their
@@ -47,16 +47,16 @@ from intrapaint.ui.panel.image_panel import ImagePanel
 
 from intrapaint.controller.tool_controller import ToolController
 from intrapaint.ui.widget.loading_widget import LoadingWidget
-from intrapaint.ui.window.dock_menu import build_dock_menu
-from intrapaint.ui.window.dock_placement import DockEdge, move_all_to_edge
-from intrapaint.ui.window.dock_rail import DockRails
-from intrapaint.ui.window.dock_groups import close_background_docks, hide_dock_tab_bars
-from intrapaint.ui.window.dock_registry import DOCK_SPECS, DockGroup, DockID, PanelContext
-from intrapaint.ui.window.dock_state import read_dock_groups
-from intrapaint.ui.window.default_layouts import select_default_layout_state
-from intrapaint.ui.window.floating_title_bar import FloatingTitleBar
-from intrapaint.ui.window.rail_drag import RailDrag
-from intrapaint.ui.window.panel_dock import PanelDock
+from intrapaint.ui.dock.dock_menu import build_dock_menu
+from intrapaint.ui.dock.dock_placement import DockEdge, move_all_to_edge
+from intrapaint.ui.dock.dock_rail import DockRails
+from intrapaint.ui.dock.dock_groups import close_background_docks, hide_dock_tab_bars
+from intrapaint.ui.dock.dock_registry import DOCK_SPECS, DockGroup, DockID, PanelContext
+from intrapaint.ui.dock.dock_state import read_dock_groups
+from intrapaint.ui.dock.default_layouts import select_default_layout_state
+from intrapaint.ui.dock.floating_title_bar import FloatingTitleBar
+from intrapaint.ui.dock.rail_drag import RailDrag
+from intrapaint.ui.dock.panel_dock import PanelDock
 from intrapaint.ui.window.window_geometry import capture_geometry
 from intrapaint.util.application_state import (AppStateTracker, APP_STATE_LOADING, APP_STATE_NO_IMAGE,
                                                APP_STATE_EDITING, APP_STATE_SELECTION)
@@ -92,7 +92,7 @@ BUTTON_TEXT_REMOVE_PANEL = _tr('Remove panel')
 
 # A saved dock layout carries this version, and `restore_dock_state` rejects any other. Increase it when the docks
 # change in a way an older layout can't describe. Increasing it invalidates every named layout in
-# `intrapaint.ui.window.saved_layouts` as well as the auto-saved one.
+# `intrapaint.ui.dock.saved_layouts` as well as the auto-saved one.
 DOCK_STATE_VERSION = 2
 
 # First-run dock sizes, across the dock area: width for a side area, height for a strip area.
@@ -391,7 +391,7 @@ class MainWindow(QMainWindow):
         """Puts every dock back in the default layout for the window's current size, removed only if its spec is
         `removed_by_default`.
 
-        Picks one of the bundled layouts in `intrapaint.ui.window.default_layouts` by width and height, using the
+        Picks one of the bundled layouts in `intrapaint.ui.dock.default_layouts` by width and height, using the
         window's own size once it has one (`isVisible`), or the screen it will open on before its first show. Falls back
         to `_reset_dock_layout_procedural` if the bundled layout can't be restored, which `DOCK_STATE_VERSION` changing
         can cause.

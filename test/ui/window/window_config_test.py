@@ -10,10 +10,10 @@ from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.tool_controller import ToolController
 from intrapaint.image.layers.image_stack import ImageStack
-from intrapaint.ui.window.dock_registry import DockID
+from intrapaint.ui.dock.dock_registry import DockID
 from intrapaint.ui.window.main_window import MainWindow
 from test.base_test_case import IntraPaintTestCase
-from test.ui.window.procedural_layout import use_procedural_layout
+from test.ui.dock.procedural_layout import use_procedural_layout
 
 LARGE_SCREEN = QSize(4000, 4000)
 TAB_FONT_SIZE = 19

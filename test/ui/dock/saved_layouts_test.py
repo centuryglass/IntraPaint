@@ -7,12 +7,12 @@ from PySide6.QtCore import QSize, Qt
 from PySide6.QtWidgets import QApplication, QLabel
 
 from intrapaint.image.layers.image_stack import ImageStack
-from intrapaint.ui.window import saved_layouts
-from intrapaint.ui.window.dock_registry import DockID
-from intrapaint.ui.window.dock_state import read_dock_groups
+from intrapaint.ui.dock import saved_layouts
+from intrapaint.ui.dock.dock_registry import DockID
+from intrapaint.ui.dock.dock_state import read_dock_groups
 from intrapaint.ui.window.main_window import MainWindow, DOCK_STATE_VERSION
 from test.base_test_case import IntraPaintTestCase
-from test.ui.window.procedural_layout import use_procedural_layout
+from test.ui.dock.procedural_layout import use_procedural_layout
 
 app = QApplication.instance() or QApplication(sys.argv)
 

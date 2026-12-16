@@ -1,4 +1,4 @@
-"""The dock context menu, which offers the moves in `intrapaint.ui.window.dock_placement`.
+"""The dock context menu, which offers the moves in `intrapaint.ui.dock.dock_placement`.
 
 - The menu names its targets: a tab group to join or split beside, or a window edge. Directions relative to the dock
   itself are not offered, because the nested dock layout gives them no single meaning.
@@ -7,20 +7,20 @@
 - The "Group" submenu moves the dock's whole tab group (`movable_group`), and shows only while that group holds
   another dock with content.
 - "Move all panels to edge" keeps the first open dock open and closes the rest, since a group shows one dock at a time
-  (see `intrapaint.ui.window.dock_groups`).
+  (see `intrapaint.ui.dock.dock_groups`).
 """
 from typing import Callable, Optional
 
 from PySide6.QtWidgets import QApplication, QMainWindow, QMenu, QWidget
 
-from intrapaint.ui.window.dock_groups import tab_groups
-from intrapaint.ui.window.dock_placement import (DockEdge, SplitSide, move_all_to_edge, move_group_to_edge,
-                                                 move_to_edge, movable_group, split_beside, split_group_beside,
-                                                 tab_group_with, tab_with)
-from intrapaint.ui.window.panel_dock import PanelDock
+from intrapaint.ui.dock.dock_groups import tab_groups
+from intrapaint.ui.dock.dock_placement import (DockEdge, SplitSide, move_all_to_edge, move_group_to_edge,
+                                               move_to_edge, movable_group, split_beside, split_group_beside,
+                                               tab_group_with, tab_with)
+from intrapaint.ui.dock.panel_dock import PanelDock
 
 # The `QCoreApplication.translate` context for strings in this file
-TR_ID = 'ui.window.dock_menu'
+TR_ID = 'ui.dock.dock_menu'
 
 
 def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
