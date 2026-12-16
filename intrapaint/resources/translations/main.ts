@@ -4927,54 +4927,6 @@ Choose "No" to open only the first frame.</source>
     </message>
 </context>
 <context>
-    <name>excepthook</name>
-    <message>
-        <location filename="../../util/qtexcepthook.py"/>
-        <source>Unexpected error</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../util/qtexcepthook.py"/>
-        <source>&lt;big&gt;&lt;b&gt;IntraPaint hit an unexpected error.&lt;/b&gt;&lt;/big&gt;</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../util/qtexcepthook.py"/>
-        <source>You can keep working, but please report it on the &lt;a href="{issues_url}"&gt;GitHub issues page&lt;/a&gt;.&lt;br&gt;&lt;br&gt;"Open issue on GitHub" copies the error details and opens a new issue: paste the details into its description. If you can, also attach the log file:&lt;br&gt;{log_path}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../util/qtexcepthook.py"/>
-        <source>Open issue on GitHub</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../util/qtexcepthook.py"/>
-        <source>Copy details</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../util/qtexcepthook.py"/>
-        <source>Details copied</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../util/qtexcepthook.py"/>
-        <source>Quit</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../util/qtexcepthook.py"/>
-        <source>Quit (your work can be recovered next launch)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../util/qtexcepthook.py"/>
-        <source>Quit (unsaved changes will be lost)</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
     <name>image.animation</name>
     <message>
         <location filename="../../image/animation.py"/>
@@ -5577,21 +5529,6 @@ Choose "No" to open only the first frame.</source>
         <source>{right_mouse_icon}: quick options</source>
         <translation type="unfinished"></translation>
     </message>
-    <message>
-        <location filename="../../tools/mypaint_brush_tool.py"/>
-        <source>Brush</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../tools/mypaint_brush_tool.py"/>
-        <source>Paint into the image</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../tools/mypaint_brush_tool.py"/>
-        <source>{left_mouse_icon}: draw</source>
-        <translation type="unfinished"></translation>
-    </message>
 </context>
 <context>
     <name>tools.clone_stamp_tool</name>
@@ -5710,6 +5647,24 @@ Choose "No" to open only the first frame.</source>
     </message>
 </context>
 <context>
+    <name>tools.free_selection_tool</name>
+    <message>
+        <location filename="../../tools/free_selection_tool.py"/>
+        <source>Free selection</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../tools/free_selection_tool.py"/>
+        <source>Select or deselect polygonal areas</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../tools/free_selection_tool.py"/>
+        <source>{left_mouse_icon}: add or move point&lt;br/&gt;{enter_key} or {left_mouse_icon}+first point: finish selection&lt;br/&gt;{escape_key}: cancel selection</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>tools.generation_area_tool</name>
     <message>
         <location filename="../../tools/generation_area_tool.py"/>
@@ -5734,24 +5689,6 @@ Choose "No" to open only the first frame.</source>
     <message>
         <location filename="../../tools/generation_area_tool.py"/>
         <source>{modifier_or_modifiers}: free aspect ratio on corner handles, fixed aspect ratio with {right_mouse_icon}</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>tools.lasso_selection_tool</name>
-    <message>
-        <location filename="../../tools/free_selection_tool.py"/>
-        <source>Free selection</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../tools/free_selection_tool.py"/>
-        <source>Select or deselect polygonal areas</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../tools/free_selection_tool.py"/>
-        <source>{left_mouse_icon}: add or move point&lt;br/&gt;{enter_key} or {left_mouse_icon}+first point: finish selection&lt;br/&gt;{escape_key}: cancel selection</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -5792,7 +5729,25 @@ Choose "No" to open only the first frame.</source>
     </message>
 </context>
 <context>
-    <name>tools.selection_tool</name>
+    <name>tools.mypaint_brush_tool</name>
+    <message>
+        <location filename="../../tools/mypaint_brush_tool.py"/>
+        <source>Brush</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../tools/mypaint_brush_tool.py"/>
+        <source>Paint into the image</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../tools/mypaint_brush_tool.py"/>
+        <source>{left_mouse_icon}: draw</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>tools.selection_brush_tool</name>
     <message>
         <location filename="../../tools/selection_brush_tool.py"/>
         <source>Selection brush</source>
@@ -7886,7 +7841,20 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     </message>
 </context>
 <context>
-    <name>ui.panel.generators.sd_webui_panel</name>
+    <name>ui.panel.generators.soft_inpainting_controls</name>
+    <message>
+        <location filename="../../ui/panel/generators/soft_inpainting_controls.py"/>
+        <source>Soft inpainting settings</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/generators/soft_inpainting_controls.py"/>
+        <source>Soft inpainting works best with a mask blur of {blur} or more: the blurred edge sets how gradually the content changes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ui.panel.generators.stable_diffusion_panel</name>
     <message>
         <location filename="../../ui/panel/generators/stable_diffusion_panel.py"/>
         <source>Image generation</source>
@@ -8085,19 +8053,6 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     </message>
 </context>
 <context>
-    <name>ui.panel.generators.soft_inpainting_controls</name>
-    <message>
-        <location filename="../../ui/panel/generators/soft_inpainting_controls.py"/>
-        <source>Soft inpainting settings</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/generators/soft_inpainting_controls.py"/>
-        <source>Soft inpainting works best with a mask blur of {blur} or more: the blurred edge sets how gradually the content changes.</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
     <name>ui.panel.generators.testing_panel</name>
     <message>
         <location filename="../../ui/panel/generators/testing_panel.py"/>
@@ -8202,19 +8157,6 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     <message>
         <location filename="../../ui/panel/image_panel.py"/>
         <source>Clear guides</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>ui.panel.layer.layer_visibility_button</name>
-    <message>
-        <location filename="../../ui/panel/layer_ui/layer_visibility_button.py"/>
-        <source>Toggle layer visibility</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/layer_ui/layer_visibility_button.py"/>
-        <source>Toggle layer visibility. The layer is visible, but the group "{group_name}" hides it.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -8695,6 +8637,19 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     </message>
 </context>
 <context>
+    <name>ui.panel.layer_ui.layer_visibility_button</name>
+    <message>
+        <location filename="../../ui/panel/layer_ui/layer_visibility_button.py"/>
+        <source>Toggle layer visibility</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/layer_ui/layer_visibility_button.py"/>
+        <source>Toggle layer visibility. The layer is visible, but the group "{group_name}" hides it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>ui.panel.mypaint_brush_dynamics</name>
     <message>
         <location filename="../../ui/panel/mypaint_brush_dynamics.py"/>
@@ -8745,119 +8700,6 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     <message>
         <location filename="../../ui/panel/mypaint_brush_panel.py"/>
         <source>Brush category</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>ui.panel.tool_control_panel.generation_area_tool_panel</name>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
-        <source>Position and size</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
-        <source>Size presets</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
-        <source>Sent to generator</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
-        <source>Fit</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
-        <source>Recent</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
-        <source>Custom</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
-        <source>Full image</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
-        <source>Square</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
-        <source>Previous</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
-        <source>Resize the generation area to cover the entire image.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
-        <source>Resize the generation area to the largest square that fits in the image.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
-        <source>Resize the generation area to the last size it had ({key}).</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
-        <source>Resize the generation area to a recently used size.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
-        <source>Sizes you use appear here.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
-        <source>-</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
-        <source>768 or 640x480</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
-        <source>Type a size like 768 or 640x480 and press Enter to resize the generation area.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
-        <source>Not a size: try 768 or 640x480</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
-        <source>Generates at {width} x {height}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
-        <source>{resolution}, {rule}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
-        <source>Edit</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
-        <source>Change the resolution and resolution rule in the Image generation panel.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -8986,6 +8828,119 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     <message>
         <location filename="../../ui/panel/tool_control_panels/free_selection_panel.py"/>
         <source>Click adds a point. Enter closes the shape and applies it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ui.panel.tool_control_panels.generation_area_tool_panel</name>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
+        <source>Position and size</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
+        <source>Size presets</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
+        <source>Sent to generator</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
+        <source>Fit</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
+        <source>Recent</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
+        <source>Custom</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
+        <source>Full image</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
+        <source>Square</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
+        <source>Previous</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
+        <source>Resize the generation area to cover the entire image.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
+        <source>Resize the generation area to the largest square that fits in the image.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
+        <source>Resize the generation area to the last size it had ({key}).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
+        <source>Resize the generation area to a recently used size.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
+        <source>Sizes you use appear here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
+        <source>-</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
+        <source>768 or 640x480</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
+        <source>Type a size like 768 or 640x480 and press Enter to resize the generation area.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
+        <source>Not a size: try 768 or 640x480</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
+        <source>Generates at {width} x {height}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
+        <source>{resolution}, {rule}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
+        <source>Edit</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
+        <source>Change the resolution and resolution rule in the Image generation panel.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -9264,26 +9219,6 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
         <source>{shape}, %n vertex/vertices</source>
         <translation type="unfinished"><numerusform></numerusform></translation>
     </message>
-    <message>
-        <location filename="../../util/visual/shape_mode.py"/>
-        <source>Ellipse</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../util/visual/shape_mode.py"/>
-        <source>Rectangle</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../util/visual/shape_mode.py"/>
-        <source>Polygon</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../util/visual/shape_mode.py"/>
-        <source>Star</source>
-        <translation type="unfinished"></translation>
-    </message>
 </context>
 <context>
     <name>ui.panel.tool_control_panels.smudge_tool_panel</name>
@@ -9332,7 +9267,7 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     </message>
 </context>
 <context>
-    <name>ui.panel.tool_control_panels.text_panel</name>
+    <name>ui.panel.tool_control_panels.text_tool_panel</name>
     <message>
         <location filename="../../ui/panel/tool_control_panels/text_tool_panel.py"/>
         <source>Enter text</source>
@@ -9652,19 +9587,6 @@ Turns red when the text does not fit.</source>
     </message>
 </context>
 <context>
-    <name>ui.widget.brush_color_button</name>
-    <message>
-        <location filename="../../ui/widget/color_button.py"/>
-        <source>Color</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/widget/color_button.py"/>
-        <source>Select paint color</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
     <name>ui.widget.canvas_bar</name>
     <message>
         <location filename="../../ui/widget/canvas_bar.py"/>
@@ -9794,6 +9716,19 @@ Turns red when the text does not fit.</source>
     <message>
         <location filename="../../ui/widget/canvas_bar.py"/>
         <source>Hide tool control hints</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ui.widget.color_button</name>
+    <message>
+        <location filename="../../ui/widget/color_button.py"/>
+        <source>Color</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/widget/color_button.py"/>
+        <source>Select paint color</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -10478,10 +10413,116 @@ Click to pick, or press Esc to cancel</source>
     </message>
 </context>
 <context>
+    <name>ui.window.backend_list</name>
+    <message>
+        <location filename="../../ui/window/backend_list.py"/>
+        <source>Image generators</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_list.py"/>
+        <source>No image generators yet. Manual editing works without one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_list.py"/>
+        <source>No image generator in use</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_list.py"/>
+        <source>Other</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_list.py"/>
+        <source>+ Add image generator...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_list.py"/>
+        <source>In use</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_list.py"/>
+        <source>{address} · {state}</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>ui.window.backend_list_widgets</name>
     <message>
         <location filename="../../ui/window/backend_list_widgets.py"/>
         <source>Manual setup guide</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ui.window.backend_page</name>
+    <message>
+        <location filename="../../ui/window/backend_page.py"/>
+        <source>Not in use</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_page.py"/>
+        <source>Start</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_page.py"/>
+        <source>Start this install without switching to it</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_page.py"/>
+        <source>Restart</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_page.py"/>
+        <source>Stop the ComfyUI IntraPaint started</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_page.py"/>
+        <source>Remove from list</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_page.py"/>
+        <source>Rename this image generator</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_page.py"/>
+        <source>Connection</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_page.py"/>
+        <source>Address</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_page.py"/>
+        <source>Launch</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_page.py"/>
+        <source>Models</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_page.py"/>
+        <source>Log</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_page.py"/>
+        <source>Checks</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -10595,6 +10636,36 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/backend_row_state.py"/>
         <source>Downloading {model} failed: {message}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_row_state.py"/>
+        <source>Starting ComfyUI at {url}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_row_state.py"/>
+        <source>"Use this image generator" asks for the login.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_row_state.py"/>
+        <source>Restart to apply the new launch settings.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_row_state.py"/>
+        <source>Use this image generator</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_row_state.py"/>
+        <source>Disconnect</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_row_state.py"/>
+        <source>Stop</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -10916,142 +10987,12 @@ Click to pick, or press Esc to cancel</source>
     </message>
     <message>
         <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Image generators</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>No image generators yet. Manual editing works without one.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>No image generator in use</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Other</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>+ Add image generator...</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>In use</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
         <source>Legacy</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../ui/window/generator_setup_window.py"/>
         <source>Dev</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>{address} · {state}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Not in use</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Starting ComfyUI at {url}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>"Use this image generator" asks for the login.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Use this image generator</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Disconnect</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Stop</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Start</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Start this install without switching to it</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Restart</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Stop the ComfyUI IntraPaint started</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Restart to apply the new launch settings.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Remove from list</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Rename this image generator</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Connection</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Address</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Launch</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Models</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Log</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Checks</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -12172,6 +12113,54 @@ Click to pick, or press Esc to cancel</source>
     </message>
 </context>
 <context>
+    <name>util.qtexcepthook</name>
+    <message>
+        <location filename="../../util/qtexcepthook.py"/>
+        <source>Unexpected error</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../util/qtexcepthook.py"/>
+        <source>&lt;big&gt;&lt;b&gt;IntraPaint hit an unexpected error.&lt;/b&gt;&lt;/big&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../util/qtexcepthook.py"/>
+        <source>You can keep working, but please report it on the &lt;a href="{issues_url}"&gt;GitHub issues page&lt;/a&gt;.&lt;br&gt;&lt;br&gt;"Open issue on GitHub" copies the error details and opens a new issue: paste the details into its description. If you can, also attach the log file:&lt;br&gt;{log_path}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../util/qtexcepthook.py"/>
+        <source>Open issue on GitHub</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../util/qtexcepthook.py"/>
+        <source>Copy details</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../util/qtexcepthook.py"/>
+        <source>Details copied</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../util/qtexcepthook.py"/>
+        <source>Quit</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../util/qtexcepthook.py"/>
+        <source>Quit (your work can be recovered next launch)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../util/qtexcepthook.py"/>
+        <source>Quit (unsaved changes will be lost)</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>util.shared_text</name>
     <message>
         <location filename="../../util/shared_text.py"/>
@@ -12593,6 +12582,29 @@ Key: {key}</source>
     <message>
         <location filename="../../util/visual/magic_wand_area.py"/>
         <source>Select the gaps enclosed by the current selection, ignoring image content.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>util.visual.shape_mode</name>
+    <message>
+        <location filename="../../util/visual/shape_mode.py"/>
+        <source>Ellipse</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../util/visual/shape_mode.py"/>
+        <source>Rectangle</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../util/visual/shape_mode.py"/>
+        <source>Polygon</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../util/visual/shape_mode.py"/>
+        <source>Star</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

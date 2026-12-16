@@ -697,8 +697,12 @@ The main window and its dock system, and the secondary windows such as navigatio
   install, and a server by address.
 - `intrapaint/ui/window/backend_checks.py`: The setup checks on a backend's page: each detection finding as a one-line
   problem with its fix and actions.
+- `intrapaint/ui/window/backend_list.py`: The backend window's list: a row for each backend, the "Other" section of
+  legacy generators, and the add button.
 - `intrapaint/ui/window/backend_list_widgets.py`: The backend window's list rows, badges, status strip, and the labels
   both of its pages use.
+- `intrapaint/ui/window/backend_page.py`: The backend window's page for one listed row: its status strip, setup checks,
+  settings, Models section and Log.
 - `intrapaint/ui/window/backend_row_state.py`: What the backend window knows about each list row: its status, Log,
   launch, install, download and checks.
 - `intrapaint/ui/window/backend_rows.py`: The backend window's list rows: saved backends, unsaved local default servers

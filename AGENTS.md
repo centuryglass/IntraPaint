@@ -142,9 +142,11 @@ Config is JSON-backed and typed, with `get()` / `set()` / `connect()` (signal on
   `intrapaint.util.main_thread.run_on_main_thread`. `AsyncTask` signals are safe because the `AsyncTask` lives on the main
   thread.
 
-- **Translate all user-facing strings.** Wrap them in the Qt translation helper: files define a `TR_ID` and a local
-  `_tr()` wrapper around `QApplication.translate`. Follow the existing pattern in the file you're editing; don't emit
-  raw user-visible text. Pass `_tr` a string literal, with runtime values as `str.format` placeholders. A change that
+- **Translate all user-facing strings.** Wrap them in the Qt translation helper: files define a `TR_ID`, which is
+  the module path below `intrapaint`, and a local `_tr()` wrapper around `QApplication.translate`. Follow the existing
+  pattern in the file you're editing; don't emit raw user-visible text. Moving or renaming a module renames its
+  context: update its `TR_ID` and run `python scripts/build_translations.py --rename-context OLD NEW` to keep its
+  translations. Pass `_tr` a string literal, with runtime values as `str.format` placeholders. A change that
   adds or edits a translated string, or a config definition's label, description, options or `option_labels`, commits
   the `intrapaint/resources/translations/main.ts` that `python scripts/build_translations.py` regenerates; CI's lint
   job fails without it.

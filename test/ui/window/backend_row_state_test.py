@@ -1,18 +1,28 @@
-"""Tests `backend_row_state`: each state's text and dot color, the launch and install transitions, and forgetting a
-row."""
+"""Tests `backend_row_state`: each state's text and dot color, the launch and install transitions, the status strip's
+view, marking unfinished installs, and forgetting a row."""
 import sys
+from pathlib import Path
+from unittest.mock import MagicMock
 
 from PySide6.QtGui import QPalette
 from PySide6.QtWidgets import QApplication
 
+from intrapaint.config.saved_backends import KIND_COMFYUI, SavedBackend
 from intrapaint.controller.image_generation.backend_install.backend_installer import InstallOutcome, InstallResult
-from intrapaint.controller.image_generation.backend_install.install_engine import InstallProgress, InstallStepId
+from intrapaint.controller.image_generation.backend_install.install_engine import Accelerator, InstallProgress, \
+    InstallStepId
+from intrapaint.controller.image_generation.backend_install.managed_comfyui import PendingInstall, new_install_dict
 from intrapaint.controller.image_generation.backend_status import BackendState, BackendStatus
+from intrapaint.controller.image_generation.image_generator import ImageGenerator
+from intrapaint.ui.button_weight import ButtonWeight
 from intrapaint.ui.widget.status_dot import OK_COLOR, failure_color, warning_color
-from intrapaint.ui.window.backend_row_state import STATE_CHECKING, STATE_CONNECTED, STATE_INSTALL_FAILED, \
-    STATE_INSTALL_STOPPED, STATE_INSTALLED, STATE_INSTALLING, STATE_LOGIN_REQUIRED, STATE_REACHABLE, STATE_STARTING, \
-    STATE_UNREACHABLE, InstallPhase, RowState, RowStates
+from intrapaint.ui.window.backend_rows import ListRow
+from intrapaint.ui.window.backend_row_state import DISCONNECT_BUTTON, LOGIN_REQUIRED_DETAIL, RESTART_DETAIL, \
+    STATE_CHECKING, STATE_CONNECTED, STATE_INSTALL_FAILED, STATE_INSTALL_STOPPED, STATE_INSTALLED, STATE_INSTALLING, \
+    STATE_LOGIN_REQUIRED, STATE_REACHABLE, STATE_STARTING, STATE_UNREACHABLE, STOP_BUTTON, USE_BUTTON, InstallPhase, \
+    InstallState, RowState, RowStates, StripView, strip_view
 from test.base_test_case import IntraPaintTestCase
+from test.controller.image_generation.backend_install.fake_managed_processes import launchable_entry
 
 app = QApplication.instance() or QApplication(sys.argv)
 
@@ -102,3 +112,57 @@ class BackendRowStateTest(IntraPaintTestCase):
         state.launch_started()
         self.assertIsNone(state.install)
         self.assertEqual(state.state_text(False), STATE_STARTING)
+
+    def test_strip_view(self) -> None:
+        """The strip's detail, main button and Start, Restart and Stop buttons follow the row's state."""
+        remote = ListRow('remote', 'Remote', KIND_COMFYUI, 'http://box:8188')
+        entry = launchable_entry('comfyui', 8189)
+        launchable = ListRow(entry.id, entry.name, entry.kind, entry.url, entry)
+        other = ListRow('other:0', 'Legacy', generator=MagicMock(spec=ImageGenerator))
+        reachable = BackendStatus(BackendState.REACHABLE)
+        unreachable = BackendStatus(BackendState.UNREACHABLE, 'refused')
+        login = BackendStatus(BackendState.LOGIN_REQUIRED)
+
+        def _view(detail: str = '', button: str = USE_BUTTON, start: bool = False, restart_stop: bool = False,
+                  show_button: bool = True) -> StripView:
+            weight = ButtonWeight.PRIMARY if button == USE_BUTTON else ButtonWeight.STANDARD
+            return StripView(detail, button, weight, show_button, start, restart_stop)
+        cases = [
+            ('unknown', remote, RowState(), False, _view()),
+            ('in use', remote, RowState(status=reachable), True, _view(button=DISCONNECT_BUTTON)),
+            ('unreachable', remote, RowState(status=unreachable), False, _view('refused')),
+            ('launch failed', remote, RowState(status=unreachable, launch_failure='Exited\ntail'), False,
+             _view('Exited\ntail')),
+            ('login', remote, RowState(status=login), False, _view(LOGIN_REQUIRED_DETAIL)),
+            ('login in use', remote, RowState(status=login), True, _view(button=DISCONNECT_BUTTON)),
+            ('stopped install', launchable, RowState(status=unreachable), False, _view('refused', start=True)),
+            ('starting', launchable, RowState(starting=True), False,
+             _view('Starting ComfyUI at 127.0.0.1:8189', STOP_BUTTON)),
+            ('running', launchable, RowState(status=reachable, running=True), False, _view(restart_stop=True)),
+            ('restart needed', launchable, RowState(status=reachable, running=True, restart_needed=True), False,
+             _view(RESTART_DETAIL, restart_stop=True)),
+            ('installing', launchable, RowState(install=InstallState(InstallPhase.RUNNING)), False,
+             _view(show_button=False)),
+            ('other', other, RowState(status=unreachable), False, _view()),
+            ('other in use', other, RowState(), True, _view(button=DISCONNECT_BUTTON)),
+        ]
+        for name, row, state, active, view in cases:
+            with self.subTest(name):
+                self.assertEqual(strip_view(row, state, active), view)
+
+    def test_mark_pending_installs(self) -> None:
+        """An unfinished install shows as stopped, unless it is installing or starting, and a finished install shows
+        nothing."""
+        pending = PendingInstall('engine', Path('comfyui'), Accelerator.CPU)
+        entries = [SavedBackend.create(KIND_COMFYUI, f'http://127.0.0.1:{port}') for port in (8188, 8189, 8190)]
+        for entry in entries:
+            entry.install = new_install_dict(pending, 8188)
+        finished = launchable_entry('done', 8191)
+        states = RowStates()
+        states[entries[1].id].install_started()
+        states[entries[2].id].launch_started()
+        states.mark_pending_installs([*entries, finished])
+        self.assertEqual(states[entries[0].id].install, InstallState(InstallPhase.STOPPED))
+        self.assertEqual(states[entries[1].id].install, InstallState(InstallPhase.RUNNING))
+        self.assertIsNone(states[entries[2].id].install)
+        self.assertIsNone(states[finished.id].install)

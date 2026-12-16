@@ -5954,54 +5954,6 @@ Choose "No" to open only the first frame.</source>
     </message>
 </context>
 <context>
-    <name>excepthook</name>
-    <message>
-        <location filename="../../util/qtexcepthook.py"/>
-        <source>Unexpected error</source>
-        <translation>意外错误</translation>
-    </message>
-    <message>
-        <location filename="../../util/qtexcepthook.py"/>
-        <source>&lt;big&gt;&lt;b&gt;IntraPaint hit an unexpected error.&lt;/b&gt;&lt;/big&gt;</source>
-        <translation>&lt;big&gt;&lt;b&gt;IntraPaint 遇到了意外错误。&lt;/b&gt;&lt;/big&gt;</translation>
-    </message>
-    <message>
-        <location filename="../../util/qtexcepthook.py"/>
-        <source>You can keep working, but please report it on the &lt;a href="{issues_url}"&gt;GitHub issues page&lt;/a&gt;.&lt;br&gt;&lt;br&gt;"Open issue on GitHub" copies the error details and opens a new issue: paste the details into its description. If you can, also attach the log file:&lt;br&gt;{log_path}</source>
-        <translation>可以继续工作，但请在 &lt;a href="{issues_url}"&gt;GitHub 问题页面&lt;/a&gt;报告此错误。&lt;br&gt;&lt;br&gt;“在 GitHub 上提交问题”会复制错误详情并创建一个新问题：请将详情粘贴到问题描述中。如果可以，也请附上日志文件：&lt;br&gt;{log_path}</translation>
-    </message>
-    <message>
-        <location filename="../../util/qtexcepthook.py"/>
-        <source>Open issue on GitHub</source>
-        <translation>在 GitHub 上提交问题</translation>
-    </message>
-    <message>
-        <location filename="../../util/qtexcepthook.py"/>
-        <source>Copy details</source>
-        <translation>复制详情</translation>
-    </message>
-    <message>
-        <location filename="../../util/qtexcepthook.py"/>
-        <source>Details copied</source>
-        <translation>已复制详情</translation>
-    </message>
-    <message>
-        <location filename="../../util/qtexcepthook.py"/>
-        <source>Quit</source>
-        <translation>退出</translation>
-    </message>
-    <message>
-        <location filename="../../util/qtexcepthook.py"/>
-        <source>Quit (your work can be recovered next launch)</source>
-        <translation>退出（下次启动时可以恢复工作）</translation>
-    </message>
-    <message>
-        <location filename="../../util/qtexcepthook.py"/>
-        <source>Quit (unsaved changes will be lost)</source>
-        <translation>退出（未保存的更改将丢失）</translation>
-    </message>
-</context>
-<context>
     <name>image.animation</name>
     <message>
         <location filename="../../image/animation.py"/>
@@ -6605,21 +6557,6 @@ Choose "No" to open only the first frame.</source>
         <source>{right_mouse_icon}: quick options</source>
         <translation>{right_mouse_icon}：快捷选项</translation>
     </message>
-    <message>
-        <location filename="../../tools/mypaint_brush_tool.py"/>
-        <source>Brush</source>
-        <translation>画笔</translation>
-    </message>
-    <message>
-        <location filename="../../tools/mypaint_brush_tool.py"/>
-        <source>Paint into the image</source>
-        <translation>在图像上绘画</translation>
-    </message>
-    <message>
-        <location filename="../../tools/mypaint_brush_tool.py"/>
-        <source>{left_mouse_icon}: draw</source>
-        <translation>{left_mouse_icon}：绘制</translation>
-    </message>
 </context>
 <context>
     <name>tools.clone_stamp_tool</name>
@@ -6750,6 +6687,24 @@ Choose "No" to open only the first frame.</source>
     </message>
 </context>
 <context>
+    <name>tools.free_selection_tool</name>
+    <message>
+        <location filename="../../tools/free_selection_tool.py"/>
+        <source>Free selection</source>
+        <translation>自由选区</translation>
+    </message>
+    <message>
+        <location filename="../../tools/free_selection_tool.py"/>
+        <source>Select or deselect polygonal areas</source>
+        <translation>选择或取消选择多边形区域</translation>
+    </message>
+    <message>
+        <location filename="../../tools/free_selection_tool.py"/>
+        <source>{left_mouse_icon}: add or move point&lt;br/&gt;{enter_key} or {left_mouse_icon}+first point: finish selection&lt;br/&gt;{escape_key}: cancel selection</source>
+        <translation>{left_mouse_icon}：添加或移动点&lt;br/&gt;{enter_key} 或 {left_mouse_icon}+第一个点：完成选区&lt;br/&gt;{escape_key}：取消选区</translation>
+    </message>
+</context>
+<context>
     <name>tools.generation_area_tool</name>
     <message>
         <location filename="../../tools/generation_area_tool.py"/>
@@ -6775,24 +6730,6 @@ Choose "No" to open only the first frame.</source>
         <location filename="../../tools/generation_area_tool.py"/>
         <source>{modifier_or_modifiers}: free aspect ratio on corner handles, fixed aspect ratio with {right_mouse_icon}</source>
         <translation>{modifier_or_modifiers}：拖动角控制点时不固定宽高比，用 {right_mouse_icon} 调整时固定宽高比</translation>
-    </message>
-</context>
-<context>
-    <name>tools.lasso_selection_tool</name>
-    <message>
-        <location filename="../../tools/free_selection_tool.py"/>
-        <source>Free selection</source>
-        <translation>自由选区</translation>
-    </message>
-    <message>
-        <location filename="../../tools/free_selection_tool.py"/>
-        <source>Select or deselect polygonal areas</source>
-        <translation>选择或取消选择多边形区域</translation>
-    </message>
-    <message>
-        <location filename="../../tools/free_selection_tool.py"/>
-        <source>{left_mouse_icon}: add or move point&lt;br/&gt;{enter_key} or {left_mouse_icon}+first point: finish selection&lt;br/&gt;{escape_key}: cancel selection</source>
-        <translation>{left_mouse_icon}：添加或移动点&lt;br/&gt;{enter_key} 或 {left_mouse_icon}+第一个点：完成选区&lt;br/&gt;{escape_key}：取消选区</translation>
     </message>
 </context>
 <context>
@@ -6832,7 +6769,25 @@ Choose "No" to open only the first frame.</source>
     </message>
 </context>
 <context>
-    <name>tools.selection_tool</name>
+    <name>tools.mypaint_brush_tool</name>
+    <message>
+        <location filename="../../tools/mypaint_brush_tool.py"/>
+        <source>Brush</source>
+        <translation>画笔</translation>
+    </message>
+    <message>
+        <location filename="../../tools/mypaint_brush_tool.py"/>
+        <source>Paint into the image</source>
+        <translation>在图像上绘画</translation>
+    </message>
+    <message>
+        <location filename="../../tools/mypaint_brush_tool.py"/>
+        <source>{left_mouse_icon}: draw</source>
+        <translation>{left_mouse_icon}：绘制</translation>
+    </message>
+</context>
+<context>
+    <name>tools.selection_brush_tool</name>
     <message>
         <location filename="../../tools/selection_brush_tool.py"/>
         <source>Selection brush</source>
@@ -8933,6 +8888,26 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
 <context>
     <name>ui.panel.generators.sd_webui_panel</name>
     <message>
+        <source>Select image generator...</source>
+        <translation type="vanished">选择图像生成器...</translation>
+    </message>
+</context>
+<context>
+    <name>ui.panel.generators.soft_inpainting_controls</name>
+    <message>
+        <location filename="../../ui/panel/generators/soft_inpainting_controls.py"/>
+        <source>Soft inpainting settings</source>
+        <translation>柔和局部重绘设置</translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/generators/soft_inpainting_controls.py"/>
+        <source>Soft inpainting works best with a mask blur of {blur} or more: the blurred edge sets how gradually the content changes.</source>
+        <translation>蒙版模糊为 {blur} 或以上时，柔和局部重绘效果最好：模糊的边缘决定内容变化的渐变程度。</translation>
+    </message>
+</context>
+<context>
+    <name>ui.panel.generators.stable_diffusion_panel</name>
+    <message>
         <location filename="../../ui/panel/generators/stable_diffusion_panel.py"/>
         <source>Image generation</source>
         <translation>图像生成</translation>
@@ -9128,23 +9103,6 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
         <source>defaults</source>
         <translation>默认</translation>
     </message>
-    <message>
-        <source>Select image generator...</source>
-        <translation type="vanished">选择图像生成器...</translation>
-    </message>
-</context>
-<context>
-    <name>ui.panel.generators.soft_inpainting_controls</name>
-    <message>
-        <location filename="../../ui/panel/generators/soft_inpainting_controls.py"/>
-        <source>Soft inpainting settings</source>
-        <translation>柔和局部重绘设置</translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/generators/soft_inpainting_controls.py"/>
-        <source>Soft inpainting works best with a mask blur of {blur} or more: the blurred edge sets how gradually the content changes.</source>
-        <translation>蒙版模糊为 {blur} 或以上时，柔和局部重绘效果最好：模糊的边缘决定内容变化的渐变程度。</translation>
-    </message>
 </context>
 <context>
     <name>ui.panel.generators.testing_panel</name>
@@ -9252,19 +9210,6 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
         <location filename="../../ui/panel/image_panel.py"/>
         <source>Clear guides</source>
         <translation>清除参考线</translation>
-    </message>
-</context>
-<context>
-    <name>ui.panel.layer.layer_visibility_button</name>
-    <message>
-        <location filename="../../ui/panel/layer_ui/layer_visibility_button.py"/>
-        <source>Toggle layer visibility</source>
-        <translation>切换图层可见性</translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/layer_ui/layer_visibility_button.py"/>
-        <source>Toggle layer visibility. The layer is visible, but the group "{group_name}" hides it.</source>
-        <translation>切换图层可见性。该图层本身可见，但被组“{group_name}”隐藏。</translation>
     </message>
 </context>
 <context>
@@ -9744,6 +9689,19 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     </message>
 </context>
 <context>
+    <name>ui.panel.layer_ui.layer_visibility_button</name>
+    <message>
+        <location filename="../../ui/panel/layer_ui/layer_visibility_button.py"/>
+        <source>Toggle layer visibility</source>
+        <translation>切换图层可见性</translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/layer_ui/layer_visibility_button.py"/>
+        <source>Toggle layer visibility. The layer is visible, but the group "{group_name}" hides it.</source>
+        <translation>切换图层可见性。该图层本身可见，但被组“{group_name}”隐藏。</translation>
+    </message>
+</context>
+<context>
     <name>ui.panel.mypaint_brush_dynamics</name>
     <message>
         <location filename="../../ui/panel/mypaint_brush_dynamics.py"/>
@@ -9795,119 +9753,6 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
         <location filename="../../ui/panel/mypaint_brush_panel.py"/>
         <source>Brush category</source>
         <translation>画笔类别</translation>
-    </message>
-</context>
-<context>
-    <name>ui.panel.tool_control_panel.generation_area_tool_panel</name>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
-        <source>Position and size</source>
-        <translation>位置和大小</translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
-        <source>Size presets</source>
-        <translation>预设尺寸</translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
-        <source>Sent to generator</source>
-        <translation>发送给生成器</translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
-        <source>Fit</source>
-        <translation>适配</translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
-        <source>Recent</source>
-        <translation>最近</translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
-        <source>Custom</source>
-        <translation>自定义</translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
-        <source>Full image</source>
-        <translation>整张图像</translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
-        <source>Square</source>
-        <translation>正方形</translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
-        <source>Previous</source>
-        <translation>上次</translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
-        <source>Resize the generation area to cover the entire image.</source>
-        <translation>将生成区域调整为覆盖整张图像。</translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
-        <source>Resize the generation area to the largest square that fits in the image.</source>
-        <translation>将生成区域调整为图像内能容纳的最大正方形。</translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
-        <source>Resize the generation area to the last size it had ({key}).</source>
-        <translation>将生成区域恢复为上一次的大小（{key}）。</translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
-        <source>Resize the generation area to a recently used size.</source>
-        <translation>将生成区域调整为最近使用过的大小。</translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
-        <source>Sizes you use appear here.</source>
-        <translation>使用过的尺寸会显示在这里。</translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
-        <source>-</source>
-        <translation>-</translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
-        <source>768 or 640x480</source>
-        <translation>768 或 640x480</translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
-        <source>Type a size like 768 or 640x480 and press Enter to resize the generation area.</source>
-        <translation>输入 768 或 640x480 这样的尺寸并按 Enter 键，调整生成区域大小。</translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
-        <source>Not a size: try 768 or 640x480</source>
-        <translation>不是有效尺寸：请尝试 768 或 640x480</translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
-        <source>Generates at {width} x {height}</source>
-        <translation>按 {width} x {height} 生成</translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
-        <source>{resolution}, {rule}</source>
-        <translation>{resolution}，{rule}</translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
-        <source>Edit</source>
-        <translation>编辑</translation>
-    </message>
-    <message>
-        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
-        <source>Change the resolution and resolution rule in the Image generation panel.</source>
-        <translation>在“图像生成”面板中修改分辨率和分辨率规则。</translation>
     </message>
 </context>
 <context>
@@ -10044,6 +9889,119 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
         <location filename="../../ui/panel/tool_control_panels/free_selection_panel.py"/>
         <source>Click adds a point. Enter closes the shape and applies it.</source>
         <translation>单击添加一个点。按 Enter 闭合形状并应用。</translation>
+    </message>
+</context>
+<context>
+    <name>ui.panel.tool_control_panels.generation_area_tool_panel</name>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
+        <source>Position and size</source>
+        <translation>位置和大小</translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
+        <source>Size presets</source>
+        <translation>预设尺寸</translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
+        <source>Sent to generator</source>
+        <translation>发送给生成器</translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
+        <source>Fit</source>
+        <translation>适配</translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
+        <source>Recent</source>
+        <translation>最近</translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
+        <source>Custom</source>
+        <translation>自定义</translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
+        <source>Full image</source>
+        <translation>整张图像</translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
+        <source>Square</source>
+        <translation>正方形</translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
+        <source>Previous</source>
+        <translation>上次</translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
+        <source>Resize the generation area to cover the entire image.</source>
+        <translation>将生成区域调整为覆盖整张图像。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
+        <source>Resize the generation area to the largest square that fits in the image.</source>
+        <translation>将生成区域调整为图像内能容纳的最大正方形。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
+        <source>Resize the generation area to the last size it had ({key}).</source>
+        <translation>将生成区域恢复为上一次的大小（{key}）。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
+        <source>Resize the generation area to a recently used size.</source>
+        <translation>将生成区域调整为最近使用过的大小。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
+        <source>Sizes you use appear here.</source>
+        <translation>使用过的尺寸会显示在这里。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
+        <source>-</source>
+        <translation>-</translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
+        <source>768 or 640x480</source>
+        <translation>768 或 640x480</translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
+        <source>Type a size like 768 or 640x480 and press Enter to resize the generation area.</source>
+        <translation>输入 768 或 640x480 这样的尺寸并按 Enter 键，调整生成区域大小。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
+        <source>Not a size: try 768 or 640x480</source>
+        <translation>不是有效尺寸：请尝试 768 或 640x480</translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
+        <source>Generates at {width} x {height}</source>
+        <translation>按 {width} x {height} 生成</translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
+        <source>{resolution}, {rule}</source>
+        <translation>{resolution}，{rule}</translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
+        <source>Edit</source>
+        <translation>编辑</translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/generation_area_tool_panel.py"/>
+        <source>Change the resolution and resolution rule in the Image generation panel.</source>
+        <translation>在“图像生成”面板中修改分辨率和分辨率规则。</translation>
     </message>
 </context>
 <context>
@@ -10321,26 +10279,6 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
         <source>{shape}, %n vertex/vertices</source>
         <translation><numerusform>{shape}，%n 个顶点</numerusform></translation>
     </message>
-    <message>
-        <location filename="../../util/visual/shape_mode.py"/>
-        <source>Ellipse</source>
-        <translation>椭圆</translation>
-    </message>
-    <message>
-        <location filename="../../util/visual/shape_mode.py"/>
-        <source>Rectangle</source>
-        <translation>矩形</translation>
-    </message>
-    <message>
-        <location filename="../../util/visual/shape_mode.py"/>
-        <source>Polygon</source>
-        <translation>多边形</translation>
-    </message>
-    <message>
-        <location filename="../../util/visual/shape_mode.py"/>
-        <source>Star</source>
-        <translation>星形</translation>
-    </message>
 </context>
 <context>
     <name>ui.panel.tool_control_panels.smudge_tool_panel</name>
@@ -10390,6 +10328,17 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
 </context>
 <context>
     <name>ui.panel.tool_control_panels.text_panel</name>
+    <message>
+        <source>Same as brush color</source>
+        <translation type="vanished">与画笔颜色相同</translation>
+    </message>
+    <message>
+        <source>Fill behind text</source>
+        <translation type="vanished">填充文字背景</translation>
+    </message>
+</context>
+<context>
+    <name>ui.panel.tool_control_panels.text_tool_panel</name>
     <message>
         <location filename="../../ui/panel/tool_control_panels/text_tool_panel.py"/>
         <source>Enter text</source>
@@ -10688,14 +10637,6 @@ Turns red when the text does not fit.</source>
         <source>overflows</source>
         <translation>溢出</translation>
     </message>
-    <message>
-        <source>Same as brush color</source>
-        <translation type="vanished">与画笔颜色相同</translation>
-    </message>
-    <message>
-        <source>Fill behind text</source>
-        <translation type="vanished">填充文字背景</translation>
-    </message>
 </context>
 <context>
     <name>ui.panel.tool_panel</name>
@@ -10716,19 +10657,6 @@ Turns red when the text does not fit.</source>
         <location filename="../../ui/widget/anchor_grid.py"/>
         <source>Place the current image at this corner, edge or the center of the new canvas</source>
         <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>ui.widget.brush_color_button</name>
-    <message>
-        <location filename="../../ui/widget/color_button.py"/>
-        <source>Color</source>
-        <translation>颜色</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widget/color_button.py"/>
-        <source>Select paint color</source>
-        <translation>选择画笔颜色</translation>
     </message>
 </context>
 <context>
@@ -10878,6 +10806,19 @@ Turns red when the text does not fit.</source>
     <message>
         <source>Right-click for ruler highlight options</source>
         <translation type="vanished">右键单击可设置标尺的高亮选项</translation>
+    </message>
+</context>
+<context>
+    <name>ui.widget.color_button</name>
+    <message>
+        <location filename="../../ui/widget/color_button.py"/>
+        <source>Color</source>
+        <translation>颜色</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widget/color_button.py"/>
+        <source>Select paint color</source>
+        <translation>选择画笔颜色</translation>
     </message>
 </context>
 <context>
@@ -11562,10 +11503,116 @@ Click to pick, or press Esc to cancel</source>
     </message>
 </context>
 <context>
+    <name>ui.window.backend_list</name>
+    <message>
+        <location filename="../../ui/window/backend_list.py"/>
+        <source>Image generators</source>
+        <translation>图像生成器</translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_list.py"/>
+        <source>No image generators yet. Manual editing works without one.</source>
+        <translation>尚无图像生成器。没有图像生成器也可以手动编辑。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_list.py"/>
+        <source>No image generator in use</source>
+        <translation>未使用图像生成器</translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_list.py"/>
+        <source>Other</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_list.py"/>
+        <source>+ Add image generator...</source>
+        <translation>+ 添加图像生成器...</translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_list.py"/>
+        <source>In use</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_list.py"/>
+        <source>{address} · {state}</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>ui.window.backend_list_widgets</name>
     <message>
         <location filename="../../ui/window/backend_list_widgets.py"/>
         <source>Manual setup guide</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ui.window.backend_page</name>
+    <message>
+        <location filename="../../ui/window/backend_page.py"/>
+        <source>Not in use</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_page.py"/>
+        <source>Start</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_page.py"/>
+        <source>Start this install without switching to it</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_page.py"/>
+        <source>Restart</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_page.py"/>
+        <source>Stop the ComfyUI IntraPaint started</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_page.py"/>
+        <source>Remove from list</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_page.py"/>
+        <source>Rename this image generator</source>
+        <translation>重命名此图像生成器</translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_page.py"/>
+        <source>Connection</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_page.py"/>
+        <source>Address</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_page.py"/>
+        <source>Launch</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_page.py"/>
+        <source>Models</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_page.py"/>
+        <source>Log</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_page.py"/>
+        <source>Checks</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -11679,6 +11726,36 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/backend_row_state.py"/>
         <source>Downloading {model} failed: {message}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_row_state.py"/>
+        <source>Starting ComfyUI at {url}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_row_state.py"/>
+        <source>"Use this image generator" asks for the login.</source>
+        <translation>点击“使用此图像生成器”时会要求登录。</translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_row_state.py"/>
+        <source>Restart to apply the new launch settings.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_row_state.py"/>
+        <source>Use this image generator</source>
+        <translation>使用此图像生成器</translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_row_state.py"/>
+        <source>Disconnect</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/backend_row_state.py"/>
+        <source>Stop</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -12000,142 +12077,12 @@ Click to pick, or press Esc to cancel</source>
     </message>
     <message>
         <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Image generators</source>
-        <translation>图像生成器</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>No image generators yet. Manual editing works without one.</source>
-        <translation>尚无图像生成器。没有图像生成器也可以手动编辑。</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>No image generator in use</source>
-        <translation>未使用图像生成器</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Other</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>+ Add image generator...</source>
-        <translation>+ 添加图像生成器...</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>In use</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
         <source>Legacy</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../ui/window/generator_setup_window.py"/>
         <source>Dev</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>{address} · {state}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Not in use</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Starting ComfyUI at {url}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>"Use this image generator" asks for the login.</source>
-        <translation>点击“使用此图像生成器”时会要求登录。</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Use this image generator</source>
-        <translation>使用此图像生成器</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Disconnect</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Stop</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Start</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Start this install without switching to it</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Restart</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Stop the ComfyUI IntraPaint started</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Restart to apply the new launch settings.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Remove from list</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Rename this image generator</source>
-        <translation>重命名此图像生成器</translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Connection</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Address</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Launch</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Models</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Log</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup_window.py"/>
-        <source>Checks</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -13305,6 +13252,54 @@ Click to pick, or press Esc to cancel</source>
     </message>
 </context>
 <context>
+    <name>util.qtexcepthook</name>
+    <message>
+        <location filename="../../util/qtexcepthook.py"/>
+        <source>Unexpected error</source>
+        <translation>意外错误</translation>
+    </message>
+    <message>
+        <location filename="../../util/qtexcepthook.py"/>
+        <source>&lt;big&gt;&lt;b&gt;IntraPaint hit an unexpected error.&lt;/b&gt;&lt;/big&gt;</source>
+        <translation>&lt;big&gt;&lt;b&gt;IntraPaint 遇到了意外错误。&lt;/b&gt;&lt;/big&gt;</translation>
+    </message>
+    <message>
+        <location filename="../../util/qtexcepthook.py"/>
+        <source>You can keep working, but please report it on the &lt;a href="{issues_url}"&gt;GitHub issues page&lt;/a&gt;.&lt;br&gt;&lt;br&gt;"Open issue on GitHub" copies the error details and opens a new issue: paste the details into its description. If you can, also attach the log file:&lt;br&gt;{log_path}</source>
+        <translation>可以继续工作，但请在 &lt;a href="{issues_url}"&gt;GitHub 问题页面&lt;/a&gt;报告此错误。&lt;br&gt;&lt;br&gt;“在 GitHub 上提交问题”会复制错误详情并创建一个新问题：请将详情粘贴到问题描述中。如果可以，也请附上日志文件：&lt;br&gt;{log_path}</translation>
+    </message>
+    <message>
+        <location filename="../../util/qtexcepthook.py"/>
+        <source>Open issue on GitHub</source>
+        <translation>在 GitHub 上提交问题</translation>
+    </message>
+    <message>
+        <location filename="../../util/qtexcepthook.py"/>
+        <source>Copy details</source>
+        <translation>复制详情</translation>
+    </message>
+    <message>
+        <location filename="../../util/qtexcepthook.py"/>
+        <source>Details copied</source>
+        <translation>已复制详情</translation>
+    </message>
+    <message>
+        <location filename="../../util/qtexcepthook.py"/>
+        <source>Quit</source>
+        <translation>退出</translation>
+    </message>
+    <message>
+        <location filename="../../util/qtexcepthook.py"/>
+        <source>Quit (your work can be recovered next launch)</source>
+        <translation>退出（下次启动时可以恢复工作）</translation>
+    </message>
+    <message>
+        <location filename="../../util/qtexcepthook.py"/>
+        <source>Quit (unsaved changes will be lost)</source>
+        <translation>退出（未保存的更改将丢失）</translation>
+    </message>
+</context>
+<context>
     <name>util.shared_text</name>
     <message>
         <location filename="../../util/shared_text.py"/>
@@ -13793,6 +13788,29 @@ Key: {key}</source>
         <location filename="../../util/visual/magic_wand_area.py"/>
         <source>Select the gaps enclosed by the current selection, ignoring image content.</source>
         <translation>选择当前选区包围的空隙，忽略图像内容。</translation>
+    </message>
+</context>
+<context>
+    <name>util.visual.shape_mode</name>
+    <message>
+        <location filename="../../util/visual/shape_mode.py"/>
+        <source>Ellipse</source>
+        <translation>椭圆</translation>
+    </message>
+    <message>
+        <location filename="../../util/visual/shape_mode.py"/>
+        <source>Rectangle</source>
+        <translation>矩形</translation>
+    </message>
+    <message>
+        <location filename="../../util/visual/shape_mode.py"/>
+        <source>Polygon</source>
+        <translation>多边形</translation>
+    </message>
+    <message>
+        <location filename="../../util/visual/shape_mode.py"/>
+        <source>Star</source>
+        <translation>星形</translation>
     </message>
 </context>
 </TS>

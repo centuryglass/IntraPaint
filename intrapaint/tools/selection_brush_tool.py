@@ -25,7 +25,7 @@ from intrapaint.util.visual.tiled_mask import TiledMask
 from intrapaint.util.visual.text_drawing_utils import left_button_hint_text
 
 # The `QCoreApplication.translate` context for strings in this file
-TR_ID = 'tools.selection_tool'
+TR_ID = 'tools.selection_brush_tool'
 
 
 def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:

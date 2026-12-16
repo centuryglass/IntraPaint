@@ -58,7 +58,7 @@ from intrapaint.util.shared_text import BUTTON_TEXT_GENERATE, BUTTON_TOOLTIP_GEN
 from intrapaint.ui.input_fields.field_factory import create_control_widget
 
 # The `QCoreApplication.translate` context for strings in this file
-TR_ID = 'ui.panel.generators.sd_webui_panel'
+TR_ID = 'ui.panel.generators.stable_diffusion_panel'
 
 
 def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:

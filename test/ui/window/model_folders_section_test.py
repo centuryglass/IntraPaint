@@ -65,7 +65,7 @@ class ModelFoldersSectionTest(IntraPaintTestCase):
 
     def _expand(self, window: GeneratorSetupWindow) -> None:
         with patch(f'{SCAN_MODULE}.detect_local', self._detect):
-            window.models_section().set_expanded(True)
+            window.backend_page().models_section().set_expanded(True)
 
     def _saved_folders(self) -> list:
         entry = next(entry for entry in load_backends(self.cache) if entry.id == self.entry.id)
@@ -78,8 +78,8 @@ class ModelFoldersSectionTest(IntraPaintTestCase):
         window = self._window(self.entry)
         changed: list[str] = []
         window.launch_settings_changed.connect(changed.append)
-        folders = window.model_folders()
-        self.assertFalse(window.models_section().is_expanded())
+        folders = window.backend_page().model_folders()
+        self.assertFalse(window.backend_page().models_section().is_expanded())
         self.assertEqual(self.scans, 0)
         self._expand(window)
         self.assertEqual(self.scans, 1)
@@ -93,7 +93,7 @@ class ModelFoldersSectionTest(IntraPaintTestCase):
         self.assertEqual(self._saved_folders(), [{'path': forge, 'layout': 'webui'}])
         self.assertEqual(changed, [self.entry.id])
         self.assertEqual(folders.row_texts(), [f'{own} · this install', f'{forge} · Forge/A1111, read in place'])
-        self.assertEqual(window.models_section().summary(), '2 folders')
+        self.assertEqual(window.backend_page().models_section().summary(), '2 folders')
         remove_button = folders.row_buttons()[1]
         assert remove_button is not None
         remove_button.click()
@@ -104,7 +104,7 @@ class ModelFoldersSectionTest(IntraPaintTestCase):
         """"Add folder..." stores a chosen install's models folder, and explains a folder with no known layout or
         one ComfyUI already reads."""
         window = self._window(self.entry)
-        folders = window.model_folders()
+        folders = window.backend_page().model_folders()
         for chosen, message in ((self.root, 'No models folder was found'),
                                 (self.comfyui_path, 'ComfyUI already reads')):
             with self.subTest(chosen=chosen), patch(f'{SECTION_MODULE}.choose_directory', lambda _parent, folder=str(chosen): folder):
@@ -132,12 +132,12 @@ class ModelFoldersSectionTest(IntraPaintTestCase):
         with patch(f'{WINDOW_MODULE}.check_backend', return_value=CheckResult(True, checkpoint_count=0)) as check:
             window.check_selected()
         check.assert_called_once_with(self.entry.url, str(self.comfyui_path), True, [str(venv)])
-        checks = window.shown_checks()
+        checks = window.backend_page().shown_checks()
         self.assertEqual(checks[0].title, 'No checkpoints found')
-        self.assertEqual(window.models_section().summary(), '0 checkpoints in 2 folders')
+        self.assertEqual(window.backend_page().models_section().summary(), '0 checkpoints in 2 folders')
         with patch(f'{SCAN_MODULE}.detect_local', self._detect):
-            window.check_action_buttons()[0].click()
-        self.assertTrue(window.models_section().is_expanded())
+            window.backend_page().check_action_buttons()[0].click()
+        self.assertTrue(window.backend_page().models_section().is_expanded())
         self.assertEqual(self.scans, 1)
 
     def test_other_backend_shows_count(self) -> None:
@@ -147,10 +147,11 @@ class ModelFoldersSectionTest(IntraPaintTestCase):
         window = self._window(remote)
         with patch(f'{WINDOW_MODULE}.check_backend', return_value=CheckResult(True, checkpoint_count=5)):
             window.check_selected()
-        self.assertEqual(window.models_section().summary(), '5 checkpoints')
-        self.assertEqual(window.model_folders().row_texts(),
+        self.assertEqual(window.backend_page().models_section().summary(), '5 checkpoints')
+        self.assertEqual(window.backend_page().model_folders().row_texts(),
                          ['Add models where this image generator runs, then restart it.'])
-        self.assertFalse(window.model_folders().add_folder_button.isVisibleTo(window.model_folders()))
+        folders = window.backend_page().model_folders()
+        self.assertFalse(folders.add_folder_button.isVisibleTo(folders))
         self._expand(window)
         self.assertEqual(self.scans, 0)
 
@@ -158,10 +159,10 @@ class ModelFoldersSectionTest(IntraPaintTestCase):
         """Each time the window shows, opening the section scans again."""
         window = self._window(self.entry)
         self._expand(window)
-        window.models_section().set_expanded(False)
+        window.backend_page().models_section().set_expanded(False)
         self._expand(window)
         self.assertEqual(self.scans, 1)
         window.hideEvent(None)
-        window.models_section().set_expanded(False)
+        window.backend_page().models_section().set_expanded(False)
         self._expand(window)
         self.assertEqual(self.scans, 2)
