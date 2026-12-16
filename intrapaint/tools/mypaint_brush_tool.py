@@ -27,7 +27,7 @@ from intrapaint.util.visual.text_drawing_utils import left_button_hint_text
 logger = logging.getLogger(__name__)
 
 # The `QCoreApplication.translate` context for strings in this file
-TR_ID = 'tools.brush_tool'
+TR_ID = 'tools.mypaint_brush_tool'
 
 
 def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:

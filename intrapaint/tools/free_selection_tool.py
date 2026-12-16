@@ -22,7 +22,7 @@ from intrapaint.util.visual.key_hint_text import rich_text_key_hints
 from intrapaint.util.visual.text_drawing_utils import left_button_hint_text
 
 # The `QCoreApplication.translate` context for strings in this file
-TR_ID = 'tools.lasso_selection_tool'
+TR_ID = 'tools.free_selection_tool'
 
 
 def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
