@@ -1792,7 +1792,7 @@
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Number of image options to simultaneously create in a single image editing operation.</source>
-        <translation>一次图像编辑操作中同时生成的候选图像数量。</translation>
+        <translation>一次图像编辑操作中同时生成的图像选项数量。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
