@@ -3204,7 +3204,7 @@
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
-        <source>Save current image as .png or .ora.</source>
+        <source>Save the image to its current file, or choose a file if it has none.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3214,7 +3214,7 @@
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
-        <source>Save current image as .png or .inpt at a new file path.</source>
+        <source>Save the image to a new file, in any supported image format or .ora.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -10188,7 +10188,7 @@ Click to pick, or press Esc to cancel</source>
     </message>
     <message>
         <location filename="../../ui/widget/color_picker/saved_colors_panel.py"/>
-        <source>Sa&amp;ve</source>
+        <source>Save</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -10203,17 +10203,12 @@ Click to pick, or press Esc to cancel</source>
     </message>
     <message>
         <location filename="../../ui/widget/color_picker/saved_colors_panel.py"/>
-        <source>Re&amp;move</source>
+        <source>Remove</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../ui/widget/color_picker/saved_colors_panel.py"/>
         <source>Remove the current color from the saved colors</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/widget/color_picker/saved_colors_panel.py"/>
-        <source>Remove</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

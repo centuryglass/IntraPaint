@@ -24,7 +24,7 @@ class ColorPickerParts(QObject):
 
     `swatch_widget` goes at the start of the header: the panel passes its color pair, the dialog its color comparison.
     With `section_controls`, the saved colors panel and recent colors row leave their labels to the owner's section
-    headers, and the saved colors panel leaves its Save and Remove buttons for the owner to place.
+    headers.
     """
 
     color_selected = Signal(QColor)
@@ -42,7 +42,7 @@ class ColorPickerParts(QObject):
         for part in (self._ring_square, self._slider_block):
             part.color_changed.connect(self.set_current_color)
             part.color_committed.connect(self._commit)
-        self._saved_panel = SavedColorsPanel(app_config, inline_controls=not section_controls)
+        self._saved_panel = SavedColorsPanel(app_config, labeled=not section_controls)
         self._saved_panel.color_clicked.connect(self._commit)
         self._recent_row = RecentColorsRow(cache, labeled=not section_controls)
         self._recent_row.color_clicked.connect(self._commit)

@@ -1,24 +1,23 @@
 """Saved and recent color swatches for the color picker.
 
-`SavedColorsPanel` shows `AppConfig.SAVED_COLORS` in a scrolling grid, with buttons that save or remove the current
-color and a context menu that removes any swatch. A color dragged onto its grid is saved at the drop point, which also
-reorders saved colors. The list holds at most `color_controller.MAX_SAVED_COLORS`.
+`SavedColorsPanel` shows `AppConfig.SAVED_COLORS` as a `SavedSwatchesPanel`: a scrolling grid with icon buttons that
+save or remove the current color, and a context menu that removes any swatch. A color dragged onto its grid is saved at
+the drop point, which also reorders saved colors. The list holds at most `color_controller.MAX_SAVED_COLORS`.
 `RecentColorsRow` shows `Cache.RECENT_COLORS`. Both follow their config key, so every picker shows the same lists.
 A swatch click emits `color_clicked`, which the picker treats as a committed choice.
 """
 from typing import Optional
 
-from PySide6.QtCore import Qt, Signal, QPoint
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QColor
-from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QMenu, QApplication
+from PySide6.QtWidgets import QWidget, QVBoxLayout, QLabel, QApplication
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.config import ConfigRef
 from intrapaint.controller import color_controller
 from intrapaint.ui.widget.color_picker.color_swatch_grid import ColorSwatchGrid
-from intrapaint.ui.widget.swatch_grid import SwatchScrollArea
-from intrapaint.util.layout import add_layout
+from intrapaint.ui.widget.saved_swatches_panel import SWATCH_ROW, SavedList, SavedSwatchesPanel, SavedSwatchesText
 
 # The saved colors scroll once they need more rows than MAX_VISIBLE_ROWS, and the layout may shrink the grid's visible
 # area to MIN_VISIBLE_ROWS.
@@ -38,128 +37,72 @@ SAVED_COLORS_LABEL = _tr('Saved colors ({count}/{max_count})')
 SAVED_COLORS_SUMMARY = _tr('{count} of {max_count}')
 SAVED_COLORS_TOOLTIP = _tr('Click a color to use it. Drag colors here to save them, or drag to reorder them. '
                            'Right-click a color to remove it.')
-SAVE_BUTTON_LABEL = _tr('Sa&ve')
+SAVE_BUTTON_LABEL = _tr('Save')
 SAVE_BUTTON_TOOLTIP = _tr('Add the current color to the saved colors')
 SAVE_BUTTON_FULL_TOOLTIP = _tr('The saved colors are full. Remove one to save another.')
-REMOVE_BUTTON_LABEL = _tr('Re&move')
+REMOVE_BUTTON_LABEL = _tr('Remove')
 REMOVE_BUTTON_TOOLTIP = _tr('Remove the current color from the saved colors')
 REMOVE_ACTION_LABEL = _tr('Remove')
+SAVED_COLORS_LIST = SavedList(AppConfig.SAVED_COLORS, color_controller.saved_colors, color_controller.saved_color_index,
+                              color_controller.saved_colors_full, color_controller.save_color,
+                              color_controller.insert_saved_color, color_controller.remove_saved_color)
+SAVED_COLORS_TEXT = SavedSwatchesText(SAVED_COLORS_TOOLTIP, SAVE_BUTTON_LABEL, SAVE_BUTTON_TOOLTIP,
+                                      SAVE_BUTTON_FULL_TOOLTIP, REMOVE_BUTTON_LABEL, REMOVE_BUTTON_TOOLTIP,
+                                      REMOVE_ACTION_LABEL)
 RECENT_COLORS_LABEL = _tr('Recent colors')
 RECENT_COLORS_TOOLTIP = _tr('Colors you chose most recently, newest first. Click a color to use it again, or drag it '
                             'to the saved colors.')
 
 
-class SavedColorsPanel(QWidget):
-    """Saved color swatches in a scrolling grid, with buttons that save or remove the current color.
+class SavedColorsPanel(SavedSwatchesPanel[QColor]):
+    """Saved color swatches in a scrolling grid, with icon buttons beside them that save or remove the current color.
 
-    With `inline_controls` false, the count label and buttons stay out of the panel's layout, for an owner that shows
-    them elsewhere, such as the count in a section header. `summary_changed` carries the count text for that owner.
+    With `labeled` false, it leaves out its count label, for an owner that shows the count elsewhere, such as a section
+    header. `summary_changed` carries the count text for that owner.
     """
 
     color_clicked = Signal(QColor)
     summary_changed = Signal(str)
 
-    def __init__(self, app_config: AppConfig, parent: Optional[QWidget] = None, inline_controls: bool = True) -> None:
-        super().__init__(parent)
-        self._app_config = ConfigRef(app_config)
-        self._color = QColor(Qt.GlobalColor.black)
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
+    def __init__(self, app_config: AppConfig, parent: Optional[QWidget] = None, labeled: bool = True) -> None:
+        grid = ColorSwatchGrid(accept_drops=True)
+        super().__init__(app_config, SAVED_COLORS_LIST, grid, SAVED_COLORS_TEXT, MAX_VISIBLE_ROWS, MIN_VISIBLE_ROWS,
+                         parent)
+        self._color_grid = grid
+        grid.color_dropped.connect(self._insert_dropped)
+        grid.color_clicked.connect(self.color_clicked)
         self._label = QLabel()
-        if inline_controls:
-            layout.addWidget(self._label)
-        self._grid = ColorSwatchGrid(accept_drops=True)
-        self._grid.setToolTip(SAVED_COLORS_TOOLTIP)
-        self._grid.color_dropped.connect(self._insert_saved_color)
-        self._grid.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
-        self._grid.customContextMenuRequested.connect(self._show_context_menu)
-        self._grid.color_clicked.connect(self.color_clicked)
-        self._label.setBuddy(self._grid)
-        self._scroll_area = SwatchScrollArea(self._grid, MAX_VISIBLE_ROWS, MIN_VISIBLE_ROWS)
-        layout.addWidget(self._scroll_area)
-
-        self._save_button = QPushButton(SAVE_BUTTON_LABEL)
-        self._save_button.clicked.connect(lambda: color_controller.save_color(self._app_config(), self._color))
-        self._remove_button = QPushButton(REMOVE_BUTTON_LABEL)
-        self._remove_button.setToolTip(REMOVE_BUTTON_TOOLTIP)
-        self._remove_button.clicked.connect(self._remove_current_color)
-        if inline_controls:
-            button_row = QHBoxLayout()
-            add_layout(layout, button_row)
-            button_row.addWidget(self._save_button, stretch=1)
-            button_row.addWidget(self._remove_button)
-        layout.addStretch(1)
-        self._update_colors()
-        app_config.connect(self, AppConfig.SAVED_COLORS, lambda _: self._update_colors())
+        self._label.setBuddy(grid)
+        if labeled:
+            self._layout.addWidget(self._label, 0, 0, 1, 2)
+        self._layout.setRowStretch(SWATCH_ROW + 1, 1)
+        self._set_current(QColor(Qt.GlobalColor.black))
+        self._update_items()
 
     @property
     def grid(self) -> ColorSwatchGrid:
         """The saved color swatches."""
-        return self._grid
-
-    @property
-    def scroll_area(self) -> SwatchScrollArea:
-        """The scroll area holding the grid."""
-        return self._scroll_area
+        return self._color_grid
 
     @property
     def label(self) -> QLabel:
         """The label above the grid, with the saved color count."""
         return self._label
 
-    @property
-    def save_button(self) -> QPushButton:
-        """The button that saves the current color."""
-        return self._save_button
-
-    @property
-    def remove_button(self) -> QPushButton:
-        """The button that removes the current color from the saved colors."""
-        return self._remove_button
-
     def summary(self) -> str:
         """Returns the saved color count, for a collapsed section's header."""
-        return SAVED_COLORS_SUMMARY.format(count=len(color_controller.saved_colors(self._app_config())),
+        return SAVED_COLORS_SUMMARY.format(count=len(self._color_grid.items()),
                                            max_count=color_controller.MAX_SAVED_COLORS)
 
     def set_color(self, color: QColor) -> None:
         """Sets the color the buttons save or remove, and highlights it if it is already saved."""
-        self._color = QColor(color)
-        self._grid.set_current_color(color)
-        self._update_buttons()
+        self._set_current(QColor(color))
 
-    def _update_colors(self) -> None:
-        colors = color_controller.saved_colors(self._app_config())
-        self._grid.set_colors(colors)
-        self._label.setText(SAVED_COLORS_LABEL.format(count=len(colors),
+    def _update_items(self) -> None:
+        super()._update_items()
+        self._label.setText(SAVED_COLORS_LABEL.format(count=len(self._color_grid.items()),
                                                       max_count=color_controller.MAX_SAVED_COLORS))
-        self._update_buttons()
-        self._scroll_area.update_height_limits()
         self.summary_changed.emit(self.summary())
-
-    def _update_buttons(self) -> None:
-        is_saved = color_controller.saved_color_index(self._app_config(), self._color) >= 0
-        is_full = color_controller.saved_colors_full(self._app_config())
-        self._save_button.setEnabled(not is_saved and not is_full)
-        self._save_button.setToolTip(SAVE_BUTTON_FULL_TOOLTIP if is_full and not is_saved else SAVE_BUTTON_TOOLTIP)
-        self._remove_button.setEnabled(is_saved)
-
-    def _insert_saved_color(self, color: QColor, index: int) -> None:
-        color_controller.insert_saved_color(self._app_config(), color, index)
-
-    def _remove_current_color(self) -> None:
-        index = color_controller.saved_color_index(self._app_config(), self._color)
-        if index >= 0:
-            color_controller.remove_saved_color(self._app_config(), index)
-
-    def _show_context_menu(self, point: QPoint) -> None:
-        index = self._grid.index_at(point)
-        if index < 0:
-            return
-        menu = QMenu(self)
-        remove_action = menu.addAction(REMOVE_ACTION_LABEL)
-        if menu.exec(self._grid.mapToGlobal(point)) == remove_action:
-            color_controller.remove_saved_color(self._app_config(), index)
 
 
 class RecentColorsRow(QWidget):
