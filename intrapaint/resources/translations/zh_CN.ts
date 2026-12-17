@@ -3197,27 +3197,27 @@
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>New...</source>
-        <translation type="unfinished"></translation>
+        <translation>新建...</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Open a new image for editing.</source>
-        <translation type="unfinished"></translation>
+        <translation>新建图像进行编辑。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Menu Shortcuts</source>
-        <translation type="unfinished"></translation>
+        <translation>菜单快捷键</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>File Menu</source>
-        <translation type="unfinished"></translation>
+        <translation>文件菜单</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Save</source>
-        <translation type="unfinished"></translation>
+        <translation>保存</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
@@ -3227,7 +3227,7 @@
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Save as...</source>
-        <translation type="unfinished"></translation>
+        <translation>另存为...</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
@@ -3237,97 +3237,97 @@
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Open...</source>
-        <translation type="unfinished"></translation>
+        <translation>打开...</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Open an image file for editing.</source>
-        <translation type="unfinished"></translation>
+        <translation>打开图像文件进行编辑。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Open as layers...</source>
-        <translation type="unfinished"></translation>
+        <translation>作为图层打开...</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Open images as new layers.</source>
-        <translation type="unfinished"></translation>
+        <translation>将图像作为新图层打开。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Revert</source>
-        <translation type="unfinished"></translation>
+        <translation>还原</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Reload the image from its file.</source>
-        <translation type="unfinished"></translation>
+        <translation>从文件重新加载图像。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Quit</source>
-        <translation type="unfinished"></translation>
+        <translation>退出</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Closes the application.</source>
-        <translation type="unfinished"></translation>
+        <translation>关闭应用程序。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Undo</source>
-        <translation type="unfinished"></translation>
+        <translation>撤销</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Undo the last action taken</source>
-        <translation type="unfinished"></translation>
+        <translation>撤销上一个操作</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Edit Menu</source>
-        <translation type="unfinished"></translation>
+        <translation>编辑菜单</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Redo</source>
-        <translation type="unfinished"></translation>
+        <translation>重做</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Re-apply the last action reversed with undo.</source>
-        <translation type="unfinished"></translation>
+        <translation>重新执行上一个被撤销的操作。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Cut</source>
-        <translation type="unfinished"></translation>
+        <translation>剪切</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Remove selected image content in the active layer.</source>
-        <translation type="unfinished"></translation>
+        <translation>移除当前图层中所选的图像内容。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Copy</source>
-        <translation type="unfinished"></translation>
+        <translation>复制</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Copy selected image content in the active layer.</source>
-        <translation type="unfinished"></translation>
+        <translation>复制当前图层中所选的图像内容。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Copy merged</source>
-        <translation type="unfinished"></translation>
+        <translation>合并复制</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Copy selected image content from all visible layers combined.</source>
-        <translation type="unfinished"></translation>
+        <translation>复制所有可见图层合并后的所选图像内容。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
@@ -3352,32 +3352,32 @@
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Fill with foreground color</source>
-        <translation type="unfinished"></translation>
+        <translation>填充前景色</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Fill the selected area of the active layer with the foreground color.</source>
-        <translation type="unfinished"></translation>
+        <translation>用前景色填充当前图层中选中的区域。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Fill with background color</source>
-        <translation type="unfinished"></translation>
+        <translation>填充背景色</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Fill the selected area of the active layer with the background color.</source>
-        <translation type="unfinished"></translation>
+        <translation>用背景色填充当前图层中选中的区域。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Stroke selection...</source>
-        <translation type="unfinished"></translation>
+        <translation>描边选区...</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Draw a line along the selection outline on the active layer.</source>
-        <translation type="unfinished"></translation>
+        <translation>在当前图层上沿选区轮廓绘制线条。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
@@ -3392,327 +3392,327 @@
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Reset colors</source>
-        <translation type="unfinished"></translation>
+        <translation>重置颜色</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Set the foreground color to black and the background color to white.</source>
-        <translation type="unfinished"></translation>
+        <translation>将前景色设为黑色，背景色设为白色。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Keyboard shortcuts...</source>
-        <translation type="unfinished"></translation>
+        <translation>快捷键...</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Open the settings window at the keybinding settings.</source>
-        <translation type="unfinished"></translation>
+        <translation>打开设置窗口，并转到快捷键设置。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Preferences...</source>
-        <translation type="unfinished"></translation>
+        <translation>首选项...</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Open the application settings window.</source>
-        <translation type="unfinished"></translation>
+        <translation>打开应用程序设置窗口。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Zoom in</source>
-        <translation type="unfinished"></translation>
+        <translation>放大</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Zoom in on image content.</source>
-        <translation type="unfinished"></translation>
+        <translation>放大图像内容。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>View Menu</source>
-        <translation type="unfinished"></translation>
+        <translation>视图菜单</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Zoom out</source>
-        <translation type="unfinished"></translation>
+        <translation>缩小</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Zoom out from image content.</source>
-        <translation type="unfinished"></translation>
+        <translation>缩小图像内容。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Actual size (100%)</source>
-        <translation type="unfinished"></translation>
+        <translation>实际大小（100%）</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Show the image at its actual size.</source>
-        <translation type="unfinished"></translation>
+        <translation>以实际大小显示图像。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Fit image in window</source>
-        <translation type="unfinished"></translation>
+        <translation>使图像适应窗口</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Fit the whole image in the view and center it.</source>
-        <translation type="unfinished"></translation>
+        <translation>使整个图像适应视图并居中。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Zoom to generation area</source>
-        <translation type="unfinished"></translation>
+        <translation>缩放到生成区域</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Center the view on the generation area and zoom to fit it.</source>
-        <translation type="unfinished"></translation>
+        <translation>使视图以生成区域为中心，并缩放到恰好容纳它。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Rotate view left</source>
-        <translation type="unfinished"></translation>
+        <translation>向左旋转视图</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Turn the view 15 degrees counterclockwise. The image itself does not change.</source>
-        <translation type="unfinished"></translation>
+        <translation>将视图逆时针旋转 15 度。图像本身不变。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Rotate view right</source>
-        <translation type="unfinished"></translation>
+        <translation>向右旋转视图</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Turn the view 15 degrees clockwise. The image itself does not change.</source>
-        <translation type="unfinished"></translation>
+        <translation>将视图顺时针旋转 15 度。图像本身不变。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Reset view rotation</source>
-        <translation type="unfinished"></translation>
+        <translation>重置视图旋转</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Clear the view rotation and flip.</source>
-        <translation type="unfinished"></translation>
+        <translation>清除视图的旋转和翻转。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Flip view horizontally</source>
-        <translation type="unfinished"></translation>
+        <translation>水平翻转视图</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Mirror the view horizontally. The image itself does not change.</source>
-        <translation type="unfinished"></translation>
+        <translation>水平镜像视图。图像本身不变。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Tool control hints</source>
-        <translation type="unfinished"></translation>
+        <translation>工具控制提示</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Show or hide the active tool control hints below the image.</source>
-        <translation type="unfinished"></translation>
+        <translation>显示或隐藏图像下方的当前工具控制提示。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Selection overlay</source>
-        <translation type="unfinished"></translation>
+        <translation>选区叠加层</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Show or hide the selection overlay fill. The selection outline stays visible.</source>
-        <translation type="unfinished"></translation>
+        <translation>显示或隐藏选区叠加层的填充。选区轮廓保持可见。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Canvas extras</source>
-        <translation type="unfinished"></translation>
+        <translation>画布辅助标记</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Show or hide the selection, generation area, guides and other markers drawn over the image. While hidden, the active tool's markers still show while the cursor is over the image.</source>
-        <translation type="unfinished"></translation>
+        <translation>显示或隐藏绘制在图像上的选区、生成区域、参考线和其他标记。隐藏时，只要光标位于图像上，仍会显示当前工具的标记。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Reset panel layout</source>
-        <translation type="unfinished"></translation>
+        <translation>重置面板布局</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Put every panel back where it starts on first run, adding back removed panels.</source>
-        <translation type="unfinished"></translation>
+        <translation>将每个面板放回首次运行时的位置，并重新添加已移除的面板。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Window Menu</source>
-        <translation type="unfinished"></translation>
+        <translation>窗口菜单</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Save current layout...</source>
-        <translation type="unfinished"></translation>
+        <translation>保存当前布局...</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Save the current panel arrangement under a name, so it can be applied later.</source>
-        <translation type="unfinished"></translation>
+        <translation>以一个名称保存当前的面板布置，以便之后应用。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Manage layouts...</source>
-        <translation type="unfinished"></translation>
+        <translation>管理布局...</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Apply, rename or delete saved panel layouts.</source>
-        <translation type="unfinished"></translation>
+        <translation>应用、重命名或删除已保存的面板布局。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Rulers</source>
-        <translation type="unfinished"></translation>
+        <translation>标尺</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Show or hide the rulers beside the image.</source>
-        <translation type="unfinished"></translation>
+        <translation>显示或隐藏图像旁的标尺。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Full screen</source>
-        <translation type="unfinished"></translation>
+        <translation>全屏</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Switch the main window between full screen and its previous size.</source>
-        <translation type="unfinished"></translation>
+        <translation>在全屏和之前的大小之间切换主窗口。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Canvas size...</source>
-        <translation type="unfinished"></translation>
+        <translation>画布大小...</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Change the image size without scaling layers.</source>
-        <translation type="unfinished"></translation>
+        <translation>更改图像大小，但不缩放图层。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Image Menu</source>
-        <translation type="unfinished"></translation>
+        <translation>图像菜单</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Scale image...</source>
-        <translation type="unfinished"></translation>
+        <translation>缩放图像...</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Scale image content to a new size.</source>
-        <translation type="unfinished"></translation>
+        <translation>将图像内容缩放到新的大小。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Flip image horizontally</source>
-        <translation type="unfinished"></translation>
+        <translation>水平翻转图像</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Mirror every layer, the selection and the generation area from left to right.</source>
-        <translation type="unfinished"></translation>
+        <translation>将每个图层、选区和生成区域左右镜像。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Flip image vertically</source>
-        <translation type="unfinished"></translation>
+        <translation>垂直翻转图像</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Mirror every layer, the selection and the generation area from top to bottom.</source>
-        <translation type="unfinished"></translation>
+        <translation>将每个图层、选区和生成区域上下镜像。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Rotate image 90° CW</source>
-        <translation type="unfinished"></translation>
+        <translation>顺时针旋转图像 90°</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Rotate the whole image 90 degrees clockwise, swapping its width and height.</source>
-        <translation type="unfinished"></translation>
+        <translation>将整个图像顺时针旋转 90 度，宽度和高度互换。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Rotate image 90° CCW</source>
-        <translation type="unfinished"></translation>
+        <translation>逆时针旋转图像 90°</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Rotate the whole image 90 degrees counter-clockwise, swapping its width and height.</source>
-        <translation type="unfinished"></translation>
+        <translation>将整个图像逆时针旋转 90 度，宽度和高度互换。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Rotate image 180°</source>
-        <translation type="unfinished"></translation>
+        <translation>旋转图像 180°</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Rotate the whole image 180 degrees.</source>
-        <translation type="unfinished"></translation>
+        <translation>将整个图像旋转 180 度。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Crop to selection</source>
-        <translation type="unfinished"></translation>
+        <translation>裁剪到选区</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Crop the image to fit the current selected area.</source>
-        <translation type="unfinished"></translation>
+        <translation>将图像裁剪为当前选中的区域。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Crop to generation area</source>
-        <translation type="unfinished"></translation>
+        <translation>裁剪到生成区域</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Crop the image to fit the generation area.</source>
-        <translation type="unfinished"></translation>
+        <translation>将图像裁剪为生成区域。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Fit canvas to layers</source>
-        <translation type="unfinished"></translation>
+        <translation>使画布适应图层</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Resize the image to fit all layers</source>
-        <translation type="unfinished"></translation>
+        <translation>调整画布大小以容纳所有图层</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Image metadata...</source>
-        <translation type="unfinished"></translation>
+        <translation>图像元数据...</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Update image metadata that will be saved with the file.</source>
-        <translation type="unfinished"></translation>
+        <translation>更新将随文件一起保存的图像元数据。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
@@ -3727,537 +3727,540 @@
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Generation Menu</source>
-        <translation type="unfinished"></translation>
+        <translation>生成菜单</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Generate</source>
-        <translation type="unfinished"></translation>
+        <translation>生成</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Start AI image generation.</source>
-        <translation type="unfinished"></translation>
+        <translation>开始 AI 图像生成。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Reopen last generated options</source>
-        <translation type="unfinished"></translation>
+        <translation>重新打开上次的生成图像选项</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Reopens the last batch of generated images so another option can be chosen.</source>
-        <translation type="unfinished"></translation>
+        <translation>重新打开上一批生成的图像，以便选择其他选项。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Select all</source>
-        <translation type="unfinished"></translation>
+        <translation>全选</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Select the entire image</source>
-        <translation type="unfinished"></translation>
+        <translation>选择整个图像</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Select Menu</source>
-        <translation type="unfinished"></translation>
+        <translation>选择菜单</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Deselect all</source>
-        <translation type="unfinished"></translation>
+        <translation>取消选择</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Clear the selection</source>
-        <translation type="unfinished"></translation>
+        <translation>清除选区</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Invert selection</source>
-        <translation type="unfinished"></translation>
+        <translatorcomment>glossary: not "Selection" - 反选 is the standard command name for inverting the selection (Photoshop's Select menu), and already names the selection.</translatorcomment>
+        <translation>反选</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Swap selected and unselected areas</source>
-        <translation type="unfinished"></translation>
+        <translation>互换选中和未选中的区域</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Select layer content</source>
-        <translation type="unfinished"></translation>
+        <translation>选择图层内容</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Select all non-transparent pixels in the active layer</source>
-        <translation type="unfinished"></translation>
+        <translation>选择当前图层中所有非全透明的像素</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Select all layers</source>
-        <translation type="unfinished"></translation>
+        <translation>选择所有图层</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Select every layer in the layer panel</source>
-        <translation type="unfinished"></translation>
+        <translation>选择图层面板中的每个图层</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Grow selection</source>
-        <translation type="unfinished"></translation>
+        <translation>扩大选区</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Expand the selection bounds</source>
-        <translation type="unfinished"></translation>
+        <translation>向外扩展选区边界</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Shrink selection</source>
-        <translation type="unfinished"></translation>
+        <translation>收缩选区</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Shrink the selection bounds</source>
-        <translation type="unfinished"></translation>
+        <translation>向内收缩选区边界</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Clear context pins</source>
-        <translation type="unfinished"></translation>
+        <translation>清除周边范围锚点</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Remove all context pins</source>
-        <translation type="unfinished"></translation>
+        <translation>删除所有周边范围锚点</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>New layer</source>
-        <translation type="unfinished"></translation>
+        <translation>新建图层</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Create a new layer above the active layer.</source>
-        <translation type="unfinished"></translation>
+        <translation>在当前图层上方新建图层。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Layer Menu</source>
-        <translation type="unfinished"></translation>
+        <translation>图层菜单</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>New layer group</source>
-        <translation type="unfinished"></translation>
+        <translation>新建图层组</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Create a new layer group above the active layer.</source>
-        <translation type="unfinished"></translation>
+        <translation>在当前图层上方新建图层组。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Group selected layers</source>
-        <translation type="unfinished"></translation>
+        <translation>将所选图层编组</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Move the selected layers into a new layer group.</source>
-        <translation type="unfinished"></translation>
+        <translation>将所选图层移入一个新的图层组。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Duplicate layer</source>
-        <translation type="unfinished"></translation>
+        <translation>复制图层</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Create a duplicate of each selected layer.</source>
-        <translation type="unfinished"></translation>
+        <translation>为每个所选图层创建副本。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Rename layer...</source>
-        <translation type="unfinished"></translation>
+        <translation>重命名图层...</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Edit the active layer's name in the layer panel.</source>
-        <translation type="unfinished"></translation>
+        <translation>在图层面板中编辑当前图层的名称。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Delete layer</source>
-        <translation type="unfinished"></translation>
+        <translation>删除图层</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Delete the selected layers.</source>
-        <translation type="unfinished"></translation>
+        <translation>删除所选图层。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Select previous layer</source>
-        <translation type="unfinished"></translation>
+        <translation>选择上一个图层</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Switch to the next layer up.</source>
-        <translation type="unfinished"></translation>
+        <translation>切换到上方相邻的图层。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Select next layer</source>
-        <translation type="unfinished"></translation>
+        <translation>选择下一个图层</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Switch to the next layer down.</source>
-        <translation type="unfinished"></translation>
+        <translation>切换到下方相邻的图层。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Extend layer selection up</source>
-        <translation type="unfinished"></translation>
+        <translatorcomment>glossary: not "Selection" - the layers selected in the layer panel, not an image selection (选区).</translatorcomment>
+        <translation>向上扩展图层选择</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Add the layer above the active layer to the selected layers.</source>
-        <translation type="unfinished"></translation>
+        <translation>将当前图层上方的图层加入所选图层。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Extend layer selection down</source>
-        <translation type="unfinished"></translation>
+        <translatorcomment>glossary: not "Selection" - the layers selected in the layer panel, not an image selection (选区).</translatorcomment>
+        <translation>向下扩展图层选择</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Add the layer below the active layer to the selected layers.</source>
-        <translation type="unfinished"></translation>
+        <translation>将当前图层下方的图层加入所选图层。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Move layer up</source>
-        <translation type="unfinished"></translation>
+        <translation>上移图层</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Move the active layer up</source>
-        <translation type="unfinished"></translation>
+        <translation>将当前图层上移</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Move layer down</source>
-        <translation type="unfinished"></translation>
+        <translation>下移图层</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Move the active layer down</source>
-        <translation type="unfinished"></translation>
+        <translation>将当前图层下移</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Move layer to top</source>
-        <translation type="unfinished"></translation>
+        <translation>将图层移到顶部</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Move the active layer above all others</source>
-        <translation type="unfinished"></translation>
+        <translation>将当前图层移到所有其他图层之上</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Merge layer down</source>
-        <translation type="unfinished"></translation>
+        <translation>向下合并图层</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Merge the active layer with the one below it</source>
-        <translation type="unfinished"></translation>
+        <translation>将当前图层与下方的图层合并</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Merge group</source>
-        <translation type="unfinished"></translation>
+        <translation>合并组</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Merge the active layer group into a single image layer</source>
-        <translation type="unfinished"></translation>
+        <translation>将当前图层组合并为单个图像图层</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Merge visible</source>
-        <translation type="unfinished"></translation>
+        <translation>合并可见图层</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Merge all visible layers into a single image layer</source>
-        <translation type="unfinished"></translation>
+        <translation>将所有可见图层合并为单个图像图层</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Flatten layer</source>
-        <translation type="unfinished"></translation>
+        <translation>拼合图层</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Simplify a layer</source>
-        <translation type="unfinished"></translation>
+        <translation>简化图层</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Layer to image size</source>
-        <translation type="unfinished"></translation>
+        <translation>将图层大小调整为图像大小</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Expand or crop the active layer to match the image bounds.</source>
-        <translation type="unfinished"></translation>
+        <translation>扩展或裁剪当前图层，使其与图像边界一致。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Crop layer to selection</source>
-        <translation type="unfinished"></translation>
+        <translation>将图层裁剪到选区</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Crop the layer to fit the current selected area.</source>
-        <translation type="unfinished"></translation>
+        <translation>将图层裁剪为当前选中的区域。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Crop layer to content</source>
-        <translation type="unfinished"></translation>
+        <translation>将图层裁剪到内容</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Crop transparent borders in the active layer.</source>
-        <translation type="unfinished"></translation>
+        <translation>裁剪掉当前图层中透明的边缘。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Mirror layer horizontally</source>
-        <translation type="unfinished"></translation>
+        <translation>水平镜像图层</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Flip layer content horizontally</source>
-        <translation type="unfinished"></translation>
+        <translation>水平翻转图层内容</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Mirror layer vertically</source>
-        <translation type="unfinished"></translation>
+        <translation>垂直镜像图层</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Flip layer content vertically</source>
-        <translation type="unfinished"></translation>
+        <translation>垂直翻转图层内容</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Rotate layer 90° CW</source>
-        <translation type="unfinished"></translation>
+        <translation>顺时针旋转图层 90°</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Rotate the active layer 90 degrees clockwise.</source>
-        <translation type="unfinished"></translation>
+        <translation>将当前图层顺时针旋转 90 度。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Rotate layer 90° CCW</source>
-        <translation type="unfinished"></translation>
+        <translation>逆时针旋转图层 90°</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Rotate the active layer 90 degrees counter-clockwise.</source>
-        <translation type="unfinished"></translation>
+        <translation>将当前图层逆时针旋转 90 度。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Repeat last filter</source>
-        <translation type="unfinished"></translation>
+        <translation>重复上一个滤镜</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Apply the last filter again with the same settings</source>
-        <translation type="unfinished"></translation>
+        <translation>以相同的设置再次应用上一个滤镜</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Filters Menu</source>
-        <translation type="unfinished"></translation>
+        <translation>滤镜菜单</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>RGBA color balance...</source>
-        <translation type="unfinished"></translation>
+        <translation>RGBA 色彩平衡...</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Adjust RGBA color channels</source>
-        <translation type="unfinished"></translation>
+        <translation>调整 RGBA 颜色通道</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Brightness/contrast...</source>
-        <translation type="unfinished"></translation>
+        <translation>亮度/对比度...</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Adjust image brightness/contrast</source>
-        <translation type="unfinished"></translation>
+        <translation>调整图像亮度/对比度</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Blur...</source>
-        <translation type="unfinished"></translation>
+        <translation>模糊...</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Image blurring</source>
-        <translation type="unfinished"></translation>
+        <translation>图像模糊</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Sharpen...</source>
-        <translation type="unfinished"></translation>
+        <translation>锐化...</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Sharpen image details</source>
-        <translation type="unfinished"></translation>
+        <translation>锐化图像细节</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Posterize...</source>
-        <translation type="unfinished"></translation>
+        <translation>色调分离...</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Simplify layer color palette</source>
-        <translation type="unfinished"></translation>
+        <translation>简化图层的颜色</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Saturation...</source>
-        <translation type="unfinished"></translation>
+        <translation>饱和度...</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Adjust image color saturation</source>
-        <translation type="unfinished"></translation>
+        <translation>调整图像的色彩饱和度</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Invert...</source>
-        <translation type="unfinished"></translation>
+        <translation>反相...</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Invert image colors</source>
-        <translation type="unfinished"></translation>
+        <translation>反相图像颜色</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>View saved prompt styles...</source>
-        <translation type="unfinished"></translation>
+        <translation>查看已保存的风格模板...</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Access saved Stable Diffusion prompt styles</source>
-        <translation type="unfinished"></translation>
+        <translation>查看已保存的 Stable Diffusion 风格模板</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>View LoRA models...</source>
-        <translation type="unfinished"></translation>
+        <translation>查看 LoRA 模型...</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Access available LoRA models.</source>
-        <translation type="unfinished"></translation>
+        <translation>查看可用的 LoRA 模型。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>LCM mode</source>
-        <translation type="unfinished"></translation>
+        <translation>LCM 模式</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Apply appropriate settings for the LCM LoRA.</source>
-        <translation type="unfinished"></translation>
+        <translation>应用适合 LCM LoRA 的设置。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Clear GPU memory</source>
-        <translation type="unfinished"></translation>
+        <translation>清理显存</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Remove cached models from GPU memory in ComfyUI.</source>
-        <translation type="unfinished"></translation>
+        <translation>从 ComfyUI 的显存中移除缓存的模型。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>IntraPaint help</source>
-        <translation type="unfinished"></translation>
+        <translation>IntraPaint 帮助</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Open a page with links to all of IntraPaint's documentation and tutorials in a web browser.</source>
-        <translation type="unfinished"></translation>
+        <translation>在网页浏览器中打开一个页面，其中有 IntraPaint 所有文档和教程的链接。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Help Menu</source>
-        <translation type="unfinished"></translation>
+        <translation>帮助菜单</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Report a bug</source>
-        <translation type="unfinished"></translation>
+        <translation>报告错误</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Open IntraPaint's GitHub issue tracker in a web browser.</source>
-        <translation type="unfinished"></translation>
+        <translation>在网页浏览器中打开 IntraPaint 的 GitHub 问题跟踪页面。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Release notes</source>
-        <translation type="unfinished"></translation>
+        <translation>发行说明</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Open the list of IntraPaint releases and their changes in a web browser.</source>
-        <translation type="unfinished"></translation>
+        <translation>在网页浏览器中打开 IntraPaint 各个版本及其更改的列表。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>About IntraPaint...</source>
-        <translation type="unfinished"></translation>
+        <translation>关于 IntraPaint...</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Show IntraPaint's version, license and project links.</source>
-        <translation type="unfinished"></translation>
+        <translation>显示 IntraPaint 的版本、许可证和项目链接。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>About Qt...</source>
-        <translation type="unfinished"></translation>
+        <translation>关于 Qt...</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Show the version and license of the Qt toolkit IntraPaint is built on.</source>
-        <translation type="unfinished"></translation>
+        <translation>显示 IntraPaint 所基于的 Qt 工具包的版本和许可证。</translation>
     </message>
 </context>
 <context>
