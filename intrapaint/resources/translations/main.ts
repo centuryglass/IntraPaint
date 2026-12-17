@@ -3204,7 +3204,7 @@
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
-        <source>Save current image as .png or .ora.</source>
+        <source>Save the image to its current file, or choose a file if it has none.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3214,7 +3214,7 @@
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
-        <source>Save current image as .png or .inpt at a new file path.</source>
+        <source>Save the image to a new file, in any supported image format or .ora.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
