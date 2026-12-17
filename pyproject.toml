@@ -7,8 +7,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "intrapaint"
-# Matches APP_VERSION in intrapaint/controller/app_controller.py.
-version = "1.5.0"
+dynamic = ["version"]
 description = "Digital painting and image editing, with AI image generation and inpainting through Stable Diffusion"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -45,6 +44,9 @@ intrapaint = "intrapaint.startup:main"
 
 [project.scripts]
 intrapaint-cli = "intrapaint.startup:main"
+
+[tool.setuptools.dynamic]
+version = {attr = "intrapaint.version.__version__"}
 
 [tool.setuptools.packages.find]
 include = ["intrapaint", "intrapaint.*"]

@@ -3221,7 +3221,7 @@
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
-        <source>Save current image as .png or .ora.</source>
+        <source>Save the image to its current file, or choose a file if it has none.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3231,7 +3231,7 @@
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
-        <source>Save current image as .png or .inpt at a new file path.</source>
+        <source>Save the image to a new file, in any supported image format or .ora.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -11281,8 +11281,8 @@ Click to pick, or press Esc to cancel</source>
     </message>
     <message>
         <location filename="../../ui/widget/color_picker/saved_colors_panel.py"/>
-        <source>Sa&amp;ve</source>
-        <translation>保存(&amp;V)</translation>
+        <source>Save</source>
+        <translation>保存</translation>
     </message>
     <message>
         <location filename="../../ui/widget/color_picker/saved_colors_panel.py"/>
@@ -11296,18 +11296,13 @@ Click to pick, or press Esc to cancel</source>
     </message>
     <message>
         <location filename="../../ui/widget/color_picker/saved_colors_panel.py"/>
-        <source>Re&amp;move</source>
-        <translation>移除(&amp;M)</translation>
+        <source>Remove</source>
+        <translation>移除</translation>
     </message>
     <message>
         <location filename="../../ui/widget/color_picker/saved_colors_panel.py"/>
         <source>Remove the current color from the saved colors</source>
         <translation>从已保存颜色中移除当前颜色</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widget/color_picker/saved_colors_panel.py"/>
-        <source>Remove</source>
-        <translation>移除</translation>
     </message>
     <message>
         <location filename="../../ui/widget/color_picker/saved_colors_panel.py"/>
@@ -11323,6 +11318,14 @@ Click to pick, or press Esc to cancel</source>
         <location filename="../../ui/widget/color_picker/saved_colors_panel.py"/>
         <source>%n color(s)</source>
         <translation><numerusform>%n 种颜色</numerusform></translation>
+    </message>
+    <message>
+        <source>Sa&amp;ve</source>
+        <translation type="vanished">保存(&amp;V)</translation>
+    </message>
+    <message>
+        <source>Re&amp;move</source>
+        <translation type="vanished">移除(&amp;M)</translation>
     </message>
 </context>
 <context>

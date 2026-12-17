@@ -25,6 +25,7 @@ IntraPaint's application source: config, controllers, the image model, editing t
   editor or a standalone mode.
 - `intrapaint/undo_stack.py`: The document's undo/redo history, as a thin wrapper over a QUndoStack, capped by step
   count and by memory.
+- `intrapaint/version.py`: IntraPaint's version number, the one place it is written down.
 
 ## `intrapaint/config`
 
@@ -685,6 +686,8 @@ Widgets shared across panels and windows: panel parts, color controls, labels, r
   on a right-click.
 - `intrapaint/ui/widget/ruler.py`: Rulers that label an ImageGraphicsView's image coordinates along one edge.
 - `intrapaint/ui/widget/ruler_guides.py`: Model for the guide lines dragged out of the rulers.
+- `intrapaint/ui/widget/saved_swatches_panel.py`: A scrolling grid of saved swatches with Save and Remove icon buttons,
+  shared by saved colors and gradients.
 - `intrapaint/ui/widget/section_popover.py`: A popover that shows a collapsed `PanelSection`'s body under its header,
   for panels with no room to expand it.
 - `intrapaint/ui/widget/setting_row_markers.py`: The two marks a settings row shows while its value differs from the

@@ -19,7 +19,7 @@ from intrapaint.ui.widget.gradient_editor import (GRADIENT_MIME_TYPE, RESET_LABE
 from intrapaint.ui.widget.panel_header import PanelPopover
 from intrapaint.util.visual.gradient import MIN_STOPS, Gradient, GradientKind, GradientSpread
 from test.base_test_case import IntraPaintTestCase
-from test.ui.widget.color_picker_test_utils import move, press, release
+from test.ui.widget.color_picker_test_utils import ChoosingMenu, move, press, release
 
 FOREGROUND = QColor(255, 0, 0)
 BACKGROUND = QColor(0, 0, 255)
@@ -484,6 +484,12 @@ class SavedGradientsTest(IntraPaintTestCase):
         _drop(self.grid, dragged[0], end)
         self.assertEqual(self.app_config.get(AppConfig.SAVED_GRADIENTS),
                          [Gradient().serialize(), _fixed(10.0).serialize()])
+
+    def test_context_menu_removes_the_clicked_gradient(self) -> None:
+        """Right-clicking a saved gradient and choosing Remove removes that gradient."""
+        with patch('intrapaint.ui.widget.saved_swatches_panel.QMenu', ChoosingMenu):
+            self.grid.customContextMenuRequested.emit(self.grid.swatch_rect(0).center())
+        self.assertEqual(self.app_config.get(AppConfig.SAVED_GRADIENTS), [Gradient().serialize()])
 
     def test_unreadable_drop_is_ignored(self) -> None:
         """A drop without a readable gradient changes nothing."""

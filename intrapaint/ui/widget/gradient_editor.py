@@ -22,8 +22,8 @@ from typing import Optional
 
 from PySide6.QtCore import QMimeData, QPoint, QPointF, QRect, QRectF, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import (QAction, QColor, QContextMenuEvent, QDrag, QHideEvent, QIcon, QKeyEvent, QLinearGradient,
-                           QMouseEvent, QPainter, QPaintEvent, QPalette, QPen, QPixmap, QPolygonF, QResizeEvent)
-from PySide6.QtWidgets import (QApplication, QBoxLayout, QComboBox, QDialog, QHBoxLayout, QLabel, QMenu, QPushButton,
+                           QMouseEvent, QPainter, QPaintEvent, QPalette, QPen, QPixmap, QPolygonF)
+from PySide6.QtWidgets import (QApplication, QComboBox, QDialog, QHBoxLayout, QLabel, QMenu, QPushButton,
                                QSizePolicy, QToolButton, QVBoxLayout, QWidget)
 
 from intrapaint.config.application_config import AppConfig
@@ -35,7 +35,9 @@ from intrapaint.ui.input_fields.slider_field import SliderField
 from intrapaint.ui.layout.label_column_layout import normalize_row_label
 from intrapaint.ui.modal.color_dialog import ColorDialog
 from intrapaint.ui.widget.panel_header import PanelPopover
-from intrapaint.ui.widget.swatch_grid import SwatchGrid, SwatchScrollArea
+from intrapaint.ui.widget.saved_swatches_panel import (BUTTON_ICON_SIZE, SavedList, SavedSwatchesPanel,
+                                                     SavedSwatchesText)
+from intrapaint.ui.widget.swatch_grid import SwatchGrid
 from intrapaint.util.layout import add_layout
 from intrapaint.util.shared_constants import RESOURCES_DIR, SMALL_ICON_SIZE
 from intrapaint.util.visual.gradient import MIN_STOPS, Gradient, GradientKind, GradientSpread
@@ -82,11 +84,6 @@ CHECKER_TILE_SIZE = 4
 SWATCH_WIDTH = 32
 SWATCH_HEIGHT = 12
 ICON_PATH_DELETE_STOP = f'{RESOURCES_DIR}/icons/layer/delete_icon.svg'
-ICON_PATH_SAVE_GRADIENT = f'{RESOURCES_DIR}/icons/layer/plus_icon.svg'
-ICON_PATH_REMOVE_GRADIENT = f'{RESOURCES_DIR}/icons/layer/delete_icon.svg'
-# The saved gradients' Save and Remove buttons and the color pair button are smaller than the editor's other icon
-# buttons, so they fit beside one row of swatches or the angle slider:
-SAVED_BUTTON_ICON_SIZE = 16
 # The color pair icon's two squares are this many icon pixels wide, offset by COLOR_PAIR_ICON_OFFSET:
 COLOR_PAIR_ICON_SQUARE = 10
 COLOR_PAIR_ICON_OFFSET = 5
@@ -106,6 +103,13 @@ SAVE_GRADIENT_FULL_TOOLTIP = _tr('The saved gradients are full. Remove one to sa
 REMOVE_GRADIENT_LABEL = _tr('Remove')
 REMOVE_GRADIENT_TOOLTIP = _tr('Remove the current gradient from the saved gradients')
 REMOVE_GRADIENT_ACTION_LABEL = _tr('Remove')
+SAVED_GRADIENTS_LIST = SavedList(AppConfig.SAVED_GRADIENTS, gradient_controller.saved_gradients,
+                                 gradient_controller.saved_gradient_index, gradient_controller.saved_gradients_full,
+                                 gradient_controller.save_gradient, gradient_controller.insert_saved_gradient,
+                                 gradient_controller.remove_saved_gradient)
+SAVED_GRADIENTS_TEXT = SavedSwatchesText(SAVED_GRADIENTS_TOOLTIP, SAVE_GRADIENT_LABEL, SAVE_GRADIENT_TOOLTIP,
+                                         SAVE_GRADIENT_FULL_TOOLTIP, REMOVE_GRADIENT_LABEL, REMOVE_GRADIENT_TOOLTIP,
+                                         REMOVE_GRADIENT_ACTION_LABEL)
 SAVED_SWATCH_WIDTH = 32
 SAVED_SWATCH_HEIGHT = 16
 # The saved gradients scroll once they need more rows than SAVED_MAX_VISIBLE_ROWS.
@@ -155,7 +159,7 @@ def paint_gradient_preview(painter: QPainter, rect: QRectF, gradient: Gradient, 
 def color_pair_icon(foreground: QColor, background: QColor) -> QIcon:
     """Returns the usual foreground/background symbol: a foreground square overlapping a background square below and
     to its right, each outlined in white."""
-    size = SAVED_BUTTON_ICON_SIZE
+    size = BUTTON_ICON_SIZE
     pixmap = QPixmap(size * COLOR_PAIR_ICON_SCALE, size * COLOR_PAIR_ICON_SCALE)
     pixmap.setDevicePixelRatio(COLOR_PAIR_ICON_SCALE)
     pixmap.fill(Qt.GlobalColor.transparent)
@@ -496,150 +500,41 @@ class GradientSwatchGrid(SwatchGrid[Gradient]):
         self.gradient_dropped.emit(item, index)
 
 
-class SavedGradientsPanel(QWidget):
+class SavedGradientsPanel(SavedSwatchesPanel[Gradient]):
     """Saved gradient swatches, with icon buttons beside them that save or remove the gradient `set_gradient` gave it.
 
     It follows `AppConfig.SAVED_GRADIENTS`, so every panel shows the same list. A click on a saved gradient emits
-    `gradient_clicked`. A gradient dropped on the grid is saved at the drop point, which reorders a saved one.
-
-    The buttons sit side by side while every swatch fits in one row beside them, and stack once the swatches wrap
-    (`buttons_stacked`).
+    `gradient_clicked`. Gradients that follow the color pair draw with the current foreground and background colors.
     """
 
     gradient_clicked = Signal(object)
 
     def __init__(self, app_config: AppConfig, cache: Cache, parent: Optional[QWidget] = None) -> None:
-        super().__init__(parent)
-        self._app_config = ConfigRef(app_config)
+        grid = GradientSwatchGrid(accept_drops=True)
+        super().__init__(app_config, SAVED_GRADIENTS_LIST, grid, SAVED_GRADIENTS_TEXT, SAVED_MAX_VISIBLE_ROWS,
+                         SAVED_MIN_VISIBLE_ROWS, parent)
         self._cache = ConfigRef(cache)
-        self._gradient = Gradient()
-        layout = QHBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        self._grid = GradientSwatchGrid(self, accept_drops=True)
-        self._grid.setToolTip(SAVED_GRADIENTS_TOOLTIP)
-        self._grid.gradient_clicked.connect(self.gradient_clicked)
-        self._grid.gradient_dropped.connect(self._insert_saved_gradient)
-        self._grid.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
-        self._grid.customContextMenuRequested.connect(self._show_context_menu)
-        self._scroll_area = SwatchScrollArea(self._grid, SAVED_MAX_VISIBLE_ROWS, SAVED_MIN_VISIBLE_ROWS)
-        layout.addWidget(self._scroll_area, stretch=1, alignment=Qt.AlignmentFlag.AlignTop)
-
-        self._button_box = QBoxLayout(QBoxLayout.Direction.LeftToRight)
-        self._button_box.setContentsMargins(0, 0, 0, 0)
-        self._button_box.setSpacing(0)
-        add_layout(layout, self._button_box)
-        self._save_button = self._icon_button(ICON_PATH_SAVE_GRADIENT, SAVE_GRADIENT_LABEL)
-        self._save_button.clicked.connect(self._save_current_gradient)
-        self._button_box.addWidget(self._save_button, alignment=Qt.AlignmentFlag.AlignTop)
-        self._remove_button = self._icon_button(ICON_PATH_REMOVE_GRADIENT, REMOVE_GRADIENT_LABEL, signal=True)
-        self._remove_button.setToolTip(REMOVE_GRADIENT_TOOLTIP)
-        self._remove_button.clicked.connect(self._remove_current_gradient)
-        self._button_box.addWidget(self._remove_button, alignment=Qt.AlignmentFlag.AlignTop)
-
-        self._update_gradients()
+        self._gradient_grid = grid
+        grid.gradient_clicked.connect(self.gradient_clicked)
+        grid.gradient_dropped.connect(self._insert_dropped)
+        self._set_current(Gradient())
+        self._update_items()
         self._colors_changed('')
-        app_config.connect(self, AppConfig.SAVED_GRADIENTS, lambda _: self._update_gradients())
         cache.connect(self, Cache.LAST_BRUSH_COLOR, self._colors_changed)
         cache.connect(self, Cache.BACKGROUND_COLOR, self._colors_changed)
-
-    def _icon_button(self, icon_path: str, label: str, signal: bool = False) -> QToolButton:
-        button = QToolButton(self)
-        button.setIcon(palette_icon(icon_path, signal=signal))
-        button.setIconSize(QSize(SAVED_BUTTON_ICON_SIZE, SAVED_BUTTON_ICON_SIZE))
-        button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
-        button.setAccessibleName(label)
-        return button
 
     @property
     def grid(self) -> GradientSwatchGrid:
         """The saved gradient swatches."""
-        return self._grid
-
-    @property
-    def scroll_area(self) -> SwatchScrollArea:
-        """The scroll area holding the grid."""
-        return self._scroll_area
-
-    @property
-    def save_button(self) -> QToolButton:
-        """The button that saves the current gradient."""
-        return self._save_button
-
-    @property
-    def remove_button(self) -> QToolButton:
-        """The button that removes the current gradient from the saved gradients."""
-        return self._remove_button
-
-    @property
-    def buttons_stacked(self) -> bool:
-        """Whether the Save and Remove buttons are stacked, which they are once the swatches wrap past one row."""
-        return self._button_box.direction() == QBoxLayout.Direction.TopToBottom
-
-    def resizeEvent(self, event: Optional[QResizeEvent]) -> None:  # pylint: disable=invalid-name
-        """Stacks or unstacks the buttons for the new width."""
-        super().resizeEvent(event)
-        self._update_button_direction()
-
-    def _update_button_direction(self) -> None:
-        """Puts the buttons side by side if every swatch fits in one row beside them, and stacks them otherwise.
-
-        The check uses the grid's width beside side-by-side buttons, so it doesn't depend on the current direction.
-        """
-        layout = self.layout()
-        assert layout is not None
-        buttons_width = self._save_button.sizeHint().width() + self._remove_button.sizeHint().width()
-        grid_width = self.width() - buttons_width - layout.spacing() - self._scroll_area.frameWidth() * 2
-        fits = len(self._grid.gradients()) <= self._grid.columns(max(grid_width, self._grid.SWATCH_WIDTH))
-        direction = QBoxLayout.Direction.LeftToRight if fits else QBoxLayout.Direction.TopToBottom
-        if direction != self._button_box.direction():
-            self._button_box.setDirection(direction)
-            # The layout placed the buttons before this handler ran, so they are placed again in the new direction:
-            layout.activate()
+        return self._gradient_grid
 
     def set_gradient(self, gradient: Gradient) -> None:
         """Sets the gradient the buttons save or remove, and highlights it if it is already saved."""
-        self._gradient = gradient
-        self._grid.set_current_key(gradient.serialize())
-        self._update_buttons()
+        self._set_current(gradient)
 
     def _colors_changed(self, _color: str) -> None:
         cache = self._cache()
-        self._grid.set_color_pair(color_controller.foreground(cache), color_controller.background(cache))
-
-    def _update_gradients(self) -> None:
-        self._grid.set_gradients(gradient_controller.saved_gradients(self._app_config()))
-        self._update_buttons()
-        self._update_button_direction()
-        self._scroll_area.update_height_limits()
-
-    def _update_buttons(self) -> None:
-        app_config = self._app_config()
-        is_saved = gradient_controller.saved_gradient_index(app_config, self._gradient) >= 0
-        is_full = gradient_controller.saved_gradients_full(app_config)
-        self._save_button.setEnabled(not is_saved and not is_full)
-        self._save_button.setToolTip(SAVE_GRADIENT_FULL_TOOLTIP if is_full and not is_saved
-                                     else SAVE_GRADIENT_TOOLTIP)
-        self._remove_button.setEnabled(is_saved)
-
-    def _save_current_gradient(self, _checked: bool = False) -> None:
-        gradient_controller.save_gradient(self._app_config(), self._gradient)
-
-    def _insert_saved_gradient(self, gradient: Gradient, index: int) -> None:
-        gradient_controller.insert_saved_gradient(self._app_config(), gradient, index)
-
-    def _remove_current_gradient(self, _checked: bool = False) -> None:
-        index = gradient_controller.saved_gradient_index(self._app_config(), self._gradient)
-        if index >= 0:
-            gradient_controller.remove_saved_gradient(self._app_config(), index)
-
-    def _show_context_menu(self, point: QPoint) -> None:
-        index = self._grid.gradient_index_at(point)
-        if index < 0:
-            return
-        menu = QMenu(self)
-        remove_action = menu.addAction(REMOVE_GRADIENT_ACTION_LABEL)
-        if menu.exec(self._grid.mapToGlobal(point)) == remove_action:
-            gradient_controller.remove_saved_gradient(self._app_config(), index)
+        self._gradient_grid.set_color_pair(color_controller.foreground(cache), color_controller.background(cache))
 
 
 class GradientEditor(QWidget):
@@ -708,7 +603,7 @@ class GradientEditor(QWidget):
         self._color_pair_button = QPushButton(self)
         self._color_pair_button.setAccessibleName(RESET_LABEL)
         self._color_pair_button.setCheckable(True)
-        self._color_pair_button.setIconSize(QSize(SAVED_BUTTON_ICON_SIZE, SAVED_BUTTON_ICON_SIZE))
+        self._color_pair_button.setIconSize(QSize(BUTTON_ICON_SIZE, BUTTON_ICON_SIZE))
         self._color_pair_button.clicked.connect(self._color_pair_button_clicked)
         angle_row.addWidget(self._color_pair_button)
         self._angle_field = SliderField(ANGLE_LABEL, 0, 0, ANGLE_MAX, suffix=DEGREE_SUFFIX, parent=self)
