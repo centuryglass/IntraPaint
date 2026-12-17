@@ -26,7 +26,7 @@ from intrapaint.controller.tool_controller import ToolController
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.tools.base_tool import BaseTool
 from intrapaint.tools.context_pin_dragger import ContextPinDragger, context_pins_available
-from intrapaint.tools.generation_area_tool import GenerationAreaTool, GEN_AREA_CONTROL_HINT
+from intrapaint.tools.generation_area_tool import GenerationAreaTool
 from intrapaint.ui.button_weight import ButtonWeight, set_button_weight
 from intrapaint.ui.graphics_items.click_and_drag_selection import ClickAndDragSelection
 from intrapaint.ui.image_viewer import ImageViewer
@@ -100,8 +100,9 @@ class ZoomTool(BaseTool):
         self.cursor = QCursor(Qt.CursorShape.OpenHandCursor)
 
     def get_input_hint(self) -> str:
-        """Return text describing different input functionality."""
-        return f'{GEN_AREA_CONTROL_HINT}{BaseTool.fixed_aspect_hint(self.key_config)}{super().get_input_hint()}'
+        """Returns the view gestures, the context pin gesture when a generator is loaded, and the base tool hints."""
+        pin_hint = CONTEXT_PIN_HINT if context_pins_available(self.cache) else ''
+        return BaseTool.join_hints(*VIEW_HINT_LINES, pin_hint, super().get_input_hint(), separator='<br/>')
 
     def _move_view(self, image_coordinates: QPoint) -> None:
         initial_scene_pos = self._main_view.mapToScene(QPoint())
