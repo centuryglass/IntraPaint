@@ -19,7 +19,7 @@ from intrapaint.ui.widget.gradient_editor import (GRADIENT_MIME_TYPE, RESET_LABE
 from intrapaint.ui.widget.panel_header import PanelPopover
 from intrapaint.util.visual.gradient import MIN_STOPS, Gradient, GradientKind, GradientSpread
 from test.base_test_case import IntraPaintTestCase
-from test.ui.widget.color_picker_test_utils import move, press, release
+from test.ui.widget.color_picker_test_utils import ChoosingMenu, move, press, release
 
 FOREGROUND = QColor(255, 0, 0)
 BACKGROUND = QColor(0, 0, 255)
@@ -34,22 +34,6 @@ def _is_highlighted(grid: GradientSwatchGrid, rect: QRect) -> bool:
     """Returns whether the swatch in `rect` has the highlight border."""
     pixel = grid.grab().toImage().pixelColor(rect.left() + 1, rect.center().y())
     return pixel.rgb() == grid.palette().highlight().color().rgb()
-
-
-class _ChoosingMenu:
-    """Stands in for `QMenu`, choosing its first action at once instead of showing a blocking menu."""
-
-    def __init__(self, _parent: QWidget) -> None:
-        self._actions: list[str] = []
-
-    def addAction(self, label: str) -> str:  # pylint: disable=invalid-name
-        """Records an action, represented by its label."""
-        self._actions.append(label)
-        return label
-
-    def exec(self, _point: QPoint) -> str:
-        """Returns the first action."""
-        return self._actions[0]
 
 
 class GradientEditorTest(IntraPaintTestCase):
@@ -503,7 +487,7 @@ class SavedGradientsTest(IntraPaintTestCase):
 
     def test_context_menu_removes_the_clicked_gradient(self) -> None:
         """Right-clicking a saved gradient and choosing Remove removes that gradient."""
-        with patch('intrapaint.ui.widget.gradient_editor.QMenu', _ChoosingMenu):
+        with patch('intrapaint.ui.widget.saved_swatches_panel.QMenu', ChoosingMenu):
             self.grid.customContextMenuRequested.emit(self.grid.swatch_rect(0).center())
         self.assertEqual(self.app_config.get(AppConfig.SAVED_GRADIENTS), [Gradient().serialize()])
 

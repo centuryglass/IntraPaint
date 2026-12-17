@@ -9,10 +9,11 @@ from intrapaint.config.cache import Cache
 from intrapaint.ui.panel.color_panel import ColorControlPanel
 from intrapaint.controller.color_controller import MAX_SAVED_COLORS
 from intrapaint.ui.widget.color_picker.color_swatch_grid import ColorSwatchGrid, SWATCH_SIZE
-from intrapaint.ui.widget.color_picker.saved_colors_panel import MAX_VISIBLE_ROWS, SAVE_BUTTON_FULL_TOOLTIP
+from intrapaint.ui.widget.color_picker.saved_colors_panel import (MAX_VISIBLE_ROWS, SAVE_BUTTON_FULL_TOOLTIP,
+                                                                  SavedColorsPanel)
 from intrapaint.ui.widget.swatch_grid import SWATCH_SPACING
 from test.base_test_case import IntraPaintTestCase
-from test.ui.widget.color_picker_test_utils import press, move, release, SignalRecorder
+from test.ui.widget.color_picker_test_utils import ChoosingMenu, press, move, release, SignalRecorder
 
 COLORS = ['#ffff0000', '#8000ff00', '#ff0000ff', '#ff123456', '#ffabcdef']
 
@@ -161,6 +162,37 @@ class ColorPanelSavedColorsTest(IntraPaintTestCase):
         self.assertEqual(saved_panel.scroll_area.maximumHeight(), max_height)
         self.assertGreater(saved_panel.grid.heightForWidth(saved_panel.scroll_area.viewport().width()), max_height)
         self.panel.hide()
+
+    def test_context_menu_removes_the_clicked_color(self) -> None:
+        """Right-clicking a saved color and choosing Remove removes that color."""
+        self.app_config.set(AppConfig.SAVED_COLORS, ['#ffaabbcc', '#ff112233'])
+        with patch('intrapaint.ui.widget.saved_swatches_panel.QMenu', ChoosingMenu):
+            self.saved_grid.customContextMenuRequested.emit(self.saved_grid.swatch_rect(1).center())
+        self.assertEqual(self.app_config.get(AppConfig.SAVED_COLORS), ['#ffaabbcc'])
+
+    def test_buttons_stack_once_the_swatches_wrap(self) -> None:
+        """Save and Remove are icon buttons that sit side by side while the saved colors fit in one row beside them,
+        and stack once they wrap."""
+        saved_panel = self.panel.parts.saved_colors_panel
+        for button in (saved_panel.save_button, saved_panel.remove_button):
+            self.assertFalse(button.icon().isNull())
+            self.assertEqual(button.text(), '')
+        saved_panel.resize(240, 200)
+        self.assertFalse(saved_panel.buttons_stacked)
+        self.app_config.set(AppConfig.SAVED_COLORS, [f'#ff0000{index:02x}' for index in range(MAX_SAVED_COLORS)])
+        self.assertTrue(saved_panel.buttons_stacked)
+        self.app_config.set(AppConfig.SAVED_COLORS, [])
+        self.assertFalse(saved_panel.buttons_stacked)
+
+    def test_size_hint_follows_the_visible_rows_while_hidden(self) -> None:
+        """A hidden panel's size hint follows its scroll area's height limit, so a window sized from its hint before
+        showing, like the color dialog, isn't sized from a stale hint."""
+        self.app_config.set(AppConfig.SAVED_COLORS, [f'#ff0000{index:02x}' for index in range(MAX_SAVED_COLORS)])
+        saved_panel = SavedColorsPanel(self.app_config)
+        max_height = saved_panel.scroll_area.maximumHeight()
+        self.assertLessEqual(max_height, MAX_VISIBLE_ROWS * (SWATCH_SIZE + SWATCH_SPACING))
+        self.assertLessEqual(saved_panel.sizeHint().height(),
+                             saved_panel.label.sizeHint().height() + saved_panel.layout().spacing() + max_height)
 
     def test_saved_swatch_click_sets_and_commits_foreground(self) -> None:
         """Clicking a saved color sets the foreground and records it as a recent color."""

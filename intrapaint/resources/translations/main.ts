@@ -10188,7 +10188,7 @@ Click to pick, or press Esc to cancel</source>
     </message>
     <message>
         <location filename="../../ui/widget/color_picker/saved_colors_panel.py"/>
-        <source>Sa&amp;ve</source>
+        <source>Save</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -10203,17 +10203,12 @@ Click to pick, or press Esc to cancel</source>
     </message>
     <message>
         <location filename="../../ui/widget/color_picker/saved_colors_panel.py"/>
-        <source>Re&amp;move</source>
+        <source>Remove</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../ui/widget/color_picker/saved_colors_panel.py"/>
         <source>Remove the current color from the saved colors</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/widget/color_picker/saved_colors_panel.py"/>
-        <source>Remove</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
