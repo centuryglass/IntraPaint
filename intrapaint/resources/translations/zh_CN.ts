@@ -3793,7 +3793,7 @@
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Select all non-transparent pixels in the active layer</source>
-        <translation>选择当前图层中所有不透明的像素</translation>
+        <translation>选择当前图层中所有非全透明的像素</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
