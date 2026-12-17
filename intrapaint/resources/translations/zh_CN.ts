@@ -3257,7 +3257,7 @@
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Revert</source>
-        <translation>还原</translation>
+        <translation>恢复</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
@@ -10276,6 +10276,7 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     <message>
         <location filename="../../ui/panel/tool_control_panels/layer_transform_tool_panel.py"/>
         <source>Revert</source>
+        <translatorcomment>glossary: not "Revert" - the transform tool's button restores the layer's transform from when the tool selected it, not the File menu's reload from file.</translatorcomment>
         <translation>还原</translation>
     </message>
     <message>

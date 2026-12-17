@@ -25,6 +25,7 @@ General vocabulary shared with Photoshop, GIMP and Krita; per-language glossarie
 | Canvas | 画布 | 翻译 translate | [kk-images] | 高 high | — |
 | Scale (verb) | 缩放 | 翻译 translate | [kk-images] | 高 high | — |
 | Crop | 裁剪 | 翻译 translate | [kk-images] | 高 high | 其他软件亦作「裁切」「剪裁」/ other apps also use 裁切 and 剪裁. |
+| "Revert" (File menu) | 恢复 | 翻译 translate | [gimp-po] | 中 medium | GIMP 中文界面「文件」菜单的 Revert 作「恢复(_R)」，Photoshop 中文帮助据报告也作「文件 > 恢复」，但其页面无法抓取核实。批次 4 为变换工具的「Revert」按钮选了「还原」，那是另一个操作（恢复工具选中图层时的变换），保留「还原」并在译者注释中豁免；Photoshop 的「还原」指撤销，用于文件菜单会混淆 / GIMP's zh UI renders the File menu's Revert as 恢复(_R), and the Photoshop zh help reportedly writes File > 恢复, though its page could not be fetched to check. Batch 4 chose 还原 for the transform tool's Revert button, a different operation (restoring the transform the layer had when the tool selected it); it keeps 还原 with a translator-comment exemption. Photoshop's 还原 is Undo, so it would mislead in the File menu. |
 | Selection | 选区 | 翻译 translate | [kk-sel] | 高 high | GIMP 中文同样作「选区」/ same term in GIMP zh. |
 | "Add", "Subtract", "Replace", "Intersect" (selection modes) | "添加", "减去", "替换", "相交" | 翻译 translate | [kk-sel] | 高 high | Krita 中文手册列出这四种模式 / Krita zh lists exactly these four. |
 | Opacity | 不透明度 | 翻译 translate | [kk-images] | 高 high | GIMP 和 dtlnor 汉化包同样作「不透明度」；diffus-me 汉化包简作「透明度」/ GIMP and the dtlnor pack also use 不透明度; the diffus-me pack shortens it to 透明度. |
