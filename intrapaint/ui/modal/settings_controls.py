@@ -12,6 +12,7 @@ from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.config import Config
 from intrapaint.config.config_entry import ControlHint
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.ui.input_fields.check_box import CheckBox
 from intrapaint.ui.input_fields.line_edit import LineEdit
 from intrapaint.ui.input_fields.setting_fields import ColorSettingField, DirectorySettingField, KeybindingField, \
@@ -46,12 +47,14 @@ OPTION_LABELS: dict[str, dict[str, str]] = {
 
 # Numeric settings with a range at most this wide get a slider:
 MAX_SLIDER_SPAN = 2000
-KEYBINDING_CATEGORIES = ('Keybindings', 'Menu Shortcuts')
 
 
 def is_keybinding(config: Config, key: str) -> bool:
-    """Returns whether a config value is a key sequence."""
-    return config.get_data_type(key) in (TYPE_STR, TYPE_LIST) and config.get_category(key) in KEYBINDING_CATEGORIES
+    """Returns whether a config value is a key sequence: a string or list value of a `KeyConfig`.
+
+    The config class decides it, since a category name is translated when the config loads.
+    """
+    return isinstance(config, KeyConfig) and config.get_data_type(key) in (TYPE_STR, TYPE_LIST)
 
 
 def _options(config: Config, key: str) -> list:
