@@ -43,12 +43,9 @@ INSTALL_OWNER_KEY = 'owner'
 value."""
 INSTALL_EXTRA_ARGS_KEY = 'extra_args'
 """Optional arguments the user added, passed after the launch command. Detection never writes them."""
-# Boolean switches in the same dict. A missing or non-bool value reads as on (`install_switch`):
+# A boolean switch in the same dict. A missing or non-bool value reads as on (`install_switch`):
 INSTALL_START_WITH_APP_KEY = 'start_with_intrapaint'
 """Whether IntraPaint starts the install at startup when its backend doesn't answer."""
-INSTALL_STOP_ON_EXIT_KEY = 'stop_on_exit'
-"""Whether IntraPaint stops the process it started when it quits. With it off, the next IntraPaint still stops
-the process at startup (`ProcessRecords.stop_leftovers`), since its output pipe no longer has a reader."""
 INSTALL_PENDING_KEY = 'pending_install'
 """An install IntraPaint started and hasn't finished: a dict of the engine id, target folder and accelerator
 (`pending_install_dict`). An entry with it has no launch command, so nothing launches it until the install succeeds
@@ -127,15 +124,14 @@ class _RecordingProcessFactory:
 
 
 def install_dict(path: str, launch_command: Sequence[str], port: int, owner: InstallOwner,
-                 start_with_app: bool = True, stop_on_exit: bool = True) -> dict[str, Any]:
+                 start_with_app: bool = True) -> dict[str, Any]:
     """Return the `install` dict a saved backend entry stores for a launchable install."""
     return {
         INSTALL_PATH_KEY: path,
         INSTALL_LAUNCH_COMMAND_KEY: list(launch_command),
         INSTALL_PORT_KEY: port,
         INSTALL_OWNER_KEY: owner.value,
-        INSTALL_START_WITH_APP_KEY: start_with_app,
-        INSTALL_STOP_ON_EXIT_KEY: stop_on_exit
+        INSTALL_START_WITH_APP_KEY: start_with_app
     }
 
 
@@ -200,9 +196,8 @@ def completed_install(install: Mapping[str, Any], installed: InstalledBackend) -
     completed = {key: value for key, value in install.items() if key != INSTALL_PENDING_KEY}
     completed.update(install_dict(str(installed.path), installed.launch_command,
                                   port if isinstance(port, int) else FIRST_INSTALL_PORT, InstallOwner.INTRAPAINT))
-    for key in (INSTALL_START_WITH_APP_KEY, INSTALL_STOP_ON_EXIT_KEY):
-        if key in install:
-            completed[key] = install[key]
+    if INSTALL_START_WITH_APP_KEY in install:
+        completed[INSTALL_START_WITH_APP_KEY] = install[INSTALL_START_WITH_APP_KEY]
     return completed
 
 

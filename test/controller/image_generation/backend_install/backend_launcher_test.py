@@ -9,7 +9,7 @@ from intrapaint.config.saved_backends import KIND_WEBUI, SavedBackend
 from intrapaint.controller.image_generation.backend_install import backend_launcher
 from intrapaint.controller.image_generation.backend_install.backend_launcher import BackendLauncher, LOG_TAIL_LINES
 from intrapaint.controller.image_generation.backend_install.managed_comfyui import INSTALL_EXTRA_ARGS_KEY, \
-    INSTALL_OWNER_KEY, INSTALL_PATH_KEY, INSTALL_STOP_ON_EXIT_KEY, WaitResult
+    INSTALL_OWNER_KEY, INSTALL_PATH_KEY, INSTALL_START_WITH_APP_KEY, WaitResult
 from intrapaint.controller.image_generation.backend_install.model_folders import INSTALL_MODEL_FOLDERS_KEY, \
     model_paths_file
 from intrapaint.controller.image_generation.backend_install.process_records import ProcessRecords
@@ -103,18 +103,18 @@ class BackendLauncherTest(IntraPaintTestCase):
         self.assertTrue(self.launcher.is_running(first.id))
         self.assertFalse(self.launcher.is_running(second.id))
 
-    def test_shutdown_stops_only_stop_on_exit(self) -> None:
-        """Quitting stops started processes whose install has "Stop on exit" on, and leaves the rest running."""
-        stops = launchable_entry('stops', 8189)
-        stays = launchable_entry('stays', 8190, stop_on_exit=False)
+    def test_shutdown_stops_started_processes(self) -> None:
+        """Quitting stops every process this class started, and nothing else."""
+        first = launchable_entry('first', 8189)
+        second = launchable_entry('second', 8190, start_with_app=False)
         idle = launchable_entry('idle', 8191)
-        for entry in (stops, stays):
+        for entry in (first, second):
             self.launcher.launch(entry)
         self.processes.run_tasks()
         self.assertTrue(self.launcher.is_launchable(idle))
         self.launcher.shutdown()
         runners = self.processes.runners
-        self.assertEqual((runners['stops'].stopped, runners['stays'].stopped, runners['idle'].stopped), (1, 0, 0))
+        self.assertEqual((runners['first'].stopped, runners['second'].stopped, runners['idle'].stopped), (1, 1, 0))
 
     def test_not_launchable(self) -> None:
         """Entries without an install, of another kind, with a malformed install, or with an install that records
@@ -198,17 +198,15 @@ class BackendLauncherTest(IntraPaintTestCase):
         self.assertFalse(self.launcher.is_running(entry.id))
 
     def test_switch_changes_while_running(self) -> None:
-        """Changing a switch needs no restart, and turning "Stop on exit" off while running leaves the process running
-        at quit."""
+        """Changing "Start with IntraPaint" while running needs no restart."""
         entry = launchable_entry('first', 8189)
         self.launcher.launch(entry)
         self.processes.run_tasks()
         assert entry.install is not None
-        entry.install = {**entry.install, INSTALL_STOP_ON_EXIT_KEY: False}
+        entry.install = {**entry.install, INSTALL_START_WITH_APP_KEY: False}
         self.assertFalse(self.launcher.needs_restart(entry))
-        self.launcher.update_install(entry)
-        self.launcher.shutdown()
-        self.assertEqual(self.processes.runners['first'].stopped, 0)
+        self.assertTrue(self.launcher.is_launchable(entry))
+        self.assertTrue(self.launcher.is_running(entry.id))
 
 
 def _fail_write(*_args) -> None:

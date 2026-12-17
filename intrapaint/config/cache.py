@@ -7,7 +7,7 @@ from PySide6.QtWidgets import QWidget, QApplication
 
 from intrapaint.config.config import Config
 from intrapaint.config.generated_keys import CacheKeys, KeyConfigKeys
-from intrapaint.config.saved_backends import KIND_COMFYUI, KIND_WEBUI, migrate_server_urls
+from intrapaint.config.saved_backends import KIND_COMFYUI, KIND_WEBUI, migrate_server_urls, remove_install_key
 from intrapaint.util.shared_constants import RESOURCES_DIR
 
 CONFIG_DEFINITIONS = f'{RESOURCES_DIR}/config/cache_value_definitions.json'
@@ -123,7 +123,7 @@ class Cache(CacheKeys, Config):
 
     def _migrations(self) -> list[Callable[[dict[str, Any]], None]]:
         return super()._migrations() + [self._migrate_tool_labels, self._migrate_server_urls,
-                                         self._migrate_option_labels]
+                                         self._migrate_option_labels, self._migrate_stop_on_exit]
 
     @staticmethod
     def _migrate_tool_labels(json_data: dict[str, Any]) -> None:
@@ -154,6 +154,14 @@ class Cache(CacheKeys, Config):
     def _migrate_option_labels(self, json_data: dict[str, Any]) -> None:
         """Migration from version 3 to 4: replaces saved English option labels with option identifiers."""
         self._rename_options(json_data, _LEGACY_OPTION_LABELS)
+
+    @staticmethod
+    def _migrate_stop_on_exit(json_data: dict[str, Any]) -> None:
+        """Migration from version 4 to 5: deletes the removed "Stop on exit" switch from saved ComfyUI installs.
+
+        IntraPaint always stops the processes it started when it quits.
+        """
+        remove_install_key(json_data, 'stop_on_exit')
 
     def close(self) -> None:
         """Discards pending saves and connections, as `Config.close` does, and stops restoring window bounds."""
