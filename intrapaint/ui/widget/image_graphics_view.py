@@ -26,6 +26,8 @@ MOVE_MORE_STEPS = 10
 VIEW_ROTATION_STEP = 15.0
 # Rotated content sizes within this of a whole pixel round to it, so quarter turns don't gain a pixel from float error:
 _SIZE_ROUNDING_TOLERANCE = 1e-6
+# Lower bound on the fit scale, which is zero or negative when the widget is smaller than its border:
+_MIN_FIT_SCALE = 1e-6
 
 
 def _whole_indent(scroll: float) -> float:
@@ -76,7 +78,9 @@ class ImageGraphicsView(QGraphicsView):
         self._mouse_navigation_enabled = True
 
         self._default_content_scale = 1.0
-        self._content_scale_adjustment = 0.0
+        # scene_scale divided by the fit scale. A resize changes the fit scale and keeps this ratio, so the scale
+        # stays positive:
+        self._content_scale_ratio = 1.0
         # View-only rotation in clockwise degrees, applied after the horizontal flip:
         self._view_rotation = 0.0
         self._view_flipped = False
@@ -304,8 +308,8 @@ class ImageGraphicsView(QGraphicsView):
 
     def reset_scale(self) -> None:
         """Resets the scale to fit content in the view and re-centers the scene."""
-        scale_will_change = self._content_scale_adjustment != 0.0
-        self._content_scale_adjustment = 0.0
+        scale_will_change = self._content_scale_ratio != 1.0
+        self._content_scale_ratio = 1.0
         self.center_on_point(self._content_center())
         if scale_will_change:
             self.scale_changed.emit(self.scene_scale)
@@ -318,7 +322,7 @@ class ImageGraphicsView(QGraphicsView):
     def is_at_default_view(self) -> bool:
         """Returns whether the scale and offsets are both at default values, so that reset_scale would change nothing.
         The view rotation and flip are ignored, since reset_scale keeps them."""
-        return self._content_scale_adjustment == 0.0 and self._center == self._content_center()
+        return self._content_scale_ratio == 1.0 and self._center == self._content_center()
 
     @property
     def view_rotation(self) -> float:
@@ -366,7 +370,7 @@ class ImageGraphicsView(QGraphicsView):
         if self._content_size.width() > 0 and self._content_size.height() > 0:
             # Set the new default scale first, so _update_scale_and_transform sees no scale change:
             self._default_content_scale = self._default_scale_and_placement()[0]
-            self._content_scale_adjustment = scale - self._default_content_scale
+            self._content_scale_ratio = scale / self._default_content_scale
         self._update_scale_and_transform()
         self.rotation_changed.emit()
 
@@ -392,10 +396,12 @@ class ImageGraphicsView(QGraphicsView):
 
     def _default_scale_and_placement(self) -> tuple[float, QRect]:
         """Returns the scale that fits the rotated content inside the widget, leaving `self._border_size()` px empty,
-        and the widget rectangle the rotated content's bounding box fills at that scale."""
+        and the widget rectangle the rotated content's bounding box fills at that scale. The scale is at least
+        _MIN_FIT_SCALE, so a widget too small to show the content still leaves _content_scale_ratio a positive
+        divisor."""
         rotated_size = self._rotated_size(self._content_size)
         placement = get_scaled_placement(self.size(), rotated_size, self._border_size())
-        return placement.width() / rotated_size.width(), placement
+        return max(placement.width() / rotated_size.width(), _MIN_FIT_SCALE), placement
 
     @property
     def content_size(self) -> Optional[QSize]:
@@ -405,15 +411,15 @@ class ImageGraphicsView(QGraphicsView):
     @content_size.setter
     def content_size(self, new_size: QSize) -> None:
         """Updates the actual (not displayed) size of the viewed image content, and resets zoom and pan to the default
-        fit as reset_scale does. Keeping the zoom, a difference from the fit scale, could make the scale negative."""
+        fit as reset_scale does."""
         assert isinstance(new_size, QSize)
         if new_size == self._content_size:
             return
         last_default_scale = self._default_content_scale
-        was_adjusted = self._content_scale_adjustment != 0.0
+        was_adjusted = self._content_scale_ratio != 1.0
         self._content_size.setWidth(new_size.width())
         self._content_size.setHeight(new_size.height())
-        self._content_scale_adjustment = 0.0
+        self._content_scale_ratio = 1.0
         self.center_on_point(self._content_center())
         # _update_scale_and_transform emits scale_changed only when the fit scale changes:
         if was_adjusted and self._default_content_scale == last_default_scale:
@@ -424,7 +430,7 @@ class ImageGraphicsView(QGraphicsView):
     @property
     def scene_scale(self) -> float:
         """Returns the image content scale."""
-        return self._default_content_scale + self._content_scale_adjustment
+        return self._default_content_scale * self._content_scale_ratio
 
     @scene_scale.setter
     def scene_scale(self, new_scale: float) -> None:
@@ -439,7 +445,7 @@ class ImageGraphicsView(QGraphicsView):
         else:
             fixed_scene_pos = self._content_center()
             fixed_widget_pos = self.widget_content_bounds.toRectF().center()
-        self._content_scale_adjustment = new_scale - self._default_content_scale
+        self._content_scale_ratio = new_scale / self._default_content_scale
         widget_center = QPointF(self.width() / 2, self.height() / 2)
         scene_delta = self._widget_delta_to_scene(widget_center - fixed_widget_pos) / new_scale
         self.center_on_point(fixed_scene_pos + scene_delta)
@@ -448,7 +454,7 @@ class ImageGraphicsView(QGraphicsView):
     def scale_without_fixed_scene_point(self, new_scale: float) -> None:
         """Updates image content scale without fixing any particular scene point within the view."""
         new_scale = max(new_scale, 0.01)
-        self._content_scale_adjustment = new_scale - self._default_content_scale
+        self._content_scale_ratio = new_scale / self._default_content_scale
         self._update_scale_and_transform()
         self.scale_changed.emit(new_scale)
 
@@ -501,9 +507,7 @@ class ImageGraphicsView(QGraphicsView):
         scale_changed = new_scale != self._default_content_scale
         self._default_content_scale = new_scale
 
-        # Apply scale changes and offset on top of the default scale. This approach means that changes to content size
-        # will adjust the overall scale, while leaving the offset relative to the default scale unchanged:
-        adjusted_scale = self._default_content_scale + self._content_scale_adjustment
+        adjusted_scale = self.scene_scale
         rotation = self._rotation_transform()
         transform = rotation * QTransform.fromScale(adjusted_scale, adjusted_scale)
         inverse, _ = transform.inverted()
@@ -804,8 +808,8 @@ class ImageGraphicsView(QGraphicsView):
         self.reset_scale()  # Reset zoom without clearing 'follow_generation_area' flag.
         rotated_size = self._rotated_size(bounds.size())
         margin = max(int(rotated_size.width() / 20), int(rotated_size.height() / 20), 10)
-        self._content_scale_adjustment = (get_scaled_placement(self.size(), rotated_size, 0).width()
-                                          / (rotated_size.width() + margin)) - self._default_content_scale
+        self._content_scale_ratio = (get_scaled_placement(self.size(), rotated_size, 0).width()
+                                     / (rotated_size.width() + margin)) / self._default_content_scale
         # QRect.center() sits half a pixel before the middle of an even-sized rectangle, so use the float rectangle:
         self.center_on_point(QRectF(bounds).center())
         self.scale_changed.emit(self.scene_scale)

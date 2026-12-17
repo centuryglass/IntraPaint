@@ -57,14 +57,32 @@ class FitTest(ImageGraphicsViewTestCase):
         self.assertAlmostEqual(self.view.scene_scale, bounds.width() / CONTENT_SIZE.width(), delta=0.01)
         self.assert_points_close(QPointF(self.view.rect().center()), QPointF(bounds.center()), 1.0)
 
-    def test_resize_keeps_scale_difference_from_fit(self) -> None:
-        """A resize changes the fitted scale and keeps scene_scale's difference from it, not its ratio to it."""
-        fitted = self.view.scene_scale
-        self.view.scene_scale = fitted + 1.0
+    def test_resize_keeps_scale_ratio_to_fit(self) -> None:
+        """A resize changes the fitted scale and keeps scene_scale's ratio to it."""
         self.view.resize(VIEW_SIZE * 2)
-        new_fitted = self.view.widget_content_bounds.width() / CONTENT_SIZE.width() - 1.0
-        self.assertGreater(new_fitted, fitted)
-        self.assertAlmostEqual(self.view.scene_scale, new_fitted + 1.0, delta=0.02)
+        larger_fit = self.view.scene_scale
+        self.view.resize(VIEW_SIZE)
+        self.view.scene_scale = self.view.scene_scale * 2.0
+        self.view.resize(VIEW_SIZE * 2)
+        self.assertAlmostEqual(self.view.scene_scale, larger_fit * 2.0)
+
+    def test_shrinking_after_zooming_out_keeps_scale_positive(self) -> None:
+        """Shrinking the widget at the minimum zoom lowers the scale without passing zero, which would flip the view."""
+        self.view.resize(QSize(1500, 900))
+        self.view.content_size = QSize(512, 512)
+        self.view.scene_scale = MIN_IMAGE_ZOOM
+        self.view.resize(QSize(1500, 800))
+        self.assertGreater(self.view.scene_scale, 0.0)
+        self.assertAlmostEqual(self.view.scene_scale / MIN_IMAGE_ZOOM, 800 / 900, delta=0.02)
+
+    def test_resize_through_empty_size_restores_scale(self) -> None:
+        """A widget resized to nothing and back keeps the zoom, since the fit scale stays positive while empty."""
+        zoomed = self.view.scene_scale * 3.0
+        self.view.scene_scale = zoomed
+        self.view.resize(QSize(0, 0))
+        self.assertGreater(self.view.scene_scale, 0.0)
+        self.view.resize(VIEW_SIZE)
+        self.assertAlmostEqual(self.view.scene_scale, zoomed)
 
     def test_resize_emits_view_changed(self) -> None:
         """A resize changes the scene-to-widget mapping, so it emits view_changed."""
