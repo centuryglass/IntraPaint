@@ -30,6 +30,7 @@ DEPTH = 'depth'
 DEPTH_LABEL = 'Depth map'
 DEPTH_LERES = 'depth_leres'
 DEPTH_MODEL = 'control_depth'
+NEW_DEPTH_MODEL = 'control_depth_anything'
 INPAINT = 'InpaintPreprocessor'
 # A strip with room for the preview's column, the size the strip layout issue showed:
 STRIP_SIZE = QSize(1021, 314)
@@ -117,6 +118,42 @@ class ControlNetPanelTest(IntraPaintTestCase):
         self.assertEqual(unit.preprocessor.typedef.name, CANNY)
         self.assertEqual(unit.preprocessor.parameter_values, {PREPROCESSOR_RES_PARAM_KEY: 512, 'low_threshold': 80})
         self.assertEqual(unit.model.full_model_name, CANNY_MODEL)
+
+    def test_set_control_types_adds_models_and_keeps_selection(self) -> None:
+        """New control types list their models in the shown unit's model menu, and the unit keeps its control type,
+        preprocessor and model."""
+        panel = self._panel()
+        panel._control_type_combobox.setCurrentText('Depth')
+        panel._model_combobox.setCurrentIndex(panel._model_combobox.findData(DEPTH_MODEL))
+        panel._save_data_to_cache()
+        control_types = _control_types()
+        for type_name in ('All', 'Depth'):
+            control_types[type_name]['model_list'].append(NEW_DEPTH_MODEL)
+        panel.set_control_types(control_types)
+        self.assertEqual(panel._control_type_combobox.currentText(), 'Depth')
+        self.assertGreaterEqual(panel._model_combobox.findData(NEW_DEPTH_MODEL), 0)
+        self.assertEqual(panel._model_combobox.currentData(), DEPTH_MODEL)
+        unit = self._saved().unit
+        assert unit.preprocessor is not None and unit.model is not None
+        self.assertEqual(unit.preprocessor.typedef.name, DEPTH)
+        self.assertEqual(unit.model.full_model_name, DEPTH_MODEL)
+
+    def test_set_control_types_replaces_missing_type_and_model(self) -> None:
+        """A unit whose control type and model are gone switches to the default type and saves a model it lists."""
+        panel = self._panel()
+        panel._control_type_combobox.setCurrentText('Depth')
+        panel._model_combobox.setCurrentIndex(panel._model_combobox.findData(DEPTH_MODEL))
+        panel._save_data_to_cache()
+        control_types = _control_types()
+        del control_types['Depth']
+        control_types['All']['model_list'].remove(DEPTH_MODEL)
+        panel.set_control_types(control_types)
+        self.assertEqual(panel._control_type_combobox.currentText(), 'All')
+        self.assertEqual(panel._control_type_combobox.count(), 2)
+        self.assertEqual(panel._model_combobox.findData(DEPTH_MODEL), -1)
+        panel._save_data_to_cache()
+        unit = self._saved().unit
+        self.assertNotEqual(unit.model.full_model_name if unit.model is not None else None, DEPTH_MODEL)
 
     def test_strength_runs_weight_start_end(self) -> None:
         """Weight comes first in the Strength section, then the start and end pair."""

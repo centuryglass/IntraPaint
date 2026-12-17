@@ -5,6 +5,7 @@
     "----",
     "View LoRA models...",
     "LCM mode",
+    "Refresh model lists",
     "Clear GPU memory",
     "----",
     "Manage image generators..."
@@ -21,6 +22,7 @@
     "----",
     "View LoRA models...",
     "LCM mode",
+    "Refresh model lists",
     "View saved prompt styles...",
     "----",
     "Manage image generators..."

@@ -365,6 +365,7 @@ class KeyConfigKeys:
     PROMPT_STYLE_SHORTCUT: Final = 'prompt_style_shortcut'
     QUIT_SHORTCUT: Final = 'quit_shortcut'
     REDO_SHORTCUT: Final = 'redo_shortcut'
+    REFRESH_MODELS_SHORTCUT: Final = 'refresh_models_shortcut'
     RELEASE_NOTES_SHORTCUT: Final = 'release_notes_shortcut'
     RELOAD_SHORTCUT: Final = 'reload_shortcut'
     RENAME_LAYER_SHORTCUT: Final = 'rename_layer_shortcut'

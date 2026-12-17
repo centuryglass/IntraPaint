@@ -1798,6 +1798,15 @@
         ],
         "saved": true
     },
+    "refresh_models_shortcut": {
+        "label": "Refresh model lists",
+        "category": "Menu Shortcuts",
+        "subcategory": "Generation Menu",
+        "description": "Reload the Stable Diffusion server's model lists, to show models added since connecting.",
+        "type": "list",
+        "default": [],
+        "saved": true
+    },
     "help_index_shortcut": {
         "label": "IntraPaint help",
         "category": "Menu Shortcuts",

@@ -11,7 +11,8 @@ launcher started.
 The setup window's "Install ComfyUI" runs through a `BackendInstaller`, which keeps running while the window is
 closed. Quitting cancels it, and the saved entry keeps its pending install, so a later session can resume it. Starter
 model downloads from the window's Models section run the same way, through a `ModelDownloader`; a cancelled download
-keeps its partial file, so downloading the model again resumes it.
+keeps its partial file, so downloading the model again resumes it. A finished download into the connected backend
+refreshes its generator's model lists.
 
 When auto-detection at startup finds nothing to load, launch or start later, `offer_setup_at_startup` opens the setup
 window on its add page with the page's startup footer, once per launch. The footer's "Don't show at startup" writes
@@ -41,7 +42,8 @@ from intrapaint.controller.image_generation.backend_install.install_engine impor
 from intrapaint.controller.image_generation.backend_install.install_manifest import InstallManifestError, \
     StarterModel, load_install_manifest
 from intrapaint.controller.image_generation.backend_install.managed_comfyui import WaitResult
-from intrapaint.controller.image_generation.backend_install.model_downloader import DownloadOutcome, ModelDownloader
+from intrapaint.controller.image_generation.backend_install.model_downloader import DownloadOutcome, \
+    DownloadResult, ModelDownloader
 from intrapaint.controller.image_generation.backend_status import BackendState, probe_backend
 from intrapaint.controller.image_generation.glid3_webservice_generator import Glid3WebserviceGenerator
 from intrapaint.controller.image_generation.glid3_xl_generator import Glid3XLGenerator
@@ -587,8 +589,14 @@ class GeneratorManager(QObject):
             self._setup_window.show_download_progress(entry_id, progress)
 
     def _download_finished(self, entry_id: str, outcome: DownloadOutcome) -> None:
+        """Shows how a download ended, and refreshes the model lists when it added a model to the connected
+        backend."""
         if self._setup_window is not None:
             self._setup_window.show_download_finished(entry_id, outcome)
+        generator = self._generator
+        if outcome.result == DownloadResult.SUCCEEDED and isinstance(generator, SDGenerator) \
+                and entry_id == self._active_entry_id():
+            generator.refresh_model_lists()
 
     def _disconnect_from_window(self) -> None:
         """Switches to the null generator, for manual editing only."""

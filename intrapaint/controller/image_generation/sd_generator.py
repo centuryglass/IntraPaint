@@ -20,6 +20,7 @@ from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.image_generation.image_generator import ImageGenerator, GENERATION_BACKDROP_COLOR
 from intrapaint.config.saved_backends import BackendTarget, load_backends
+from intrapaint.controller.image_generation.model_lists import ModelLists, set_backend_options
 from intrapaint.controller.image_generation.mask_blur import blur_extent_in_image, blurred_mask_estimate, grow_mask
 from intrapaint.controller.image_generation.sd_adapters.controlnet_adapter import CONTROLNET_REUSE_IMAGE_CODE, \
     SavedControlNetUnit, skip_reason
@@ -45,6 +46,7 @@ from intrapaint.util.async_task import AsyncTask
 from intrapaint.util.menu_builder import menu_action
 from intrapaint.controller.menus.generation_menu import MENU_GENERATION
 from intrapaint.util.parameter import TYPE_LIST, TYPE_STR, TYPE_FLOAT, TYPE_DICT
+from intrapaint.util.result_task import ResultTaskHolder, TaskRunner
 from intrapaint.util.shared_constants import EDIT_MODE_INPAINT
 from intrapaint.util.shared_text import (AUTH_ERROR, PIL_SCALING_MODES, UPSCALED_LAYER_NAME, UPSCALE_ERROR_TITLE,
                                          UPSCALE_OPTION_NONE)
@@ -123,6 +125,13 @@ class SDGenerator(ImageGenerator, ABC):
         self._scaling_mode_cache_key = scaling_mode_cache_key
         self._show_extended_controlnet_options = show_extended_controlnet_options
         self._active_handle: Optional[GenerationHandle] = None
+        self._controlnet_preprocessors: list[ControlNetPreprocessor] = []
+        self._ultimate_upscale_available = False
+        self._task_holder = ResultTaskHolder()
+        # Runs `refresh_model_lists`'s requests. Tests replace it with one that runs them in place:
+        self._task_runner: TaskRunner = self._task_holder.run
+        self._refreshing_models = False
+        self._refresh_requested = False
 
     @property
     def server_url(self) -> str:
@@ -526,29 +535,9 @@ class SDGenerator(ImageGenerator, ABC):
                     logger.error(f'Loading ControlNet failed. {err.__class__}: {err}')
 
             # Determine and cache Stable Diffusion upscaling capabilities:
-            ultimate_sd_upscale_found = self.ultimate_upscale_script_available()
-            tile_models = [model_name for model_name in controlnet_model_list if 'tile' in model_name.lower()]
-            tile_preprocessors = [preprocessor for preprocessor in controlnet_preprocessor_list
-                                  if 'tile' in preprocessor.name.lower()]
-            tiled_upscaling_available = len(tile_models) > 0 and len(tile_preprocessors) > 0
-            if tiled_upscaling_available:
-                tile_models.append(CONTROLNET_MODEL_NONE)
-            cache.set(Cache.SD_UPSCALING_AVAILABLE, ultimate_sd_upscale_found or tiled_upscaling_available)
-            cache.set(Cache.ULTIMATE_UPSCALE_SCRIPT_AVAILABLE, ultimate_sd_upscale_found)
-            cache.set(Cache.SD_UPSCALING_CONTROLNET_TILE_MODELS, tile_models)
-            cache.set(Cache.SD_UPSCALING_CONTROLNET_TILE_PREPROCESSORS,
-                      [preprocessor.model_dump_json() for preprocessor in tile_preprocessors])
-
-            if tiled_upscaling_available:
-                try:
-                    saved_tile_unit = SavedControlNetUnit.from_json(
-                        cache.get(Cache.SD_UPSCALING_CONTROLNET_TILE_SETTINGS))
-                except ValueError:
-                    saved_tile_unit = SavedControlNetUnit(
-                        False, '', ControlNetUnit(model=ControlNetModel(tile_models[0]),
-                                                  preprocessor=PreprocessorParams(typedef=tile_preprocessors[0],
-                                                                                  parameter_values={})))
-                cache.set(Cache.SD_UPSCALING_CONTROLNET_TILE_SETTINGS, saved_tile_unit.to_json())
+            self._controlnet_preprocessors = controlnet_preprocessor_list
+            self._ultimate_upscale_available = self.ultimate_upscale_script_available()
+            self._cache_upscaling_options(controlnet_model_list)
 
             self._load_soft_inpainting()
 
@@ -579,10 +568,103 @@ class SDGenerator(ImageGenerator, ABC):
         save_parameter_defs(cache, parameters)
         cache.set(Cache.SOFT_INPAINTING_AVAILABLE, available)
 
+    def _cache_upscaling_options(self, controlnet_models: list[str]) -> None:
+        """Caches which Stable Diffusion upscaling methods the backend offers, from the Ultimate SD Upscale check and
+        preprocessors read while connecting and the given ControlNet models."""
+        cache = self._cache()
+        ultimate_sd_upscale_found = self._ultimate_upscale_available
+        tile_models = [model_name for model_name in controlnet_models if 'tile' in model_name.lower()]
+        tile_preprocessors = [preprocessor for preprocessor in self._controlnet_preprocessors
+                              if 'tile' in preprocessor.name.lower()]
+        tiled_upscaling_available = len(tile_models) > 0 and len(tile_preprocessors) > 0
+        if tiled_upscaling_available:
+            tile_models.append(CONTROLNET_MODEL_NONE)
+        cache.set(Cache.SD_UPSCALING_AVAILABLE, ultimate_sd_upscale_found or tiled_upscaling_available)
+        cache.set(Cache.ULTIMATE_UPSCALE_SCRIPT_AVAILABLE, ultimate_sd_upscale_found)
+        cache.set(Cache.SD_UPSCALING_CONTROLNET_TILE_MODELS, tile_models)
+        cache.set(Cache.SD_UPSCALING_CONTROLNET_TILE_PREPROCESSORS,
+                  [preprocessor.model_dump_json() for preprocessor in tile_preprocessors])
+
+        if tiled_upscaling_available:
+            try:
+                saved_tile_unit = SavedControlNetUnit.from_json(
+                    cache.get(Cache.SD_UPSCALING_CONTROLNET_TILE_SETTINGS))
+            except ValueError:
+                saved_tile_unit = SavedControlNetUnit(
+                    False, '', ControlNetUnit(model=ControlNetModel(tile_models[0]),
+                                              preprocessor=PreprocessorParams(typedef=tile_preprocessors[0],
+                                                                              parameter_values={})))
+            cache.set(Cache.SD_UPSCALING_CONTROLNET_TILE_SETTINGS, saved_tile_unit.to_json())
+
+    @abstractmethod
+    def _fetch_model_lists(self, webservice: SDClient, include_controlnet: bool) -> ModelLists:
+        """Reads the backend's model lists through `webservice` for `refresh_model_lists`, on a worker thread.
+
+        It reads ControlNet models and control types only when `include_controlnet` is true. It raises
+        `SDBackendError` or `ValueError` when a request fails, and touches no config and no generator state, since the
+        generator can disconnect while it runs.
+        """
+
+    def _store_backend_data(self, backend_data: Any) -> None:
+        """Keeps the `ModelLists.backend_data` a refresh read, on the main thread. The base generator keeps none."""
+
+    def refresh_model_lists(self) -> None:
+        """Reloads the backend's model lists without reconnecting.
+
+        The requests run through `_task_runner`, and the lists are cached on the main thread. A failed refresh logs the
+        error and keeps the current lists. A request made during a refresh runs another refresh once it finishes, and
+        a result that arrives after disconnecting is dropped.
+        """
+        webservice = self.get_webservice()
+        if not self._connected or webservice is None:
+            return
+        if self._refreshing_models:
+            self._refresh_requested = True
+            return
+        self._refreshing_models = True
+        self._refresh_requested = False
+        include_controlnet = self._controlnet_panel is not None
+
+        def _fetch() -> ModelLists | Exception:
+            try:
+                return self._fetch_model_lists(webservice, include_controlnet)
+            except (SDBackendError, ValueError, KeyError) as err:
+                return err
+
+        self._task_runner(_fetch, partial(self._apply_model_lists, webservice))
+
+    def _apply_model_lists(self, webservice: SDClient, result: ModelLists | Exception) -> None:
+        """Caches the lists `refresh_model_lists` read, unless the generator disconnected while reading them, then
+        runs a refresh requested meanwhile."""
+        self._refreshing_models = False
+        if self._connected and self.get_webservice() is webservice:
+            if isinstance(result, Exception):
+                logger.error(f'Refreshing model lists from {self._server_url} failed: {result}')
+            else:
+                self._cache_model_lists(result)
+        if self._refresh_requested:
+            self.refresh_model_lists()
+
+    def _cache_model_lists(self, model_lists: ModelLists) -> None:
+        cache = self._cache()
+        new_loras = model_lists.options.get(Cache.LORA_MODELS)
+        if new_loras is not None and new_loras != cache.get(Cache.LORA_MODELS):
+            # Load thumbnails again for the new list the next time the LoRA window opens:
+            self._lora_images = None
+        self._store_backend_data(model_lists.backend_data)
+        for cache_key, values in model_lists.options.items():
+            set_backend_options(cache, cache_key, values)
+        if model_lists.controlnet_types and self._controlnet_panel is not None:
+            self._controlnet_panel.set_control_types(model_lists.controlnet_types)
+        if model_lists.controlnet_models is not None:
+            self._cache_upscaling_options(model_lists.controlnet_models)
+
     def disconnect_or_disable(self) -> None:
         """Closes any connections, unloads models, or otherwise turns off this generator."""
         cache = self._cache()
         self._connected = False
+        self._controlnet_preprocessors = []
+        self._ultimate_upscale_available = False
         webservice = self.get_webservice()
         if webservice is not None:
             webservice.disconnect()
@@ -855,6 +937,11 @@ class SDGenerator(ImageGenerator, ABC):
         cache.set(Cache.GUIDANCE_SCALE, 1.5)
         cache.set(Cache.SAMPLING_STEPS, 8)
         cache.set(Cache.SAMPLING_METHOD, lcm_sampler)
+
+    @menu_action(MENU_GENERATION, 'refresh_models_shortcut', valid_app_states=[APP_STATE_EDITING])
+    def refresh_model_lists_action(self) -> None:
+        """Reload the backend's model lists, to show models added since connecting."""
+        self.refresh_model_lists()
 
     def _load_generated_image_for_selection(self, index: int) -> None:
         cache = self._cache()

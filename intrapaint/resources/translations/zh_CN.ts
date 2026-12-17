@@ -4209,6 +4209,16 @@
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
+        <source>Refresh model lists</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/key_config_definitions.json"/>
+        <source>Reload the Stable Diffusion server's model lists, to show models added since connecting.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/key_config_definitions.json"/>
         <source>IntraPaint help</source>
         <translation>IntraPaint 帮助</translation>
     </message>
