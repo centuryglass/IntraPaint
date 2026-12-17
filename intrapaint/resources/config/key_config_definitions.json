@@ -753,7 +753,7 @@
         "label": "Save",
         "category": "Menu Shortcuts",
         "subcategory": "File Menu",
-        "description": "Save current image as .png or .ora.",
+        "description": "Save the image to its current file, or choose a file if it has none.",
         "type": "list",
         "default": [
             "Ctrl+S"
@@ -764,7 +764,7 @@
         "label": "Save as...",
         "category": "Menu Shortcuts",
         "subcategory": "File Menu",
-        "description": "Save current image as .png or .inpt at a new file path.",
+        "description": "Save the image to a new file, in any supported image format or .ora.",
         "type": "list",
         "default": [
             "Ctrl+Shift+S",
