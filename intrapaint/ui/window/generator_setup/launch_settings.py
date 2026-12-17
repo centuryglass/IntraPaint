@@ -12,7 +12,7 @@ from sd_backend_client import FindingCode
 
 from intrapaint.controller.image_generation.backend_detection import CheckResult
 from intrapaint.controller.image_generation.backend_install.managed_comfyui import INSTALL_EXTRA_ARGS_KEY, \
-    INSTALL_PATH_KEY, INSTALL_START_WITH_APP_KEY, INSTALL_STOP_ON_EXIT_KEY, install_extra_args, install_switch
+    INSTALL_PATH_KEY, INSTALL_START_WITH_APP_KEY, install_extra_args, install_switch
 
 # The QCoreApplication.translate context for strings in this file
 TR_ID = 'ui.window.generator_setup.launch_settings'
@@ -37,8 +37,6 @@ EXTRA_ARGS_PLACEHOLDER = '--lowvram --preview-method auto'
 EXTRA_ARGS_TOOLTIP = _tr('Arguments added to the ComfyUI command line. IntraPaint sets --port and --listen itself.')
 START_WITH_APP_SWITCH = _tr('Start with IntraPaint')
 START_WITH_APP_TOOLTIP = _tr('Start this install when IntraPaint opens and nothing answers at its address')
-STOP_ON_EXIT_SWITCH = _tr('Stop on exit')
-STOP_ON_EXIT_TOOLTIP = _tr('Stop this install when IntraPaint quits, if IntraPaint started it')
 
 
 def join_args(args: list[str]) -> str:
@@ -95,17 +93,10 @@ class LaunchSettings(QWidget):
         self.extra_args_field.setToolTip(EXTRA_ARGS_TOOLTIP)
         self.extra_args_field.editingFinished.connect(self._change_extra_args)
         grid.addWidget(self.extra_args_field, 2, 1)
-        switch_row = QHBoxLayout()
         self.start_with_app_box = QCheckBox(START_WITH_APP_SWITCH)
         self.start_with_app_box.setToolTip(START_WITH_APP_TOOLTIP)
         self.start_with_app_box.clicked.connect(self._set_start_with_app)
-        self.stop_on_exit_box = QCheckBox(STOP_ON_EXIT_SWITCH)
-        self.stop_on_exit_box.setToolTip(STOP_ON_EXIT_TOOLTIP)
-        self.stop_on_exit_box.clicked.connect(self._set_stop_on_exit)
-        switch_row.addWidget(self.start_with_app_box)
-        switch_row.addWidget(self.stop_on_exit_box)
-        switch_row.addStretch(1)
-        grid.addLayout(switch_row, 3, 1)
+        grid.addWidget(self.start_with_app_box, 3, 1)
 
     def show_install(self, install: Mapping[str, Any], accelerator: str) -> None:
         """Shows an `install` dict, and the accelerator text its last check found. Leaves arguments being edited."""
@@ -119,7 +110,6 @@ class LaunchSettings(QWidget):
         if not self.extra_args_field.hasFocus():
             self.extra_args_field.setText(join_args(install_extra_args(install)))
         self.start_with_app_box.setChecked(install_switch(install, INSTALL_START_WITH_APP_KEY))
-        self.stop_on_exit_box.setChecked(install_switch(install, INSTALL_STOP_ON_EXIT_KEY))
 
     def _open_folder(self) -> None:
         if self.install_field.text() != '':
@@ -133,6 +123,3 @@ class LaunchSettings(QWidget):
 
     def _set_start_with_app(self, checked: bool) -> None:
         self.value_changed.emit(INSTALL_START_WITH_APP_KEY, checked)
-
-    def _set_stop_on_exit(self, checked: bool) -> None:
-        self.value_changed.emit(INSTALL_STOP_ON_EXIT_KEY, checked)

@@ -65,11 +65,10 @@ class FakeRunner:
         self.on_state(ManagedState.STOPPED)
 
 
-def launchable_entry(name: str, port: int, start_with_app: bool = True, stop_on_exit: bool = True) -> SavedBackend:
+def launchable_entry(name: str, port: int, start_with_app: bool = True) -> SavedBackend:
     """Returns a saved ComfyUI entry at a local port, with an install whose folder is `name`."""
     entry = SavedBackend.create(KIND_COMFYUI, f'http://127.0.0.1:{port}')
-    entry.install = install_dict(name, ['python', 'main.py'], port, InstallOwner.INTRAPAINT, start_with_app,
-                                 stop_on_exit)
+    entry.install = install_dict(name, ['python', 'main.py'], port, InstallOwner.INTRAPAINT, start_with_app)
     return entry
 
 

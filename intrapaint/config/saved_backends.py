@@ -247,3 +247,17 @@ def migrate_server_urls(json_data: dict[str, Any], url_keys: dict[str, str]) -> 
         added = True
     if added:
         json_data[CacheKeys.BACKENDS] = [backend.to_json() for backend in backends]
+
+
+def remove_install_key(json_data: dict[str, Any], key: str) -> None:
+    """Deletes `key` from the `install` dict of each entry in a raw saved cache dict's saved backend list.
+
+    Works on the raw list, so entries `parse_backends` would drop are kept as they are.
+    """
+    stored = json_data.get(CacheKeys.BACKENDS)
+    if not isinstance(stored, list):
+        return
+    for entry in stored:
+        install = entry.get(_INSTALL_KEY) if isinstance(entry, dict) else None
+        if isinstance(install, dict):
+            install.pop(key, None)

@@ -17,7 +17,7 @@ from intrapaint.config.application_config import AppConfig, BACKEND_INSTALL_DIR_
 from intrapaint.controller.image_generation.backend_install import managed_comfyui
 from intrapaint.controller.image_generation.backend_install.install_engine import Accelerator, InstalledBackend
 from intrapaint.controller.image_generation.backend_install.managed_comfyui import INSTALL_LAUNCH_COMMAND_KEY, \
-    INSTALL_OWNER_KEY, INSTALL_PATH_KEY, INSTALL_PENDING_KEY, INSTALL_PORT_KEY, INSTALL_STOP_ON_EXIT_KEY, \
+    INSTALL_OWNER_KEY, INSTALL_PATH_KEY, INSTALL_PENDING_KEY, INSTALL_PORT_KEY, INSTALL_START_WITH_APP_KEY, \
     InstallOwner, ManagedComfyUI, PendingInstall, WaitResult, completed_install, install_dict, new_install_dict, \
     next_install_dir, next_install_port, pending_install
 from intrapaint.controller.image_generation.backend_install.process_records import ProcessRecords
@@ -409,12 +409,12 @@ class PendingInstallTest(IntraPaintTestCase):
         """A finished install gets `install_dict`'s keys, keeps its port, switches and model folders, and drops its
         pending install."""
         install = new_install_dict(PendingInstall('comfy-cli', Path('/installs/comfyui'), Accelerator.CPU), 8190)
-        install[INSTALL_STOP_ON_EXIT_KEY] = False
+        install[INSTALL_START_WITH_APP_KEY] = False
         install['model_folders'] = [{'path': '/models'}]
         installed = InstalledBackend(Path('/installs/comfyui/ComfyUI'), ('python', 'main.py', '--cpu'))
         completed = completed_install(install, installed)
         expected = install_dict(str(installed.path), installed.launch_command, 8190, InstallOwner.INTRAPAINT,
-                                stop_on_exit=False)
+                                start_with_app=False)
         expected['model_folders'] = [{'path': '/models'}]
         self.assertEqual(completed, expected)
 

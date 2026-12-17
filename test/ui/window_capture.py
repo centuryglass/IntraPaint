@@ -290,7 +290,7 @@ def _generator_setup_launch(controller: 'AppController', cache: 'Cache') -> QWid
     entry = SavedBackend.create(KIND_COMFYUI, 'http://127.0.0.1:8189')
     entry.name = 'ComfyUI'
     entry.install = install_dict('/home/user/ComfyUI', ['/home/user/ComfyUI/venv/bin/python', 'main.py'], 8189,
-                                 InstallOwner.USER, stop_on_exit=False)
+                                 InstallOwner.USER)
     entry.install['extra_args'] = ['--lowvram', '--preview-method', 'auto']
     cache.set(Cache.BACKENDS, [entry.to_json()])
     window = GeneratorSetupWindow(cache, [generators.sd_webui, generators.sd_comfyui], [generators.glid_web], [],

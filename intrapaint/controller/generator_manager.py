@@ -421,8 +421,8 @@ class GeneratorManager(QObject):
         return None
 
     def shutdown(self) -> None:
-        """Cancels running installs and waits for them, and stops the installs IntraPaint started whose "Stop on exit"
-        is on. `AppController` calls this on quit."""
+        """Cancels running installs and waits for them, and stops the installs IntraPaint started. `AppController`
+        calls this on quit."""
         self._installer.shutdown()
         self._downloader.shutdown()
         self._launcher.shutdown()
@@ -507,10 +507,7 @@ class GeneratorManager(QObject):
             self._launcher.stop(entry_id)
 
     def _launch_settings_changed(self, entry_id: str) -> None:
-        """Applies an entry's changed switches to a running install, and shows whether it needs a restart."""
-        entry = self._saved_entry(entry_id)
-        if entry is not None:
-            self._launcher.update_install(entry)
+        """Shows whether an entry's running install needs a restart for its changed launch settings."""
         self._show_process_state(entry_id)
 
     def _running_changed(self, entry_id: str, _running: bool) -> None:

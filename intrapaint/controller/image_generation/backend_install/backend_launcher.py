@@ -15,7 +15,7 @@ from sd_backend_client import ManagedState, write_extra_model_paths
 
 from intrapaint.config.saved_backends import KIND_COMFYUI, SavedBackend
 from intrapaint.controller.image_generation.backend_install.managed_comfyui import DEFAULT_READY_TIMEOUT_SECONDS, \
-    INSTALL_LAUNCH_COMMAND_KEY, INSTALL_START_WITH_APP_KEY, INSTALL_STOP_ON_EXIT_KEY, ManagedComfyUI, WaitResult, \
+    INSTALL_LAUNCH_COMMAND_KEY, INSTALL_START_WITH_APP_KEY, ManagedComfyUI, WaitResult, \
     install_switch
 from intrapaint.controller.image_generation.backend_install.model_folders import MODEL_PATHS_DIR, \
     delete_model_paths_file, install_model_sources, model_paths_file
@@ -42,8 +42,8 @@ LOG_TAIL_LINES = 5
 # How many output lines `output` keeps per entry, for a backend window opened after the launch began:
 LOG_KEEP_LINES = 1000
 
-# The `install` keys that change what quitting or startup does, not how the process runs:
-_SWITCH_KEYS = (INSTALL_START_WITH_APP_KEY, INSTALL_STOP_ON_EXIT_KEY)
+# The `install` keys that change what startup does, not how the process runs:
+_SWITCH_KEYS = (INSTALL_START_WITH_APP_KEY,)
 
 # Builds the `ManagedComfyUI` for an `install` dict, parented to the given object, passing ComfyUI the given extra
 # model paths files and recording its processes in the given records, or returns None if it can't be launched:
@@ -109,16 +109,10 @@ class BackendLauncher(QObject):
 
     def needs_restart(self, entry: SavedBackend) -> bool:
         """Returns whether an entry's process runs with other launch settings than its install has now. The "Start
-        with IntraPaint" and "Stop on exit" switches are not launch settings."""
+        with IntraPaint" switch is not a launch setting."""
         managed = self._managed.get(entry.id)
         return managed is not None and managed.is_running and entry.install is not None \
             and _launch_settings(self._installs[entry.id]) != _launch_settings(entry.install)
-
-    def update_install(self, entry: SavedBackend) -> None:
-        """Takes the switches of an entry whose install changed, so quitting follows its "Stop on exit" even while
-        its process runs. Launch settings apply at the next launch."""
-        if entry.id in self._installs and entry.install is not None:
-            self._installs[entry.id] = _with_switches(self._installs[entry.id], entry.install)
 
     def output(self, entry_id: str) -> list[str]:
         """Returns the last `LOG_KEEP_LINES` output lines of an entry's latest launch."""
@@ -186,13 +180,11 @@ class BackendLauncher(QObject):
         self._records.stop_leftovers()
 
     def shutdown(self) -> None:
-        """Stops, before returning, each process this class started whose install has "Stop on exit" on. For app
-        quit."""
+        """Stops, before returning, each process this class started. For app quit."""
         assert_main_thread('BackendLauncher.shutdown')
         self._restarts.clear()
-        for entry_id, managed in self._managed.items():
-            if (managed.is_running or managed.is_waiting) \
-                    and install_switch(self._installs[entry_id], INSTALL_STOP_ON_EXIT_KEY):
+        for managed in self._managed.values():
+            if managed.is_running or managed.is_waiting:
                 managed.stop_blocking()
 
     def _managed_for(self, entry: SavedBackend) -> Optional[ManagedComfyUI]:
@@ -202,7 +194,6 @@ class BackendLauncher(QObject):
         managed = self._managed.get(entry.id)
         if managed is not None and (_launch_settings(self._installs[entry.id]) == _launch_settings(entry.install)
                                     or managed.is_running or managed.is_waiting):
-            self.update_install(entry)
             return managed
         if managed is not None:
             self._discard(entry.id)
@@ -269,10 +260,3 @@ class BackendLauncher(QObject):
 def _launch_settings(install: Mapping[str, Any]) -> dict[str, Any]:
     """Returns the parts of an `install` dict that change how its process runs."""
     return {key: value for key, value in install.items() if key not in _SWITCH_KEYS}
-
-
-def _with_switches(install: Mapping[str, Any], switches_from: Mapping[str, Any]) -> dict[str, Any]:
-    """Returns `install` with the switches of `switches_from`."""
-    updated = _launch_settings(install)
-    updated.update({key: switches_from[key] for key in _SWITCH_KEYS if key in switches_from})
-    return updated

@@ -1,4 +1,4 @@
-"""Tests that the cache moves the per-generator server URLs into saved backend entries."""
+"""Tests the cache migrations of saved backend entries: server URLs becoming entries, and removed install keys."""
 import json
 import os
 import tempfile
@@ -11,10 +11,11 @@ from test.base_test_case import IntraPaintTestCase
 
 COMFYUI_KEY = 'sd_comfyui_server_url'
 WEBUI_KEY = 'sd_webui_server_url'
+CURRENT_VERSION = 5
 
 
 class CacheBackendMigrationTest(IntraPaintTestCase):
-    """Version 2 files' server URLs load as saved backends."""
+    """Version 2 files' server URLs load as saved backends, and version 4 files lose removed install keys."""
 
     def _load(self, saved: dict[str, Any]) -> tuple[list[tuple[str, str, str]], dict[str, Any]]:
         """Loads a cache from `saved`, returning its backends as (kind, name, url) and the file it writes back."""
@@ -55,7 +56,7 @@ class CacheBackendMigrationTest(IntraPaintTestCase):
                 self.assertEqual(backends, expected)
                 self.assertNotIn(COMFYUI_KEY, written)
                 self.assertNotIn(WEBUI_KEY, written)
-                self.assertEqual(written[CONFIG_VERSION_KEY], 4)
+                self.assertEqual(written[CONFIG_VERSION_KEY], CURRENT_VERSION)
 
     def test_unversioned_file_migrates(self) -> None:
         """A file from before versioning passes through every migration, its pinned URLs included."""
@@ -65,7 +66,18 @@ class CacheBackendMigrationTest(IntraPaintTestCase):
     def test_current_version_untouched(self) -> None:
         """A file already at the current version keeps its backends, and stray URL keys don't become entries."""
         stored = [{'id': 'a', 'name': 'Mine', 'kind': 'webui', 'url': 'http://box:7861'}]
-        backends, written = self._load({CONFIG_VERSION_KEY: 4, Cache.BACKENDS: stored,
+        backends, written = self._load({CONFIG_VERSION_KEY: CURRENT_VERSION, Cache.BACKENDS: stored,
                                         COMFYUI_KEY: 'http://other:8188'})
         self.assertEqual(backends, [('webui', 'Mine', 'http://box:7861')])
         self.assertEqual(written[Cache.BACKENDS], stored)
+
+    def test_stop_on_exit_switch_removed(self) -> None:
+        """Version 4 files lose each saved install's "Stop on exit" switch, and keep the rest of the entry."""
+        install = {'path': '/comfy', 'launch_command': ['python', 'main.py'], 'port': 8188, 'owner': 'user',
+                   'start_with_intrapaint': False, 'stop_on_exit': False}
+        stored = [{'id': 'a', 'name': 'Mine', 'kind': 'comfyui', 'url': 'http://127.0.0.1:8188', 'install': install},
+                  {'id': 'b', 'name': 'Remote', 'kind': 'webui', 'url': 'http://box:7861'}]
+        _, written = self._load({CONFIG_VERSION_KEY: 4, Cache.BACKENDS: stored})
+        expected_install = {key: value for key, value in install.items() if key != 'stop_on_exit'}
+        self.assertEqual(written[Cache.BACKENDS], [{**stored[0], 'install': expected_install}, stored[1]])
+        self.assertEqual(written[CONFIG_VERSION_KEY], CURRENT_VERSION)

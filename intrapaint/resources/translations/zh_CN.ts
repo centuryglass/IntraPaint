@@ -12435,16 +12435,6 @@ Click to pick, or press Esc to cancel</source>
         <source>Start this install when IntraPaint opens and nothing answers at its address</source>
         <translation type="unfinished"></translation>
     </message>
-    <message>
-        <location filename="../../ui/window/generator_setup/launch_settings.py"/>
-        <source>Stop on exit</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup/launch_settings.py"/>
-        <source>Stop this install when IntraPaint quits, if IntraPaint started it</source>
-        <translation type="unfinished"></translation>
-    </message>
 </context>
 <context>
     <name>ui.window.generator_setup.model_folders_section</name>
