@@ -391,7 +391,6 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
         self.assertEqual(settings.install_field.text(), '/home/user/ComfyUI')
         self.assertEqual(settings.extra_args_field.text(), '--output-directory "/my images"')
         self.assertFalse(settings.start_with_app_box.isChecked())
-        self.assertTrue(settings.stop_on_exit_box.isChecked())
         self.assertEqual(settings.accelerator_value.text(), 'Checking...')
         for key in (folder_only.id, self.webui.id):
             with self.subTest(key=key):
@@ -406,15 +405,14 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
         window.launch_settings_changed.connect(changes.append)
         settings = window.backend_page().launch_settings()
         settings.start_with_app_box.click()
-        settings.stop_on_exit_box.click()
         settings.extra_args_field.setText('--lowvram  --output-directory "/my images"')
         settings.extra_args_field.editingFinished.emit()
         settings.extra_args_field.editingFinished.emit()
         install = load_backends(self.cache)[0].install
         assert install is not None
-        self.assertEqual((install['start_with_intrapaint'], install['stop_on_exit'], install['extra_args']),
-                         (False, False, ['--lowvram', '--output-directory', '/my images']))
-        self.assertEqual(changes, [entry.id] * 3)
+        self.assertEqual((install['start_with_intrapaint'], install['extra_args']),
+                         (False, ['--lowvram', '--output-directory', '/my images']))
+        self.assertEqual(changes, [entry.id] * 2)
         self.assertEqual(settings.extra_args_field.text(), '--lowvram --output-directory "/my images"')
         opened: list[QUrl] = []
         with patch(f'{WINDOW_MODULE}.open_url', opened.append):
