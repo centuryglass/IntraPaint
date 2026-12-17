@@ -169,6 +169,17 @@ class SettingsModalTest(IntraPaintTestCase):
         control.setValue([])
         self.assertEqual(control.badge_labels(), [NO_KEY_TEXT])
 
+    def test_translated_keybindings_get_key_controls(self) -> None:
+        """Key binding settings get key controls when the UI language translates their category names."""
+        with patch.object(QApplication, 'translate', side_effect=lambda _context, text, *_args: f'[zh] {text}'):
+            key_config = KeyConfig(None)
+        self.assertEqual('[zh] Menu Shortcuts', key_config.get_category(KeyConfig.NEW_IMAGE_SHORTCUT))
+        self.modal.load_from_config(key_config)
+        inputs = self.modal._inputs  # pylint: disable=protected-access
+        self.assertIsInstance(inputs[KeyConfig.NEW_IMAGE_SHORTCUT], KeybindingField)
+        self.assertIsInstance(inputs[KeyConfig.DRAW_TOOL_KEY], KeybindingField)
+        self.assertIsInstance(inputs[KeyConfig.LINE_MODIFIER], ModifierSettingField)
+
     def test_keybinding_field_round_trips_list_value(self) -> None:
         """The key recorder field keeps the stored text, one recorder per alternative, until a key is recorded."""
         field = KeybindingField()
