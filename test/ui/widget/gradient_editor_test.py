@@ -36,6 +36,22 @@ def _is_highlighted(grid: GradientSwatchGrid, rect: QRect) -> bool:
     return pixel.rgb() == grid.palette().highlight().color().rgb()
 
 
+class _ChoosingMenu:
+    """Stands in for `QMenu`, choosing its first action at once instead of showing a blocking menu."""
+
+    def __init__(self, _parent: QWidget) -> None:
+        self._actions: list[str] = []
+
+    def addAction(self, label: str) -> str:  # pylint: disable=invalid-name
+        """Records an action, represented by its label."""
+        self._actions.append(label)
+        return label
+
+    def exec(self, _point: QPoint) -> str:
+        """Returns the first action."""
+        return self._actions[0]
+
+
 class GradientEditorTest(IntraPaintTestCase):
     """Tests GradientEditor."""
 
@@ -484,6 +500,12 @@ class SavedGradientsTest(IntraPaintTestCase):
         _drop(self.grid, dragged[0], end)
         self.assertEqual(self.app_config.get(AppConfig.SAVED_GRADIENTS),
                          [Gradient().serialize(), _fixed(10.0).serialize()])
+
+    def test_context_menu_removes_the_clicked_gradient(self) -> None:
+        """Right-clicking a saved gradient and choosing Remove removes that gradient."""
+        with patch('intrapaint.ui.widget.gradient_editor.QMenu', _ChoosingMenu):
+            self.grid.customContextMenuRequested.emit(self.grid.swatch_rect(0).center())
+        self.assertEqual(self.app_config.get(AppConfig.SAVED_GRADIENTS), [Gradient().serialize()])
 
     def test_unreadable_drop_is_ignored(self) -> None:
         """A drop without a readable gradient changes nothing."""

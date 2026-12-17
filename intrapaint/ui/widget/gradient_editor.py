@@ -633,7 +633,7 @@ class SavedGradientsPanel(QWidget):
             gradient_controller.remove_saved_gradient(self._app_config(), index)
 
     def _show_context_menu(self, point: QPoint) -> None:
-        index = self._grid.gradient_index_at(point)
+        index = self._grid.index_at(point)
         if index < 0:
             return
         menu = QMenu(self)
