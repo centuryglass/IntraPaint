@@ -25,6 +25,7 @@ IntraPaint's application source: config, controllers, the image model, editing t
   editor or a standalone mode.
 - `intrapaint/undo_stack.py`: The document's undo/redo history, as a thin wrapper over a QUndoStack, capped by step
   count and by memory.
+- `intrapaint/version.py`: IntraPaint's version number, the one place it is written down.
 
 ## `intrapaint/config`
 

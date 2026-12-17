@@ -84,6 +84,7 @@ from intrapaint.util.menu_builder import MenuBuilder
 from intrapaint.util.pyinstaller import is_pyinstaller_bundle
 from intrapaint.util.qtexcepthook import QtExceptHook
 from intrapaint.util.visual.display_size import get_screen_size
+from intrapaint.version import __version__
 
 logger = logging.getLogger(__name__)
 
@@ -97,7 +98,7 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
 
 
 APP_NAME = 'IntraPaint'
-APP_VERSION = 'v1.6.0'  # x-release-please-version
+APP_VERSION = f'v{__version__}'
 
 CONFIRM_QUIT_BUTTON = _tr('Quit without saving')
 
