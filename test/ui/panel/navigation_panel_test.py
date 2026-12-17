@@ -49,6 +49,18 @@ class ZoomToolTest(ToolTestCase):
         self.assertEqual(self.image_stack.context_pins.points, [])
         self.assertEqual(self.undo_stack.undo_count(), 0)
 
+    def test_input_hint_lists_view_gestures_without_placeholders(self) -> None:
+        """The hint stacks the view gestures and the pin gesture, with no unformatted placeholders; the pin gesture
+        needs a generator."""
+        hint = self.tool.get_input_hint()
+        self.assertNotIn('{', hint)
+        for line in (*VIEW_HINT_LINES, CONTEXT_PIN_HINT):
+            self.assertIn(line + '<br/>', hint)
+        self.cache.set(Cache.IMAGE_GENERATION_AVAILABLE, False)
+        hint = self.tool.get_input_hint()
+        self.assertNotIn(CONTEXT_PIN_HINT, hint)
+        self.assertNotIn('<br/><br/>', hint)
+
     def test_right_click_adds_and_removes_pin(self) -> None:
         """A right-click adds a pin, and a second right-click on it removes the pin, each as one undo step."""
         self.mouse_drag([QPoint(40, 30)], RIGHT)
