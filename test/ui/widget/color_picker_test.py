@@ -338,17 +338,18 @@ class ColorControlPanelTabsTest(IntraPaintTestCase):
                 self.assertFalse(section.is_header_visible())
 
     def test_saved_section_holds_save_and_remove(self) -> None:
-        """Save and Remove sit in the Saved section's body, below the swatches, with tabs or sections."""
+        """Save and Remove sit in the Saved section's body, to the right of the swatches, with tabs or sections."""
         saved = self.panel.sections[3]
         saved_panel = self.panel.parts.saved_colors_panel
+        scroll_area = saved_panel.scroll_area
         for space in (TABS_SPACE, SECTIONS_SPACE):
             self.panel.set_fit_space(Orientation.SIDE, space)
             for button in (saved_panel.save_button, saved_panel.remove_button):
-                with self.subTest(tabs=self.panel.tabs_shown, button=button.text()):
+                with self.subTest(tabs=self.panel.tabs_shown, button=button.accessibleName()):
                     self.assertTrue(saved.body.isAncestorOf(button))
                     self.assertFalse(button.isHidden())
-                    self.assertGreaterEqual(button.mapTo(saved.body, QPoint()).y(),
-                                            saved_panel.mapTo(saved.body, QPoint()).y() + saved_panel.height())
+                    self.assertGreaterEqual(button.mapTo(saved.body, QPoint()).x(),
+                                            scroll_area.mapTo(saved.body, QPoint()).x() + scroll_area.width())
 
     def test_roomy_side_panel_shows_sections(self) -> None:
         """With room for Wheel and Sliders, the panel shows every section with its header, and no tabs."""

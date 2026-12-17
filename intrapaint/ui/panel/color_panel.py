@@ -6,8 +6,8 @@ panels:
   strip stacks it in the first column.
 - Each section is optional. A plan opens each section that fits, in the order Wheel, Sliders, Recent, Saved, and
   collapses the rest to their summaries. A click on a collapsed section's header opens its body in a popover.
-- The Saved section shows Save and Remove below its swatches, in every arrangement, so its header is no wider than
-  its title and summary.
+- The Saved section shows Save and Remove as icon buttons beside its swatches, in every arrangement, as the gradient
+  editor's saved gradients do (`intrapaint.ui.widget.saved_swatches_panel`).
 - A side panel stacks the sections. A strip packs them into columns (`intrapaint.ui.layout.column_packing`).
 - Plans measure the ring at its minimum size. Once a plan is applied, the ring grows to the largest size that still
   fits, in a strip's columns as the plan packed them, up to a strip column's width (`strip_section_max_width`), and the
@@ -33,8 +33,7 @@ from typing import Iterator, Optional
 
 from PySide6.QtCore import QEvent, QSize, Qt
 from PySide6.QtGui import QColor
-from PySide6.QtWidgets import QApplication, QBoxLayout, QHBoxLayout, QLayout, QSizePolicy, QTabBar, \
-    QVBoxLayout, QWidget
+from PySide6.QtWidgets import QApplication, QBoxLayout, QHBoxLayout, QLayout, QSizePolicy, QTabBar, QWidget
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
@@ -143,18 +142,7 @@ class ColorControlPanel(FitToolPanel):
         self._sliders_section = PanelSection(SLIDERS_SECTION_TITLE, parts.slider_block)
         parts.slider_block.setMaximumWidth(strip_section_max_width())
         self._recent_section = PanelSection(RECENT_SECTION_TITLE, parts.recent_colors_row)
-        saved_buttons = QWidget()
-        saved_buttons_layout = QHBoxLayout(saved_buttons)
-        saved_buttons_layout.setContentsMargins(0, 0, 0, 0)
-        saved_buttons_layout.addWidget(parts.saved_colors_panel.save_button)
-        saved_buttons_layout.addWidget(parts.saved_colors_panel.remove_button)
-        saved_body = QWidget()
-        saved_layout = QVBoxLayout(saved_body)
-        saved_layout.setContentsMargins(0, 0, 0, 0)
-        saved_layout.addWidget(parts.saved_colors_panel)
-        saved_layout.addWidget(saved_buttons)
-        saved_layout.addStretch(1)
-        self._saved_section = PanelSection(SAVED_SECTION_TITLE, saved_body)
+        self._saved_section = PanelSection(SAVED_SECTION_TITLE, parts.saved_colors_panel)
         self._sections = (self._wheel_section, self._sliders_section, self._recent_section, self._saved_section)
         self._tab_pages = (self._wheel_section, self._sliders_section, self._saved_section)
         if self._tab_bar is not None:

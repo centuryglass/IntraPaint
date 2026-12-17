@@ -1,5 +1,5 @@
-"""Synthetic mouse input and signal recording shared by the color picker widget tests."""
-from PySide6.QtCore import QEvent, QPointF, Qt
+"""Synthetic mouse input, signal recording and a stand-in context menu shared by the color and gradient widget tests."""
+from PySide6.QtCore import QEvent, QPoint, QPointF, Qt
 from PySide6.QtGui import QColor, QMouseEvent
 from PySide6.QtWidgets import QApplication, QWidget
 
@@ -39,3 +39,19 @@ class SignalRecorder:
     def colors(self) -> list[QColor]:
         """The recorded values, for signals that emit colors."""
         return self.values
+
+
+class ChoosingMenu:
+    """Stands in for `QMenu`, choosing its first action at once instead of showing a menu, which would block."""
+
+    def __init__(self, _parent: QWidget) -> None:
+        self._actions: list[str] = []
+
+    def addAction(self, label: str) -> str:  # pylint: disable=invalid-name
+        """Records an action, represented by its label."""
+        self._actions.append(label)
+        return label
+
+    def exec(self, _point: QPoint) -> str:
+        """Returns the first action."""
+        return self._actions[0]

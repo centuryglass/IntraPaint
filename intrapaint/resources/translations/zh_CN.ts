@@ -11278,8 +11278,8 @@ Click to pick, or press Esc to cancel</source>
     </message>
     <message>
         <location filename="../../ui/widget/color_picker/saved_colors_panel.py"/>
-        <source>Sa&amp;ve</source>
-        <translation>保存(&amp;V)</translation>
+        <source>Save</source>
+        <translation>保存</translation>
     </message>
     <message>
         <location filename="../../ui/widget/color_picker/saved_colors_panel.py"/>
@@ -11293,18 +11293,13 @@ Click to pick, or press Esc to cancel</source>
     </message>
     <message>
         <location filename="../../ui/widget/color_picker/saved_colors_panel.py"/>
-        <source>Re&amp;move</source>
-        <translation>移除(&amp;M)</translation>
+        <source>Remove</source>
+        <translation>移除</translation>
     </message>
     <message>
         <location filename="../../ui/widget/color_picker/saved_colors_panel.py"/>
         <source>Remove the current color from the saved colors</source>
         <translation>从已保存颜色中移除当前颜色</translation>
-    </message>
-    <message>
-        <location filename="../../ui/widget/color_picker/saved_colors_panel.py"/>
-        <source>Remove</source>
-        <translation>移除</translation>
     </message>
     <message>
         <location filename="../../ui/widget/color_picker/saved_colors_panel.py"/>
@@ -11320,6 +11315,14 @@ Click to pick, or press Esc to cancel</source>
         <location filename="../../ui/widget/color_picker/saved_colors_panel.py"/>
         <source>%n color(s)</source>
         <translation><numerusform>%n 种颜色</numerusform></translation>
+    </message>
+    <message>
+        <source>Sa&amp;ve</source>
+        <translation type="vanished">保存(&amp;V)</translation>
+    </message>
+    <message>
+        <source>Re&amp;move</source>
+        <translation type="vanished">移除(&amp;M)</translation>
     </message>
 </context>
 <context>
