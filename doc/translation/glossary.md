@@ -32,6 +32,7 @@ General vocabulary shared with Photoshop, GIMP and Krita. Per-language glossarie
 | Canvas | The image's bounds. Resizing the canvas changes the image size without scaling its content. | Image menu, generation panel | "Resize image canvas", "Text to image: ignores the canvas" |
 | Scale (verb) | Resize content by resampling it. Contrast with resizing the canvas. | Image menu, transform tool | "Scale image", "Scale X" |
 | Crop | Cut an image or layer down to a region. | Image and Layer menus | "Crop layer to selection", "Crop layer to content" |
+| "Revert" (File menu) | Reload the image from its file, discarding unsaved changes. The transform tool's Revert button, which restores the transform the layer had when the tool selected it, is another operation. | File menu | "Revert" |
 | Selection | The image region chosen for editing. It is also the inpainting mask (see "Mask"). | Select menu, selection tools | "Invert selection" |
 | "Add", "Subtract", "Replace", "Intersect" (selection modes) | How a new selection shape combines with the current selection. | Selection tools' mode control | "Add", "Subtract", "Replace", "Intersect" |
 | Opacity | How opaque a stroke or layer is, from transparent to fully opaque. | Brush tools, Layers panel | "Opacity:", "Decrease brush opacity:" |
