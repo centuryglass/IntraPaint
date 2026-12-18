@@ -2507,7 +2507,7 @@
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>When held, drawing tools will draw a line from the last point.</source>
-        <translation>按住时，绘图工具从上一个点画出直线。</translation>
+        <translation>按住时，画笔类工具从上一个点画出直线。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
@@ -2522,7 +2522,7 @@
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>When held, drawing tools will be constrained to a fixed angle.</source>
-        <translation>按住时，绘图工具只能沿固定角度绘制。</translation>
+        <translation>按住时，画笔类工具只能沿固定角度绘制。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
