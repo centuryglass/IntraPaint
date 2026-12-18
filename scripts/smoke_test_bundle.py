@@ -3,8 +3,8 @@
 CI (.github/workflows/ci.yml) runs this on two kinds of build, because each can fail where a source run works:
 - The bundle job runs it on each PyInstaller bundle, which can miss a module PyInstaller didn't collect, or break in
   startup code that only runs in a bundle.
-- The pip-install job runs it with `--installed` on the `intrapaint-cli` launcher of a wheel installed in a fresh
-  venv, which can miss package data or depend on the checkout. The launch check reads stdout, so on Windows it needs
+- The pip-install job runs it with `--installed` on the `intrapaint-cli` launcher of a wheel or sdist installed in a
+  fresh venv, which can miss package data or depend on the checkout. The launch check reads stdout, so on Windows it needs
   `intrapaint-cli`: the `intrapaint` launcher runs under pythonw, with no stdout.
 
 Five checks:

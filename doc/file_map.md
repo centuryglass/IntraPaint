@@ -878,6 +878,8 @@ Developer tools: builds, CI checks, code generation and UI captures. None of the
   by eye.
 - `scripts/check_libmypaint.py`: Checks that an intrapaint/lib/<platform tag>/ folder holds a loadable libmypaint with
   the pinned brush settings.
+- `scripts/check_wheel.py`: Checks a built IntraPaint wheel's tag and that it carries exactly one platform's native
+  libraries.
 - `scripts/clean.sh`: Remove all build files.
 - `scripts/crosshair_builder.py`: Interactive builder for `intrapaint/ui/brush_crosshair.py` crosshair patterns.
 - `scripts/dynamic_import_typing.py`: Instantiate an object, read its dynamic attributes, and add appropriate type hints

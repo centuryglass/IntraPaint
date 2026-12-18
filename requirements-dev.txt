@@ -26,3 +26,10 @@ pyinstaller==6.22.3
 
 # `pur -r requirements.txt` updates the pinned version numbers in place.
 pur==7.3.2
+
+# CI's pip-install job builds the sdist and the wheels with `python -m build`, then `auditwheel repair` gives the Linux
+# wheel a manylinux tag by copying in the libraries libmypaint links to. auditwheel needs patchelf, which has no Windows
+# wheel. None of them ship in the app or the bundles.
+build==1.6.1
+auditwheel==6.8.2; sys_platform == 'linux'
+patchelf==0.19.3.0; sys_platform == 'linux'
