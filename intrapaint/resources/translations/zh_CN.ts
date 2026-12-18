@@ -2421,12 +2421,12 @@
     <message>
         <location filename="../../config/key_config.py"/>
         <source>"{key_binding_name}" assigned unexpected modifier key "{key_value}", this may cause problems</source>
-        <translation type="unfinished"></translation>
+        <translation>“{key_binding_name}”被分配了意外的修饰键“{key_value}”，这可能会导致问题</translation>
     </message>
     <message>
         <location filename="../../config/key_config.py"/>
         <source>"{key_binding_name}" value "{key_value}" is not a recognized key</source>
-        <translation type="unfinished"></translation>
+        <translation>“{key_binding_name}”的值“{key_value}”不是可识别的按键</translation>
     </message>
     <message>
         <location filename="../../config/key_config.py"/>
@@ -2436,47 +2436,47 @@
     <message>
         <location filename="../../config/key_config.py"/>
         <source>"{key_str}" is also bound to: {key_names}</source>
-        <translation type="unfinished"></translation>
+        <translation>“{key_str}”也绑定到：{key_names}</translation>
     </message>
     <message>
         <location filename="../../config/key_config.py"/>
         <source>"{key_value}" is reserved for cancel, confirm or focus navigation, and can't be bound</source>
-        <translation type="unfinished"></translation>
+        <translation>“{key_value}”保留用于取消、确认或焦点切换，无法绑定</translation>
     </message>
     <message>
         <location filename="../../config/key_config.py"/>
         <source>These key bindings use keys reserved for cancel, confirm or focus navigation, and were removed:</source>
-        <translation type="unfinished"></translation>
+        <translation>以下快捷键使用了保留用于取消、确认或焦点切换的按键，已被移除：</translation>
     </message>
     <message>
         <location filename="../../config/key_config.py"/>
         <source>Digit keys choose options in the generated image selector, and type into number fields.</source>
-        <translation type="unfinished"></translation>
+        <translation>数字键用于在生成图像选择器中选择选项，以及在数值框中输入。</translation>
     </message>
     <message>
         <location filename="../../config/key_config.py"/>
         <source>Number fields, sliders and spin boxes with focus use this key to change their value.</source>
-        <translation type="unfinished"></translation>
+        <translation>获得焦点的数值框、滑块和微调框使用此键更改其值。</translation>
     </message>
     <message>
         <location filename="../../config/key_config.py"/>
         <source>Number fields with focus use this key: F2 opens text entry, and Space toggles the pressure link.</source>
-        <translation type="unfinished"></translation>
+        <translation>获得焦点的数值框使用此键：F2 打开文本输入，Space 切换笔压联动。</translation>
     </message>
     <message>
         <location filename="../../config/key_config.py"/>
         <source>Spin boxes with focus use this key to edit their text.</source>
-        <translation type="unfinished"></translation>
+        <translation>获得焦点的微调框使用此键编辑其文本。</translation>
     </message>
     <message>
         <location filename="../../config/key_config.py"/>
         <source>Text fields and spin boxes with focus use this shortcut to edit their text.</source>
-        <translation type="unfinished"></translation>
+        <translation>获得焦点的文本框和微调框使用此快捷键编辑其文本。</translation>
     </message>
     <message>
         <location filename="../../config/key_config.py"/>
         <source>The generated image selector uses this key to choose an option.</source>
-        <translation type="unfinished"></translation>
+        <translation>生成图像选择器使用此键选择选项。</translation>
     </message>
     <message>
         <location filename="../../controller/menus/edit_menu.py"/>
@@ -2502,697 +2502,703 @@
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Fixed angle modifier:</source>
-        <translation type="unfinished"></translation>
+        <translation>固定角度修饰键：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>When held, drawing tools will be constrained to a fixed angle.</source>
-        <translation type="unfinished"></translation>
+        <translation>按住时，绘图工具只能沿固定角度绘制。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Brush size drag modifier:</source>
-        <translation type="unfinished"></translation>
+        <translation>画笔大小拖动修饰键：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Held with the right mouse button, dragging in a brush tool sets the brush size from the drag distance. Escape restores the previous size. On Linux, some desktops (KDE Plasma, Xfce) use Alt+right-drag to resize windows, and the drag never reaches IntraPaint. Either change the desktop's window-resize modifier, or bind this to another modifier.</source>
-        <translation type="unfinished"></translation>
+        <translation>与鼠标右键一同按住时，在画笔类工具中拖动会按拖动距离设置画笔大小。按 Escape 恢复之前的大小。在 Linux 上，部分桌面环境（KDE Plasma、Xfce）使用 Alt+右键拖动来调整窗口大小，拖动不会传到 IntraPaint。请更改桌面环境调整窗口大小的修饰键，或将此项绑定到其他修饰键。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Pan view key:</source>
-        <translation type="unfinished"></translation>
+        <translation>平移视图键：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>While held, click and drag with the left mouse button to pan the image view. Ignored while a text field has focus.</source>
-        <translation type="unfinished"></translation>
+        <translation>按住时，用鼠标左键拖动可平移图像视图。文本框获得焦点时不起作用。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Navigation</source>
-        <translation type="unfinished"></translation>
+        <translation>导航</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Selection add modifier:</source>
-        <translation type="unfinished"></translation>
+        <translation>选区添加修饰键：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>When held as a selection gesture starts, the gesture adds to the selection whatever the selection mode is. Held together with the subtract modifier, the gesture intersects with the selection.</source>
-        <translation type="unfinished"></translation>
+        <translation>在选区操作开始时按住此键，无论选区模式如何，该操作都会添加到选区。与减去修饰键同时按住时，该操作与选区相交。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Selection subtract modifier:</source>
-        <translation type="unfinished"></translation>
+        <translation>选区减去修饰键：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>When held as a selection gesture starts, the gesture subtracts from the selection whatever the selection mode is. On Linux, many window managers (XFCE, Cinnamon, MATE, KDE Plasma 5) use Alt+drag to move windows, and the press never reaches IntraPaint. Either change the window manager's window-move modifier to Super, or bind this to another modifier such as Meta.</source>
-        <translation type="unfinished"></translation>
+        <translation>在选区操作开始时按住此键，无论选区模式如何，该操作都会从选区中减去。在 Linux 上，许多窗口管理器（XFCE、Cinnamon、MATE、KDE Plasma 5）使用 Alt+拖动来移动窗口，按下的操作不会传到 IntraPaint。请将窗口管理器移动窗口的修饰键改为 Super，或将此项绑定到其他修饰键，如 Meta。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Selection replace modifier:</source>
-        <translation type="unfinished"></translation>
+        <translation>选区替换修饰键：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>When held as a selection gesture starts, the gesture replaces the selection whatever the selection mode is. It takes priority over the add and subtract modifiers.</source>
-        <translation type="unfinished"></translation>
+        <translation>在选区操作开始时按住此键，无论选区模式如何，该操作都会替换选区。它优先于添加和减去修饰键。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Fixed aspect ratio modifier:</source>
-        <translation type="unfinished"></translation>
+        <translation>固定宽高比修饰键：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>When held, shape and transform tools will keep a fixed aspect ratio.</source>
-        <translation type="unfinished"></translation>
+        <translation>按住时，形状工具和变换工具保持固定宽高比。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Color picker override modifier:</source>
-        <translation type="unfinished"></translation>
+        <translation>取色器临时切换修饰键：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>When held, temporarily switch from the brush or fill tool to the color picker.</source>
-        <translation type="unfinished"></translation>
+        <translation>按住时，从画笔或填充工具临时切换到取色器。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Compare With Original Modifier:</source>
-        <translation type="unfinished"></translation>
+        <translation>与原图比较修饰键：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>While held in the generated image selector's single view, the original image content shows in place of the focused option.</source>
-        <translation type="unfinished"></translation>
+        <translation>在生成图像选择器的单张视图中按住时，以原始图像内容代替当前选项显示。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Context scroll modifier:</source>
-        <translation type="unfinished"></translation>
+        <translation>周边范围滚动修饰键：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>When held, the scroll wheel changes inpaint context over the image or the navigation panel, with any tool.</source>
-        <translation type="unfinished"></translation>
+        <translation>按住时，无论使用哪个工具，在图像或导航面板上滚动鼠标滚轮都会调整局部重绘的周边范围。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Zoom in:</source>
-        <translation type="unfinished"></translation>
+        <translation>放大：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Zoom in on image content</source>
-        <translation type="unfinished"></translation>
+        <translation>放大图像内容</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Zoom out:</source>
-        <translation type="unfinished"></translation>
+        <translation>缩小：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Zoom out on image content</source>
-        <translation type="unfinished"></translation>
+        <translation>缩小图像内容</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Toggle zoom:</source>
-        <translation type="unfinished"></translation>
+        <translation>切换缩放：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Switch between close-up and zoomed out views</source>
-        <translation type="unfinished"></translation>
+        <translation>在近距离视图和缩小视图之间切换</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Pan left/decrease width:</source>
-        <translation type="unfinished"></translation>
+        <translation>向左平移/减小宽度：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Scroll the image view left, or decrease layer width in the layer transformation and text tools.</source>
-        <translation type="unfinished"></translation>
+        <translation>向左滚动图像视图，或在变换图层工具和文字工具中减小图层宽度。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Pan right/increase width:</source>
-        <translation type="unfinished"></translation>
+        <translation>向右平移/增加宽度：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Scroll the image view right, or increase layer width in the layer transformation and text tools.</source>
-        <translation type="unfinished"></translation>
+        <translation>向右滚动图像视图，或在变换图层工具和文字工具中增加图层宽度。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Pan up/increase height:</source>
-        <translation type="unfinished"></translation>
+        <translation>向上平移/增加高度：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Scroll the image view up, or increase layer height in the layer transformation and text tools.</source>
-        <translation type="unfinished"></translation>
+        <translation>向上滚动图像视图，或在变换图层工具和文字工具中增加图层高度。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Pan down/decrease height:</source>
-        <translation type="unfinished"></translation>
+        <translation>向下平移/减小高度：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Scroll the image view down, or decrease layer height in the layer transformation and text tools.</source>
-        <translation type="unfinished"></translation>
+        <translation>向下滚动图像视图，或在变换图层工具和文字工具中减小图层高度。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Move left:</source>
-        <translation type="unfinished"></translation>
+        <translation>左移：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Move the generation area left, move active layer left, or view previous generated image option</source>
-        <translation type="unfinished"></translation>
+        <translation>将生成区域左移、将当前图层左移，或查看上一个生成图像选项</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Move left more:</source>
-        <translation type="unfinished"></translation>
+        <translation>大幅左移：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Same as "Move left", but in steps of 10 pixels.</source>
-        <translation type="unfinished"></translation>
+        <translatorcomment>glossary: not "Steps" - a step is a movement of 10 pixels, not a sampling step.</translatorcomment>
+        <translation>与“左移”相同，但以 10 像素为步长。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Move right:</source>
-        <translation type="unfinished"></translation>
+        <translation>右移：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Move the generation area right, move active layer right, or view next generated image option</source>
-        <translation type="unfinished"></translation>
+        <translation>将生成区域右移、将当前图层右移，或查看下一个生成图像选项</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Move right more:</source>
-        <translation type="unfinished"></translation>
+        <translation>大幅右移：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Same as "Move right", but in steps of 10 pixels.</source>
-        <translation type="unfinished"></translation>
+        <translatorcomment>glossary: not "Steps" - a step is a movement of 10 pixels, not a sampling step.</translatorcomment>
+        <translation>与“右移”相同，但以 10 像素为步长。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Move up:</source>
-        <translation type="unfinished"></translation>
+        <translation>上移：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Move the generation area up, move active layer up, or zoom in on first generated image option</source>
-        <translation type="unfinished"></translation>
+        <translation>将生成区域上移、将当前图层上移，或放大查看第一个生成图像选项</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Move up more:</source>
-        <translation type="unfinished"></translation>
+        <translation>大幅上移：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Same as "Move up", but in steps of 10 pixels.</source>
-        <translation type="unfinished"></translation>
+        <translatorcomment>glossary: not "Steps" - a step is a movement of 10 pixels, not a sampling step.</translatorcomment>
+        <translation>与“上移”相同，但以 10 像素为步长。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Move down:</source>
-        <translation type="unfinished"></translation>
+        <translation>下移：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Move the generation area down, move active layer down, or zoom to show all generated image options</source>
-        <translation type="unfinished"></translation>
+        <translation>将生成区域下移、将当前图层下移，或缩放以显示所有生成图像选项</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Move down more:</source>
-        <translation type="unfinished"></translation>
+        <translation>大幅下移：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Same as "Move down", but in steps of 10 pixels.</source>
-        <translation type="unfinished"></translation>
+        <translatorcomment>glossary: not "Steps" - a step is a movement of 10 pixels, not a sampling step.</translatorcomment>
+        <translation>与“下移”相同，但以 10 像素为步长。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Show/hide Layers panel:</source>
-        <translation type="unfinished"></translation>
+        <translation>显示/隐藏“图层”面板：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Show and focus the Layers panel, or hide it if it is showing</source>
-        <translation type="unfinished"></translation>
+        <translation>显示“图层”面板并使其获得焦点；若已显示，则将其隐藏</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Show/hide Navigation panel:</source>
-        <translation type="unfinished"></translation>
+        <translation>显示/隐藏“导航”面板：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Show and focus the Navigation panel, or hide it if it is showing</source>
-        <translation type="unfinished"></translation>
+        <translation>显示“导航”面板并使其获得焦点；若已显示，则将其隐藏</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Show/hide Tools panel:</source>
-        <translation type="unfinished"></translation>
+        <translation>显示/隐藏“工具”面板：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Show and focus the Tools panel, or hide it if it is showing</source>
-        <translation type="unfinished"></translation>
+        <translation>显示“工具”面板并使其获得焦点；若已显示，则将其隐藏</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Show/hide Image Generation panel:</source>
-        <translation type="unfinished"></translation>
+        <translation>显示/隐藏“图像生成”面板：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Show and focus the Image Generation panel, or hide it if it is showing</source>
-        <translation type="unfinished"></translation>
+        <translation>显示“图像生成”面板并使其获得焦点；若已显示，则将其隐藏</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Show/hide ControlNet panel:</source>
-        <translation type="unfinished"></translation>
+        <translation>显示/隐藏“ControlNet”面板：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Show and focus the ControlNet panel, or hide it if it is showing</source>
-        <translation type="unfinished"></translation>
+        <translation>显示“ControlNet”面板并使其获得焦点；若已显示，则将其隐藏</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Switch to the draw tool:</source>
-        <translation type="unfinished"></translation>
+        <translation>切换到绘图工具：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Activate the draw tool to draw into the image.</source>
-        <translation type="unfinished"></translation>
+        <translation>启用绘图工具，在图像上绘制。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Tool Selection</source>
-        <translation type="unfinished"></translation>
+        <translatorcomment>glossary: not "Selection" - the section of bindings that choose a tool, not an image selection (选区).</translatorcomment>
+        <translation>工具选择</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Switch to the eraser tool:</source>
-        <translation type="unfinished"></translation>
+        <translation>切换到橡皮擦工具：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Activate the eraser tool to erase image content.</source>
-        <translation type="unfinished"></translation>
+        <translation>启用橡皮擦工具，擦除图像内容。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Switch to the filter tool:</source>
-        <translation type="unfinished"></translation>
+        <translation>切换到滤镜画笔工具：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Activate the filter tool to apply image filters to brush strokes.</source>
-        <translation type="unfinished"></translation>
+        <translation>启用滤镜画笔工具，将图像滤镜应用到笔触上。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Switch to the smudge tool:</source>
-        <translation type="unfinished"></translation>
+        <translation>切换到涂抹工具：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Activate the smudge tool to smudge image content.</source>
-        <translation type="unfinished"></translation>
+        <translation>启用涂抹工具，涂抹图像内容。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Switch to the clone stamp tool:</source>
-        <translation type="unfinished"></translation>
+        <translation>切换到仿制图章工具：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Activate the clone stamp tool to copy image content.</source>
-        <translation type="unfinished"></translation>
+        <translation>启用仿制图章工具，复制图像内容。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Switch to the color picker tool:</source>
-        <translation type="unfinished"></translation>
+        <translation>切换到取色器：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Activate the color picker tool to change the brush color.</source>
-        <translation type="unfinished"></translation>
+        <translation>启用取色器，更改画笔颜色。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Switch to the layer transformation tool:</source>
-        <translation type="unfinished"></translation>
+        <translation>切换到变换图层工具：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Activate the layer transformation tool to move, scale, or rotate layers.</source>
-        <translation type="unfinished"></translation>
+        <translation>启用变换图层工具，移动、缩放或旋转图层。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Switch to the selection brush tool:</source>
-        <translation type="unfinished"></translation>
+        <translation>切换到选区画笔工具：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Activate the selection brush tool to mark areas for editing.</source>
-        <translation type="unfinished"></translation>
+        <translation>启用选区画笔工具，标记要编辑的区域。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Switch to the magic wand tool:</source>
-        <translation type="unfinished"></translation>
+        <translation>切换到魔棒工具：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Activate the magic wand tool to select areas of similar color.</source>
-        <translation type="unfinished"></translation>
+        <translation>启用魔棒工具，选择颜色相近的区域。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Switch to the shape selection tool:</source>
-        <translation type="unfinished"></translation>
+        <translation>切换到矩形/椭圆选区工具：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Activate the shape selection tool to mark areas for editing.</source>
-        <translation type="unfinished"></translation>
+        <translation>启用矩形/椭圆选区工具，标记要编辑的区域。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Switch to the free selection tool:</source>
-        <translation type="unfinished"></translation>
+        <translation>切换到自由选区工具：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Activate the free selection tool to mark areas for editing.</source>
-        <translation type="unfinished"></translation>
+        <translation>启用自由选区工具，标记要编辑的区域。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Switch to the fill tool:</source>
-        <translation type="unfinished"></translation>
+        <translation>切换到填充工具：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Activate the fill tool to fill areas with solid colors.</source>
-        <translation type="unfinished"></translation>
+        <translation>启用填充工具，用纯色填充区域。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Switch to the text tool:</source>
-        <translation type="unfinished"></translation>
+        <translation>切换到文字工具：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Activate the text tool.</source>
-        <translation type="unfinished"></translation>
+        <translation>启用文字工具。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Switch to the shape drawing tool:</source>
-        <translation type="unfinished"></translation>
+        <translation>切换到形状工具：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Activate the shape drawing tool.</source>
-        <translation type="unfinished"></translation>
+        <translation>启用形状工具。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Switch to the generation area tool:</source>
-        <translation type="unfinished"></translation>
+        <translation>切换到生成区域工具：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Activate the generation area tool to pick an image area for AI image generation.</source>
-        <translation type="unfinished"></translation>
+        <translation>启用生成区域工具，选择用于 AI 图像生成的图像区域。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Previous generation area size:</source>
-        <translation type="unfinished"></translation>
+        <translation>上一个生成区域大小：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Switch the generation area back to the size used before the current one. Pressing it again switches back.</source>
-        <translation type="unfinished"></translation>
+        <translation>将生成区域切换回当前大小之前使用的大小。再按一次可切换回来。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Switch to the brush tool:</source>
-        <translation type="unfinished"></translation>
+        <translation>切换到画笔工具：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Activate the brush tool to paint into the image.</source>
-        <translation type="unfinished"></translation>
+        <translation>启用画笔工具，在图像上绘画。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Decrease brush size:</source>
-        <translation type="unfinished"></translation>
+        <translation>减小画笔大小：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Decrease the size of the active brush</source>
-        <translation type="unfinished"></translation>
+        <translation>减小当前画笔的大小</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Tool Shortcuts</source>
-        <translation type="unfinished"></translation>
+        <translation>工具快捷键</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Increase brush size:</source>
-        <translation type="unfinished"></translation>
+        <translation>增大画笔大小：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Increase the size of the active brush</source>
-        <translation type="unfinished"></translation>
+        <translation>增大当前画笔的大小</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Decrease brush opacity:</source>
-        <translation type="unfinished"></translation>
+        <translation>降低画笔不透明度：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Decrease the opacity of the active brush</source>
-        <translation type="unfinished"></translation>
+        <translation>降低当前画笔的不透明度</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Increase brush opacity:</source>
-        <translation type="unfinished"></translation>
+        <translation>提高画笔不透明度：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Increase the opacity of the active brush</source>
-        <translation type="unfinished"></translation>
+        <translation>提高当前画笔的不透明度</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Set brush opacity to 10%:</source>
-        <translation type="unfinished"></translation>
+        <translation>将画笔不透明度设为 10%：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Set the opacity of the active brush to 10%.</source>
-        <translation type="unfinished"></translation>
+        <translation>将当前画笔的不透明度设为 10%。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Set brush opacity to 20%:</source>
-        <translation type="unfinished"></translation>
+        <translation>将画笔不透明度设为 20%：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Set the opacity of the active brush to 20%.</source>
-        <translation type="unfinished"></translation>
+        <translation>将当前画笔的不透明度设为 20%。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Set brush opacity to 30%:</source>
-        <translation type="unfinished"></translation>
+        <translation>将画笔不透明度设为 30%：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Set the opacity of the active brush to 30%.</source>
-        <translation type="unfinished"></translation>
+        <translation>将当前画笔的不透明度设为 30%。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Set brush opacity to 40%:</source>
-        <translation type="unfinished"></translation>
+        <translation>将画笔不透明度设为 40%：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Set the opacity of the active brush to 40%.</source>
-        <translation type="unfinished"></translation>
+        <translation>将当前画笔的不透明度设为 40%。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Set brush opacity to 50%:</source>
-        <translation type="unfinished"></translation>
+        <translation>将画笔不透明度设为 50%：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Set the opacity of the active brush to 50%.</source>
-        <translation type="unfinished"></translation>
+        <translation>将当前画笔的不透明度设为 50%。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Set brush opacity to 60%:</source>
-        <translation type="unfinished"></translation>
+        <translation>将画笔不透明度设为 60%：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Set the opacity of the active brush to 60%.</source>
-        <translation type="unfinished"></translation>
+        <translation>将当前画笔的不透明度设为 60%。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Set brush opacity to 70%:</source>
-        <translation type="unfinished"></translation>
+        <translation>将画笔不透明度设为 70%：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Set the opacity of the active brush to 70%.</source>
-        <translation type="unfinished"></translation>
+        <translation>将当前画笔的不透明度设为 70%。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Set brush opacity to 80%:</source>
-        <translation type="unfinished"></translation>
+        <translation>将画笔不透明度设为 80%：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Set the opacity of the active brush to 80%.</source>
-        <translation type="unfinished"></translation>
+        <translation>将当前画笔的不透明度设为 80%。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Set brush opacity to 90%:</source>
-        <translation type="unfinished"></translation>
+        <translation>将画笔不透明度设为 90%：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Set the opacity of the active brush to 90%.</source>
-        <translation type="unfinished"></translation>
+        <translation>将当前画笔的不透明度设为 90%。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Set brush opacity to 100%:</source>
-        <translation type="unfinished"></translation>
+        <translation>将画笔不透明度设为 100%：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Set the opacity of the active brush to 100%.</source>
-        <translation type="unfinished"></translation>
+        <translation>将当前画笔的不透明度设为 100%。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Decrease brush hardness:</source>
-        <translation type="unfinished"></translation>
+        <translation>降低画笔硬度：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Decrease the hardness of the active brush</source>
-        <translation type="unfinished"></translation>
+        <translation>降低当前画笔的硬度</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Increase brush hardness:</source>
-        <translation type="unfinished"></translation>
+        <translation>提高画笔硬度：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Increase the hardness of the active brush</source>
-        <translation type="unfinished"></translation>
+        <translation>提高当前画笔的硬度</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Rotate layer counter-clockwise/text size down:</source>
-        <translation type="unfinished"></translation>
+        <translation>逆时针旋转图层/减小字号：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Rotates the layer when the layer transformation tool is active, or decrease font size in the text tool.</source>
-        <translation type="unfinished"></translation>
+        <translation>变换图层工具启用时旋转图层，或在文字工具中减小字号。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Rotate layer clockwise/text size up:</source>
-        <translation type="unfinished"></translation>
+        <translation>顺时针旋转图层/增大字号：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Rotates the layer when the layer transformation tool is active, or increase font size in the text tool.</source>
-        <translation type="unfinished"></translation>
+        <translation>变换图层工具启用时旋转图层，或在文字工具中增大字号。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Cycle selection mode</source>
-        <translation type="unfinished"></translation>
+        <translation>循环切换选区模式</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Steps the selection mode through Replace, Add, Subtract and Intersect while a selection tool is active.</source>
-        <translation type="unfinished"></translation>
+        <translatorcomment>glossary: not "Steps" - "steps through" means cycling through the modes, not sampling steps.</translatorcomment>
+        <translation>选区工具启用时，依次在“替换”“添加”“减去”“相交”之间切换选区模式。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Toggle sample merged</source>
-        <translation type="unfinished"></translation>
+        <translation>切换合并采样</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Toggles the Sample merged option while the magic wand or clone stamp tool is active. Unbound by default.</source>
-        <translation type="unfinished"></translation>
+        <translation>魔棒或仿制图章工具启用时，切换“合并采样”选项。默认未绑定。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Toggle selection shape</source>
-        <translation type="unfinished"></translation>
+        <translation>切换选区形状</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Switches between rectangle and ellipse while the shape selection tool is active. Pressing the shape selection tool's own key again does the same. Unbound by default.</source>
-        <translation type="unfinished"></translation>
+        <translation>矩形/椭圆选区工具启用时，在矩形和椭圆之间切换。再次按下该工具自身的按键效果相同。默认未绑定。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
@@ -3222,7 +3228,7 @@
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Save the image to its current file, or choose a file if it has none.</source>
-        <translation type="unfinished"></translation>
+        <translation>将图像保存到其当前文件；若图像尚无文件，则选择一个文件。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
@@ -3232,7 +3238,7 @@
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Save the image to a new file, in any supported image format or .ora.</source>
-        <translation type="unfinished"></translation>
+        <translation>将图像保存为新文件，可使用任何支持的图像格式或 .ora 格式。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
@@ -4210,12 +4216,12 @@
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Refresh model lists</source>
-        <translation type="unfinished"></translation>
+        <translation>刷新模型列表</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Reload the Stable Diffusion server's model lists, to show models added since connecting.</source>
-        <translation type="unfinished"></translation>
+        <translation>重新加载 Stable Diffusion 服务器的模型列表，以显示连接后新增的模型。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
