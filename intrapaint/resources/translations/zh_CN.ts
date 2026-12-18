@@ -833,6 +833,16 @@
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
+        <source>Apply model presets:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/application_config_definitions.json"/>
+        <source>When choosing a Stable Diffusion model that has recommended settings, whether to apply them: always, never, or ask every time.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/application_config_definitions.json"/>
         <source>Warn when cropping deletes layers:</source>
         <translation>裁剪会删除图层时警告：</translation>
     </message>
@@ -4516,6 +4526,29 @@
     <message>
         <location filename="../../controller/image_generation/glid3_xl_generator.py"/>
         <source>Missing required {repo_name} repository, please run `git clone {repo_url}` within the IntraPaint directory.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>controller.image_generation.model_presets</name>
+    <message>
+        <location filename="../../controller/image_generation/model_presets.py"/>
+        <source>Apply recommended settings?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../controller/image_generation/model_presets.py"/>
+        <source>{model} works best with different settings. Applying them makes these changes:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../controller/image_generation/model_presets.py"/>
+        <source>{setting} {old_value} → {new_value}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../controller/image_generation/model_presets.py"/>
+        <source>Apply</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
