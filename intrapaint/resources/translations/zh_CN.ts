@@ -2552,7 +2552,7 @@
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>When held as a selection gesture starts, the gesture subtracts from the selection whatever the selection mode is. On Linux, many window managers (XFCE, Cinnamon, MATE, KDE Plasma 5) use Alt+drag to move windows, and the press never reaches IntraPaint. Either change the window manager's window-move modifier to Super, or bind this to another modifier such as Meta.</source>
-        <translation>在选区操作开始时按住此键，无论选区模式如何，该操作都会从选区中减去。在 Linux 上，许多窗口管理器（XFCE、Cinnamon、MATE、KDE Plasma 5）使用 Alt+拖动来移动窗口，按下的操作不会传到 IntraPaint。请将窗口管理器移动窗口的修饰键改为 Super，或将此项绑定到其他修饰键，如 Meta。</translation>
+        <translation>在选区操作开始时按住此键，无论选区模式如何，该操作都会从选区中减去。在 Linux 上，许多窗口管理器（XFCE、Cinnamon、MATE、KDE Plasma 5）使用 Alt+拖动来移动窗口，按下操作不会传到 IntraPaint。请将窗口管理器移动窗口的修饰键改为 Super，或将此项绑定到其他修饰键，如 Meta。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
@@ -2572,7 +2572,7 @@
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>When held, shape and transform tools will keep a fixed aspect ratio.</source>
-        <translation>按住时，形状工具和变换工具保持固定宽高比。</translation>
+        <translation>按住时，形状工具和变换图层工具保持固定宽高比。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
@@ -2587,7 +2587,7 @@
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Compare With Original Modifier:</source>
-        <translation>与原图比较修饰键：</translation>
+        <translation>与原图对比修饰键：</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
@@ -2632,7 +2632,7 @@
     <message>
         <location filename="../config/key_config_definitions.json"/>
         <source>Switch between close-up and zoomed out views</source>
-        <translation>在近距离视图和缩小视图之间切换</translation>
+        <translation>在放大视图和缩小视图之间切换</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>

@@ -362,7 +362,9 @@ PyMarkdown can make itself. It runs on every change, including Markdown-only one
     Fixes to tests, comments and code the PR itself adds stay in that PR.
   - Closely related bugs share one PR when one changelog line describes them all, such as a second bug the first one
     hid. Fix them together.
-- **A PR closing an issue says `Closes #NN` in its description.**
+- **A PR closing an issue says `Closes #NN` in its description.** Any other issue it names, it names without a
+  closing keyword (close, fix or resolve, in any form) before the number. GitHub closes an issue on merge when
+  one precedes it anywhere in the description, as in "part 2 closes #NN".
 - **Subscribing to your own PR's activity is optional** (`subscribe_pr_activity`). The maintainer also tells you when a
   PR needs further work. A subscribed agent answers review comments and handles CI failures by the next two rules.
 - **When CI fails on your PR, fix it if your changes caused it.** Push the fix; don't wait for review. A failure your
