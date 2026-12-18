@@ -12,7 +12,7 @@ from PySide6.QtGui import QImage
 from PySide6.QtWidgets import QApplication, QWidget
 from sd_backend_client import A1111Webservice, AuthError, BackendTimeoutError, ControlNetPreprocessor, ControlTypeDef, \
     DiffusionRequestBody, SDBackendError
-from sd_backend_client.api.webui.response_formats import GenerationInfoData
+from sd_backend_client.api.webui.response_formats import GenerationInfoData, ModelInfo
 
 from intrapaint.config.a1111_config import A1111Config
 from intrapaint.config.application_config import AppConfig
@@ -27,7 +27,8 @@ from intrapaint.controller.image_generation.sd_adapters.params_adapter import ap
     build_webui_body, build_upscale_params, SCHEDULER_AUTOMATIC
 from intrapaint.controller.image_generation.variation_sweep import VariationSweep
 from intrapaint.config.saved_backends import KIND_WEBUI
-from intrapaint.controller.image_generation.sd_generator import STABLE_DIFFUSION_CONFIG_CATEGORY, SDGenerator
+from intrapaint.controller.image_generation.model_lists import ModelLists
+from intrapaint.controller.image_generation.sd_generator import SDClient, STABLE_DIFFUSION_CONFIG_CATEGORY, SDGenerator
 from intrapaint.controller.menus.generation_menu import MENU_GENERATION
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.modal.modal_utils import show_error_dialog
@@ -91,6 +92,8 @@ class SDWebUIGenerator(SDGenerator):
         self._a1111_config = ConfigRef(a1111_config)
         self._webservice: Optional[A1111Webservice] = create_webservice(self.server_url)
         self._style_window: Optional[PromptStyleWindow] = None
+        # The server's checkpoints, which `Cache.SD_MODEL` names by `model_name` and the server's setting by `title`:
+        self._webui_models: list[ModelInfo] = []
 
     def get_display_name(self) -> str:
         """Returns a display name identifying the generator."""
@@ -217,8 +220,8 @@ class SDWebUIGenerator(SDGenerator):
             webui_config = self._a1111_config()
             webui_config.load_all(self._webservice)
             current_model_title = webui_config.get(A1111Config.SD_MODEL_CHECKPOINT)
-            model_options = self._webservice.get_models()
-            for model in model_options:
+            self._webui_models = self._webservice.get_models()
+            for model in self._webui_models:
                 if model.title == current_model_title:
                     cache.set(Cache.SD_MODEL, model.model_name)
                     break
@@ -228,7 +231,7 @@ class SDWebUIGenerator(SDGenerator):
                     return
                 assert self._webservice is not None
                 webui_config.load_all(self._webservice)
-                for model_option in model_options:
+                for model_option in self._webui_models:
                     if model_option.model_name == model_name:
                         if model_option.title != webui_config.get(A1111Config.SD_MODEL_CHECKPOINT):
                             remote_setting_change = {A1111Config.SD_MODEL_CHECKPOINT: model_option.title}
@@ -243,7 +246,7 @@ class SDWebUIGenerator(SDGenerator):
             def _update_local_model_selection(selected_model_title: str) -> None:
                 if not self._connected:
                     return
-                for model_option in model_options:
+                for model_option in self._webui_models:
                     if model_option.title == selected_model_title:
                         cache.set(Cache.SD_MODEL, model_option.model_name)
                         return
@@ -284,8 +287,33 @@ class SDWebUIGenerator(SDGenerator):
         except SDBackendError as err:
             logger.error(f'error loading prompt styles from {self._server_url}: {err}')
 
+    def _fetch_model_lists(self, webservice: SDClient, include_controlnet: bool) -> ModelLists:
+        """Asks the server to rescan its checkpoints and LoRAs, then reads the model lists. Its `backend_data` is the
+        checkpoint list for `_webui_models`."""
+        assert isinstance(webservice, A1111Webservice)
+        webservice.refresh_checkpoints()
+        webservice.refresh_loras()
+        models = webservice.get_models()
+        options: dict[str, list[Any]] = {
+            Cache.SD_MODEL: [model.model_name for model in models],
+            Cache.LORA_MODELS: [cast(dict[str, str], lora.model_dump()) for lora in webservice.get_loras()],
+            Cache.GENERATOR_SCALING_MODES: [upscaler.name for upscaler in webservice.get_upscalers()]
+        }
+        if not include_controlnet:
+            return ModelLists(options, backend_data=models)
+        return ModelLists(options,
+                          controlnet_models=webservice.get_controlnet_models().model_list,
+                          controlnet_types=cast(dict[str, ControlTypeDef],
+                                                webservice.get_controlnet_type_categories()),
+                          backend_data=models)
+
+    def _store_backend_data(self, backend_data: Any) -> None:
+        """Keeps the refreshed checkpoint list, which the `Cache.SD_MODEL` sync looks names up in."""
+        self._webui_models = cast(list[ModelInfo], backend_data)
+
     def clear_cached_generator_data(self) -> None:
         """Clear any cached data specific to this image generator."""
+        self._webui_models = []
         cache = self._cache()
         for list_key in (Cache.SCRIPTS_TXT2IMG, Cache.SCRIPTS_IMG2IMG, Cache.STYLES):
             cache.set(list_key, [])

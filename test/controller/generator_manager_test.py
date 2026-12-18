@@ -21,8 +21,8 @@ from intrapaint.controller.image_generation.backend_install import backend_insta
 from intrapaint.controller.image_generation.backend_install.backend_launcher import BackendLauncher
 from intrapaint.controller.image_generation.backend_install.install_engine import Accelerator
 from intrapaint.controller.image_generation.backend_install.install_manifest import load_install_manifest
-from intrapaint.controller.image_generation.backend_install.model_downloader import DownloadResult, \
-    ModelDownloader, is_downloaded
+from intrapaint.controller.image_generation.backend_install.model_downloader import DownloadOutcome, \
+    DownloadResult, ModelDownloader, is_downloaded
 from intrapaint.controller.image_generation.backend_install.managed_comfyui import PendingInstall, \
     new_install_dict, pending_install
 from intrapaint.controller.image_generation.backend_status import BackendState, BackendStatus
@@ -750,6 +750,23 @@ class GeneratorManagerTest(IntraPaintTestCase):
         self.assertEqual(self.download.calls[0]['url'], MODEL.file.url)
         self.assertTrue(is_downloaded(install_path, MODEL))
         self.assertNotIn('Downloading', window.backend_page().models_section().summary())
+
+    def test_finished_download_refreshes_the_connected_backend(self) -> None:
+        """A download that succeeds into the connected backend refreshes its model lists. A failed download, or one
+        into another backend, doesn't."""
+        generators = self.manager.generators
+        connected = SavedBackend.create(KIND_COMFYUI, 'http://box:8188')
+        other = SavedBackend.create(KIND_COMFYUI, 'http://other:8188')
+        finished = self.manager.downloader.download_finished
+        with self._connect_offline(generators.sd_comfyui), \
+                patch.object(generators.sd_comfyui, 'refresh_model_lists') as refresh:
+            self.manager.load_backend(connected)
+            finished.emit(other.id, DownloadOutcome(MODEL, DownloadResult.SUCCEEDED))
+            finished.emit(connected.id, DownloadOutcome(MODEL, DownloadResult.FAILED, 'network error'))
+            refresh.assert_not_called()
+            finished.emit(connected.id, DownloadOutcome(MODEL, DownloadResult.SUCCEEDED))
+            refresh.assert_called_once_with()
+            self.manager.load_image_generator(generators.test)
 
     def test_reopened_window_shows_a_running_download(self) -> None:
         """A download that began before the window was rebuilt shows its progress once the window reopens, and

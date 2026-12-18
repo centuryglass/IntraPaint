@@ -9,6 +9,7 @@ from sd_backend_client.api.comfyui_webservice import ComfyEndpoints, ComfyModelT
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.controller.image_generation.sd_comfyui_generator import SDComfyUIGenerator
+from intrapaint.ui.panel.controlnet_panel import ControlNetPanel
 from intrapaint.util.application_state import APP_STATE_EDITING, APP_STATE_LOADING
 from intrapaint.util.shared_constants import EDIT_MODE_TXT2IMG
 from intrapaint.util.shared_text import ERROR_MESSAGE_TIMEOUT
@@ -23,6 +24,10 @@ MODEL_CONFIGS = ['v2-inference.yaml', 'v1-inference.yaml']
 HYPERNETWORKS = ['zeta.pt', 'alpha.pt']
 SAMPLERS = ['euler', 'dpmpp_2m']
 SCHEDULERS = ['normal', 'karras']
+NEW_CHECKPOINT = 'juggernaut_xl.safetensors'
+NEW_LORA_FILE = 'new_lora.safetensors'
+NEW_MODEL_CONFIG = 'v1-inpainting-inference.yaml'
+NEW_CONTROLNET = 'control_v11f1e_sd15_tile_new.safetensors'
 
 KSAMPLER_INFO = {'KSampler': {
     'input': {'required': {'sampler_name': [SAMPLERS], 'scheduler': [SCHEDULERS]}},
@@ -211,3 +216,116 @@ class SDComfyUIGeneratorBackendTest(SdGeneratorTestCase):
         with self.assertLogs('intrapaint.controller.image_generation.sd_generator', 'ERROR'):
             generator.cancel_generation()
         handle.cancel.assert_called_once()
+
+    # Model list refresh:
+
+    def _connect(self) -> SDComfyUIGenerator:
+        """Connects the generator to the fake backend, with its requests and refreshes run in place."""
+        generator = self._comfyui_generator()
+        generator._window = mock.MagicMock()  # pylint: disable=protected-access
+        generator._task_runner = lambda work, on_done: on_done(work())  # pylint: disable=protected-access
+        with mock.patch.object(generator, 'is_available', return_value=True):
+            self.assertTrue(generator.configure_or_connect())
+        return generator
+
+    @staticmethod
+    def _defer_refreshes(generator: SDComfyUIGenerator) -> list[tuple[Any, Any]]:
+        """Makes the generator queue each refresh's work and callback in the returned list instead of running them."""
+        pending: list[tuple[Any, Any]] = []
+
+        def _queue(work: Any, on_done: Any) -> None:
+            pending.append((work, on_done))
+        generator._task_runner = _queue  # pylint: disable=protected-access
+        return pending
+
+    def _add_models(self) -> None:
+        """Lists a new checkpoint, LoRA, model config and ControlNet model."""
+        backend = self.backend
+        backend.route('GET', _models_endpoint(ComfyModelType.CHECKPOINT), [*CHECKPOINTS, NEW_CHECKPOINT])
+        backend.route('GET', _models_endpoint(ComfyModelType.LORA), [*LORA_FILES, NEW_LORA_FILE])
+        backend.route('GET', _models_endpoint(ComfyModelType.CONFIG), [*MODEL_CONFIGS, NEW_MODEL_CONFIG])
+        backend.route('GET', _models_endpoint(ComfyModelType.CONTROLNET), [CANNY_MODEL, TILE_MODEL, NEW_CONTROLNET])
+
+    def test_refresh_model_lists_adds_new_models(self) -> None:
+        """A refresh lists models added since connecting, and keeps the selected checkpoint and model config."""
+        generator = self._connect()
+        cache = self.cache
+        cache.set(Cache.SD_MODEL, CHECKPOINTS[1])
+        cache.set(Cache.COMFYUI_MODEL_CONFIG, MODEL_CONFIGS[0])
+        self._add_models()
+        generator.refresh_model_lists()
+        self.assertIn(NEW_CHECKPOINT, cache.get_options(Cache.SD_MODEL))
+        self.assertEqual(cache.get(Cache.SD_MODEL), CHECKPOINTS[1])
+        self.assertIn(NEW_MODEL_CONFIG, cache.get_options(Cache.COMFYUI_MODEL_CONFIG))
+        self.assertEqual(cache.get_options(Cache.COMFYUI_MODEL_CONFIG)[0], 'auto')
+        self.assertEqual(cache.get(Cache.COMFYUI_MODEL_CONFIG), MODEL_CONFIGS[0])
+        self.assertIn('new_lora', [lora['name'] for lora in cache.get(Cache.LORA_MODELS)])
+        panel = generator.get_controlnet_panel()
+        assert isinstance(panel, ControlNetPanel)
+        controlnet_types = panel._control_types  # pylint: disable=protected-access
+        self.assertIn(NEW_CONTROLNET, controlnet_types['All']['model_list'])
+        self.assertIn(NEW_CONTROLNET, cache.get(Cache.SD_UPSCALING_CONTROLNET_TILE_MODELS))
+
+    def test_refresh_model_lists_drops_removed_selection(self) -> None:
+        """A refresh that no longer lists the selected checkpoint selects one it lists."""
+        generator = self._connect()
+        cache = self.cache
+        cache.set(Cache.SD_MODEL, CHECKPOINTS[1])
+        self.backend.route('GET', _models_endpoint(ComfyModelType.CHECKPOINT), [CHECKPOINTS[0]])
+        generator.refresh_model_lists()
+        self.assertEqual(cache.get_options(Cache.SD_MODEL), [CHECKPOINTS[0]])
+        self.assertEqual(cache.get(Cache.SD_MODEL), CHECKPOINTS[0])
+
+    def test_failed_refresh_keeps_lists(self) -> None:
+        """A refresh whose request fails logs the error and leaves every list as it was."""
+        generator = self._connect()
+        cache = self.cache
+        before = self.cache_values()
+        options_before = cache.get_options(Cache.SD_MODEL)
+        self._add_models()
+        self.backend.route('GET', _models_endpoint(ComfyModelType.LORA), _server_error)
+        with self.assertLogs('intrapaint.controller.image_generation.sd_generator', 'ERROR'):
+            generator.refresh_model_lists()
+        self.assertEqual(self.cache_values(), before)
+        self.assertEqual(cache.get_options(Cache.SD_MODEL), options_before)
+
+    def test_refresh_after_disconnect_is_dropped(self) -> None:
+        """A refresh that finishes after the generator disconnected changes nothing."""
+        generator = self._connect()
+        pending = self._defer_refreshes(generator)
+        self._add_models()
+        generator.refresh_model_lists()
+        self.assertEqual(len(pending), 1)
+        work, on_done = pending[0]
+        result = work()
+        # No menus were built, so there are none to clear:
+        with mock.patch.object(generator, 'clear_menus'):
+            generator.disconnect_or_disable()
+        before = self.cache_values()
+        on_done(result)
+        self.assertEqual(self.cache_values(), before)
+        self.assertNotIn(NEW_CHECKPOINT, self.cache.get_options(Cache.SD_MODEL))
+
+    def test_refresh_requested_during_refresh_runs_after_it(self) -> None:
+        """Refreshing while a refresh runs starts one more refresh once it finishes, not one per request."""
+        generator = self._connect()
+        pending = self._defer_refreshes(generator)
+        generator.refresh_model_lists()
+        generator.refresh_model_lists()
+        generator.refresh_model_lists()
+        self.assertEqual(len(pending), 1)
+        self._add_models()
+        work, on_done = pending.pop()
+        on_done(work())
+        self.assertEqual(len(pending), 1)
+        work, on_done = pending.pop()
+        on_done(work())
+        self.assertEqual(pending, [])
+        self.assertIn(NEW_CHECKPOINT, self.cache.get_options(Cache.SD_MODEL))
+
+    def test_refresh_while_disconnected_does_nothing(self) -> None:
+        """Refreshing a generator that isn't connected sends no request."""
+        generator = self._comfyui_generator()
+        generator._task_runner = mock.MagicMock()  # pylint: disable=protected-access
+        generator.refresh_model_lists()
+        generator._task_runner.assert_not_called()  # type: ignore # pylint: disable=protected-access

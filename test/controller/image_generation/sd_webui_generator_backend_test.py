@@ -30,6 +30,9 @@ LORA = {'name': 'detail_lora', 'alias': 'detail', 'path': '/models/Lora/detail_l
 STYLE = {'name': 'cinematic', 'prompt': 'cinematic {prompt}', 'negative_prompt': 'cartoon'}
 CAPTION = 'a lighthouse on a rocky cliff'
 INTERROGATE_MODEL = 'deepdanbooru'
+NEW_MODEL_NAME = 'juggernaut_xl'
+NEW_MODEL_TITLE = 'juggernaut_xl.safetensors [a1b2c3d4e5]'
+NEW_LORA = {'name': 'new_lora', 'alias': 'new', 'path': '/models/Lora/new_lora.safetensors'}
 
 
 def _server_error(_arguments: dict[str, Any]) -> FakeResponse:
@@ -155,6 +158,30 @@ class SDWebUIGeneratorBackendTest(SdGeneratorTestCase):
         self.assertEqual(posts[1][A1111Config.CLIP_STOP_AT_LAST_LAYERS], 3)
         self.assertEqual(self.a1111_config.get(A1111Config.SD_MODEL_CHECKPOINT), MODEL_TITLES[1])
         self.assertEqual(self.a1111_config.get(A1111Config.CLIP_STOP_AT_LAST_LAYERS), 3)
+
+    def test_refresh_model_lists_rescans_and_syncs_new_checkpoint(self) -> None:
+        """A refresh asks the WebUI to rescan its checkpoints and LoRAs, lists what it finds, and a checkpoint added
+        since connecting can be selected on the server."""
+        self._connect_settings()
+        generator = self.generator
+        assert isinstance(generator, SDWebUIGenerator)
+        generator._task_runner = lambda work, on_done: on_done(work())  # pylint: disable=protected-access
+        backend = self.backend
+        backend.route('POST', Endpoints.REFRESH_CKPT, {})
+        backend.route('POST', Endpoints.REFRESH_LORA, {})
+        backend.route('GET', Endpoints.SD_MODELS, [
+            {'title': title, 'model_name': name, 'filename': f'/models/Stable-diffusion/{name}.safetensors'}
+            for title, name in zip([*MODEL_TITLES, NEW_MODEL_TITLE], [*MODEL_NAMES, NEW_MODEL_NAME])])
+        backend.route('GET', Endpoints.LORA_MODELS, [LORA, NEW_LORA])
+        generator.refresh_model_lists()
+        self.assertEqual([request.endpoint for request in backend.posts()],
+                         [Endpoints.REFRESH_CKPT, Endpoints.REFRESH_LORA])
+        cache = self.cache
+        self.assertIn(NEW_MODEL_NAME, cache.get_options(Cache.SD_MODEL))
+        self.assertEqual(cache.get(Cache.SD_MODEL), MODEL_NAMES[0])
+        self.assertIn(NEW_LORA['name'], [lora['name'] for lora in cache.get(Cache.LORA_MODELS)])
+        cache.set(Cache.SD_MODEL, NEW_MODEL_NAME)
+        self.assertEqual(self._option_posts()[-1][A1111Config.SD_MODEL_CHECKPOINT], NEW_MODEL_TITLE)
 
     def test_webui_setting_changes_reach_the_cache_without_echo(self) -> None:
         """A model or clip skip change loaded from the WebUI updates the cached selection and sends nothing back."""

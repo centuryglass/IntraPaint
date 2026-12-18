@@ -23,7 +23,8 @@ from intrapaint.controller.image_generation.sd_adapters.params_adapter import ap
     build_comfy_params, build_upscale_params
 from intrapaint.controller.image_generation.image_generator import GENERATION_BACKDROP_COLOR
 from intrapaint.config.saved_backends import KIND_COMFYUI
-from intrapaint.controller.image_generation.sd_generator import SDGenerator, STABLE_DIFFUSION_CONFIG_CATEGORY
+from intrapaint.controller.image_generation.model_lists import ModelLists
+from intrapaint.controller.image_generation.sd_generator import SDClient, SDGenerator, STABLE_DIFFUSION_CONFIG_CATEGORY
 from intrapaint.controller.menus.generation_menu import MENU_GENERATION
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.modal.settings_modal import SettingsModal
@@ -62,6 +63,19 @@ COMFYUI_SEED_LIMIT = 2 ** 64
 
 def _option_names(options: list[BackendOption]) -> list[str]:
     return [option.name for option in options]
+
+
+def _lora_info(lora_files: list[str]) -> list[dict[str, str]]:
+    """Returns the `Cache.LORA_MODELS` entries for LoRA file names, each named by its file name without extension."""
+    lora_info: list[dict[str, str]] = []
+    for lora_file in lora_files:
+        name = lora_file[:lora_file.rindex('.')] if '.' in lora_file else lora_file
+        lora_info.append({
+            LORA_KEY_NAME: name,
+            LORA_KEY_ALIAS: name,
+            LORA_KEY_PATH: lora_file
+        })
+    return lora_info
 
 
 class SDComfyUIGenerator(SDGenerator):
@@ -154,19 +168,7 @@ class SDComfyUIGenerator(SDGenerator):
         """Return available LoRA model extensions."""
         assert self._webservice is not None
         try:
-            lora_names = _option_names(self._webservice.list_loras())
-            lora_info: list[dict[str, str]] = []
-            for lora_file in lora_names:
-                if '.' in lora_file:
-                    name = lora_file[:lora_file.rindex('.')]
-                else:
-                    name = lora_file
-                lora_info.append({
-                    LORA_KEY_NAME: name,
-                    LORA_KEY_ALIAS: name,
-                    LORA_KEY_PATH: lora_file
-                })
-            return lora_info
+            return _lora_info(_option_names(self._webservice.list_loras()))
         except SDBackendError as err:
             logger.error(f'Loading Stable Diffusion LoRA model list failed: {err}')
             return []
@@ -243,6 +245,23 @@ class SDComfyUIGenerator(SDGenerator):
         except SDBackendError as err:
             logger.error(f'Loading scheduler options failed: {err}')
             cache.restore_default_options(Cache.SCHEDULER)
+
+    def _fetch_model_lists(self, webservice: SDClient, include_controlnet: bool) -> ModelLists:
+        """Reads the model lists again. ComfyUI rescans a model folder whenever its contents changed, so no request
+        has to ask it to."""
+        assert isinstance(webservice, ComfyUiWebservice)
+        options: dict[str, list[Any]] = {
+            Cache.SD_MODEL: _option_names(webservice.list_checkpoints()),
+            Cache.LORA_MODELS: _lora_info(_option_names(webservice.list_loras())),
+            Cache.GENERATOR_SCALING_MODES: _option_names(webservice.list_upscalers()),
+            Cache.COMFYUI_MODEL_CONFIG: webservice.get_models(ComfyModelType.CONFIG),
+            Cache.HYPERNETWORK_MODELS: _option_names(webservice.list_hypernetworks())
+        }
+        if not include_controlnet:
+            return ModelLists(options)
+        return ModelLists(options,
+                          controlnet_models=[model.full_model_name for model in webservice.list_controlnet_models()],
+                          controlnet_types=webservice.get_controlnet_type_categories())
 
     def clear_cached_generator_data(self) -> None:
         """Clear any cached data specific to this image generator."""

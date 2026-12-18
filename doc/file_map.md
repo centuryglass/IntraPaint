@@ -89,6 +89,8 @@ Image generator backends behind `ImageGenerator`, and the session that applies t
 - `intrapaint/controller/image_generation/image_generator.py`: Interface for providing image generation capabilities.
 - `intrapaint/controller/image_generation/mask_blur.py`: Geometry of the inpainting mask blur band, shared by everything
   that needs to know how wide it is.
+- `intrapaint/controller/image_generation/model_lists.py`: Model lists read from a Stable Diffusion backend without
+  reconnecting, and how they are written to `Cache`.
 - `intrapaint/controller/image_generation/null_generator.py`: Represents the option to run IntraPaint without an image
   generator.
 - `intrapaint/controller/image_generation/result_patch.py`: Turns a generated inpainting result into a patch that holds

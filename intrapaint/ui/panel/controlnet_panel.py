@@ -455,12 +455,7 @@ class ControlNetPanel(DockPanel):
         section = ui.section(SECTION_TITLE_PREPROCESSOR, collapsible=True, priority=PREPROCESSOR_PRIORITY)
         self._preprocessor_section = section
         self._control_type_combobox = _shrinking_combo_box()
-        for control_name, control_type in self._control_types.items():
-            self._control_type_combobox.addItem(control_name)
-            description = control_type.get('description', '')
-            if description != '':
-                self._control_type_combobox.setItemData(self._control_type_combobox.count() - 1, description,
-                                                        Qt.ItemDataRole.ToolTipRole)
+        self._add_control_type_items()
         self._preprocessor_combobox = _shrinking_combo_box()
         self._model_combobox = _shrinking_combo_box()
         self._preview_button = QPushButton(BUTTON_TEXT_PREVIEW)
@@ -496,6 +491,14 @@ class ControlNetPanel(DockPanel):
             section.add(webui_pair, REQUIRED, webui_pair.forms(self._strip_column_width))
         section.widget.bind_summary(self._preprocessor_summary, self._preprocessor_combobox.currentIndexChanged,
                                     self._model_combobox.currentIndexChanged)
+
+    def _add_control_type_items(self) -> None:
+        for control_name, control_type in self._control_types.items():
+            self._control_type_combobox.addItem(control_name)
+            description = control_type.get('description', '')
+            if description != '':
+                self._control_type_combobox.setItemData(self._control_type_combobox.count() - 1, description,
+                                                        Qt.ItemDataRole.ToolTipRole)
 
     def _build_preview_section(self, ui: PanelLayout) -> None:
         """Declares the strip's preview column. `finish_placement` hides it outside a strip."""
@@ -561,6 +564,24 @@ class ControlNetPanel(DockPanel):
     def unit_index(self) -> int:
         """The index of the unit the controls edit."""
         return self._index
+
+    def set_control_types(self, control_types: dict[str, ControlTypeDef]) -> None:
+        """Replaces the control types and their model lists, and reloads the shown unit's options.
+
+        A unit whose control type is gone switches to the default type. The shown unit keeps its preprocessor and model
+        where the new lists still offer them, and saves any replacement `_load_unit` makes."""
+        if self._cache_timer.isActive():
+            self._save_data_to_cache()
+        self._control_types = control_types
+        with signals_blocked(self._control_type_combobox):
+            self._control_type_combobox.clear()
+            self._add_control_type_items()
+        for state in self._units:
+            if state.control_type not in control_types:
+                state.control_type = DEFAULT_CONTROL_TYPE
+        self._load_unit(self._index)
+        for index in range(len(self._units)):
+            self._update_tab(index)
 
     def _select_unit(self, index: int) -> None:
         if index == self._index or not 0 <= index < len(self._units):
