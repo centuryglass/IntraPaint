@@ -15,6 +15,7 @@ class AppConfigKeys:
     ANIMATE_OUTLINES_AND_PREVIEWS: Final = 'animate_outlines_and_previews'
     ANIMATE_SELECTION_FILL: Final = 'animate_selection_fill'
     ANIMATE_SELECTION_OUTLINE: Final = 'animate_selection_outline'
+    APPLY_MODEL_PRESETS: Final = 'apply_model_presets'
     AUTOSAVE_ENABLED: Final = 'autosave_enabled'
     AUTOSAVE_IDLE_SECONDS: Final = 'autosave_idle_seconds'
     AUTOSAVE_MAX_INTERVAL_SECONDS: Final = 'autosave_max_interval_seconds'

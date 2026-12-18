@@ -36,6 +36,7 @@ from intrapaint.config.cache import Cache
 from intrapaint.config.config import Config, ConfigRef
 from intrapaint.ui.ink_style import caution_color, caution_text_palette, set_primary_button
 from intrapaint.ui.input_fields.number_field import NumberField
+from intrapaint.ui.input_fields.segmented_control import SegmentedControl
 from intrapaint.ui.input_fields.seed_value_spinbox import SeedValueSpinbox
 from intrapaint.ui.input_fields.size_field import SizeField
 from intrapaint.ui.input_fields.slider_field import SliderField
@@ -376,6 +377,8 @@ class StableDiffusionPanel(DockPanel):
     lora_requested = Signal()
     styles_requested = Signal()
     lcm_mode_requested = Signal()
+    # The model the user picked in the model combo box, after `Cache.SD_MODEL` changes to it:
+    model_chosen = Signal(str)
     clear_memory_requested = Signal()
     setup_requested = Signal()
     settings_requested = Signal()
@@ -450,6 +453,10 @@ class StableDiffusionPanel(DockPanel):
         # Model sits here and not in the action block, so a wheel turned over denoising strength can't change it by a
         # near miss:
         self._model_combobox = option_combo_box(cache, Cache.SD_MODEL)
+        if isinstance(self._model_combobox, QComboBox):
+            self._model_combobox.activated.connect(self._emit_model_chosen)
+        elif isinstance(self._model_combobox, SegmentedControl):
+            self._model_combobox.activated.connect(self.model_chosen)
         section.add(LabeledRows([(LABEL_MODEL, self._model_combobox)]), REQUIRED)
         self._prompt_textbox = create_control_widget(cache, Cache.PROMPT, multi_line=True)
         self._prompt_textbox.setMinimumWidth(self._prompt_textbox.fontMetrics().averageCharWidth()
@@ -954,6 +961,11 @@ class StableDiffusionPanel(DockPanel):
     def context_field(self) -> ToggledSliderField:
         """The context field, whose toggle limits inpaint context to the selection or lifts the limit."""
         return self._context_field
+
+    def _emit_model_chosen(self, index: int) -> None:
+        """Emits `model_chosen` with the model at a combo box index the user picked."""
+        assert isinstance(self._model_combobox, QComboBox)
+        self.model_chosen.emit(str(self._model_combobox.itemData(index)))
 
     @property
     def model_combobox(self) -> QWidget:

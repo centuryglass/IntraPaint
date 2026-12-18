@@ -21,6 +21,7 @@ from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.image_generation.image_generator import ImageGenerator, GENERATION_BACKDROP_COLOR
 from intrapaint.config.saved_backends import BackendTarget, load_backends
 from intrapaint.controller.image_generation.model_lists import ModelLists, set_backend_options
+from intrapaint.controller.image_generation.model_presets import ModelPreset, load_model_presets, offer_model_preset
 from intrapaint.controller.image_generation.mask_blur import blur_extent_in_image, blurred_mask_estimate, grow_mask
 from intrapaint.controller.image_generation.sd_adapters.controlnet_adapter import CONTROLNET_REUSE_IMAGE_CODE, \
     SavedControlNetUnit, skip_reason
@@ -132,6 +133,7 @@ class SDGenerator(ImageGenerator, ABC):
         self._task_runner: TaskRunner = self._task_holder.run
         self._refreshing_models = False
         self._refresh_requested = False
+        self._model_presets: Optional[list[ModelPreset]] = None
 
     @property
     def server_url(self) -> str:
@@ -176,6 +178,7 @@ class SDGenerator(ImageGenerator, ABC):
         panel.generate_signal.connect(self.start_and_manage_image_generation)
         panel.lora_requested.connect(self.show_lora_window)
         panel.lcm_mode_requested.connect(self.set_lcm_mode)
+        panel.model_chosen.connect(self.offer_model_preset)
         panel.lcm_available_check = self._lcm_mode_available
         panel.variation_hook.available_check = held_weakly(self.can_sweep)
         panel.variation_hook.requested.connect(self.show_variation_popup)
@@ -937,6 +940,12 @@ class SDGenerator(ImageGenerator, ABC):
         cache.set(Cache.GUIDANCE_SCALE, 1.5)
         cache.set(Cache.SAMPLING_STEPS, 8)
         cache.set(Cache.SAMPLING_METHOD, lcm_sampler)
+
+    def offer_model_preset(self, checkpoint: str) -> None:
+        """Offers to apply the preset of a checkpoint the user picked (`model_presets.offer_model_preset`)."""
+        if self._model_presets is None:
+            self._model_presets = load_model_presets()
+        offer_model_preset(self._window, self._model_presets, checkpoint, self._cache(), self._app_config())
 
     @menu_action(MENU_GENERATION, 'refresh_models_shortcut', valid_app_states=[APP_STATE_EDITING])
     def refresh_model_lists_action(self) -> None:

@@ -91,6 +91,8 @@ Image generator backends behind `ImageGenerator`, and the session that applies t
   that needs to know how wide it is.
 - `intrapaint/controller/image_generation/model_lists.py`: Model lists read from a Stable Diffusion backend without
   reconnecting, and how they are written to `Cache`.
+- `intrapaint/controller/image_generation/model_presets.py`: Per-model generation presets: the settings a checkpoint
+  works best with, and the changes applying one would make.
 - `intrapaint/controller/image_generation/null_generator.py`: Represents the option to run IntraPaint without an image
   generator.
 - `intrapaint/controller/image_generation/result_patch.py`: Turns a generated inpainting result into a patch that holds
