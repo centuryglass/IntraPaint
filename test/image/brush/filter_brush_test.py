@@ -1,13 +1,15 @@
 """Tests FilterBrush strokes with each image filter against golden images, and checks properties that must hold for any
    filter stroke."""
 from typing import Any
+from unittest.mock import patch
 
 import numpy as np
 import pytest
 from PySide6.QtCore import QPoint, QRect, QSize
-from PySide6.QtGui import QColor, QImage
+from PySide6.QtGui import QColor, QImage, QTransform
 
 from intrapaint.image.brush.filter_brush import FilterBrush
+from intrapaint.image.brush.sample_source import MergedSampleSource
 from intrapaint.image.filter.blur import BlurFilter, MODE_GAUSSIAN, MODE_SIMPLE
 from intrapaint.image.filter.brightness_contrast import BrightnessContrastFilter
 from intrapaint.image.filter.filter import ImageFilter
@@ -20,7 +22,7 @@ from intrapaint.image.layers.image_layer import ImageLayer
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.util.visual.image_utils import image_data_as_numpy_8bit, create_transparent_image
 from test.image.brush.brush_test_case import BrushTestCase, LAYER_SIZE, brush_test_pattern, opacity_gradient_image, \
-    line_points, rect_mask
+    line_points, rect_mask, StrokePoint
 from test.image.brush.qt_paint_brush_test import zigzag_points
 
 GOLDEN_DIR = 'test/resources/test_images/filter_brush'
@@ -298,3 +300,102 @@ class FilterBrushTest(BrushTestCase):
         self.assertEqual(self.undo_stack.undo_count(), 1)
         self.undo_stack.undo()
         self.assert_images_equal(self.layer.image, brush_test_pattern())
+
+
+class FilterMergedSampleTest(BrushTestCase):
+    """Drives FilterBrush on an empty layer above a content layer, filtering every visible layer combined."""
+
+    brush: FilterBrush
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.image_stack = ImageStack(LAYER_SIZE, LAYER_SIZE, QSize(8, 8), QSize(1024, 1024), self.undo_stack,
+                                      self.app_config, self.cache)
+        self.content_layer = self.image_stack.create_layer('content', brush_test_pattern())
+        self.brush = FilterBrush(BlurFilter(self.image_stack))
+        self.brush.parameter_values = [MODE_GAUSSIAN, 6.0]
+        self.brush.brush_size = 24
+        self.brush.opacity = 1.0
+        self.brush.hardness = 1.0
+        self.brush.antialiasing = False
+        self.brush.sample_source = MergedSampleSource(self.image_stack)
+        self.use_empty_layer(LAYER_SIZE)
+
+    def use_empty_layer(self, size: QSize, transform: QTransform | None = None) -> None:
+        """Adds a transparent layer above the content layer and connects the brush to it."""
+        self.layer = self.image_stack.create_layer('empty', create_transparent_image(size), transform=transform)
+        self.image_stack.active_layer = self.layer
+        self.brush.connect_to_layer(self.layer)
+
+    def filter_content_layer(self, points: list[StrokePoint]) -> QImage:
+        """Returns the content layer after the same stroke without merged sampling, then undoes the stroke."""
+        layer_brush = FilterBrush(self.brush.image_filter, self.content_layer)
+        layer_brush.parameter_values = self.brush.parameter_values
+        layer_brush.brush_size = self.brush.brush_size
+        layer_brush.opacity = 1.0
+        layer_brush.hardness = 1.0
+        layer_brush.antialiasing = False
+        layer_brush.start_stroke()
+        for point in points:
+            layer_brush.stroke_to(point[0], point[1], None, None, None)
+        layer_brush.end_stroke()
+        filtered = self.content_layer.image
+        self.undo_stack.undo()
+        return filtered
+
+    def assert_filtered(self, image: QImage, expected: QImage, offset: QPoint = QPoint()) -> None:
+        """Asserts that the stroke changed some pixels, and that each matches expected at the pixel plus offset."""
+        np_image = image_data_as_numpy_8bit(image)
+        changed = np.any(np_image != 0, axis=2)
+        self.assertTrue(np.any(changed))
+        np_expected = image_data_as_numpy_8bit(expected)[offset.y():offset.y() + image.height(),
+                                                         offset.x():offset.x() + image.width()]
+        np.testing.assert_array_equal(np_image[changed], np_expected[changed])
+
+    def test_blur_on_empty_layer_reproduces_blurred_content(self) -> None:
+        """A blur stroke on an empty layer writes the content layer's blurred pixels."""
+        points = zigzag_points()
+        expected = self.filter_content_layer(points)
+        self.assert_filtered(self.stroke(points), expected)
+
+    def test_padding_reads_merged_content_past_layer_edge(self) -> None:
+        """Near a small layer's edge, the blur reads the content beyond it, so its pixels match blurring the
+           content layer itself."""
+        self.image_stack.remove_layer(self.layer)
+        offset = QPoint(50, 20)
+        self.use_empty_layer(QSize(64, 64), QTransform.fromTranslate(offset.x(), offset.y()))
+        points = line_points(QPoint(2, 2), QPoint(61, 2), 8) + line_points(QPoint(61, 2), QPoint(61, 61), 8)[1:]
+        expected = self.filter_content_layer([(point[0] + offset.x(), point[1] + offset.y()) for point in points])
+        self.assert_filtered(self.stroke(points), expected, offset)
+
+    def test_filter_bounds_extend_past_layer_with_merged_content(self) -> None:
+        """Radius padding is clipped to the composite's bounds, not the layer's."""
+        self.image_stack.remove_layer(self.layer)
+        self.use_empty_layer(QSize(64, 64), QTransform.fromTranslate(50, 20))
+        self.brush.start_stroke()
+        # pylint: disable=protected-access
+        self.assertEqual(self.brush._filter_bounds(QRect(0, 0, 20, 20)), QRect(-18, -18, 56, 56))
+        self.assertEqual(self.brush._filter_bounds(QRect(0, 0, 200, 200)), QRect(-18, -18, 160, 126))
+        self.brush.end_stroke()
+
+    def test_tiles_are_sampled_once_per_stroke(self) -> None:
+        """Within one stroke, each tile reads the sample source once, however many segments cross it."""
+        sample_source = self.brush.sample_source
+        assert sample_source is not None
+        self.brush.image_filter = InvertFilter(self.image_stack)
+        with patch.object(sample_source, 'sample', wraps=sample_source.sample) as sample:
+            image = self.stroke(zigzag_points())
+        sampled_rects = [call.args[0] for call in sample.call_args_list]
+        # pylint: disable=protected-access
+        self.assertEqual(len(sampled_rects), int(np.count_nonzero(self.brush._filtered_tiles)))
+        self.assertEqual(len(sampled_rects), len({(r.x(), r.y(), r.width(), r.height()) for r in sampled_rects}))
+        point = QPoint(95, 45)  # The zigzag crosses itself near here.
+        inverted = brush_test_pattern()
+        inverted.invertPixels(QImage.InvertMode.InvertRgb)
+        self.assertEqual(image.pixelColor(point), inverted.pixelColor(point))
+
+    def test_sample_source_none_filters_own_layer(self) -> None:
+        """With no sample source, a stroke on an empty layer leaves it empty."""
+        self.brush.sample_source = None
+        image = self.stroke(zigzag_points())
+        self.assert_images_equal(image, create_transparent_image(LAYER_SIZE))

@@ -1,8 +1,8 @@
 """Brush class that applies ImageFilter to brush stroke regions.
 
-Within one stroke, every segment filters the layer content from before the stroke, so a pixel's filtered value is fixed
-for the whole stroke. `FilterBrush` filters the layer once per tile and reuses the result for every segment that
-touches the tile.
+Within one stroke, every segment filters the content from before the stroke, so a pixel's filtered value is fixed for
+the whole stroke. That content is the layer's, or the brush's `sample_source` snapshot when it has one. `FilterBrush`
+filters it once per tile and reuses the result for every segment that touches the tile.
 """
 import math
 from typing import Optional, Any
@@ -29,8 +29,10 @@ class FilterBrush(QtPaintBrush):
         self._filter = image_filter
         filter_params = image_filter.get_parameters()
         self._parameter_values = {self._filter: [param.default_value for param in filter_params]}
-        # The layer image from the start of the stroke, which the filter reads:
+        # The layer image from the start of the stroke, which the filter reads when the brush has no sample source:
         self._filter_source = QImage()
+        # The layer-local rect the filter may read, padding included:
+        self._source_bounds = QRect()
         # Filtered content for the tiles marked in _filtered_tiles, in layer coordinates:
         self._filtered_image = QImage()
         self._filtered_tiles = np.zeros((0, 0), dtype=bool)
@@ -74,6 +76,10 @@ class FilterBrush(QtPaintBrush):
         # stroke-start content. The previous image buffer can't be used instead, as it is only filled where the stroke
         # has drawn, with a margin that a large filter radius can exceed.
         self._filter_source = self._prev_image_buffer
+        sample_source = self.sample_source
+        self._source_bounds = self._filter_source.rect()
+        if sample_source is not None:
+            self._source_bounds = self._source_bounds.united(sample_source.bounds())
         tile_size = FILTER_TILE_SIZE
         self._filtered_tiles = np.zeros((math.ceil(self._filter_source.height() / tile_size),
                                          math.ceil(self._filter_source.width() / tile_size)), dtype=bool)
@@ -99,7 +105,7 @@ class FilterBrush(QtPaintBrush):
                 tile = QRect(column * tile_size, row * tile_size, tile_size, tile_size).intersected(
                     self._filter_source.rect())
                 source_bounds = self._filter_bounds(tile)
-                filtered = filter_function(self._filter_source.copy(source_bounds), *parameter_values)
+                filtered = filter_function(self._read_source(source_bounds), *parameter_values)
                 filtered = filtered.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
                 np_tile = image_data_as_numpy_8bit(filtered)
                 if source_bounds != tile:
@@ -108,19 +114,27 @@ class FilterBrush(QtPaintBrush):
                 numpy_bounds_index(np_filtered, tile)[:, :, :] = np_tile
                 self._filtered_tiles[row, column] = True
 
+    def _read_source(self, bounds: QRect) -> QImage:
+        """Returns the stroke-start content within bounds, from the sample source or else the layer."""
+        sample_source = self.sample_source
+        if sample_source is None:
+            return self._filter_source.copy(bounds)
+        return sample_source.sample(bounds)
+
     def _filter_bounds(self, base_bounds: QRect) -> QRect:
+        """Returns base_bounds padded by the filter's radius, clipped to the content the filter reads.
+
+        With a sample source, padding reaches past the layer's edges wherever the source has content there.
+        """
         if self._filter.is_local():
             return QRect(base_bounds)
-        filter_bounds = QRect(base_bounds)
-        layer = self.layer
-        assert layer is not None
-        layer_bounds = layer.bounds
         radius = math.ceil(self._filter.radius(self._parameter_values[self._filter]))
-        filter_bounds.setX(max(0, filter_bounds.x() - radius))
-        filter_bounds.setY(max(0, filter_bounds.y() - radius))
-        filter_bounds.setWidth(min(layer_bounds.width() - filter_bounds.x(), filter_bounds.width() + radius))
-        filter_bounds.setHeight(min(layer_bounds.height() - filter_bounds.y(), filter_bounds.height() + radius))
-        return filter_bounds
+        source_bounds = self._source_bounds
+        if source_bounds.isNull():
+            layer = self.layer
+            assert layer is not None
+            source_bounds = layer.bounds
+        return base_bounds.adjusted(-radius, -radius, radius, radius).intersected(source_bounds)
 
     def draw_segment_to_image(self, segment_image: QImage, layer_image: QImage, layer_painter: QPainter,
                               bounds: QRect) -> None:

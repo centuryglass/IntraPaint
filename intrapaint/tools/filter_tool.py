@@ -9,6 +9,7 @@ from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.image.brush.filter_brush import FilterBrush
+from intrapaint.image.brush.sample_source import MergedSampleSource
 from intrapaint.image.filter.blur import BlurFilter
 from intrapaint.image.filter.brightness_contrast import BrightnessContrastFilter
 from intrapaint.image.filter.filter import ImageFilter
@@ -87,7 +88,20 @@ class FilterTool(QtPaintBrushTool):
                          antialias_key=Cache.FILTER_TOOL_ANTIALIAS, brush=brush)
         cache.connect(self, Cache.FILTER_TOOL_SELECTED_FILTER, self._filter_update_slot)
         cache.connect(self, Cache.FILTER_TOOL_CACHED_PARAMETERS, self._filter_param_update_slot)
+        self._merged_source = MergedSampleSource(image_stack)
+        cache.connect(self, Cache.FILTER_TOOL_SAMPLE_MERGED, self._update_sample_merged)
+        self._update_sample_merged(cache.get(Cache.FILTER_TOOL_SAMPLE_MERGED))
         self.crosshair_variant = CrosshairVariant.FILTER
+
+        def _toggle_sample_merged() -> bool:
+            control_panel = self.get_control_panel()
+            if not self.is_active or control_panel is None or not control_panel.isEnabled():
+                return False
+            self.cache.set(Cache.FILTER_TOOL_SAMPLE_MERGED, not self.cache.get(Cache.FILTER_TOOL_SAMPLE_MERGED))
+            return True
+        image_viewer.hotkey_filter.register_config_keybinding(f'FilterTool_{id(self)}_toggle_sample_merged',
+                                                              _toggle_sample_merged,
+                                                              KeyConfig.TOGGLE_SAMPLE_MERGED_HOTKEY)
 
     def get_input_hint(self) -> str:
         """Return text describing different input functionality."""
@@ -105,6 +119,10 @@ class FilterTool(QtPaintBrushTool):
     def get_reset_config_keys(self) -> list[str]:
         """Returns no keys: resetting the brush alone would leave the filter and its parameters as they are."""
         return []
+
+    def _update_sample_merged(self, sample_merged: bool) -> None:
+        """Has the brush filter every visible layer combined, or its own layer."""
+        self.brush.sample_source = self._merged_source if sample_merged else None
 
     def _filter_update_slot(self, filter_name: str) -> None:
         new_filter = self._filter_from_name(filter_name)

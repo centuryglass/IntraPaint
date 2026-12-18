@@ -63,3 +63,24 @@ class SampleSourceTest(IntraPaintTestCase):
         self.assertEqual(sample.pixelColor(QPoint(10, 10)), QColor(255, 0, 0))
         outside = source.sample(QRect(-20, -20, 4, 4))
         self.assert_images_equal(outside, create_transparent_image(QSize(4, 4)))
+
+    def test_layer_source_bounds_are_layer_rect(self) -> None:
+        """A layer source's bounds are its layer's rect."""
+        layer = ImageLayer(brush_test_pattern(IMAGE_SIZE), 'layer', self.undo_stack)
+        source = LayerSampleSource()
+        source.snapshot(layer)
+        self.assertEqual(source.bounds(), QRect(QPoint(), IMAGE_SIZE))
+
+    def test_merged_source_bounds_follow_layer_transform(self) -> None:
+        """A merged source's bounds are the composite's bounds in the layer's local coordinates."""
+        image_stack = ImageStack(IMAGE_SIZE, IMAGE_SIZE, QSize(8, 8), QSize(1024, 1024), self.undo_stack,
+                                 self.app_config, self.cache)
+        image_stack.create_layer('content', solid_image(QColor(255, 0, 0)))
+        target = image_stack.create_layer('target', create_transparent_image(QSize(8, 8)))
+        target.transform = QTransform.fromTranslate(4, 6)
+        source = MergedSampleSource(image_stack)
+        source.snapshot(target)
+        self.assertEqual(source.bounds(), QRect(-4, -6, 32, 32))
+        target.transform = QTransform.fromScale(2, 2)
+        source.snapshot(target)
+        self.assertEqual(source.bounds(), QRect(0, 0, 16, 16))

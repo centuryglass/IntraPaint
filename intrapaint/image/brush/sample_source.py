@@ -5,11 +5,12 @@ starts, so content the stroke paints never feeds back into it.
 """
 from typing import Optional
 
-from PySide6.QtCore import QPoint, QRect
+from PySide6.QtCore import QPoint, QRect, QRectF
 from PySide6.QtGui import QImage, QPainter, QTransform
 
 from intrapaint.image.layers.image_layer import ImageLayer
 from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.util.visual.geometry_utils import map_rect_precise
 from intrapaint.util.visual.image_utils import create_transparent_image, image_data_as_numpy_8bit, numpy_bounds_index
 
 
@@ -40,6 +41,14 @@ class SampleSource:
         """
         raise NotImplementedError()
 
+    def bounds(self) -> QRect:
+        """Returns the rect in layer-local coordinates that holds the snapshot's content. `sample` is transparent
+           outside it.
+
+        `snapshot` must have been called first.
+        """
+        raise NotImplementedError()
+
 
 class LayerSampleSource(SampleSource):
     """Samples a layer's own image as it was at the snapshot."""
@@ -55,6 +64,11 @@ class LayerSampleSource(SampleSource):
         """Returns the layer image within rect, transparent outside the layer."""
         assert self._image is not None, 'sample called before snapshot'
         return copy_with_transparency(self._image, rect)
+
+    def bounds(self) -> QRect:
+        """Returns the layer image's rect."""
+        assert self._image is not None, 'bounds called before snapshot'
+        return self._image.rect()
 
 
 class MergedSampleSource(SampleSource):
@@ -74,6 +88,11 @@ class MergedSampleSource(SampleSource):
         self._image = self._image_stack.qimage(crop_to_image=False)
         self._image_bounds = self._image_stack.merged_layer_bounds
         self._layer_transform = QTransform(layer.transform)
+
+    def bounds(self) -> QRect:
+        """Returns the composite's bounds mapped into the layer's local coordinates."""
+        assert self._image is not None, 'bounds called before snapshot'
+        return map_rect_precise(QRectF(self._image_bounds), self._layer_transform.inverted()[0]).toAlignedRect()
 
     def sample(self, rect: QRect) -> QImage:
         """Returns the composite projected into the layer's local coordinates within rect.

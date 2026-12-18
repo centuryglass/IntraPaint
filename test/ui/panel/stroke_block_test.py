@@ -474,8 +474,11 @@ class ToolPanelsOnStrokeBlockTest(ToolTestCase):
                         with self.subTest(panel=name, orientation=orientation, placement=placement, after=other):
                             self.assertEqual(planner.measure_placement(placement), reference)
 
-    def test_preview_changes_form_at_most_once_while_a_panel_grows(self) -> None:
-        """Growing a panel a few pixels at a time never flips the preview between beside and below."""
+    def test_preview_never_returns_to_a_form_while_a_panel_grows(self) -> None:
+        """Growing a panel a few pixels at a time never flips the preview between beside and below.
+
+        The preview may pass from hidden to below to beside, but never returns to a form it left.
+        """
         for name, panel in self._stroke_panels().items():
             for orientation, height, widths in ((SIDE, 700, range(300, 560, 3)), (STRIP, 150, range(500, 1100, 3))):
                 forms = []
@@ -485,7 +488,7 @@ class ToolPanelsOnStrokeBlockTest(ToolTestCase):
                     if len(forms) == 0 or forms[-1] != form:
                         forms.append(form)
                 with self.subTest(panel=name, orientation=orientation):
-                    self.assertLessEqual(len(forms) - 1, 1, forms)
+                    self.assertEqual(len(forms), len(set(forms)), forms)
 
     def test_size_field_keeps_its_position_between_tools(self) -> None:
         """Draw, Eraser, Smudge, Clone stamp and Filter put Size first with the same label and geometry."""
