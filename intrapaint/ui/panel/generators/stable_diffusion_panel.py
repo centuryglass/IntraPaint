@@ -36,7 +36,6 @@ from intrapaint.config.cache import Cache
 from intrapaint.config.config import Config, ConfigRef
 from intrapaint.ui.ink_style import caution_color, caution_text_palette, set_primary_button
 from intrapaint.ui.input_fields.number_field import NumberField
-from intrapaint.ui.input_fields.segmented_control import SegmentedControl
 from intrapaint.ui.input_fields.seed_value_spinbox import SeedValueSpinbox
 from intrapaint.ui.input_fields.size_field import SizeField
 from intrapaint.ui.input_fields.slider_field import SliderField
@@ -455,8 +454,6 @@ class StableDiffusionPanel(DockPanel):
         self._model_combobox = option_combo_box(cache, Cache.SD_MODEL)
         if isinstance(self._model_combobox, QComboBox):
             self._model_combobox.activated.connect(self._emit_model_chosen)
-        elif isinstance(self._model_combobox, SegmentedControl):
-            self._model_combobox.activated.connect(self.model_chosen)
         section.add(LabeledRows([(LABEL_MODEL, self._model_combobox)]), REQUIRED)
         self._prompt_textbox = create_control_widget(cache, Cache.PROMPT, multi_line=True)
         self._prompt_textbox.setMinimumWidth(self._prompt_textbox.fontMetrics().averageCharWidth()

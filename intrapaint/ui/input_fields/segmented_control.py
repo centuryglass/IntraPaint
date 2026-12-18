@@ -127,8 +127,6 @@ class SegmentedControl(QWidget):
     """
 
     valueChanged = Signal(str)
-    # Emitted after `valueChanged` when the user checks a new segment, and never for `set_value`:
-    activated = Signal(str)
 
     def __init__(self, segments: list[Segment], display_mode: DisplayMode = DisplayMode.ICON_AND_LABEL,
                  combo_fallback: bool = False, parent: Optional[QWidget] = None) -> None:
@@ -251,7 +249,7 @@ class SegmentedControl(QWidget):
                 return i
         raise ValueError(f'No segment with value {value!r}, expected one of {[s.value for s in self._segments]}')
 
-    def _select(self, index: int, by_user: bool = False) -> None:
+    def _select(self, index: int) -> None:
         if index == self._index:
             return
         self._index = index
@@ -262,11 +260,9 @@ class SegmentedControl(QWidget):
         self._update_accessibility()
         self.update()
         self.valueChanged.emit(self._segments[index].value)
-        if by_user:
-            self.activated.emit(self._segments[index].value)
 
     def _combo_index_changed(self, index: int) -> None:
-        self._select(index, by_user=True)
+        self._select(index)
 
     def hint_value(self) -> Optional[str]:
         """Returns the option string of the hinted segment, or None."""
@@ -471,7 +467,7 @@ class SegmentedControl(QWidget):
         self.setFocus(Qt.FocusReason.MouseFocusReason)
         index = self._index_at(event.position().toPoint())
         if index is not None:
-            self._select(index, by_user=True)
+            self._select(index)
         event.accept()
 
     def keyPressEvent(self, event: QKeyEvent) -> None:  # pylint: disable=invalid-name
@@ -490,7 +486,7 @@ class SegmentedControl(QWidget):
         if target is None:
             super().keyPressEvent(event)
             return
-        self._select(target, by_user=True)
+        self._select(target)
         event.accept()
 
     def focusInEvent(self, event: QFocusEvent) -> None:  # pylint: disable=invalid-name
