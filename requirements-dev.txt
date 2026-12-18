@@ -13,7 +13,7 @@ pytest-random-order==1.2.0
 pylint==4.2.0
 
 # `python scripts/markdown_lint.py` is CI's Markdown gate, configured by .pymarkdown.yaml.
-pymarkdownlnt==0.9.42
+pymarkdownlnt==0.9.43
 
 # `python scripts/test_plan.py check` validates the manual test plan's YAML files (doc/testing/README.md). The app and
 # the bundles don't import it. pymarkdownlnt also installs it, so bumps keep the two compatible.

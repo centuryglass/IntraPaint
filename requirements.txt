@@ -7,7 +7,7 @@ opencv-python-headless==5.1.0.95
 pillow==13.0.0
 requests==2.34.2
 websocket-client==1.9.2
-platformdirs==4.14.10
+platformdirs==4.15.1
 pydantic==2.14.4
 sd-backend-client==0.10.0
 # Pure-Python D-Bus client for the Wayland screen color picker (intrapaint/ui/widget/color_picker/portal_color_pick.py).
