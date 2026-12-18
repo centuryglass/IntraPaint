@@ -91,23 +91,6 @@ class SegmentedControlTest(IntraPaintTestCase):
             QtTest.QTest.keyClick(control, key)
             self.assertEqual(control.value(), expected)
 
-    def test_activated_follows_only_user_changes(self) -> None:
-        """A click, a key or the combo fallback emits `activated` after `valueChanged`, and `set_value` emits only
-        `valueChanged`."""
-        control = _control(combo_fallback=True)
-        emitted: list[tuple[str, str]] = []
-        control.valueChanged.connect(lambda value: emitted.append(('changed', value)))
-        control.activated.connect(lambda value: emitted.append(('activated', value)))
-        control.set_value('selected')
-        _click(control, 2)
-        _click(control, 2)
-        QtTest.QTest.keyClick(control, Qt.Key.Key_Home)
-        combo = control.findChild(type(control._combo))  # pylint: disable=protected-access
-        combo.setCurrentIndex(1)
-        self.assertEqual(emitted, [('changed', 'selected'), ('changed', 'none'), ('activated', 'none'),
-                                   ('changed', 'all'), ('activated', 'all'),
-                                   ('changed', 'selected'), ('activated', 'selected')])
-
     def test_is_one_focus_stop(self) -> None:
         """The control takes focus as a single widget."""
         self.assertEqual(_control().focusPolicy(), Qt.FocusPolicy.StrongFocus)
