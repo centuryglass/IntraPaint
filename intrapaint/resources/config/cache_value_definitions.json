@@ -605,6 +605,15 @@
         "default": true,
         "saved": true
     },
+    "filter_tool_sample_merged": {
+        "label": "Sample merged",
+        "category": "Cache",
+        "subcategory": "Filter Tool",
+        "description": "If checked, the filter reads every visible layer combined, not just the current layer.",
+        "type": "bool",
+        "default": false,
+        "saved": true
+    },
     "smudge_tool_brush_size": {
         "label": "Size:",
         "category": "Cache",

@@ -151,6 +151,7 @@ class CacheKeys:
     FILTER_TOOL_PRESSURE_HARDNESS: Final = 'filter_tool_pressure_hardness'
     FILTER_TOOL_PRESSURE_OPACITY: Final = 'filter_tool_pressure_opacity'
     FILTER_TOOL_PRESSURE_SIZE: Final = 'filter_tool_pressure_size'
+    FILTER_TOOL_SAMPLE_MERGED: Final = 'filter_tool_sample_merged'
     FILTER_TOOL_SELECTED_FILTER: Final = 'filter_tool_selected_filter'
     GENERATION_RESOLUTION_RULE: Final = 'generation_resolution_rule'
     GENERATION_SIZE: Final = 'generation_size'
