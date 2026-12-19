@@ -4404,12 +4404,12 @@
     <message>
         <location filename="../../controller/autosave_controller.py"/>
         <source>Restore failed</source>
-        <translation type="unfinished"></translation>
+        <translation>恢复失败</translation>
     </message>
     <message>
         <location filename="../../controller/autosave_controller.py"/>
         <source>The recovery copy could not be opened: {error}</source>
-        <translation type="unfinished"></translation>
+        <translation>无法打开恢复副本：{error}</translation>
     </message>
 </context>
 <context>
@@ -5616,214 +5616,216 @@
     <message>
         <location filename="../../controller/image_io.py"/>
         <source>Save failed</source>
-        <translation type="unfinished"></translation>
+        <translation>保存失败</translation>
     </message>
     <message>
         <location filename="../../controller/image_io.py"/>
         <source>Open failed</source>
-        <translation type="unfinished"></translation>
+        <translation>打开失败</translation>
     </message>
     <message>
         <location filename="../../controller/image_io.py"/>
         <source>Saving as "{file_path}" failed due to an unknown error, try saving in a different format or to a different disk.</source>
-        <translation type="unfinished"></translation>
+        <translation>由于未知错误，无法保存为“{file_path}”。请尝试以其他格式保存，或保存到其他磁盘。</translation>
     </message>
     <message>
         <location filename="../../controller/image_io.py"/>
         <source>Saving files with the  "{extension}" extension is not supported, try again with a supported image file format.</source>
-        <translation type="unfinished"></translation>
+        <translation>不支持以“{extension}”扩展名保存文件。请使用受支持的图像文件格式重试。</translation>
     </message>
     <message>
         <location filename="../../controller/image_io.py"/>
         <source>Tried to save with no file extension as "{file_path}", add a valid image file extension and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>保存为“{file_path}”时没有文件扩展名。请添加有效的图像文件扩展名后重试。</translation>
     </message>
     <message>
         <location filename="../../controller/image_io.py"/>
         <source>Reload failed</source>
-        <translation type="unfinished"></translation>
+        <translation>重新加载失败</translation>
     </message>
     <message>
         <location filename="../../controller/image_io.py"/>
         <source>Image path "{file_path}" is not a valid image file.</source>
-        <translation type="unfinished"></translation>
+        <translation>图像路径“{file_path}”不是有效的图像文件。</translation>
     </message>
     <message>
         <location filename="../../controller/image_io.py"/>
         <source>Enter an image path or click "Open Image" first.</source>
-        <translation type="unfinished"></translation>
+        <translation>请先输入图像路径，或点击“打开图像”。</translation>
     </message>
     <message>
         <location filename="../../controller/image_io.py"/>
         <source>Reload without saving</source>
-        <translation type="unfinished"></translation>
+        <translation>不保存并重新加载</translation>
     </message>
     <message>
         <location filename="../../controller/image_io.py"/>
         <source>Open without saving</source>
-        <translation type="unfinished"></translation>
+        <translation>不保存并打开</translation>
     </message>
     <message>
         <location filename="../../controller/image_io.py"/>
         <source>Untitled</source>
-        <translation type="unfinished"></translation>
+        <translation>未命名</translation>
     </message>
     <message>
         <location filename="../../controller/image_io.py"/>
         <source>Metadata updated</source>
-        <translation type="unfinished"></translation>
+        <translation>元数据已更新</translation>
     </message>
     <message>
         <location filename="../../controller/image_io.py"/>
         <source>On save, current image generation parameters will be stored within the image</source>
-        <translation type="unfinished"></translation>
+        <translation>保存时，当前的图像生成参数将存储在图像中</translation>
     </message>
     <message>
         <location filename="../../controller/image_io.py"/>
         <source>Opening layers failed</source>
-        <translation type="unfinished"></translation>
+        <translation>打开图层失败</translation>
     </message>
     <message>
         <location filename="../../controller/image_io.py"/>
         <source>Could not open the following images: {file_list}</source>
-        <translation type="unfinished"></translation>
+        <translation>无法打开以下图像：{file_list}</translation>
     </message>
     <message>
         <location filename="../../controller/image_io.py"/>
         <source>Open every frame?</source>
-        <translation type="unfinished"></translation>
+        <translation>打开每一帧？</translation>
     </message>
     <message>
         <location filename="../../controller/image_io.py"/>
         <source>Open all frames</source>
-        <translation type="unfinished"></translation>
+        <translation>打开所有帧</translation>
     </message>
     <message numerus="yes">
         <location filename="../../controller/image_io.py"/>
         <source>{file_name} has %n frame(s). Opening each one as a layer will use about {size_gb:.1f} GB of memory.
 
 Choose "No" to open only the first frame.</source>
-        <translation type="unfinished"><numerusform></numerusform></translation>
+        <translation><numerusform>“{file_name}”有 %n 帧。将每一帧作为图层打开，大约需要 {size_gb:.1f} GB 内存。
+
+选择“否”只打开第一帧。</numerusform></translation>
     </message>
     <message>
         <location filename="../../controller/image_io.py"/>
         <source>Save image generation metadata?</source>
-        <translation type="unfinished"></translation>
+        <translation>保存图像生成元数据？</translation>
     </message>
     <message>
         <location filename="../../controller/image_io.py"/>
         <source>No image metadata is cached, would you like to save image generation parameters to this image?</source>
-        <translation type="unfinished"></translation>
+        <translation>没有缓存的图像元数据。是否将图像生成参数保存到此图像中？</translation>
     </message>
     <message>
         <location filename="../../controller/image_io.py"/>
         <source>Update image generation metadata?</source>
-        <translation type="unfinished"></translation>
+        <translation>更新图像生成元数据？</translation>
     </message>
     <message>
         <location filename="../../controller/image_io.py"/>
         <source>Image generation parameters have changed, would you like this image to be saved with the most recent values?</source>
-        <translation type="unfinished"></translation>
+        <translation>图像生成参数已更改。是否用最新的值保存此图像？</translation>
     </message>
     <message>
         <location filename="../../controller/image_io.py"/>
         <source>Layers will not be saved</source>
-        <translation type="unfinished"></translation>
+        <translation>不会保存图层</translation>
     </message>
     <message>
         <location filename="../../controller/image_io.py"/>
         <source>To save layer data, images must be saved in .ora format. To save each layer as an animation frame, use one of the following formats: {animation_formats}</source>
-        <translation type="unfinished"></translation>
+        <translation>要保存图层数据，必须以 .ora 格式保存图像。要将每个图层保存为一帧动画，请使用以下格式之一：{animation_formats}</translation>
     </message>
     <message>
         <location filename="../../controller/image_io.py"/>
         <source>Transparency will not be fully saved</source>
-        <translation type="unfinished"></translation>
+        <translation>不会完整保存透明度</translation>
     </message>
     <message>
         <location filename="../../controller/image_io.py"/>
         <source>To preserve transparency, save using one of the following file formats: {alpha_formats}</source>
-        <translation type="unfinished"></translation>
+        <translation>要保留透明度，请使用以下文件格式之一保存：{alpha_formats}</translation>
     </message>
     <message>
         <location filename="../../controller/image_io.py"/>
         <source>Image generation metadata will not be saved</source>
-        <translation type="unfinished"></translation>
+        <translation>不会保存图像生成元数据</translation>
     </message>
     <message>
         <location filename="../../controller/image_io.py"/>
         <source>To preserve image generation metadata, save using one of the following file formats: {metadata_formats}</source>
-        <translation type="unfinished"></translation>
+        <translation>要保留图像生成元数据，请使用以下文件格式之一保存：{metadata_formats}</translation>
     </message>
     <message>
         <location filename="../../controller/image_io.py"/>
         <source>Some metadata will not be saved</source>
-        <translation type="unfinished"></translation>
+        <translation>部分元数据不会被保存</translation>
     </message>
     <message>
         <location filename="../../controller/image_io.py"/>
         <source>Saving as {file_format} drops: {dropped}. The .ora format keeps all of it.</source>
-        <translation type="unfinished"></translation>
+        <translation>保存为 {file_format} 会丢弃：{dropped}。.ora 格式会全部保留。</translation>
     </message>
     <message>
         <location filename="../../controller/image_io.py"/>
         <source>comment</source>
-        <translation type="unfinished"></translation>
+        <translation>注释</translation>
     </message>
     <message>
         <location filename="../../controller/image_io.py"/>
         <source>text entries</source>
-        <translation type="unfinished"></translation>
+        <translation>文本条目</translation>
     </message>
     <message>
         <location filename="../../controller/image_io.py"/>
         <source>EXIF tags</source>
-        <translation type="unfinished"></translation>
+        <translation>EXIF 标签</translation>
     </message>
     <message>
         <location filename="../../controller/image_io.py"/>
         <source>XMP</source>
-        <translation type="unfinished"></translation>
+        <translation>XMP</translation>
     </message>
     <message>
         <location filename="../../controller/image_io.py"/>
         <source>IPTC</source>
-        <translation type="unfinished"></translation>
+        <translation>IPTC</translation>
     </message>
     <message>
         <location filename="../../controller/image_io.py"/>
         <source>{part}: {items}</source>
-        <translation type="unfinished"></translation>
+        <translation>{part}：{items}</translation>
     </message>
     <message>
         <location filename="../../controller/image_io.py"/>
         <source>This format cannot be opened again</source>
-        <translation type="unfinished"></translation>
+        <translation>此格式无法再次打开</translation>
     </message>
     <message>
         <location filename="../../controller/image_io.py"/>
         <source>IntraPaint can write images in the {file_format} format, but cannot load them. Use another file format if you want to be able to load this image in IntraPaint again.</source>
-        <translation type="unfinished"></translation>
+        <translation>IntraPaint 可以写入 {file_format} 格式的图像，但无法读取。如果之后还要在 IntraPaint 中打开此图像，请使用其他文件格式。</translation>
     </message>
     <message>
         <location filename="../../controller/image_io.py"/>
         <source>This format will change the image size</source>
-        <translation type="unfinished"></translation>
+        <translation>此格式会改变图像大小</translation>
     </message>
     <message>
         <location filename="../../controller/image_io.py"/>
         <source>The image is {width_px}x{height_px}, but the {file_format} format saves all images at {saved_width_px}x{saved_height_px} resolution. Use another file format if you want to preserve the original image size.</source>
-        <translation type="unfinished"></translation>
+        <translation>图像大小为 {width_px}x{height_px}，但 {file_format} 格式会以 {saved_width_px}x{saved_height_px} 的分辨率保存所有图像。如果要保留原始图像大小，请使用其他文件格式。</translation>
     </message>
     <message>
         <location filename="../../controller/image_io.py"/>
         <source>Color will not be saved</source>
-        <translation type="unfinished"></translation>
+        <translation>不会保存颜色</translation>
     </message>
     <message>
         <location filename="../../controller/image_io.py"/>
         <source>The {file_format} format saves the image without color. Use another format if you want to preserve image colors.</source>
-        <translation type="unfinished"></translation>
+        <translation>{file_format} 格式保存的图像不含颜色。如果要保留图像颜色，请使用其他格式。</translation>
     </message>
 </context>
 <context>
@@ -7884,17 +7886,17 @@ Choose "No" to open only the first frame.</source>
     <message>
         <location filename="../../ui/metadata_mode.py"/>
         <source>Opening the image failed</source>
-        <translation type="unfinished"></translation>
+        <translation>打开图像失败</translation>
     </message>
     <message>
         <location filename="../../ui/metadata_mode.py"/>
         <source>--print needs an image: IntraPaint.py --metadata &lt;image&gt; --print</source>
-        <translation type="unfinished"></translation>
+        <translation>--print 需要指定图像：IntraPaint.py --metadata &lt;image&gt; --print</translation>
     </message>
     <message>
         <location filename="../../ui/metadata_mode.py"/>
         <source>{file_name} has no metadata.</source>
-        <translation type="unfinished"></translation>
+        <translation>“{file_name}”没有元数据。</translation>
     </message>
 </context>
 <context>
@@ -12791,197 +12793,197 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Image metadata</source>
-        <translation type="unfinished"></translation>
+        <translation>图像元数据</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Generation</source>
-        <translation type="unfinished"></translation>
+        <translation>生成参数</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>All metadata</source>
-        <translation type="unfinished"></translation>
+        <translation>全部元数据</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Other</source>
-        <translation type="unfinished"></translation>
+        <translation>其他</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Raw text</source>
-        <translation type="unfinished"></translation>
+        <translation>原始文本</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Show and edit the saved parameters text directly.</source>
-        <translation type="unfinished"></translation>
+        <translation>直接查看和编辑保存的参数文本。</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Prompt</source>
-        <translation type="unfinished"></translation>
+        <translation>提示词</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Negative prompt</source>
-        <translation type="unfinished"></translation>
+        <translation>负面提示词</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Apply to editor</source>
-        <translation type="unfinished"></translation>
+        <translation>应用到编辑器</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Apply</source>
-        <translation type="unfinished"></translation>
+        <translation>应用</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Replace the editor setting with the saved value.</source>
-        <translation type="unfinished"></translation>
+        <translation>用保存的值替换编辑器中的设置。</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Update from editor</source>
-        <translation type="unfinished"></translation>
+        <translation>从编辑器更新</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Update</source>
-        <translation type="unfinished"></translation>
+        <translation>更新</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Replace the saved value with the editor setting.</source>
-        <translation type="unfinished"></translation>
+        <translation>用编辑器中的设置替换保存的值。</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Apply all</source>
-        <translation type="unfinished"></translation>
+        <translation>全部应用</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Replace every mapped editor setting with its saved value.</source>
-        <translation type="unfinished"></translation>
+        <translation>用保存的值替换每个有对应项的编辑器设置。</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Update all</source>
-        <translation type="unfinished"></translation>
+        <translation>全部更新</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Replace every mapped saved value with the editor setting. Other saved fields are kept.</source>
-        <translation type="unfinished"></translation>
+        <translation>用编辑器中的设置替换每个有对应项的保存值。其他保存的字段保持不变。</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Copy</source>
-        <translation type="unfinished"></translation>
+        <translation>复制</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Copy the saved parameters text to the clipboard.</source>
-        <translation type="unfinished"></translation>
+        <translation>将保存的参数文本复制到剪贴板。</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Field</source>
-        <translation type="unfinished"></translation>
+        <translation>字段</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Value</source>
-        <translation type="unfinished"></translation>
+        <translation>值</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Editor</source>
-        <translation type="unfinished"></translation>
+        <translation>编辑器</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>The editor setting, shown where it differs from the saved value.</source>
-        <translation type="unfinished"></translation>
+        <translation>编辑器中的设置，仅在与保存的值不同时显示。</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>(empty)</source>
-        <translation type="unfinished"></translation>
+        <translation>（空）</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Source</source>
-        <translation type="unfinished"></translation>
+        <translation>来源</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Name</source>
-        <translation type="unfinished"></translation>
+        <translation>名称</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Value of "{name}"</source>
-        <translation type="unfinished"></translation>
+        <translation>“{name}”的值</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Select a row to see its full value.</source>
-        <translation type="unfinished"></translation>
+        <translation>选择一行以查看其完整值。</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Value of "{name}" (read-only)</source>
-        <translation type="unfinished"></translation>
+        <translation>“{name}”的值（只读）</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Add field</source>
-        <translation type="unfinished"></translation>
+        <translation>添加字段</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Generation parameters need a settings line first. Use "Update all" to create one.</source>
-        <translation type="unfinished"></translation>
+        <translation>生成参数需要先有设置行。可使用“全部更新”创建。</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Remove field</source>
-        <translation type="unfinished"></translation>
+        <translation>移除字段</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Select a field to remove. A1111 reads a settings line with fewer than three fields as part of the prompt, so the last three can't be removed.</source>
-        <translation type="unfinished"></translation>
+        <translation>选择要移除的字段。A1111 会把少于三个字段的设置行当作提示词的一部分，因此最后三个字段无法移除。</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>New field</source>
-        <translation type="unfinished"></translation>
+        <translation>新字段</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>New field {number}</source>
-        <translation type="unfinished"></translation>
+        <translation>新字段 {number}</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Add text entry</source>
-        <translation type="unfinished"></translation>
+        <translation>添加文本条目</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Remove</source>
-        <translation type="unfinished"></translation>
+        <translation>移除</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Select a text entry or EXIF tag to remove.</source>
-        <translation type="unfinished"></translation>
+        <translation>选择要移除的文本条目或 EXIF 标签。</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
@@ -12991,227 +12993,227 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Remove location data</source>
-        <translation type="unfinished"></translation>
+        <translation>移除位置数据</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Remove the EXIF GPS tags, and the city, state, country and location fields of IPTC and XMP data. Captions, keywords and other text may still name a place.</source>
-        <translation type="unfinished"></translation>
+        <translation>移除 EXIF GPS 标签，以及 IPTC 和 XMP 数据中的城市、省/州、国家和地点字段。说明、关键词和其他文本中仍可能提到地点。</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Remove all metadata</source>
-        <translation type="unfinished"></translation>
+        <translation>移除全部元数据</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Remove every text entry, EXIF tag and embedded data block.</source>
-        <translation type="unfinished"></translation>
+        <translation>移除所有文本条目、EXIF 标签和嵌入的数据块。</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Save to file</source>
-        <translation type="unfinished"></translation>
+        <translation>保存到文件</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Apply the changes, and write the metadata into "{file_name}" now. The image itself is not saved.</source>
-        <translation type="unfinished"></translation>
+        <translation>应用更改，并立即将元数据写入“{file_name}”。图像本身不会被保存。</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>The image hasn't been saved yet, so there is no file to write to.</source>
-        <translation type="unfinished"></translation>
+        <translation>图像尚未保存，因此没有可写入的文件。</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>IntraPaint can't write metadata into {file_format} files.</source>
-        <translation type="unfinished"></translation>
+        <translation>IntraPaint 无法将元数据写入 {file_format} 文件。</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Saved the metadata to "{file_name}".</source>
-        <translation type="unfinished"></translation>
+        <translation>已将元数据保存到“{file_name}”。</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Saved the metadata to "{file_name}". Your unsaved edits to the image are not in the file yet.</source>
-        <translation type="unfinished"></translation>
+        <translation>已将元数据保存到“{file_name}”。对图像尚未保存的编辑还没有写入文件。</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Saving the metadata failed</source>
-        <translation type="unfinished"></translation>
+        <translation>保存元数据失败</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Re-encode "{file_name}"?</source>
-        <translation type="unfinished"></translation>
+        <translation>重新编码“{file_name}”？</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>This file's image data is JPEG-compressed. Writing its metadata means re-encoding it, which loses a little quality even at the highest setting.</source>
-        <translation type="unfinished"></translation>
+        <translation>此文件的图像数据经过 JPEG 压缩。写入元数据需要重新编码，即使使用最高质量设置也会损失少许画质。</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Re-encode at quality 100</source>
-        <translation type="unfinished"></translation>
+        <translation>以质量 100 重新编码</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Apply changes</source>
-        <translation type="unfinished"></translation>
+        <translation>应用更改</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Close</source>
-        <translation type="unfinished"></translation>
+        <translation>关闭</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Discard changes</source>
-        <translation type="unfinished"></translation>
+        <translation>放弃更改</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Changes are not kept until you click "Apply changes". Saving the image writes applied changes.</source>
-        <translation type="unfinished"></translation>
+        <translation>点击“应用更改”之前，更改不会保留。保存图像时会写入已应用的更改。</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>This image has no generation parameters. Use "Update all" to add the editor's settings.</source>
-        <translation type="unfinished"></translation>
+        <translation>此图像没有生成参数。可使用“全部更新”添加编辑器中的设置。</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>This image has no metadata.</source>
-        <translation type="unfinished"></translation>
+        <translation>此图像没有元数据。</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>This image has no ComfyUI, NovelAI or InvokeAI data.</source>
-        <translation type="unfinished"></translation>
+        <translation>此图像没有 ComfyUI、NovelAI 或 InvokeAI 数据。</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>{source}: nodes</source>
-        <translation type="unfinished"></translation>
+        <translation>{source}：节点</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Not applied: {field} "{value}" ({reason})</source>
-        <translation type="unfinished"></translation>
+        <translation>未应用：{field} “{value}”（{reason}）</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Text</source>
-        <translation type="unfinished"></translation>
+        <translation>文本</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>A PNG or OpenRaster text entry, or a JPEG or GIF comment.</source>
-        <translation type="unfinished"></translation>
+        <translation>PNG 或 OpenRaster 的文本条目，或 JPEG、GIF 的注释。</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>EXIF</source>
-        <translation type="unfinished"></translation>
+        <translation>EXIF</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>EXIF: Exif</source>
-        <translation type="unfinished"></translation>
+        <translation>EXIF: Exif</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>EXIF: GPS</source>
-        <translation type="unfinished"></translation>
+        <translation>EXIF: GPS</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>EXIF: Interop</source>
-        <translation type="unfinished"></translation>
+        <translation>EXIF: Interop</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>IPTC</source>
-        <translation type="unfinished"></translation>
+        <translation>IPTC</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>XMP</source>
-        <translation type="unfinished"></translation>
+        <translation>XMP</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>ICC</source>
-        <translation type="unfinished"></translation>
+        <translation>ICC</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>XMP packet</source>
-        <translation type="unfinished"></translation>
+        <translation>XMP 数据包</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Color profile</source>
-        <translation type="unfinished"></translation>
+        <translation>颜色配置文件</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Embedded. The image is converted to sRGB, and saved without a profile.</source>
-        <translation type="unfinished"></translation>
+        <translation>已嵌入。图像会转换为 sRGB，并在保存时不带配置文件。</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>The image hasn't been saved yet. Formats that keep metadata: {formats}.</source>
-        <translation type="unfinished"></translation>
+        <translation>图像尚未保存。可保留元数据的格式：{formats}。</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>This image has no metadata to save.</source>
-        <translation type="unfinished"></translation>
+        <translation>此图像没有需要保存的元数据。</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>{file_format} files keep no metadata. To keep it, save as one of: {formats}.</source>
-        <translation type="unfinished"></translation>
+        <translation>{file_format} 文件不保留元数据。要保留元数据，请保存为以下格式之一：{formats}。</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Saving as {file_format} keeps all of this metadata.</source>
-        <translation type="unfinished"></translation>
+        <translation>保存为 {file_format} 会保留全部元数据。</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Saving as {file_format} keeps: {kept}. It drops: {dropped}.</source>
-        <translation type="unfinished"></translation>
+        <translation>保存为 {file_format} 会保留：{kept}。会丢弃：{dropped}。</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>Saving as {file_format} drops all of this metadata: {dropped}.</source>
-        <translation type="unfinished"></translation>
+        <translation>保存为 {file_format} 会丢弃全部元数据：{dropped}。</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>generation parameters</source>
-        <translation type="unfinished"></translation>
+        <translation>生成参数</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>comment</source>
-        <translation type="unfinished"></translation>
+        <translation>注释</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>text entries ({keys})</source>
-        <translation type="unfinished"></translation>
+        <translation>文本条目（{keys}）</translation>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
         <source>EXIF tags</source>
-        <translation type="unfinished"></translation>
+        <translation>EXIF 标签</translation>
     </message>
 </context>
 <context>
@@ -13262,52 +13264,52 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/standalone_metadata_window.py"/>
         <source>{file_name} - Image metadata</source>
-        <translation type="unfinished"></translation>
+        <translation>{file_name} - 图像元数据</translation>
     </message>
     <message>
         <location filename="../../ui/window/standalone_metadata_window.py"/>
         <source>Save</source>
-        <translation type="unfinished"></translation>
+        <translation>保存</translation>
     </message>
     <message>
         <location filename="../../ui/window/standalone_metadata_window.py"/>
         <source>Save as...</source>
-        <translation type="unfinished"></translation>
+        <translation>另存为...</translation>
     </message>
     <message>
         <location filename="../../ui/window/standalone_metadata_window.py"/>
         <source>Save a copy with this metadata. A copy in another format is re-encoded from the image.</source>
-        <translation type="unfinished"></translation>
+        <translation>保存一份带有此元数据的副本。其他格式的副本会从图像重新编码。</translation>
     </message>
     <message>
         <location filename="../../ui/window/standalone_metadata_window.py"/>
         <source>Changes are not kept until you click "Save".</source>
-        <translation type="unfinished"></translation>
+        <translation>点击“保存”之前，更改不会保留。</translation>
     </message>
     <message>
         <location filename="../../ui/window/standalone_metadata_window.py"/>
         <source>Embedded. Saving keeps it, since the image's colors depend on it.</source>
-        <translation type="unfinished"></translation>
+        <translation>已嵌入。保存时会保留，因为图像的颜色依赖于它。</translation>
     </message>
     <message>
         <location filename="../../ui/window/standalone_metadata_window.py"/>
         <source>Close without saving</source>
-        <translation type="unfinished"></translation>
+        <translation>不保存并关闭</translation>
     </message>
     <message>
         <location filename="../../ui/window/standalone_metadata_window.py"/>
         <source>Save a copy as PNG</source>
-        <translation type="unfinished"></translation>
+        <translation>另存为 PNG 副本</translation>
     </message>
     <message>
         <location filename="../../ui/window/standalone_metadata_window.py"/>
         <source>{file_format} files can't hold this metadata</source>
-        <translation type="unfinished"></translation>
+        <translation>{file_format} 文件无法存储此元数据</translation>
     </message>
     <message>
         <location filename="../../ui/window/standalone_metadata_window.py"/>
         <source>IntraPaint can't write metadata into {file_format} files. Save a PNG copy of the image with the metadata instead?</source>
-        <translation type="unfinished"></translation>
+        <translation>IntraPaint 无法将元数据写入 {file_format} 文件。是否改为保存一份带有该元数据的 PNG 图像副本？</translation>
     </message>
 </context>
 <context>
@@ -13608,212 +13610,212 @@ Key: {key}</source>
     <message>
         <location filename="../../util/visual/image_format_utils.py"/>
         <source>OpenRaster project</source>
-        <translation type="unfinished"></translation>
+        <translation>OpenRaster 项目</translation>
     </message>
     <message>
         <location filename="../../util/visual/image_format_utils.py"/>
         <source>PNG image</source>
-        <translation type="unfinished"></translation>
+        <translation>PNG 图像</translation>
     </message>
     <message>
         <location filename="../../util/visual/image_format_utils.py"/>
         <source>JPEG image</source>
-        <translation type="unfinished"></translation>
+        <translation>JPEG 图像</translation>
     </message>
     <message>
         <location filename="../../util/visual/image_format_utils.py"/>
         <source>WebP image</source>
-        <translation type="unfinished"></translation>
+        <translation>WebP 图像</translation>
     </message>
     <message>
         <location filename="../../util/visual/image_format_utils.py"/>
         <source>AVIF image</source>
-        <translation type="unfinished"></translation>
+        <translation>AVIF 图像</translation>
     </message>
     <message>
         <location filename="../../util/visual/image_format_utils.py"/>
         <source>GIF image</source>
-        <translation type="unfinished"></translation>
+        <translation>GIF 图像</translation>
     </message>
     <message>
         <location filename="../../util/visual/image_format_utils.py"/>
         <source>Animated PNG image</source>
-        <translation type="unfinished"></translation>
+        <translation>动画 PNG 图像</translation>
     </message>
     <message>
         <location filename="../../util/visual/image_format_utils.py"/>
         <source>TIFF image</source>
-        <translation type="unfinished"></translation>
+        <translation>TIFF 图像</translation>
     </message>
     <message>
         <location filename="../../util/visual/image_format_utils.py"/>
         <source>BMP image</source>
-        <translation type="unfinished"></translation>
+        <translation>BMP 图像</translation>
     </message>
     <message>
         <location filename="../../util/visual/image_format_utils.py"/>
         <source>BLP texture</source>
-        <translation type="unfinished"></translation>
+        <translation>BLP 纹理</translation>
     </message>
     <message>
         <location filename="../../util/visual/image_format_utils.py"/>
         <source>Windows cursor</source>
-        <translation type="unfinished"></translation>
+        <translation>Windows 光标</translation>
     </message>
     <message>
         <location filename="../../util/visual/image_format_utils.py"/>
         <source>DirectDraw surface</source>
-        <translation type="unfinished"></translation>
+        <translation>DirectDraw 表面</translation>
     </message>
     <message>
         <location filename="../../util/visual/image_format_utils.py"/>
         <source>DIB image</source>
-        <translation type="unfinished"></translation>
+        <translation>DIB 图像</translation>
     </message>
     <message>
         <location filename="../../util/visual/image_format_utils.py"/>
         <source>Apple icon</source>
-        <translation type="unfinished"></translation>
+        <translation>Apple 图标</translation>
     </message>
     <message>
         <location filename="../../util/visual/image_format_utils.py"/>
         <source>Windows icon</source>
-        <translation type="unfinished"></translation>
+        <translation>Windows 图标</translation>
     </message>
     <message>
         <location filename="../../util/visual/image_format_utils.py"/>
         <source>IFUNC image</source>
-        <translation type="unfinished"></translation>
+        <translation>IFUNC 图像</translation>
     </message>
     <message>
         <location filename="../../util/visual/image_format_utils.py"/>
         <source>MPO photo</source>
-        <translation type="unfinished"></translation>
+        <translation>MPO 照片</translation>
     </message>
     <message>
         <location filename="../../util/visual/image_format_utils.py"/>
         <source>PCX image</source>
-        <translation type="unfinished"></translation>
+        <translation>PCX 图像</translation>
     </message>
     <message>
         <location filename="../../util/visual/image_format_utils.py"/>
         <source>PDF document</source>
-        <translation type="unfinished"></translation>
+        <translation>PDF 文档</translation>
     </message>
     <message>
         <location filename="../../util/visual/image_format_utils.py"/>
         <source>Palm pixmap</source>
-        <translation type="unfinished"></translation>
+        <translation>Palm 像素图</translation>
     </message>
     <message>
         <location filename="../../util/visual/image_format_utils.py"/>
         <source>QOI image</source>
-        <translation type="unfinished"></translation>
+        <translation>QOI 图像</translation>
     </message>
     <message>
         <location filename="../../util/visual/image_format_utils.py"/>
         <source>XBM bitmap</source>
-        <translation type="unfinished"></translation>
+        <translation>XBM 位图</translation>
     </message>
     <message>
         <location filename="../../util/visual/image_format_utils.py"/>
         <source>XPM pixmap</source>
-        <translation type="unfinished"></translation>
+        <translation>XPM 像素图</translation>
     </message>
     <message>
         <location filename="../../util/visual/image_format_utils.py"/>
         <source>JPEG 2000 image</source>
-        <translation type="unfinished"></translation>
+        <translation>JPEG 2000 图像</translation>
     </message>
     <message>
         <location filename="../../util/visual/image_format_utils.py"/>
         <source>Netpbm image</source>
-        <translation type="unfinished"></translation>
+        <translation>Netpbm 图像</translation>
     </message>
     <message>
         <location filename="../../util/visual/image_format_utils.py"/>
         <source>SGI image</source>
-        <translation type="unfinished"></translation>
+        <translation>SGI 图像</translation>
     </message>
     <message>
         <location filename="../../util/visual/image_format_utils.py"/>
         <source>TGA image</source>
-        <translation type="unfinished"></translation>
+        <translation>TGA 图像</translation>
     </message>
     <message>
         <location filename="../../util/visual/image_format_utils.py"/>
         <source>Photoshop document</source>
-        <translation type="unfinished"></translation>
+        <translation>Photoshop 文档</translation>
     </message>
     <message>
         <location filename="../../util/visual/image_format_utils.py"/>
         <source>Photo CD image</source>
-        <translation type="unfinished"></translation>
+        <translation>Photo CD 图像</translation>
     </message>
     <message>
         <location filename="../../util/visual/image_format_utils.py"/>
         <source>FLI/FLC animation</source>
-        <translation type="unfinished"></translation>
+        <translation>FLI/FLC 动画</translation>
     </message>
     <message>
         <location filename="../../util/visual/image_format_utils.py"/>
         <source>FITS image</source>
-        <translation type="unfinished"></translation>
+        <translation>FITS 图像</translation>
     </message>
     <message>
         <location filename="../../util/visual/image_format_utils.py"/>
         <source>SVG image</source>
-        <translation type="unfinished"></translation>
+        <translation>SVG 图像</translation>
     </message>
     <message>
         <location filename="../../util/visual/image_format_utils.py"/>
         <source>Intel DCX image</source>
-        <translation type="unfinished"></translation>
+        <translation>Intel DCX 图像</translation>
     </message>
     <message>
         <location filename="../../util/visual/image_format_utils.py"/>
         <source>GIMP brush</source>
-        <translation type="unfinished"></translation>
+        <translation>GIMP 画笔</translation>
     </message>
     <message>
         <location filename="../../util/visual/image_format_utils.py"/>
         <source>IPTC/NAA image</source>
-        <translation type="unfinished"></translation>
+        <translation>IPTC/NAA 图像</translation>
     </message>
     <message>
         <location filename="../../util/visual/image_format_utils.py"/>
         <source>FTEX texture</source>
-        <translation type="unfinished"></translation>
+        <translation>FTEX 纹理</translation>
     </message>
     <message>
         <location filename="../../util/visual/image_format_utils.py"/>
         <source>Pixar image</source>
-        <translation type="unfinished"></translation>
+        <translation>Pixar 图像</translation>
     </message>
     <message>
         <location filename="../../util/visual/image_format_utils.py"/>
         <source>Sun raster image</source>
-        <translation type="unfinished"></translation>
+        <translation>Sun 光栅图像</translation>
     </message>
     <message>
         <location filename="../../util/visual/image_format_utils.py"/>
         <source>MSP image</source>
-        <translation type="unfinished"></translation>
+        <translation>MSP 图像</translation>
     </message>
     <message>
         <location filename="../../util/visual/image_format_utils.py"/>
         <source>PFM image</source>
-        <translation type="unfinished"></translation>
+        <translation>PFM 图像</translation>
     </message>
     <message>
         <location filename="../../util/visual/image_format_utils.py"/>
         <source>WBMP image</source>
-        <translation type="unfinished"></translation>
+        <translation>WBMP 图像</translation>
     </message>
     <message>
         <location filename="../../util/visual/image_format_utils.py"/>
         <source>{extension} image</source>
-        <translation type="unfinished"></translation>
+        <translation>{extension} 图像</translation>
     </message>
 </context>
 <context>
