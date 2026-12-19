@@ -45,6 +45,9 @@ General vocabulary shared with Photoshop, GIMP and Krita. Per-language glossarie
 | Color picker | The tool that samples a color from the image or screen. Also called the eyedropper in config keys only. | Tools panel | "Color picker", "Switch to the color picker tool:" |
 | Fill | Paint a contiguous area with a color or pattern. Also a noun: the fill of a shape. | Fill tool, shape tool | "Color fill", "Fill areas with solid colors", "Fill color source:" |
 | Gradient | A smooth blend between two or more colors. | Fill tool, shape tool | "Gradient", "Secondary gradient" |
+| Gradient stop | A point on a gradient that holds one color. The gradient blends between its stops. | Gradient editor | "Delete gradient stop" |
+| "Linear", "Radial", "Conical" (gradient types) | The shapes a gradient can take: along a line, outward from a center, or sweeping around a center. | Gradient editor | "Linear", "Radial", "Conical" |
+| "Spread", "Pad", "Repeat", "Reflect" (gradient spread) | What a gradient does past its ends: the setting's label, then its values. Pad extends the end colors, Repeat starts the gradient over, and Reflect runs it back and forth. | Gradient editor | "Spread", "Pad", "Repeat", "Reflect" |
 | Threshold | How closely colors must match the clicked color to be filled or selected. | Fill and Magic wand tools | "Color threshold:" |
 | Sample merged | Fill or select based on all visible layers combined, not just the active layer. | Fill and Magic wand tools | "Sample merged", "Toggle sample merged" |
 | Smudge | Drag existing image color along a stroke. | Smudge tool | "Smudge", "How far the smudge carries color" |

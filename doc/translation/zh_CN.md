@@ -38,6 +38,9 @@ General vocabulary shared with Photoshop, GIMP and Krita; per-language glossarie
 | Color picker | 取色器 | 翻译 translate | [comfy-zh] | 中 medium | Photoshop 的工具叫「吸管」([ps-eyedropper])，GIMP 中文界面作「颜色拾取」；「取色器」更通用 / PS calls the tool 吸管 ([ps-eyedropper]) and GIMP's zh UI uses 颜色拾取; 取色器 is the generic label. |
 | Fill | 填充 | 翻译 translate | [kk-sel] | 高 high | GIMP 中文作「油漆桶填充」/ same concept in GIMP zh. |
 | Gradient | 渐变 | 翻译 translate | [gimp-po] | 高 high | GIMP 中文界面的「Gradient」作「渐变」/ GIMP's zh UI renders "Gradient" as 渐变. |
+| Gradient stop | 色标 | 翻译 translate | [kk-gradients] | 高 high | Krita 中文手册的渐变资源页把这类渐变称为「色标渐变」/ the Krita zh manual's gradient resource page calls this kind of gradient 色标渐变 (stop gradient). |
+| "Linear", "Radial", "Conical" (gradient types) | "线性渐变", "径向渐变", "角渐变" | 翻译 translate | [kk-gradient-tool] | 中 medium | 跟随 Krita 中文手册渐变工具的形状名；Qt 的 Conical 就是绕中心扫描的「角渐变」，字面「锥形」会误导；三项都带「渐变」，在类型下拉框和分区摘要中读起来一致 / follows the shape names in the Krita zh manual's gradient tool page; Qt's Conical is the sweep around a center that Krita calls 角渐变, and a literal 锥形 (cone) misleads; all three keep 渐变 so they read alike in the type list and the section summary. |
+| "Spread", "Pad", "Repeat", "Reflect" (gradient spread) | "重复", "无", "正向", "正反向交替" | 翻译 translate | [kk-gradient-tool] | 中 medium | Krita 中文手册把同一设置称为「重复」，选项为「无」（渐变末端颜色无限延伸）、「正向」「正反向交替」；字面「扩展方式」「填充」「反射」没有中文图形软件在用 / the Krita zh manual calls this setting 重复 (repeat), with the values 无 (none: the end colors extend forever), 正向 (forward) and 正反向交替 (alternating); no Chinese graphics program uses the literal 扩展方式, 填充 or 反射. |
 | Threshold | 阈值 | 翻译 translate | [gimp-fuzzy] | 高 high | — |
 | Sample merged | 合并采样 | 翻译 translate | — | 低 low | 未找到使用「合并采样」的来源；GIMP 中文作「位样合并」([gimp-clone])，Photoshop 的取样选项作「所有图层」([ps-clone]) / no source found that uses 合并采样; GIMP zh uses 位样合并 ([gimp-clone]) and Photoshop's sample option is 所有图层 ([ps-clone]). |
 | Smudge | 涂抹 | 翻译 translate | [gimp-po] | 高 high | GIMP 中文工具名为「涂抹」/ the GIMP zh tool name is 涂抹. |
@@ -177,6 +180,8 @@ A native-speaking reviewer should first check the question above, the low-confid
 [kk-sel]: https://docs.krita.org/zh_CN/user_manual/selections.html
 [kk-images]: https://docs.krita.org/zh_CN/user_manual/working_with_images.html
 [kk-text]: https://docs.krita.org/zh_CN/reference_manual/dockers/text_properties.html
+[kk-gradients]: https://docs.krita.org/zh_CN/reference_manual/resource_management/resource_gradients.html
+[kk-gradient-tool]: https://docs.krita.org/zh_CN/reference_manual/tools/gradient_draw.html
 [gimp-po]: https://github.com/GNOME/gimp/blob/master/po/zh_CN.po
 [gimp-clone]: https://docs.gimp.org/2.10/zh_CN/gimp-tool-clone.html
 [gimp-fuzzy]: https://docs.gimp.org/2.10/zh_CN/gimp-tool-fuzzy-select.html
