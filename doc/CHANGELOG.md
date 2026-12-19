@@ -1,5 +1,56 @@
 # Changelog and release notes
 
+## [2.0.0](https://github.com/centuryglass/IntraPaint/compare/v1.6.0...v2.0.0) (2026-12-19)
+
+
+### ⚠ BREAKING CHANGES
+
+* always stop IntraPaint-launched ComfyUI on exit ([#1580](https://github.com/centuryglass/IntraPaint/issues/1580))
+
+### Features
+
+* always stop IntraPaint-launched ComfyUI on exit ([#1580](https://github.com/centuryglass/IntraPaint/issues/1580)) ([6f25114](https://github.com/centuryglass/IntraPaint/commit/6f25114375289d6103b052470efb2c6195418331)), refs [#1549](https://github.com/centuryglass/IntraPaint/issues/1549)
+* download a curated starter model from the backend window ([#1554](https://github.com/centuryglass/IntraPaint/issues/1554)) ([c943447](https://github.com/centuryglass/IntraPaint/commit/c9434477a6acb5e4ae742eb0101012c70b50f072))
+* **generation:** choose existing model folders for a launched ComfyUI ([#1491](https://github.com/centuryglass/IntraPaint/issues/1491)) ([abb30ed](https://github.com/centuryglass/IntraPaint/commit/abb30eddc9d27c810e1ff245f2bc9af33ba9be42))
+* **generation:** install ComfyUI with uv and comfy-cli ([#1483](https://github.com/centuryglass/IntraPaint/issues/1483)) ([9184ee1](https://github.com/centuryglass/IntraPaint/commit/9184ee1c44d863d1545e9f83f529ccbbf2541d89)), refs [#867](https://github.com/centuryglass/IntraPaint/issues/867)
+* **generation:** test variations for ControlNet settings ([#1492](https://github.com/centuryglass/IntraPaint/issues/1492)) ([6cab846](https://github.com/centuryglass/IntraPaint/commit/6cab846b7343e2eb7ae041be6aa4d26f1d12cdc7)), refs [#1059](https://github.com/centuryglass/IntraPaint/issues/1059)
+* offer a starter model's recommended settings when it is picked ([#1592](https://github.com/centuryglass/IntraPaint/issues/1592)) ([d339fb3](https://github.com/centuryglass/IntraPaint/commit/d339fb3f4bebd2278aa1abcf209d80beea717c52)), refs [#1551](https://github.com/centuryglass/IntraPaint/issues/1551)
+* refresh backend model lists without reconnecting ([#1584](https://github.com/centuryglass/IntraPaint/issues/1584)) ([fea33b5](https://github.com/centuryglass/IntraPaint/commit/fea33b5d0f08a57cd98ca6d2782fb8c33ec24bcf)), refs [#1583](https://github.com/centuryglass/IntraPaint/issues/1583)
+* **tools:** add Sample merged to the filter tool ([#1591](https://github.com/centuryglass/IntraPaint/issues/1591)) ([974205f](https://github.com/centuryglass/IntraPaint/commit/974205f2e3c51a7ec5371f0c2d798e557312823f)), refs [#1226](https://github.com/centuryglass/IntraPaint/issues/1226)
+* **translation:** add Simplified Chinese batch 8 part 2, cached image generation values ([#1559](https://github.com/centuryglass/IntraPaint/issues/1559)) ([fcdc166](https://github.com/centuryglass/IntraPaint/commit/fcdc1662f8df4bfec30dd1ebbc93d02dbc28969d))
+* **translation:** add Simplified Chinese batch 9 part 1, menu items and their tooltips ([#1577](https://github.com/centuryglass/IntraPaint/issues/1577)) ([3787a76](https://github.com/centuryglass/IntraPaint/commit/3787a761c7891cc3f1127c324219145d809817a0))
+* **translation:** add Simplified Chinese batch 9 part 2, keybindings ([#1589](https://github.com/centuryglass/IntraPaint/issues/1589)) ([148ebe2](https://github.com/centuryglass/IntraPaint/commit/148ebe2b05919417327543f301c315e165f3d7cc))
+* **ui:** call the backend window "Image Generators" ([#1500](https://github.com/centuryglass/IntraPaint/issues/1500)) ([b002636](https://github.com/centuryglass/IntraPaint/commit/b00263679a7e283093c4773854abcf76d8885d5a))
+* **ui:** install ComfyUI from the backend manager ([#1497](https://github.com/centuryglass/IntraPaint/issues/1497)) ([54c9097](https://github.com/centuryglass/IntraPaint/commit/54c9097d8a4aee5155b7d441f35c64cfd7e98656))
+* **ui:** move a whole docked panel group from the dock menu ([#1480](https://github.com/centuryglass/IntraPaint/issues/1480)) ([a84089f](https://github.com/centuryglass/IntraPaint/commit/a84089ffe81f9a6b937292f405d83586cf77a13d)), refs [#1475](https://github.com/centuryglass/IntraPaint/issues/1475)
+* **ui:** offer image generator setup when IntraPaint starts without one ([#1501](https://github.com/centuryglass/IntraPaint/issues/1501)) ([98936ff](https://github.com/centuryglass/IntraPaint/commit/98936ff84675647a1a184c75cd087f3735a9796b)), refs [#871](https://github.com/centuryglass/IntraPaint/issues/871)
+* **ui:** show the color panel's Save and Remove as icon buttons beside the saved colors ([#1578](https://github.com/centuryglass/IntraPaint/issues/1578)) ([4933916](https://github.com/centuryglass/IntraPaint/commit/4933916c66eb80262b2ec068f3f1ddd91cec59aa)), refs [#1432](https://github.com/centuryglass/IntraPaint/issues/1432)
+* **undo:** cap undo history by memory as well as step count ([#1503](https://github.com/centuryglass/IntraPaint/issues/1503)) ([162aa1d](https://github.com/centuryglass/IntraPaint/commit/162aa1da8086db3c4897ae6bdcfe04893702544a)), refs [#1153](https://github.com/centuryglass/IntraPaint/issues/1153)
+
+
+### Bug Fixes
+
+* **backends:** find the Python of a ComfyUI install IntraPaint created ([#1556](https://github.com/centuryglass/IntraPaint/issues/1556)) ([e250ff8](https://github.com/centuryglass/IntraPaint/commit/e250ff85e0fa9a10ce74801b727ad7c7ac682871))
+* **build:** single-source the app version ([#1573](https://github.com/centuryglass/IntraPaint/issues/1573)) ([1ff4d57](https://github.com/centuryglass/IntraPaint/commit/1ff4d575c7c7f2b00f6304d715075a904ae84391)), refs [#1110](https://github.com/centuryglass/IntraPaint/issues/1110)
+* describe what File &gt; Save and Save as do ([#1576](https://github.com/centuryglass/IntraPaint/issues/1576)) ([bb954ed](https://github.com/centuryglass/IntraPaint/commit/bb954ed88d8752245c555c0d98ce5ebb31b7af5b))
+* **generation:** connect to a ComfyUI running on the CPU ([#1485](https://github.com/centuryglass/IntraPaint/issues/1485)) ([82bbc66](https://github.com/centuryglass/IntraPaint/commit/82bbc6607b704eaf3910331d0e8d86d9d638a143)), refs [#1484](https://github.com/centuryglass/IntraPaint/issues/1484)
+* **generation:** free ComfyUI's launch task when it finishes, not at a later garbage collection ([#1487](https://github.com/centuryglass/IntraPaint/issues/1487)) ([8052864](https://github.com/centuryglass/IntraPaint/commit/8052864a3eba4bea2006897e472ac216aa419b38))
+* keep a started AsyncTask alive until its signals are delivered ([#1499](https://github.com/centuryglass/IntraPaint/issues/1499)) ([217bcc0](https://github.com/centuryglass/IntraPaint/commit/217bcc0b4a1bfb31f489dcce7df1a04e0424a0ed)), refs [#1498](https://github.com/centuryglass/IntraPaint/issues/1498)
+* **layers:** keep rotated and offset layers in place when scaling the image ([#1523](https://github.com/centuryglass/IntraPaint/issues/1523)) ([e108a4a](https://github.com/centuryglass/IntraPaint/commit/e108a4a14f99776031ed190e875a41586e0813be))
+* **settings:** open the settings window wide enough for its widest page ([#1526](https://github.com/centuryglass/IntraPaint/issues/1526)) ([63433f7](https://github.com/centuryglass/IntraPaint/commit/63433f7b54594cacae96f1740843f792dc516387))
+* show a local backend once when it is both saved and on its default port ([#1557](https://github.com/centuryglass/IntraPaint/issues/1557)) ([0379f3f](https://github.com/centuryglass/IntraPaint/commit/0379f3fdbbd8640bacedc9190eee8c0790f0ec48)), refs [#1547](https://github.com/centuryglass/IntraPaint/issues/1547)
+* show every key binding in the settings window when the UI is translated ([#1574](https://github.com/centuryglass/IntraPaint/issues/1574)) ([e27219c](https://github.com/centuryglass/IntraPaint/commit/e27219c448cc9d1ff2eb677020c1ee0d4185d7dc))
+* show the navigation zoom tool's own gestures in its input hint ([#1570](https://github.com/centuryglass/IntraPaint/issues/1570)) ([f6876df](https://github.com/centuryglass/IntraPaint/commit/f6876df0e63b89116a9fe0fb6d43f400d52d9094)), refs [#1044](https://github.com/centuryglass/IntraPaint/issues/1044)
+* stop a managed ComfyUI that a crashed IntraPaint left running ([#1546](https://github.com/centuryglass/IntraPaint/issues/1546)) ([074ac36](https://github.com/centuryglass/IntraPaint/commit/074ac369a8cb914dd67c937503fbde7429b3836a)), refs [#1541](https://github.com/centuryglass/IntraPaint/issues/1541)
+* **tools:** disable the fill tool's controls when it is first opened on a locked layer ([#1530](https://github.com/centuryglass/IntraPaint/issues/1530)) ([6a34a45](https://github.com/centuryglass/IntraPaint/commit/6a34a4594a38dc03388104a3670d49a72f0f8999))
+* **ui:** keep the Image Generators Log scrolled to the end while it follows new lines ([#1540](https://github.com/centuryglass/IntraPaint/issues/1540)) ([d7d8833](https://github.com/centuryglass/IntraPaint/commit/d7d883364262ecc70950aed19a19c2892ee46120))
+* **ui:** keep the zoom's ratio to the fit scale when the view resizes ([#1571](https://github.com/centuryglass/IntraPaint/issues/1571)) ([c1401a4](https://github.com/centuryglass/IntraPaint/commit/c1401a40e58c3bd01cba713f5c9c1449a26646c6)), refs [#1522](https://github.com/centuryglass/IntraPaint/issues/1522)
+* **ui:** open the Remove menu when right-clicking a saved gradient ([#1572](https://github.com/centuryglass/IntraPaint/issues/1572)) ([0749eee](https://github.com/centuryglass/IntraPaint/commit/0749eee7d7f10eb76efd4f3da6c502226eefe8cc))
+* **ui:** raise and restore already-open non-modal windows ([#1533](https://github.com/centuryglass/IntraPaint/issues/1533)) ([b078def](https://github.com/centuryglass/IntraPaint/commit/b078defa564140751cdd75241bf53dcc3087e6b5))
+* **ui:** reset the view when the image size changes ([#1525](https://github.com/centuryglass/IntraPaint/issues/1525)) ([64b9b5e](https://github.com/centuryglass/IntraPaint/commit/64b9b5ebb79958fe093af9ee7690dfc3884866d7)), refs [#1520](https://github.com/centuryglass/IntraPaint/issues/1520)
+* **ui:** stop the stop color dialog from crashing on Wayland when opened from a section popover ([#1537](https://github.com/centuryglass/IntraPaint/issues/1537)) ([fd2118b](https://github.com/centuryglass/IntraPaint/commit/fd2118b5487abb4f4706bd254928d87e82eae733))
+* **ui:** wrap long plain-text tooltips at 60 characters ([#1534](https://github.com/centuryglass/IntraPaint/issues/1534)) ([333dfc4](https://github.com/centuryglass/IntraPaint/commit/333dfc46085c2b939e0848a1ad742a51bcf9ae7f)), refs [#1529](https://github.com/centuryglass/IntraPaint/issues/1529)
+
 ## [1.6.0](https://github.com/centuryglass/IntraPaint/compare/v1.5.0...v1.6.0) (2026-12-09)
 
 1.6.0 makes Stable Diffusion backends much easier to set up, adds gradients and multi-layer editing, and brings a partial Simplified Chinese translation. The highlights are below, and the complete list of changes follows them.
