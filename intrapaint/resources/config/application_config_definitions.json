@@ -629,6 +629,20 @@
         "saved": true,
         "translate": false
     },
+    "apply_model_presets": {
+        "label": "Apply model presets:",
+        "category": "Alerts",
+        "description": "When choosing a Stable Diffusion model that has recommended settings, whether to apply them: always, never, or ask every time.",
+        "type": "string",
+        "default": "always_ask",
+        "options": [
+            "confirm",
+            "cancel",
+            "always_ask"
+        ],
+        "saved": true,
+        "translate": false
+    },
     "warn_when_crop_deletes_layers": {
         "label": "Warn when cropping deletes layers:",
         "category": "Alerts",

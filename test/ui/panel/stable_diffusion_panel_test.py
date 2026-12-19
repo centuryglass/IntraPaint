@@ -2,7 +2,7 @@
 values, prompt tools, More menu, Advanced section and where each control sits in both orientations."""
 from PySide6.QtCore import QEvent, QPoint, QPointF, QSize, Qt, QTranslator
 from PySide6.QtGui import QKeyEvent, QPalette, QWheelEvent
-from PySide6.QtWidgets import QApplication, QBoxLayout, QPushButton, QScrollArea, QWidget
+from PySide6.QtWidgets import QApplication, QBoxLayout, QComboBox, QPushButton, QScrollArea, QWidget
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
@@ -410,6 +410,26 @@ class StableDiffusionPanelTest(IntraPaintTestCase):
         for button in (lora, styles, describe, setup, settings, lcm, clear, panel.generate_button):
             button.click()
         self.assertEqual(received, ['lora', 'styles', 'describe', 'setup', 'settings', 'lcm', 'clear', 'generate'])
+
+    def test_picking_a_model_emits_model_chosen_after_the_cache_changes(self) -> None:
+        """Picking a model in the model combo box emits its name once `Cache.SD_MODEL` holds it, with two models or
+        more. A cache change made elsewhere emits nothing."""
+        for models in (['first.safetensors', 'second.safetensors', 'third.safetensors'],
+                       ['first.safetensors', 'second.safetensors']):
+            self.cache.update_options(Cache.SD_MODEL, models)
+            self.cache.set(Cache.SD_MODEL, 'second.safetensors')
+            panel = StableDiffusionPanel(True, self.app_state, self.cache, self.app_config)
+            received: list[tuple[str, str]] = []
+            panel.model_chosen.connect(lambda name, log=received: log.append((name, self.cache.get(Cache.SD_MODEL))))
+            self.cache.set(Cache.SD_MODEL, 'first.safetensors')
+            self.cache.set(Cache.SD_MODEL, 'second.safetensors')
+            self.assertEqual(received, [])
+            control = panel.model_combobox
+            assert isinstance(control, QComboBox), models
+            index = control.findData('first.safetensors')
+            control.setCurrentIndex(index)
+            control.activated.emit(index)
+            self.assertEqual(received, [('first.safetensors', 'first.safetensors')], models)
 
     def test_lcm_mode_shows_in_more_only_when_available(self) -> None:
         """The LCM entry follows the generator's availability check each time More opens."""

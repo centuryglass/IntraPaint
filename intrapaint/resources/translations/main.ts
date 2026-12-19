@@ -830,6 +830,16 @@
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
+        <source>Apply model presets:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/application_config_definitions.json"/>
+        <source>When choosing a Stable Diffusion model that has recommended settings, whether to apply them: always, never, or ask every time.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/application_config_definitions.json"/>
         <source>Warn when cropping deletes layers:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1404,6 +1414,11 @@
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>Drawing tablet pen pressure affects filter tool brush hardness.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/cache_value_definitions.json"/>
+        <source>If checked, the filter reads every visible layer combined, not just the current layer.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3164,7 +3179,7 @@
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
-        <source>Toggles the Sample merged option while the magic wand or clone stamp tool is active. Unbound by default.</source>
+        <source>Toggles the Sample merged option while the magic wand, clone stamp or filter tool is active. Unbound by default.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4407,6 +4422,29 @@
     <message>
         <location filename="../../controller/image_generation/glid3_xl_generator.py"/>
         <source>Missing required {repo_name} repository, please run `git clone {repo_url}` within the IntraPaint directory.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>controller.image_generation.model_presets</name>
+    <message>
+        <location filename="../../controller/image_generation/model_presets.py"/>
+        <source>Apply recommended settings?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../controller/image_generation/model_presets.py"/>
+        <source>{model} works best with different settings. Applying them makes these changes:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../controller/image_generation/model_presets.py"/>
+        <source>{setting} {old_value} → {new_value}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../controller/image_generation/model_presets.py"/>
+        <source>Apply</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -9076,6 +9114,11 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     <message>
         <location filename="../../ui/panel/tool_control_panels/filter_tool_panel.py"/>
         <source>How strongly the filter is applied where you paint</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/filter_tool_panel.py"/>
+        <source>Filter all visible layers combined. Paint on an empty layer to filter without changing the original. On a layer with content, the stroke copies other layers' content into it. The result matches the image only on a full-opacity layer with normal blending.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

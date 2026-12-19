@@ -3,7 +3,7 @@ import json
 from typing import Any, Callable, Optional
 
 from PySide6.QtCore import QSize
-from PySide6.QtWidgets import QApplication, QGridLayout, QLabel, QWidget
+from PySide6.QtWidgets import QApplication, QCheckBox, QGridLayout, QLabel, QWidget
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
@@ -33,6 +33,9 @@ LABEL_TEXT_FILTER_TYPE = _tr('Filter')
 SECTION_TITLE = _tr('Filter')
 STRENGTH_LABEL = _tr('Strength')
 STRENGTH_TOOLTIP = _tr('How strongly the filter is applied where you paint')
+SAMPLE_MERGED_TOOLTIP = _tr('Filter all visible layers combined. Paint on an empty layer to filter without changing '
+                            'the original. On a layer with content, the stroke copies other layers\' content into it. '
+                            'The result matches the image only on a full-opacity layer with normal blending.')
 
 
 class FilterToolPanel(StrokeToolPanel):
@@ -80,7 +83,11 @@ class FilterToolPanel(StrokeToolPanel):
         self._update_filter_option_slot(self._filter_dropdown.currentText())
         cache.connect(self, Cache.FILTER_TOOL_CACHED_PARAMETERS, self._update_filter_param_slot)
         # The section goes in after the first parameters, so no layout caches a size hint without them:
-        self._section = tool_section(SECTION_TITLE, self._filter_row(), self._parameter_container)
+        sample_merged_checkbox = create_control_widget(cache, Cache.FILTER_TOOL_SAMPLE_MERGED)
+        assert isinstance(sample_merged_checkbox, QCheckBox)
+        sample_merged_checkbox.setToolTip(SAMPLE_MERGED_TOOLTIP)
+        self._section = tool_section(SECTION_TITLE, self._filter_row(), self._parameter_container,
+                                     sample_merged_checkbox)
         self.add_tool_section(self._section)
 
     def _filter_row(self) -> QWidget:

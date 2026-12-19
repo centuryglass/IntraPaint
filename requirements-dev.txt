@@ -13,7 +13,7 @@ pytest-random-order==1.2.0
 pylint==4.2.0
 
 # `python scripts/markdown_lint.py` is CI's Markdown gate, configured by .pymarkdown.yaml.
-pymarkdownlnt==0.9.42
+pymarkdownlnt==0.9.43
 
 # `python scripts/test_plan.py check` validates the manual test plan's YAML files (doc/testing/README.md). The app and
 # the bundles don't import it. pymarkdownlnt also installs it, so bumps keep the two compatible.
@@ -26,3 +26,10 @@ pyinstaller==6.22.3
 
 # `pur -r requirements.txt` updates the pinned version numbers in place.
 pur==7.3.2
+
+# CI's pip-install job builds the sdist and the wheels with `python -m build`, then `auditwheel repair` gives the Linux
+# wheel a manylinux tag by copying in the libraries libmypaint links to. auditwheel needs patchelf, which has no Windows
+# wheel. None of them ship in the app or the bundles.
+build==1.6.1
+auditwheel==6.8.2; sys_platform == 'linux'
+patchelf==0.19.3.0; sys_platform == 'linux'

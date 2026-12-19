@@ -1,0 +1,3 @@
+# Adds to the sdist what setup.py's package_data leaves out: every platform's libmypaint, not just the building
+# platform's, so the sdist installs on each of them.
+graft intrapaint/lib
