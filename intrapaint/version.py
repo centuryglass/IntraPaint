@@ -5,4 +5,4 @@ release-please rewrites the `__version__` line, the only one carrying its versio
 string literal that setuptools can read without importing the package.
 """
 
-__version__ = '1.6.0'  # x-release-please-version
+__version__ = '2.0.0'  # x-release-please-version
