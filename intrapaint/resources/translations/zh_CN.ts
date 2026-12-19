@@ -76,7 +76,8 @@
     <message>
         <location filename="../config/a1111_setting_definitions.json"/>
         <source>How many of the text encoder's final layers to skip when reading the prompt.</source>
-        <translation type="unfinished"></translation>
+        <translatorcomment>glossary: not "Layer" - the text encoder's neural network layers, not image layers.</translatorcomment>
+        <translation>读取提示词时要跳过的文本编码器末尾层数。</translation>
     </message>
 </context>
 <context>
@@ -534,12 +535,13 @@
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Undo memory limit (MB):</source>
-        <translation type="unfinished"></translation>
+        <translation>撤销内存上限（MB）：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Memory the undo history may use. Past this limit the oldest undo steps are removed, but the newest step is always kept.</source>
-        <translation type="unfinished"></translation>
+        <translatorcomment>glossary: not "Steps" - undo steps are entries in the undo history, not sampling steps.</translatorcomment>
+        <translation>撤销历史可以使用的内存。超过此上限时，会删除最早的撤销步骤，但始终保留最新的一步。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
@@ -554,12 +556,12 @@
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Saved gradients:</source>
-        <translation type="unfinished"></translation>
+        <translation>已保存渐变：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Gradients listed under the gradient editor, as JSON, at most 32.</source>
-        <translation type="unfinished"></translation>
+        <translation>渐变编辑器下方列出的渐变，以 JSON 格式保存，最多 32 个。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
@@ -789,12 +791,12 @@
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Confirm panel removal:</source>
-        <translation type="unfinished"></translation>
+        <translation>确认移除面板：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>When removing a panel from the window, whether to ask first or remove it without asking.</source>
-        <translation type="unfinished"></translation>
+        <translation>从窗口中移除面板时，是先询问，还是不询问直接移除。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
@@ -834,12 +836,12 @@
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>Apply model presets:</source>
-        <translation type="unfinished"></translation>
+        <translation>应用模型预设：</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
         <source>When choosing a Stable Diffusion model that has recommended settings, whether to apply them: always, never, or ask every time.</source>
-        <translation type="unfinished"></translation>
+        <translation>选择带有推荐设置的 Stable Diffusion 模型时，是否应用这些设置：总是、从不，或每次询问。</translation>
     </message>
     <message>
         <location filename="../config/application_config_definitions.json"/>
@@ -1432,7 +1434,7 @@
     <message>
         <location filename="../config/cache_value_definitions.json"/>
         <source>If checked, the filter reads every visible layer combined, not just the current layer.</source>
-        <translation type="unfinished"></translation>
+        <translation>勾选后，滤镜读取所有可见图层合并后的结果，而不只是当前图层。</translation>
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
@@ -4417,12 +4419,12 @@
     <message>
         <location filename="../../controller/generator_manager.py"/>
         <source>Loading image generator failed</source>
-        <translation type="unfinished"></translation>
+        <translation>加载图像生成器失败</translation>
     </message>
     <message>
         <location filename="../../controller/generator_manager.py"/>
         <source>Unable to load the {generator_name} image generator</source>
-        <translation type="unfinished"></translation>
+        <translation>无法加载图像生成器“{generator_name}”</translation>
     </message>
     <message numerus="yes">
         <location filename="../../controller/generator_manager.py"/>
@@ -4434,7 +4436,7 @@
         <location filename="../../controller/generator_manager.py"/>
         <source>ControlNet: %n unit(s) skipped</source>
         <comment>Note in the Image Generation panel</comment>
-        <translation type="unfinished"><numerusform></numerusform></translation>
+        <translation><numerusform>ControlNet：已跳过 %n 个控制单元</numerusform></translation>
     </message>
     <message numerus="yes">
         <location filename="../../controller/generator_manager.py"/>
@@ -4545,22 +4547,22 @@
     <message>
         <location filename="../../controller/image_generation/model_presets.py"/>
         <source>Apply recommended settings?</source>
-        <translation type="unfinished"></translation>
+        <translation>应用推荐设置？</translation>
     </message>
     <message>
         <location filename="../../controller/image_generation/model_presets.py"/>
         <source>{model} works best with different settings. Applying them makes these changes:</source>
-        <translation type="unfinished"></translation>
+        <translation>模型“{model}”使用其他设置效果最好。应用这些设置会做出以下更改：</translation>
     </message>
     <message>
         <location filename="../../controller/image_generation/model_presets.py"/>
         <source>{setting} {old_value} → {new_value}</source>
-        <translation type="unfinished"></translation>
+        <translation>{setting}{old_value} → {new_value}</translation>
     </message>
     <message>
         <location filename="../../controller/image_generation/model_presets.py"/>
         <source>Apply</source>
-        <translation type="unfinished"></translation>
+        <translation>应用</translation>
     </message>
 </context>
 <context>
@@ -5608,7 +5610,7 @@
         <location filename="../../controller/image_generation/variation_sweep.py"/>
         <source>{parameter} {value}</source>
         <comment>Test variations option caption, such as "CFG scale 7.5"</comment>
-        <translation type="unfinished"></translation>
+        <translation>{parameter} {value}</translation>
     </message>
 </context>
 <context>
@@ -5869,6 +5871,7 @@ Choose "No" to open only the first frame.</source>
     <message>
         <location filename="../../controller/menus/filters_menu.py"/>
         <source>Repeat {filter_name}</source>
+        <translatorcomment>glossary: not "Repeat" - repeats the last filter, not the gradient spread value.</translatorcomment>
         <translation>重复“{filter_name}”</translation>
     </message>
 </context>
@@ -5942,7 +5945,7 @@ Choose "No" to open only the first frame.</source>
     <message>
         <location filename="../../controller/menus/tools_menu.py"/>
         <source>T&amp;ools</source>
-        <translation type="unfinished"></translation>
+        <translation>工具(&amp;O)</translation>
     </message>
 </context>
 <context>
@@ -5963,7 +5966,7 @@ Choose "No" to open only the first frame.</source>
     <message>
         <location filename="../../controller/menus/window_menu.py"/>
         <source>Panels</source>
-        <translation type="unfinished"></translation>
+        <translation>面板</translation>
     </message>
     <message>
         <location filename="../../controller/menus/window_menu.py"/>
@@ -5973,7 +5976,7 @@ Choose "No" to open only the first frame.</source>
     <message>
         <location filename="../../controller/menus/window_menu.py"/>
         <source>This panel can't be removed.</source>
-        <translation type="unfinished"></translation>
+        <translation>此面板无法移除。</translation>
     </message>
     <message>
         <location filename="../../controller/menus/window_menu.py"/>
@@ -6995,12 +6998,12 @@ Choose "No" to open only the first frame.</source>
     <message>
         <location filename="../../ui/dock/dock_menu.py"/>
         <source>Remove panel...</source>
-        <translation type="unfinished"></translation>
+        <translation>移除面板...</translation>
     </message>
     <message>
         <location filename="../../ui/dock/dock_menu.py"/>
         <source>Add panel back</source>
-        <translation type="unfinished"></translation>
+        <translation>重新添加面板</translation>
     </message>
     <message>
         <location filename="../../ui/dock/dock_menu.py"/>
@@ -7110,7 +7113,7 @@ Choose "No" to open only the first frame.</source>
     <message>
         <location filename="../../ui/dock/rail_overflow.py"/>
         <source>More panels</source>
-        <translation type="unfinished"></translation>
+        <translation>更多面板</translation>
     </message>
 </context>
 <context>
@@ -7129,7 +7132,7 @@ Choose "No" to open only the first frame.</source>
         <location filename="../../ui/generated_image_selector.py"/>
         <source>Testing {parameter}, seed {seed} - {status}</source>
         <comment>Selection screen header while showing a test variations run</comment>
-        <translation type="unfinished"></translation>
+        <translation>正在测试“{parameter}”，随机种子 {seed} - {status}</translation>
     </message>
     <message>
         <location filename="../../ui/generated_image_selector.py"/>
@@ -7468,7 +7471,7 @@ Choose "No" to open only the first frame.</source>
     <message>
         <location filename="../../ui/graphics_items/manual_resolution_label.py"/>
         <source>Manual resolution: {width} x {height}</source>
-        <translation type="unfinished"></translation>
+        <translation>手动分辨率：{width} x {height}</translation>
     </message>
 </context>
 <context>
@@ -7589,7 +7592,7 @@ Choose "No" to open only the first frame.</source>
     <message>
         <location filename="../../ui/input_fields/geometry_block.py"/>
         <source>Skew</source>
-        <translation type="unfinished"></translation>
+        <translation>倾斜</translation>
     </message>
     <message>
         <location filename="../../ui/input_fields/geometry_block.py"/>
@@ -7629,7 +7632,7 @@ Choose "No" to open only the first frame.</source>
     <message>
         <location filename="../../ui/input_fields/geometry_block.py"/>
         <source>Skew angle: positive values lean the top edge right</source>
-        <translation type="unfinished"></translation>
+        <translation>倾斜角度：正值使顶边向右倾斜</translation>
     </message>
     <message>
         <location filename="../../ui/input_fields/geometry_block.py"/>
@@ -7865,7 +7868,7 @@ Choose "No" to open only the first frame.</source>
     <message>
         <location filename="../../ui/input_fields/setting_fields.py"/>
         <source>"{key}" is reserved for confirm or focus navigation, and can't be bound</source>
-        <translation type="unfinished"></translation>
+        <translation>“{key}”保留用于确认或焦点导航，无法绑定</translation>
     </message>
 </context>
 <context>
@@ -8260,7 +8263,7 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     <message>
         <location filename="../../ui/modal/modal_utils.py"/>
         <source>Don't ask again</source>
-        <translation type="unfinished"></translation>
+        <translation>不再询问</translation>
     </message>
     <message>
         <location filename="../../ui/modal/modal_utils.py"/>
@@ -8719,13 +8722,13 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
         <location filename="../../ui/modal/variation_sweep_modal.py"/>
         <source>On</source>
         <comment>Test variations option for a checkbox setting</comment>
-        <translation type="unfinished"></translation>
+        <translation>开启</translation>
     </message>
     <message>
         <location filename="../../ui/modal/variation_sweep_modal.py"/>
         <source>Off</source>
         <comment>Test variations option for a checkbox setting</comment>
-        <translation type="unfinished"></translation>
+        <translation>关闭</translation>
     </message>
     <message numerus="yes">
         <location filename="../../ui/modal/variation_sweep_modal.py"/>
@@ -9005,25 +9008,25 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
         <location filename="../../ui/panel/controlnet_panel.py"/>
         <source>ControlNet {unit_number} {field}</source>
         <comment>Names a ControlNet unit value in test variations, such as "ControlNet 1 weight"</comment>
-        <translation type="unfinished"></translation>
+        <translation>ControlNet {unit_number} {field}</translation>
     </message>
     <message>
         <location filename="../../ui/panel/controlnet_panel.py"/>
         <source>weight</source>
         <comment>ControlNet unit value named in test variations</comment>
-        <translation type="unfinished"></translation>
+        <translation>权重</translation>
     </message>
     <message>
         <location filename="../../ui/panel/controlnet_panel.py"/>
         <source>start</source>
         <comment>ControlNet unit value named in test variations</comment>
-        <translation type="unfinished"></translation>
+        <translation>开始</translation>
     </message>
     <message>
         <location filename="../../ui/panel/controlnet_panel.py"/>
         <source>end</source>
         <comment>ControlNet unit value named in test variations</comment>
-        <translation type="unfinished"></translation>
+        <translation>结束</translation>
     </message>
     <message>
         <location filename="../../ui/panel/controlnet_panel.py"/>
@@ -9374,7 +9377,7 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     <message>
         <location filename="../../ui/panel/generators/variation_hook.py"/>
         <source>Test variations...</source>
-        <translation type="unfinished"></translation>
+        <translation>测试不同取值...</translation>
     </message>
 </context>
 <context>
@@ -9874,7 +9877,7 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     <message numerus="yes">
         <location filename="../../ui/panel/layer_ui/layer_properties.py"/>
         <source>%n selected layer(s) are locked</source>
-        <translation type="unfinished"><numerusform></numerusform></translation>
+        <translation><numerusform>所选的 %n 个图层已锁定</numerusform></translation>
     </message>
 </context>
 <context>
@@ -10126,7 +10129,7 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     <message>
         <location filename="../../ui/panel/tool_control_panels/clone_stamp_tool_panel.py"/>
         <source>Clone from all visible layers. Paint on an empty layer to retouch without changing the original. On a layer with content, the stroke copies other layers' content into it. The result matches the image only on a full-opacity layer with normal blending.</source>
-        <translation type="unfinished"></translation>
+        <translation>从所有可见图层仿制。在空图层上绘制，可以在不改动原图的情况下修饰。在有内容的图层上，笔触会把其他图层的内容复制到此图层中。只有在不透明度为 100%、混合模式为“正常”的图层上，结果才与图像一致。</translation>
     </message>
 </context>
 <context>
@@ -10152,7 +10155,7 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     <message>
         <location filename="../../ui/panel/tool_control_panels/fill_tool_panel.py"/>
         <source>Gradient</source>
-        <translation type="unfinished"></translation>
+        <translation>渐变</translation>
     </message>
     <message>
         <location filename="../../ui/panel/tool_control_panels/fill_tool_panel.py"/>
@@ -10162,7 +10165,7 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     <message>
         <location filename="../../ui/panel/tool_control_panels/fill_tool_panel.py"/>
         <source>Fill with the gradient in the Gradient section instead of a solid color, stretched over the filled area</source>
-        <translation type="unfinished"></translation>
+        <translation>用“渐变”部分中的渐变代替纯色进行填充，渐变拉伸覆盖整个填充区域</translation>
     </message>
     <message>
         <location filename="../../ui/panel/tool_control_panels/fill_tool_panel.py"/>
@@ -10190,7 +10193,7 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     <message>
         <location filename="../../ui/panel/tool_control_panels/filter_tool_panel.py"/>
         <source>Filter all visible layers combined. Paint on an empty layer to filter without changing the original. On a layer with content, the stroke copies other layers' content into it. The result matches the image only on a full-opacity layer with normal blending.</source>
-        <translation type="unfinished"></translation>
+        <translation>对所有可见图层合并后的结果应用滤镜。在空图层上绘制，可以在不改动原图的情况下应用滤镜。在有内容的图层上，笔触会把其他图层的内容复制到此图层中。只有在不透明度为 100%、混合模式为“正常”的图层上，结果才与图像一致。</translation>
     </message>
 </context>
 <context>
@@ -10324,12 +10327,12 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     <message>
         <location filename="../../ui/panel/tool_control_panels/gradient_target_section.py"/>
         <source>Gradient</source>
-        <translation type="unfinished"></translation>
+        <translation>渐变</translation>
     </message>
     <message>
         <location filename="../../ui/panel/tool_control_panels/gradient_target_section.py"/>
         <source>{target}: {gradient}</source>
-        <translation type="unfinished"></translation>
+        <translation>{target}：{gradient}</translation>
     </message>
 </context>
 <context>
@@ -10533,7 +10536,7 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     <message>
         <location filename="../../ui/panel/tool_control_panels/shape_tool_panel.py"/>
         <source>Which gradient the editor changes: the outline's or the fill's</source>
-        <translation type="unfinished"></translation>
+        <translation>编辑器修改哪一个渐变：轮廓的还是填充的</translation>
     </message>
     <message>
         <location filename="../../ui/panel/tool_control_panels/shape_tool_panel.py"/>
@@ -10824,32 +10827,32 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     <message>
         <location filename="../../ui/panel/tool_control_panels/text_tool_panel.py"/>
         <source>Color</source>
-        <translation type="unfinished"></translation>
+        <translation>颜色</translation>
     </message>
     <message>
         <location filename="../../ui/panel/tool_control_panels/text_tool_panel.py"/>
         <source>Gradient</source>
-        <translation type="unfinished"></translation>
+        <translation>渐变</translation>
     </message>
     <message>
         <location filename="../../ui/panel/tool_control_panels/text_tool_panel.py"/>
         <source>Draw the text in the text color</source>
-        <translation type="unfinished"></translation>
+        <translation>用文字颜色绘制文字</translation>
     </message>
     <message>
         <location filename="../../ui/panel/tool_control_panels/text_tool_panel.py"/>
         <source>Draw the text with the gradient in the Gradient section, stretched over the text box</source>
-        <translation type="unfinished"></translation>
+        <translation>用“渐变”部分中的渐变绘制文字，渐变拉伸覆盖整个文字框</translation>
     </message>
     <message>
         <location filename="../../ui/panel/tool_control_panels/text_tool_panel.py"/>
         <source>No fill</source>
-        <translation type="unfinished"></translation>
+        <translation>无填充</translation>
     </message>
     <message>
         <location filename="../../ui/panel/tool_control_panels/text_tool_panel.py"/>
         <source>Leave the text box background transparent</source>
-        <translation type="unfinished"></translation>
+        <translation>文字框背景保持透明</translation>
     </message>
     <message>
         <location filename="../../ui/panel/tool_control_panels/text_tool_panel.py"/>
@@ -10859,12 +10862,12 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     <message>
         <location filename="../../ui/panel/tool_control_panels/text_tool_panel.py"/>
         <source>Fill the text box with the gradient in the Gradient section, stretched over the box</source>
-        <translation type="unfinished"></translation>
+        <translation>用“渐变”部分中的渐变填充文字框，渐变拉伸覆盖整个文字框</translation>
     </message>
     <message>
         <location filename="../../ui/panel/tool_control_panels/text_tool_panel.py"/>
         <source>Which gradient the editor changes: the text's or the background's</source>
-        <translation type="unfinished"></translation>
+        <translation>编辑器修改哪一个渐变：文字的还是背景的</translation>
     </message>
     <message>
         <location filename="../../ui/panel/tool_control_panels/text_tool_panel.py"/>
@@ -10972,7 +10975,7 @@ Turns red when the text does not fit.</source>
     <message>
         <location filename="../../ui/widget/anchor_grid.py"/>
         <source>Place the current image at this corner, edge or the center of the new canvas</source>
-        <translation type="unfinished"></translation>
+        <translation>将当前图像放在新画布的此角、此边或中心</translation>
     </message>
 </context>
 <context>
@@ -11000,7 +11003,7 @@ Turns red when the text does not fit.</source>
     <message>
         <location filename="../../ui/widget/canvas_bar.py"/>
         <source>Restore default image zoom and offset, keeping the view rotation</source>
-        <translation type="unfinished"></translation>
+        <translation>恢复图像的默认缩放和偏移，保留视图旋转</translation>
     </message>
     <message>
         <location filename="../../ui/widget/canvas_bar.py"/>
@@ -11010,42 +11013,42 @@ Turns red when the text does not fit.</source>
     <message>
         <location filename="../../ui/widget/canvas_bar.py"/>
         <source>View rotation</source>
-        <translation type="unfinished"></translation>
+        <translation>视图旋转</translation>
     </message>
     <message>
         <location filename="../../ui/widget/canvas_bar.py"/>
         <source>Rotate or flip the view without changing the image</source>
-        <translation type="unfinished"></translation>
+        <translation>旋转或翻转视图，不改变图像</translation>
     </message>
     <message>
         <location filename="../../ui/widget/canvas_bar.py"/>
         <source>Angle</source>
-        <translation type="unfinished"></translation>
+        <translation>角度</translation>
     </message>
     <message>
         <location filename="../../ui/widget/canvas_bar.py"/>
         <source>Rotate view left</source>
-        <translation type="unfinished"></translation>
+        <translation>向左旋转视图</translation>
     </message>
     <message>
         <location filename="../../ui/widget/canvas_bar.py"/>
         <source>Rotate view right</source>
-        <translation type="unfinished"></translation>
+        <translation>向右旋转视图</translation>
     </message>
     <message>
         <location filename="../../ui/widget/canvas_bar.py"/>
         <source>Flip horizontally</source>
-        <translation type="unfinished"></translation>
+        <translation>水平翻转</translation>
     </message>
     <message>
         <location filename="../../ui/widget/canvas_bar.py"/>
         <source>Reset rotation</source>
-        <translation type="unfinished"></translation>
+        <translation>重置旋转</translation>
     </message>
     <message>
         <location filename="../../ui/widget/canvas_bar.py"/>
         <source>Clear the view rotation and flip</source>
-        <translation type="unfinished"></translation>
+        <translation>清除视图的旋转和翻转</translation>
     </message>
     <message>
         <location filename="../../ui/widget/canvas_bar.py"/>
@@ -11395,112 +11398,112 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/widget/gradient_editor.py"/>
         <source>Click to add a stop. Drag a stop to move it, or drag it off the bar to remove it. Delete or right-click also removes a stop.</source>
-        <translation type="unfinished"></translation>
+        <translation>单击以添加色标。拖动色标可移动它，拖出渐变条可将其移除。按 Delete 键或右键单击也可移除色标。</translation>
     </message>
     <message>
         <location filename="../../ui/widget/gradient_editor.py"/>
         <source>Delete gradient stop</source>
-        <translation type="unfinished"></translation>
+        <translation>删除色标</translation>
     </message>
     <message>
         <location filename="../../ui/widget/gradient_editor.py"/>
         <source>Stop color</source>
-        <translation type="unfinished"></translation>
+        <translation>色标颜色</translation>
     </message>
     <message>
         <location filename="../../ui/widget/gradient_editor.py"/>
         <source>Choose the selected stop's color</source>
-        <translation type="unfinished"></translation>
+        <translation>选择所选色标的颜色</translation>
     </message>
     <message>
         <location filename="../../ui/widget/gradient_editor.py"/>
         <source>Type</source>
-        <translation type="unfinished"></translation>
+        <translation>类型</translation>
     </message>
     <message>
         <location filename="../../ui/widget/gradient_editor.py"/>
         <source>Spread</source>
-        <translation type="unfinished"></translation>
+        <translation>重复</translation>
     </message>
     <message>
         <location filename="../../ui/widget/gradient_editor.py"/>
         <source>Angle</source>
-        <translation type="unfinished"></translation>
+        <translation>角度</translation>
     </message>
     <message>
         <location filename="../../ui/widget/gradient_editor.py"/>
         <source>Foreground to background</source>
-        <translation type="unfinished"></translation>
+        <translation>前景色到背景色</translation>
     </message>
     <message>
         <location filename="../../ui/widget/gradient_editor.py"/>
         <source>Reset the gradient to run from the foreground color to the background color, following them when they change</source>
-        <translation type="unfinished"></translation>
+        <translation>将渐变重置为从前景色过渡到背景色，并在两者改变时随之更新</translation>
     </message>
     <message>
         <location filename="../../ui/widget/gradient_editor.py"/>
         <source>Linear</source>
-        <translation type="unfinished"></translation>
+        <translation>线性渐变</translation>
     </message>
     <message>
         <location filename="../../ui/widget/gradient_editor.py"/>
         <source>Radial</source>
-        <translation type="unfinished"></translation>
+        <translation>径向渐变</translation>
     </message>
     <message>
         <location filename="../../ui/widget/gradient_editor.py"/>
         <source>Conical</source>
-        <translation type="unfinished"></translation>
+        <translation>角渐变</translation>
     </message>
     <message>
         <location filename="../../ui/widget/gradient_editor.py"/>
         <source>Pad</source>
-        <translation type="unfinished"></translation>
+        <translation>无</translation>
     </message>
     <message>
         <location filename="../../ui/widget/gradient_editor.py"/>
         <source>Repeat</source>
-        <translation type="unfinished"></translation>
+        <translation>正向</translation>
     </message>
     <message>
         <location filename="../../ui/widget/gradient_editor.py"/>
         <source>Reflect</source>
-        <translation type="unfinished"></translation>
+        <translation>正反向交替</translation>
     </message>
     <message>
         <location filename="../../ui/widget/gradient_editor.py"/>
         <source>{kind}, {angle}{suffix}</source>
-        <translation type="unfinished"></translation>
+        <translation>{kind}，{angle}{suffix}</translation>
     </message>
     <message>
         <location filename="../../ui/widget/gradient_editor.py"/>
         <source>Click a saved gradient to use it, or drag to reorder them. Right-click a gradient to remove it.</source>
-        <translation type="unfinished"></translation>
+        <translation>单击已保存的渐变即可使用，拖动渐变可调整顺序。右键单击渐变可将其移除。</translation>
     </message>
     <message>
         <location filename="../../ui/widget/gradient_editor.py"/>
         <source>Save</source>
-        <translation type="unfinished"></translation>
+        <translation>保存</translation>
     </message>
     <message>
         <location filename="../../ui/widget/gradient_editor.py"/>
         <source>Add the current gradient to the saved gradients</source>
-        <translation type="unfinished"></translation>
+        <translation>将当前渐变添加到已保存渐变</translation>
     </message>
     <message>
         <location filename="../../ui/widget/gradient_editor.py"/>
         <source>The saved gradients are full. Remove one to save another.</source>
-        <translation type="unfinished"></translation>
+        <translation>已保存渐变已满。请先移除一个，才能保存新的渐变。</translation>
     </message>
     <message>
         <location filename="../../ui/widget/gradient_editor.py"/>
         <source>Remove</source>
-        <translation type="unfinished"></translation>
+        <translation>移除</translation>
     </message>
     <message>
         <location filename="../../ui/widget/gradient_editor.py"/>
         <source>Remove the current gradient from the saved gradients</source>
-        <translation type="unfinished"></translation>
+        <translation>从已保存渐变中移除当前渐变</translation>
     </message>
 </context>
 <context>
@@ -11508,7 +11511,7 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/widget/gradient_source_swatch.py"/>
         <source>Edit this gradient in the Gradient section</source>
-        <translation type="unfinished"></translation>
+        <translation>在“渐变”部分中编辑此渐变</translation>
     </message>
 </context>
 <context>
@@ -11516,7 +11519,7 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/widget/guide_handle_bar.py"/>
         <source>Delete guide</source>
-        <translation type="unfinished"></translation>
+        <translation>删除参考线</translation>
     </message>
 </context>
 <context>
@@ -11537,7 +11540,7 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/widget/quick_stroke_card.py"/>
         <source>Recent colors: click to set the foreground color</source>
-        <translation type="unfinished"></translation>
+        <translation>最近使用的颜色：单击以设为前景色</translation>
     </message>
 </context>
 <context>
@@ -12766,22 +12769,23 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/main_window.py"/>
         <source>Oldest undo steps removed to stay under the undo memory limit.</source>
-        <translation type="unfinished"></translation>
+        <translatorcomment>glossary: not "Steps" - undo steps are entries in the undo history, not sampling steps.</translatorcomment>
+        <translation>已删除最早的撤销步骤，以保持在撤销内存上限之内。</translation>
     </message>
     <message>
         <location filename="../../ui/window/main_window.py"/>
         <source>Remove panel?</source>
-        <translation type="unfinished"></translation>
+        <translation>移除面板？</translation>
     </message>
     <message>
         <location filename="../../ui/window/main_window.py"/>
         <source>Remove the {panel_name} panel from the window? You can add it back from Window &gt; Panels.</source>
-        <translation type="unfinished"></translation>
+        <translation>是否从窗口中移除“{panel_name}”面板？可以从“窗口 &gt; 面板”重新添加。</translation>
     </message>
     <message>
         <location filename="../../ui/window/main_window.py"/>
         <source>Remove panel</source>
-        <translation type="unfinished"></translation>
+        <translation>移除面板</translation>
     </message>
     <message>
         <source>Inpainting failure</source>
@@ -13441,12 +13445,12 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../util/shared_text.py"/>
         <source>The image generator at "{url}" requires a login. Connecting to it will ask for one.</source>
-        <translation type="unfinished"></translation>
+        <translation>位于“{url}”的图像生成器需要登录。连接时会要求登录。</translation>
     </message>
     <message>
         <location filename="../../util/shared_text.py"/>
         <source>Failed to connect to image generator at "{url}": {error_text}</source>
-        <translation type="unfinished"></translation>
+        <translation>无法连接到位于“{url}”的图像生成器：{error_text}</translation>
     </message>
     <message>
         <location filename="../../util/shared_text.py"/>
