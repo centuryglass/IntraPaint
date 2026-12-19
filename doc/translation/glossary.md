@@ -48,7 +48,7 @@ General vocabulary shared with Photoshop, GIMP and Krita. Per-language glossarie
 | Threshold | How closely colors must match the clicked color to be filled or selected. | Fill and Magic wand tools | "Color threshold:" |
 | Sample merged | Fill or select based on all visible layers combined, not just the active layer. | Fill and Magic wand tools | "Sample merged", "Toggle sample merged" |
 | Smudge | Drag existing image color along a stroke. | Smudge tool | "Smudge", "How far the smudge carries color" |
-| Clone stamp, source | Paint a copy of one image area (the source) into another. | Clone stamp tool | "Clone stamp", "Source mode:", "{right_mouse_icon}: set source - {left_mouse_icon}: draw" |
+| Clone stamp, source | Paint a copy of one image area (the source) into another. The Image metadata window's "Source" column, where an entry comes from (a text entry, EXIF, IPTC), is another sense. | Clone stamp tool | "Clone stamp", "Source mode:", "{right_mouse_icon}: set source - {left_mouse_icon}: draw" |
 | Filter | An image effect such as blur or sharpen, applied to a layer or painted with the filter brush. | Filters menu, filter brush | "Apply image filter", "Filter brush", "Draw to apply an image filter" |
 | Posterize | Reduce the number of colors by lowering the bits per channel. | Filters menu | "Posterize" |
 | "Nearest", "Bilinear", "Bicubic", "Lanczos", "Hamming", "Box" (scaling algorithms) | Resampling methods named after their algorithms. | Scale image window, Settings > Editing | "Nearest", "Bilinear", "Bicubic", "Lanczos", "Hamming", "Box" |
