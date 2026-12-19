@@ -114,6 +114,7 @@ chooses a rendering and records its reasoning.
 | Tool control hints | The line under the image that lists the active tool's mouse and key controls. | View menu, Settings > Interface | "Show tool control hints", "Hide tool control hints" |
 | Selection brush | Tool that paints a selection. | Tools panel | "Selection brush" |
 | Magic wand | Tool that selects connected or similar-colored areas. Photoshop and Paint.NET use this name; GIMP calls it Fuzzy Select. | Tools panel | "Magic wand", "Switch to the magic wand tool:" |
+| Drawing tools | The tools that paint with a brush, into an image layer or the selection: Draw, Brush, Eraser, Filter brush, Smudge, Clone stamp and Selection brush. A group of tools, not the Draw tool. | Keybindings settings | "When held, drawing tools will draw a line from the last point.", "When held, drawing tools will be constrained to a fixed angle." |
 | Fit box, fit font | Text tool sizing: the box resizes to fit the text, or the font size changes to fit the box. | Text tool | "Fit box", "Fit font", "Fit box: the box resizes to fit the text" |
 | Saved colors | The user's stored color swatches. | Color panel | "Saved colors ({count}/{max_count})", "Add the current color to the saved colors" |
 

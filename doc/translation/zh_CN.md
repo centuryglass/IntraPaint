@@ -109,6 +109,7 @@ Words IntraPaint gives its own meaning. No other program's localization covers t
 | Tool control hints | 工具控制提示 | 翻译 translate | — | 低 low | — |
 | Selection brush | 选区画笔 | 翻译 translate | — | 低 low | — |
 | Magic wand | 魔棒 | 翻译 translate | [kk-sel] | 高 high | Krita 中文手册提到某些软件称「魔棒」/ Krita zh mentions 魔棒. |
+| Drawing tools | 画笔类工具 | 翻译 translate | — | 低 low | 指所有用画笔绘制的工具（绘图、画笔、橡皮擦、滤镜画笔、涂抹、仿制图章、选区画笔），不是“绘图”工具本身；「绘图工具」是该工具的名称，会被误读为单个工具。与「画笔大小拖动修饰键」说明中的「画笔类工具」一致，两者作用于同一组工具。批次 9 第 2 部分的审校模型建议「绘图类工具」，但同一组工具用两个名称更易混淆 / every tool that paints with a brush (Draw, Brush, Eraser, Filter brush, Smudge, Clone stamp, Selection brush), not the Draw tool itself; 绘图工具 is that tool's name and reads as the single tool. Matches the brush size drag modifier's description, 画笔类工具, since both act on the same tools. Batch 9 part 2's reviewing model proposed 绘图类工具, but two names for one group of tools would confuse more. |
 | Fit box, fit font | 适应框, 适应字号 | 翻译 translate | — | 低 low | 文字工具专用 / text tool specific. |
 | Saved colors | 已保存颜色 | 翻译 translate | — | 低 low | — |
 
