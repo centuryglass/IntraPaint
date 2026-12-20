@@ -3214,8 +3214,8 @@
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
-        <source>Switches between rectangle and ellipse while the shape selection tool is active. Pressing the shape selection tool's own key again does the same. Unbound by default.</source>
-        <translation>矩形/椭圆选区工具启用时，在矩形和椭圆之间切换。再次按下该工具自身的按键效果相同。默认未绑定。</translation>
+        <source>Switches between rectangle and ellipse while the shape selection tool is active. Pressing the shape selection tool's own key again does the same.</source>
+        <translation>矩形/椭圆选区工具启用时，在矩形和椭圆之间切换。再次按下该工具自身的按键效果相同。</translation>
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
