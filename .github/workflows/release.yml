@@ -1,9 +1,14 @@
 name: release
 
-# Publishes a release once its release-please pull request merges: when CI passes on a push to main, attaches that
-# run's bundles to the draft release release-please created for the manifest's version, then publishes it. A push whose
-# version has no draft release, such as any push that isn't a release, is skipped. release-please creates the draft on
-# the same push, which finishes long before CI does; if it fails, the release isn't published until CI is re-run.
+# Publishes a release once its release-please pull request merges: when CI passes on a push to main, uploads that
+# run's wheels and sdist to PyPI, then attaches its bundles to the draft release release-please created for the
+# manifest's version and publishes it. A push whose version has no draft release, such as any push that isn't a release,
+# is skipped. release-please creates the draft on the same push, which finishes long before CI does; if it fails, the
+# release isn't published until CI is re-run.
+#
+# PyPI goes first so a failed upload leaves the GitHub release a draft, and re-running the workflow retries both.
+# PyPI authenticates the `pypi` job through trusted publishing: the project's publisher names this repository, this
+# file and the `pypi` environment, so renaming either breaks uploads until the publisher is updated on pypi.org.
 #
 # workflow_run only runs this file from the default branch (main), so changes here take effect once merged there.
 # Asset names match the download links in README.md.
@@ -14,7 +19,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: write
+  contents: read
   actions: read
 
 concurrency:
@@ -22,14 +27,16 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  publish:
-    name: publish
+  find:
+    name: find draft release
     # Only a successful push-triggered ci run in this repository may publish. A fork could run a ci workflow of the
     # same name on its own main, so the branch and event filters alone don't tie the artifacts to this repo;
     # head_repository must be this repository too.
     if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
+    outputs:
+      tag: ${{ steps.draft.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -54,20 +61,69 @@ jobs:
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
+  pypi:
+    name: publish to PyPI
+    needs: find
+    if: needs.find.outputs.tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: pypi
+      url: https://pypi.org/project/intrapaint/
+    permissions:
+      actions: read
+      # Trusted publishing exchanges the job's OIDC token for a short-lived PyPI upload token.
+      id-token: write
+    steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        if: steps.draft.outputs.tag
         with:
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ github.token }}
+          pattern: '{wheel-*,sdist}'
+          merge-multiple: true
+          path: dist
+
+      - name: Check the files are this release's
+        env:
+          TAG: ${{ needs.find.outputs.tag }}
+        run: |
+          ls -l dist
+          version="${TAG#v}"
+          ls dist/intrapaint-"$version".tar.gz dist/intrapaint-"$version"-*manylinux*.whl \
+            dist/intrapaint-"$version"-*win_amd64.whl
+          if ls dist | grep -v "^intrapaint-$version[-.]"; then
+            echo "::error::dist/ holds files for a version other than $version."
+            exit 1
+          fi
+
+      # skip-existing lets a re-run finish an upload that failed partway.
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          skip-existing: true
+
+  github:
+    name: publish GitHub release
+    needs: [find, pypi]
+    if: needs.find.outputs.tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+          pattern: IntraPaint-*
           path: bundles
 
       - name: Attach bundles and publish
-        if: steps.draft.outputs.tag
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.draft.outputs.tag }}
+          TAG: ${{ needs.find.outputs.tag }}
         run: |
           mv bundles/IntraPaint-linux/IntraPaint IntraPaint-linux
           mv bundles/IntraPaint-windows/IntraPaint.exe IntraPaint.exe
-          gh release upload "$TAG" IntraPaint-linux IntraPaint.exe --clobber
-          gh release edit "$TAG" --draft=false --latest
+          gh release upload "$TAG" IntraPaint-linux IntraPaint.exe --clobber --repo "$GITHUB_REPOSITORY"
+          gh release edit "$TAG" --draft=false --latest --repo "$GITHUB_REPOSITORY"

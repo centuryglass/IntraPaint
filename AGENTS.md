@@ -68,7 +68,7 @@ pip install -r requirements-dev.txt   # for development: adds the test, lint and
 - **`pip install .` installs two launchers for `intrapaint.startup:main`:** `intrapaint`, which runs without a console
   on Windows, and `intrapaint-cli`, which prints there. `setup.py` builds `image_fill` and picks the building
   platform's `intrapaint/lib/` binaries into a `cp311-abi3` wheel. CI's `pip-install` job builds each platform's
-  wheel and the sdist, and launch-tests them installed.
+  wheel and the sdist, and launch-tests them installed; `release.yml` uploads the release commit's to PyPI.
 - AI features need a running Stable Diffusion client (ComfyUI / Forge / A1111) with `--api` enabled. Without one, all
   manual editing tools still work.
 - `IntraPaint_server.py` is a separate, legacy GLID-3-XL generation server (see "Legacy / don't-touch").
