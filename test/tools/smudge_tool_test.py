@@ -1,8 +1,12 @@
 """Tests the smudge tool through synthetic mouse input."""
-from PySide6.QtCore import QPoint
+from PySide6.QtCore import QPoint, Qt
 
 from intrapaint.config.cache import Cache
+from intrapaint.config.key_config import KeyConfig
+from intrapaint.image.brush.sample_source import MergedSampleSource
 from intrapaint.tools.smudge_tool import SmudgeTool
+from intrapaint.util.visual.image_utils import image_is_fully_transparent
+from test.base_test_case import press_key
 from test.image.brush.brush_test_case import brush_test_pattern
 from test.tools.tool_test_case import ToolTestCase
 
@@ -44,3 +48,33 @@ class SmudgeToolTest(ToolTestCase):
         self.assertEqual(self.undo_stack.undo_count(), 1)
         self.undo_stack.undo()
         self.assert_images_equal(self.layer.image, initial_image)
+
+    def test_sample_merged_key_sets_brush_sample_source(self) -> None:
+        """The Sample merged option gives the brush a merged sample source, and clearing it restores the layer."""
+        self.assertIsNone(self.smudge_tool.brush.sample_source)
+        self.cache.set(Cache.SMUDGE_TOOL_SAMPLE_MERGED, True)
+        self.assertIsInstance(self.smudge_tool.brush.sample_source, MergedSampleSource)
+        self.cache.set(Cache.SMUDGE_TOOL_SAMPLE_MERGED, False)
+        self.assertIsNone(self.smudge_tool.brush.sample_source)
+
+    def test_sample_merged_survives_active_layer_change(self) -> None:
+        """Switching the active layer keeps merged sampling."""
+        self.cache.set(Cache.SMUDGE_TOOL_SAMPLE_MERGED, True)
+        self.image_stack.active_layer = self.image_stack.create_layer()
+        self.assertIsInstance(self.smudge_tool.brush.sample_source, MergedSampleSource)
+
+    def test_sample_merged_drag_smudges_into_empty_layer(self) -> None:
+        """With Sample merged on, dragging on an empty layer above content writes smudged content into it."""
+        empty_layer = self.image_stack.create_layer()
+        self.image_stack.active_layer = empty_layer
+        self.cache.set(Cache.SMUDGE_TOOL_SAMPLE_MERGED, True)
+        self.mouse_drag([QPoint(40 + i * 8, 60) for i in range(12)])
+        self.assertFalse(image_is_fully_transparent(empty_layer.image))
+
+    def test_toggle_sample_merged_hotkey(self) -> None:
+        """The Toggle sample merged hotkey flips the option while the tool is active. F6 has no default binding."""
+        self.key_config.set(KeyConfig.TOGGLE_SAMPLE_MERGED_HOTKEY, ['F6'])
+        press_key(self.hotkey_filter, self.image_viewer, Qt.Key.Key_F6)
+        self.assertTrue(self.cache.get(Cache.SMUDGE_TOOL_SAMPLE_MERGED))
+        press_key(self.hotkey_filter, self.image_viewer, Qt.Key.Key_F6)
+        self.assertFalse(self.cache.get(Cache.SMUDGE_TOOL_SAMPLE_MERGED))
