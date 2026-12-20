@@ -3194,7 +3194,7 @@
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
-        <source>Switches between rectangle and ellipse while the shape selection tool is active. Pressing the shape selection tool's own key again does the same. Unbound by default.</source>
+        <source>Switches between rectangle and ellipse while the shape selection tool is active. Pressing the shape selection tool's own key again does the same.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

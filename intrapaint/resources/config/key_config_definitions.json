@@ -731,7 +731,7 @@
         "label": "Toggle selection shape",
         "category": "Keybindings",
         "subcategory": "Tool Shortcuts",
-        "description": "Switches between rectangle and ellipse while the shape selection tool is active. Pressing the shape selection tool's own key again does the same. Unbound by default.",
+        "description": "Switches between rectangle and ellipse while the shape selection tool is active. Pressing the shape selection tool's own key again does the same.",
         "type": "list",
         "default": [
             "Shift+M"
