@@ -1,9 +1,10 @@
-"""Tests that a config-bound `ComboBox` keeps showing the config's value when the key's option list changes."""
+"""Tests that a config-bound `ComboBox` keeps showing the config's value when the key's option list changes, and is
+built for an option list that starts empty."""
 from PySide6.QtCore import QObject
 
 from intrapaint.config.cache import Cache
 from intrapaint.ui.input_fields.combo_box import ComboBox
-from intrapaint.ui.input_fields.field_factory import create_control_widget
+from intrapaint.ui.input_fields.field_factory import PLACEHOLDER_NO_OPTIONS, create_control_widget
 from test.base_test_case import IntraPaintTestCase
 
 MODELS = ['alpha.safetensors', 'beta.safetensors', 'gamma.safetensors']
@@ -83,3 +84,39 @@ class ConfigComboBoxTest(IntraPaintTestCase):
         self._assert_selected(MODELS[1])
         self.assertEqual(self.combo.count(), len(MODELS) + 1)
         self.assertEqual(self.saved_values, [])
+
+
+class EmptyOptionsComboBoxTest(IntraPaintTestCase):
+    """Tests `create_control_widget` for a key whose option list is empty when the control is built."""
+
+    def tearDown(self) -> None:
+        self.cache.restore_default_options(Cache.SD_MODEL)
+        super().tearDown()
+
+    def test_empty_options_build_a_disabled_combo_box(self) -> None:
+        """An empty option list builds a disabled `ComboBox` showing the placeholder, not a text field."""
+        self.assertEqual(self.cache.get_options(Cache.SD_MODEL), [])
+        widget = create_control_widget(self.cache, Cache.SD_MODEL)
+        assert isinstance(widget, ComboBox)
+        self.assertEqual(widget.count(), 0)
+        self.assertFalse(widget.isEnabled())
+        self.assertEqual(widget.placeholderText(), PLACEHOLDER_NO_OPTIONS)
+
+    def test_options_arriving_enable_and_select(self) -> None:
+        """Options loaded after the control is built enable it and select the config's value."""
+        widget = create_control_widget(self.cache, Cache.SD_MODEL)
+        assert isinstance(widget, ComboBox)
+        self.cache.update_options(Cache.SD_MODEL, MODELS)
+        self.assertTrue(widget.isEnabled())
+        self.assertEqual(widget.count(), len(MODELS))
+        self.assertEqual(widget.value(), self.cache.get(Cache.SD_MODEL))
+        widget.setValue(MODELS[2])
+        self.assertEqual(self.cache.get(Cache.SD_MODEL), MODELS[2])
+
+    def test_value_added_while_empty_enables(self) -> None:
+        """A value set with `add_missing_options` while the list is empty adds it to the control and enables it."""
+        widget = create_control_widget(self.cache, Cache.SD_MODEL)
+        assert isinstance(widget, ComboBox)
+        self.cache.set(Cache.SD_MODEL, MODELS[0], add_missing_options=True)
+        self.assertTrue(widget.isEnabled())
+        self.assertEqual(widget.value(), MODELS[0])

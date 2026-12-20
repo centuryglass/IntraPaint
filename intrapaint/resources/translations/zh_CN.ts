@@ -7480,6 +7480,14 @@ Choose "No" to open only the first frame.</source>
     </message>
 </context>
 <context>
+    <name>ui.input_fields.field_factory</name>
+    <message>
+        <location filename="../../ui/input_fields/field_factory.py"/>
+        <source>None available</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>ui.input_fields.fill_style_combo_box</name>
     <message>
         <location filename="../../ui/input_fields/fill_style_combo_box.py"/>
@@ -9201,6 +9209,11 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
         <location filename="../../ui/panel/generators/stable_diffusion_panel.py"/>
         <source>Model</source>
         <translation>模型</translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/generators/stable_diffusion_panel.py"/>
+        <source>No models found</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../ui/panel/generators/stable_diffusion_panel.py"/>

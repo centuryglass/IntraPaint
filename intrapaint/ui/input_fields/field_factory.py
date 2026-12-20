@@ -6,6 +6,7 @@ construction and the two-way binding between a widget and a config value live he
 from typing import Any, Callable, Optional, TypeAlias, cast
 
 from PySide6.QtCore import QSize
+from PySide6.QtWidgets import QApplication
 
 from intrapaint.config.config import Config
 from intrapaint.ui.input_fields.big_int_spinbox import BigIntSpinbox
@@ -22,6 +23,17 @@ from intrapaint.util.parameter import (Parameter, ParamType, ParamTypeList, TYPE
 from intrapaint.util.shared_constants import INT_MIN, INT_MAX, FLOAT_MIN, FLOAT_MAX
 from intrapaint.util.signals_blocked import signals_blocked
 
+# The QCoreApplication.translate context for strings in this file
+TR_ID = 'ui.input_fields.field_factory'
+
+
+def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
+    """Helper to make `QCoreApplication.translate` more concise."""
+    return QApplication.translate(TR_ID, key, disambiguation, n)
+
+
+PLACEHOLDER_NO_OPTIONS = _tr('None available')
+
 DynamicFieldWidget: TypeAlias = (BigIntSpinbox | CheckBox | ComboBox | LineEdit | PlainTextEdit | SegmentedControl |
                                  SizeField | IntSliderSpinbox | FloatSliderSpinbox | PressureCurveInput)
 
@@ -34,13 +46,14 @@ def create_input_widget(param: Parameter,
 
     `option_display` maps an option to the text shown for it. The widget's value is always the option itself. A
     parameter with exactly two options gets a `SegmentedControl` unless `allow_segmented_control` is false. Any other
-    option list gets a `ComboBox`.
+    option list gets a `ComboBox`, including an empty one: a parameter with an option list never gets a text field.
+    An empty `ComboBox` is disabled and shows `PLACEHOLDER_NO_OPTIONS`.
     """
     display = option_display if option_display is not None else str
     if multi_line and param.type_name != TYPE_STR:
         raise ValueError(f'multi_line=True is only valid for text parameters, value {param.name}'
                          f' is {param.type_name}')
-    if param.options is not None and len(param.options) > 0:
+    if param.options is not None:
         if multi_line:
             raise ValueError('multi_line=True is not valid for parameters with fixed option lists')
         assert param.type_name == TYPE_STR, 'Widget support for non-string option lists is not implemented'
@@ -53,9 +66,11 @@ def create_input_widget(param: Parameter,
             input_field = cast(DynamicFieldWidget, segmented)
         else:
             combo_box = ComboBox()
+            combo_box.setPlaceholderText(PLACEHOLDER_NO_OPTIONS)
             for option in param.options:
                 combo_box.addItem(display(option), userData=option)
-            if param.default_value is not None:
+            combo_box.setEnabled(combo_box.count() > 0)
+            if param.default_value is not None and combo_box.count() > 0:
                 index = combo_box.findData(param.default_value)
                 assert index >= 0
                 combo_box.setCurrentIndex(index)
@@ -125,7 +140,8 @@ def create_control_widget(config: Config, key: str, connect_to_config: bool = Tr
     entry = config.get_entry(key)
     control_widget = create_input_widget(entry, multi_line, False,
                                          lambda option: config.get_option_display(key, option))
-    control_widget.setValue(entry.get_value())
+    if not isinstance(control_widget, ComboBox) or control_widget.findData(entry.get_value()) >= 0:
+        control_widget.setValue(entry.get_value())
     if isinstance(control_widget, CheckBox):
         control_widget.setText(entry.name)
     if not connect_to_config:
@@ -148,6 +164,9 @@ def create_control_widget(config: Config, key: str, connect_to_config: bool = Tr
                             control_widget.removeItem(0)
                         for new_option in current_options:
                             control_widget.addItem(config.get_option_display(key, new_option), userData=new_option)
+                    control_widget.setEnabled(control_widget.count() > 0)
+                if control_widget.findData(new_value) < 0:
+                    return
             control_widget.setValue(new_value)
 
     config.connect(control_widget, key, _update_control)
@@ -168,6 +187,7 @@ def create_control_widget(config: Config, key: str, connect_to_config: bool = Tr
                 new_index = combobox.findData(last_selected)
                 if new_index >= 0:
                     combobox.setCurrentIndex(new_index)
+            combobox.setEnabled(combobox.count() > 0)
 
         config.connect_to_option_changes(combobox, key, _update_options)
     return control_widget

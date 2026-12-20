@@ -16,7 +16,8 @@ from intrapaint.ui.panel.generators.comfyui_advanced_controls import ComfyUIAdva
 from intrapaint.ui.panel.generators.prompt_boxes import (NEGATIVE_PROMPT_MAX_LINES, NEGATIVE_PROMPT_MIN_LINES,
                                                   PROMPT_MAX_LINES, PROMPT_MIN_LINES)
 from intrapaint.ui.panel.generators.stable_diffusion_panel import (NOTE_IMG2IMG, NOTE_TXT2IMG, CONTEXT_OFF,
-                                                            SECTION_TITLE_ADVANCED, SECTION_TITLE_MASK,
+                                                            PLACEHOLDER_NO_MODELS, SECTION_TITLE_ADVANCED,
+                                                            SECTION_TITLE_MASK,
                                                             SECTION_TITLE_PROMPT, SECTION_TITLE_SAMPLING,
                                                             SECTION_TITLE_SIZE, StableDiffusionPanel)
 from intrapaint.ui.panel.generators.field_pair import FieldPair
@@ -430,6 +431,26 @@ class StableDiffusionPanelTest(IntraPaintTestCase):
             control.setCurrentIndex(index)
             control.activated.emit(index)
             self.assertEqual(received, [('first.safetensors', 'first.safetensors')], models)
+
+    def test_model_list_built_before_models_load_lists_them_once_they_arrive(self) -> None:
+        """A panel built while the backend has no models shows a disabled, empty model list, which lists the models
+        and offers a pick once they load."""
+        self.assertEqual(self.cache.get_options(Cache.SD_MODEL), [])
+        panel = StableDiffusionPanel(True, self.app_state, self.cache, self.app_config)
+        control = panel.model_combobox
+        assert isinstance(control, QComboBox)
+        self.assertEqual(control.count(), 0)
+        self.assertFalse(control.isEnabled())
+        self.assertEqual(control.placeholderText(), PLACEHOLDER_NO_MODELS)
+        received: list[str] = []
+        panel.model_chosen.connect(received.append)
+        self.cache.update_options(Cache.SD_MODEL, ['DreamShaper8_LCM.safetensors', 'other.safetensors'])
+        self.assertTrue(control.isEnabled())
+        self.assertEqual(control.currentData(), 'DreamShaper8_LCM.safetensors')
+        index = control.findData('other.safetensors')
+        control.setCurrentIndex(index)
+        control.activated.emit(index)
+        self.assertEqual(received, ['other.safetensors'])
 
     def test_lcm_mode_shows_in_more_only_when_available(self) -> None:
         """The LCM entry follows the generator's availability check each time More opens."""
