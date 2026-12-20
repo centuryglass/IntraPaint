@@ -8,6 +8,7 @@ from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.config_entry import RangeKey
 from intrapaint.config.key_config import KeyConfig
+from intrapaint.image.brush.sample_source import MergedSampleSource
 from intrapaint.image.brush.smudge_brush import SmudgeBrush
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.tools.brush_tool import BrushTool
@@ -114,6 +115,19 @@ class SmudgeTool(BrushTool):  # type: ignore
         cache.connect(self, Cache.SMUDGE_TOOL_ANTIALIAS, _antialias_update)
         _antialias_update(cache.get(Cache.SMUDGE_TOOL_ANTIALIAS))
 
+        self._merged_source = MergedSampleSource(image_stack)
+        cache.connect(self, Cache.SMUDGE_TOOL_SAMPLE_MERGED, self._update_sample_merged)
+        self._update_sample_merged(cache.get(Cache.SMUDGE_TOOL_SAMPLE_MERGED))
+
+        def _toggle_sample_merged() -> bool:
+            control_panel = self.get_control_panel()
+            if not self.is_active or control_panel is None or not control_panel.isEnabled():
+                return False
+            self.cache.set(Cache.SMUDGE_TOOL_SAMPLE_MERGED, not self.cache.get(Cache.SMUDGE_TOOL_SAMPLE_MERGED))
+            return True
+        key_filter.register_config_keybinding(f'SmudgeTool_{id(self)}_toggle_sample_merged', _toggle_sample_merged,
+                                              KeyConfig.TOGGLE_SAMPLE_MERGED_HOTKEY)
+
     def quick_stroke_keys(self) -> Optional[StrokeKeys]:
         """Returns the fields the right-click card shows."""
         return SMUDGE_STROKE_KEYS
@@ -126,8 +140,12 @@ class SmudgeTool(BrushTool):  # type: ignore
                                     separator='<br/>')
 
     def get_control_panel(self) -> Optional[QWidget]:
-        """Returns the blur tool control panel."""
+        """Returns the smudge tool control panel."""
         return self._control_panel
+
+    def _update_sample_merged(self, sample_merged: bool) -> None:
+        """Has the brush smudge every visible layer combined, or its own layer."""
+        self.brush.sample_source = self._merged_source if sample_merged else None
 
     @property
     def opacity(self) -> float:

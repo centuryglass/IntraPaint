@@ -232,6 +232,7 @@ class CacheKeys:
     SMUDGE_TOOL_PRESSURE_HARDNESS: Final = 'smudge_tool_pressure_hardness'
     SMUDGE_TOOL_PRESSURE_OPACITY: Final = 'smudge_tool_pressure_opacity'
     SMUDGE_TOOL_PRESSURE_SIZE: Final = 'smudge_tool_pressure_size'
+    SMUDGE_TOOL_SAMPLE_MERGED: Final = 'smudge_tool_sample_merged'
     SOFT_INPAINTING: Final = 'soft_inpainting'
     SOFT_INPAINTING_AVAILABLE: Final = 'soft_inpainting_available'
     SOFT_INPAINTING_PARAMETERS: Final = 'soft_inpainting_parameters'

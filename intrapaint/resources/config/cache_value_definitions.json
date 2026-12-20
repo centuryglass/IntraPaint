@@ -692,6 +692,15 @@
         "default": true,
         "saved": true
     },
+    "smudge_tool_sample_merged": {
+        "label": "Sample merged",
+        "category": "Cache",
+        "subcategory": "Smudge Tool",
+        "description": "If checked, the smudge picks up every visible layer combined, not just the current layer.",
+        "type": "bool",
+        "default": false,
+        "saved": true
+    },
     "clone_stamp_tool_brush_size": {
         "label": "Size:",
         "category": "Cache",

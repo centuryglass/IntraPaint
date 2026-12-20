@@ -33,7 +33,7 @@ Layout is planned by fit (`intrapaint.ui.layout.panel_fit`) in the space the Too
 - Headers are required in a side panel and optional in a strip, where they cost height.
 """
 from dataclasses import dataclass
-from typing import Callable, Optional
+from typing import Callable, Optional, Sequence
 
 from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtWidgets import (QApplication, QBoxLayout, QCheckBox, QGridLayout, QLabel, QLayout, QVBoxLayout,
@@ -278,7 +278,7 @@ class StrokeBlock(QWidget):
 
     `size_label` and `opacity_label` replace the Cache labels, for tools that name those values differently (the
     smudge and filter tools call opacity "Strength"). `opacity_tooltip` replaces the description to match.
-    `preview` is the tool's stroke preview, if it has one.
+    `preview` is the tool's stroke preview, if it has one. `extra_checks` go in the checkbox row after the shared ones.
 
     `section_toggled` is emitted when the user opens or closes one of the block's sections or a tool section. The
     owner plans again, since the plan depends on the sections' heights.
@@ -293,7 +293,8 @@ class StrokeBlock(QWidget):
                  color_key: Optional[str] = None, pattern_key: Optional[str] = None,
                  antialias_key: Optional[str] = None, preview: Optional[StrokePreview] = None,
                  opacity_label: Optional[str] = None, opacity_tooltip: Optional[str] = None,
-                 size_label: Optional[str] = None, parent: Optional[QWidget] = None) -> None:
+                 size_label: Optional[str] = None, extra_checks: Sequence[QWidget] = (),
+                 parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
         self._fields: dict[str, NumberField] = {}
         self._arrangement: Optional[StrokeArrangement] = None
@@ -324,6 +325,8 @@ class StrokeBlock(QWidget):
                 antialias_checkbox.setText(normalize_row_label(cache.get_label(antialias_key)))
             self._checks_layout.addWidget(antialias_checkbox)
         self._checks_layout.addWidget(build_selection_only_checkbox(cache))
+        for check in extra_checks:
+            self._checks_layout.addWidget(check)
 
         self._preview = preview
         if preview is not None:
@@ -408,12 +411,13 @@ class StrokeBlock(QWidget):
     def _checks_stacked(self, orientation: Orientation, form: int) -> bool:
         """Returns whether the checkboxes take one row each in a placement's form for them.
 
-        A side panel tries inline first and stacks when that doesn't fit across. A strip tries stacked first, which fits
+        A side panel tries inline first and stacks when that doesn't fit across, or when the inline row is wider than
+        `side_column_max_width()`, since the planner doesn't see that cap. A strip tries stacked first, which fits
         when the strip is tall enough. A tool with a color pair stacks there only if the inline row is wider than the
         options column's cap, since the planner can't see that clipping on the strip's scroll axis.
         """
         if orientation == Orientation.SIDE:
-            return form == STACKED
+            return form == STACKED or self._inline_checks_width() > side_column_max_width()
         if self._paint_widget is not None and self._inline_checks_width() <= strip_section_max_width():
             return False
         return form == INLINE
