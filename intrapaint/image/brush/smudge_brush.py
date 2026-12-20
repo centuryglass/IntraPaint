@@ -10,14 +10,21 @@ from a timer, so the cost of a stroke is the number of steps times the cost of t
 Steps composite in a 16-bit-per-channel copy of the layer that lasts for the whole stroke, and each batch copies its
 changes back to the 8-bit layer image. Rounding every step to 8 bits shifts the color of paint picked up from nearly
 transparent pixels.
+
+With a `sample_source`, steps sample from a second 16-bit working image, the stroke's composite, and mix that sample
+into both the composite and the layer copy. The composite is loaded from the sample source only where a batch reaches,
+and it extends past the layer to the source's bounds, so a stroke carries merged content across areas the layer
+doesn't cover. It matches the visible image only while the layer has normal blending at full opacity and nothing
+above it covers the stroke.
 """
 from typing import Optional
 
 from PySide6.QtCore import Qt, QPoint, QPointF, QTimer, QRect
-from PySide6.QtGui import QPainter, QImage, QColor
+from PySide6.QtGui import QPainter, QImage, QColor, QRegion
 
 from intrapaint.image.brush.layer_brush import LayerBrush, draw_buffered_input
 from intrapaint.image.brush.qt_paint_brush import QtPaintBrush
+from intrapaint.image.brush.sample_source import SampleSource
 from intrapaint.image.layers.image_layer import ImageLayer
 from intrapaint.util.math_utils import clamp
 from intrapaint.util.visual.image_utils import create_transparent_image
@@ -43,6 +50,12 @@ class SmudgeBrush(LayerBrush):
         # can't change the result. Other changes to the layer image mid-stroke are overwritten wherever the stroke
         # draws next.
         self._smudge_image = QImage()
+        # SMUDGE_FORMAT image each step samples from and mixes into, in layer-local coordinates offset by
+        # _composite_bounds.topLeft(). Without a sample source it is _smudge_image itself.
+        self._composite_image = QImage()
+        self._composite_bounds = QRect()
+        # Layer-local area of _composite_image loaded from the sample source. Steps only read and write inside it.
+        self._composite_loaded = QRegion()
         self._input_buffer: list['_SmudgePoint'] = []
         self._buffer_timer = QTimer()
         self._buffer_timer.setSingleShot(True)
@@ -115,7 +128,7 @@ class SmudgeBrush(LayerBrush):
             self.end_stroke()
         self._last_point = None
         self._last_point_rect = None
-        self._smudge_image = QImage()
+        self._clear_working_images()
         super().start_stroke()
 
     def end_stroke(self) -> None:
@@ -123,7 +136,13 @@ class SmudgeBrush(LayerBrush):
         super().end_stroke()
         self._last_point = None
         self._draw_buffered_events()
+        self._clear_working_images()
+
+    def _clear_working_images(self) -> None:
         self._smudge_image = QImage()
+        self._composite_image = QImage()
+        self._composite_bounds = QRect()
+        self._composite_loaded = QRegion()
 
     def _brush_mask(self, smudge_point: '_SmudgePoint') -> QImage:
         """Returns the brush mask for a smudge point: a black circle with diameter equal to the brush size, highest
@@ -137,26 +156,6 @@ class SmudgeBrush(LayerBrush):
             self._mask_cache_key = cache_key
         return self._mask_cache
 
-    @staticmethod
-    def _sample_smudge_point(sample_bounds: QRect, image: QImage) -> QImage:
-        """Sample the unmasked image content within sample_bounds, to be mixed into the current point.
-
-        Parameters:
-        -----------
-        sample_bounds: QRect
-            A rect the size of the current point's, centered on the last point.
-        image: QImage
-            The SMUDGE_FORMAT copy of the layer image.
-
-        Returns:
-        --------
-        A new SMUDGE_FORMAT QImage containing the image content within sample_bounds, or a null QImage if the bounds
-        are entirely outside the image.
-        """
-        if not sample_bounds.intersects(QRect(QPoint(), image.size())):
-            return QImage()
-        return image.copy(sample_bounds)  # Pixels outside the image are transparent.
-
     def _draw_buffered_events(self) -> None:
         """Draws buffered smudge points to the layer, within the time limit draw_buffered_input sets mid-stroke."""
         self._buffer_timer.stop()
@@ -168,56 +167,98 @@ class SmudgeBrush(LayerBrush):
 
     def _draw_points(self, layer: ImageLayer, points: list['_SmudgePoint']) -> None:
         """Draws a sequence of smudge points to the layer, continuing from the last point drawn."""
-        change_bounds = QRect()
+        sample_source = self.sample_source
+        if self._smudge_image.size() != layer.size:  # A new stroke, or the layer was resized mid-stroke.
+            self._smudge_image = layer.image.convertToFormat(SMUDGE_FORMAT)
+            if sample_source is None:
+                self._composite_image = self._smudge_image
+                self._composite_bounds = layer.bounds
+                self._composite_loaded = QRegion(layer.bounds)
+            else:
+                self._composite_bounds = layer.bounds.united(sample_source.bounds())
+                self._composite_image = QImage(self._composite_bounds.size(), SMUDGE_FORMAT)
+                self._composite_loaded = QRegion()
+        # Each point's rect, and the rect of the last point's content it mixes in, or None if it has no last point:
+        steps: list[tuple['_SmudgePoint', Optional[QRect]]] = []
+        reach_bounds = QRect()
         for smudge_point in points:
-            change_bounds = change_bounds.united(smudge_point.rect)
-        change_bounds = change_bounds.intersected(layer.bounds)
-        if change_bounds.isEmpty():  # Every point is outside the layer, so none has a sample to carry.
+            last_rect = self._last_point_rect
+            self._last_point_rect = smudge_point.rect
+            reach_bounds = reach_bounds.united(smudge_point.rect)
+            if last_rect is None:
+                steps.append((smudge_point, None))
+                continue
+            # QRect.center() rounds toward zero, so centering goes through the corner to stay exact off-layer:
+            size_change = last_rect.size() - smudge_point.rect.size()
+            sample_bounds = QRect(last_rect.topLeft() + QPoint(size_change.width() // 2, size_change.height() // 2),
+                                  smudge_point.rect.size())
+            reach_bounds = reach_bounds.united(sample_bounds)
+            steps.append((smudge_point, sample_bounds))
+        reach_bounds = reach_bounds.intersected(self._composite_bounds)
+        if reach_bounds.isEmpty():  # Every point is outside the composite, so none has a sample to carry.
             self._last_point_rect = None
             return
+        if sample_source is not None:
+            self._load_composite(sample_source, reach_bounds)
+        change_bounds = reach_bounds.intersected(layer.bounds)
+        offset = self._composite_bounds.topLeft()
         mask_image = self.input_mask
+        composite_painter = QPainter(self._composite_image)
+        layer_copy_painter = None if self._composite_image is self._smudge_image else QPainter(self._smudge_image)
+        for smudge_point, sample_bounds in steps:
+            if sample_bounds is None or not sample_bounds.intersects(self._composite_bounds):
+                continue
+            paint_bounds = smudge_point.rect
+            # Pixels outside the composite are transparent:
+            sample = self._composite_image.copy(sample_bounds.translated(-offset))
+            step_mask = self._brush_mask(smudge_point)
+            if mask_image is not None:
+                source_bounds = paint_bounds.intersected(QRect(QPoint(), mask_image.size()))
+                if source_bounds.isEmpty():
+                    continue
+                destination_bounds = source_bounds.translated(-paint_bounds.x(), -paint_bounds.y())
+                step_mask = step_mask.copy()
+                mask_painter = QPainter(step_mask)
+                mask_painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationIn)
+                mask_painter.drawImage(destination_bounds, mask_image, source_bounds)
+                mask_painter.end()
+            sample_painter = QPainter(sample)
+            sample_painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationIn)
+            sample_painter.drawImage(0, 0, step_mask)
+            sample_painter.end()
+            # dest * (1 - mask) + sample * mask. Mixing a color with itself leaves its color and alpha alone.
+            for painter, bounds in ((composite_painter, paint_bounds.translated(-offset)),
+                                    (layer_copy_painter, paint_bounds)):
+                if painter is None:
+                    continue
+                painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationOut)
+                painter.drawImage(bounds, step_mask)
+                painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Plus)
+                painter.drawImage(bounds, sample)
+        composite_painter.end()
+        if layer_copy_painter is not None:
+            layer_copy_painter.end()
+        if change_bounds.isEmpty():
+            return
         with layer.borrow_image(change_bounds) as layer_image:
             assert isinstance(layer_image, QImage)
-            if self._smudge_image.size() != layer_image.size():
-                self._smudge_image = layer_image.convertToFormat(SMUDGE_FORMAT)
-            img_painter = QPainter(self._smudge_image)
-            for smudge_point in points:
-                last_rect = self._last_point_rect
-                self._last_point_rect = smudge_point.rect
-                if last_rect is None:
-                    continue
-                paint_bounds = smudge_point.rect
-                # QRect.center() rounds toward zero, so centering goes through the corner to stay exact off-layer:
-                size_change = last_rect.size() - paint_bounds.size()
-                sample_bounds = QRect(last_rect.topLeft() + QPoint(size_change.width() // 2,
-                                                                   size_change.height() // 2), paint_bounds.size())
-                sample = self._sample_smudge_point(sample_bounds, self._smudge_image)
-                if not sample.isNull():  # Mix the sample from the last point into the current one:
-                    step_mask = self._brush_mask(smudge_point)
-                    if mask_image is not None:
-                        source_bounds = paint_bounds.intersected(QRect(QPoint(), mask_image.size()))
-                        if source_bounds.isEmpty():
-                            continue
-                        destination_bounds = source_bounds.translated(-paint_bounds.x(), -paint_bounds.y())
-                        step_mask = step_mask.copy()
-                        mask_painter = QPainter(step_mask)
-                        mask_painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationIn)
-                        mask_painter.drawImage(destination_bounds, mask_image, source_bounds)
-                        mask_painter.end()
-                    sample_painter = QPainter(sample)
-                    sample_painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationIn)
-                    sample_painter.drawImage(0, 0, step_mask)
-                    sample_painter.end()
-                    # dest * (1 - mask) + sample * mask. Mixing a color with itself leaves its color and alpha alone.
-                    img_painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationOut)
-                    img_painter.drawImage(paint_bounds, step_mask)
-                    img_painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Plus)
-                    img_painter.drawImage(paint_bounds, sample)
-            img_painter.end()
             layer_painter = QPainter(layer_image)
             layer_painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Source)
             layer_painter.drawImage(change_bounds, self._smudge_image, change_bounds)
             layer_painter.end()
+
+    def _load_composite(self, sample_source: SampleSource, bounds: QRect) -> None:
+        """Copies the sample source's content into the parts of the composite within bounds that aren't loaded yet."""
+        unloaded = QRegion(bounds).subtracted(self._composite_loaded)
+        if unloaded.isEmpty():
+            return
+        painter = QPainter(self._composite_image)
+        painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Source)
+        for rect in unloaded:
+            painter.drawImage(rect.translated(-self._composite_bounds.topLeft()),
+                              sample_source.sample(rect).convertToFormat(SMUDGE_FORMAT))
+        painter.end()
+        self._composite_loaded = self._composite_loaded.united(unloaded)
 
     def _draw(self, x: float, y: float, pressure: Optional[float], x_tilt: Optional[float],
               y_tilt: Optional[float]) -> None:

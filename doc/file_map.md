@@ -125,8 +125,8 @@ Installing the Stable Diffusion backends IntraPaint can generate with.
   manifest, the pinned upstream downloads and versions installers use.
 - `intrapaint/controller/image_generation/backend_install/install_process.py`: Runs one installer command as a child
   process, streaming its output and stopping its process tree on cancel.
-- `intrapaint/controller/image_generation/backend_install/machine_profile.py`: Detects the operating system, CPU
-  architecture and GPUs that decide which backend installs this computer can run.
+- `intrapaint/controller/image_generation/backend_install/machine_profile.py`: Detects the OS, CPU architecture, GPUs
+  and memory that decide which backend installs this computer can run.
 - `intrapaint/controller/image_generation/backend_install/managed_comfyui.py`: Runs a ComfyUI install that IntraPaint
   launches itself, reporting its output and state as Qt signals.
 - `intrapaint/controller/image_generation/backend_install/model_downloader.py`: Downloads starter models into managed

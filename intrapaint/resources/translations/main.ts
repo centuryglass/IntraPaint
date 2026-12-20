@@ -1458,6 +1458,11 @@
     </message>
     <message>
         <location filename="../config/cache_value_definitions.json"/>
+        <source>If checked, the smudge picks up every visible layer combined, not just the current layer.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/cache_value_definitions.json"/>
         <source>Current/initial brush size (in pixels) for the clone stamp tool.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3179,7 +3184,7 @@
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
-        <source>Toggles the Sample merged option while the magic wand, clone stamp or filter tool is active. Unbound by default.</source>
+        <source>Toggles the Sample merged option while the magic wand, clone stamp, filter or smudge tool is active. Unbound by default.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -9534,6 +9539,11 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     <message>
         <location filename="../../ui/panel/tool_control_panels/smudge_tool_panel.py"/>
         <source>How far the smudge carries color</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/tool_control_panels/smudge_tool_panel.py"/>
+        <source>Smudge all visible layers combined. Paint on an empty layer to smudge without changing the original. On a layer with content, the stroke copies other layers' content into it. The result matches the image only on a full-opacity layer with normal blending.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

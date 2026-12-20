@@ -1,4 +1,4 @@
-# ![IntraPaint_banner.jpg](./resources/IntraPaint_banner.jpg)  
+# ![IntraPaint_banner.jpg](https://raw.githubusercontent.com/centuryglass/IntraPaint/main/intrapaint/resources/IntraPaint_banner.jpg)  
 
 **IntraPaint** is a free and open-source image editor for desktop PCs. It combines standard digital painting
 and image editing tools with advanced AI-based features, including image generation and inpainting. IntraPaint bridges
@@ -17,11 +17,11 @@ support is possible with manual setup and compilation.
 5. [Installation](#installation-and-setup)
 6. [AI Setup (Stable Diffusion)](#ai-image-generation-setup-stable-diffusion)
 7. [Guides and Tutorials](#guides-and-tutorials)
-   - [Main controls and interface](./doc/controls.md)
-   - [IntraPaint tool overview](./doc/tool_guide.md)
-   - [Menu options](./doc/menu_options.md)
-   - [Stable Diffusion Controls](./doc/stable-diffusion.md)
-   - [Guide to AI Inpainting](./doc/inpainting_guide.md)
+   - [Main controls and interface](https://github.com/centuryglass/IntraPaint/blob/main/doc/controls.md)
+   - [IntraPaint tool overview](https://github.com/centuryglass/IntraPaint/blob/main/doc/tool_guide.md)
+   - [Menu options](https://github.com/centuryglass/IntraPaint/blob/main/doc/menu_options.md)
+   - [Stable Diffusion Controls](https://github.com/centuryglass/IntraPaint/blob/main/doc/stable-diffusion.md)
+   - [Guide to AI Inpainting](https://github.com/centuryglass/IntraPaint/blob/main/doc/inpainting_guide.md)
 8. [FAQ](#faq)
 9. [Alternatives](#alternatives)
 10. [Contributing](#contributing)
@@ -30,11 +30,11 @@ support is possible with manual setup and compilation.
 
 ## Getting Started with IntraPaint:
 
-| ![example-1.png](./examples/main-example-1.png) |    ![example-2.png](./examples/main-example-2.png)    |
+| ![example-1.png](https://raw.githubusercontent.com/centuryglass/IntraPaint/main/examples/main-example-1.png) |    ![example-2.png](https://raw.githubusercontent.com/centuryglass/IntraPaint/main/examples/main-example-2.png)    |
 |:-----------------------------------------------:|:-----------------------------------------------------:|
 |   *1. Draw and paint with conventional tools*   | *2. Select areas for AI editing and provide a prompt* |
 
-| ![example-3.png](./examples/main-example-3.png) | ![example-4.png](./examples/main-example-4.png) |
+| ![example-3.png](https://raw.githubusercontent.com/centuryglass/IntraPaint/main/examples/main-example-3.png) | ![example-4.png](https://raw.githubusercontent.com/centuryglass/IntraPaint/main/examples/main-example-4.png) |
 |:-----------------------------------------------:|:-----------------------------------------------:|
 |       *3. Choose from generated options*        |        *4. Refine and repeat as needed.*        |
 
@@ -63,14 +63,14 @@ support is possible with manual setup and compilation.
 
 |                                                                          Quickly refine sketches                                                                           |                                                                                  Clean up and color line art                                                                                  |                                       Experiment with different styles.                                        |
 |:--------------------------------------------------------------------------------------------------------------------------------------------------------------------------:|:---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------:|:--------------------------------------------------------------------------------------------------------------:|
-|  ![An extremely rough sketch of a person walking down a road under a sunset on the left, a more detailed AI-refined version on the right.](./examples/sketch_example.jpg)  |                       ![A black and white stylized drawing of a dense city, animated to transition to a colored version of the same image](examples/color_example.webp)                       | ![Animation showing a simple drawing alternating between many different styles](./examples/style_example.webp) |
+|  ![An extremely rough sketch of a person walking down a road under a sunset on the left, a more detailed AI-refined version on the right.](https://raw.githubusercontent.com/centuryglass/IntraPaint/main/examples/sketch_example.jpg)  |                       ![A black and white stylized drawing of a dense city, animated to transition to a colored version of the same image](https://raw.githubusercontent.com/centuryglass/IntraPaint/main/examples/color_example.webp)                       | ![Animation showing a simple drawing alternating between many different styles](https://raw.githubusercontent.com/centuryglass/IntraPaint/main/examples/style_example.webp) |
 |                       Prompt: "A small figure walking down a road under a massive cloudy sky, billowing clouds, sunset, fiery fields, god rays, sun"                       | Prompt: "organic sprawling colorful city, ultra dense, gigantic twisted textured detailed realistic climbing vines, pareidolia, stained glass, blue sky, billowing clouds, runes and symbols" |                            Prompt: "Stanford bunny, \[text in image frame above\]"                             |
 
 Control image generation visually by providing rough sketches and brief descriptions, letting Stable Diffusion handle the rest.
 
 Prompt: "on the left, a red lizard with a yellow hat standing on a green pillar in an orange desert under a blue sky, looking at a silver robot in a cowboy hat on the right "
 
-| ![Fully AI generated image of a robot and a lizard in a desert. The image is oddly arranged.](./examples/comp_example_1.jpg)                                               | ![A simple human-made digital drawing of the lizard and robot. Details are rough, but the image is much more accurate to the prompt.](./examples/comp_example_2.jpg) | ![An image combining the detail of the first example with the composition of the second.](./examples/comp_example_3.jpg) |
+| ![Fully AI generated image of a robot and a lizard in a desert. The image is oddly arranged.](https://raw.githubusercontent.com/centuryglass/IntraPaint/main/examples/comp_example_1.jpg)                                               | ![A simple human-made digital drawing of the lizard and robot. Details are rough, but the image is much more accurate to the prompt.](https://raw.githubusercontent.com/centuryglass/IntraPaint/main/examples/comp_example_2.jpg) | ![An image combining the detail of the first example with the composition of the second.](https://raw.githubusercontent.com/centuryglass/IntraPaint/main/examples/comp_example_3.jpg) |
 |:---------------------------------------------------------------------------------------------------------------------------------------------------------------------------|:---------------------------------------------------------------------------------------------------------------------------------------------------------------------|:-------------------------------------------------------------------------------------------------------------------------|
 | AI-generated image showcasing polished details but with spatial confusion between the lizard and the robot, blending traits and causing visual confusion between subjects. | A manually drawn scene, offering clear and precise subject placement with no confusion, but lacking the fine detail and polish of the AI-generated version.          | A hybrid approach, combining manual precision with AI enhancements for detailed, coherent subjects and a balanced result |
 
@@ -78,7 +78,7 @@ Generate images with greater detail and precision by using guided inpainting to 
 
 |                                                 Avoid size restrictions by generating images in segments                                                 |                                                            Refine small details with guided inpainting                                                             |                                                  Final results are dramatically higher quality.                                                  |
 |:--------------------------------------------------------------------------------------------------------------------------------------------------------:|:------------------------------------------------------------------------------------------------------------------------------------------------------------------:|:------------------------------------------------------------------------------------------------------------------------------------------------:|
-| ![Faded image of a city landscape with incongruous library elements, incomplete, visible within the IntraPaint UI.](./examples/example-modularity-1.png) | ![Close-up detail from the previous image, animated, poor quality distorted buildings become polished and smoothly rendered](./examples/example-modularity-2.webp) | ![Image of the same city with incongruous library elements, now completed, displayed in the IntraPaint UI.](./examples/example-modularity-3.png) |
+| ![Faded image of a city landscape with incongruous library elements, incomplete, visible within the IntraPaint UI.](https://raw.githubusercontent.com/centuryglass/IntraPaint/main/examples/example-modularity-1.png) | ![Close-up detail from the previous image, animated, poor quality distorted buildings become polished and smoothly rendered](https://raw.githubusercontent.com/centuryglass/IntraPaint/main/examples/example-modularity-2.webp) | ![Image of the same city with incongruous library elements, now completed, displayed in the IntraPaint UI.](https://raw.githubusercontent.com/centuryglass/IntraPaint/main/examples/example-modularity-3.png) |
 
 ---
 
@@ -89,44 +89,44 @@ All images below were created using IntraPaint:
     <tr>
         <td colspan="1" rowspan="1">
           <a href="https://centuryglass.us/img/IntraPaint/ASCII-lair.jpg">
-            <img src="./examples/thumbnails/ASCII-lair.jpg" width="200" height="200" alt="IntraPaint example: ASCII Lair">
+            <img src="https://raw.githubusercontent.com/centuryglass/IntraPaint/main/examples/thumbnails/ASCII-lair.jpg" width="200" height="200" alt="IntraPaint example: ASCII Lair">
           </a>
         </td>
         <td colspan="2" rowspan="2">
           <a href="https://centuryglass.us/img/IntraPaint/isolibrary.jpg">
-            <img src="./examples/thumbnails/isolibrary.jpg" width="400" height="400" alt="IntraPaint example: IsoLibrary">
+            <img src="https://raw.githubusercontent.com/centuryglass/IntraPaint/main/examples/thumbnails/isolibrary.jpg" width="400" height="400" alt="IntraPaint example: IsoLibrary">
           </a>
         </td>
         <td colspan="1" rowspan="1">
           <a href="https://centuryglass.us/img/IntraPaint/interstate.jpg">
-            <img src="./examples/thumbnails/interstate.jpg" width="200" height="200" alt="IntraPaint example: interstate">
+            <img src="https://raw.githubusercontent.com/centuryglass/IntraPaint/main/examples/thumbnails/interstate.jpg" width="200" height="200" alt="IntraPaint example: interstate">
           </a>
         </td>
     </tr>
         <td colspan="1" rowspan="1">
           <a href="https://centuryglass.us/img/IntraPaint/jungle-grid.jpg">
-            <img src="./examples/thumbnails/jungle-grid.jpg" width="200" height="200" alt="IntraPaint example: Jungle Grid">
+            <img src="https://raw.githubusercontent.com/centuryglass/IntraPaint/main/examples/thumbnails/jungle-grid.jpg" width="200" height="200" alt="IntraPaint example: Jungle Grid">
           </a>
         </td>
         <td colspan="1" rowspan="1">
           <a href="https://centuryglass.us/img/IntraPaint/lifebulb.jpg">
-            <img src="./examples/thumbnails/lifebulb.jpg" width="200" height="200" alt="IntraPaint example: lifebulb">
+            <img src="https://raw.githubusercontent.com/centuryglass/IntraPaint/main/examples/thumbnails/lifebulb.jpg" width="200" height="200" alt="IntraPaint example: lifebulb">
           </a>
         </td>
     <tr>
         <td colspan="1" rowspan="2">
           <a href="https://centuryglass.us/img/IntraPaint/catseye.jpg">
-            <img src="./examples/thumbnails/catseye.jpg" width="200" height="300" alt="IntraPaint example: catseye">
+            <img src="https://raw.githubusercontent.com/centuryglass/IntraPaint/main/examples/thumbnails/catseye.jpg" width="200" height="300" alt="IntraPaint example: catseye">
           </a>
         </td>
         <td colspan="2" rowspan="2">
           <a href="https://centuryglass.us/img/IntraPaint/moonlighter.jpg">
-            <img src="./examples/thumbnails/moonlighter.jpg" width="400" height="266" alt="IntraPaint example: Moonlighter">
+            <img src="https://raw.githubusercontent.com/centuryglass/IntraPaint/main/examples/thumbnails/moonlighter.jpg" width="400" height="266" alt="IntraPaint example: Moonlighter">
           </a>
         </td>
         <td colspan="1" rowspan="2">
           <a href="https://centuryglass.us/img/IntraPaint/glitch alley.jpg">
-            <img src="./examples/thumbnails/glitch alley.jpg" width="200" height="300" alt="IntraPaint example: Glitch Alley">
+            <img src="https://raw.githubusercontent.com/centuryglass/IntraPaint/main/examples/thumbnails/glitch%20alley.jpg" width="200" height="300" alt="IntraPaint example: Glitch Alley">
           </a>
         </td>
     </tr>
@@ -134,12 +134,12 @@ All images below were created using IntraPaint:
     <tr>
         <td colspan="3" rowspan="2">
           <a href="https://centuryglass.us/img/IntraPaint/fungiwood.jpg">
-            <img src="./examples/thumbnails/fungiwood.jpg" width="600" height="337" alt="IntraPaint example: Fungiwood">
+            <img src="https://raw.githubusercontent.com/centuryglass/IntraPaint/main/examples/thumbnails/fungiwood.jpg" width="600" height="337" alt="IntraPaint example: Fungiwood">
           </a>
         </td>
         <td colspan="1" rowspan="2">
           <a href="https://centuryglass.us/img/IntraPaint/radian.jpg">
-            <img src="./examples/thumbnails/radian.jpg" width="200" height="300" alt="IntraPaint example: radian">
+            <img src="https://raw.githubusercontent.com/centuryglass/IntraPaint/main/examples/thumbnails/radian.jpg" width="200" height="300" alt="IntraPaint example: radian">
           </a>
         </td>
     </tr>
@@ -175,19 +175,21 @@ python IntraPaint.py
 
 ### Install with pip:
 
-To install IntraPaint as a command instead, run one of these from the `IntraPaint` folder after cloning it. `pipx`
-keeps IntraPaint in its own environment:
+To install IntraPaint as a command, install the `intrapaint` package from PyPI. `pipx` keeps IntraPaint in its own
+environment:
 
 ```bash
-pip install .
+pipx install intrapaint
 ```
 
 ```bash
-pipx install .
+pip install intrapaint
 ```
 
-To include the optional extra themes, install `.[themes]` instead of `.` (quoted as `".[themes]"` in some shells).
-Building the fill and magic wand tools needs a C compiler; without one, IntraPaint installs without those two tools.
+To include the optional extra themes, install `intrapaint[themes]` instead (quoted as `"intrapaint[themes]"` in some
+shells). Windows and x86-64 Linux get a prebuilt package. Elsewhere pip builds IntraPaint from source, and building the
+fill and magic wand tools needs a C compiler; without one, IntraPaint installs without those two tools. To install
+unreleased changes, run the same commands with `.` in place of `intrapaint` from a clone of this repository.
 
 This installs two launchers that work from any folder:
 
@@ -221,18 +223,18 @@ The simplest way to install ComfyUI is through [Stability Matrix](https://github
 4. Click "Launch", and wait for the Stable Diffusion client to finish starting.
 5. Open IntraPaint, and it should automatically connect to the Stable Diffusion client. If IntraPaint is already running, open "Select image generator" under the Generation menu, select the client in the list of backends, and click "Use this backend". If it isn't listed, click "+ Add backend...", enter its address under "Connect to a server", and click "Connect".
 
-More detailed instructions and a comparison of the available options can be found on the [Stable Diffusion setup guide](./doc/stable_diffusion_setup.md).
+More detailed instructions and a comparison of the available options can be found on the [Stable Diffusion setup guide](https://github.com/centuryglass/IntraPaint/blob/main/doc/stable_diffusion_setup.md).
 
 ### Guides and tutorials
 
 ### IntraPaint Documentation:
 
-- [IntraPaint Controls](./doc/controls.md): An overview of the main application interface.
-- [IntraPaint Tools](./doc/tool_guide.md): Guides to each of IntraPaint's image editing tools.
-- [Main Menu Options](./doc/menu_options.md): Detailed guide to all main menu options.
-- [Stable Diffusion Setup](./doc/stable_diffusion_setup.md): All options explained for Stable Diffusion image generation with IntraPaint.
-- [Stable Diffusion Controls](./doc/stable-diffusion.md): In-depth descriptions of all Stable Diffusion image generation options.
-- [Guide to AI Inpainting](./doc/inpainting_guide.md): Tips and tricks for effective AI inpainting.
+- [IntraPaint Controls](https://github.com/centuryglass/IntraPaint/blob/main/doc/controls.md): An overview of the main application interface.
+- [IntraPaint Tools](https://github.com/centuryglass/IntraPaint/blob/main/doc/tool_guide.md): Guides to each of IntraPaint's image editing tools.
+- [Main Menu Options](https://github.com/centuryglass/IntraPaint/blob/main/doc/menu_options.md): Detailed guide to all main menu options.
+- [Stable Diffusion Setup](https://github.com/centuryglass/IntraPaint/blob/main/doc/stable_diffusion_setup.md): All options explained for Stable Diffusion image generation with IntraPaint.
+- [Stable Diffusion Controls](https://github.com/centuryglass/IntraPaint/blob/main/doc/stable-diffusion.md): In-depth descriptions of all Stable Diffusion image generation options.
+- [Guide to AI Inpainting](https://github.com/centuryglass/IntraPaint/blob/main/doc/inpainting_guide.md): Tips and tricks for effective AI inpainting.
 
 ### Related Resources
 
@@ -286,8 +288,8 @@ To contribute a change:
 
 1. Create a branch from `main` (in a fork, if you don't have write access).
 2. Run `git config core.hooksPath .githooks` once, so each commit updates the generated
-   [doc/file_map.md](./doc/file_map.md).
-3. Make your changes. See [AGENTS.md](./AGENTS.md) for an overview of the architecture and the project's conventions.
+   [doc/file_map.md](https://github.com/centuryglass/IntraPaint/blob/main/doc/file_map.md).
+3. Make your changes. See [AGENTS.md](https://github.com/centuryglass/IntraPaint/blob/main/AGENTS.md) for an overview of the architecture and the project's conventions.
 4. Install the development dependencies with `pip install -r requirements-dev.txt`, then run the tests with `pytest` and
    the lint check with `python scripts/pylint_check.py`.
 5. Open a pull request targeting `main`, with a [Conventional Commits](https://www.conventionalcommits.org/)
@@ -298,5 +300,5 @@ To contribute a change:
    `<user>:<branch>` from a fork).
 
 Releases are managed by [release-please](https://github.com/googleapis/release-please). It keeps a release pull request
-open against `main` that collects merged pull request titles into [doc/CHANGELOG.md](./doc/CHANGELOG.md). Merging it
+open against `main` that collects merged pull request titles into [doc/CHANGELOG.md](https://github.com/centuryglass/IntraPaint/blob/main/doc/CHANGELOG.md). Merging it
 tags the release and publishes it with its Windows and Linux builds.

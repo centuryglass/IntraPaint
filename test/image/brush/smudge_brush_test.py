@@ -1,14 +1,18 @@
 """Tests SmudgeBrush output against golden images, and checks properties that must hold for any smudge stroke."""
+from typing import Optional, Sequence
 from unittest.mock import patch
 
 import numpy as np
 import pytest
-from PySide6.QtCore import QPoint, QRect
-from PySide6.QtGui import QColor, QImage
+from PySide6.QtCore import QPoint, QRect, QSize
+from PySide6.QtGui import QColor, QImage, QPainter, QRegion, QTransform
 
+from intrapaint.image.brush.sample_source import MergedSampleSource
 from intrapaint.image.brush.smudge_brush import SmudgeBrush
 from intrapaint.image.layers.image_layer import ImageLayer
-from intrapaint.util.visual.image_utils import image_data_as_numpy_8bit
+from intrapaint.image.layers.image_stack import ImageStack
+from intrapaint.util.visual.image_utils import create_transparent_image, image_data_as_numpy_8bit, \
+    image_is_fully_transparent
 from test.image.brush.brush_test_case import BrushTestCase, LAYER_SIZE, StrokePoint, brush_test_pattern, \
     opacity_gradient_image, line_points, rect_mask
 
@@ -227,3 +231,123 @@ class SmudgeBrushTest(BrushTestCase):
         self.assertEqual(self.undo_stack.undo_count(), 1)
         self.undo_stack.undo()
         self.assert_images_equal(self.layer.image, brush_test_pattern())
+
+
+def opaque_pattern() -> QImage:
+    """Returns brush_test_pattern drawn over white, so every pixel is opaque."""
+    image = QImage(LAYER_SIZE, QImage.Format.Format_ARGB32_Premultiplied)
+    image.fill(QColor(255, 255, 255))
+    painter = QPainter(image)
+    painter.drawImage(0, 0, brush_test_pattern())
+    painter.end()
+    return image
+
+
+def composite_over(base: QImage, layer_image: QImage, offset: QPoint = QPoint()) -> QImage:
+    """Returns layer_image drawn over a copy of base at offset."""
+    result = base.copy()
+    painter = QPainter(result)
+    painter.drawImage(offset, layer_image)
+    painter.end()
+    return result
+
+
+class SmudgeBrushSampleMergedTest(BrushTestCase):
+    """Drives SmudgeBrush on an empty layer above an opaque content layer, sampling every visible layer.
+
+    Over opaque content, smudging the empty layer changes the visible image as smudging the content layer itself
+    would, up to the empty layer's 8-bit rounding.
+    """
+
+    brush: SmudgeBrush
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.image_stack = ImageStack(LAYER_SIZE, LAYER_SIZE, QSize(8, 8), QSize(1024, 1024), self.undo_stack,
+                                      self.app_config, self.cache)
+        self.content = opaque_pattern()
+        self.image_stack.create_layer('content', self.content)
+        self.brush = SmudgeBrush()
+        self.brush.brush_size = 24
+        self.brush.opacity = 0.8
+        self.brush.hardness = 0.5
+        self.brush.antialiasing = True
+        self.brush.sample_source = MergedSampleSource(self.image_stack)
+        self.use_empty_layer(LAYER_SIZE)
+
+    def use_empty_layer(self, size: QSize, transform: Optional[QTransform] = None) -> None:
+        """Adds a transparent layer above the content layer and connects the brush to it."""
+        self.layer = self.image_stack.create_layer('empty', create_transparent_image(size), transform=transform)
+        self.image_stack.active_layer = self.layer
+        self.brush.connect_to_layer(self.layer)
+
+    def smudged_content(self, points: Sequence[StrokePoint]) -> QImage:
+        """Returns the content layer's image after smudging it directly with the same stroke and settings."""
+        brush = SmudgeBrush(ImageLayer(self.content, 'reference', self.undo_stack))
+        for attr in ('brush_size', 'opacity', 'hardness', 'antialiasing'):
+            setattr(brush, attr, getattr(self.brush, attr))
+        brush.start_stroke()
+        for x, y, *_ in points:
+            brush.stroke_to(x, y, None, None, None)
+        brush.end_stroke()
+        assert brush.layer is not None
+        return brush.layer.image
+
+    def assert_close(self, image: QImage, expected: QImage, tolerance: int = 2) -> None:
+        """Asserts that the images differ by at most tolerance in any channel, and that the stroke changed them."""
+        np_image = image_data_as_numpy_8bit(image).astype(int)
+        np_expected = image_data_as_numpy_8bit(expected).astype(int)
+        self.assertFalse(np.array_equal(np_expected, image_data_as_numpy_8bit(self.content)))
+        self.assertLessEqual(int(np.abs(np_image - np_expected).max()), tolerance)
+
+    def test_stroke_on_empty_layer_smudges_visible_image(self) -> None:
+        """Smudging the empty layer shows the same result as smudging the content layer itself."""
+        points = line_points(QPoint(30, 40), QPoint(160, 90), 6)
+        image = self.stroke(points)
+        self.assert_close(composite_over(self.content, image), self.smudged_content(points))
+
+    def test_mid_stroke_draws_match_one_draw_at_end(self) -> None:
+        """Drawing buffered input partway through a merged stroke doesn't change the result."""
+        points = line_points(QPoint(30, 40), QPoint(160, 90), 9)
+        buffered_image = self.stroke(points)
+        self.undo_stack.undo()
+        flushed_image = self.stroke(points, flush_after_each_point=True)
+        self.assert_images_equal(flushed_image, buffered_image)
+
+    def test_stroke_from_outside_layer_carries_merged_content(self) -> None:
+        """A stroke that starts outside a small translated layer carries the content it passes over into the layer."""
+        self.image_stack.remove_layer(self.layer)
+        offset = QPoint(80, 30)
+        self.use_empty_layer(QSize(64, 64), QTransform.fromTranslate(offset.x(), offset.y()))
+        local_points = line_points(QPoint(-50, 30), QPoint(40, 30), 5)
+        image = self.stroke(local_points)
+        self.assertFalse(image_is_fully_transparent(image.copy(QRect(0, 0, 8, 64))))
+        expected = self.smudged_content([(x + offset.x(), y + offset.y()) for x, y, *_ in local_points])
+        layer_rect = QRect(offset, image.size())
+        self.assert_close(composite_over(self.content, image, offset).copy(layer_rect), expected.copy(layer_rect))
+
+    def test_composite_reads_each_pixel_from_source_once(self) -> None:
+        """The stroke reads only the area it reaches from the sample source, and never reads a pixel twice."""
+        source = self.brush.sample_source
+        assert source is not None
+        sampled: list[QRect] = []
+        sample = source.sample
+
+        def _record_sample(rect: QRect) -> QImage:
+            sampled.append(rect)
+            return sample(rect)
+        with patch.object(source, 'sample', _record_sample):
+            self.stroke(line_points(QPoint(30, 40), QPoint(100, 40), 5), flush_after_each_point=True)
+        self.assertGreater(len(sampled), 1)
+        sampled_area = sum(rect.width() * rect.height() for rect in sampled)
+        union = QRegion()
+        for rect in sampled:
+            union = union.united(rect)
+        self.assertEqual(sum(rect.width() * rect.height() for rect in union), sampled_area)
+        self.assertTrue(QRect(0, 20, 130, 45).contains(union.boundingRect()))
+
+    def test_sample_source_none_leaves_empty_layer_empty(self) -> None:
+        """With no sample source, smudging an empty layer changes nothing."""
+        self.brush.sample_source = None
+        image = self.stroke(line_points(QPoint(30, 40), QPoint(160, 90), 6))
+        self.assert_images_equal(image, create_transparent_image(LAYER_SIZE))
