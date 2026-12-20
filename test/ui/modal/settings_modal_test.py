@@ -101,6 +101,23 @@ class SettingsModalTest(IntraPaintTestCase):
         self.assertEqual([segment.label for segment in control.segments], ['Ask', 'Always', 'Never'])
         self.assertEqual([segment.value for segment in control.segments], ['always_ask', 'confirm', 'cancel'])
 
+    def test_ask_first_options_show_labels(self) -> None:
+        """Every setting with an `always_ask` option shows labeled segments, not its raw option values."""
+        inputs = self.modal._inputs  # pylint: disable=protected-access
+        for key in self.app_config.get_keys():
+            try:
+                options = self.app_config.get_options(key)
+            except RuntimeError:
+                continue
+            if 'always_ask' not in options:
+                continue
+            with self.subTest(key=key):
+                self.assertIsInstance(inputs[key], OptionSegmentsField)
+        panel_removal = inputs[AppConfig.CONFIRM_PANEL_REMOVAL]
+        assert isinstance(panel_removal, OptionSegmentsField)
+        self.assertEqual({segment.value: segment.label for segment in panel_removal.segments},
+                         {'always_ask': 'Ask', 'confirm': 'Never'})
+
     def test_changes_collect_until_save(self) -> None:
         """Edits don't touch the config; Save emits them."""
         control = self.modal._inputs[AppConfig.SELECTION_COLOR]  # pylint: disable=protected-access

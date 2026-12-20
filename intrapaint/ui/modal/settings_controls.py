@@ -41,6 +41,8 @@ OFF_LABEL = _tr('Off')
 OPTION_LABELS: dict[str, dict[str, str]] = {
     'always_init_metadata_on_save': {'always_ask': ASK_LABEL, 'confirm': ALWAYS_LABEL, 'cancel': NEVER_LABEL},
     'always_update_metadata_on_save': {'always_ask': ASK_LABEL, 'confirm': ALWAYS_LABEL, 'cancel': NEVER_LABEL},
+    'apply_model_presets': {'always_ask': ASK_LABEL, 'confirm': ALWAYS_LABEL, 'cancel': NEVER_LABEL},
+    'confirm_panel_removal': {'always_ask': ASK_LABEL, 'confirm': NEVER_LABEL},
     'generation_area_follow_selection': {'minimal_move': MINIMAL_MOVE_LABEL, 'center_on_selection': CENTER_LABEL,
                                          'off': OFF_LABEL},
 }
