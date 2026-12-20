@@ -80,6 +80,7 @@ GROUP_TITLE_INPAINT_AND_SIZE = _tr('Inpainting and size')
 GROUP_TITLE_MODEL = _tr('Model')
 
 LABEL_MODEL = _tr('Model')
+PLACEHOLDER_NO_MODELS = _tr('No models found')
 LABEL_CFG_SCALE = _tr('CFG scale')
 LABEL_STEPS = _tr('Steps')
 LABEL_NEGATIVE_PROMPT = _tr('Negative prompt')
@@ -452,8 +453,9 @@ class StableDiffusionPanel(DockPanel):
         # Model sits here and not in the action block, so a wheel turned over denoising strength can't change it by a
         # near miss:
         self._model_combobox = option_combo_box(cache, Cache.SD_MODEL)
-        if isinstance(self._model_combobox, QComboBox):
-            self._model_combobox.activated.connect(self._emit_model_chosen)
+        assert isinstance(self._model_combobox, QComboBox)
+        self._model_combobox.setPlaceholderText(PLACEHOLDER_NO_MODELS)
+        self._model_combobox.activated.connect(self._emit_model_chosen)
         section.add(LabeledRows([(LABEL_MODEL, self._model_combobox)]), REQUIRED)
         self._prompt_textbox = create_control_widget(cache, Cache.PROMPT, multi_line=True)
         self._prompt_textbox.setMinimumWidth(self._prompt_textbox.fontMetrics().averageCharWidth()

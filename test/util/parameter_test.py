@@ -174,6 +174,8 @@ class TestParameter(IntraPaintTestCase):
         two_options.set_valid_options(['a', 'b'])
         three_options = Parameter('sampler', TYPE_STR, 'b')
         three_options.set_valid_options(['a', 'b', 'c'])
+        no_options = Parameter('model', TYPE_STR, '')
+        no_options.set_valid_options([])
         cases = (
             (Parameter('steps', TYPE_INT, 3, minimum=1, maximum=10), {}, IntSliderSpinbox, 3),
             (Parameter('seed', TYPE_INT, 3, minimum=-1, maximum=INT_MAX * 4), {}, BigIntSpinbox, None),
@@ -185,6 +187,7 @@ class TestParameter(IntraPaintTestCase):
             (two_options, {}, SegmentedControl, 'b'),
             (two_options, {'allow_segmented_control': False}, ComboBox, 'b'),
             (three_options, {}, ComboBox, 'b'),
+            (no_options, {}, ComboBox, None),
         )
         for param, kwargs, widget_type, expected_value in cases:
             widget = create_input_widget(param, **kwargs)
