@@ -13,7 +13,7 @@ from PySide6.QtWidgets import QApplication
 from intrapaint.image.image_metadata import ImageMetadata, PARAMETERS_KEY
 from intrapaint.util.visual.image_format_utils import IMAGE_READ_FORMATS, IMAGE_WRITE_FORMATS, \
     IMAGE_FORMATS_SUPPORTING_METADATA, load_image, save_image, count_image_frames, load_image_frames, ImageFrame, \
-    AnimationSaveOptions, save_animation
+    AnimationSaveOptions, save_animation, png_text_chunks
 
 
 app = QApplication.instance() or QApplication([])
@@ -85,6 +85,15 @@ class TestImageFormatUtils(unittest.TestCase):
             self.assertNotIn(file_format, IMAGE_WRITE_FORMATS)
             if not hasattr(Image.core, 'drawwmf'):
                 self.assertNotIn(file_format, IMAGE_READ_FORMATS)
+
+    def test_png_text_chunks_skip_non_latin_1_keys(self) -> None:
+        """A text entry whose key PNG can't hold is left out, and the other entries are still written."""
+        metadata = ImageMetadata({'caf\u00e9': 'kept', '\u63cf\u8ff0': 'dropped'})
+        data = io.BytesIO()
+        Image.new('RGB', (1, 1)).save(data, 'PNG', pnginfo=png_text_chunks(metadata))
+        data.seek(0)
+        with Image.open(data) as image:
+            self.assertEqual({'caf\u00e9': 'kept'}, image.text)  # type: ignore[attr-defined]
 
     def test_save_and_load_every_format(self) -> None:
         """Every offered save format saves, and loads again if it is also offered for loading."""

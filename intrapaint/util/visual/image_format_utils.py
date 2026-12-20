@@ -328,6 +328,15 @@ def save_image_with_metadata(image: Image.Image | QImage, file_path: str,
             raise ValueError(f'Unhandled format {file_format}')
 
 
+def is_png_text_key(key: str) -> bool:
+    """Returns whether a PNG save can write a text entry named `key`: PNG keywords must be Latin-1."""
+    try:
+        key.encode('latin-1')
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
 def png_text_chunks(metadata: ImageMetadata) -> PngImagePlugin.PngInfo:
     """Returns every text entry as a PNG text chunk.
 
@@ -335,10 +344,10 @@ def png_text_chunks(metadata: ImageMetadata) -> PngImagePlugin.PngInfo:
     """
     info = PngImagePlugin.PngInfo()
     for key, value in metadata.text.items():
-        try:
-            info.add_itxt(key, value)
-        except UnicodeEncodeError as png_err:  # PNG keywords must be Latin-1.
-            logger.error(f'failed to preserve "{key}" in metadata: {png_err}')
+        if not is_png_text_key(key):
+            logger.error(f'failed to preserve "{key}" in metadata: PNG text entry names must be Latin-1')
+            continue
+        info.add_itxt(key, value)
     parameters = metadata.parameters
     if parameters is not None and PARAMETERS_KEY not in metadata.text:
         info.add_itxt(PARAMETERS_KEY, parameters)
