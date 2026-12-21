@@ -56,6 +56,16 @@
       "disk_bytes": 4500000000
     }
   },
+  "model_bases": {
+    "sd15": {
+      "min_reported_ram_gib": 7,
+      "fast_vram_gib": 4
+    },
+    "sdxl": {
+      "min_reported_ram_gib": 14,
+      "fast_vram_gib": 8
+    }
+  },
   "models": [
     {
       "id": "dreamshaper-8-lcm",

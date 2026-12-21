@@ -86,6 +86,8 @@ Image generator backends behind `ImageGenerator`, and the session that applies t
 - `intrapaint/controller/image_generation/glid3_webservice_generator.py`: Generate images using GLID-3-XL running on a
   web server.
 - `intrapaint/controller/image_generation/glid3_xl_generator.py`: Generate images using GLID-3-XL running locally.
+- `intrapaint/controller/image_generation/hardware_fit.py`: Judges whether a computer can usefully run each model base,
+  from its memory and the install manifest's thresholds.
 - `intrapaint/controller/image_generation/image_generator.py`: Interface for providing image generation capabilities.
 - `intrapaint/controller/image_generation/mask_blur.py`: Geometry of the inpainting mask blur band, shared by everything
   that needs to know how wide it is.

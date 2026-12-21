@@ -8,9 +8,11 @@ from unittest.mock import patch
 from intrapaint.controller.image_generation.backend_install.comfy_cli_engine import ComfyCliEngine
 from intrapaint.controller.image_generation.backend_install.install_engine import COMFY_CLI_ENGINE_ID, Accelerator, \
     InstallPlan, InstallStepId, offered_engines
-from intrapaint.controller.image_generation.backend_install.install_manifest import InstallManifest, \
+from intrapaint.controller.image_generation.backend_install.install_manifest import InstallManifest, ModelBase, \
     load_install_manifest
 from intrapaint.controller.image_generation.backend_install.machine_profile import MachineProfile, Platform
+from intrapaint.controller.image_generation.hardware_fit import FitLevel, FitReason, assess_bases, \
+    figures_from_profile
 from test.base_test_case import IntraPaintTestCase
 from test.controller.image_generation.backend_install.fake_machine import NVIDIA_ONE, ROCMINFO, WINDOWS_ONE_AMD, \
     CommandOutput, FakeMachine
@@ -128,6 +130,18 @@ class ComfyCliEngineTest(IntraPaintTestCase):
                     plan = self._engine(self._free_bytes(case)).plan(profile, TARGET_DIR, accelerator)
                     self.assertEqual(plan.accelerator, accelerator)
                     self._assert_sizes(plan, case.platform)
+
+    def test_fit_follows_accelerator(self) -> None:
+        """A plan's verdicts are those for its accelerator, so choosing another one recomputes them."""
+        profile = _detect(CASES[0], False)
+        engine = self._engine(PLENTY_OF_SPACE)
+        for accelerator in Accelerator:
+            with self.subTest(accelerator=accelerator):
+                plan = engine.plan(profile, TARGET_DIR, accelerator)
+                self.assertEqual(plan.fit, assess_bases(figures_from_profile(profile, accelerator), self.manifest))
+        self.assertEqual(engine.plan(profile, TARGET_DIR).fit[ModelBase.SD15].level, FitLevel.FINE)
+        self.assertEqual(engine.plan(profile, TARGET_DIR, Accelerator.CPU).fit[ModelBase.SD15].reasons,
+                         (FitReason.CPU,))
 
     def test_bundled_and_source_profiles_match(self) -> None:
         """Running from a bundle changes neither the profile nor the plan."""

@@ -158,8 +158,22 @@ class SizeEstimate(BaseModel):
     disk_bytes: ByteCount
 
 
+class BaseRequirements(BaseModel):
+    """The memory a model base needs, which `hardware_fit.assess` compares a computer's figures with.
+
+    `min_reported_ram_gib` is the RAM below which there is not enough memory. It is the floor as the OS reports it,
+    below the sold size, since firmware and integrated graphics reserve some. `fast_vram_gib` is the VRAM below which
+    generation is slow. VRAM reports its full size, so it is the sold size.
+    """
+    model_config = _MODEL_CONFIG
+
+    min_reported_ram_gib: Annotated[float, Field(gt=0)]
+    fast_vram_gib: Annotated[float, Field(gt=0)]
+
+
 class InstallManifest(BaseModel):
-    """The bundled install manifest. `estimates` has an entry for every `Accelerator`."""
+    """The bundled install manifest. `estimates` has an entry for every `Accelerator`, and `model_bases` for every
+    `ModelBase`."""
     model_config = _MODEL_CONFIG
 
     manifest_version: Literal[1]
@@ -170,6 +184,7 @@ class InstallManifest(BaseModel):
     comfyui: VersionPin
     """The ComfyUI release `comfy install --version` checks out."""
     estimates: dict[Accelerator, SizeEstimate]
+    model_bases: dict[ModelBase, BaseRequirements]
     models: tuple[StarterModel, ...]
     """The starter models, in the order the backend window lists them."""
 
@@ -191,6 +206,14 @@ class InstallManifest(BaseModel):
         if missing:
             raise ValueError('missing estimates for ' + ', '.join(missing))
         return estimates
+
+    @field_validator('model_bases')
+    @classmethod
+    def _check_model_bases(cls, model_bases: dict[ModelBase, BaseRequirements]) -> dict[ModelBase, BaseRequirements]:
+        missing = [base.value for base in ModelBase if base not in model_bases]
+        if missing:
+            raise ValueError('missing requirements for ' + ', '.join(missing))
+        return model_bases
 
 
 def load_install_manifest(path: Path = BUNDLED_MANIFEST_PATH) -> InstallManifest:
