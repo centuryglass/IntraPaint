@@ -9,7 +9,8 @@ from PySide6.QtWidgets import QApplication
 
 from intrapaint.config.cache import Cache
 from intrapaint.image.image_metadata import ImageMetadata
-from intrapaint.ui.window.metadata_window import MetadataWindow, save_format_note, SOURCE_IPTC, SOURCE_XMP
+from intrapaint.ui.window.metadata_window import MetadataWindow, save_format_note, NON_LATIN_1_KEY_MESSAGE, SOURCE_IPTC, \
+    SOURCE_XMP
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)
@@ -220,6 +221,17 @@ class MetadataWindowTest(IntraPaintTestCase):
         self.window._all_table.selectRow(self._all_row('renamed'))
         self.window._remove_row()
         self.assertNotIn('renamed', self.metadata.text)
+
+    def test_non_latin_1_rename_refused(self) -> None:
+        """Renaming a text entry to a key a PNG can't hold is refused, and the status line says why."""
+        self.window._add_text_entry()
+        self.window._all_table.item(self._all_row('new_entry'), 1).setText('\u63cf\u8ff0')
+        self.assertIn('new_entry', self.metadata.text)
+        self.assertNotIn('\u63cf\u8ff0', self.metadata.text)
+        self.assertEqual('new_entry', self.window._all_table.item(self._all_row('new_entry'), 1).text())
+        self.assertEqual(NON_LATIN_1_KEY_MESSAGE.format(key='\u63cf\u8ff0'), self.window._status_label.text())
+        self.window._all_table.item(self._all_row('new_entry'), 1).setText('caf\u00e9')
+        self.assertIn('caf\u00e9', self.metadata.text)
 
     def test_exif_edit_and_location_removal(self) -> None:
         """Text tags are editable, other tags removable, and Remove location data clears the GPS IFD."""

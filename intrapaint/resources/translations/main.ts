@@ -11848,7 +11848,7 @@ Click to pick, or press Esc to cancel</source>
     </message>
     <message>
         <location filename="../../ui/window/metadata_window.py"/>
-        <source>new_entry</source>
+        <source>Not renamed: PNG files can't store "{key}". Names may only use Latin-1 characters.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

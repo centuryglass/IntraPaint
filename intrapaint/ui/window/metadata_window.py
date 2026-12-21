@@ -36,7 +36,7 @@ from intrapaint.ui.modal.modal_utils import request_choice, show_error_dialog
 from intrapaint.util.layout import add_layout
 from intrapaint.util.shared_constants import APP_ICON_PATH
 from intrapaint.util.shared_text import join_display_list
-from intrapaint.util.visual.image_format_utils import IMAGE_FORMATS_SUPPORTING_METADATA
+from intrapaint.util.visual.image_format_utils import IMAGE_FORMATS_SUPPORTING_METADATA, is_png_text_key
 
 logger = logging.getLogger(__name__)
 
@@ -89,7 +89,8 @@ NUMBERED_NEW_FIELD_NAME = _tr('New field {number}')
 ADD_ENTRY_LABEL = _tr('Add text entry')
 REMOVE_LABEL = _tr('Remove')
 REMOVE_DISABLED_TOOLTIP = _tr('Select a text entry or EXIF tag to remove.')
-NEW_ENTRY_KEY = _tr('new_entry')
+NEW_ENTRY_KEY = 'new_entry'  # A key saved in files, so it isn't translated.
+NON_LATIN_1_KEY_MESSAGE = _tr('Not renamed: PNG files can\'t store "{key}". Names may only use Latin-1 characters.')
 REMOVE_LOCATION_LABEL = _tr('Remove location data')
 REMOVE_LOCATION_TOOLTIP = _tr('Remove the EXIF GPS tags, and the city, state, country and location fields of IPTC and'
                               ' XMP data. Captions, keywords and other text may still name a place.')
@@ -900,6 +901,10 @@ class MetadataWindow(QDialog):
         if new_key == old_key:
             return
         if new_key == '' or new_key in self._metadata.text:
+            self.refresh()
+            return
+        if not is_png_text_key(new_key):
+            self._set_status(NON_LATIN_1_KEY_MESSAGE.format(key=new_key))
             self.refresh()
             return
         self._metadata.text = {(new_key if key == old_key else key): value
