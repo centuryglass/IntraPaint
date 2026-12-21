@@ -34,11 +34,12 @@ class TestRepeatLastFilter(IntraPaintTestCase):
         image = QImage(layer.size, QImage.Format.Format_ARGB32_Premultiplied)
         image.fill(RED)
         layer.set_image(image)
-        self.repeat_action = self.controller._filters_menu.repeat_filter_action
+        self.repeat_action = self.controller._menus.get_action_for_method(
+            self.controller._filters_menu.repeat_last_filter)
 
     def _filter_action(self, title: str) -> QAction:
         """Returns the Filters menu action with the given title."""
-        for action in self.controller.get_menu(MENU_FILTERS).actions():
+        for action in self.controller._menus.get_menu(MENU_FILTERS).actions():
             if action.text() == title:
                 return action
         raise ValueError(f'No {title} action')

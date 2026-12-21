@@ -1,7 +1,7 @@
 """Names the image-state requirements menu actions declare with `@menu_action(requires=...)`, and computes them.
 
-`AppController._update_enabled_actions` passes `met_requirements` to `MenuBuilder.update_required_actions`, which
-enables each action only while every requirement it declares is met.
+`AppController._update_enabled_actions` passes `met_requirements` to `CommandSet.evaluate`, which enables each command
+only while every requirement it declares is met.
 """
 from intrapaint.image.layers.image_layer import ImageLayer
 from intrapaint.image.layers.image_stack import ImageStack

@@ -72,7 +72,7 @@ class Glid3WebserviceGenerator(ImageGenerator):
            connect to required external services, returning whether the process completed correctly."""
         while self._server_url == '' or not self.is_available():
             prompt_text = URL_REQUEST_MESSAGE if self._server_url == '' else URL_REQUEST_RETRY_MESSAGE
-            new_url, url_entered = QInputDialog.getText(self.menu_window, URL_REQUEST_TITLE, prompt_text,
+            new_url, url_entered = QInputDialog.getText(self._window, URL_REQUEST_TITLE, prompt_text,
                                                         text=self._server_url)
             if not url_entered:
                 return False

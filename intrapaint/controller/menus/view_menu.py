@@ -1,20 +1,18 @@
 """The View menu: zoom, view rotation, rulers, control hints, selection overlay, canvas markers and full screen."""
-from typing import Callable, Optional
 from weakref import ref
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QApplication
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
-from intrapaint.config.config import Config, ConfigRef
+from intrapaint.config.config import ConfigRef
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.ui.image_viewer import ImageViewer
 from intrapaint.ui.widget.image_graphics_view import VIEW_ROTATION_STEP
 from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_NO_IMAGE
-from intrapaint.util.menu_builder import MenuBuilder, MenuPath, menu_action
+from intrapaint.util.command import CommandSet, MenuPath, menu_action
 
 # The `QCoreApplication.translate` context for strings in this file
 TR_ID = 'controller.menus.view_menu'
@@ -28,8 +26,8 @@ def _tr(key: str) -> str:
 MENU_VIEW = MenuPath('view', _tr('&View'))
 
 
-class ViewMenu(MenuBuilder):
-    """Builds the View menu in a window's menu bar, and keeps its checkable entries in sync with their settings."""
+class ViewMenu(CommandSet):
+    """Holds the View menu's commands, and keeps its toggles in sync with what they show."""
 
     def __init__(self, app_state: AppStateTracker, window: MainWindow, image_viewer: ImageViewer,
                  app_config: AppConfig, cache: Cache, key_config: KeyConfig) -> None:
@@ -39,36 +37,35 @@ class ViewMenu(MenuBuilder):
         actions' labels and shortcuts.
         """
         super().__init__(app_state, key_config)
-        self.menu_window = window
         self._window = window
         self._image_viewer = image_viewer
         self._app_config = ConfigRef(app_config)
         self._cache = ConfigRef(cache)
+        for config_key in (AppConfig.SHOW_RULERS, AppConfig.SHOW_TOOL_CONTROL_HINTS, AppConfig.SHOW_SELECTION_OVERLAY):
+            app_config.connect(self, config_key, self._toggle_changed)
         cache.connect(self, Cache.SHOW_CANVAS_EXTRAS, self._set_canvas_extras_shown)
         self._set_canvas_extras_shown(cache.get(Cache.SHOW_CANVAS_EXTRAS))
-
-    def build_menus(self, insert_before: Optional[QAction] = None) -> None:
-        """Builds the menu, then shows each toggle's current state as its check mark."""
-        super().build_menus(insert_before)
-        app_config = self._app_config()
-        self._make_menu_action_checkable(self.toggle_rulers, AppConfig.SHOW_RULERS, app_config)
-        self._make_menu_action_checkable(self.toggle_control_hints, AppConfig.SHOW_TOOL_CONTROL_HINTS, app_config)
-        self._make_menu_action_checkable(self.toggle_selection_overlay, AppConfig.SHOW_SELECTION_OVERLAY, app_config)
-        self._make_menu_action_checkable(self.toggle_canvas_extras, Cache.SHOW_CANVAS_EXTRAS, self._cache())
-        self.get_action_for_method(self.flip_view_horizontally).setCheckable(True)
-        self._sync_flip_check()
+        window.full_screen_changed.connect(self._toggle_changed)
         # A weak reference, so the viewer's connection doesn't keep the menu alive:
         menu_ref = ref(self)
 
         def _rotation_changed() -> None:
             menu = menu_ref()
             if menu is not None:
-                menu._sync_flip_check()  # pylint: disable=protected-access
-        self._image_viewer.rotation_changed.connect(_rotation_changed)
-        full_screen_action = self.get_action_for_method(self.toggle_full_screen)
-        full_screen_action.setCheckable(True)
-        full_screen_action.setChecked(self._window.isFullScreen())
-        self._window.full_screen_changed.connect(full_screen_action.setChecked)
+                menu.evaluate()
+        image_viewer.rotation_changed.connect(_rotation_changed)
+
+    def refine_commands(self) -> None:
+        """Sets each toggle's checked state from the setting, viewer or window state it shows."""
+        app_config = self._app_config()
+        for method, checked in (
+                (self.toggle_rulers, app_config.get(AppConfig.SHOW_RULERS)),
+                (self.toggle_control_hints, app_config.get(AppConfig.SHOW_TOOL_CONTROL_HINTS)),
+                (self.toggle_selection_overlay, app_config.get(AppConfig.SHOW_SELECTION_OVERLAY)),
+                (self.toggle_canvas_extras, self._cache().get(Cache.SHOW_CANVAS_EXTRAS)),
+                (self.flip_view_horizontally, self._image_viewer.view_flipped),
+                (self.toggle_full_screen, self._window.isFullScreen())):
+            self.command_for_method(method).checked = checked
 
     @menu_action(MENU_VIEW, 'zoom_in_shortcut', valid_app_states=[APP_STATE_EDITING])
     def zoom_in(self) -> None:
@@ -148,16 +145,10 @@ class ViewMenu(MenuBuilder):
         """Switch the main window between full screen and its previous size, keeping a maximized state."""
         self._window.setWindowState(self._window.windowState() ^ Qt.WindowState.WindowFullScreen)
 
-    def _sync_flip_check(self) -> None:
-        """Shows whether the viewer is flipped as the flip action's check mark."""
-        self.get_action_for_method(self.flip_view_horizontally).setChecked(self._image_viewer.view_flipped)
+    def _toggle_changed(self, _value: bool) -> None:
+        """Updates the toggles' checked states after a setting or the window's full screen state changes."""
+        self.evaluate()
 
     def _set_canvas_extras_shown(self, shown: bool) -> None:
         self._image_viewer.canvas_extras.hide_mode = not shown
-
-    def _make_menu_action_checkable(self, method: Callable[..., None], config_key: str, config: Config) -> None:
-        """Shows a boolean config value as the checked state of the menu action that toggles it."""
-        action = self.get_action_for_method(method)
-        action.setCheckable(True)
-        action.setChecked(config.get(config_key))
-        config.connect(action, config_key, action.setChecked)
+        self.evaluate()

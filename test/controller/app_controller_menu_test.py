@@ -24,7 +24,7 @@ from intrapaint.controller.menus.view_menu import MENU_VIEW
 from intrapaint.controller.menus.window_menu import MENU_WINDOW
 from intrapaint.ui.modal.settings_modal import SettingsModal
 from intrapaint.util.arg_parser import build_arg_parser
-from intrapaint.util.menu_builder import MENU_DATA_ATTR, IS_MENU_ACTION_ATTR, MenuPath
+from intrapaint.util.command import MenuPath
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)
@@ -126,7 +126,7 @@ class TestAppControllerMenus(IntraPaintTestCase):
         cache.set(Cache.STYLES, [{'name': 'style', 'prompt': '', 'negative_prompt': ''}])
         cache.update_options(Cache.SAMPLING_METHOD, [LCM_SAMPLER])
         mock_generator = controller._generators.generator
-        menu = controller.get_menu(MENU_GENERATION)
+        menu = controller._menus.get_menu(MENU_GENERATION)
 
         def _raw_layout() -> list[str]:
             return [SEPARATOR if action.isSeparator() else action.text() for action in menu.actions()
@@ -154,21 +154,16 @@ class TestAppControllerMenus(IntraPaintTestCase):
             # With LoRA images already loaded, the menu action opens the window directly:
             generator._lora_images = {}
         with patch.object(SDGenerator, '_open_lora_window', autospec=True) as open_lora_window:
-            comfy.get_action_for_method(comfy.show_lora_window).trigger()
+            self.controller._menus.get_action_for_method(comfy.show_lora_window).trigger()
         self.assertEqual([call.args[0] for call in open_lora_window.call_args_list], [comfy])
 
     def test_menu_action_subcategories_match_menus(self):
-        """Each @menu_action's key config subcategory names the menu that holds it."""
+        """Each command's key config subcategory names the menu that holds it."""
         key_config = self.key_config
         checked = 0
-        for builder in (self.controller, self.controller._view_menu, self.controller._image_menu,
-                        self.controller._layer_menu, self.controller._select_menu, self.controller._filters_menu,
-                        self.controller._window_menu, self.controller._help_menu):
-            for attr_name in dir(builder):
-                method = getattr(builder, attr_name, None)
-                if not callable(method) or not getattr(method, IS_MENU_ACTION_ATTR, False):
-                    continue
-                data = getattr(method, MENU_DATA_ATTR)
+        for command_set in self.controller._menus.command_sets:
+            for command in command_set.commands:
+                data = command.data
                 top_menu = MenuPath(data.menu_path.keys[0], data.menu_path.titles[0])
                 self.assertEqual(key_config.get_subcategory(data.config_key), SUBCATEGORY_FOR_MENU[top_menu],
                                  f'{data.config_key} is in the {top_menu.title} menu')
@@ -195,7 +190,7 @@ class TestAppControllerMenus(IntraPaintTestCase):
         """Layer > Flatten is enabled while the active image layer's opacity is below 100%, and disabled at 100%."""
         image_stack = self.controller._image_stack
         layer = image_stack.active_layer
-        action = self.controller._layer_menu.get_action_for_method(self.controller._layer_menu.flatten_layer)
+        action = self.controller._menus.get_action_for_method(self.controller._layer_menu.flatten_layer)
         assert action is not None
         self.assertFalse(action.isEnabled())
         layer.opacity = 0.5
@@ -208,7 +203,7 @@ class TestAppControllerMenus(IntraPaintTestCase):
         image_stack = self.controller._image_stack
         layer = image_stack.active_layer
         edit_menu = self.controller._edit_menu
-        actions = [edit_menu.get_action_for_method(method) for method in
+        actions = [self.controller._menus.get_action_for_method(method) for method in
                    (edit_menu.fill_with_foreground, edit_menu.fill_with_background, edit_menu.stroke_selection)]
         self.assertEqual([False] * 3, [action.isEnabled() for action in actions], 'no selection')
         image_stack.selection_layer.select_all()
@@ -220,13 +215,13 @@ class TestAppControllerMenus(IntraPaintTestCase):
         self.assertEqual([False] * 3, [action.isEnabled() for action in actions], 'group')
 
     def test_selection_edits_need_a_selection(self):
-        """Select > Grow and Shrink selection, and Image > Crop image to selection, are enabled only with a selection."""
+        """Select > Grow and Shrink selection, and Image > Crop image to selection, need a selection."""
         image_stack = self.controller._image_stack
         select_menu = self.controller._select_menu
         image_menu = self.controller._image_menu
-        actions = [select_menu.get_action_for_method(select_menu.grow_selection),
-                   select_menu.get_action_for_method(select_menu.shrink_selection),
-                   image_menu.get_action_for_method(image_menu.crop_image_to_selection)]
+        actions = [self.controller._menus.get_action_for_method(select_menu.grow_selection),
+                   self.controller._menus.get_action_for_method(select_menu.shrink_selection),
+                   self.controller._menus.get_action_for_method(image_menu.crop_image_to_selection)]
         image_stack.selection_layer.select_all()
         self.assertEqual([True] * 3, [action.isEnabled() for action in actions], 'selection')
         image_stack.selection_layer.clear()
@@ -253,7 +248,7 @@ class TestAppControllerLayerSelectionMenus(IntraPaintTestCase):
         """Selecting several layers makes merge down "Merge 2 layers", enabled only while none is locked, and
         triggering it merges them. One selected layer brings back merge down."""
         layer_menu = self.controller._layer_menu
-        merge_action = layer_menu.get_action_for_method(layer_menu.merge_layer_down)
+        merge_action = self.controller._menus.get_action_for_method(layer_menu.merge_layer_down)
         single_merge_text = merge_action.text()
         self.image_stack.select_layers([self.upper, self.lower], self.upper)
         self.assertEqual(merge_action.text(), 'Merge 2 layers')
@@ -272,17 +267,17 @@ class TestAppControllerLayerSelectionMenus(IntraPaintTestCase):
         """Selecting several layers gives duplicate and delete plural labels, and the menu actions stay usable through
         later updates, a duplicate, an undo and a return to one selected layer."""
         layer_menu = self.controller._layer_menu
-        copy_action = layer_menu.get_action_for_method(layer_menu.copy_layer)
-        delete_action = layer_menu.get_action_for_method(layer_menu.delete_layer)
+        copy_action = self.controller._menus.get_action_for_method(layer_menu.copy_layer)
+        delete_action = self.controller._menus.get_action_for_method(layer_menu.delete_layer)
         single_copy_text = copy_action.text()
         self.image_stack.select_layers([self.upper, self.lower], self.upper)
         self.assertEqual(copy_action.text(), 'Duplicate 2 layers')
         self.assertEqual(delete_action.text(), 'Delete 2 layers')
-        self.assertIs(layer_menu.get_action_for_method(layer_menu.copy_layer), copy_action)
+        self.assertIs(self.controller._menus.get_action_for_method(layer_menu.copy_layer), copy_action)
         copy_action.trigger()
         self.assertEqual(['upper copy', 'upper', 'lower copy', 'lower', 'layer 1'],
                          [layer.name for layer in self.image_stack.layer_stack.child_layers])
         self.controller._edit_menu.undo()
         self.image_stack.active_layer = self.lower
         self.assertEqual(copy_action.text(), single_copy_text)
-        self.assertIs(layer_menu.get_action_for_method(layer_menu.delete_layer), delete_action)
+        self.assertIs(self.controller._menus.get_action_for_method(layer_menu.delete_layer), delete_action)

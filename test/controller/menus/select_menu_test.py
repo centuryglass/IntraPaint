@@ -6,6 +6,7 @@ from intrapaint.config.cache import Cache
 from intrapaint.controller.menus.select_menu import SelectMenu, MENU_SELECT
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.window.main_window import MainWindow
+from intrapaint.util.menu_builder import MenuBuilder
 from test.base_test_case import IntraPaintTestCase
 
 
@@ -21,13 +22,14 @@ class SelectMenuTest(IntraPaintTestCase):
         self.image_stack.load_image(image)
         self.window = MainWindow(self.image_stack, self.app_state, self.hotkey_filter, self.app_config, self.cache,
                                  self.key_config)
-        self.menu = SelectMenu(self.app_state, self.window, self.image_stack, self.cache, self.key_config)
-        self.menu.build_menus()
+        self.menu = SelectMenu(self.app_state, self.image_stack, self.cache, self.key_config)
+        self.menus = MenuBuilder(self.window, self.key_config)
+        self.menus.add_commands(self.menu)
         self.selection = self.image_stack.selection_layer
 
     def test_menu_layout(self) -> None:
         """Every action is in the Select menu, with separators before the three groups after the first."""
-        actions = self.menu.menu_actions(MENU_SELECT)
+        actions = self.menus.menu_actions(MENU_SELECT)
         self.assertEqual(len([action for action in actions if action.text()]), 8)
         self.assertEqual(len([action for action in actions if not action.text()]), 3)
 

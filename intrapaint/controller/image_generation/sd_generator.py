@@ -44,7 +44,7 @@ from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.ui.window.raise_window import raise_window
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_LOADING, APP_STATE_EDITING
 from intrapaint.util.async_task import AsyncTask
-from intrapaint.util.menu_builder import menu_action
+from intrapaint.util.command import menu_action
 from intrapaint.controller.menus.generation_menu import MENU_GENERATION
 from intrapaint.util.parameter import TYPE_LIST, TYPE_STR, TYPE_FLOAT, TYPE_DICT
 from intrapaint.util.result_task import ResultTaskHolder, TaskRunner
@@ -709,7 +709,6 @@ class SDGenerator(ImageGenerator, ABC):
             self._controlnet_panel = None
         assert self._window is not None
         self._window.cancel_generation.disconnect(self.cancel_generation)
-        self.clear_menus()
 
     def controlnet_preprocessor_preview(self, preprocessor: PreprocessorParams, image_str: str) -> None:
         """Generates a ControlNet preprocessor preview, displaying it in a new window."""

@@ -109,7 +109,7 @@ class AppControllerClipboardTest(IntraPaintTestCase):
 
     def test_clipboard_image_enables_paste(self) -> None:
         """The paste action enables when the system clipboard gains image content from another program."""
-        paste_action = self.controller._edit_menu.get_action_for_method(self.controller._edit_menu.paste)
+        paste_action = self.controller._menus.get_action_for_method(self.controller._edit_menu.paste)
         self.assertFalse(paste_action.isEnabled())
         QApplication.clipboard().setImage(_filled_image(QSize(20, 20), PASTE_COLOR))
         self.assertTrue(paste_action.isEnabled())
@@ -119,7 +119,7 @@ class AppControllerClipboardTest(IntraPaintTestCase):
         QApplication.clipboard().setImage(_filled_image(QSize(20, 20), PASTE_COLOR))
         controller = self._create_controller()
         controller._update_enabled_actions()
-        self.assertTrue(controller._edit_menu.get_action_for_method(controller._edit_menu.paste).isEnabled())
+        self.assertTrue(controller._menus.get_action_for_method(controller._edit_menu.paste).isEnabled())
 
     def test_deleted_window_disconnects_clipboard(self) -> None:
         """Deleting the controller's window ends every connection the controller made to the application clipboard."""

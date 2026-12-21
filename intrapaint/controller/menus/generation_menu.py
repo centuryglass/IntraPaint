@@ -9,7 +9,8 @@ from intrapaint.controller.image_generation.image_generator import ImageGenerato
 from intrapaint.controller.image_generation.null_generator import NullGenerator
 from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING
-from intrapaint.util.menu_builder import MenuBuilder, MenuPath, menu_action, MENU_DATA_ATTR, MenuData
+from intrapaint.util.command import MenuPath, menu_action
+from intrapaint.util.menu_builder import MenuBuilder, MenuCommandSet
 
 # The `QCoreApplication.translate` context for strings in this file
 TR_ID = 'controller.menus.generation_menu'
@@ -23,8 +24,8 @@ def _tr(key: str) -> str:
 MENU_GENERATION = MenuPath('generation', _tr('&Generation'))
 
 
-class GenerationMenu(MenuBuilder):
-    """Builds the Generation menu in a window's menu bar.
+class GenerationMenu(MenuCommandSet):
+    """Holds the Generation menu's own commands.
 
     Generate and Select generator call back to their owner, which also reaches them from other paths. Generators add
     their actions to this menu through `generator_anchor`.
@@ -39,10 +40,9 @@ class GenerationMenu(MenuBuilder):
         Parameters
         ----------
         app_state: AppStateTracker
-            Enables and disables the actions.
+            Decides which actions are enabled.
         window: MainWindow
-            The window whose menu bar holds the menu, and whose stored generated options "Reopen last generated
-            options" restores.
+            The window whose stored generated options "Reopen last generated options" restores.
         key_config: KeyConfig
             Defines the actions' labels and shortcuts.
         generate: Callable[[], None]
@@ -53,7 +53,6 @@ class GenerationMenu(MenuBuilder):
             Returns the active generator. Generate is disabled while it is None or the null generator.
         """
         super().__init__(app_state, key_config)
-        self.menu_window = window
         self._window = window
         self._generate = generate
         self._select_generator = select_generator
@@ -62,36 +61,24 @@ class GenerationMenu(MenuBuilder):
 
     @property
     def generator_anchor(self) -> Optional[QAction]:
-        """Returns the separator that generator actions are inserted before, or None before the menu is built."""
+        """Returns the separator that generator actions are inserted before, or None before the menu is added."""
         return self._generator_anchor
 
-    def build_menus(self, insert_before: Optional[QAction] = None) -> None:
-        """Builds the menu, then adds two separators above "Select generator" with the generator actions between."""
-        super().build_menus(insert_before)
-        menu = self.get_menu(MENU_GENERATION)
-        select_action = self.get_action_for_method(self.show_generator_window)
+    def add_menu_entries(self, menus: MenuBuilder) -> None:
+        """Adds two separators above "Select generator", for the generator actions to go between."""
+        menu = menus.get_menu(MENU_GENERATION)
+        select_action = menus.get_action_for_method(self.show_generator_window)
         menu.insertSeparator(select_action)
         self._generator_anchor = menu.insertSeparator(select_action)
-        # Generate also needs a generator, and "Reopen last generated options" a stored batch, so `refresh_actions`
-        # alone sets their enabled states:
-        for method in (self.generate, self.restore_previous_image_choices):
-            self._app_state.disconnect_from_state(self.get_action_for_method(method))
 
-    def refresh_actions(self) -> None:
-        """Enables Generate when the app state allows it and a generator other than the null generator is active, and
-        "Reopen last generated options" when the app state allows it and a stored batch still fits the image."""
+    def refine_commands(self) -> None:
+        """Disables Generate unless a generator other than the null generator is active, and "Reopen last generated
+        options" unless a stored batch still fits the image."""
         generator = self._current_generator()
-        has_generator = generator is not None and not isinstance(generator, NullGenerator)
-        self.get_action_for_method(self.generate).setEnabled(self._state_allows(self.generate) and has_generator)
-        method = self.restore_previous_image_choices
-        self.get_action_for_method(method).setEnabled(self._state_allows(method)
-                                                      and self._window.can_restore_previous_options())
-
-    def _state_allows(self, method: Callable[[], None]) -> bool:
-        """Returns whether the current app state is one of the states `method`'s @menu_action declares valid."""
-        data = getattr(method, MENU_DATA_ATTR, None)
-        assert isinstance(data, MenuData)
-        return data.valid_app_states is None or self._app_state.app_state() in data.valid_app_states
+        if generator is None or isinstance(generator, NullGenerator):
+            self.command_for_method(self.generate).enabled = False
+        if not self._window.can_restore_previous_options():
+            self.command_for_method(self.restore_previous_image_choices).enabled = False
 
     @menu_action(MENU_GENERATION, 'generate_shortcut', valid_app_states=[APP_STATE_EDITING])
     def generate(self) -> None:

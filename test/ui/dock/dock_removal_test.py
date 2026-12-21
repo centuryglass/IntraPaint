@@ -18,6 +18,7 @@ from intrapaint.ui.dock.dock_menu import (MENU_ADD_PANEL_BACK, MENU_HIDE_PANEL, 
 from intrapaint.ui.dock.dock_registry import DOCK_SPECS, DockID
 from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.ui.dock.panel_dock import PanelDock
+from intrapaint.util.menu_builder import MenuBuilder
 from test.base_test_case import IntraPaintTestCase
 from test.ui.dock.procedural_layout import use_procedural_layout
 
@@ -258,8 +259,9 @@ class DockRemovalTest(IntraPaintTestCase):
         """Window > Panels has one entry per dock, checked while it isn't removed, with Tools disabled. Unchecking
         removes after confirmation, checking adds back, and the entries follow removals made elsewhere."""
         menu = WindowMenu(self.app_state, self.window, self.cache, self.key_config)
-        menu.build_menus()
-        actions = {action.text(): action for action in menu.menu_actions(MENU_WINDOW_PANELS)}
+        menus = MenuBuilder(self.window, self.key_config)
+        menus.add_commands(menu)
+        actions = {action.text(): action for action in menus.menu_actions(MENU_WINDOW_PANELS)}
         self.assertEqual(list(actions), [spec.title for spec in DOCK_SPECS])
         self.assertTrue(all(action.isChecked() for action in actions.values()))
         tools = actions[self._dock(DockID.TOOLS).windowTitle()]

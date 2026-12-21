@@ -11,6 +11,7 @@ from intrapaint.ui.panel.layer_ui.layer_panel import LayerPanel
 from intrapaint.ui.dock.dock_registry import DockID
 from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.util.application_state import APP_STATE_EDITING
+from intrapaint.util.menu_builder import MenuBuilder
 from test.base_test_case import IntraPaintTestCase
 
 
@@ -27,16 +28,16 @@ class LayerMenuTest(IntraPaintTestCase):
         self.window = MainWindow(self.image_stack, self.app_state, self.hotkey_filter, self.app_config, self.cache,
                                  self.key_config)
         self.menu = LayerMenu(self.app_state, self.window, self.image_stack, self.key_config)
-        self.menu.build_menus()
+        self.menus = MenuBuilder(self.window, self.key_config)
+        self.menus.add_commands(self.menu)
         self.app_state.set_app_state(APP_STATE_EDITING)
 
     def _refresh(self) -> None:
-        self.menu.update_required_actions(met_requirements(self.image_stack), APP_STATE_EDITING)
-        self.menu.refresh_actions()
+        self.menu.evaluate(met_requirements(self.image_stack))
 
     def test_menu_layout(self) -> None:
         """The menu holds the layer actions, the Stack and Transform submenus and their separators."""
-        actions = self.menu.menu_actions(MENU_LAYER)
+        actions = self.menus.menu_actions(MENU_LAYER)
         self.assertEqual(len([action for action in actions if action.menu() is not None]), 2)
         self.assertEqual(len([action for action in actions if action.isSeparator()]), 3)
 
@@ -49,7 +50,7 @@ class LayerMenuTest(IntraPaintTestCase):
 
     def test_merge_down_checks_next_layer(self) -> None:
         """Merge down is disabled on the bottom layer and enabled when a mergeable layer is below."""
-        merge_action = self.menu.get_action_for_method(self.menu.merge_layer_down)
+        merge_action = self.menus.get_action_for_method(self.menu.merge_layer_down)
         self._refresh()
         self.assertFalse(merge_action.isEnabled())
         top = self.image_stack.create_layer('top', layer_parent=self.image_stack.layer_stack, layer_index=0)
@@ -62,7 +63,7 @@ class LayerMenuTest(IntraPaintTestCase):
         root = self.image_stack.layer_stack
         lower = self.image_stack.create_layer('lower', layer_parent=root, layer_index=0)
         upper = self.image_stack.create_layer('upper', layer_parent=root, layer_index=0)
-        copy_action = self.menu.get_action_for_method(self.menu.copy_layer)
+        copy_action = self.menus.get_action_for_method(self.menu.copy_layer)
         single_text = copy_action.text()
         self.image_stack.select_layers([upper, lower], upper)
         self._refresh()
@@ -73,7 +74,7 @@ class LayerMenuTest(IntraPaintTestCase):
 
     def test_merge_all_visible_needs_two_layers(self) -> None:
         """Merge all visible is disabled with one plain visible layer, and enabled with two."""
-        action = self.menu.get_action_for_method(self.menu.merge_all_visible)
+        action = self.menus.get_action_for_method(self.menu.merge_all_visible)
         self._refresh()
         self.assertFalse(action.isEnabled())
         self.image_stack.create_layer('top', layer_parent=self.image_stack.layer_stack, layer_index=0)

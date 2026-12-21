@@ -9,6 +9,7 @@ from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.dock import saved_layouts
 from intrapaint.ui.dock.dock_placement import DockEdge
 from intrapaint.ui.window.main_window import MainWindow
+from intrapaint.util.menu_builder import MenuBuilder
 from test.base_test_case import IntraPaintTestCase
 
 
@@ -22,11 +23,12 @@ class WindowMenuTest(IntraPaintTestCase):
         self.window = MainWindow(image_stack, self.app_state, self.hotkey_filter, self.app_config, self.cache,
                                  self.key_config)
         self.menu = WindowMenu(self.app_state, self.window, self.cache, self.key_config)
-        self.menu.build_menus()
+        self.menus = MenuBuilder(self.window, self.key_config)
+        self.menus.add_commands(self.menu)
 
     def _layout_entries(self) -> list[str]:
         """Opens the Layouts submenu and returns the saved-layout entry texts."""
-        menu = self.menu.get_menu(MENU_WINDOW_LAYOUTS)
+        menu = self.menus.get_menu(MENU_WINDOW_LAYOUTS)
         menu.aboutToShow.emit()
         return [action.text() for action in menu.actions() if action.property(LAYOUT_ACTION_PROPERTY)
                 and not action.isSeparator()]
@@ -35,19 +37,19 @@ class WindowMenuTest(IntraPaintTestCase):
         """The menu holds the panel toggles, a separator, the Panels and Layouts submenus, reset and the move-to-edge
         submenu."""
         toggles = self.window.dock_toggle_actions()
-        actions = self.menu.menu_actions(MENU_WINDOW)
+        actions = self.menus.menu_actions(MENU_WINDOW)
         count = len(toggles)
         self.assertEqual(actions[:count], toggles)
         self.assertTrue(actions[count].isSeparator())
-        self.assertEqual(actions[count + 1].menu(), self.menu.get_menu(MENU_WINDOW_PANELS))
-        self.assertEqual(actions[count + 2].menu(), self.menu.get_menu(MENU_WINDOW_LAYOUTS))
-        self.assertEqual(actions[count + 3], self.menu.get_action_for_method(self.menu.reset_panel_layout))
-        self.assertEqual(actions[count + 4].menu(), self.menu.get_menu(MENU_WINDOW_MOVE_ALL_PANELS))
+        self.assertEqual(actions[count + 1].menu(), self.menus.get_menu(MENU_WINDOW_PANELS))
+        self.assertEqual(actions[count + 2].menu(), self.menus.get_menu(MENU_WINDOW_LAYOUTS))
+        self.assertEqual(actions[count + 3], self.menus.get_action_for_method(self.menu.reset_panel_layout))
+        self.assertEqual(actions[count + 4].menu(), self.menus.get_menu(MENU_WINDOW_MOVE_ALL_PANELS))
         self.assertEqual(len(actions), count + 5)
-        layouts = self.menu.menu_actions(MENU_WINDOW_LAYOUTS)
-        self.assertEqual(layouts, [self.menu.get_action_for_method(self.menu.save_panel_layout),
-                                   self.menu.get_action_for_method(self.menu.manage_panel_layouts)])
-        self.assertEqual(len(self.menu.menu_actions(MENU_WINDOW_MOVE_ALL_PANELS)), len(DockEdge))
+        layouts = self.menus.menu_actions(MENU_WINDOW_LAYOUTS)
+        self.assertEqual(layouts, [self.menus.get_action_for_method(self.menu.save_panel_layout),
+                                   self.menus.get_action_for_method(self.menu.manage_panel_layouts)])
+        self.assertEqual(len(self.menus.menu_actions(MENU_WINDOW_MOVE_ALL_PANELS)), len(DockEdge))
 
     def test_layout_menu_lists_saved_layouts(self) -> None:
         """The Layouts submenu lists exactly the saved names, with "&" shown literally."""

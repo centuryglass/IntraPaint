@@ -6,6 +6,7 @@ from intrapaint.config.cache import Cache
 from intrapaint.controller.menus.filters_menu import FiltersMenu, MENU_FILTERS
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.window.main_window import MainWindow
+from intrapaint.util.menu_builder import MenuBuilder
 from test.base_test_case import IntraPaintTestCase
 
 
@@ -21,19 +22,20 @@ class FiltersMenuTest(IntraPaintTestCase):
         self.image_stack.load_image(image)
         self.window = MainWindow(self.image_stack, self.app_state, self.hotkey_filter, self.app_config, self.cache,
                                  self.key_config)
-        self.menu = FiltersMenu(self.app_state, self.window, self.image_stack, self.cache, self.key_config,
+        self.menu = FiltersMenu(self.app_state, self.image_stack, self.cache, self.key_config,
                                 lambda _widget: None)
-        self.menu.build_menus()
+        self.menus = MenuBuilder(self.window, self.key_config)
+        self.menus.add_commands(self.menu)
 
     def test_menu_layout(self) -> None:
         """The menu holds Repeat, a separator, five filters, a separator and two more filters."""
-        actions = self.menu.menu_actions(MENU_FILTERS)
+        actions = self.menus.menu_actions(MENU_FILTERS)
         self.assertEqual([bool(action.text()) for action in actions],
                          [True, False, True, True, True, True, True, False, True, True])
 
     def test_repeat_starts_disabled(self) -> None:
         """Repeat is disabled and does nothing until a filter has been applied from its dialog."""
-        self.assertFalse(self.menu.repeat_filter_action.isEnabled())
+        self.assertFalse(self.menus.get_action_for_method(self.menu.repeat_last_filter).isEnabled())
         self.menu.repeat_last_filter()
         self.assertEqual(self.image_stack.active_layer.image.pixelColor(0, 0), QColor('red'))
 

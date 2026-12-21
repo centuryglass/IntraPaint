@@ -9,6 +9,7 @@ from intrapaint.controller.tool_controller import ToolController
 from intrapaint.tools.base_tool import BaseTool
 from intrapaint.tools.generation_area_tool import GenerationAreaTool
 from intrapaint.util.application_state import APP_STATE_EDITING, APP_STATE_NO_IMAGE
+from intrapaint.util.menu_builder import MenuBuilder
 from test.tools.tool_test_case import ToolTestCase
 
 SEPARATOR = '---'
@@ -23,14 +24,15 @@ class ToolsMenuTest(ToolTestCase):
         self.controller = ToolController(self.image_stack, self.image_viewer, self.app_config, self.cache,
                                          self.key_config, use_hotkeys=False)
         self.window = QMainWindow()
-        self.menu = ToolsMenu(self.app_state, self.window, self.controller, self.key_config)
-        self.menu.build_menus()
+        self.menu = ToolsMenu(self.app_state, self.controller, self.key_config)
+        self.menus = MenuBuilder(self.window, self.key_config)
+        self.menus.add_commands(self.menu)
 
     def _layout(self) -> list[str]:
         """Returns each entry's tool key, or `SEPARATOR`, in menu order."""
         by_action = {self.menu.tool_action(tool): tool for tool in self.controller.tools}
         return [SEPARATOR if action.isSeparator() else by_action[action].get_activation_config_key()
-                for action in self.menu.menu_actions(MENU_TOOLS)]
+                for action in self.menus.menu_actions(MENU_TOOLS)]
 
     def _expected_layout(self) -> list[str]:
         """Returns the group layout for the controller's current tools."""
@@ -58,7 +60,7 @@ class ToolsMenuTest(ToolTestCase):
         self.assertEqual(layout, self._expected_layout())
         self.assertEqual(len([key for key in layout if key != SEPARATOR]), len(self.controller.tools))
         self.assertNotIn(KeyConfig.GENERATION_AREA_TOOL_KEY, layout)
-        self.assertTrue(self.menu.get_menu(MENU_TOOLS).menuAction().isVisible())
+        self.assertTrue(self.menus.get_menu(MENU_TOOLS).menuAction().isVisible())
 
     def test_entries_follow_the_active_tool(self) -> None:
         """Triggering an entry activates its tool, and the check mark follows the active tool however it changes."""

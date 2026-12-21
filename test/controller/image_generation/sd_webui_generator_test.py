@@ -234,7 +234,7 @@ class SDWebUIGeneratorTest(SdGeneratorTestCase):
                                            'get_lora_model_info': [], 'cache_generator_specific_data': None,
                                            'get_controlnet_models': [], 'get_controlnet_preprocessors': [],
                                            'get_controlnet_types': {}, 'get_controlnet_unit_cache_keys': [],
-                                           'ultimate_upscale_script_available': False, 'clear_menus': None,
+                                           'ultimate_upscale_script_available': False,
                                            '_load_soft_inpainting': None}
         for name, result in stubbed_results.items():
             setattr(generator, name, lambda *_args, value=result: value)

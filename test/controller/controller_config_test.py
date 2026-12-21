@@ -18,6 +18,7 @@ from intrapaint.tools.draw_tool import DrawTool
 from intrapaint.tools.eyedropper_tool import EyedropperTool
 from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.util.arg_parser import build_arg_parser
+from intrapaint.util.menu_builder import MenuBuilder
 from test.base_test_case import IntraPaintTestCase
 from test.tools.tool_test_case import ToolTestCase
 
@@ -103,10 +104,11 @@ class ViewMenuConfigTest(IntraPaintTestCase):
         viewer = MagicMock()
         viewer.canvas_extras.hide_mode = False
         menu = ViewMenu(app_state, window, viewer, self.app_config, self.cache, self.key_config)
-        menu.build_menus()
+        menus = MenuBuilder(window, self.key_config)
+        menus.add_commands(menu)
         for config, key, method_name in cases:
             with self.subTest(key=key):
-                action = menu.get_action_for_method(getattr(menu, method_name))
+                action = menus.get_action_for_method(getattr(menu, method_name))
                 self.assertEqual(action.isChecked(), config.get(key))
         self.assertTrue(viewer.canvas_extras.hide_mode)
 

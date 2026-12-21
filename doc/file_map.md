@@ -159,7 +159,7 @@ Converts between IntraPaint's Qt images and saved settings and the `sd_backend_c
 
 ## `intrapaint/controller/menus`
 
-The main window's top-level menus, one `MenuBuilder` class per menu.
+The main window's top-level menus, one `CommandSet` class per menu.
 
 - `intrapaint/controller/menus/edit_menu.py`: The Edit menu: undo, redo, clipboard actions, fills, stroking, settings,
   and the text-field-aware enable checks.
@@ -811,6 +811,8 @@ Helpers not tied to one feature: threading, signals, argument parsing, platform 
 - `intrapaint/util/arg_parser.py`: Builds an argument parser for an image generation script.
 - `intrapaint/util/async_task.py`: Perform an async task in another thread.
 - `intrapaint/util/cached_data.py`: Utility class for tracking arbitrary cached data.
+- `intrapaint/util/command.py`: Defines menu commands and their state, with no widgets: the @menu_action decorator,
+  Command and CommandSet.
 - `intrapaint/util/file_replace.py`: Writes a file through a temporary file beside it, so a failed write leaves the
   original unchanged.
 - `intrapaint/util/gc_paused.py`: Pauses Python's cyclic garbage collector around Qt calls that walk every live widget.
@@ -821,8 +823,8 @@ Helpers not tied to one feature: threading, signals, argument parsing, platform 
 - `intrapaint/util/main_thread.py`: Helpers for the threading rule: model, config, undo and UI changes happen on the GUI
   thread.
 - `intrapaint/util/math_utils.py`: Miscellaneous math utility functions.
-- `intrapaint/util/menu_builder.py`: Defines the @menu_action decorator and the MenuBuilder class for more convenient
-  Qt6 menu initialization.
+- `intrapaint/util/menu_builder.py`: Defines MenuBuilder, which shows command sets as a window's menus and QActions, and
+  MenuCommandSet.
 - `intrapaint/util/optional_import.py`: Convenience function for importing optional dependencies.
 - `intrapaint/util/parameter.py`: Represents a value with a fixed type, descriptive metadata, and optional limitations
   and defaults.

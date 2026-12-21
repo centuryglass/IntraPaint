@@ -19,7 +19,7 @@ from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.modal.settings_modal import SettingsModal
 from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.util.application_state import AppStateTracker
-from intrapaint.util.menu_builder import MenuBuilder
+from intrapaint.util.command import CommandSet
 from intrapaint.util.shared_constants import EDIT_MODE_INPAINT
 from intrapaint.util.shared_text import PIL_SCALING_MODES
 from intrapaint.util.visual.image_utils import flatten_onto_color
@@ -33,8 +33,11 @@ logger = logging.getLogger(__name__)
 GENERATION_BACKDROP_COLOR = QColor(128, 128, 128)
 
 
-class ImageGenerator(MenuBuilder, ABC):
-    """Interface for providing image generation capabilities."""
+class ImageGenerator(CommandSet, ABC):
+    """Interface for providing image generation capabilities.
+
+    A generator's menu commands are in the menus only while it is active.
+    """
 
     # Used to emit additional information when anything goes wrong with an active generator.
 

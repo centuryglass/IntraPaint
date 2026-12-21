@@ -40,7 +40,7 @@ from intrapaint.ui.window.prompt_style_window import PromptStyleWindow
 from intrapaint.ui.window.raise_window import raise_window
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_NO_IMAGE
 from intrapaint.util.async_task import AsyncTask
-from intrapaint.util.menu_builder import menu_action
+from intrapaint.util.command import menu_action
 from intrapaint.util.shared_constants import EDIT_MODE_TXT2IMG, EDIT_MODE_INPAINT, EDIT_MODE_IMG2IMG
 from intrapaint.util.shared_text import (AUTH_ERROR, DESCRIBE_ERROR_TITLE,
                                   DESCRIBE_ERROR_MESSAGE_NO_IMAGE, LOGIN_REQUIRED_STATUS, ERROR_MESSAGE_TIMEOUT,

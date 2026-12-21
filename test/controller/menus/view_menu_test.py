@@ -9,6 +9,7 @@ from intrapaint.controller.menus.view_menu import ViewMenu, MENU_VIEW
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.widget.image_graphics_view import VIEW_ROTATION_STEP
 from intrapaint.ui.window.main_window import MainWindow
+from intrapaint.util.menu_builder import MenuBuilder
 from test.base_test_case import IntraPaintTestCase
 
 
@@ -24,18 +25,20 @@ class ViewMenuTest(IntraPaintTestCase):
         self.viewer = MagicMock()
         self.viewer.view_flipped = False
         self.menu = ViewMenu(self.app_state, self.window, self.viewer, self.app_config, self.cache, self.key_config)
-        self.menu.build_menus()
+        self.menus = MenuBuilder(self.window, self.key_config)
+        self.menus.add_commands(self.menu)
 
     def test_actions_in_declaration_order(self) -> None:
         """The menu holds the zoom actions, the rotation actions and the toggles, each group after a separator, ending
         with full screen."""
         menu = self.menu
-        layout = ['----' if action.isSeparator() else action for action in menu.menu_actions(MENU_VIEW)]
+        layout = ['----' if action.isSeparator() else action for action in self.menus.menu_actions(MENU_VIEW)]
         methods = [menu.zoom_in, menu.zoom_out, menu.reset_view, menu.zoom_to_actual_size,
                    menu.zoom_to_generation_area, '----', menu.rotate_view_left, menu.rotate_view_right,
-                   menu.reset_view_rotation, menu.flip_view_horizontally, '----', menu.toggle_rulers, menu.toggle_control_hints,
-                   menu.toggle_selection_overlay, menu.toggle_canvas_extras, menu.toggle_full_screen]
-        self.assertEqual(layout, [m if m == '----' else menu.get_action_for_method(m) for m in methods])
+                   menu.reset_view_rotation, menu.flip_view_horizontally, '----',
+                   menu.toggle_rulers, menu.toggle_control_hints, menu.toggle_selection_overlay,
+                   menu.toggle_canvas_extras, menu.toggle_full_screen]
+        self.assertEqual(layout, [m if m == '----' else self.menus.get_action_for_method(m) for m in methods])
 
     def test_zoom_actions_call_viewer(self) -> None:
         """Each zoom action calls the matching image viewer method."""
@@ -62,11 +65,11 @@ class ViewMenuTest(IntraPaintTestCase):
                                  (self.menu.reset_view_rotation, 'Alt+5'),
                                  (self.menu.flip_view_horizontally, 'Alt+Shift+H')):
             with self.subTest(shortcut=shortcut):
-                self.assertEqual(self.menu.get_action_for_method(method).shortcut().toString(), shortcut)
+                self.assertEqual(self.menus.get_action_for_method(method).shortcut().toString(), shortcut)
 
     def test_flip_toggles_viewer_and_check_follows_it(self) -> None:
         """Flip view horizontally toggles the viewer's flip, and its check mark follows rotation_changed."""
-        action = self.menu.get_action_for_method(self.menu.flip_view_horizontally)
+        action = self.menus.get_action_for_method(self.menu.flip_view_horizontally)
         self.assertTrue(action.isCheckable())
         self.assertFalse(action.isChecked())
         self.menu.flip_view_horizontally()
@@ -93,7 +96,7 @@ class ViewMenuTest(IntraPaintTestCase):
                  (self.menu.toggle_canvas_extras, self.cache, Cache.SHOW_CANVAS_EXTRAS))
         for method, config, key in cases:
             with self.subTest(key=key):
-                action = self.menu.get_action_for_method(method)
+                action = self.menus.get_action_for_method(method)
                 self.assertTrue(action.isCheckable())
                 self.assertEqual(action.isChecked(), config.get(key))
                 initial = config.get(key)
@@ -113,7 +116,7 @@ class ViewMenuTest(IntraPaintTestCase):
     def test_full_screen_entry_follows_window_state(self) -> None:
         """View > Full screen toggles the window's full screen flag, and its check state follows any change."""
         window = self.window
-        action = self.menu.get_action_for_method(self.menu.toggle_full_screen)
+        action = self.menus.get_action_for_method(self.menu.toggle_full_screen)
         self.assertTrue(action.isCheckable())
         self.assertFalse(action.isChecked())
         self.menu.toggle_full_screen()

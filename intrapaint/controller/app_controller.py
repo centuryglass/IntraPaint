@@ -19,8 +19,8 @@ Image generator management:
   images.
 
 Application menu handling:
-- Orders the menu bar, and builds one MenuBuilder per menu (`intrapaint/controller/menus/`).
-- Refreshes every menu's enabled and visible actions when the image or app state changes.
+- Orders the menu bar, and gives its MenuBuilder one command set per menu (`intrapaint/controller/menus/`).
+- Evaluates every command set in the menus when the image or app state changes.
 
 Image I/O:
 - Owns the ImageIO (`intrapaint/controller/image_io.py`) that the File menu (`intrapaint/controller/menus/file_menu.py`)
@@ -103,7 +103,7 @@ APP_VERSION = f'v{__version__}'
 CONFIRM_QUIT_BUTTON = _tr('Quit without saving')
 
 
-class AppController(MenuBuilder):
+class AppController:
     """AppController coordinates IntraPaint application behavior."""
 
     def __init__(self, args: Namespace, app_config: AppConfig, cache: Cache, key_config: KeyConfig,
@@ -111,7 +111,7 @@ class AppController(MenuBuilder):
                  hotkey_filter: HotkeyFilter) -> None:
         """Builds the editor from the command line arguments `args`, passing the configs and services to everything it
         creates. `undo_stack` becomes the image's history."""
-        super().__init__(app_state, key_config)
+        self._app_state = app_state
         app = QApplication.instance() or QApplication(sys.argv)
         app.setApplicationName(APP_NAME)
         app.setApplicationDisplayName(APP_NAME)
@@ -120,6 +120,7 @@ class AppController(MenuBuilder):
         # Held weakly, since the controller connects to them:
         self._app_config = ConfigRef(app_config)
         self._cache = ConfigRef(cache)
+        self._key_config = ConfigRef(key_config)
         self._except_hook: Optional[QtExceptHook] = None
         if config.get(AppConfig.USE_ERROR_HANDLER):
             # The hook and the other objects the controller owns hold its callbacks weakly: an owned object that holds
@@ -142,11 +143,11 @@ class AppController(MenuBuilder):
 
         # Initialize main window:
         self._window = MainWindow(self._image_stack, self._app_state, self._hotkey_filter, config, cache, key_config)
-        self.menu_window = self._window
+        self._menus = MenuBuilder(self._window, key_config)
         self._settings = SettingsController(self._window, config, cache, key_config,
                                             held_weakly(self._set_alt_window_centered_bounds))
         self._generators = GeneratorManager(self._window, self._image_stack, self._app_state, args, self._settings,
-                                            config, cache, key_config, a1111_config,
+                                            self._menus, config, cache, key_config, a1111_config,
                                             held_weakly(self._set_alt_window_centered_bounds))
         self._image_io = ImageIO(self._window, self._image_stack, self._app_state, config, cache,
                                  held_weakly(self._generators.current_generator))
@@ -188,35 +189,29 @@ class AppController(MenuBuilder):
             MENU_HELP
         ]
         for menu_path in ordered_menus:
-            self.add_menu(menu_path)
+            self._menus.add_menu(menu_path)
 
         # Set up menus:
         self._file_menu = FileMenu(self._app_state, self._window, self._image_stack, self._image_io, config, cache,
                                    key_config)
-        self._file_menu.build_menus()
         self._edit_menu = EditMenu(self._app_state, self._window, self._image_stack, self._image_viewer,
                                    self._hotkey_filter, config, cache, key_config, held_weakly(self._settings.show),
                                    held_weakly(self._set_alt_window_centered_bounds))
-        self._edit_menu.build_menus()
         self._view_menu = ViewMenu(self._app_state, self._window, self._image_viewer, config, cache, key_config)
-        self._view_menu.build_menus()
-        self._image_menu = ImageMenu(self._app_state, self._window, self._image_stack, self._image_io, config, cache,
-                                     key_config, held_weakly(self._generators.current_generator),
+        self._image_menu = ImageMenu(self._app_state, self._image_stack, self._image_io, config, cache, key_config,
+                                     held_weakly(self._generators.current_generator),
                                      held_weakly(self._set_alt_window_centered_bounds))
-        self._image_menu.build_menus()
         self._layer_menu = LayerMenu(self._app_state, self._window, self._image_stack, key_config)
-        self._layer_menu.build_menus()
-        self._select_menu = SelectMenu(self._app_state, self._window, self._image_stack, cache, key_config)
-        self._select_menu.build_menus()
-        self._filters_menu = FiltersMenu(self._app_state, self._window, self._image_stack, cache, key_config,
+        self._select_menu = SelectMenu(self._app_state, self._image_stack, cache, key_config)
+        self._filters_menu = FiltersMenu(self._app_state, self._image_stack, cache, key_config,
                                          held_weakly(self._set_alt_window_centered_bounds))
-        self._filters_menu.build_menus()
         self._help_menu = HelpMenu(self._app_state, self._window, key_config, APP_VERSION)
-        self._help_menu.build_menus()
         self._window_menu = WindowMenu(self._app_state, self._window, cache, key_config)
-        self._window_menu.build_menus()
         self._generation_menu = self._generators.generation_menu
-        self._generation_menu.build_menus()
+        for command_set in (self._file_menu, self._edit_menu, self._view_menu, self._image_menu, self._layer_menu,
+                            self._select_menu, self._filters_menu, self._help_menu, self._window_menu,
+                            self._generation_menu):
+            self._menus.add_commands(command_set)
         self._window.files_dropped.connect(self._file_menu.open_dropped_files)
 
         self._last_active = self._image_stack.active_layer
@@ -250,8 +245,8 @@ class AppController(MenuBuilder):
         assert active_tool is not None
         self._update_cursor_and_control_hint(active_tool)
         self._window.set_tool_controller(self._tool_controller)
-        self._tools_menu = ToolsMenu(self._app_state, self._window, self._tool_controller, key_config)
-        self._tools_menu.build_menus()
+        self._tools_menu = ToolsMenu(self._app_state, self._tool_controller, key_config)
+        self._menus.add_commands(self._tools_menu)
         self._generators.generator_changed.connect(self._generator_changed)
         self._generators.load_initial_generator()
         # After the generator loads, so panels start with its tools and `Cache.IMAGE_GENERATION_AVAILABLE`:
@@ -316,6 +311,11 @@ class AppController(MenuBuilder):
                           f'PyInstaller bundle: {is_pyinstaller_bundle()}',
                           f'Active generator: {generator}'))
 
+    @property
+    def window(self) -> MainWindow:
+        """The main window."""
+        return self._window
+
     def start_app(self) -> None:
         """Start the application."""
         app = QApplication.instance() or QApplication(sys.argv)
@@ -361,11 +361,8 @@ class AppController(MenuBuilder):
 
     def _update_enabled_actions(self) -> None:
         met = met_requirements(self._image_stack)
-        for requiring_menu in (self._edit_menu, self._image_menu, self._layer_menu, self._select_menu):
-            requiring_menu.update_required_actions(met, self._app_state.app_state())
-
-        for menu in (self._select_menu, self._image_menu, self._layer_menu, self._generation_menu, self._edit_menu):
-            menu.refresh_actions()
+        for command_set in self._menus.command_sets:
+            command_set.evaluate(met)
 
     def _update_window_title(self) -> None:
         """Shows the open file's name in the window title, marked while it has unsaved changes."""

@@ -40,6 +40,7 @@ from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.util.application_state import APP_STATE_EDITING
 from intrapaint.util.arg_parser import build_arg_parser
 from intrapaint.util.shared_constants import EDIT_MODE_TXT2IMG
+from intrapaint.util.menu_builder import MenuBuilder
 from test.base_test_case import IntraPaintTestCase
 from test.controller.image_generation.backend_install.fake_install_engine import FAKE_ENGINE_ID, NVIDIA_PROFILE, \
     FakeInstallEngine
@@ -222,12 +223,14 @@ class GeneratorManagerTest(IntraPaintTestCase):
         self.processes.start()
         self.install_engine = FakeInstallEngine()
         self.download = FakeDownload()
-        self.manager = GeneratorManager(self.window, image_stack, self.app_state, args, self.settings, self.app_config,
-                                        self.cache, self.key_config, self.a1111_config, self.placed.append,
+        self.menus = MenuBuilder(self.window, self.key_config)
+        self.manager = GeneratorManager(self.window, image_stack, self.app_state, args, self.settings, self.menus,
+                                        self.app_config, self.cache, self.key_config, self.a1111_config,
+                                        self.placed.append,
                                         launcher=BackendLauncher(managed_factory=self.processes.factory),
                                         install_engines=[self.install_engine],
                                         downloader=ModelDownloader(download=self.download))
-        self.manager.generation_menu.build_menus()
+        self.menus.add_commands(self.manager.generation_menu)
         self.loaded: list[Optional[ImageGenerator]] = []
         self.manager.generator_changed.connect(self.loaded.append)
 
@@ -306,12 +309,11 @@ class GeneratorManagerTest(IntraPaintTestCase):
 
     @staticmethod
     def _connect_offline(generator: SDGenerator) -> Any:
-        """Returns a patch under which the generator connects and disconnects without a server, and adds no settings,
-        menus or panels. Unload the generator inside the patch."""
+        """Returns a patch under which the generator connects and disconnects without a server, and adds no settings
+        or panels. Unload the generator inside the patch."""
         return patch.multiple(generator, configure_or_connect=lambda: True, init_settings=lambda *_: None,
-                              refresh_settings=lambda *_: None, build_menus=lambda **_: None,
-                              get_control_panel=lambda: None, get_controlnet_panel=lambda: None,
-                              disconnect_or_disable=lambda: None)
+                              refresh_settings=lambda *_: None, get_control_panel=lambda: None,
+                              get_controlnet_panel=lambda: None, disconnect_or_disable=lambda: None)
 
     def test_load_backend_sets_active_backend(self) -> None:
         """Loading a saved entry connects its kind's generator to it and makes it the active backend."""
