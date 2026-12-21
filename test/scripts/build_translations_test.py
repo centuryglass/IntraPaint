@@ -116,6 +116,22 @@ class BuildTranslationsTest(IntraPaintTestCase):
             ('config.application_config', 'Interface', None),
         }, self._catalog_keys())
 
+    def test_extracts_help_definition_text(self) -> None:
+        """Help entries' titles, summaries and bodies reach the help context. A config entry adds only its body."""
+        self._write('intrapaint/resources/config/help_definitions.json', """{
+            "panel": {"title": "Panels", "summary": "Docked tools.", "body": "Drag to move.", "links": ["tool"]},
+            "tool": {"title": "Tools"},
+            "style": {"config": "style", "body": "Restart to apply."}
+        }""")
+        help_keys = {key for key in self._catalog_keys() if key[0] == 'help.help_definitions'}
+        self.assertEqual({
+            ('help.help_definitions', 'Panels', None),
+            ('help.help_definitions', 'Docked tools.', None),
+            ('help.help_definitions', 'Drag to move.', None),
+            ('help.help_definitions', 'Tools', None),
+            ('help.help_definitions', 'Restart to apply.', None),
+        }, help_keys)
+
     def test_keeps_source_order(self) -> None:
         """Messages appear in the order their calls do in the file, however deeply each call is nested."""
         catalog, _ = build_translations.build_catalog(self.project)

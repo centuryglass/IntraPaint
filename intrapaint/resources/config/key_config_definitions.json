@@ -1818,6 +1818,17 @@
         ],
         "saved": true
     },
+    "whats_this_shortcut": {
+        "label": "What's This?",
+        "category": "Menu Shortcuts",
+        "subcategory": "Help Menu",
+        "description": "Enter What's This mode: the next control you click shows a description instead of acting.",
+        "type": "list",
+        "default": [
+            "Shift+F1"
+        ],
+        "saved": true
+    },
     "report_bug_shortcut": {
         "label": "Report a bug",
         "category": "Menu Shortcuts",

@@ -1,7 +1,7 @@
 """Tests the Help menu's links and About dialogs."""
 from unittest.mock import patch
 
-from PySide6.QtWidgets import QMainWindow, QMessageBox
+from PySide6.QtWidgets import QMainWindow, QMessageBox, QWhatsThis
 
 from intrapaint.controller.menus.help_menu import HelpMenu, MENU_HELP, ISSUES_LINK, RELEASES_LINK
 from test.base_test_case import IntraPaintTestCase
@@ -24,7 +24,8 @@ class HelpMenuTest(IntraPaintTestCase):
         """The menu holds each action in declaration order, with separators between its groups."""
         layout = ['----' if action.isSeparator() else action for action in self.menu.menu_actions(MENU_HELP)]
         menu = self.menu
-        self.assertEqual(layout, [menu.get_action_for_method(menu.open_help_index), '----',
+        self.assertEqual(layout, [menu.get_action_for_method(menu.open_help_index),
+                                  menu.get_action_for_method(menu.enter_whats_this_mode), '----',
                                   menu.get_action_for_method(menu.open_issue_tracker),
                                   menu.get_action_for_method(menu.open_release_notes), '----',
                                   menu.get_action_for_method(menu.show_about),
@@ -38,6 +39,15 @@ class HelpMenuTest(IntraPaintTestCase):
                 self.menu.get_action_for_method(method).trigger()
         self.assertEqual([call.args[0] for call in open_url.call_args_list],
                          [HELP_INDEX_LINK, ISSUES_LINK, RELEASES_LINK])
+
+    def test_whats_this_enters_mode(self) -> None:
+        """What's This? enters What's This mode."""
+        self.addCleanup(QWhatsThis.leaveWhatsThisMode)
+        self.assertFalse(QWhatsThis.inWhatsThisMode())
+        self.menu.get_action_for_method(self.menu.enter_whats_this_mode).trigger()
+        self.assertTrue(QWhatsThis.inWhatsThisMode())
+        QWhatsThis.leaveWhatsThisMode()
+        self.assertFalse(QWhatsThis.inWhatsThisMode())
 
     def test_about_dialogs(self) -> None:
         """About IntraPaint shows the given version, that version's license and the project links, and About Qt shows

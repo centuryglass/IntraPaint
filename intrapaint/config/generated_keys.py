@@ -424,6 +424,7 @@ class KeyConfigKeys:
     TRANSFORM_TOOL_KEY: Final = 'transform_tool_key'
     UNDO_SHORTCUT: Final = 'undo_shortcut'
     UPDATE_METADATA_SHORTCUT: Final = 'update_metadata_shortcut'
+    WHATS_THIS_SHORTCUT: Final = 'whats_this_shortcut'
     ZOOM_ACTUAL_SIZE_SHORTCUT: Final = 'zoom_actual_size_shortcut'
     ZOOM_IN: Final = 'zoom_in'
     ZOOM_IN_SHORTCUT: Final = 'zoom_in_shortcut'

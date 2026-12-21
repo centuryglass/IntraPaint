@@ -9,6 +9,8 @@ from PySide6.QtCore import QSize
 from PySide6.QtWidgets import QApplication
 
 from intrapaint.config.config import Config
+from intrapaint.help.help_definitions import help_id_for_config_key
+from intrapaint.help.help_id import set_help_id
 from intrapaint.ui.input_fields.big_int_spinbox import BigIntSpinbox
 from intrapaint.ui.input_fields.check_box import CheckBox
 from intrapaint.ui.input_fields.combo_box import ComboBox
@@ -135,11 +137,13 @@ def create_input_widget(param: Parameter,
 
 def create_control_widget(config: Config, key: str, connect_to_config: bool = True,
                           multi_line=False) -> DynamicFieldWidget:
-    """Returns a widget that adjusts a config value. Unless connect_to_config is false, changes propagate to the
-    config, and later config changes (including option list changes) propagate back to the widget."""
+    """Returns a widget that adjusts a config value, tagged with the key's help ID. Unless connect_to_config is false,
+    changes propagate to the config, and later config changes (including option list changes) propagate back to the
+    widget."""
     entry = config.get_entry(key)
     control_widget = create_input_widget(entry, multi_line, False,
                                          lambda option: config.get_option_display(key, option))
+    set_help_id(control_widget, help_id_for_config_key(key))
     if not isinstance(control_widget, ComboBox) or control_widget.findData(entry.get_value()) >= 0:
         control_widget.setValue(entry.get_value())
     if isinstance(control_widget, CheckBox):

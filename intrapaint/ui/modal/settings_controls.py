@@ -13,6 +13,8 @@ from intrapaint.config.cache import Cache
 from intrapaint.config.config import Config
 from intrapaint.config.config_entry import ControlHint
 from intrapaint.config.key_config import KeyConfig
+from intrapaint.help.help_definitions import help_id_for_config_key
+from intrapaint.help.help_id import set_help_id
 from intrapaint.ui.input_fields.check_box import CheckBox
 from intrapaint.ui.input_fields.line_edit import LineEdit
 from intrapaint.ui.input_fields.setting_fields import ColorSettingField, DirectorySettingField, KeybindingField, \
@@ -70,7 +72,8 @@ def _options(config: Config, key: str) -> list:
 def create_setting_control(config: Config, key: str, app_config: AppConfig, cache: Cache) -> QWidget:
     """Returns a standalone control for one config value, set to its current value and not connected to the config.
 
-    A color control's dialog reads `app_config` and `cache`.
+    A color control's dialog reads `app_config` and `cache`. Every control but a key binding's carries the key's help
+    ID (`set_help_id`).
 
     Raises
     ------
@@ -117,4 +120,6 @@ def create_setting_control(config: Config, key: str, app_config: AppConfig, cach
         raise RuntimeError(f'No settings control for {key} of type {data_type}')
     control.setValue(config.get(key))  # type: ignore[attr-defined]
     control.setToolTip(tooltip)
+    if not is_keybinding(config, key):
+        set_help_id(control, help_id_for_config_key(key))
     return control

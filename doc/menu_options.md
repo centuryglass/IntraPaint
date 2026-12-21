@@ -115,6 +115,7 @@ This guide explains all of IntraPaint's menu options. All menu option shortcuts 
    - [Move all panels to edge](#move-all-panels-to-edge)
 10. [Help menu](#help-menu)
     - [IntraPaint help (F1)](#intrapaint-help-f1)
+    - [What's This? (Shift+F1)](#whats-this-shiftf1)
     - [Report a bug](#report-a-bug)
     - [Release notes](#release-notes)
     - [About IntraPaint](#about-intrapaint)
@@ -823,6 +824,10 @@ This menu provides resources to help you use IntraPaint.
 ### IntraPaint help (F1)
 
 Opens the [IntraPaint documentation index page](./help_index.md) in a web browser.
+
+### What's This? (Shift+F1)
+
+Enters What's This mode, and the pointer shows a question mark. Click a control to see a description of it instead of using it. Every option in the Settings window and every menu item has one, as do panel fields that set a saved option. Menus still open in this mode, so you can click a menu item to see its description. Press Escape to leave the mode without clicking anything.
 
 ### Report a bug
 

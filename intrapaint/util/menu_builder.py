@@ -10,6 +10,8 @@ from PySide6.QtWidgets import QMainWindow, QMenu, QMenuBar
 
 from intrapaint.config.config import ConfigRef
 from intrapaint.config.key_config import KeyConfig
+from intrapaint.help.help_definitions import help_id_for_config_key
+from intrapaint.help.help_id import set_help_id
 from intrapaint.util.application_state import AppStateTracker
 
 GenericFn = TypeVar('GenericFn', bound=Callable[..., Any])
@@ -171,7 +173,8 @@ class MenuBuilder:
             Function to run when the option is selected.
         config_key: str, optional
             If provided, will be used to load menu item info from the builder's `KeyConfig`. Config data will
-            override title, tooltip and keybinding parameters only when those parameters are null or empty.
+            override title, tooltip and keybinding parameters only when those parameters are null or empty. A new
+            action takes the key's help ID and What's This text.
         title: str, optional
             Displayed title for the new menu option. If None, config_key cannot be None.
         tooltip: str, optional
@@ -218,6 +221,7 @@ class MenuBuilder:
             action.setShortcuts(_key_sequences(keybinding))
         action.triggered.connect(lambda: new_action())
         if config_key is not None and config_key != '':
+            set_help_id(action, help_id_for_config_key(config_key))
             # The action owns the connection, so it ends when the action is deleted:
             self._key_config().connect(action, config_key,
                                        lambda bindings: action.setShortcuts(_key_sequences(bindings)))
