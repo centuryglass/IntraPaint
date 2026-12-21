@@ -24,6 +24,7 @@ from intrapaint.config.cache import Cache
 from intrapaint.config.config import Config, CONFIG_VERSION_KEY
 from intrapaint.config.config_entry import RangeKey
 from intrapaint.config.config_from_key import config_for_key
+from intrapaint.config.definition_tr_contexts import CONFIG_DEFINITION_FILES, HELP_DEFINITIONS_FILE
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.ui.theme import THEME_INK, THEME_SYSTEM
 from test.base_test_case import IntraPaintTestCase, PROJECT_ROOT
@@ -861,10 +862,11 @@ class ConfigKeyOwnershipTest(IntraPaintTestCase):
         return {type(config): config for config in (self.app_config, self.cache, self.key_config, self.a1111_config)}
 
     def test_definition_files_match_config_classes(self) -> None:
-        """Every definition file in `intrapaint/resources/config/` belongs to a config class, which defines exactly its
-        keys."""
+        """Every config definition file in `intrapaint/resources/config/` belongs to a config class, which defines
+        exactly its keys. The help definitions file is the one other file there."""
         self.assertEqual(sorted(name for name in os.listdir(CONFIG_DEFINITION_DIR) if name.endswith('.json')),
-                         sorted(DEFINITION_FILE_CLASSES))
+                         sorted([*DEFINITION_FILE_CLASSES, HELP_DEFINITIONS_FILE]))
+        self.assertEqual(sorted(CONFIG_DEFINITION_FILES), sorted(DEFINITION_FILE_CLASSES))
         configs = self._configs()
         for file_name, keys in self._definition_keys().items():
             config_class = DEFINITION_FILE_CLASSES[file_name]
