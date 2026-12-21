@@ -25,6 +25,7 @@ from intrapaint.controller.image_generation.backend_install.install_manifest imp
 from intrapaint.controller.image_generation.backend_install.install_process import ProcessCancelledError, \
     ProcessRunner, run_process
 from intrapaint.controller.image_generation.backend_install.machine_profile import MachineProfile, Platform
+from intrapaint.controller.image_generation.hardware_fit import assess_bases, figures_from_profile
 
 # The `comfy install` option that picks each accelerator's PyTorch build:
 ACCELERATOR_FLAGS = {
@@ -243,7 +244,8 @@ class ComfyCliEngine(InstallEngine):
                  InstallStep(InstallStepId.INSTALL_COMFYUI, estimate.download_bytes))
         return InstallPlan(engine_id=self.engine_id, platform=platform, target_dir=target_dir,
                            accelerator=accelerator, steps=steps, download_bytes=uv_size + estimate.download_bytes,
-                           disk_bytes=estimate.disk_bytes, free_bytes=measure_free_bytes(target_dir, self._disk_free))
+                           disk_bytes=estimate.disk_bytes, free_bytes=measure_free_bytes(target_dir, self._disk_free),
+                           fit=assess_bases(figures_from_profile(profile, accelerator), self._manifest))
 
     def commands(self, plan: InstallPlan) -> dict[InstallStepId, list[str]]:
         """Returns the command each step after `DOWNLOAD_UV` runs.

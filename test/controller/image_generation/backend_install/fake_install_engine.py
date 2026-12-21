@@ -1,13 +1,15 @@
 """A fake `InstallEngine` for tests of code that plans and runs installs, with no download, process or disk check."""
 import threading
 from pathlib import Path
-from typing import Callable, Optional
+from typing import Callable, Mapping, Optional
 
 from intrapaint.controller.image_generation.backend_install.install_engine import Accelerator, InstallCancelledError, \
     InstallEngine, InstalledBackend, InstallError, InstallPlan, InstallProgress, InstallStep, InstallStepId, \
     default_accelerator
+from intrapaint.controller.image_generation.backend_install.install_manifest import ModelBase
 from intrapaint.controller.image_generation.backend_install.machine_profile import GpuInfo, GpuVendor, \
     MachineProfile, OperatingSystem, Platform
+from intrapaint.controller.image_generation.hardware_fit import FitLevel, FitVerdict
 
 FAKE_ENGINE_ID = 'fake'
 GB = 1000 ** 3
@@ -18,7 +20,9 @@ UNSUPPORTED_PROFILE = MachineProfile(None, 'riscv64', ())
 
 
 class FakeInstallEngine(InstallEngine):
-    """Plans installs of four steps with set sizes, and runs them by reporting `reports`.
+    """Plans installs of four steps with set sizes and verdicts, and runs them by reporting `reports`.
+
+    Plans carry `fit` as their verdicts, `FitLevel.FINE` for every base unless a test sets it.
 
     `run` reports each of `reports`, checking `is_cancelled` before each, then raises `error` if set, or returns an
     install under the plan's target. `block_until_cancelled` makes `run` wait for a cancel after its reports.
@@ -28,6 +32,7 @@ class FakeInstallEngine(InstallEngine):
         self.free_bytes = free_bytes
         self.disk_bytes = disk_bytes
         self.download_bytes = download_bytes
+        self.fit: Mapping[ModelBase, FitVerdict] = {base: FitVerdict(FitLevel.FINE, ()) for base in ModelBase}
         self.plans: list[tuple[Path, Optional[Accelerator]]] = []
         self.runs: list[InstallPlan] = []
         self.run_threads: list[threading.Thread] = []
@@ -53,7 +58,7 @@ class FakeInstallEngine(InstallEngine):
         steps = tuple(InstallStep(step, None) for step in InstallStepId)
         return InstallPlan(FAKE_ENGINE_ID, Platform.LINUX_X86_64, target_dir,
                            default_accelerator(profile) if accelerator is None else accelerator, steps,
-                           self.download_bytes, self.disk_bytes, self.free_bytes)
+                           self.download_bytes, self.disk_bytes, self.free_bytes, self.fit)
 
     def run(self, plan: InstallPlan, progress: Callable[[InstallProgress], None],
             is_cancelled: Callable[[], bool]) -> InstalledBackend:

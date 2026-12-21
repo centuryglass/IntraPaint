@@ -10,10 +10,15 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
-from typing import Callable, Iterable, Optional
+from typing import TYPE_CHECKING, Callable, Iterable, Mapping, Optional
 
 from intrapaint.controller.image_generation.backend_install.machine_profile import GpuVendor, MachineProfile, \
     Platform
+
+if TYPE_CHECKING:
+    # `install_manifest` imports this module, and `hardware_fit` imports `install_manifest`:
+    from intrapaint.controller.image_generation.backend_install.install_manifest import ModelBase
+    from intrapaint.controller.image_generation.hardware_fit import FitVerdict
 
 COMFY_CLI_ENGINE_ID = 'comfy-cli'
 """The `engine_id` of `ComfyCliEngine`, the default engine wherever it is supported."""
@@ -75,6 +80,8 @@ class InstallPlan:
     disk_bytes: int
     free_bytes: int
     """Free space on the drive that would hold `target_dir`, measured when the plan was made."""
+    fit: Mapping['ModelBase', 'FitVerdict']
+    """How well the install could run each model base, from `hardware_fit.assess_bases` for `accelerator`."""
 
     @property
     def has_enough_disk(self) -> bool:

@@ -8,7 +8,7 @@ from typing import Any, Callable
 
 from intrapaint.controller.image_generation.backend_install.install_engine import Accelerator
 from intrapaint.controller.image_generation.backend_install.install_manifest import BUNDLED_MANIFEST_PATH, \
-    InstallManifestError, load_install_manifest
+    InstallManifestError, ModelBase, load_install_manifest
 from intrapaint.controller.image_generation.backend_install.machine_profile import Platform
 from test.base_test_case import IntraPaintTestCase
 
@@ -40,12 +40,13 @@ class InstallManifestTest(IntraPaintTestCase):
         self.assertIn(field, message)
 
     def test_bundled_manifest_loads(self) -> None:
-        """The bundled manifest is valid, with a uv build for every platform, an estimate for every accelerator and at
-        least one starter model."""
+        """The bundled manifest is valid, with a uv build for every platform, an estimate for every accelerator,
+        requirements for every model base and at least one starter model."""
         manifest = load_install_manifest()
         self.assertEqual(manifest.manifest_version, 1)
         self.assertEqual(set(manifest.uv.builds), set(Platform))
         self.assertEqual(set(manifest.estimates), set(Accelerator))
+        self.assertEqual(set(manifest.model_bases), set(ModelBase))
         self.assertGreater(len(manifest.models), 0)
         for model in manifest.models:
             self.assertTrue(model.file.file_name.endswith('.safetensors'), model.id)
@@ -103,6 +104,15 @@ class InstallManifestTest(IntraPaintTestCase):
     def test_missing_accelerator_estimate_rejected(self) -> None:
         """Every accelerator needs an estimate."""
         self._assert_rejected(lambda data: data['estimates'].pop(Accelerator.INTEL_ARC.value), 'intel_arc')
+
+    def test_missing_model_base_requirements_rejected(self) -> None:
+        """Every model base needs requirements."""
+        self._assert_rejected(lambda data: data['model_bases'].pop(ModelBase.SDXL.value), 'sdxl')
+
+    def test_non_positive_requirement_rejected(self) -> None:
+        """A memory requirement must be positive."""
+        self._assert_rejected(lambda data: data['model_bases'][ModelBase.SD15.value].update(fast_vram_gib=0),
+                              'model_bases.sd15.fast_vram_gib')
 
     def test_unknown_top_level_key_rejected(self) -> None:
         """A section with no model is rejected."""
