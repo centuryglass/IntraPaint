@@ -219,6 +219,19 @@ class TestAppControllerMenus(IntraPaintTestCase):
         image_stack.active_layer = image_stack.create_layer_group()
         self.assertEqual([False] * 3, [action.isEnabled() for action in actions], 'group')
 
+    def test_selection_edits_need_a_selection(self):
+        """Select > Grow and Shrink selection, and Image > Crop image to selection, are enabled only with a selection."""
+        image_stack = self.controller._image_stack
+        select_menu = self.controller._select_menu
+        image_menu = self.controller._image_menu
+        actions = [select_menu.get_action_for_method(select_menu.grow_selection),
+                   select_menu.get_action_for_method(select_menu.shrink_selection),
+                   image_menu.get_action_for_method(image_menu.crop_image_to_selection)]
+        image_stack.selection_layer.select_all()
+        self.assertEqual([True] * 3, [action.isEnabled() for action in actions], 'selection')
+        image_stack.selection_layer.clear()
+        self.assertEqual([False] * 3, [action.isEnabled() for action in actions], 'no selection')
+
 
 class TestAppControllerLayerSelectionMenus(IntraPaintTestCase):
     """Tests the Layer menu actions that act on every selected layer."""

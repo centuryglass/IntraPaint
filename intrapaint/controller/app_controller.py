@@ -361,8 +361,8 @@ class AppController(MenuBuilder):
 
     def _update_enabled_actions(self) -> None:
         met = met_requirements(self._image_stack)
-        self._edit_menu.update_required_actions(met, self._app_state.app_state())
-        self._layer_menu.update_required_actions(met, self._app_state.app_state())
+        for requiring_menu in (self._edit_menu, self._image_menu, self._layer_menu, self._select_menu):
+            requiring_menu.update_required_actions(met, self._app_state.app_state())
 
         for menu in (self._select_menu, self._image_menu, self._layer_menu, self._generation_menu, self._edit_menu):
             menu.refresh_actions()
