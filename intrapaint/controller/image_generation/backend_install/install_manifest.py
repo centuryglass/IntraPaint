@@ -161,14 +161,14 @@ class SizeEstimate(BaseModel):
 class BaseRequirements(BaseModel):
     """The memory a model base needs, which `hardware_fit.assess` compares a computer's figures with.
 
-    `min_reported_ram_gib` is the RAM below which there is not enough memory. It is the floor as the OS reports it,
-    below the sold size, since firmware and integrated graphics reserve some. `fast_vram_gib` is the VRAM below which
-    generation is slow. VRAM reports its full size, so it is the sold size.
+    `min_reported_ram_gib` is the RAM below which there is not enough memory, and `fast_reported_vram_gib` the VRAM
+    below which generation is slow. Both are floors for the size a computer reports, which can be below the sold size:
+    firmware and integrated graphics reserve some RAM, and some 8 GB cards report 8188 MiB.
     """
     model_config = _MODEL_CONFIG
 
     min_reported_ram_gib: Annotated[float, Field(gt=0)]
-    fast_vram_gib: Annotated[float, Field(gt=0)]
+    fast_reported_vram_gib: Annotated[float, Field(gt=0)]
 
 
 class InstallManifest(BaseModel):

@@ -59,11 +59,11 @@
   "model_bases": {
     "sd15": {
       "min_reported_ram_gib": 7,
-      "fast_vram_gib": 4
+      "fast_reported_vram_gib": 3.5
     },
     "sdxl": {
       "min_reported_ram_gib": 14,
-      "fast_vram_gib": 8
+      "fast_reported_vram_gib": 7.5
     }
   },
   "models": [
