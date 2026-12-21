@@ -111,8 +111,8 @@ class InstallManifestTest(IntraPaintTestCase):
 
     def test_non_positive_requirement_rejected(self) -> None:
         """A memory requirement must be positive."""
-        self._assert_rejected(lambda data: data['model_bases'][ModelBase.SD15.value].update(fast_vram_gib=0),
-                              'model_bases.sd15.fast_vram_gib')
+        self._assert_rejected(lambda data: data['model_bases'][ModelBase.SD15.value].update(fast_reported_vram_gib=0),
+                              'model_bases.sd15.fast_reported_vram_gib')
 
     def test_unknown_top_level_key_rejected(self) -> None:
         """A section with no model is rejected."""

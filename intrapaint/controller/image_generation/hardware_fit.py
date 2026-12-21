@@ -68,7 +68,7 @@ class FitReason(Enum):
     CPU = 'cpu'
     INTEGRATED_GPU = 'integrated_gpu'
     LOW_VRAM = 'low_vram'
-    """Below the base's `fast_vram_gib`: slow."""
+    """Below the base's `fast_reported_vram_gib`: slow."""
     LOW_RAM = 'low_ram'
     """Below the base's `min_reported_ram_gib`: not enough memory."""
 
@@ -121,14 +121,14 @@ def assess(figures: MemoryFigures, requirements: BaseRequirements) -> FitVerdict
     """Returns how well a device with `figures` can run a model base that has `requirements`.
 
     RAM below `min_reported_ram_gib` gives `NOT_ENOUGH_MEMORY`. The CPU, an integrated GPU, or VRAM below
-    `fast_vram_gib` give `SLOW`. A figure that is None never lowers the level.
+    `fast_reported_vram_gib` give `SLOW`. A figure that is None never lowers the level.
     """
     reasons = []
     if figures.device == DeviceKind.CPU:
         reasons.append(FitReason.CPU)
     elif figures.device == DeviceKind.INTEGRATED_GPU:
         reasons.append(FitReason.INTEGRATED_GPU)
-    elif figures.vram_bytes is not None and figures.vram_bytes < requirements.fast_vram_gib * GIB:
+    elif figures.vram_bytes is not None and figures.vram_bytes < requirements.fast_reported_vram_gib * GIB:
         reasons.append(FitReason.LOW_VRAM)
     if figures.ram_bytes is not None and figures.ram_bytes < requirements.min_reported_ram_gib * GIB:
         reasons.append(FitReason.LOW_RAM)

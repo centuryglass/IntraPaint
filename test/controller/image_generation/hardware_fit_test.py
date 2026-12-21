@@ -121,10 +121,17 @@ class HardwareFitTest(IntraPaintTestCase):
                          _not_enough(FitReason.LOW_RAM))
 
     def test_vram_boundary(self) -> None:
-        """4 GiB of VRAM passes SD1.5's fast threshold, and 3.9 GiB is slow."""
-        self.assertEqual(self._assess(MemoryFigures(16 * GIB, 4 * GIB, DeviceKind.DISCRETE_GPU), ModelBase.SD15), FINE)
-        self.assertEqual(self._assess(MemoryFigures(16 * GIB, int(3.9 * GIB), DeviceKind.DISCRETE_GPU),
-                                      ModelBase.SD15), _slow(FitReason.LOW_VRAM))
+        """A card reporting slightly under its sold 4 or 8 GB is fine for SD1.5 or SDXL, and one below the floor is
+        slow."""
+        cases = ((ModelBase.SD15, 4092 * MIB, FINE), (ModelBase.SD15, int(3.5 * GIB), FINE),
+                 (ModelBase.SD15, int(3.5 * GIB) - 1, _slow(FitReason.LOW_VRAM)),
+                 (ModelBase.SDXL, 8188 * MIB, FINE), (ModelBase.SDXL, int(7.5 * GIB), FINE),
+                 (ModelBase.SDXL, int(7.5 * GIB) - 1, _slow(FitReason.LOW_VRAM)),
+                 (ModelBase.SDXL, 6 * GIB, _slow(FitReason.LOW_VRAM)))
+        for base, vram_bytes, verdict in cases:
+            with self.subTest(base=base, vram_bytes=vram_bytes):
+                self.assertEqual(self._assess(MemoryFigures(16 * GIB, vram_bytes, DeviceKind.DISCRETE_GPU), base),
+                                 verdict)
 
     def test_figures_from_profile(self) -> None:
         """Each accelerator reads the matching GPU's VRAM, keeps the profile's RAM, and classifies the device."""
