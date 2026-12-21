@@ -4262,6 +4262,16 @@
     </message>
     <message>
         <location filename="../config/key_config_definitions.json"/>
+        <source>What's This?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/key_config_definitions.json"/>
+        <source>Enter What's This mode: the next control you click shows a description instead of acting.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/key_config_definitions.json"/>
         <source>Report a bug</source>
         <translation>报告错误</translation>
     </message>

@@ -49,7 +49,7 @@ DIRECTORY_SUMMARIES = {
     '': 'Entry points and build configuration.',
     'scripts': 'Developer tools: builds, CI checks, code generation and UI captures. None of them ship with the app.',
     'intrapaint/resources/config': 'Config option definitions, the source of truth for every option (AGENTS.md, '
-                                   '"Config system").',
+                                   '"Config system"), and the help definitions.',
 }
 
 # Listed files that have no docstring or header comment to read a summary from.
@@ -60,6 +60,8 @@ FILE_SUMMARIES = {
     'intrapaint/resources/config/application_config_definitions.json': 'Definitions for `AppConfig`, the application '
                                                                         'settings.',
     'intrapaint/resources/config/cache_value_definitions.json': 'Definitions for `Cache`, persisted state and values.',
+    'intrapaint/resources/config/help_definitions.json': 'Help entries keyed by help ID, the reference text behind '
+                                                         'What\'s This (`intrapaint/help/help_definitions.py`).',
     'intrapaint/resources/config/key_config_definitions.json': 'Definitions for `KeyConfig`, the keybindings.',
 }
 

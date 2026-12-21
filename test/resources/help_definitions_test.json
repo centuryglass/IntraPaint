@@ -1,0 +1,19 @@
+{
+    "panel": {
+        "title": "Panels"
+    },
+    "panel.generation": {
+        "title": "Generation panel",
+        "summary": "Settings for the next image generation.",
+        "body": "Each field applies to the next generation.\n\nChanges are saved as you make them.",
+        "links": ["panel.generation.denoising_strength", "config.max_undo"]
+    },
+    "panel.generation.denoising_strength": {
+        "config": "denoising_strength",
+        "body": "Values above 0.8 <mostly> ignore the original image.",
+        "links": ["panel.generation"]
+    },
+    "tool.brush": {
+        "title": "Brush tool"
+    }
+}

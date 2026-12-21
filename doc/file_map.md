@@ -38,8 +38,8 @@ Typed, JSON-backed config services: app settings, cached values, keybindings and
 - `intrapaint/config/config.py`: A shared resource to set inpainting configuration and to provide default values.
 - `intrapaint/config/config_entry.py`: Represents configurable typed values loaded from JSON definitions.
 - `intrapaint/config/config_from_key.py`: Finds which of the given config objects defines a particular key.
-- `intrapaint/config/definition_tr_contexts.py`: The translation context of each config definition file's labels,
-  descriptions, categories and options.
+- `intrapaint/config/definition_tr_contexts.py`: The translation context of each definition file's labels, descriptions,
+  categories, options and help text.
 - `intrapaint/config/generated_keys.py`: Config key constants, generated from
   `intrapaint/resources/config/*_definitions.json`.
 - `intrapaint/config/key_config.py`: Provides access to the user-editable application keybinding config.
@@ -169,8 +169,8 @@ The main window's top-level menus, one `MenuBuilder` class per menu.
   filter, each opening the filter's dialog.
 - `intrapaint/controller/menus/generation_menu.py`: The Generation menu: generate, reopen the last options and select a
   generator, plus the generator action anchor.
-- `intrapaint/controller/menus/help_menu.py`: The Help menu: documentation, issue tracker and release links, and the
-  About dialogs.
+- `intrapaint/controller/menus/help_menu.py`: The Help menu: documentation, What's This mode, issue tracker and release
+  links, and the About dialogs.
 - `intrapaint/controller/menus/image_menu.py`: The Image menu: canvas resizing and scaling, cropping, whole-image
   transforms and the metadata window.
 - `intrapaint/controller/menus/layer_menu.py`: The Layer menu: layer creation, grouping, merging, cropping, stack order
@@ -183,6 +183,17 @@ The main window's top-level menus, one `MenuBuilder` class per menu.
   overlay, canvas markers and full screen.
 - `intrapaint/controller/menus/window_menu.py`: The Window menu: panel toggles and removal, saved panel layouts, and
   moving every panel to a window edge.
+
+## `intrapaint/help`
+
+In-app help: help IDs, the reference text behind them, and What's This text for the widgets that carry them.
+
+- `intrapaint/help/generated_help_ids.py`: Help ID constants, generated from
+  `intrapaint/resources/config/help_definitions.json`.
+- `intrapaint/help/help_definitions.py`: Loads `help_definitions.json`, the reference text behind each help ID, and the
+  IDs config keys imply.
+- `intrapaint/help/help_id.py`: Tags widgets and actions with help IDs, and gives them their entry's text as What's This
+  text.
 
 ## `intrapaint/image`
 
@@ -892,7 +903,7 @@ Developer tools: builds, CI checks, code generation and UI captures. None of the
   Linux file manager.
 - `scripts/file_map.py`: Generates `doc/file_map.md`, a one-line description of every source file, from module and
   package docstrings.
-- `scripts/generate_config_keys.py`: Generates `intrapaint/config/generated_keys.py`, the config key constants, from
+- `scripts/generate_config_keys.py`: Generates the config key and help ID constants from the definition files in
   `intrapaint/resources/config/`.
 - `scripts/issues.py`: Compile this repository's GitHub issues into a local cache an agent can read with ordinary file
   tools.

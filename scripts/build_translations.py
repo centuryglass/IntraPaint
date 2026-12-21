@@ -1,8 +1,8 @@
 """Builds IntraPaint's translation catalog and translation files, and checks them in CI.
 
 `intrapaint/resources/translations/main.ts` is the catalog: every translatable string, with no translations. It is
-extracted from the `_tr` and `QApplication.translate` calls under `intrapaint/` and from the config definition files, by
-reading them with `ast` and `json`. No source file is modified, and no Qt tool runs during extraction.
+extracted from the `_tr` and `QApplication.translate` calls under `intrapaint/`, from the config definition files and
+from the help definitions, by reading them with `ast` and `json`. No source file is modified, and no Qt tool runs during extraction.
 
 `en.ts` holds the English singular and plural forms of each plural message (a `_tr` call with a count, whose source
 has `%n`), and is created with the first one. The build adds new plural messages to it with empty forms, drops removed
@@ -80,7 +80,7 @@ PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, PROJECT_DIR)
 
 # pylint: disable=wrong-import-position
-from intrapaint.config.definition_tr_contexts import DEFINITION_TR_CONTEXTS  # noqa: E402
+from intrapaint.config.definition_tr_contexts import DEFINITION_TR_CONTEXTS, HELP_DEFINITIONS_FILE  # noqa: E402
 
 TRANSLATION_DIR = 'intrapaint/resources/translations'
 CATALOG_NAME = 'main.ts'
@@ -330,6 +330,21 @@ def extract_definitions(path: str, display_path: str, location: str, context: st
                 catalog.add(context, text, None, location)
 
 
+def extract_help_definitions(path: str, location: str, context: str, catalog: Catalog) -> None:
+    """Adds the titles, summaries and bodies of the help definitions file.
+
+    An entry that references a config key takes its title and summary from that key, so only its body is extracted.
+    `intrapaint/help/help_definitions.py` validates the file.
+    """
+    with open(path, encoding='utf-8') as json_file:
+        definitions = json.load(json_file)
+    for entry in definitions.values():
+        for field_name in ('title', 'summary', 'body'):
+            text = entry.get(field_name)
+            if isinstance(text, str) and text != '':
+                catalog.add(context, text, None, location)
+
+
 def build_catalog(project_dir: str = PROJECT_DIR) -> tuple[Catalog, list[str]]:
     """Extracts every translatable string in a project, and returns the catalog and any extraction problems."""
     catalog = Catalog()
@@ -349,7 +364,10 @@ def build_catalog(project_dir: str = PROJECT_DIR) -> tuple[Catalog, list[str]]:
         extract_python(path, _display_path(path), _location(path), catalog, problems)
     for file_name, context in sorted(DEFINITION_TR_CONTEXTS.items()):
         path = os.path.join(project_dir, DEFINITION_DIR, file_name)
-        extract_definitions(path, _display_path(path), _location(path), context, catalog, problems)
+        if file_name == HELP_DEFINITIONS_FILE:
+            extract_help_definitions(path, _location(path), context, catalog)
+        else:
+            extract_definitions(path, _display_path(path), _location(path), context, catalog, problems)
     return catalog, problems
 
 

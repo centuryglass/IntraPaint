@@ -1,7 +1,7 @@
-"""The Help menu: documentation, issue tracker and release links, and the About dialogs."""
+"""The Help menu: documentation, What's This mode, issue tracker and release links, and the About dialogs."""
 import webbrowser
 
-from PySide6.QtWidgets import QApplication, QMainWindow, QMessageBox
+from PySide6.QtWidgets import QApplication, QMainWindow, QMessageBox, QWhatsThis
 
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.util.application_state import AppStateTracker
@@ -51,6 +51,11 @@ class HelpMenu(MenuBuilder):
     def open_help_index(self) -> None:
         """Open the IntraPaint documentation index in a browser window."""
         webbrowser.open(versioned_link(self._app_version, HELP_INDEX_PATH))
+
+    @menu_action(MENU_HELP, 'whats_this_shortcut')
+    def enter_whats_this_mode(self) -> None:
+        """Enter What's This mode, where clicking a control shows its help text."""
+        QWhatsThis.enterWhatsThisMode()
 
     @menu_action(MENU_HELP, 'report_bug_shortcut', separator_before=True)
     def open_issue_tracker(self) -> None:

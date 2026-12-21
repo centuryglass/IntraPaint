@@ -103,6 +103,10 @@ pip install -r requirements-dev.txt   # for development: adds the test, lint and
     docstrings).
 - **On-canvas markers register with `ImageViewer.canvas_extras`** (`intrapaint/ui/canvas_extras.py`), which groups them by
   category so each category can be hidden. A tool that adds a marker to the viewer's scene registers it there.
+- **`intrapaint/help/` gives widgets help IDs,** whose reference text is in
+  `intrapaint/resources/config/help_definitions.json` (`help_definitions.py`'s docstring). A config key's field or
+  menu action takes the key's ID without an entry. After editing the file, run `python scripts/generate_config_keys.py`
+  and `python scripts/build_translations.py`.
 - **`intrapaint/util/`:** helpers, including `visual/image_fill` (Cython-compiled).
 - **`doc/file_map.md` lists every source file with its docstring summary.** It can help with orientation, though
   searching the tree directly is often faster.
