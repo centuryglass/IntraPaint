@@ -257,6 +257,9 @@ comments and docstrings you write or touch, to this file, and to new docs under 
 - **Style and panel layouts are pinned.** `test/ui/style_gallery_test.py` compares each standard control's states with
   text-free goldens, and the panel tests snapshot each panel's layout problems, so a change to the style, theme or
   fonts can fail them. `doc/agents/panel_layout.md`, "How layouts are checked" covers the panel tests.
+- **New controls need help IDs.** `test/ui/help_coverage_test.py` fails on an interactive widget in a capture scene, or
+  a main menu action, with no help ID. Tag it with `set_help_id`, or mark it with `set_help_exempt` if it needs no help
+  (`intrapaint/help/help_id.py`). Don't add it to `test/resources/help_coverage_baseline.json`, which may only shrink.
 - **Stable Diffusion requests are pinned by snapshots.** `test/controller/image_generation/` compares what the WebUI
   and ComfyUI generators send with `test/resources/sd_request_snapshots/`, so a change under `sd_adapters/` or to those
   generators can fail it. A PR that changes a snapshot explains the diff.

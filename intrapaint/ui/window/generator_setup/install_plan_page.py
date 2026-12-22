@@ -177,7 +177,6 @@ class InstallPlanPage(QWidget):
         card_layout.addRow(dim_label(PLAN_NOTE))
         layout.addWidget(card)
         self.fit_strip = StatusStrip()
-        self.fit_strip.button.setVisible(False)
         self.connect_link = QLabel(f'<a href="#">{CONNECT_LINK}</a>')
         self.connect_link.setTextFormat(Qt.TextFormat.RichText)
         self.connect_link.setTextInteractionFlags(Qt.TextInteractionFlag.LinksAccessibleByMouse

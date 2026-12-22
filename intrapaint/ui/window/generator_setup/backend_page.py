@@ -111,7 +111,6 @@ class BackendPage(QWidget):
         layout.addWidget(self._description)
 
         self._strip = StatusStrip()
-        self._strip.button.clicked.connect(self.strip_clicked)
         self._start_button = self._strip.add_button(START_BUTTON)
         self._start_button.setToolTip(START_TOOLTIP)
         self._start_button.clicked.connect(self.start_clicked)
@@ -123,6 +122,8 @@ class BackendPage(QWidget):
         for button in (self._start_button, self._restart_button, self._stop_button):
             button.setVisible(False)
         self._install_controls = InstallControls(self._strip)
+        self._strip_button = self._strip.add_button('')
+        self._strip_button.clicked.connect(self.strip_clicked)
         self._install_controls.cancel_clicked.connect(self.cancel_install_clicked)
         self._install_controls.resume_clicked.connect(self.resume_install_clicked)
         self._install_controls.change_location_clicked.connect(self.change_location_clicked)
@@ -180,13 +181,13 @@ class BackendPage(QWidget):
 
     def strip_button(self) -> QPushButton:
         """Returns the status strip's main button."""
-        return self._strip.button
+        return self._strip_button
 
     def strip_buttons(self) -> list[QPushButton]:
         """Returns the status strip's shown buttons, in order: Start, Restart and Stop where they apply, an install's
         buttons, then the main button."""
         buttons = [self._start_button, self._restart_button, self._stop_button, *self._install_controls.buttons(),
-                   self._strip.button]
+                   self._strip_button]
         return [button for button in buttons if button.isVisibleTo(self._strip)]
 
     def install_controls(self) -> InstallControls:
@@ -277,10 +278,10 @@ class BackendPage(QWidget):
         checks = [] if row.generator is not None or state.starting or row.is_pending else state.checks
         self._checks_view.set_checks(checks)
         self._checks_section.setVisible(len(checks) > 0)
-        self._strip.button.setText(view.button_text)
-        set_button_weight(self._strip.button, view.button_weight)
+        self._strip_button.setText(view.button_text)
+        set_button_weight(self._strip_button, view.button_weight)
         self._install_controls.show_row(state, can_resume, self.palette())
-        self._strip.button.setVisible(view.show_button)
+        self._strip_button.setVisible(view.show_button)
         self._start_button.setVisible(view.show_start)
         self._restart_button.setVisible(view.show_restart_stop)
         self._stop_button.setVisible(view.show_restart_stop)
