@@ -13,9 +13,10 @@ from PySide6.QtWidgets import QApplication, QHBoxLayout, QLabel, QProgressBar, Q
 from intrapaint.controller.image_generation.backend_install.install_manifest import ModelBase, StarterModel
 from intrapaint.controller.image_generation.backend_install.model_downloader import DownloadOutcome, \
     DownloadProgress, DownloadResult, is_downloaded
+from intrapaint.help.generated_help_ids import HelpIds
+from intrapaint.help.help_id import set_help_exempt, set_help_id
 from intrapaint.ui.layout.panel_fit import held_weakly
-from intrapaint.ui.window.generator_setup.backend_list_widgets import Badge, dim_label
-from intrapaint.ui.window.generator_setup.install_plan_page import format_size
+from intrapaint.ui.window.generator_setup.backend_list_widgets import Badge, dim_label, format_size
 from intrapaint.util.layout import add_layout
 
 # The QCoreApplication.translate context for strings in this file
@@ -47,6 +48,17 @@ NO_SPACE_TEXT = _tr('{model} needs {needed} more free space on this drive, which
 CHECKSUM_TEXT = _tr('{model} did not download correctly, so it was deleted. Download it again.')
 FAILED_TEXT = _tr('{model} could not be downloaded. Check the internet connection, then download it again. The Log '
                   'shows the error.')
+
+
+def model_detail(model: StarterModel) -> str:
+    """Returns a model's base, download size and license as one line."""
+    return MODEL_DETAIL.format(base=BASE_LABELS[model.base], size=format_size(model.file.size),
+                               license=LICENSE_ON_PAGE if model.license == 'other' else model.license)
+
+
+def model_page_link(model: StarterModel) -> str:
+    """Returns the rich text link to a model's page."""
+    return f'<a href="{model.page_url}">{MODEL_PAGE_LINK}</a>'
 
 
 def recommended_text(model: StarterModel) -> str:
@@ -83,15 +95,14 @@ class _ModelRow(QWidget):
         self.downloaded_badge = Badge(DOWNLOADED_BADGE)
         header.addWidget(self.downloaded_badge)
         self.download_button = QPushButton(DOWNLOAD_BUTTON)
+        set_help_id(self.download_button, HelpIds.WINDOW_IMAGE_GENERATORS_DOWNLOAD_MODEL)
         header.addWidget(self.download_button)
         add_layout(layout, header)
-        detail = MODEL_DETAIL.format(base=BASE_LABELS[model.base], size=format_size(model.file.size),
-                                     license=LICENSE_ON_PAGE if model.license == 'other' else model.license)
-        for text in (detail, recommended_text(model)):
+        for text in (model_detail(model), recommended_text(model)):
             label = dim_label(text)
             label.setWordWrap(True)
             layout.addWidget(label)
-        link = QLabel(f'<a href="{model.page_url}">{MODEL_PAGE_LINK}</a>')
+        link = QLabel(model_page_link(model))
         link.setTextFormat(Qt.TextFormat.RichText)
         link.setOpenExternalLinks(True)
         layout.addWidget(link)
@@ -100,6 +111,7 @@ class _ModelRow(QWidget):
         self.progress_bar.setRange(0, 100)
         progress_row.addWidget(self.progress_bar, stretch=1)
         self.cancel_button = QPushButton(CANCEL_BUTTON)
+        set_help_exempt(self.cancel_button)
         progress_row.addWidget(self.cancel_button)
         add_layout(layout, progress_row)
 

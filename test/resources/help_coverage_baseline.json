@@ -141,7 +141,7 @@
   "GeneratorSetupWindow: QScrollArea/QWidget[0]/QStackedWidget/BackendPage/StatusStrip/QPushButton 'Start'",
   "GeneratorSetupWindow: QScrollArea/QWidget[0]/QStackedWidget/BackendPage/StatusStrip/QPushButton 'Stop'",
   "GeneratorSetupWindow: QScrollArea/QWidget[0]/QStackedWidget/BackendPage/StatusStrip/QPushButton 'Use this image generator'",
-  "GeneratorSetupWindow: QScrollArea/QWidget[0]/QStackedWidget/InstallPlanPage/QComboBox",
+  "GeneratorSetupWindow: QScrollArea/QWidget[0]/QStackedWidget/InstallPlanPage/QComboBox[0]",
   "GeneratorSetupWindow: QScrollArea/QWidget[0]/QStackedWidget/InstallPlanPage/QLineEdit",
   "GeneratorSetupWindow: QScrollArea/QWidget[0]/QStackedWidget/InstallPlanPage/QPushButton 'Back'",
   "GeneratorSetupWindow: QScrollArea/QWidget[0]/QStackedWidget/InstallPlanPage/QPushButton 'Change...'",

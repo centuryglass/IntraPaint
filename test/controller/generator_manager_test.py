@@ -681,8 +681,10 @@ class GeneratorManagerTest(IntraPaintTestCase):
     # Installing backends:
 
     def _confirm_install_in_window(self) -> tuple[GeneratorSetupWindow, str]:
-        """Opens the setup window, confirms a new install on its plan page, and returns the window and the entry id."""
-        self.app_config.set(AppConfig.BACKEND_INSTALL_DIR, '/installs')
+        """Opens the setup window, confirms a new install in a temporary folder with the recommended starter model on
+        its plan page, and returns the window and the entry id."""
+        self.install_root = Path(self._temp_install_path()).parent
+        self.app_config.set(AppConfig.BACKEND_INSTALL_DIR, str(self.install_root))
         self.manager.load_image_generator(self.manager.generators.null)
         window = self._open_setup_window()
         with patch('intrapaint.ui.window.generator_setup.add_backend_page.detect_machine_profile',
@@ -705,15 +707,19 @@ class GeneratorManagerTest(IntraPaintTestCase):
         self.assertEqual(self.processes.queued_tasks, [])
 
     def test_window_install_runs_then_starts(self) -> None:
-        """An install the window confirms runs with the engine that planned it, and the finished install starts
-        without loading its generator."""
+        """An install the window confirms runs with the engine that planned it. The finished install starts without
+        loading its generator, and the chosen starter model downloads into it."""
         window, entry_id = self._confirm_install_in_window()
         self.assertTrue(self.manager.installer.is_installing(entry_id))
         self.assertEqual(window.backend_page().status_text()[0], 'Installing')
         self.processes.run_tasks()
-        self.assertEqual([plan.target_dir for plan in self.install_engine.runs], [Path('/installs/comfyui')])
+        self.assertEqual([plan.target_dir for plan in self.install_engine.runs], [self.install_root / 'comfyui'])
         self.assertTrue(self.manager.launcher.is_running(entry_id))
-        self.assertEqual(self.processes.runners[str(Path('/installs/comfyui/ComfyUI'))].started, 1)
+        install_path = str(self.install_root / 'comfyui' / 'ComfyUI')
+        self.assertEqual(self.processes.runners[install_path].started, 1)
+        self.assertEqual([call['target'] for call in self.download.calls],
+                         [Path(install_path) / 'models' / 'checkpoints' / MODEL.file.file_name])
+        self.assertTrue(is_downloaded(install_path, MODEL))
         self.assertIs(self.manager.generator, self.manager.generators.null)
 
     def test_quitting_cancels_install(self) -> None:

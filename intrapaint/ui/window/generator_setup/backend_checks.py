@@ -243,7 +243,8 @@ def no_checkpoints_check(install_path: Optional[str], launchable: bool) -> Check
 
 
 def build_checks(result: CheckResult, url: str, address: str, kind_label: str, install_path: Optional[str] = None,
-                 launchable: bool = False, is_webui: bool = False, owner: str = '') -> list[Check]:
+                 launchable: bool = False, is_webui: bool = False, owner: str = '',
+                 downloading: bool = False) -> list[Check]:
     """Returns a backend's checks, failures first. Passing checks are left out unless something failed.
 
     Parameters
@@ -262,6 +263,8 @@ def build_checks(result: CheckResult, url: str, address: str, kind_label: str, i
         Whether the backend is a WebUI, which IntraPaint never starts.
     owner: str
         The `sd_backend_client.InstallOwner` value of the app managing the install, or ''.
+    downloading: bool
+        Whether a starter model downloads into the install, which leaves out the check for no checkpoints.
     """
     checks: list[Check] = []
     if not result.reached:
@@ -274,7 +277,8 @@ def build_checks(result: CheckResult, url: str, address: str, kind_label: str, i
     if result.reached and not codes & {FindingCode.API_DISABLED, FindingCode.AUTH_REQUIRED}:
         checks.append(Check(CheckState.PASSED, SERVER_PASSED))
     if result.checkpoint_count == 0:
-        checks.append(no_checkpoints_check(install_path, launchable))
+        if not downloading:
+            checks.append(no_checkpoints_check(install_path, launchable))
     elif result.checkpoint_count is not None:
         checks.append(Check(CheckState.PASSED, checkpoints_passed(result.checkpoint_count)))
     if result.install is not None:

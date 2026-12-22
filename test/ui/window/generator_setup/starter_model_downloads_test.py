@@ -134,7 +134,8 @@ class StarterModelDownloadsTest(IntraPaintTestCase):
         outcome = DownloadOutcome(FIRST, DownloadResult.NO_SPACE, 'no space', required=3_000_000_000,
                                   available=1_000_000_000)
         window.show_download_progress(self.entry.id, DownloadProgress(FIRST, 0, FIRST.file.size))
-        window.show_download_finished(self.entry.id, outcome)
+        with patch(f'{WINDOW_MODULE}.check_backend', return_value=CheckResult(True)):
+            window.show_download_finished(self.entry.id, outcome)
         downloads = _downloads(window)
         self.assertEqual(downloads.failure_label.text(), failure_text(outcome))
         self.assertIn('3.0 GB', failure_text(outcome))
@@ -163,3 +164,17 @@ class StarterModelDownloadsTest(IntraPaintTestCase):
         with patch(f'{SCAN_MODULE}.detect_local', MagicMock()):
             button.click()
         self.assertTrue(window.backend_page().models_section().is_expanded())
+
+    def test_no_checkpoints_check_waits_for_download(self) -> None:
+        """The no-checkpoints check is left out while a model downloads, and returns after a download that added
+        none."""
+        window = self._window(self.entry)
+        empty = CheckResult(True, checkpoint_count=0)
+        for result in (DownloadResult.CANCELLED, DownloadResult.FAILED):
+            with self.subTest(result=result), patch(f'{WINDOW_MODULE}.check_backend', return_value=empty):
+                window.show_download_progress(self.entry.id, DownloadProgress(FIRST, 0, FIRST.file.size))
+                window.check_selected()
+                self.assertEqual(window.backend_page().shown_checks(), [])
+                window.show_download_finished(self.entry.id, DownloadOutcome(FIRST, result))
+                self.assertEqual([check.title for check in window.backend_page().shown_checks()],
+                                 ['No checkpoints found', 'The server answers'])

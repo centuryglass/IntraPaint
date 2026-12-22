@@ -1,1 +1,12 @@
-{}
+{
+    "window.image_generators.download_model": {
+        "title": "Download starter model",
+        "summary": "Downloads the model into this install's checkpoints folder. ComfyUI lists it once the download finishes.",
+        "body": "Cancel keeps the part already downloaded, and Download continues from there."
+    },
+    "window.image_generators.starter_model": {
+        "title": "Starter model",
+        "summary": "The model to download once ComfyUI is installed, so you can generate images straight away.",
+        "body": "The recommended model is the largest one this computer should run well. A larger model needs more memory, and is slow without it.\n\nChoose \"None, I'll add model folders\" if you already have models. After the install, the Models section can use another program's model folders, or download a starter model."
+    }
+}

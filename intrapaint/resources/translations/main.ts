@@ -4990,6 +4990,41 @@ Choose "No" to open only the first frame.</source>
     </message>
 </context>
 <context>
+    <name>help.help_definitions</name>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>Download starter model</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>Downloads the model into this install's checkpoints folder. ComfyUI lists it once the download finishes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>Cancel keeps the part already downloaded, and Download continues from there.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>Starter model</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>The model to download once ComfyUI is installed, so you can generate images straight away.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>The recommended model is the largest one this computer should run well. A larger model needs more memory, and is slow without it.
+
+Choose "None, I'll add model folders" if you already have models. After the install, the Models section can use another program's model folders, or download a starter model.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>image.animation</name>
     <message>
         <location filename="../../image/animation.py"/>
@@ -10832,6 +10867,16 @@ Click to pick, or press Esc to cancel</source>
         <source>Manual setup guide</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_list_widgets.py"/>
+        <source>{size} GB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_list_widgets.py"/>
+        <source>{size} MB</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>ui.window.generator_setup.backend_page</name>
@@ -11240,6 +11285,21 @@ Click to pick, or press Esc to cancel</source>
     </message>
     <message>
         <location filename="../../ui/window/generator_setup/install_plan_page.py"/>
+        <source>Starter model</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/install_plan_page.py"/>
+        <source>{model} (recommended)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/install_plan_page.py"/>
+        <source>None, I'll add model folders</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/install_plan_page.py"/>
         <source>Download</source>
         <translation type="unfinished"></translation>
     </message>
@@ -11256,16 +11316,6 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/generator_setup/install_plan_page.py"/>
         <source>about {size}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup/install_plan_page.py"/>
-        <source>{size} GB</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../ui/window/generator_setup/install_plan_page.py"/>
-        <source>{size} MB</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

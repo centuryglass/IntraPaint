@@ -47,14 +47,16 @@ INSTALL_EXTRA_ARGS_KEY = 'extra_args'
 INSTALL_START_WITH_APP_KEY = 'start_with_intrapaint'
 """Whether IntraPaint starts the install at startup when its backend doesn't answer."""
 INSTALL_PENDING_KEY = 'pending_install'
-"""An install IntraPaint started and hasn't finished: a dict of the engine id, target folder and accelerator
-(`pending_install_dict`). An entry with it has no launch command, so nothing launches it until the install succeeds
-and `completed_install` drops it."""
+"""An install IntraPaint started and hasn't finished: a dict of the engine id, target folder, accelerator and
+starter model (`pending_install_dict`). An entry with it has no launch command, so nothing launches it until the
+install succeeds and `completed_install` drops it."""
 # The model folders of other installs, `model_folders.INSTALL_MODEL_FOLDERS_KEY`, are the remaining optional key.
 
 _PENDING_ENGINE_KEY = 'engine'
 _PENDING_TARGET_KEY = 'target'
 _PENDING_ACCELERATOR_KEY = 'accelerator'
+# Optional:
+_PENDING_STARTER_MODEL_KEY = 'starter_model'
 
 INSTALL_FOLDER_NAME = 'comfyui'
 """The folder under `AppConfig.BACKEND_INSTALL_DIR` a new install goes in. Later ones add `-2`, `-3`..."""
@@ -155,17 +157,22 @@ class PendingInstall:
     engine_id: str
     target_dir: Path
     accelerator: Accelerator
+    starter_model_id: Optional[str] = None
+    """The ID of the starter model to download once the install succeeds, or None for no model."""
 
 
-def pending_install_dict(engine_id: str, target_dir: Path, accelerator: Accelerator) -> dict[str, str]:
+def pending_install_dict(pending: PendingInstall) -> dict[str, str]:
     """Returns the value `INSTALL_PENDING_KEY` stores for an install, which `pending_install` reads back."""
-    return {_PENDING_ENGINE_KEY: engine_id, _PENDING_TARGET_KEY: str(target_dir),
-            _PENDING_ACCELERATOR_KEY: accelerator.value}
+    stored = {_PENDING_ENGINE_KEY: pending.engine_id, _PENDING_TARGET_KEY: str(pending.target_dir),
+              _PENDING_ACCELERATOR_KEY: pending.accelerator.value}
+    if pending.starter_model_id is not None:
+        stored[_PENDING_STARTER_MODEL_KEY] = pending.starter_model_id
+    return stored
 
 
 def pending_install(install: Optional[Mapping[str, Any]]) -> Optional[PendingInstall]:
     """Returns an `install` dict's unfinished install, or None if it has none or it is malformed, logging a warning
-    for a malformed one."""
+    for a malformed one. A malformed starter model ID only reads as None, with a warning."""
     if install is None or INSTALL_PENDING_KEY not in install:
         return None
     pending = install[INSTALL_PENDING_KEY]
@@ -175,7 +182,11 @@ def pending_install(install: Optional[Mapping[str, Any]]) -> Optional[PendingIns
             or values[2] not in {accelerator.value for accelerator in Accelerator}:
         logger.warning(f'Ignoring malformed pending install: {pending!r}')
         return None
-    return PendingInstall(values[0], Path(values[1]), Accelerator(values[2]))
+    starter_model_id = pending.get(_PENDING_STARTER_MODEL_KEY)
+    if starter_model_id is not None and (not isinstance(starter_model_id, str) or starter_model_id == ''):
+        logger.warning(f'Ignoring malformed starter model of a pending install: {starter_model_id!r}')
+        starter_model_id = None
+    return PendingInstall(values[0], Path(values[1]), Accelerator(values[2]), starter_model_id)
 
 
 def new_install_dict(pending: PendingInstall, port: int) -> dict[str, Any]:
@@ -185,7 +196,7 @@ def new_install_dict(pending: PendingInstall, port: int) -> dict[str, Any]:
         INSTALL_PATH_KEY: str(pending.target_dir),
         INSTALL_PORT_KEY: port,
         INSTALL_OWNER_KEY: InstallOwner.INTRAPAINT.value,
-        INSTALL_PENDING_KEY: pending_install_dict(pending.engine_id, pending.target_dir, pending.accelerator)
+        INSTALL_PENDING_KEY: pending_install_dict(pending)
     }
 
 

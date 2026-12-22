@@ -777,7 +777,7 @@ The backend setup window: its backend list, each backend's page, install plannin
 - `intrapaint/ui/window/generator_setup/backend_list.py`: The backend window's list: a row for each backend, the "Other"
   section of legacy generators, and the add button.
 - `intrapaint/ui/window/generator_setup/backend_list_widgets.py`: The backend window's list rows, badges, status strip,
-  and the labels both of its pages use.
+  and the labels and size text its pages share.
 - `intrapaint/ui/window/generator_setup/backend_page.py`: The backend window's page for one listed row: its status
   strip, setup checks, settings, Models section and Log.
 - `intrapaint/ui/window/generator_setup/backend_row_state.py`: What the backend window knows about each list row: its
@@ -791,7 +791,7 @@ The backend setup window: its backend list, each backend's page, install plannin
 - `intrapaint/ui/window/generator_setup/generator_setup_window.py`: The backend window: saved Stable Diffusion servers,
   their live status, and a page for adding a server.
 - `intrapaint/ui/window/generator_setup/install_plan_page.py`: The backend window's install plan page: an install's
-  folder, accelerator and sizes, before anything runs.
+  folder, accelerator, starter model and sizes, before it runs.
 - `intrapaint/ui/window/generator_setup/install_progress.py`: The install parts of a backend page: the status strip's
   install state and buttons, and the list of install steps.
 - `intrapaint/ui/window/generator_setup/launch_settings.py`: The backend page's Launch section body: how IntraPaint runs
