@@ -18,6 +18,7 @@ from intrapaint.controller.image_generation.backend_install.managed_comfyui impo
     INSTALL_PENDING_KEY, INSTALL_PORT_KEY, PendingInstall, new_install_dict, pending_install
 from intrapaint.controller.image_generation.backend_detection import CheckResult
 from intrapaint.controller.image_generation.backend_status import BackendState, BackendStatus
+from intrapaint.controller.image_generation.hardware_fit import FitLevel, FitReason
 from intrapaint.controller.image_generation.null_generator import NullGenerator
 from intrapaint.ui.window.generator_setup.backend_checks import SETUP_GUIDE_URL
 from intrapaint.ui.window.generator_setup.generator_setup_window import GeneratorSetupWindow
@@ -25,7 +26,7 @@ from intrapaint.ui.window.generator_setup.install_plan_page import DOWNLOAD_LABE
 from intrapaint.ui.window.generator_setup.install_progress import STEP_FAILURES, STEP_LABELS
 from test.base_test_case import IntraPaintTestCase
 from test.controller.image_generation.backend_install.fake_install_engine import GB, NVIDIA_PROFILE, \
-    UNSUPPORTED_PROFILE, FakeInstallEngine
+    UNSUPPORTED_PROFILE, FakeInstallEngine, fake_fit
 from test.ui.window.generator_setup.add_backend_page_test import run_in_place
 
 app = QApplication.instance() or QApplication(sys.argv)
@@ -138,6 +139,76 @@ class BackendInstallWindowTest(IntraPaintTestCase):
         self.assertIn('needs 10.0 GB free', page.message())
         page._confirm()  # pylint: disable=protected-access
         self.assertEqual((self.requests, load_backends(self.cache)), ([], []))
+
+    def test_plan_page_warns_about_hardware(self) -> None:
+        """Every verdict but a fine one shows the warning strip, and none disables Install. A re-plan updates it."""
+        cases = (((FitLevel.FINE,), ''),
+                 ((FitLevel.SLOW, FitReason.CPU), 'Generation will be very slow'),
+                 ((FitLevel.NOT_ENOUGH_MEMORY, FitReason.CPU, FitReason.LOW_RAM),
+                  'This computer may not have enough memory'),
+                 ((FitLevel.FINE,), ''))
+        window = self._window()
+        window.show_plan_page()
+        page = self._plan_page(window)
+        for index, (fit, title) in enumerate(cases):
+            with self.subTest(fit=fit):
+                self.engine.fit = fake_fit(*fit)
+                page.accelerator_combo.setCurrentIndex(index + 1)
+                self.assertEqual(page.fit_strip.isVisibleTo(page), title != '')
+                if title != '':
+                    self.assertEqual(page.fit_strip.state_label.text(), title)
+                self.assertTrue(page.install_button.isEnabled())
+
+    def test_hardware_warning_with_other_messages(self) -> None:
+        """The warning shows along with the not-enough-space message, and hides when planning fails."""
+        self.engine.fit = fake_fit(FitLevel.SLOW, FitReason.CPU)
+        self.engine.free_bytes = 2 * GB
+        window = self._window()
+        window.show_plan_page()
+        page = self._plan_page(window)
+        self.assertTrue(page.fit_strip.isVisibleTo(page))
+        self.assertIn('needs 10.0 GB free', page.message())
+
+        def _fail(*_args: Any) -> InstallPlan:
+            raise ValueError('no plan')
+        with patch.object(self.engine, 'plan', new=_fail):
+            page.accelerator_combo.setCurrentIndex(list(Accelerator).index(Accelerator.CPU))
+        self.assertFalse(page.fit_strip.isVisibleTo(page))
+        self.assertIn('no plan', page.message())
+
+    def test_connect_link_opens_add_page(self) -> None:
+        """"Connect to a server instead" shows the add page with the address field focused."""
+        self.engine.fit = fake_fit(FitLevel.SLOW, FitReason.CPU)
+        window = self._window()
+        window.show_plan_page()
+        self._plan_page(window).connect_link.linkActivated.emit('#')
+        self.assertTrue(window.is_add_page_shown())
+        self.assertIs(window.focusWidget(), window.add_page().url_field)
+
+    def test_add_page_puts_install_last_without_enough_memory(self) -> None:
+        """Too little memory moves "Install ComfyUI" last in the layout and tab order and says why. A slow verdict
+        changes nothing, and a later detection that finds enough memory restores the page."""
+        window = self._window()
+        page = window.add_page()
+        for fit, last in (((FitLevel.SLOW, FitReason.CPU), False),
+                          ((FitLevel.NOT_ENOUGH_MEMORY, FitReason.LOW_RAM), True),
+                          ((FitLevel.FINE,), False)):
+            with self.subTest(fit=fit):
+                self.engine.fit = fake_fit(*fit)
+                with patch(f'{PAGE_MODULE}.detect_machine_profile', return_value=NVIDIA_PROFILE):
+                    page.detect_machine()
+                self.assertTrue(page.is_install_card_shown())
+                self.assertEqual(page.is_install_card_last(), last)
+                self.assertEqual('may not have enough memory' in page.fit_warning(), last)
+                tab_order = []
+                widget = page.nextInFocusChain()
+                while widget is not page:
+                    tab_order.append(widget)
+                    widget = widget.nextInFocusChain()
+                connect_button = page._connect_button  # pylint: disable=protected-access
+                expected = [page.url_field, connect_button, page.install_button] if last \
+                    else [page.install_button, page.url_field, connect_button]
+                self.assertEqual([widget for widget in tab_order if widget in expected], expected)
 
     def test_install_saves_pending_entry(self) -> None:
         """Install saves a ComfyUI entry with its pending install and no launch command, selects it, and asks to run

@@ -6,7 +6,7 @@ remote servers. Every verdict is a warning: memory estimates are uncertain, so u
 `FitLevel.NOT_ENOUGH_MEMORY`. Per-base thresholds live in the manifest's `model_bases`, and the device rules are the
 constants below.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 from typing import Optional
 
@@ -79,6 +79,8 @@ class FitVerdict:
     `FitReason` order."""
     level: FitLevel
     reasons: tuple[FitReason, ...]
+    requirements: BaseRequirements = field(compare=False)
+    """The thresholds the verdict was judged against, which messages name sizes from."""
 
 
 def figures_from_profile(profile: MachineProfile, accelerator: Accelerator) -> MemoryFigures:
@@ -138,7 +140,7 @@ def assess(figures: MemoryFigures, requirements: BaseRequirements) -> FitVerdict
         level = FitLevel.SLOW
     else:
         level = FitLevel.FINE
-    return FitVerdict(level, tuple(reasons))
+    return FitVerdict(level, tuple(reasons), requirements)
 
 
 def assess_bases(figures: MemoryFigures, manifest: InstallManifest) -> dict[ModelBase, FitVerdict]:
