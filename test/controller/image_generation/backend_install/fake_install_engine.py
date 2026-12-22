@@ -6,10 +6,11 @@ from typing import Callable, Mapping, Optional
 from intrapaint.controller.image_generation.backend_install.install_engine import Accelerator, InstallCancelledError, \
     InstallEngine, InstalledBackend, InstallError, InstallPlan, InstallProgress, InstallStep, InstallStepId, \
     default_accelerator
-from intrapaint.controller.image_generation.backend_install.install_manifest import ModelBase
+from intrapaint.controller.image_generation.backend_install.install_manifest import BaseRequirements, \
+    ModelBase
 from intrapaint.controller.image_generation.backend_install.machine_profile import GpuInfo, GpuVendor, \
     MachineProfile, OperatingSystem, Platform
-from intrapaint.controller.image_generation.hardware_fit import FitLevel, FitVerdict
+from intrapaint.controller.image_generation.hardware_fit import FitLevel, FitReason, FitVerdict
 
 FAKE_ENGINE_ID = 'fake'
 GB = 1000 ** 3
@@ -17,6 +18,12 @@ GB = 1000 ** 3
 NVIDIA_PROFILE = MachineProfile(OperatingSystem.LINUX, 'x86_64', (GpuInfo(GpuVendor.NVIDIA, 'RTX 3070', '566'),))
 """A Linux computer with an NVIDIA GPU, which the fake engine supports."""
 UNSUPPORTED_PROFILE = MachineProfile(None, 'riscv64', ())
+FAKE_REQUIREMENTS = BaseRequirements(min_reported_ram_gib=7, fast_reported_vram_gib=3.5)
+
+
+def fake_fit(level: FitLevel, *reasons: FitReason) -> dict[ModelBase, FitVerdict]:
+    """Returns the same verdict for every model base, against `FAKE_REQUIREMENTS`."""
+    return {base: FitVerdict(level, reasons, FAKE_REQUIREMENTS) for base in ModelBase}
 
 
 class FakeInstallEngine(InstallEngine):
@@ -32,7 +39,7 @@ class FakeInstallEngine(InstallEngine):
         self.free_bytes = free_bytes
         self.disk_bytes = disk_bytes
         self.download_bytes = download_bytes
-        self.fit: Mapping[ModelBase, FitVerdict] = {base: FitVerdict(FitLevel.FINE, ()) for base in ModelBase}
+        self.fit: Mapping[ModelBase, FitVerdict] = fake_fit(FitLevel.FINE)
         self.plans: list[tuple[Path, Optional[Accelerator]]] = []
         self.runs: list[InstallPlan] = []
         self.run_threads: list[threading.Thread] = []

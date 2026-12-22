@@ -784,6 +784,8 @@ The backend setup window: its backend list, each backend's page, install plannin
   status, Log, launch, install, download and checks.
 - `intrapaint/ui/window/generator_setup/backend_rows.py`: The backend window's list rows: saved backends, unsaved local
   default servers and "Other" generators, by key.
+- `intrapaint/ui/window/generator_setup/fit_messages.py`: The text that warns when this computer is a poor fit for a
+  local image generator.
 - `intrapaint/ui/window/generator_setup/found_backends_card.py`: The add page's "Found on this computer" card: backends
   that detection found, each with a button that saves it.
 - `intrapaint/ui/window/generator_setup/generator_setup_window.py`: The backend window: saved Stable Diffusion servers,
