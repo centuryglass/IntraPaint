@@ -25,6 +25,7 @@ class ToolButtonTest(IntraPaintTestCase):
         icon_pixmap.fill(QColor(0, 0, 0, 0))
         tool.get_icon.return_value = QIcon(icon_pixmap)
         tool.label = 'Test tool'
+        tool.HELP_ID = None
         tool.get_activation_config_key.return_value = None
         self.button = ToolButton(tool, self.app_config, self.key_config)
         self.button.resize(self.button.sizeHint())
@@ -74,6 +75,7 @@ class ToolButtonKeyHintTest(IntraPaintTestCase):
         tool = MagicMock(spec=BaseTool)
         tool.get_icon.return_value = QIcon()
         tool.label = 'Test tool'
+        tool.HELP_ID = None
         tool.get_activation_config_key.return_value = config_key
         tool.get_tooltip_text.return_value = ''
         return ToolButton(tool, self.app_config, self.key_config)

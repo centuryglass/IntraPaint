@@ -10,6 +10,7 @@ from PySide6.QtWidgets import QToolButton, QSizePolicy
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.key_config import KeyConfig
+from intrapaint.help.help_id import set_help_id
 from intrapaint.tools.base_tool import BaseTool
 from intrapaint.ui.ink_style import draw_plate_for_state
 from intrapaint.ui.widget.key_hint_label import KeyHintLabel
@@ -45,6 +46,8 @@ class ToolButton(QToolButton):
         self._key_hint.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         set_shortcut_tooltip(self, key_config, label_text, connected_tool.get_activation_config_key(),
                              description=connected_tool.get_tooltip_text())
+        if connected_tool.HELP_ID is not None:
+            set_help_id(self, connected_tool.HELP_ID)
         self._icon_bounds = QRect()
         self._plate_margin = PLATE_MARGIN
         self._edge_length = TOOL_ICON_SIZE

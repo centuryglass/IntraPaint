@@ -7,6 +7,7 @@ from PySide6.QtWidgets import QApplication, QWidget
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
+from intrapaint.help.generated_help_ids import HelpIds
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.tools.brush_tool import BrushTool
 from intrapaint.tools.qt_paint_brush_tool import QtPaintBrushTool
@@ -34,6 +35,8 @@ CONTROL_HINT_DRAW_TOOL = _tr('{left_mouse_icon}: erase')
 
 class EraserTool(QtPaintBrushTool):
     """Draw tool variant meant for erasing only."""
+
+    HELP_ID = HelpIds.TOOL_ERASER
 
     def __init__(self, image_stack: ImageStack, image_viewer: ImageViewer, app_config: AppConfig, cache: Cache,
                  key_config: KeyConfig) -> None:

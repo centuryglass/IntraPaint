@@ -8,6 +8,7 @@ from PySide6.QtWidgets import QApplication, QWidget
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
+from intrapaint.help.generated_help_ids import HelpIds
 from intrapaint.image.brush.filter_brush import FilterBrush
 from intrapaint.image.brush.sample_source import MergedSampleSource
 from intrapaint.image.filter.blur import BlurFilter
@@ -44,6 +45,8 @@ FILTER_CONTROL_HINT = _tr('{left_mouse_icon}: filter')
 
 class FilterTool(QtPaintBrushTool):
     """Use brush strokes to apply image filters."""
+
+    HELP_ID = HelpIds.TOOL_FILTER
 
     def __init__(self, image_stack: ImageStack, image_viewer: ImageViewer, app_config: AppConfig, cache: Cache,
                  key_config: KeyConfig) -> None:

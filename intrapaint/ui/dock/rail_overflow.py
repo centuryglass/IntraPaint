@@ -13,6 +13,8 @@ from PySide6.QtWidgets import QApplication, QMenu, QSizePolicy, QToolButton
 
 from intrapaint.config.config import ConfigRef
 from intrapaint.config.key_config import KeyConfig
+from intrapaint.help.generated_help_ids import HelpIds
+from intrapaint.help.help_id import set_help_id
 from intrapaint.ui.layout.panel_fit import held_weakly
 from intrapaint.ui.dock.panel_dock import PanelDock
 from intrapaint.ui.dock.rail_style import draw_badge, draw_press_plate
@@ -76,6 +78,7 @@ class RailOverflowButton(QToolButton):
         self.setIcon(QIcon(ICON_PATH_MORE))
         self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         self.setToolTip(OVERFLOW_TOOLTIP)
+        set_help_id(self, HelpIds.WINDOW_MAIN_RAIL_OVERFLOW)
         self.clicked.connect(self._show_menu)
 
     @property

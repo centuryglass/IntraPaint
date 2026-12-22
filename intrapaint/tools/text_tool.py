@@ -8,6 +8,7 @@ from PySide6.QtWidgets import QWidget, QApplication
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
+from intrapaint.help.generated_help_ids import HelpIds
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.image.layers.image_stack_queries import top_layer_at_point
 from intrapaint.image.layers.layer import Layer
@@ -47,6 +48,7 @@ class TextTool(BaseTool):
     """Lets the user create and edit text layers."""
 
     TOOL_GROUP = ToolGroup.EDIT
+    HELP_ID = HelpIds.TOOL_TEXT
 
     def __init__(self, image_stack: ImageStack, image_viewer: ImageViewer, app_config: AppConfig, cache: Cache,
                  key_config: KeyConfig) -> None:

@@ -8,6 +8,7 @@ from typing import Optional
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QApplication, QDialogButtonBox, QHBoxLayout, QPushButton, QWidget
 
+from intrapaint.help.help_id import set_help_exempt
 from intrapaint.ui.button_weight import ButtonWeight, set_button_weight
 
 # The QCoreApplication.translate context for strings in this file
@@ -48,6 +49,8 @@ class DialogFooter(QWidget):
         self.cancel_button: Optional[QPushButton] = None
         if cancel_text is not None:
             self.cancel_button = self._box.addButton(cancel_text, QDialogButtonBox.ButtonRole.RejectRole)
+        for button in self._box.buttons():
+            set_help_exempt(button)
         self._secondary_count = 0
         self._box.accepted.connect(self.accepted)
         self._box.rejected.connect(self.rejected)
@@ -55,7 +58,8 @@ class DialogFooter(QWidget):
     def add_secondary_button(self, text: str, destructive: bool = False) -> QPushButton:
         """Adds a button for an action other than confirm and cancel, at the left of the footer.
 
-        Connect the returned button's `clicked` signal. `destructive` draws it in the signal color.
+        Connect the returned button's `clicked` signal, and give the button a help ID or an exemption, which confirm and
+        cancel already have. `destructive` draws it in the signal color.
         """
         button = QPushButton(text, self)
         button.setAutoDefault(False)

@@ -27,6 +27,7 @@ from PySide6.QtGui import (QFont, QFontMetrics, QFontMetricsF, QKeyEvent, QPaint
                            QPen)
 from PySide6.QtWidgets import QAbstractButton, QHBoxLayout, QSizePolicy, QVBoxLayout, QWidget
 
+from intrapaint.help.help_id import set_help_exempt
 from intrapaint.ui.ink_style import caution_color
 from intrapaint.ui.layout.panel_fit import held_weakly
 from intrapaint.ui.widget.keycap_badge import KeycapBadge
@@ -55,6 +56,8 @@ class _HeaderButton(QAbstractButton):
 
     def __init__(self, title: str) -> None:
         super().__init__()
+        # The title says what the section holds, and the controls inside have their own help:
+        set_help_exempt(self)
         self.setText(title)
         self.setAccessibleName(title)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)

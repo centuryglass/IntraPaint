@@ -1,4 +1,70 @@
 {
+    "panel.color": {
+        "title": "Color"
+    },
+    "panel.controlnet": {
+        "title": "ControlNet"
+    },
+    "panel.generation": {
+        "title": "Image Generation"
+    },
+    "panel.layers": {
+        "title": "Layers"
+    },
+    "panel.navigation": {
+        "title": "Navigation"
+    },
+    "panel.tools": {
+        "title": "Tools"
+    },
+    "tool.brush": {
+        "title": "Brush"
+    },
+    "tool.clone_stamp": {
+        "title": "Clone stamp"
+    },
+    "tool.draw": {
+        "title": "Draw"
+    },
+    "tool.eraser": {
+        "title": "Erase"
+    },
+    "tool.eyedropper": {
+        "title": "Color picker"
+    },
+    "tool.fill": {
+        "title": "Color fill"
+    },
+    "tool.filter": {
+        "title": "Filter brush"
+    },
+    "tool.free_selection": {
+        "title": "Free selection"
+    },
+    "tool.generation_area": {
+        "title": "Generation area"
+    },
+    "tool.magic_wand": {
+        "title": "Magic wand"
+    },
+    "tool.selection_brush": {
+        "title": "Selection brush"
+    },
+    "tool.shape": {
+        "title": "Draw shapes"
+    },
+    "tool.shape_selection": {
+        "title": "Rectangle/Ellipse selection"
+    },
+    "tool.smudge": {
+        "title": "Smudge"
+    },
+    "tool.text": {
+        "title": "Text"
+    },
+    "tool.transform": {
+        "title": "Transform layers"
+    },
     "window.image_generators.download_model": {
         "title": "Download starter model",
         "summary": "Downloads the model into this install's checkpoints folder. ComfyUI lists it once the download finishes.",
@@ -8,5 +74,32 @@
         "title": "Starter model",
         "summary": "The model to download once ComfyUI is installed, so you can generate images straight away.",
         "body": "The recommended model is the largest one this computer should run well. A larger model needs more memory, and is slow without it.\n\nChoose \"None, I'll add model folders\" if you already have models. After the install, the Models section can use another program's model folders, or download a starter model."
+    },
+    "window.main.move_all_panels": {
+        "title": "Move all panels to edge"
+    },
+    "window.main.panel_more": {
+        "title": "More"
+    },
+    "window.main.panel_reset": {
+        "title": "Reset to defaults"
+    },
+    "window.main.rail_overflow": {
+        "title": "More panels"
+    },
+    "window.settings.file_locations": {
+        "title": "Settings file locations"
+    },
+    "window.settings.key_binding": {
+        "title": "Key binding"
+    },
+    "window.settings.modifier": {
+        "title": "Modifier key"
+    },
+    "window.settings.reset": {
+        "title": "Restore defaults"
+    },
+    "window.settings.search": {
+        "title": "Search settings"
     }
 }

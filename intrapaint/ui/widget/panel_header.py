@@ -20,6 +20,8 @@ from PySide6.QtGui import QColor, QIcon, QPaintEvent, QPainter, QPainterPath, QP
 from PySide6.QtWidgets import (QApplication, QFrame, QHBoxLayout, QLabel, QStyle, QStyleOptionToolButton,
                                QToolButton, QVBoxLayout, QWidget)
 
+from intrapaint.help.generated_help_ids import HelpIds
+from intrapaint.help.help_id import set_help_id
 from intrapaint.ui.layout.panel_fit import set_own_side_width
 from intrapaint.ui.widget.elided_label import ElidedLabel
 from intrapaint.ui.widget.keycap_badge import KeycapBadge
@@ -328,6 +330,8 @@ class PanelHeader(QWidget):
         self._one_line_cache = 0
         self._reset_button = GlyphButton(GlyphButton.RESET, RESET_TOOLTIP)
         self._more_button = GlyphButton(GlyphButton.MORE, MORE_TOOLTIP)
+        set_help_id(self._reset_button, HelpIds.WINDOW_MAIN_PANEL_RESET)
+        set_help_id(self._more_button, HelpIds.WINDOW_MAIN_PANEL_MORE)
         self._more_button.hide()
         # Controls added with `add_widget`:
         self._widgets: list[QWidget] = []

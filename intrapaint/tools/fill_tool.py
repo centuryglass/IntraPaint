@@ -11,6 +11,7 @@ from intrapaint.config.cache import Cache
 from intrapaint.config.config import ConfigRef
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller import color_controller
+from intrapaint.help.generated_help_ids import HelpIds
 from intrapaint.image.brush.sample_source import MergedSampleSource
 from intrapaint.image.layers.image_layer import ImageLayer
 from intrapaint.image.layers.image_stack import ImageStack
@@ -47,6 +48,8 @@ FILL_CONTROL_HINT = _tr('{left_mouse_icon}: fill')
 
 class FillTool(BaseTool):
     """Lets the user fill image areas with solid colors, or with the shared gradient fitted to the filled area."""
+
+    HELP_ID = HelpIds.TOOL_FILL
 
     def __init__(self, image_stack: ImageStack, app_config: AppConfig, cache: Cache, key_config: KeyConfig) -> None:
         super().__init__(KeyConfig.FILL_TOOL_KEY, FILL_LABEL, FILL_TOOLTIP, QIcon(ICON_PATH_FILL_TOOL), cache,

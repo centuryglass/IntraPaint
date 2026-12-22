@@ -6,6 +6,8 @@ from PySide6.QtWidgets import QApplication, QMenu
 
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
+from intrapaint.help.generated_help_ids import HelpIds
+from intrapaint.help.help_id import set_help_id
 from intrapaint.ui.modal.layout_name_modal import prompt_layout_name, TITLE_SAVE
 from intrapaint.ui.modal.manage_layouts_modal import ManageLayoutsModal
 from intrapaint.ui.modal.modal_utils import show_error_dialog
@@ -62,6 +64,7 @@ class WindowMenu(MenuCommandSet):
         for edge in DockEdge:
             action = move_all_menu.addAction(edge_title(edge))
             assert action is not None
+            set_help_id(action, HelpIds.WINDOW_MAIN_MOVE_ALL_PANELS)
             action.triggered.connect(lambda _=False, e=edge: self._window.move_all_docks_to_edge(e))
         move_all_action = move_all_menu.menuAction()
         assert move_all_action is not None
@@ -83,6 +86,7 @@ class WindowMenu(MenuCommandSet):
         for spec in DOCK_SPECS:
             action = menu.addAction(spec.title)
             assert action is not None
+            set_help_id(action, spec.help_id)
             action.setCheckable(True)
             if not spec.removable:
                 action.setEnabled(False)

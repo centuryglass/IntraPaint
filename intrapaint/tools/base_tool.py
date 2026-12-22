@@ -106,6 +106,8 @@ class BaseTool(QObject):
 
     # The tool panel groups buttons by this, keeping the order tools were added within a group:
     TOOL_GROUP = ToolGroup.PAINT
+    # The help ID of the tool's reference entry, which every button or menu entry that selects the tool shares:
+    HELP_ID: Optional[str] = None
     # Canvas extras categories that stay shown in hide mode while this tool is active, besides those every tool gets
     # from `canvas_extras`:
     CANVAS_EXTRAS: frozenset[CanvasExtraCategory] = frozenset()

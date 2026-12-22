@@ -8,6 +8,7 @@ from PySide6.QtWidgets import QWidget, QApplication
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
+from intrapaint.help.generated_help_ids import HelpIds
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.image.layers.transform_layer import TransformLayer
 from intrapaint.tools.base_tool import BaseTool, ToolGroup
@@ -54,6 +55,7 @@ class MagicWandTool(BaseTool):
     """Lets the user select image areas with solid colors."""
 
     TOOL_GROUP = ToolGroup.SELECTION
+    HELP_ID = HelpIds.TOOL_MAGIC_WAND
     # Selection tools also drag context pins, which are generation area markers:
     CANVAS_EXTRAS = frozenset({CanvasExtraCategory.SELECTION, CanvasExtraCategory.GENERATION_AREA})
 

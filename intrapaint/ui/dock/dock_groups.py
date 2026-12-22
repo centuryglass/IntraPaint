@@ -12,6 +12,7 @@ from typing import Optional
 from PySide6.QtCore import QChildEvent, QEvent, QObject, Qt
 from PySide6.QtWidgets import QMainWindow, QSizePolicy, QTabBar
 
+from intrapaint.help.help_id import set_help_exempt
 from intrapaint.ui.dock.dock_state import read_dock_groups
 from intrapaint.ui.dock.panel_dock import PanelDock
 
@@ -25,7 +26,9 @@ class _TabBarZeroer(QObject):
     """
 
     def watch(self, tab_bar: QTabBar) -> None:
-        """Sizes a tab bar out of the window, so it takes no space now and whenever Qt shows it again."""
+        """Sizes a tab bar out of the window, so it takes no space now and whenever Qt shows it again. Users never see
+        it, so it needs no help."""
+        set_help_exempt(tab_bar)
         tab_bar.setMaximumSize(0, 0)
         tab_bar.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Ignored)
 

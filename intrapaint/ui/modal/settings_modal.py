@@ -24,6 +24,8 @@ from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.config import Config
 from intrapaint.config.key_config import KeyConfig
+from intrapaint.help.generated_help_ids import HelpIds
+from intrapaint.help.help_id import set_help_exempt, set_help_id
 from intrapaint.ui.input_fields.check_box import CheckBox
 from intrapaint.ui.input_fields.line_edit import LineEdit
 from intrapaint.ui.input_fields.setting_fields import ColorSettingField, DirectorySettingField, KeybindingField, \
@@ -213,6 +215,7 @@ class SettingsModal(QDialog):
 
         layout = QVBoxLayout(self)
         self._search = QLineEdit(self)
+        set_help_id(self._search, HelpIds.WINDOW_SETTINGS_SEARCH)
         self._search.setPlaceholderText(SEARCH_PLACEHOLDER)
         self._search.setClearButtonEnabled(True)
         self._search.textChanged.connect(self._apply_filter)
@@ -221,6 +224,7 @@ class SettingsModal(QDialog):
         content = QHBoxLayout()
         add_layout(layout, content, stretch=1)
         self._sidebar = QListWidget(self)
+        set_help_exempt(self._sidebar)
         self._sidebar.setMinimumWidth(SIDEBAR_MIN_WIDTH)
         self._sidebar.setMaximumWidth(SIDEBAR_MAX_WIDTH)
         self._sidebar.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
@@ -387,6 +391,7 @@ class SettingsModal(QDialog):
         if title not in page.sections:
             section = _Section(title)
             button = QPushButton(RESTORE_DEFAULTS_LABEL)
+            set_help_id(button, HelpIds.WINDOW_SETTINGS_RESET)
             button.setFlat(True)
             button.setToolTip(RESTORE_DEFAULTS_TOOLTIP)
             button.clicked.connect(lambda _checked=False, s=section: self._restore_defaults(s))
@@ -408,6 +413,7 @@ class SettingsModal(QDialog):
         row = _Row(key, normalize_row_label(label_text), tooltip, control, config)
         if config is not None and config.get_default(key) is not None:
             row.reset_button = ResetButton()
+            set_help_id(row.reset_button, HelpIds.WINDOW_SETTINGS_RESET)
             row.reset_button.setAccessibleName(RESET_ROW_NAME.format(setting=row.label))
             row.reset_button.setToolTip(RESET_ROW_TOOLTIP.format(default=_format_default(config, key)))
             row.reset_button.clicked.connect(lambda _checked=False, r=row: self._reset_row(r))
@@ -453,6 +459,7 @@ class SettingsModal(QDialog):
         row_layout.addWidget(field, stretch=1)
         row_layout.addWidget(open_button)
         row_widget.setToolTip(CONFIG_PATH_TOOLTIP)
+        set_help_id(row_widget, HelpIds.WINDOW_SETTINGS_FILE_LOCATIONS, covers_children=True)
         file_name = os.path.basename(path)
         section.labels.append(section.form.add_row(file_name, row_widget))
         page.align_labels()

@@ -6,6 +6,7 @@ from PySide6.QtWidgets import QApplication, QMenu
 
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.tool_controller import ToolController
+from intrapaint.help.help_id import set_help_id
 from intrapaint.tools.base_tool import BaseTool
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING
 from intrapaint.util.command import MenuPath
@@ -111,6 +112,8 @@ class ToolsMenu(MenuCommandSet):
         action = QAction(tool.get_icon(), '', self._action_group)
         action.setCheckable(True)
         action.setToolTip(tool.get_tooltip_text())
+        if tool.HELP_ID is not None:
+            set_help_id(action, tool.HELP_ID)
         config_key = tool.get_activation_config_key()
         label = tool.get_label_text().replace('&', '&&')
 
