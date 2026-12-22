@@ -8,13 +8,13 @@ constants below.
 """
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Optional
+from typing import Mapping, Optional, Sequence
 
 from sd_backend_client.api.comfyui.comfyui_types import SystemStatResponse
 
 from intrapaint.controller.image_generation.backend_install.install_engine import Accelerator
 from intrapaint.controller.image_generation.backend_install.install_manifest import BaseRequirements, \
-    InstallManifest, ModelBase
+    InstallManifest, ModelBase, StarterModel
 from intrapaint.controller.image_generation.backend_install.machine_profile import GpuVendor, MachineProfile
 
 GIB = 1024 ** 3
@@ -146,6 +146,23 @@ def assess(figures: MemoryFigures, requirements: BaseRequirements) -> FitVerdict
 def assess_bases(figures: MemoryFigures, manifest: InstallManifest) -> dict[ModelBase, FitVerdict]:
     """Returns `assess`'s verdict for every model base in the manifest."""
     return {base: assess(figures, requirements) for base, requirements in manifest.model_bases.items()}
+
+
+def default_starter_model(models: Sequence[StarterModel], figures: MemoryFigures,
+                          model_bases: Mapping[ModelBase, BaseRequirements]) -> Optional[StarterModel]:
+    """Returns the starter model to suggest for a device with `figures`, or None if `models` is empty.
+
+    That is the most demanding model whose base is `FitLevel.FINE`, or else the least demanding model. Demand is the
+    base's `min_reported_ram_gib`, and the first of several equally demanding models wins. Unknown RAM or VRAM counts
+    as not fine here, although `assess` ignores it.
+    """
+    def demand(model: StarterModel) -> float:
+        return model_bases[model.base].min_reported_ram_gib
+
+    fine: list[StarterModel] = []
+    if figures.ram_bytes is not None and figures.vram_bytes is not None:
+        fine = [model for model in models if assess(figures, model_bases[model.base]).level == FitLevel.FINE]
+    return max(fine, key=demand) if fine else min(models, key=demand, default=None)
 
 
 def _shared_vram(ram_bytes: Optional[int]) -> Optional[int]:

@@ -1,14 +1,17 @@
 """Tests accelerator defaults, engine offers and free-space measurement shared by every install engine."""
 import tempfile
+from dataclasses import replace
 from pathlib import Path
 from typing import Callable, Optional
 
 from intrapaint.controller.image_generation.backend_install.install_engine import COMFY_CLI_ENGINE_ID, Accelerator, \
     InstallEngine, InstalledBackend, InstallPlan, InstallProgress, default_accelerator, measure_free_bytes, \
     nearest_existing_ancestor, offered_engines
+from intrapaint.controller.image_generation.backend_install.install_manifest import load_install_manifest
 from intrapaint.controller.image_generation.backend_install.machine_profile import GpuInfo, GpuVendor, \
     MachineProfile, OperatingSystem
 from test.base_test_case import IntraPaintTestCase
+from test.controller.image_generation.backend_install.fake_install_engine import NVIDIA_PROFILE, FakeInstallEngine
 
 NVIDIA = GpuInfo(GpuVendor.NVIDIA, 'NVIDIA GeForce RTX 4090', '560.35.03')
 AMD = GpuInfo(GpuVendor.AMD, None, None)
@@ -63,6 +66,21 @@ class InstallEngineTest(IntraPaintTestCase):
         self.assertEqual(offered_engines(engines, _profile(OperatingSystem.WINDOWS)), [comfy_cli, portable, other])
         self.assertEqual(offered_engines(engines, _profile(OperatingSystem.LINUX)), [linux_only])
         self.assertEqual(offered_engines(engines, _profile(OperatingSystem.MACOS)), [])
+
+    def test_plan_counts_starter_model(self) -> None:
+        """A starter model adds its size to the totals, and a drive with room for the install alone isn't enough."""
+        model = load_install_manifest().models[0]
+        size = model.file.size
+        for spare, enough in ((size - 1, False), (size, True)):
+            with self.subTest(spare=spare):
+                engine = FakeInstallEngine(free_bytes=1000 + spare, disk_bytes=1000, download_bytes=500)
+                plan = engine.plan(NVIDIA_PROFILE, Path('/installs/comfyui'))
+                self.assertEqual((plan.total_download_bytes, plan.total_disk_bytes), (500, 1000))
+                self.assertTrue(plan.has_enough_disk)
+                plan = replace(plan, starter_model=model)
+                self.assertEqual((plan.total_download_bytes, plan.total_disk_bytes), (500 + size, 1000 + size))
+                self.assertEqual((plan.download_bytes, plan.disk_bytes), (500, 1000))
+                self.assertEqual(plan.has_enough_disk, enough)
 
     def test_free_space_measured_at_nearest_existing_ancestor(self) -> None:
         """A target that doesn't exist yet is measured at its closest existing ancestor."""

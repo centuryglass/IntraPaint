@@ -335,6 +335,7 @@ def _generator_setup_install(controller: 'AppController', app_config: 'AppConfig
         InstallResult
     from intrapaint.controller.image_generation.backend_install.install_engine import Accelerator, InstallProgress, \
         InstallStepId
+    from intrapaint.controller.image_generation.backend_install.install_manifest import load_install_manifest
     from intrapaint.controller.image_generation.backend_install.managed_comfyui import PendingInstall, \
         new_install_dict
     from intrapaint.controller.image_generation.hardware_fit import FitLevel, FitReason
@@ -343,6 +344,7 @@ def _generator_setup_install(controller: 'AppController', app_config: 'AppConfig
         FakeInstallEngine, fake_fit
     generators = controller._generators.generators
     engine = FakeInstallEngine()
+    manifest = load_install_manifest()
     if phase.endswith('_low_memory'):
         engine.fit = fake_fit(FitLevel.NOT_ENOUGH_MEMORY, FitReason.LOW_RAM)
     root = Path('/home/user/.local/share/IntraPaint/backends')
@@ -352,7 +354,7 @@ def _generator_setup_install(controller: 'AppController', app_config: 'AppConfig
     entry.install = new_install_dict(PendingInstall(engine.engine_id, root / 'comfyui', Accelerator.NVIDIA), 8188)
     cache.set(Cache.BACKENDS, [] if phase.startswith(('plan', 'add')) else [entry.to_json()])
     window = GeneratorSetupWindow(cache, [generators.sd_webui, generators.sd_comfyui], [generators.glid_web], [],
-                                  lambda _work, _done: None, app_config, [engine])
+                                  lambda _work, _done: None, app_config, [engine], manifest.models, manifest.model_bases)
     window.mark_active_generator(generators.null)
     window.add_page()._apply_machine((NVIDIA_PROFILE, [engine], engine.plan(NVIDIA_PROFILE, root)))
     if phase == 'add_low_memory':

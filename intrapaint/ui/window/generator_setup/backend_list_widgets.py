@@ -1,6 +1,6 @@
-"""The backend window's list rows, badges, status strip, and the labels both of its pages use.
+"""The backend window's list rows, badges, status strip, and the labels and size text its pages share.
 
-`BackendList`, `BackendPage` and `AddBackendPage` fill them in. They hold no backend state, only what they last showed.
+`BackendList` and the pages fill them in. They hold no backend state, only what they last showed.
 """
 from typing import Optional
 
@@ -24,6 +24,8 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
 
 
 GUIDE_LINK = _tr('Manual setup guide')
+SIZE_GB = _tr('{size} GB')
+SIZE_MB = _tr('{size} MB')
 
 STRIP_STRIPE_WIDTH = 3
 STRIP_MARGIN = 8
@@ -31,6 +33,13 @@ ROW_MARGIN = 6
 BADGE_PADDING = 5
 # The heading font's size, relative to the window's:
 HEADING_SCALE = 1.4
+
+
+def format_size(byte_count: int) -> str:
+    """Returns a byte count in GB with one decimal, or in whole MB below a GB."""
+    if byte_count >= 1000 ** 3:
+        return SIZE_GB.format(size=f'{byte_count / 1000 ** 3:.1f}')
+    return SIZE_MB.format(size=max(1, round(byte_count / 1000 ** 2)))
 
 
 def dim_label(text: str = '') -> QLabel:

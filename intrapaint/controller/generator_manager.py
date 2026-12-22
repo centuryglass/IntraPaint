@@ -39,8 +39,8 @@ from intrapaint.controller.image_generation.backend_install.backend_launcher imp
 from intrapaint.controller.image_generation.backend_install.comfy_cli_engine import ComfyCliEngine
 from intrapaint.controller.image_generation.backend_install.install_engine import InstallEngine, InstallPlan, \
     InstallProgress, InstallStepId
-from intrapaint.controller.image_generation.backend_install.install_manifest import InstallManifestError, \
-    StarterModel, load_install_manifest
+from intrapaint.controller.image_generation.backend_install.install_manifest import InstallManifest, \
+    InstallManifestError, StarterModel, load_install_manifest
 from intrapaint.controller.image_generation.backend_install.managed_comfyui import WaitResult
 from intrapaint.controller.image_generation.backend_install.model_downloader import DownloadOutcome, \
     DownloadResult, ModelDownloader
@@ -191,24 +191,13 @@ def choose_initial_generator(mode: str, dev: bool, generators: GeneratorSet, bun
     return generators.null
 
 
-def build_install_engines() -> list[InstallEngine]:
-    """Returns the engines the setup window may offer to install with: comfy-cli, from the bundled install manifest.
-    A manifest that won't load is logged, and offers none."""
+def load_bundled_manifest() -> Optional[InstallManifest]:
+    """Returns the bundled install manifest. One that won't load is logged, and returns None."""
     try:
-        return [ComfyCliEngine(load_install_manifest())]
+        return load_install_manifest()
     except InstallManifestError as err:
-        logger.error(f'Backend installs are unavailable: {err}')
-        return []
-
-
-def load_starter_models() -> tuple[StarterModel, ...]:
-    """Returns the starter models in the bundled install manifest. A manifest that won't load is logged, and offers
-    none."""
-    try:
-        return load_install_manifest().models
-    except InstallManifestError as err:
-        logger.error(f'Starter model downloads are unavailable: {err}')
-        return ()
+        logger.error(f'Backend installs and starter model downloads are unavailable: {err}')
+        return None
 
 
 def _answers(target: BackendTarget) -> bool:
@@ -231,8 +220,7 @@ class GeneratorManager(QObject):
                  window_task_runner: Optional[TaskRunner] = None, launcher: Optional[BackendLauncher] = None,
                  installer: Optional[BackendInstaller] = None,
                  install_engines: Optional[Sequence[InstallEngine]] = None,
-                 downloader: Optional[ModelDownloader] = None,
-                 starter_models: Optional[Sequence[StarterModel]] = None) -> None:
+                 downloader: Optional[ModelDownloader] = None) -> None:
         """Builds every generator and the Generation menu. The caller adds `generation_menu` to `menus`, and no
         generator loads until `load_initial_generator`.
 
@@ -269,11 +257,10 @@ class GeneratorManager(QObject):
         installer: BackendInstaller, optional
             Runs the installs the setup window asks for.
         install_engines: Sequence[InstallEngine], optional
-            The engines the setup window may install with. Defaults to `build_install_engines`'s. Tests pass a fake.
+            The engines the setup window may install with. Defaults to comfy-cli, from the bundled install
+            manifest, or none if that won't load. Tests pass a fake.
         downloader: ModelDownloader, optional
             Runs the starter model downloads the setup window asks for. Tests pass one with a fake download.
-        starter_models: Sequence[StarterModel], optional
-            The models the setup window offers to download. Defaults to `load_starter_models`'s.
         """
         super().__init__()
         self._window = window
@@ -296,12 +283,16 @@ class GeneratorManager(QObject):
         self._launcher.log_line.connect(self._launch_output)
         self._launcher.running_changed.connect(self._running_changed)
         self._app_config = app_config
-        self._install_engines = build_install_engines() if install_engines is None else list(install_engines)
+        self._manifest = load_bundled_manifest()
+        self._install_engines: list[InstallEngine] = []
+        if install_engines is not None:
+            self._install_engines = list(install_engines)
+        elif self._manifest is not None:
+            self._install_engines = [ComfyCliEngine(self._manifest)]
         self._installer = BackendInstaller(self) if installer is None else installer
         self._installer.install_started.connect(self._install_started)
         self._installer.install_progress.connect(self._install_progress)
         self._installer.install_finished.connect(self._install_finished)
-        self._starter_models = load_starter_models() if starter_models is None else tuple(starter_models)
         self._downloader = ModelDownloader(self) if downloader is None else downloader
         self._downloader.download_started.connect(self._download_progress)
         self._downloader.download_progress.connect(self._download_progress)
@@ -682,11 +673,13 @@ class GeneratorManager(QObject):
         assert self._generator is not None
         generators = self._generators
         if self._setup_window is None:
+            starter_models = () if self._manifest is None else self._manifest.models
+            model_bases = {} if self._manifest is None else self._manifest.model_bases
             legacy = [generator for generator in (generators.glid_local, generators.glid_web) if generator is not None]
             dev = [generators.test] if self._args.dev or self._generator == generators.test else []
             self._setup_window = GeneratorSetupWindow(self._cache, [generators.sd_webui, generators.sd_comfyui], legacy,
                                                       dev, self._window_task_runner, self._app_config,
-                                                      self._install_engines, self._starter_models)
+                                                      self._install_engines, starter_models, model_bases)
             self._setup_window.use_backend_requested.connect(self._use_backend_from_window)
             self._setup_window.use_generator_requested.connect(self._use_generator_from_window)
             self._setup_window.disconnect_requested.connect(self._disconnect_from_window)

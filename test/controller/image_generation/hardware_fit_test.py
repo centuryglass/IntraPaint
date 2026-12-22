@@ -10,7 +10,7 @@ from intrapaint.controller.image_generation.backend_install.install_manifest imp
 from intrapaint.controller.image_generation.backend_install.machine_profile import GpuInfo, GpuVendor, \
     MachineProfile, OperatingSystem
 from intrapaint.controller.image_generation.hardware_fit import GIB, DeviceKind, FitLevel, FitReason, FitVerdict, \
-    MemoryFigures, assess, assess_bases, figures_from_profile, figures_from_system_stats
+    MemoryFigures, assess, assess_bases, default_starter_model, figures_from_profile, figures_from_system_stats
 from test.base_test_case import IntraPaintTestCase
 
 MIB = 1024 ** 2
@@ -140,6 +140,34 @@ class HardwareFitTest(IntraPaintTestCase):
             with self.subTest(base=base, vram_bytes=vram_bytes):
                 self.assertEqual(self._assess(MemoryFigures(16 * GIB, vram_bytes, DeviceKind.DISCRETE_GPU), base),
                                  verdict)
+
+    def test_default_starter_model(self) -> None:
+        """SDXL's model is the default only where its verdict is fine and both memory figures are known, and SD1.5's is
+        everywhere else."""
+        sd15, sdxl = self.manifest.models
+        self.assertEqual((sd15.base, sdxl.base), (ModelBase.SD15, ModelBase.SDXL))
+        cases = (('NVIDIA 8 GB', _linux(REPORTED_16_GB, _nvidia(8 * GIB)), Accelerator.NVIDIA, sdxl),
+                 ('NVIDIA 4 GB', _linux(REPORTED_16_GB, _nvidia(4 * GIB)), Accelerator.NVIDIA, sd15),
+                 ('CPU', _linux(REPORTED_16_GB, _nvidia(8 * GIB)), Accelerator.CPU, sd15),
+                 ('Unknown RAM', _linux(None, _nvidia(8 * GIB)), Accelerator.NVIDIA, sd15),
+                 ('Unknown VRAM', _linux(REPORTED_16_GB, _nvidia(None)), Accelerator.NVIDIA, sd15),
+                 ('4 GB RAM', _linux(REPORTED_4_GB, _nvidia(8 * GIB)), Accelerator.NVIDIA, sd15))
+        for name, profile, accelerator, expected in cases:
+            for models in ((sd15, sdxl), (sdxl, sd15)):
+                with self.subTest(name, first=models[0].id):
+                    figures = figures_from_profile(profile, accelerator)
+                    self.assertEqual(default_starter_model(models, figures, self.manifest.model_bases), expected)
+
+    def test_default_starter_model_ties(self) -> None:
+        """The first of two models with the same base wins, and no models give no default."""
+        sd15, sdxl = self.manifest.models
+        models = [sd15, sd15.model_copy(update={'id': 'sd15-2'}), sdxl, sdxl.model_copy(update={'id': 'sdxl-2'})]
+        fine = MemoryFigures(REPORTED_16_GB, 8 * GIB, DeviceKind.DISCRETE_GPU)
+        cpu = MemoryFigures(REPORTED_16_GB, None, DeviceKind.CPU)
+        for figures, expected in ((fine, sdxl), (cpu, sd15)):
+            with self.subTest(device=figures.device):
+                self.assertEqual(default_starter_model(models, figures, self.manifest.model_bases), expected)
+                self.assertIsNone(default_starter_model([], figures, self.manifest.model_bases))
 
     def test_figures_from_profile(self) -> None:
         """Each accelerator reads the matching GPU's VRAM, keeps the profile's RAM, and classifies the device."""

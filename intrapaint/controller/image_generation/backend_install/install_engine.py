@@ -17,7 +17,7 @@ from intrapaint.controller.image_generation.backend_install.machine_profile impo
 
 if TYPE_CHECKING:
     # `install_manifest` imports this module, and `hardware_fit` imports `install_manifest`:
-    from intrapaint.controller.image_generation.backend_install.install_manifest import ModelBase
+    from intrapaint.controller.image_generation.backend_install.install_manifest import ModelBase, StarterModel
     from intrapaint.controller.image_generation.hardware_fit import FitVerdict
 
 COMFY_CLI_ENGINE_ID = 'comfy-cli'
@@ -69,7 +69,10 @@ class InstallStep:
 
 @dataclass(frozen=True)
 class InstallPlan:
-    """What an install would do. Byte counts other than `free_bytes` are estimates."""
+    """What an install would do. Byte counts other than `free_bytes` are estimates.
+
+    `download_bytes` and `disk_bytes` are the engine's own, without `starter_model`, which the `total_` properties add.
+    """
     engine_id: str
     platform: Platform
     """The platform the plan installs for, the one the profile it was made from describes."""
@@ -82,11 +85,27 @@ class InstallPlan:
     """Free space on the drive that would hold `target_dir`, measured when the plan was made."""
     fit: Mapping['ModelBase', 'FitVerdict']
     """How well the install could run each model base, from `hardware_fit.assess_bases` for `accelerator`."""
+    starter_model: Optional['StarterModel'] = None
+    """The model to download once the install succeeds, or None. The UI sets it, and engines ignore it."""
+
+    @property
+    def total_download_bytes(self) -> int:
+        """Returns the download size of the install and its starter model."""
+        return self.download_bytes + self._starter_model_bytes
+
+    @property
+    def total_disk_bytes(self) -> int:
+        """Returns the space the install and its starter model take."""
+        return self.disk_bytes + self._starter_model_bytes
 
     @property
     def has_enough_disk(self) -> bool:
-        """Returns whether the target's drive had room for the install when the plan was made."""
-        return self.free_bytes >= self.disk_bytes
+        """Returns whether the target's drive had room for the install and its starter model when the plan was made."""
+        return self.free_bytes >= self.total_disk_bytes
+
+    @property
+    def _starter_model_bytes(self) -> int:
+        return 0 if self.starter_model is None else self.starter_model.file.size
 
 
 @dataclass(frozen=True)

@@ -405,6 +405,25 @@ class PendingInstallTest(IntraPaintTestCase):
             with self.subTest(value=value), self.assertLogs(managed_comfyui.logger, 'WARNING'):
                 self.assertIsNone(pending_install({INSTALL_PENDING_KEY: value}))
 
+    def test_starter_model_round_trip(self) -> None:
+        """The starter model's ID reads back, and is left out of the stored dict when there is none."""
+        for model_id in ('dreamshaper-8-lcm', None):
+            with self.subTest(model_id=model_id):
+                pending = PendingInstall('comfy-cli', Path('/installs/comfyui'), Accelerator.CPU, model_id)
+                install = new_install_dict(pending, 8190)
+                self.assertEqual('starter_model' in install[INSTALL_PENDING_KEY], model_id is not None)
+                self.assertEqual(pending_install(install), pending)
+
+    def test_malformed_starter_model_keeps_pending(self) -> None:
+        """A starter model that isn't a non-empty string reads as none, with a warning, and the install stays
+        pending."""
+        pending = PendingInstall('comfy-cli', Path('/installs/comfyui'), Accelerator.CPU)
+        for value in ('', 3, ['dreamshaper-8-lcm']):
+            install = new_install_dict(pending, 8190)
+            install[INSTALL_PENDING_KEY]['starter_model'] = value
+            with self.subTest(value=value), self.assertLogs(managed_comfyui.logger, 'WARNING'):
+                self.assertEqual(pending_install(install), pending)
+
     def test_completed_install(self) -> None:
         """A finished install gets `install_dict`'s keys, keeps its port, switches and model folders, and drops its
         pending install."""

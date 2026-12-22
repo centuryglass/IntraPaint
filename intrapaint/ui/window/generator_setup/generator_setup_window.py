@@ -21,8 +21,9 @@ start only while the window is visible: a timer starts a status round whenever n
 checks it, showing the add page scans this computer, and opening a launchable install's Models section scans it for
 model folders to suggest, once per window show.
 """
+import logging
 from functools import partial
-from typing import Any, Optional, Sequence
+from typing import Any, Mapping, Optional, Sequence
 
 from PySide6.QtCore import QSize, Qt, QTimer, QUrl, Signal, SignalInstance
 from PySide6.QtGui import QDesktopServices, QHideEvent, QIcon, QShowEvent
@@ -30,18 +31,19 @@ from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLayout, QScrol
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
-from intrapaint.config.saved_backends import BackendTarget, KIND_COMFYUI, KIND_LABELS, KIND_WEBUI, load_backends, \
-    remove_backend, save_backend
+from intrapaint.config.saved_backends import BackendTarget, KIND_COMFYUI, KIND_LABELS, KIND_WEBUI, SavedBackend, \
+    load_backends, remove_backend, save_backend
 from intrapaint.controller.image_generation.backend_detection import CheckResult, FoundBackend, check_backend, \
     entry_environments, entry_install_path, save_found, save_server
 from intrapaint.controller.image_generation.backend_install.backend_installer import InstallOutcome, InstallResult
 from intrapaint.controller.image_generation.backend_install.install_engine import InstallEngine, InstallPlan, \
     InstallProgress
-from intrapaint.controller.image_generation.backend_install.install_manifest import StarterModel
+from intrapaint.controller.image_generation.backend_install.install_manifest import BaseRequirements, \
+    ModelBase, StarterModel
 from intrapaint.controller.image_generation.backend_install.managed_comfyui import INSTALL_LAUNCH_COMMAND_KEY, \
-    INSTALL_OWNER_KEY, completed_install
+    INSTALL_OWNER_KEY, completed_install, pending_install
 from intrapaint.controller.image_generation.backend_install.model_downloader import DownloadOutcome, \
-    DownloadProgress, DownloadResult
+    DownloadProgress
 from intrapaint.controller.image_generation.backend_install.model_folders import INSTALL_MODEL_FOLDERS_KEY, \
     delete_model_paths_file, install_model_sources
 from intrapaint.controller.image_generation.backend_status import BackendState, BackendStatus, probe_backend
@@ -57,10 +59,12 @@ from intrapaint.ui.window.generator_setup.backend_rows import ListRow, display_a
 from intrapaint.ui.window.generator_setup.backend_row_state import InstallPhase, RowStates
 from intrapaint.ui.window.generator_setup.found_backends_card import VARIANT_LABELS, entry_name
 from intrapaint.ui.window.generator_setup.install_plan_page import (InstallPlanPage, engine_for, planned_entry,
-                                                                    resume_plan)
+                                                                    resume_plan, starter_model_for_id)
 from intrapaint.ui.window.generator_setup.launch_settings import accelerator_text
 from intrapaint.util.result_task import ResultTaskHolder, TaskRunner
 from intrapaint.util.shared_constants import APP_ICON_PATH
+
+logger = logging.getLogger(__name__)
 
 # The QCoreApplication.translate context for strings in this file
 TR_ID = 'ui.window.generator_setup.generator_setup_window'
@@ -112,7 +116,8 @@ class GeneratorSetupWindow(QWidget):
     def __init__(self, cache: Cache, sd_generators: list[SDGenerator], other_generators: list[ImageGenerator],
                  dev_generators: Optional[list[ImageGenerator]] = None, task_runner: Optional[TaskRunner] = None,
                  app_config: Optional[AppConfig] = None, install_engines: Sequence[InstallEngine] = (),
-                 starter_models: Sequence[StarterModel] = ()) -> None:
+                 starter_models: Sequence[StarterModel] = (),
+                 model_bases: Optional[Mapping[ModelBase, BaseRequirements]] = None) -> None:
         """Builds the window. It reads and writes `Cache.BACKENDS`, and lists generators without saved entries.
 
         Parameters
@@ -132,12 +137,16 @@ class GeneratorSetupWindow(QWidget):
         install_engines: Sequence[InstallEngine], optional
             The engines the add page may offer to install with. Without any, it offers no install.
         starter_models: Sequence[StarterModel], optional
-            The models a launchable install's Models section offers to download.
+            The models a launchable install's Models section and the install plan page offer to download.
+        model_bases: Mapping[ModelBase, BaseRequirements], optional
+            The memory each model base needs, which the plan page's default model follows. Required for every base in
+            `starter_models` when installs are offered.
         """
         super().__init__()
         self.setWindowTitle(GEN_SETUP_WINDOW_TITLE)
         self.setWindowIcon(QIcon(APP_ICON_PATH))
         self._cache = cache
+        self._starter_models = tuple(starter_models)
         self._sd_generators = list(sd_generators)
         self._other_rows: list[ListRow] = []
         for index, generator in enumerate(list(other_generators) + list(dev_generators or [])):
@@ -176,7 +185,8 @@ class GeneratorSetupWindow(QWidget):
         self._pages.addWidget(self._backend_page)
         self._pages.addWidget(self._add_page)
         assert app_config is not None or len(install_engines) == 0, 'Installs need the AppConfig'
-        self._plan_page = InstallPlanPage(app_config, cache) if app_config is not None else None
+        self._plan_page = None if app_config is None else InstallPlanPage(app_config, cache, starter_models,
+                                                                          model_bases or {})
         if self._plan_page is not None:
             self._plan_page.back_requested.connect(self._leave_plan_page)
             self._plan_page.connect_requested.connect(self._show_connect_card)
@@ -317,8 +327,9 @@ class GeneratorSetupWindow(QWidget):
             self._backend_page.refresh_log()
 
     def show_install_finished(self, key: str, outcome: InstallOutcome) -> None:
-        """Shows how an install ended. Success gives the entry its launch command and asks to start it, opening the
-        Models section if it has no model folders. Failure opens the Log. An entry removed since is ignored."""
+        """Shows how an install ended. Success gives the entry its launch command and asks to start it, then to
+        download its starter model. That opens the Models section, as does having no model folders. Failure opens the
+        Log. An entry removed since is ignored."""
         row = self._rows.get(key)
         if row is None:
             return
@@ -326,12 +337,16 @@ class GeneratorSetupWindow(QWidget):
         entry = row.entry
         if outcome.result == InstallResult.SUCCEEDED and entry is not None and entry.install is not None \
                 and outcome.installed is not None:
+            # `completed_install` drops the pending install, which holds the starter model's ID:
+            model = self._pending_starter_model(entry)
             entry.install = completed_install(entry.install, outcome.installed)
             save_backend(self._cache, entry)
             self._rebuild_list()
-            if key == self._selected_key and len(install_model_sources(entry.install)) == 0:
+            if key == self._selected_key and (model is not None or len(install_model_sources(entry.install)) == 0):
                 self._backend_page.models_section().set_expanded(True)
             self.start_requested.emit(key)
+            if model is not None:
+                self.download_model_requested.emit(key, model)
         elif outcome.result == InstallResult.FAILED and key == self._selected_key:
             self._backend_page.log_section().set_expanded(True)
         self._refresh()
@@ -343,13 +358,13 @@ class GeneratorSetupWindow(QWidget):
             self._refresh()
 
     def show_download_finished(self, key: str, outcome: DownloadOutcome) -> None:
-        """Shows how a starter model download ended. After success, checks the row again so its checkpoint count
-        updates."""
+        """Shows how a starter model download ended, and checks the row again: a success changes its checkpoint
+        count, and any end can bring back the check for no checkpoints."""
         if key not in self._rows:
             return
         self._row_states[key].download_finished(outcome)
         self._refresh()
-        if outcome.result == DownloadResult.SUCCEEDED and key == self._selected_key:
+        if key == self._selected_key:
             self.check_selected()
 
     def show_plan_page(self, entry_id: str = '') -> None:
@@ -440,7 +455,8 @@ class GeneratorSetupWindow(QWidget):
         state.checkpoint_count = check.checkpoint_count
         state.checks = build_checks(check, url, display_address(url), kind_label, install_path,
                                          launchable=row.kind == KIND_COMFYUI and INSTALL_LAUNCH_COMMAND_KEY in install,
-                                         is_webui=row.kind == KIND_WEBUI, owner=owner if isinstance(owner, str) else '')
+                                         is_webui=row.kind == KIND_WEBUI, owner=owner if isinstance(owner, str) else '',
+                                         downloading=state.download is not None)
         if key == self._selected_key:
             self._refresh_page()
 
@@ -562,7 +578,8 @@ class GeneratorSetupWindow(QWidget):
         row = self._rows.get(self._selected_key)
         if row is None or row.entry is None:
             return
-        plan = resume_plan(self._add_page.offered_engines, self._add_page.machine_profile, row.entry)
+        plan = resume_plan(self._add_page.offered_engines, self._add_page.machine_profile, row.entry,
+                           self._starter_models)
         if plan is None:
             self.show_plan_page(row.key)
         else:
@@ -636,6 +653,17 @@ class GeneratorSetupWindow(QWidget):
         return QSize(metrics.averageCharWidth() * LIST_WIDTH_CHARS * 3, metrics.height() * 30)
 
     # Helpers:
+
+    def _pending_starter_model(self, entry: SavedBackend) -> Optional[StarterModel]:
+        """Returns the starter model an entry's pending install downloads once it succeeds, or None. Logs a warning
+        for one that is no longer offered."""
+        pending = pending_install(entry.install)
+        if pending is None or pending.starter_model_id is None:
+            return None
+        model = starter_model_for_id(self._starter_models, pending.starter_model_id)
+        if model is None:
+            logger.warning(f'Starter model {pending.starter_model_id} is no longer offered, so it is not downloaded')
+        return model
 
     def row_key_for_generator(self, generator: ImageGenerator) -> str:
         """Returns the key of the row a generator is using, or '' if it has none, such as the null generator."""
