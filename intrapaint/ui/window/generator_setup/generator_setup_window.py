@@ -179,6 +179,7 @@ class GeneratorSetupWindow(QWidget):
         self._plan_page = InstallPlanPage(app_config, cache) if app_config is not None else None
         if self._plan_page is not None:
             self._plan_page.back_requested.connect(self._leave_plan_page)
+            self._plan_page.connect_requested.connect(self._show_connect_card)
             self._plan_page.install_confirmed.connect(self._confirm_install)
             self._pages.addWidget(self._plan_page)
         scroll_area = QScrollArea()
@@ -573,6 +574,11 @@ class GeneratorSetupWindow(QWidget):
             self.select_row(self._plan_page.entry_id)
         else:
             self.show_add_page()
+
+    def _show_connect_card(self) -> None:
+        """Shows the add page, ready to enter a server's address."""
+        self.show_add_page()
+        self._add_page.url_field.setFocus()
 
     def _confirm_install(self, plan: InstallPlan) -> None:
         """Saves the entry a confirmed install runs for, with its pending install, shows its page, and asks to run

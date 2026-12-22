@@ -4,6 +4,9 @@ The page plans with `InstallEngine.plan`, which runs no command, each time the l
 again on Install to measure free space. It saves no backend: Install emits `install_confirmed` with the plan, and
 `GeneratorSetupWindow` saves the entry `planned_entry` returns and asks `GeneratorManager` to run it. "Change..." writes
 the chosen folder to `AppConfig.BACKEND_INSTALL_DIR`, the root later installs go under too.
+
+When the plan's verdict for `ModelBase.SD15` isn't fine, a strip below the sizes says why, with a link that emits
+`connect_requested`. The strip is only a warning: Install stays enabled.
 """
 from pathlib import Path
 from typing import Any, Mapping, Optional, Sequence
@@ -18,11 +21,15 @@ from intrapaint.config.cache import Cache
 from intrapaint.config.saved_backends import KIND_COMFYUI, KIND_LABELS, SavedBackend, load_backends
 from intrapaint.controller.image_generation.backend_install.install_engine import Accelerator, InstallEngine, \
     InstallPlan, default_accelerator
+from intrapaint.controller.image_generation.backend_install.install_manifest import ModelBase
 from intrapaint.controller.image_generation.backend_install.machine_profile import MachineProfile
 from intrapaint.controller.image_generation.backend_install.managed_comfyui import INSTALL_FOLDER_NAME, \
     INSTALL_PORT_KEY, PendingInstall, new_install_dict, next_install_dir, next_install_port, pending_install
 from intrapaint.ui.button_weight import ButtonWeight, set_button_weight
-from intrapaint.ui.window.generator_setup.backend_list_widgets import STRIP_MARGIN, dim_label, heading_label
+from intrapaint.ui.widget.status_dot import warning_color
+from intrapaint.ui.window.generator_setup.backend_list_widgets import STRIP_MARGIN, StatusStrip, dim_label, \
+    heading_label
+from intrapaint.ui.window.generator_setup.fit_messages import plan_page_message
 from intrapaint.util.layout import add_layout
 
 # The QCoreApplication.translate context for strings in this file
@@ -51,6 +58,7 @@ PLAN_NOTE = _tr('Installs a private Python, ComfyUI and PyTorch in this folder, 
 NOT_ENOUGH_SPACE = _tr('This drive needs {needed} free for the install, and has {free}. Choose another location, or '
                        'free some space.')
 PLAN_FAILED = _tr('IntraPaint could not plan an install here: {error}')
+CONNECT_LINK = _tr('Connect to a server instead')
 BACK_BUTTON = _tr('Back')
 INSTALL_BUTTON = _tr('Install')
 
@@ -118,6 +126,8 @@ class InstallPlanPage(QWidget):
     """Shows an install's plan, lets the user change its location and accelerator, and confirms it."""
 
     back_requested = Signal()
+    connect_requested = Signal()
+    """The hardware warning's "Connect to a server instead"."""
     install_confirmed = Signal(object)
     """The `InstallPlan` the user confirmed, planned again just before."""
 
@@ -166,6 +176,18 @@ class InstallPlanPage(QWidget):
             self._size_labels[label] = value
         card_layout.addRow(dim_label(PLAN_NOTE))
         layout.addWidget(card)
+        self.fit_strip = StatusStrip()
+        self.fit_strip.button.setVisible(False)
+        self.connect_link = QLabel(f'<a href="#">{CONNECT_LINK}</a>')
+        self.connect_link.setTextFormat(Qt.TextFormat.RichText)
+        self.connect_link.setTextInteractionFlags(Qt.TextInteractionFlag.LinksAccessibleByMouse
+                                                  | Qt.TextInteractionFlag.LinksAccessibleByKeyboard)
+        self.connect_link.linkActivated.connect(self.connect_requested)
+        strip_layout = self.fit_strip.layout()
+        assert strip_layout is not None
+        strip_layout.addWidget(self.connect_link)
+        self.fit_strip.setVisible(False)
+        layout.addWidget(self.fit_strip)
         self._message = dim_label()
         self._message.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         layout.addWidget(self._message)
@@ -243,7 +265,8 @@ class InstallPlanPage(QWidget):
         self._replan()
 
     def _replan(self) -> None:
-        """Plans the install for the shown location and accelerator, and shows its sizes, or why it can't start."""
+        """Plans the install for the shown location and accelerator, and shows its sizes and hardware warning, or why
+        it can't start."""
         if self._engine is None or self._profile is None:
             return
         self.location_field.setText(str(self._target_dir))
@@ -255,6 +278,7 @@ class InstallPlanPage(QWidget):
             self._plan = None
             self._message.setText(PLAN_FAILED.format(error=err))
             self._message.setVisible(True)
+            self.fit_strip.setVisible(False)
             self.install_button.setEnabled(False)
             for value in self._size_labels.values():
                 value.setText('')
@@ -263,6 +287,10 @@ class InstallPlanPage(QWidget):
         self._size_labels[DOWNLOAD_LABEL].setText(ABOUT_SIZE.format(size=format_size(plan.download_bytes)))
         self._size_labels[DISK_LABEL].setText(ABOUT_SIZE.format(size=format_size(plan.disk_bytes)))
         self._size_labels[FREE_LABEL].setText(format_size(plan.free_bytes))
+        warning = plan_page_message(plan.fit[ModelBase.SD15])
+        if warning is not None:
+            self.fit_strip.set_state(warning.title, warning.detail, warning_color())
+        self.fit_strip.setVisible(warning is not None)
         self._message.setText('' if plan.has_enough_disk else NOT_ENOUGH_SPACE.format(
             needed=format_size(plan.disk_bytes), free=format_size(plan.free_bytes)))
         self._message.setVisible(self._message.text() != '')
