@@ -9,6 +9,7 @@ from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.config_entry import RangeKey
 from intrapaint.config.key_config import KeyConfig
+from intrapaint.help.generated_help_ids import HelpIds
 from intrapaint.image.brush.qt_paint_brush import QtPaintBrush
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.tools.base_tool import ToolGroup
@@ -45,6 +46,7 @@ class SelectionBrushTool(BrushTool):
     """Selects image content for image generation or editing."""
 
     TOOL_GROUP = ToolGroup.SELECTION
+    HELP_ID = HelpIds.TOOL_SELECTION_BRUSH
     # Selection tools also drag context pins, which are generation area markers:
     CANVAS_EXTRAS = frozenset({CanvasExtraCategory.SELECTION, CanvasExtraCategory.GENERATION_AREA})
 

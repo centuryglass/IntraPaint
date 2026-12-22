@@ -8,6 +8,7 @@ from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.config_entry import RangeKey
 from intrapaint.config.key_config import KeyConfig
+from intrapaint.help.generated_help_ids import HelpIds
 from intrapaint.image.brush.sample_source import MergedSampleSource
 from intrapaint.image.brush.smudge_brush import SmudgeBrush
 from intrapaint.image.layers.image_stack import ImageStack
@@ -38,6 +39,8 @@ SMUDGE_CONTROL_HINT = _tr('{left_mouse_icon}: smudge')
 
 class SmudgeTool(BrushTool):  # type: ignore
     """Implements image smudge operations."""
+
+    HELP_ID = HelpIds.TOOL_SMUDGE
 
     def __init__(self, image_stack: ImageStack, image_viewer: ImageViewer, app_config: AppConfig, cache: Cache,
                  key_config: KeyConfig) -> None:

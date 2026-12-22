@@ -10,6 +10,7 @@ from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.generation_area_controller import record_generation_area_size
+from intrapaint.help.generated_help_ids import HelpIds
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.tools.base_tool import BaseTool, ToolGroup
 from intrapaint.ui.canvas_extras import CanvasExtraCategory
@@ -70,6 +71,7 @@ class GenerationAreaTool(BaseTool):
     """
 
     TOOL_GROUP = ToolGroup.GENERATION
+    HELP_ID = HelpIds.TOOL_GENERATION_AREA
     CANVAS_EXTRAS = frozenset({CanvasExtraCategory.GENERATION_AREA})
 
     def __init__(self, image_stack: ImageStack, image_viewer: ImageViewer, app_config: AppConfig, cache: Cache,

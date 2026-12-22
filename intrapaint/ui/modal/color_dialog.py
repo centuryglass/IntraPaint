@@ -9,6 +9,7 @@ from PySide6.QtWidgets import QDialog, QVBoxLayout, QHBoxLayout, QApplication, Q
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.help.help_id import set_help_exempt
 from intrapaint.ui.widget.color_picker.color_comparison import ColorComparison
 from intrapaint.ui.modal.modal_parent import modal_parent
 from intrapaint.ui.widget.color_picker.color_picker_parts import ColorPickerParts
@@ -66,6 +67,8 @@ class ColorDialog(QDialog):
 
         # noinspection PyTypeChecker
         self._button_box = QDialogButtonBox(QDialogButtonBox.StandardButton.Cancel | QDialogButtonBox.StandardButton.Ok)
+        for button in self._button_box.buttons():
+            set_help_exempt(button)
         self._button_box.accepted.connect(self.accept)
         self._button_box.rejected.connect(self.reject)
         self._layout.addWidget(self._button_box)

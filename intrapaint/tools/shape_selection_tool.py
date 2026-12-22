@@ -8,6 +8,7 @@ from PySide6.QtWidgets import QWidget, QApplication
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
+from intrapaint.help.generated_help_ids import HelpIds
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.tools.base_tool import BaseTool, ToolGroup
 from intrapaint.tools.context_pin_dragger import ContextPinDragger, context_pin_control_hint
@@ -42,6 +43,7 @@ class ShapeSelectionTool(ShapeDragTool):
     """Select or deselect rectangular or ellipsoid areas."""
 
     TOOL_GROUP = ToolGroup.SELECTION
+    HELP_ID = HelpIds.TOOL_SHAPE_SELECTION
     # Selection tools also drag context pins, which are generation area markers:
     CANVAS_EXTRAS = frozenset({CanvasExtraCategory.SELECTION, CanvasExtraCategory.GENERATION_AREA})
 

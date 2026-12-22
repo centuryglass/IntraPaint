@@ -8,6 +8,7 @@ from PySide6.QtWidgets import QApplication, QWidget
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
+from intrapaint.help.generated_help_ids import HelpIds
 from intrapaint.image.brush.clone_stamp_brush import CloneStampBrush
 from intrapaint.image.brush.sample_source import MergedSampleSource
 from intrapaint.image.layers.image_stack import ImageStack
@@ -45,6 +46,8 @@ SOURCE_MODE_STATIC = 'fixed_position'
 
 class CloneStampTool(QtPaintBrushTool):
     """Use brush strokes to transfer image content over an offset."""
+
+    HELP_ID = HelpIds.TOOL_CLONE_STAMP
 
     def __init__(self, image_stack: ImageStack, image_viewer: ImageViewer, app_config: AppConfig, cache: Cache,
                  key_config: KeyConfig) -> None:

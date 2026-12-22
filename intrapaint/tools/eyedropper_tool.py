@@ -10,6 +10,7 @@ from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.config import ConfigRef
 from intrapaint.config.key_config import KeyConfig
+from intrapaint.help.generated_help_ids import HelpIds
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.image.layers.image_stack_queries import image_stack_color_at_point
 from intrapaint.tools.base_tool import BaseTool
@@ -37,6 +38,8 @@ EYEDROPPER_CONTROL_HINT = _tr('{left_mouse_icon}: pick color - {right_mouse_icon
 
 class EyedropperTool(BaseTool):
     """Lets the user select colors from the scene or pick a color."""
+
+    HELP_ID = HelpIds.TOOL_EYEDROPPER
 
     def __init__(self, image_stack: ImageStack, app_config: AppConfig, cache: Cache, key_config: KeyConfig) -> None:
         super().__init__(KeyConfig.EYEDROPPER_TOOL_KEY, EYEDROPPER_LABEL, EYEDROPPER_TOOLTIP,

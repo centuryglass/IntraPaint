@@ -36,6 +36,7 @@ from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.config import ConfigRef
 from intrapaint.config.key_config import KeyConfig
+from intrapaint.help.help_id import set_help_id
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.controller.image_generation.generation_session import GenerationSession
@@ -222,6 +223,9 @@ class MainWindow(QMainWindow):
                                                   spec.toggle_key,
                                                   hotkey_filter if spec.toggle_key is not None else None)
             self._docks[spec.dock_id].removed_changed.connect(self.removed_docks_changed)
+            # The dock's rail button copies its ID:
+            set_help_id(self._docks[spec.dock_id], spec.help_id)
+            set_help_id(self._docks[spec.dock_id].toggleViewAction(), spec.help_id)
         self._rails = DockRails(self, app_state, app_config, cache, key_config)
         self._rail_drag = RailDrag(self, self._rails, self._rails.sync)
         for dock in self.docks:

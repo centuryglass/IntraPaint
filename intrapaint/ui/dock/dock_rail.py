@@ -30,6 +30,8 @@ from intrapaint.config.cache import Cache
 from intrapaint.config.config import ConfigRef
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.tool_controller import ToolController
+from intrapaint.help.help_definitions import help_id_for_config_key
+from intrapaint.help.help_id import get_help_id, set_help_id
 from intrapaint.ui.ink_style import set_primary_button
 from intrapaint.ui.layout.panel_fit import held_weakly
 from intrapaint.ui.widget.shortcut_tooltip import set_shortcut_tooltip
@@ -156,6 +158,9 @@ class RailButton(QToolButton):
         self.setToolTip('')
         self._refresh_tooltip = set_shortcut_tooltip(self, key_config, dock.windowTitle(),
                                                      dock.shortcut_config_key, held_weakly(self._tooltip_description))
+        help_id = get_help_id(dock)
+        if help_id is not None:
+            set_help_id(self, help_id)
         dock.visibilityChanged.connect(self.setChecked)
         dock.visibilityChanged.connect(self._badge_changed)
         dock.badge_changed.connect(self._badge_changed)
@@ -765,6 +770,7 @@ class DockRails(QObject):
         self._generate_button.setIconSize(QSize(SIDE_ICON_SIZE, SIDE_ICON_SIZE))
         set_primary_button(self._generate_button)
         set_shortcut_tooltip(self._generate_button, key_config, GENERATE_BUTTON_TOOLTIP, KeyConfig.GENERATE_SHORTCUT)
+        set_help_id(self._generate_button, help_id_for_config_key(KeyConfig.GENERATE_SHORTCUT))
         self._generate_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self._generate_button.hide()
         app_state.set_enabled_states(self._generate_button, [APP_STATE_EDITING])

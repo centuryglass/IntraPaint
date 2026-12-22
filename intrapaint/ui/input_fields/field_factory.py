@@ -143,7 +143,7 @@ def create_control_widget(config: Config, key: str, connect_to_config: bool = Tr
     entry = config.get_entry(key)
     control_widget = create_input_widget(entry, multi_line, False,
                                          lambda option: config.get_option_display(key, option))
-    set_help_id(control_widget, help_id_for_config_key(key))
+    set_help_id(control_widget, help_id_for_config_key(key), covers_children=True)
     if not isinstance(control_widget, ComboBox) or control_widget.findData(entry.get_value()) >= 0:
         control_widget.setValue(entry.get_value())
     if isinstance(control_widget, CheckBox):

@@ -6,8 +6,11 @@ from PySide6.QtWidgets import QMainWindow
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.menus.tools_menu import ToolsMenu, MENU_TOOLS, TOOL_GROUPS, key_text
 from intrapaint.controller.tool_controller import ToolController
+from intrapaint.help.help_definitions import help_entry
+from intrapaint.help.help_id import get_help_id
 from intrapaint.tools.base_tool import BaseTool
 from intrapaint.tools.generation_area_tool import GenerationAreaTool
+from intrapaint.ui.widget.tool_button import ToolButton
 from intrapaint.util.application_state import APP_STATE_EDITING, APP_STATE_NO_IMAGE
 from intrapaint.util.menu_builder import MenuBuilder
 from test.tools.tool_test_case import ToolTestCase
@@ -61,6 +64,15 @@ class ToolsMenuTest(ToolTestCase):
         self.assertEqual(len([key for key in layout if key != SEPARATOR]), len(self.controller.tools))
         self.assertNotIn(KeyConfig.GENERATION_AREA_TOOL_KEY, layout)
         self.assertTrue(self.menus.get_menu(MENU_TOOLS).menuAction().isVisible())
+
+    def test_tools_share_their_help_entries(self) -> None:
+        """A tool's menu entry and button have its own help entry, titled with the tool's label."""
+        for tool in self.controller.tools:
+            with self.subTest(tool=tool.label):
+                assert tool.HELP_ID is not None
+                self.assertEqual(help_entry(tool.HELP_ID).title, tool.label)
+                self.assertEqual(get_help_id(self.menu.tool_action(tool)), tool.HELP_ID)
+                self.assertEqual(get_help_id(ToolButton(tool, self.app_config, self.key_config)), tool.HELP_ID)
 
     def test_entries_follow_the_active_tool(self) -> None:
         """Triggering an entry activates its tool, and the check mark follows the active tool however it changes."""

@@ -17,6 +17,7 @@ from PySide6.QtWidgets import QApplication, QWidget
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
+from intrapaint.help.generated_help_ids import HelpIds
 from intrapaint.ui.panel.color_panel import ColorDockPanel
 from intrapaint.ui.panel.layer_ui.layer_panel import LayerPanel
 from intrapaint.ui.panel.tool_panel import ToolPanel
@@ -82,6 +83,7 @@ class PanelContext:
 class DockSpec:
     """One dock panel's declaration.
 
+    `help_id` names the panel's reference entry, which every button or menu entry that opens the panel shares.
     `toggle_key` is the `KeyConfig` key that toggles the dock, if any. `factory` builds the dock's content at startup,
     or is None if other code supplies it with `PanelDock.set_content`. `removable` is whether the user can remove the
     dock (`PanelDock.set_removed`), and `removed_by_default` whether it starts removed, on first run and under a saved
@@ -89,6 +91,7 @@ class DockSpec:
     """
     dock_id: DockID
     title: str
+    help_id: str
     icon_path: str
     toggle_key: Optional[str]
     group: DockGroup
@@ -130,15 +133,16 @@ def _build_navigation_panel(context: PanelContext) -> QWidget:
 
 # Every dock, in first-run tab order within each group. `MainWindow.docks` follows this order.
 DOCK_SPECS: tuple[DockSpec, ...] = (
-    DockSpec(DockID.TOOLS, TOOLS_DOCK_TITLE, f'{_ICON_DIR}/wrench.svg', KeyConfig.SELECT_TOOL_TAB,
-             DockGroup.UPPER, _build_tools_panel, removable=False),
-    DockSpec(DockID.GENERATION, GENERATION_DOCK_TITLE, f'{_ICON_DIR}/sparkle.svg', KeyConfig.SELECT_GENERATOR_TAB,
-             DockGroup.UPPER, None),
-    DockSpec(DockID.CONTROLNET, CONTROLNET_DOCK_TITLE, f'{_ICON_DIR}/hex.svg', KeyConfig.SELECT_CONTROLNET_TAB,
-             DockGroup.UPPER, None),
-    DockSpec(DockID.LAYERS, LAYERS_DOCK_TITLE, f'{_ICON_DIR}/layers.svg', KeyConfig.SHOW_LAYER_MENU_SHORTCUT,
-             DockGroup.LOWER, _build_layers_panel),
-    DockSpec(DockID.COLOR, COLOR_DOCK_TITLE, f'{_ICON_DIR}/colors.svg', None, DockGroup.LOWER, _build_color_panel),
-    DockSpec(DockID.NAVIGATION, NAVIGATION_DOCK_TITLE, f'{_ICON_DIR}/navigation.svg',
+    DockSpec(DockID.TOOLS, TOOLS_DOCK_TITLE, HelpIds.PANEL_TOOLS, f'{_ICON_DIR}/wrench.svg',
+             KeyConfig.SELECT_TOOL_TAB, DockGroup.UPPER, _build_tools_panel, removable=False),
+    DockSpec(DockID.GENERATION, GENERATION_DOCK_TITLE, HelpIds.PANEL_GENERATION, f'{_ICON_DIR}/sparkle.svg',
+             KeyConfig.SELECT_GENERATOR_TAB, DockGroup.UPPER, None),
+    DockSpec(DockID.CONTROLNET, CONTROLNET_DOCK_TITLE, HelpIds.PANEL_CONTROLNET, f'{_ICON_DIR}/hex.svg',
+             KeyConfig.SELECT_CONTROLNET_TAB, DockGroup.UPPER, None),
+    DockSpec(DockID.LAYERS, LAYERS_DOCK_TITLE, HelpIds.PANEL_LAYERS, f'{_ICON_DIR}/layers.svg',
+             KeyConfig.SHOW_LAYER_MENU_SHORTCUT, DockGroup.LOWER, _build_layers_panel),
+    DockSpec(DockID.COLOR, COLOR_DOCK_TITLE, HelpIds.PANEL_COLOR, f'{_ICON_DIR}/colors.svg', None, DockGroup.LOWER,
+             _build_color_panel),
+    DockSpec(DockID.NAVIGATION, NAVIGATION_DOCK_TITLE, HelpIds.PANEL_NAVIGATION, f'{_ICON_DIR}/navigation.svg',
              KeyConfig.NAVIGATION_WINDOW_SHORTCUT, DockGroup.LOWER, _build_navigation_panel),
 )

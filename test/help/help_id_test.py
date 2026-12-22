@@ -10,8 +10,9 @@ from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.menus.help_menu import HelpMenu
+from intrapaint.help.generated_help_ids import HelpIds
 from intrapaint.help.help_definitions import HelpDefinitions
-from intrapaint.help.help_id import get_help_id, set_help_id, whats_this_text
+from intrapaint.help.help_id import get_help_id, help_covers_children, set_help_id, whats_this_text
 from intrapaint.ui.input_fields.field_factory import create_control_widget
 from intrapaint.ui.modal.settings_controls import create_setting_control
 from intrapaint.util.rich_text import escape_rich_text
@@ -80,13 +81,11 @@ class HelpIdTest(IntraPaintTestCase):
         self.assertIn('ignore the original image', widget.whatsThis())
 
     def test_settings_controls(self) -> None:
-        """A settings window control carries its key's help ID, except a key binding's."""
+        """A settings window control carries its key's help ID, which covers its inner widgets."""
         control = create_setting_control(self.app_config, AppConfig.MAX_UNDO, self.app_config, self.cache)
         self.assertEqual(get_help_id(control), 'config.max_undo')
         self.assertIn(escape_rich_text(self.app_config.get_tooltip(AppConfig.MAX_UNDO)), control.whatsThis())
-        binding = create_setting_control(self.key_config, KeyConfig.ABOUT_SHORTCUT, self.app_config, self.cache)
-        self.assertIsNone(get_help_id(binding))
-        self.assertEqual(binding.whatsThis(), '')
+        self.assertTrue(help_covers_children(control))
 
     def test_menu_action_has_key_text(self) -> None:
         """A menu action carries its `KeyConfig` key's help ID and What's This text."""
@@ -98,3 +97,18 @@ class HelpIdTest(IntraPaintTestCase):
         self.assertIsInstance(action, QAction)
         self.assertEqual(get_help_id(action), 'config.about_shortcut')
         self.assertIn(escape_rich_text(self.key_config.get_tooltip(KeyConfig.ABOUT_SHORTCUT)), action.whatsThis())
+
+
+class SharedHelpIdTest(IntraPaintTestCase):
+    """Help IDs that several controls share, using the application's help definitions."""
+
+    def test_key_binding_controls_share_an_id(self) -> None:
+        """Every key binding control has one help ID, and every modifier control another."""
+        cases = (((KeyConfig.ABOUT_SHORTCUT, KeyConfig.UNDO_SHORTCUT), HelpIds.WINDOW_SETTINGS_KEY_BINDING),
+                 ((KeyConfig.LINE_MODIFIER, KeyConfig.FIXED_ASPECT_MODIFIER), HelpIds.WINDOW_SETTINGS_MODIFIER))
+        for keys, help_id in cases:
+            for key in keys:
+                with self.subTest(key=key):
+                    control = create_setting_control(self.key_config, key, self.app_config, self.cache)
+                    self.assertEqual(get_help_id(control), help_id)
+                    self.assertTrue(help_covers_children(control))

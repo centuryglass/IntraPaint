@@ -7,8 +7,11 @@ from unittest.mock import patch
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtWidgets import QApplication, QLabel
 
+from intrapaint.help.help_definitions import help_entry
+from intrapaint.help.help_id import get_help_id
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.dock.default_layouts import LAYOUT_1080P
+from intrapaint.ui.dock.dock_rail import RailButton
 from intrapaint.ui.dock.dock_registry import DOCK_SPECS, DockGroup, DockID, DockSpec
 from intrapaint.ui.dock.dock_state import read_dock_groups
 from intrapaint.ui.window.main_window import MainWindow, DOCK_STATE_VERSION
@@ -35,6 +38,10 @@ class DockSpecsTest(IntraPaintTestCase):
             if spec.toggle_key is not None:
                 with self.subTest(dock=spec.dock_id):
                     self.assertIn(spec.toggle_key, keys)
+
+    def test_help_entries_match_titles(self) -> None:
+        """Each spec has its own help entry, titled with the dock's title."""
+        self.assertEqual([help_entry(spec.help_id).title for spec in DOCK_SPECS], [spec.title for spec in DOCK_SPECS])
 
 
 class RegistryWindowTest(IntraPaintTestCase):
@@ -72,10 +79,20 @@ class RegistryWindowTest(IntraPaintTestCase):
         self.assertEqual(window.lower_docks,
                          [window.dock(spec.dock_id) for spec in DOCK_SPECS if spec.group == DockGroup.LOWER])
 
+    def test_rail_buttons_share_their_docks_help(self) -> None:
+        """Each dock, its toggle action and its rail button have its spec's help ID."""
+        window = self._new_window()
+        buttons = {button.dock.objectName(): button for button in window.findChildren(RailButton)}
+        for spec in DOCK_SPECS:
+            with self.subTest(dock=spec.dock_id):
+                dock = window.dock(spec.dock_id)
+                for target in (dock, dock.toggleViewAction(), buttons[spec.dock_id]):
+                    self.assertEqual(get_help_id(target), spec.help_id)
+
     def test_unnamed_dock_joins_its_group_closed(self) -> None:
         """A registered dock that a bundled layout doesn't name is docked and closed in its group's tab group."""
-        extra = DockSpec(EXTRA_DOCK_NAME, 'Extra', DOCK_SPECS[0].icon_path, None,  # type: ignore[arg-type]
-                         DockGroup.LOWER, None)
+        extra = DockSpec(EXTRA_DOCK_NAME, 'Extra', DOCK_SPECS[0].help_id,  # type: ignore[arg-type]
+                         DOCK_SPECS[0].icon_path, None, DockGroup.LOWER, None)
         with patch('intrapaint.ui.window.main_window.DOCK_SPECS', (*DOCK_SPECS, extra)):
             window = self._new_window()
             self.assertTrue(window.apply_dock_state(LAYOUT_1080P))
