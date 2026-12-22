@@ -15,6 +15,7 @@ from intrapaint.help.help_id import get_help_id, set_help_id, whats_this_text
 from intrapaint.ui.input_fields.field_factory import create_control_widget
 from intrapaint.ui.modal.settings_controls import create_setting_control
 from intrapaint.util.rich_text import escape_rich_text
+from intrapaint.util.menu_builder import MenuBuilder
 from test.base_test_case import IntraPaintTestCase, TEST_RESOURCE_DIR
 
 FIXTURE_PATH = os.path.join(TEST_RESOURCE_DIR, 'help_definitions_test.json')
@@ -91,8 +92,9 @@ class HelpIdTest(IntraPaintTestCase):
         """A menu action carries its `KeyConfig` key's help ID and What's This text."""
         window = QMainWindow()
         menu = HelpMenu(self.app_state, window, self.key_config, 'v0.0.0-test')
-        menu.build_menus()
-        action = menu.get_action_for_method(menu.show_about)
+        menus = MenuBuilder(window, self.key_config)
+        menus.add_commands(menu)
+        action = menus.get_action_for_method(menu.show_about)
         self.assertIsInstance(action, QAction)
         self.assertEqual(get_help_id(action), 'config.about_shortcut')
         self.assertIn(escape_rich_text(self.key_config.get_tooltip(KeyConfig.ABOUT_SHORTCUT)), action.whatsThis())

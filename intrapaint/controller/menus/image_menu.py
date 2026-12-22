@@ -16,12 +16,11 @@ from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.layout.panel_fit import held_weakly
 from intrapaint.ui.modal.image_scale_modal import ImageScaleModal
 from intrapaint.ui.modal.resize_canvas_modal import ResizeCanvasModal
-from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.ui.window.metadata_window import MetadataWindow, EditorFileHooks
 from intrapaint.ui.window.raise_window import raise_window
 from intrapaint.undo_stack import UndoStackRef
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_SELECTION
-from intrapaint.util.menu_builder import MenuBuilder, MenuPath, menu_action
+from intrapaint.util.command import CommandSet, MenuPath, menu_action
 from intrapaint.util.shared_text import PIL_SCALING_MODES
 
 # The `QCoreApplication.translate` context for strings in this file
@@ -37,10 +36,10 @@ MENU_IMAGE = MenuPath('image', _tr('&Image'))
 MENU_IMAGE_TRANSFORM = MENU_IMAGE.submenu('transform', _tr('Transform'))
 
 
-class ImageMenu(MenuBuilder):
-    """Builds the Image menu in a window's menu bar. The metadata window belongs here, since this menu opens it."""
+class ImageMenu(CommandSet):
+    """Holds the Image menu's commands. The metadata window belongs here, since this menu opens it."""
 
-    def __init__(self, app_state: AppStateTracker, window: MainWindow, image_stack: ImageStack, image_io: ImageIO,
+    def __init__(self, app_state: AppStateTracker, image_stack: ImageStack, image_io: ImageIO,
                  app_config: AppConfig, cache: Cache, key_config: KeyConfig,
                  current_generator: Callable[[], Optional[ImageGenerator]],
                  center_window: Callable[[QWidget], None]) -> None:
@@ -49,9 +48,7 @@ class ImageMenu(MenuBuilder):
         Parameters
         ----------
         app_state: AppStateTracker
-            Enables and disables the actions.
-        window: MainWindow
-            The window whose menu bar holds the menu.
+            Decides which actions are enabled.
         image_stack: ImageStack
             The image the actions edit.
         image_io: ImageIO
@@ -69,7 +66,6 @@ class ImageMenu(MenuBuilder):
             Places a modal over the main window before it opens.
         """
         super().__init__(app_state, key_config)
-        self.menu_window = window
         self._image_stack = image_stack
         self._image_io = image_io
         self._app_config = app_config
@@ -78,11 +74,11 @@ class ImageMenu(MenuBuilder):
         self._center_window = center_window
         self._metadata_window: Optional[MetadataWindow] = None
 
-    def refresh_actions(self) -> None:
+    def refine_commands(self) -> None:
         """Shows "Crop image to generation area" only while an image generator is loaded, since the generation area
         is hidden without one."""
-        self.get_action_for_method(self.crop_image_to_gen_area).setVisible(
-            bool(self._cache.get(Cache.IMAGE_GENERATION_AVAILABLE)))
+        self.command_for_method(self.crop_image_to_gen_area).visible = self._cache.get(
+            Cache.IMAGE_GENERATION_AVAILABLE)
 
     @menu_action(MENU_IMAGE, 'resize_canvas_shortcut', valid_app_states=[APP_STATE_EDITING])
     def resize_canvas(self) -> None:

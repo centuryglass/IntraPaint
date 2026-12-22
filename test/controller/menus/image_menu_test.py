@@ -8,6 +8,7 @@ from intrapaint.controller.image_io import ImageIO
 from intrapaint.controller.menus.image_menu import ImageMenu, MENU_IMAGE, MENU_IMAGE_TRANSFORM
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.window.main_window import MainWindow
+from intrapaint.util.menu_builder import MenuBuilder
 from test.base_test_case import IntraPaintTestCase
 
 
@@ -27,15 +28,16 @@ class ImageMenuTest(IntraPaintTestCase):
         self.image_io = ImageIO(self.window, self.image_stack, self.app_state, self.app_config, self.cache,
                                 lambda: None)
         self.generator = None
-        self.menu = ImageMenu(self.app_state, self.window, self.image_stack, self.image_io, self.app_config, self.cache,
+        self.menu = ImageMenu(self.app_state, self.image_stack, self.image_io, self.app_config, self.cache,
                               self.key_config, lambda: self.generator, lambda _widget: None)
-        self.menu.build_menus()
+        self.menus = MenuBuilder(self.window, self.key_config)
+        self.menus.add_commands(self.menu)
 
     def test_menu_layout(self) -> None:
         """The Transform submenu holds the five transforms, and the crop and metadata entries follow separators."""
-        transforms = self.menu.menu_actions(MENU_IMAGE_TRANSFORM)
+        transforms = self.menus.menu_actions(MENU_IMAGE_TRANSFORM)
         self.assertEqual(len(transforms), 5)
-        titles = [action.text() for action in self.menu.menu_actions(MENU_IMAGE)]
+        titles = [action.text() for action in self.menus.menu_actions(MENU_IMAGE)]
         self.assertEqual(titles.count(''), 2)
 
     def test_rotate_cw_swaps_dimensions(self) -> None:

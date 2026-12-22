@@ -68,7 +68,7 @@ class TestRecentFilesAndDrops(IntraPaintTestCase):
         return received
 
     def test_submenu_sits_in_file_menu(self) -> None:
-        file_menu = self.controller.get_menu(MENU_FILE)
+        file_menu = self.controller._menus.get_menu(MENU_FILE)
         self.assertIn(SUBMENU_RECENT_FILES, [action.text() for action in file_menu.actions()])
 
     def test_loading_records_recent_file(self) -> None:

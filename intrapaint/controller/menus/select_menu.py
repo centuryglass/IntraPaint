@@ -6,9 +6,8 @@ from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.menu_requirements import SELECTION
 from intrapaint.image.layers import layer_content_ops, layer_selection_ops
 from intrapaint.image.layers.image_stack import ImageStack
-from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING
-from intrapaint.util.menu_builder import MenuBuilder, MenuPath, menu_action
+from intrapaint.util.command import CommandSet, MenuPath, menu_action
 
 # The `QCoreApplication.translate` context for strings in this file
 TR_ID = 'controller.menus.select_menu'
@@ -22,19 +21,17 @@ def _tr(key: str) -> str:
 MENU_SELECT = MenuPath('select', _tr('&Select'))
 
 
-class SelectMenu(MenuBuilder):
-    """Builds the Select menu in a window's menu bar."""
+class SelectMenu(CommandSet):
+    """Holds the Select menu's commands."""
 
-    def __init__(self, app_state: AppStateTracker, window: MainWindow, image_stack: ImageStack, cache: Cache,
+    def __init__(self, app_state: AppStateTracker, image_stack: ImageStack, cache: Cache,
                  key_config: KeyConfig) -> None:
         """Prepares the menu to edit `image_stack`'s selection.
 
         Parameters
         ----------
         app_state: AppStateTracker
-            Enables and disables the actions.
-        window: MainWindow
-            The window whose menu bar holds the menu.
+            Decides which actions are enabled.
         image_stack: ImageStack
             The image whose selection the actions edit.
         cache: Cache
@@ -43,14 +40,12 @@ class SelectMenu(MenuBuilder):
             Defines the actions' labels and shortcuts.
         """
         super().__init__(app_state, key_config)
-        self.menu_window = window
         self._image_stack = image_stack
         self._cache = cache
 
-    def refresh_actions(self) -> None:
+    def refine_commands(self) -> None:
         """Shows "Clear context pins" only while an image generator is loaded, since pins only apply to generation."""
-        self.get_action_for_method(self.clear_context_pins).setVisible(
-            bool(self._cache.get(Cache.IMAGE_GENERATION_AVAILABLE)))
+        self.command_for_method(self.clear_context_pins).visible = self._cache.get(Cache.IMAGE_GENERATION_AVAILABLE)
 
     @menu_action(MENU_SELECT, 'select_all_shortcut', valid_app_states=[APP_STATE_EDITING])
     def select_all(self) -> None:

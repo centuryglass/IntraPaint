@@ -2,7 +2,7 @@
 from typing import Optional
 
 from PySide6.QtGui import QAction
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QMenu
 
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
@@ -15,7 +15,8 @@ from intrapaint.ui.dock.dock_placement import DockEdge
 from intrapaint.ui.dock.dock_registry import DOCK_SPECS, DockID
 from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_NO_IMAGE
-from intrapaint.util.menu_builder import MenuBuilder, MenuPath, menu_action
+from intrapaint.util.command import MenuPath, menu_action
+from intrapaint.util.menu_builder import MenuBuilder, MenuCommandSet
 from intrapaint.util.rich_text import rich_text_format
 
 # The `QCoreApplication.translate` context for strings in this file
@@ -39,34 +40,38 @@ MESSAGE_LAYOUT_ERROR = _tr('The layout "{layout_name}" could not be restored. It
                            'version. Delete it in Manage layouts.')
 
 
-class WindowMenu(MenuBuilder):
-    """Builds the Window menu in a window's menu bar, and lists the window's saved panel layouts in it."""
+class WindowMenu(MenuCommandSet):
+    """Holds the Window menu's commands, and its panel, saved layout and move-to-edge entries."""
 
     def __init__(self, app_state: AppStateTracker, window: MainWindow, cache: Cache, key_config: KeyConfig) -> None:
         """Prepares the menu for `window`, whose panels and layouts it controls. `cache` holds the saved layouts, and
         `key_config` defines the actions' labels and shortcuts."""
         super().__init__(app_state, key_config)
-        self.menu_window = window
         self._window = window
         self._cache = cache
         self._panel_actions: dict[DockID, QAction] = {}
+        self._layouts_menu: Optional[QMenu] = None
 
-    def build_menus(self, insert_before: Optional[QAction] = None) -> None:
-        """Builds the menu, then adds the Panels submenu first, the panel toggles above it, and the move-to-edge
-        entries below."""
-        super().build_menus(insert_before)
-        self._build_panels_menu()
-        self.insert_menu_actions(MENU_WINDOW, self._window.dock_toggle_actions())
-        self.get_menu(MENU_WINDOW_LAYOUTS).aboutToShow.connect(self._update_layout_menu)
+    def add_menu_entries(self, menus: MenuBuilder) -> None:
+        """Adds the Panels submenu first, the panel toggles above it, and the move-to-edge entries below."""
+        self._build_panels_menu(menus)
+        menus.insert_menu_actions(MENU_WINDOW, self._window.dock_toggle_actions())
+        self._layouts_menu = menus.get_menu(MENU_WINDOW_LAYOUTS)
+        self._layouts_menu.aboutToShow.connect(self._update_layout_menu)
+        move_all_menu = menus.get_menu(MENU_WINDOW_MOVE_ALL_PANELS)
         for edge in DockEdge:
-            self.add_menu_action(MENU_WINDOW_MOVE_ALL_PANELS, lambda e=edge: self._window.move_all_docks_to_edge(e),
-                                 title=edge_title(edge))
+            action = move_all_menu.addAction(edge_title(edge))
+            assert action is not None
+            action.triggered.connect(lambda _=False, e=edge: self._window.move_all_docks_to_edge(e))
+        move_all_action = move_all_menu.menuAction()
+        assert move_all_action is not None
+        move_all_action.setVisible(True)
 
-    def _build_panels_menu(self) -> None:
+    def _build_panels_menu(self, menus: MenuBuilder) -> None:
         """Adds the Panels submenu at the top of the Window menu, with a checkable entry per dock, checked while the
         dock isn't removed. A dock that can't be removed has a disabled entry."""
-        window_menu = self.get_menu(MENU_WINDOW)
-        menu = self.get_menu(MENU_WINDOW_PANELS)
+        window_menu = menus.get_menu(MENU_WINDOW)
+        menu = menus.get_menu(MENU_WINDOW_PANELS)
         menu.setToolTipsVisible(True)
         menu_action_ = menu.menuAction()
         assert menu_action_ is not None
@@ -134,7 +139,8 @@ class WindowMenu(MenuBuilder):
 
     def _update_layout_menu(self) -> None:
         """Lists the saved layouts below the static Layouts actions, rebuilt each time the submenu opens."""
-        menu = self.get_menu(MENU_WINDOW_LAYOUTS)
+        menu = self._layouts_menu
+        assert menu is not None
         for action in menu.actions():
             if action.property(LAYOUT_ACTION_PROPERTY):
                 menu.removeAction(action)

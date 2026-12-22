@@ -8,6 +8,7 @@ from intrapaint.controller.menus.file_menu import FileMenu, MENU_FILE, SUBMENU_R
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.util.application_state import APP_STATE_EDITING, APP_STATE_LOADING
+from intrapaint.util.menu_builder import MenuBuilder
 from test.base_test_case import IntraPaintTestCase
 
 
@@ -26,11 +27,12 @@ class FileMenuTest(IntraPaintTestCase):
         self.image_io = MagicMock()
         self.menu = FileMenu(self.app_state, self.window, self.image_stack, self.image_io, self.app_config, self.cache,
                              self.key_config)
-        self.menu.build_menus()
+        self.menus = MenuBuilder(self.window, self.key_config)
+        self.menus.add_commands(self.menu)
 
     def test_menu_layout(self) -> None:
         """The menu holds the six file actions and the recent-files submenu, with separators before save and quit."""
-        actions = self.menu.menu_actions(MENU_FILE)
+        actions = self.menus.menu_actions(MENU_FILE)
         self.assertEqual(len([action for action in actions if action.text()]), 8)
         self.assertIn(SUBMENU_RECENT_FILES, [action.text() for action in actions])
         self.assertEqual(len([action for action in actions if action.isSeparator()]), 2)

@@ -133,7 +133,7 @@ class TestAppController(IntraPaintTestCase):
         """Unloading the generator clears context pins and hides their menu action, and loading one restores it."""
         controller = self.controller
         generator = controller._generators.generator
-        clear_pins_action = controller._select_menu.get_action_for_method(
+        clear_pins_action = controller._menus.get_action_for_method(
             controller._select_menu.clear_context_pins)
         self.assertTrue(self.cache.get(Cache.IMAGE_GENERATION_AVAILABLE))
         self.assertTrue(clear_pins_action.isVisible())
@@ -237,14 +237,14 @@ class TestAppController(IntraPaintTestCase):
         timer.setSingleShot(True)
 
         def _on_timeout():
-            window = self.controller.menu_window
+            window = self.controller.window
             self.assertIsInstance(window, MainWindow)
             self.assertTrue(window.isVisible())
             self.controller._file_menu.quit(skip_confirmation=True)
         timer.timeout.connect(_on_timeout)
         timer.start()
         self.controller.start_app()
-        self.assertFalse(self.controller.menu_window.isVisible())
+        self.assertFalse(self.controller.window.isVisible())
 
     def _make_modified(self) -> None:
         self.undo_stack.commit_action(lambda: None, lambda: None, 'test.edit')
@@ -362,7 +362,7 @@ class TestRestorePreviousChoicesAction(IntraPaintTestCase):
         return image
 
     def _action(self) -> QAction:
-        action = self.controller._generation_menu.get_action_for_method(
+        action = self.controller._menus.get_action_for_method(
             self.controller._generation_menu.restore_previous_image_choices)
         self.assertIsNotNone(action)
         return action

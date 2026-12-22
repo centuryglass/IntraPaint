@@ -17,7 +17,7 @@ from intrapaint.ui.modal.stroke_selection_modal import StrokeSelectionModal
 from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.util.active_text_field_tracker import ActiveTextFieldTracker
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_NO_IMAGE
-from intrapaint.util.menu_builder import MenuBuilder, MenuPath, menu_action
+from intrapaint.util.command import CommandSet, MenuPath, menu_action
 from intrapaint.util.system_clipboard import clipboard_has_image, clipboard_image_is_own_copy, get_clipboard_image, \
     set_clipboard_image
 
@@ -34,12 +34,12 @@ MENU_EDIT = MenuPath('edit', _tr('&Edit'))
 KEYBINDINGS_CATEGORY = QApplication.translate('config.key_config', 'Keybindings')
 
 
-class EditMenu(MenuBuilder):
-    """Builds the Edit menu in a window's menu bar.
+class EditMenu(CommandSet):
+    """Holds the Edit menu's commands.
 
     Undo, redo, cut, copy, paste and clear act on the focused text field when it can take the action, and on the image
-    otherwise. `refresh_actions` sets their enabled state from both, and runs again whenever the text field status or
-    the clipboard changes. Run it after `update_required_actions`.
+    otherwise. Their enabled state depends on both, so the menu is evaluated again whenever the text field status or the
+    clipboard changes.
     """
 
     def __init__(self, app_state: AppStateTracker, window: MainWindow, image_stack: ImageStack,
@@ -51,10 +51,9 @@ class EditMenu(MenuBuilder):
         Parameters
         ----------
         app_state: AppStateTracker
-            Enables and disables the actions.
+            Decides which actions are enabled.
         window: MainWindow
-            The window whose menu bar holds the menu. The menu's text field tracker and clipboard connection end when
-            it is deleted.
+            The main window. The menu's text field tracker and clipboard connection end when it is deleted.
         image_stack: ImageStack
             The image the actions edit.
         image_viewer: ImageViewer
@@ -75,7 +74,6 @@ class EditMenu(MenuBuilder):
             Sizes and centers a window opened from the menu.
         """
         super().__init__(app_state, key_config)
-        self.menu_window = window
         self._window = window
         self._image_stack = image_stack
         self._image_viewer = image_viewer
@@ -83,11 +81,7 @@ class EditMenu(MenuBuilder):
         self._cache = cache
         self._show_settings = show_settings
         self._center_alt_window = center_alt_window
-        # Flags for whether each action is valid for image content, so changes to the active text field don't need to
-        # recalculate them:
-        self._can_copy_image = False
         self._can_paste_image = clipboard_has_image()
-        self._can_clear_or_cut_image = False
 
         # Swap and reset colors have no menu entries, so this is their only binding:
         for binding_key, handler in ((KeyConfig.UNDO_SHORTCUT, self.undo),
@@ -101,12 +95,12 @@ class EditMenu(MenuBuilder):
                                      (KeyConfig.RESET_COLORS_SHORTCUT, self.reset_colors)):
             hotkey_filter.register_config_keybinding(f'EditMenu_{binding_key}', handler, binding_key)
 
-        # The tracker's focus and clipboard connections end with the window the actions belong to:
+        # The tracker's focus and clipboard connections end with the window:
         self._active_text_field_tracker = ActiveTextFieldTracker(window)
-        self._active_text_field_tracker.status_changed.connect(self.refresh_actions)
+        self._active_text_field_tracker.status_changed.connect(self.evaluate)
         clipboard = QApplication.clipboard()
         clipboard.dataChanged.connect(self._update_clipboard_paste_availability)
-        # The clipboard outlives the menu, so the connection ends with the window the actions belong to.
+        # The clipboard outlives the menu, so the connection ends with the window.
         window.destroyed.connect(lambda: clipboard.dataChanged.disconnect(self._update_clipboard_paste_availability))
 
     @property
@@ -114,26 +108,25 @@ class EditMenu(MenuBuilder):
         """The tracker for the text field that has focus."""
         return self._active_text_field_tracker
 
-    def refresh_actions(self) -> None:
-        """Sets the undo, redo, cut, copy, paste and clear actions' enabled state.
+    def refine_commands(self) -> None:
+        """Sets the undo, redo, cut, copy, paste and clear commands' enabled state, whatever the application state.
 
         Each is enabled when it applies to the image, or when the focused text field can take it.
         """
         selection_is_empty = self._image_stack.selection_layer.empty
         active_layer = self._image_stack.active_layer
         is_locked = active_layer.locked or active_layer.parent_locked
-        self._can_clear_or_cut_image = not is_locked and not selection_is_empty
-        self._can_copy_image = not selection_is_empty
+        can_clear_or_cut_image = not is_locked and not selection_is_empty
         tracker = self._active_text_field_tracker
         undo_stack = self._image_stack.undo_stack
         for method, valid_for_image, valid_for_text in (
                 (self.undo, undo_stack.undo_count() > 0, tracker.focused_can_undo()),
                 (self.redo, undo_stack.redo_count() > 0, tracker.focused_can_redo()),
-                (self.copy, self._can_copy_image, tracker.focused_can_copy()),
+                (self.copy, not selection_is_empty, tracker.focused_can_copy()),
                 (self.paste, self._can_paste_image, tracker.focused_can_paste()),
-                (self.cut, self._can_clear_or_cut_image, tracker.focused_can_cut_or_clear()),
-                (self.clear, self._can_clear_or_cut_image, tracker.focused_can_cut_or_clear())):
-            self.get_action_for_method(method).setEnabled(valid_for_image or valid_for_text)
+                (self.cut, can_clear_or_cut_image, tracker.focused_can_cut_or_clear()),
+                (self.clear, can_clear_or_cut_image, tracker.focused_can_cut_or_clear())):
+            self.command_for_method(method).enabled = valid_for_image or valid_for_text
 
     def _update_clipboard_paste_availability(self) -> None:
         """Marks image paste available when the system clipboard gains image content, from any program.
@@ -143,7 +136,7 @@ class EditMenu(MenuBuilder):
         """
         if clipboard_has_image() and not self._can_paste_image:
             self._can_paste_image = True
-            self.refresh_actions()
+            self.evaluate()
 
     def _after_copy(self, copied_image: Optional[QImage]) -> None:
         """Publishes a copied image to the system clipboard, and makes paste available."""
@@ -151,7 +144,7 @@ class EditMenu(MenuBuilder):
             set_clipboard_image(copied_image)
         if not self._can_paste_image:
             self._can_paste_image = True
-            self.refresh_actions()
+            self.evaluate()
 
     @menu_action(MENU_EDIT, 'undo_shortcut',
                  valid_app_states=[APP_STATE_EDITING, APP_STATE_NO_IMAGE])

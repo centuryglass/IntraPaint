@@ -1,9 +1,10 @@
-"""Tests the @menu_action decorator and MenuBuilder."""
+"""Tests how MenuBuilder shows command sets as menus and actions."""
 from PySide6.QtWidgets import QMainWindow
 
 from intrapaint.config.key_config import KeyConfig
-from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_LOADING
-from intrapaint.util.menu_builder import MenuBuilder, menu_action, MenuPath
+from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING
+from intrapaint.util.command import CommandSet, menu_action, MenuPath
+from intrapaint.util.menu_builder import MenuBuilder, MenuCommandSet
 from test.base_test_case import IntraPaintTestCase
 
 MENU = MenuPath('test', 'Test menu')
@@ -12,7 +13,7 @@ DOTTED_MENU = MenuPath('dotted', 'Abbr. menu')
 DOTTED_SUBMENU = DOTTED_MENU.submenu('sub', 'Transf.')
 
 
-class _Builder(MenuBuilder):
+class _Commands(CommandSet):
     @menu_action(MENU, 'undo_shortcut')
     def first(self) -> None:
         """First group's first item."""
@@ -30,52 +31,55 @@ class _Builder(MenuBuilder):
         """Same group as the third item."""
 
 
-def _visible_layout(builder: MenuBuilder) -> list[str]:
+def _visible_layout(menus: MenuBuilder) -> list[str]:
     """Lists the visible entries in `MENU`, with separators as '----'."""
-    return [action.text() if not action.isSeparator() else '----' for action in builder.menu_actions(MENU)
+    return [action.text() if not action.isSeparator() else '----' for action in menus.menu_actions(MENU)
             if action.isVisible()]
 
 
 class MenuBuilderTest(IntraPaintTestCase):
-    """Tests separator placement."""
+    """Tests action placement, and that actions follow their commands."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.window = QMainWindow()
+        self.menus = MenuBuilder(self.window, self.key_config)
+
+    def _labels(self, *keys: str) -> list[str]:
+        return [self.key_config.get_label(key) for key in keys]
 
     def test_separator_before(self) -> None:
-        """A separator appears only before items that request it, and not again when menus are rebuilt."""
-        window = QMainWindow()
-        builder = _Builder(self.app_state, self.key_config)
-        builder.menu_window = window
+        """A separator appears only before items that request it, and not again when commands return."""
+        commands = _Commands(self.app_state, self.key_config)
         for _ in range(2):
-            builder.build_menus()
-            layout = [action.isSeparator() for action in builder.menu_actions(MENU)]
+            self.menus.add_commands(commands)
+            layout = [action.isSeparator() for action in self.menus.menu_actions(MENU)]
             self.assertEqual(layout, [False, False, True, False, False])
+            self.menus.remove_commands(commands)
 
     def test_stored_keybinding_sets_shortcut(self) -> None:
         """An action built after its keybinding changes starts with the stored shortcut."""
         self.key_config.set('undo_shortcut', ['Ctrl+Shift+F9'])
-        builder = _Builder(self.app_state, self.key_config)
-        builder.menu_window = QMainWindow()
-        builder.build_menus()
-        shortcuts = [sequence.toString() for sequence in builder.get_action_for_method(builder.first).shortcuts()]
+        commands = _Commands(self.app_state, self.key_config)
+        self.menus.add_commands(commands)
+        shortcuts = [sequence.toString() for sequence in self.menus.get_action_for_method(commands.first).shortcuts()]
         self.assertEqual(shortcuts, ['Ctrl+Shift+F9'])
 
     def test_separator_not_first(self) -> None:
         """A separator is never placed at the top of a menu."""
-        class _FirstBuilder(MenuBuilder):
+        class _First(CommandSet):
             @menu_action(MENU, 'undo_shortcut', separator_before=True)
             def only(self) -> None:
                 """The only item."""
-        window = QMainWindow()
-        builder = _FirstBuilder(self.app_state, self.key_config)
-        builder.menu_window = window
-        builder.build_menus()
-        self.assertEqual([action.isSeparator() for action in builder.menu_actions(MENU)], [False])
+        self.menus.add_commands(_First(self.app_state, self.key_config))
+        self.assertEqual([action.isSeparator() for action in self.menus.menu_actions(MENU)], [False])
 
     def test_insert_before_anchor(self) -> None:
-        """A second builder's actions go before the anchor, and leave and return there without stray entries.
+        """A second set's actions go before the anchor, and leave and return there without stray entries.
 
         Hidden actions leave their separators in place, which Qt collapses when they touch.
         """
-        class _Late(MenuBuilder):
+        class _Late(CommandSet):
             @menu_action(MENU, 'paste_shortcut')
             def late(self) -> None:
                 """Goes before the anchor."""
@@ -83,105 +87,136 @@ class MenuBuilderTest(IntraPaintTestCase):
             @menu_action(MENU, 'select_all_shortcut', separator_before=True)
             def later(self) -> None:
                 """Starts a second group before the anchor."""
-        window = QMainWindow()
-        main = _Builder(self.app_state, self.key_config)
-        main.menu_window = window
-        main.build_menus()
-        anchor = main.get_menu(MENU).insertSeparator(main.get_action_for_method(main.third))
+        main = _Commands(self.app_state, self.key_config)
+        self.menus.add_commands(main)
+        anchor = self.menus.get_menu(MENU).insertSeparator(self.menus.get_action_for_method(main.third))
         late = _Late(self.app_state, self.key_config)
-        late.menu_window = window
-        late.build_menus(insert_before=anchor)
-        first, second, third, fourth, late_label, later_label = (
-            self.key_config.get_label(key) for key in ('undo_shortcut', 'redo_shortcut', 'cut_shortcut',
-                                                       'copy_shortcut',
-                                                   'paste_shortcut', 'select_all_shortcut'))
+        self.menus.add_commands(late, insert_before=anchor)
+        first, second, third, fourth, late_label, later_label = self._labels(
+            'undo_shortcut', 'redo_shortcut', 'cut_shortcut', 'copy_shortcut', 'paste_shortcut', 'select_all_shortcut')
         with_late = [first, second, '----', late_label, '----', later_label, '----', third, fourth]
-        self.assertEqual(_visible_layout(main), with_late)
-        late.clear_menus()
-        self.assertEqual(_visible_layout(main), [first, second, '----', '----', '----', third, fourth])
-        late.build_menus(insert_before=anchor)
-        self.assertEqual(_visible_layout(main), with_late)
-        self.assertEqual(len(main.menu_actions(MENU)), len(with_late))
+        self.assertEqual(_visible_layout(self.menus), with_late)
+        self.menus.remove_commands(late)
+        self.assertEqual(_visible_layout(self.menus), [first, second, '----', '----', '----', third, fourth])
+        self.menus.add_commands(late, insert_before=anchor)
+        self.assertEqual(_visible_layout(self.menus), with_late)
+        self.assertEqual(len(self.menus.menu_actions(MENU)), len(with_late))
 
-    def test_declaration_order(self) -> None:
-        """Actions come out in declaration order, not name order, with base-class actions first."""
-        calls: list[str] = []
-
-        class _Base(MenuBuilder):
-            @menu_action(MENU, 'undo_shortcut')
-            def zebra(self) -> None:
-                """Declared first."""
-
-            @menu_action(MENU, 'redo_shortcut')
-            def apple(self) -> None:
-                """Declared second."""
-                calls.append('base')
-
-        class _Sub(_Base):
-            @menu_action(MENU, 'cut_shortcut')
-            def aardvark(self) -> None:
-                """Declared in the subclass."""
-
-            @menu_action(MENU, 'redo_shortcut')
-            def apple(self) -> None:
-                """Overrides a base-class action, keeping its position."""
-                calls.append('sub')
-        window = QMainWindow()
-        builder = _Sub(self.app_state, self.key_config)
-        builder.menu_window = window
-        builder.build_menus()
-        self.assertEqual(_visible_layout(builder), [self.key_config.get_label(key) for key in
-                                                   ('undo_shortcut', 'redo_shortcut', 'cut_shortcut')])
-        builder.get_action_for_method(builder.apple).trigger()
-        self.assertEqual(calls, ['sub'])
-
-    def test_condition_check_keeps_position(self) -> None:
-        """An action whose condition check fails is hidden, and shows in its declared position once it passes."""
+    def test_hidden_command_keeps_position(self) -> None:
+        """A command whose condition check fails is hidden, and shows in its declared position once it passes."""
         available = {'value': False}
 
-        class _Conditional(MenuBuilder):
+        class _Conditional(CommandSet):
             @menu_action(MENU, 'undo_shortcut')
             def before(self) -> None:
                 """Always shown."""
 
             @menu_action(MENU, 'redo_shortcut', valid_app_states=[APP_STATE_EDITING],
-                         condition_check=lambda _builder: available['value'])
+                         condition_check=lambda _commands: available['value'])
             def conditional(self) -> None:
                 """Shown only while available."""
 
             @menu_action(MENU, 'cut_shortcut')
             def after(self) -> None:
                 """Always shown."""
-        window = QMainWindow()
-        builder = _Conditional(self.app_state, self.key_config)
-        builder.menu_window = window
-        builder.build_menus()
-        before, conditional, after = (self.key_config.get_label(key) for key in
-                                      ('undo_shortcut', 'redo_shortcut', 'cut_shortcut'))
-        self.assertEqual(_visible_layout(builder), [before, after])
-        self.assertFalse(builder.get_action_for_method(builder.conditional).isEnabled())
-        available['value'] = True
-        builder.build_menus()
-        self.assertEqual(_visible_layout(builder), [before, conditional, after])
-        available['value'] = False
-        builder.build_menus()
-        self.assertEqual(_visible_layout(builder), [before, after])
+        commands = _Conditional(self.app_state, self.key_config)
+        self.menus.add_commands(commands)
+        before, conditional, after = self._labels('undo_shortcut', 'redo_shortcut', 'cut_shortcut')
+        self.assertEqual(_visible_layout(self.menus), [before, after])
+        self.assertFalse(self.menus.get_action_for_method(commands.conditional).isEnabled())
+        for value, layout in ((True, [before, conditional, after]), (False, [before, after])):
+            available['value'] = value
+            commands.evaluate()
+            self.assertEqual(_visible_layout(self.menus), layout)
 
-    def test_action_found_after_its_text_changes(self) -> None:
-        """An action's owner can change the text it shows, and lookups still find it by the title it was added with."""
-        window = QMainWindow()
-        builder = _Builder(self.app_state, self.key_config)
-        builder.menu_window = window
-        builder.build_menus()
-        action = builder.get_action_for_method(builder.first)
-        action.setText('Undo 3 things')
-        self.assertIs(builder.get_action_for_method(builder.first), action)
-        builder.build_menus()
-        self.assertEqual(len(builder.menu_actions(MENU)), 5)
+    def test_action_shows_every_state_field(self) -> None:
+        """An action follows its command's enabled, visible, label and checked state, and runs the command."""
+        state = {'enabled': True, 'visible': True, 'label': 'Undo 3 things', 'checked': True}
+        calls: list[str] = []
+
+        class _Refined(CommandSet):
+            @menu_action(MENU, 'undo_shortcut')
+            def refined(self) -> None:
+                """Takes its state from the test."""
+                calls.append('refined')
+
+            def refine_commands(self) -> None:
+                for name, value in state.items():
+                    setattr(self.command_for_method(self.refined), name, value)
+        commands = _Refined(self.app_state, self.key_config)
+        self.menus.add_commands(commands)
+        action = self.menus.get_action_for_method(commands.refined)
+
+        def _shown() -> dict[str, object]:
+            return {'enabled': action.isEnabled(), 'visible': action.isVisible(), 'label': action.text(),
+                    'checked': action.isChecked()}
+        self.assertTrue(action.isCheckable())
+        self.assertEqual(_shown(), state)
+        action.trigger()
+        self.assertEqual(calls, ['refined'])
+        for changes in ({'enabled': False}, {'label': 'Undo', 'checked': False}, {'visible': False},
+                        {'enabled': True, 'visible': True}):
+            state.update(changes)
+            commands.evaluate()
+            self.assertEqual(_shown(), state)
+
+    def test_menu_shows_only_with_a_visible_command(self) -> None:
+        """A menu is hidden until a command in it is visible, and again once its commands are removed."""
+        self.menus.add_menu(MENU)
+        menu_bar_action = self.menus.get_menu(MENU).menuAction()
+        self.assertFalse(menu_bar_action.isVisible())
+        commands = _Commands(self.app_state, self.key_config)
+        self.menus.add_commands(commands)
+        self.assertTrue(menu_bar_action.isVisible())
+        self.menus.remove_commands(commands)
+        self.assertFalse(menu_bar_action.isVisible())
+
+    def test_removed_commands_stay_hidden(self) -> None:
+        """Evaluating a set after it is removed doesn't bring its actions back, and removing it again does nothing."""
+        class _Editing(CommandSet):
+            @menu_action(MENU, 'undo_shortcut', valid_app_states=[APP_STATE_EDITING])
+            def editing(self) -> None:
+                """Changes state with the application."""
+        commands = _Editing(self.app_state, self.key_config)
+        self.menus.add_commands(commands)
+        self.menus.remove_commands(commands)
+        self.assertEqual(self.menus.command_sets, [])
+        self.app_state.set_app_state(APP_STATE_EDITING)
+        commands.evaluate()
+        self.menus.remove_commands(commands)
+        action = self.menus.get_action_for_method(commands.editing)
+        self.assertFalse(action.isVisible())
+        self.assertFalse(action.isEnabled())
+        self.menus.add_commands(commands)
+        self.assertTrue(action.isVisible())
+        self.assertTrue(action.isEnabled())
+
+    def test_other_entries_added_once(self) -> None:
+        """A `MenuCommandSet` adds its other entries after its commands, and only the first time it is added."""
+        class _WithEntries(MenuCommandSet):
+            @menu_action(MENU, 'undo_shortcut')
+            def command(self) -> None:
+                """Goes above the other entry."""
+
+            def add_menu_entries(self, menus: MenuBuilder) -> None:
+                menus.get_menu(MENU).addAction('entry')
+        commands = _WithEntries(self.app_state, self.key_config)
+        for _ in range(2):
+            self.menus.add_commands(commands)
+            self.assertEqual(_visible_layout(self.menus), [*self._labels('undo_shortcut'), 'entry'])
+            self.menus.remove_commands(commands)
+
+    def test_action_lookup_rejects_unknown_commands(self) -> None:
+        """Looking up an action raises an error for a set that was never added, and for other callables."""
+        commands = _Commands(self.app_state, self.key_config)
+        with self.assertRaises(ValueError):
+            self.menus.get_action_for_method(commands.first)
+        with self.assertRaises(TypeError):
+            self.menus.get_action_for_method(self.window.close)
 
 
-class _SharedBase(MenuBuilder):
-    """Declares same-titled actions for every subclass, as `SDGenerator` does for its generators."""
+class _SharedBase(CommandSet):
+    """Declares the same commands for every subclass, as `SDGenerator` does for its generators."""
 
     def __init__(self, app_state: AppStateTracker, key_config: KeyConfig, calls: list[str]) -> None:
         super().__init__(app_state, key_config)
@@ -189,7 +224,7 @@ class _SharedBase(MenuBuilder):
 
     @menu_action(MENU, 'paste_shortcut', separator_before=True)
     def shared(self) -> None:
-        """Records which builder class ran it."""
+        """Records which class ran it."""
         self._calls.append(type(self).__name__)
 
 
@@ -200,79 +235,72 @@ class _SharedFirst(_SharedBase):
 
 
 class _SharedSecond(_SharedBase):
-    """Adds only the shared action."""
+    """Adds only the shared command."""
 
 
-class SharedTitleTest(IntraPaintTestCase):
-    """Tests builders that add same-titled actions to one menu, one builder at a time."""
+class SharedKeyTest(IntraPaintTestCase):
+    """Tests sets that add commands with the same config key to one menu, one set at a time."""
 
     def setUp(self) -> None:
         super().setUp()
         self._window = QMainWindow()
-        self._main = _Builder(self.app_state, self.key_config)
-        self._main.menu_window = self._window
-        self._main.build_menus()
-        self._anchor = self._main.get_menu(MENU).insertSeparator(self._main.get_action_for_method(self._main.third))
+        self._menus = MenuBuilder(self._window, self.key_config)
+        main = _Commands(self.app_state, self.key_config)
+        self._menus.add_commands(main)
+        self._anchor = self._menus.get_menu(MENU).insertSeparator(self._menus.get_action_for_method(main.third))
         self._calls: list[str] = []
         self._first = _SharedFirst(self.app_state, self.key_config, self._calls)
         self._second = _SharedSecond(self.app_state, self.key_config, self._calls)
-        for builder in (self._first, self._second):
-            builder.menu_window = self._window
-        self._first.build_menus(insert_before=self._anchor)
-        self._first_layout = _visible_layout(self._main)
-        self._first.clear_menus()
-        self._second.build_menus(insert_before=self._anchor)
+        self._menus.add_commands(self._first, insert_before=self._anchor)
+        self._first_layout = _visible_layout(self._menus)
+        self._menus.remove_commands(self._first)
+        self._menus.add_commands(self._second, insert_before=self._anchor)
+        self._first_action = self._menus.get_action_for_method(self._first.shared)
+        self._second_action = self._menus.get_action_for_method(self._second.shared)
 
-    def test_each_builder_triggers_its_own_action(self) -> None:
-        """A builder adding a title another builder's hidden action has gets its own action, which calls it."""
-        first_action = self._first.get_action_for_method(self._first.shared)
-        second_action = self._second.get_action_for_method(self._second.shared)
-        self.assertIsNot(first_action, second_action)
-        self.assertFalse(first_action.isVisible())
-        self.assertTrue(second_action.isVisible())
-        second_action.trigger()
+    def test_each_set_triggers_its_own_command(self) -> None:
+        """A set adding a key another set's hidden action has gets its own action, which runs its command."""
+        self.assertIsNot(self._first_action, self._second_action)
+        self.assertFalse(self._first_action.isVisible())
+        self.assertTrue(self._second_action.isVisible())
+        self._second_action.trigger()
         self.assertEqual(self._calls, ['_SharedSecond'])
 
-    def test_shared_title_takes_the_hidden_slot(self) -> None:
+    def test_shared_key_takes_the_hidden_slot(self) -> None:
         """The new action goes where the hidden one is, without adding a separator."""
-        actions = self._main.menu_actions(MENU)
-        first_action = self._first.get_action_for_method(self._first.shared)
-        second_action = self._second.get_action_for_method(self._second.shared)
-        self.assertEqual(actions.index(second_action) + 1, actions.index(first_action))
-        self.assertTrue(actions[actions.index(second_action) - 1].isSeparator())
+        actions = self._menus.menu_actions(MENU)
+        self.assertEqual(actions.index(self._second_action) + 1, actions.index(self._first_action))
+        self.assertTrue(actions[actions.index(self._second_action) - 1].isSeparator())
         self.assertEqual(sum(1 for action in actions if action.isSeparator()), 3)
-        shared_label = self.key_config.get_label('paste_shortcut')
         first_only_label = self.key_config.get_label('select_all_shortcut')
-        self.assertEqual(_visible_layout(self._main), [entry for entry in self._first_layout if entry != first_only_label])
-        self.assertIn(shared_label, _visible_layout(self._main))
+        self.assertEqual(_visible_layout(self._menus),
+                         [entry for entry in self._first_layout if entry != first_only_label])
+        self.assertIn(self.key_config.get_label('paste_shortcut'), _visible_layout(self._menus))
 
-    def test_switching_back_restores_each_builders_action(self) -> None:
-        """Clearing one builder and rebuilding the other shows the other's own action again, in the same place."""
-        first_action = self._first.get_action_for_method(self._first.shared)
-        self._second.clear_menus()
-        self._first.build_menus(insert_before=self._anchor)
-        self.assertIs(self._first.get_action_for_method(self._first.shared), first_action)
-        self.assertTrue(first_action.isVisible())
-        self.assertFalse(self._second.get_action_for_method(self._second.shared).isVisible())
-        self.assertEqual(_visible_layout(self._main), self._first_layout)
-        first_action.trigger()
+    def test_switching_back_restores_each_sets_action(self) -> None:
+        """Removing one set and adding the other back shows the other's own action again, in the same place."""
+        self._menus.remove_commands(self._second)
+        self._menus.add_commands(self._first, insert_before=self._anchor)
+        self.assertIs(self._menus.get_action_for_method(self._first.shared), self._first_action)
+        self.assertTrue(self._first_action.isVisible())
+        self.assertFalse(self._second_action.isVisible())
+        self.assertEqual(_visible_layout(self._menus), self._first_layout)
+        self._first_action.trigger()
         self.assertEqual(self._calls, ['_SharedFirst'])
 
-    def test_removing_leaves_other_builders_actions(self) -> None:
-        """A builder's `remove_menu_action` never hides another builder's same-titled action."""
-        title = self.key_config.get_label('paste_shortcut')
-        self._first.remove_menu_action(MENU, title)
-        self.assertTrue(self._second.get_action_for_method(self._second.shared).isVisible())
+    def test_removing_leaves_other_sets_actions(self) -> None:
+        """Removing a set never hides another set's action for the same key."""
+        self._menus.remove_commands(self._first)
+        self.assertTrue(self._second_action.isVisible())
 
-    def test_keybinding_changes_reach_every_builders_action(self) -> None:
-        """Each builder's action follows changes to its keybinding."""
+    def test_keybinding_changes_reach_every_sets_action(self) -> None:
+        """Each set's action follows changes to its keybinding."""
         self.key_config.set('paste_shortcut', ['Ctrl+Shift+F9'])
-        for builder in (self._first, self._second):
-            shortcuts = [sequence.toString() for sequence in builder.get_action_for_method(builder.shared).shortcuts()]
-            self.assertEqual(shortcuts, ['Ctrl+Shift+F9'])
+        for action in (self._first_action, self._second_action):
+            self.assertEqual([sequence.toString() for sequence in action.shortcuts()], ['Ctrl+Shift+F9'])
 
 
-class _DottedBuilder(MenuBuilder):
+class _Dotted(CommandSet):
     @menu_action(DOTTED_SUBMENU, 'undo_shortcut')
     def nested(self) -> None:
         """Lives in a submenu whose title, and whose parent's title, contain periods."""
@@ -284,78 +312,21 @@ class MenuPathTest(IntraPaintTestCase):
     def test_titles_with_periods_add_one_level_each(self) -> None:
         """A path with two levels makes one menu and one submenu, even when titles contain periods."""
         window = QMainWindow()
-        builder = _DottedBuilder(self.app_state, self.key_config)
-        builder.menu_window = window
-        builder.build_menus()
+        menus = MenuBuilder(window, self.key_config)
+        commands = _Dotted(self.app_state, self.key_config)
+        menus.add_commands(commands)
         top_menus = [action.menu() for action in window.menuBar().actions()]
         self.assertEqual([menu.title() for menu in top_menus], ['Abbr. menu'])
         submenu_actions = [action for action in top_menus[0].actions() if action.menu() is not None]
         self.assertEqual([action.text() for action in submenu_actions], ['Transf.'])
         self.assertEqual([action.text() for action in submenu_actions[0].menu().actions()],
                          [self.key_config.get_label('undo_shortcut')])
-        self.assertIs(builder.get_action_for_method(builder.nested).parent(), submenu_actions[0].menu())
+        self.assertIs(menus.get_action_for_method(commands.nested).parent(), submenu_actions[0].menu())
 
-    def test_builders_share_menus_by_key(self) -> None:
-        """A second builder finds a menu by its key, even when its path gives the menu a different title."""
+    def test_menus_match_by_key(self) -> None:
+        """A menu is found by its key, even when the path gives it a different title."""
         window = QMainWindow()
-        first = _Builder(self.app_state, self.key_config)
-        first.menu_window = window
-        first.build_menus()
-        second = _Builder(self.app_state, self.key_config)
-        second.menu_window = window
-        self.assertIs(second.get_menu(MenuPath(MENU.keys[0], 'Other title')), first.get_menu(MENU))
+        menus = MenuBuilder(window, self.key_config)
+        menu = menus.get_menu(MENU)
+        self.assertIs(menus.get_menu(MenuPath(MENU.keys[0], 'Other title')), menu)
         self.assertEqual(len(window.menuBar().actions()), 1)
-
-
-class _RequiringBuilder(MenuBuilder):
-    @menu_action(MENU, 'undo_shortcut', valid_app_states=[APP_STATE_EDITING], requires={'a', 'b'})
-    def requiring(self) -> None:
-        """Needs both requirements and the editing state."""
-
-    @menu_action(MENU, 'redo_shortcut', requires={'a'})
-    def any_state(self) -> None:
-        """Needs one requirement, in any state."""
-
-    @menu_action(MENU, 'cut_shortcut', valid_app_states=[APP_STATE_EDITING])
-    def unmanaged(self) -> None:
-        """Declares no requirements."""
-
-
-class UpdateRequiredActionsTest(IntraPaintTestCase):
-    """Tests MenuBuilder.update_required_actions."""
-
-    def setUp(self) -> None:
-        super().setUp()
-        self._window = QMainWindow()
-        self._builder = _RequiringBuilder(self.app_state, self.key_config)
-        self._builder.menu_window = self._window
-        self._builder.build_menus()
-
-    def test_enabled_when_requirements_met_in_valid_state(self) -> None:
-        """An action is enabled when every requirement is met and the app state is valid."""
-        self._builder.update_required_actions({'a', 'b', 'c'}, APP_STATE_EDITING)
-        self.assertTrue(self._builder.get_action_for_method(self._builder.requiring).isEnabled())
-        self.assertTrue(self._builder.get_action_for_method(self._builder.any_state).isEnabled())
-
-    def test_disabled_when_a_requirement_is_unmet(self) -> None:
-        """An action is disabled when any one of its requirements is missing."""
-        self._builder.update_required_actions({'a', 'b'}, APP_STATE_EDITING)
-        self._builder.update_required_actions({'a'}, APP_STATE_EDITING)
-        self.assertFalse(self._builder.get_action_for_method(self._builder.requiring).isEnabled())
-        self.assertTrue(self._builder.get_action_for_method(self._builder.any_state).isEnabled())
-        self._builder.update_required_actions(set(), APP_STATE_EDITING)
-        self.assertFalse(self._builder.get_action_for_method(self._builder.any_state).isEnabled())
-
-    def test_disabled_in_invalid_state(self) -> None:
-        """An action is disabled outside its valid app states even when its requirements are met."""
-        self._builder.update_required_actions({'a', 'b'}, APP_STATE_LOADING)
-        self.assertFalse(self._builder.get_action_for_method(self._builder.requiring).isEnabled())
-        self.assertTrue(self._builder.get_action_for_method(self._builder.any_state).isEnabled())
-
-    def test_actions_without_requirements_untouched(self) -> None:
-        """An action without `requires` keeps whatever enabled state it had."""
-        action = self._builder.get_action_for_method(self._builder.unmanaged)
-        for enabled in (False, True):
-            action.setEnabled(enabled)
-            self._builder.update_required_actions(set(), APP_STATE_LOADING)
-            self.assertEqual(action.isEnabled(), enabled)

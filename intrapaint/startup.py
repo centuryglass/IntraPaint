@@ -257,7 +257,7 @@ def main(argv: Optional[list[str]] = None, services: Optional[AppServices] = Non
     try:
         controller = AppController(args, app_config, cache, key_config, a1111_config, services.undo_stack,
                                    services.app_state, services.hotkey_filter)
-        splash_screen.finish(controller.menu_window)
+        splash_screen.finish(controller.window)
         controller.start_app()
     except Exception as err:
         logger.exception('main crashed, error: %s', err)

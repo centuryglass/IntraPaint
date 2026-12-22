@@ -2,13 +2,14 @@
 from typing import Optional
 
 from PySide6.QtGui import QAction, QActionGroup, QKeySequence
-from PySide6.QtWidgets import QApplication, QMainWindow
+from PySide6.QtWidgets import QApplication, QMenu
 
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.tool_controller import ToolController
 from intrapaint.tools.base_tool import BaseTool
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING
-from intrapaint.util.menu_builder import MenuBuilder, MenuPath
+from intrapaint.util.command import MenuPath
+from intrapaint.util.menu_builder import MenuBuilder, MenuCommandSet
 
 # The `QCoreApplication.translate` context for strings in this file
 TR_ID = 'controller.menus.tools_menu'
@@ -40,27 +41,28 @@ def key_text(bindings: list[str]) -> str:
                      for binding in bindings if binding)
 
 
-class ToolsMenu(MenuBuilder):
-    """Builds the Tools menu, and keeps its entries matched to a `ToolController`'s tools and active tool.
+class ToolsMenu(MenuCommandSet):
+    """Fills the Tools menu, and keeps its entries matched to a `ToolController`'s tools and active tool.
+
+    The entries aren't commands, so this set has none.
 
     Each entry shows its tool's key after a tab, which Qt draws in the shortcut column without binding it. Tool keys
     are bare keys that `ToolController.register_hotkeys` routes through `HotkeyFilter`, and a `QAction` shortcut on the
     same key would be ambiguous and would fire while a text field has focus.
     """
 
-    def __init__(self, app_state: AppStateTracker, window: QMainWindow, tool_controller: ToolController,
-                 key_config: KeyConfig) -> None:
+    def __init__(self, app_state: AppStateTracker, tool_controller: ToolController, key_config: KeyConfig) -> None:
         """Prepares the menu to list and activate `tool_controller`'s tools, with keys from `key_config`."""
         super().__init__(app_state, key_config)
-        self.menu_window = window
         self._tool_controller = tool_controller
         self._tool_actions: dict[BaseTool, QAction] = {}
+        self._menu: Optional[QMenu] = None
         self._action_group: Optional[QActionGroup] = None
 
-    def build_menus(self, insert_before: Optional[QAction] = None) -> None:
+    def add_menu_entries(self, menus: MenuBuilder) -> None:
         """Lists the controller's tools, and follows its tool and active tool changes from then on."""
-        super().build_menus(insert_before)
-        menu = self.get_menu(MENU_TOOLS)
+        menu = menus.get_menu(MENU_TOOLS)
+        self._menu = menu
         menu.setToolTipsVisible(True)
         # The menu owns the group, and the group owns the tool actions, so clearing the menu keeps them:
         self._action_group = QActionGroup(menu)
@@ -77,7 +79,8 @@ class ToolsMenu(MenuBuilder):
 
     def _rebuild(self, _unused: object = None) -> None:
         """Lists the controller's current tools in group order, dropping entries for removed tools."""
-        menu = self.get_menu(MENU_TOOLS)
+        menu = self._menu
+        assert menu is not None
         tools = self._tool_controller.tools
         for tool in [tool for tool in self._tool_actions if tool not in tools]:
             action = self._tool_actions.pop(tool)

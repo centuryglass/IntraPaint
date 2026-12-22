@@ -5,7 +5,7 @@ from PySide6.QtWidgets import QApplication, QMainWindow, QMessageBox, QWhatsThis
 
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.util.application_state import AppStateTracker
-from intrapaint.util.menu_builder import MenuBuilder, MenuPath, menu_action
+from intrapaint.util.command import CommandSet, MenuPath, menu_action
 
 # The `QCoreApplication.translate` context for strings in this file
 TR_ID = 'controller.menus.help_menu'
@@ -36,15 +36,15 @@ def versioned_link(app_version: str, path: str) -> str:
     return f'{PROJECT_LINK}/blob/{app_version}/{path}'
 
 
-class HelpMenu(MenuBuilder):
-    """Builds the Help menu in a window's menu bar."""
+class HelpMenu(CommandSet):
+    """Holds the Help menu's commands."""
 
     def __init__(self, app_state: AppStateTracker, window: QMainWindow, key_config: KeyConfig,
                  app_version: str) -> None:
         """Prepares the menu for `window`, whose About dialog shows `app_version`. `key_config` defines the actions'
         labels and shortcuts."""
         super().__init__(app_state, key_config)
-        self.menu_window = window
+        self._window = window
         self._app_version = app_version
 
     @menu_action(MENU_HELP, 'help_index_shortcut')
@@ -71,11 +71,11 @@ class HelpMenu(MenuBuilder):
     def show_about(self) -> None:
         """Show IntraPaint's version, license and project links."""
         license_link = versioned_link(self._app_version, LICENSE_PATH)
-        QMessageBox.about(self.menu_window, ABOUT_TITLE,
+        QMessageBox.about(self._window, ABOUT_TITLE,
                           ABOUT_TEXT.format(version=self._app_version, license_link=license_link,
                                             project_link=PROJECT_LINK, issues_link=ISSUES_LINK))
 
     @menu_action(MENU_HELP, 'about_qt_shortcut')
     def show_about_qt(self) -> None:
         """Show Qt's version and license."""
-        QMessageBox.aboutQt(self.menu_window)
+        QMessageBox.aboutQt(self._window)

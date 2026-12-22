@@ -33,7 +33,7 @@ from intrapaint.ui.panel.generators.stable_diffusion_panel import StableDiffusio
 from intrapaint.ui.window.extra_network_window import LORA_KEY_NAME, LORA_KEY_ALIAS, LORA_KEY_PATH
 from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING
-from intrapaint.util.menu_builder import menu_action
+from intrapaint.util.command import menu_action
 from intrapaint.util.parameter import TYPE_LIST, TYPE_STR
 from intrapaint.util.shared_constants import EDIT_MODE_TXT2IMG, EDIT_MODE_INPAINT, EDIT_MODE_IMG2IMG
 from intrapaint.util.shared_text import (AUTH_ERROR, GENERATE_ERROR_MESSAGE_EMPTY_MASK, GENERATE_ERROR_TITLE,

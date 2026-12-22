@@ -17,7 +17,8 @@ from intrapaint.ui.modal.new_image_modal import NewImageModal
 from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.util.application_state import (AppStateTracker, APP_STATE_EDITING, APP_STATE_NO_IMAGE,
                                                APP_STATE_SELECTION, APP_STATE_LOADING)
-from intrapaint.util.menu_builder import MenuBuilder, MenuPath, menu_action
+from intrapaint.util.command import MenuPath, menu_action
+from intrapaint.util.menu_builder import MenuBuilder, MenuCommandSet
 from intrapaint.util.recent_files import recent_files, clear_recent_files
 from intrapaint.util.system_clipboard import get_clipboard_image
 
@@ -37,8 +38,8 @@ MENU_ACTION_CLEAR_RECENT = _tr('Clear recent files')
 NEW_IMAGE_CONFIRMATION_BUTTON = _tr('Create without saving')
 
 
-class FileMenu(MenuBuilder):
-    """Builds the File menu in a window's menu bar."""
+class FileMenu(MenuCommandSet):
+    """Holds the File menu's commands and its Open recent submenu."""
 
     def __init__(self, app_state: AppStateTracker, window: MainWindow, image_stack: ImageStack,
                  image_io: ImageIO, app_config: AppConfig, cache: Cache, key_config: KeyConfig) -> None:
@@ -47,9 +48,9 @@ class FileMenu(MenuBuilder):
         Parameters
         ----------
         app_state: AppStateTracker
-            Enables and disables the actions.
+            Decides which actions are enabled.
         window: MainWindow
-            The window whose menu bar holds the menu, and which Quit closes.
+            The window that Quit closes.
         image_stack: ImageStack
             The image New replaces and dropped files are added to.
         image_io: ImageIO
@@ -62,7 +63,6 @@ class FileMenu(MenuBuilder):
             Defines the actions' labels and shortcuts.
         """
         super().__init__(app_state, key_config)
-        self.menu_window = window
         self._window = window
         self._image_stack = image_stack
         self._image_io = image_io
@@ -72,13 +72,16 @@ class FileMenu(MenuBuilder):
 
     @property
     def recent_files_menu(self) -> Optional[QMenu]:
-        """Returns the Open recent submenu, or None before the menu is built."""
+        """Returns the Open recent submenu, or None before the menu is added."""
         return self._recent_files_menu
 
-    def build_menus(self, insert_before=None) -> None:
-        """Builds the File menu, then adds the Open recent submenu below Open."""
-        super().build_menus(insert_before)
-        self._build_recent_files_menu()
+    def add_menu_entries(self, menus: MenuBuilder) -> None:
+        """Adds the Open recent submenu below File > Open..., filled each time it opens."""
+        file_menu = menus.get_menu(MENU_FILE)
+        layers_action = menus.get_action_for_method(self.load_image_layers)
+        self._recent_files_menu = QMenu(SUBMENU_RECENT_FILES, file_menu)
+        file_menu.insertMenu(layers_action, self._recent_files_menu)
+        self._recent_files_menu.aboutToShow.connect(self._update_recent_files_menu)
 
     @menu_action(MENU_FILE, 'new_image_shortcut',
                  valid_app_states=[APP_STATE_EDITING, APP_STATE_NO_IMAGE])
@@ -147,14 +150,6 @@ class FileMenu(MenuBuilder):
             self.load_image(file_paths[0])
             if len(file_paths) > 1:
                 self._image_io.add_layers_from_files(file_paths[1:])
-
-    def _build_recent_files_menu(self) -> None:
-        """Adds the Open recent submenu below File > Open..., filled each time it opens."""
-        file_menu = self.get_menu(MENU_FILE)
-        layers_action = self.get_action_for_method(self.load_image_layers)
-        self._recent_files_menu = QMenu(SUBMENU_RECENT_FILES, file_menu)
-        file_menu.insertMenu(layers_action, self._recent_files_menu)
-        self._recent_files_menu.aboutToShow.connect(self._update_recent_files_menu)
 
     def _update_recent_files_menu(self) -> None:
         """Lists the remembered files, newest first. Entries whose file no longer exists are disabled."""

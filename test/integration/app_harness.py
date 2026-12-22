@@ -128,8 +128,9 @@ class AppHarness:
 
         Raises AssertionError if the action is disabled.
         """
-        menu = self._controller._generation_menu  # pylint: disable=protected-access
-        action = menu.get_action_for_method(menu.generate)
+        controller = self._controller
+        # pylint: disable-next=protected-access
+        action = controller._menus.get_action_for_method(controller._generation_menu.generate)
         if not action.isEnabled():
             raise AssertionError('Generate is disabled')
         action.trigger()

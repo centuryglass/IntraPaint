@@ -31,9 +31,6 @@
   "intrapaint/tools/qt_paint_brush_tool.py": {
     "assignment-from-none": 2
   },
-  "intrapaint/util/menu_builder.py": {
-    "unnecessary-lambda": 1
-  },
   "intrapaint/util/optional_import.py": {
     "broad-exception-caught": 1
   },

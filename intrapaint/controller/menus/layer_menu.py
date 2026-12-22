@@ -18,7 +18,7 @@ from intrapaint.ui.panel.layer_ui.layer_panel import LayerPanel
 from intrapaint.ui.dock.dock_registry import DockID
 from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_SELECTION
-from intrapaint.util.menu_builder import MenuBuilder, MenuPath, menu_action, MENU_DATA_ATTR, MenuData
+from intrapaint.util.command import CommandSet, MenuPath, menu_action
 
 # The `QCoreApplication.translate` context for strings in this file
 TR_ID = 'controller.menus.layer_menu'
@@ -34,12 +34,8 @@ MENU_LAYER_STACK = MENU_LAYER.submenu('stack', _tr('Stack'))
 MENU_LAYER_TRANSFORM = MENU_LAYER.submenu('transform', _tr('Transform'))
 
 
-class LayerMenu(MenuBuilder):
-    """Builds the Layer menu in a window's menu bar.
-
-    `refresh_actions` adds the enable checks and labels that `requires` can't express. Run it after
-    `update_required_actions`, which it builds on.
-    """
+class LayerMenu(CommandSet):
+    """Holds the Layer menu's commands."""
 
     def __init__(self, app_state: AppStateTracker, window: MainWindow, image_stack: ImageStack,
                  key_config: KeyConfig) -> None:
@@ -48,20 +44,19 @@ class LayerMenu(MenuBuilder):
         Parameters
         ----------
         app_state: AppStateTracker
-            Enables and disables the actions.
+            Decides which actions are enabled.
         window: MainWindow
-            The window whose menu bar holds the menu, and whose Layers dock holds the panel the rename action edits
-            in.
+            The window whose Layers dock holds the panel the rename action edits in.
         image_stack: ImageStack
             The image whose layers the actions edit.
         key_config: KeyConfig
             Defines the actions' labels and shortcuts.
         """
         super().__init__(app_state, key_config)
-        self.menu_window = window
+        self._window = window
         self._image_stack = image_stack
 
-    def refresh_actions(self) -> None:
+    def refine_commands(self) -> None:
         """Applies the enable checks and labels that depend on the layer selection and the layer stack.
 
         Duplicate, merge and delete act on every selected layer, and show the count when more than one is selected.
@@ -69,51 +64,38 @@ class LayerMenu(MenuBuilder):
         """
         active_layer = self._image_stack.active_layer
         selected_count = self._image_stack.selected_layer_count
-        copy_action = self.get_action_for_method(self.copy_layer)
-        merge_down_action = self.get_action_for_method(self.merge_layer_down)
-        delete_action = self.get_action_for_method(self.delete_layer)
+        merge_down = self.command_for_method(self.merge_layer_down)
         if selected_count > 1:
+            copy = self.command_for_method(self.copy_layer)
+            delete = self.command_for_method(self.delete_layer)
             selection_editable = all(not layer.locked and not layer.parent_locked
                                      for layer in self._image_stack.effective_selected_layers())
-            copy_action.setText(duplicate_layers_text(selected_count))
-            merge_down_action.setText(merge_layers_text(selected_count))
-            merge_down_action.setEnabled(self._state_is_valid(self.merge_layer_down) and selection_editable)
-            delete_action.setText(delete_layers_text(selected_count))
-            delete_action.setEnabled(self._state_is_valid(self.delete_layer) and selection_editable)
-        else:
-            key_config = self._key_config()
-            copy_action.setText(key_config.get_label(KeyConfig.COPY_LAYER_SHORTCUT))
-            merge_down_action.setText(key_config.get_label(KeyConfig.MERGE_LAYER_DOWN_SHORTCUT))
-            delete_action.setText(key_config.get_label(KeyConfig.DELETE_LAYER_SHORTCUT))
+            copy.label = duplicate_layers_text(selected_count)
+            merge_down.label = merge_layers_text(selected_count)
+            delete.label = delete_layers_text(selected_count)
+            # The declared requirements only describe the active layer:
+            merge_down.enabled = self.app_state_allows(merge_down) and selection_editable
+            delete.enabled = self.app_state_allows(delete) and selection_editable
+        elif merge_down.enabled:
             # "Merge down" should also check the next layer:
-            if merge_down_action.isEnabled():
-                next_layer = self._image_stack.next_layer(active_layer)
-                if next_layer is None or next_layer.locked or next_layer.parent_locked or not next_layer.shown \
-                        or not isinstance(next_layer, TransformLayer) \
-                        or next_layer.layer_parent != active_layer.layer_parent:
-                    merge_down_action.setEnabled(False)
+            next_layer = self._image_stack.next_layer(active_layer)
+            if next_layer is None or next_layer.locked or next_layer.parent_locked or not next_layer.shown \
+                    or not isinstance(next_layer, TransformLayer) \
+                    or next_layer.layer_parent != active_layer.layer_parent:
+                merge_down.enabled = False
 
         # "Merge group" should also be disabled for empty/flat groups:
-        merge_group_action = self.get_action_for_method(self.merge_group)
-        if merge_group_action.isEnabled() and merge_ops.layer_is_flat(active_layer):
-            merge_group_action.setEnabled(False)
+        merge_group = self.command_for_method(self.merge_group)
+        if merge_group.enabled and merge_ops.layer_is_flat(active_layer):
+            merge_group.enabled = False
 
         # "Merge all visible" needs at least one mergeable visible top-level layer:
-        merge_visible_action = self.get_action_for_method(self.merge_all_visible)
-        if self._state_is_valid(self.merge_all_visible):
+        merge_visible = self.command_for_method(self.merge_all_visible)
+        if merge_visible.enabled:
             visible_top_layers = [layer for layer in self._image_stack.layer_stack.child_layers if layer.shown]
-            can_merge_visible = len(visible_top_layers) > 1 or (len(visible_top_layers) == 1
-                                                                and isinstance(visible_top_layers[0], LayerGroup)
-                                                                and visible_top_layers[0].count > 0)
-            merge_visible_action.setEnabled(can_merge_visible)
-        else:
-            merge_visible_action.setEnabled(False)
-
-    def _state_is_valid(self, menu_action_method: Callable[..., None]) -> bool:
-        """Returns whether the application's current state is one of the action's `valid_app_states`."""
-        data = getattr(menu_action_method, MENU_DATA_ATTR, None)
-        assert isinstance(data, MenuData)
-        return data.valid_app_states is None or self._app_state.app_state() in data.valid_app_states
+            merge_visible.enabled = len(visible_top_layers) > 1 or (len(visible_top_layers) == 1
+                                                                    and isinstance(visible_top_layers[0], LayerGroup)
+                                                                    and visible_top_layers[0].count > 0)
 
     @menu_action(MENU_LAYER, 'new_layer_shortcut',
                  valid_app_states=[APP_STATE_EDITING, APP_STATE_SELECTION])
@@ -148,7 +130,7 @@ class LayerMenu(MenuBuilder):
     @menu_action(MENU_LAYER, 'rename_layer_shortcut', valid_app_states=[APP_STATE_EDITING], separator_before=True)
     def rename_layer(self) -> None:
         """Edit the active layer's name in the layer panel, opening its dock if it is closed."""
-        dock = self.menu_window.dock(DockID.LAYERS)
+        dock = self._window.dock(DockID.LAYERS)
         panel = dock.content
         if isinstance(panel, LayerPanel):
             dock.open_in_group()

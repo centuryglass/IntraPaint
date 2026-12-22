@@ -298,9 +298,7 @@ class SDComfyUIGeneratorBackendTest(SdGeneratorTestCase):
         self.assertEqual(len(pending), 1)
         work, on_done = pending[0]
         result = work()
-        # No menus were built, so there are none to clear:
-        with mock.patch.object(generator, 'clear_menus'):
-            generator.disconnect_or_disable()
+        generator.disconnect_or_disable()
         before = self.cache_values()
         on_done(result)
         self.assertEqual(self.cache_values(), before)
