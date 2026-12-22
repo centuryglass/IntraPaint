@@ -4497,6 +4497,11 @@
     </message>
     <message>
         <location filename="../../controller/image_generation/backend_status.py"/>
+        <source>The server didn't accept that username and password.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../controller/image_generation/backend_status.py"/>
         <source>Enter a server address.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6045,6 +6050,21 @@ Choose "No" to open only the first frame.</source>
     <message>
         <location filename="../config/help_definitions.json"/>
         <source>Cancel keeps the part already downloaded, and Download continues from there.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>Log in</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>The username and password this server was started with, from its --api-auth option.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>IntraPaint doesn't save them, so it asks again each time it connects. The SD_UNAME and SD_PASS environment variables fill them in.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -11866,8 +11886,8 @@ Click to pick, or press Esc to cancel</source>
     </message>
     <message>
         <location filename="../../ui/window/generator_setup/backend_checks.py"/>
-        <source>"Use this image generator" asks for the login.</source>
-        <translation>点击“使用此图像生成器”时会要求登录。</translation>
+        <source>Log in under Connection to use it.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../ui/window/generator_setup/backend_checks.py"/>
@@ -11933,6 +11953,10 @@ Click to pick, or press Esc to cancel</source>
         <location filename="../../ui/window/generator_setup/backend_checks.py"/>
         <source>%n checkpoint(s) found</source>
         <translation type="unfinished"><numerusform></numerusform></translation>
+    </message>
+    <message>
+        <source>"Use this image generator" asks for the login.</source>
+        <translation type="vanished">点击“使用此图像生成器”时会要求登录。</translation>
     </message>
 </context>
 <context>
@@ -12178,8 +12202,8 @@ Click to pick, or press Esc to cancel</source>
     </message>
     <message>
         <location filename="../../ui/window/generator_setup/backend_row_state.py"/>
-        <source>"Use this image generator" asks for the login.</source>
-        <translation>点击“使用此图像生成器”时会要求登录。</translation>
+        <source>Log in under Connection to use it.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../../ui/window/generator_setup/backend_row_state.py"/>
@@ -12200,6 +12224,10 @@ Click to pick, or press Esc to cancel</source>
         <location filename="../../ui/window/generator_setup/backend_row_state.py"/>
         <source>Stop</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>"Use this image generator" asks for the login.</source>
+        <translation type="vanished">点击“使用此图像生成器”时会要求登录。</translation>
     </message>
 </context>
 <context>
@@ -12640,6 +12668,29 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/generator_setup/launch_settings.py"/>
         <source>Start this install when IntraPaint opens and nothing answers at its address</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ui.window.generator_setup.login_row</name>
+    <message>
+        <location filename="../../ui/window/generator_setup/login_row.py"/>
+        <source>Username</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/login_row.py"/>
+        <source>Password</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/login_row.py"/>
+        <source>Log in</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/login_row.py"/>
+        <source>Enter a username and password.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

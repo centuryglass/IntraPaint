@@ -294,6 +294,20 @@ class SDWebUIGeneratorTest(SdGeneratorTestCase):
         self.assertIn('http://locked:7861', statuses[0])
         self.assertIn('login', statuses[0])
 
+    def test_next_login_applies_once(self) -> None:
+        """A login set for the next connection is used in place of the environment's, for that connection only."""
+        generator = self.generator
+        assert isinstance(generator, SDWebUIGenerator)
+        self.backend.route('GET', '/login_check', {})
+        self.backend.route('POST', '/login', {})
+        with mock.patch.dict('os.environ', {'SD_UNAME': 'env_user', 'SD_PASS': 'env_secret'}):
+            generator.set_next_login('user', 'secret')
+            for expected in (('user', 'secret'), ('env_user', 'env_secret')):
+                self.assertTrue(generator.is_available())
+                webservice = generator.get_webservice()
+                assert webservice is not None
+                self.assertEqual(webservice._session.auth, expected)  # pylint: disable=protected-access
+
     def test_unrecognized_401_is_unavailable(self) -> None:
         """A 401 without the WebUI's login-required detail means the server isn't a usable WebUI."""
         available, _ = self._check_login_protected({'detail': 'Something else'})

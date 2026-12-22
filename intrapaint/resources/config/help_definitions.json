@@ -4,6 +4,11 @@
         "summary": "Downloads the model into this install's checkpoints folder. ComfyUI lists it once the download finishes.",
         "body": "Cancel keeps the part already downloaded, and Download continues from there."
     },
+    "window.image_generators.login": {
+        "title": "Log in",
+        "summary": "The username and password this server was started with, from its --api-auth option.",
+        "body": "IntraPaint doesn't save them, so it asks again each time it connects. The SD_UNAME and SD_PASS environment variables fill them in."
+    },
     "window.image_generators.starter_model": {
         "title": "Starter model",
         "summary": "The model to download once ComfyUI is installed, so you can generate images straight away.",

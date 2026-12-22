@@ -2,7 +2,8 @@
 
 The backend window's status polling and its "Connect to a server" card use these checks. They build their own
 short-lived clients with no credentials provider, so a server that wants a login reports `LOGIN_REQUIRED` and never
-opens `LoginModal`. Each call blocks on the network, so callers run it off the main thread.
+opens `LoginModal`. `check_login` checks a login the user already entered. Each call blocks on the
+network, so callers run it off the main thread.
 """
 from dataclasses import dataclass
 from enum import Enum
@@ -15,6 +16,7 @@ from sd_backend_client import A1111Webservice, AuthError, BackendConnectionError
 from sd_backend_client.api.comfyui_webservice import ComfyEndpoints
 
 from intrapaint.config.saved_backends import KIND_COMFYUI, KIND_WEBUI
+from intrapaint.controller.image_generation.sd_adapters.credentials_adapter import apply_login
 
 # The `QCoreApplication.translate` context for strings in this file
 TR_ID = 'controller.image_generation.backend_status'
@@ -30,6 +32,7 @@ TIMEOUT_REASON = _tr('{url} took too long to answer.')
 NOT_A_BACKEND_REASON = _tr('{url} answered, but not as a ComfyUI or WebUI server. A WebUI needs --api.')
 WRONG_KIND_REASON = _tr('{url} answered with status {status}, not as {kind}.')
 API_OFF_REASON = _tr('{url} answered, but its API is off. Start it with --api.')
+LOGIN_REJECTED_REASON = _tr("The server didn't accept that username and password.")
 NO_ADDRESS_REASON = _tr('Enter a server address.')
 
 # Seconds a status check waits for each request. Short, so one silent server doesn't hold up a polling round:
@@ -47,7 +50,8 @@ class BackendState(Enum):
 
 @dataclass(frozen=True)
 class BackendStatus:
-    """The result of one status check. `reason` explains an `UNREACHABLE` state, and is empty otherwise."""
+    """The result of one status check. `reason` explains an `UNREACHABLE` state, or the `LOGIN_REQUIRED` state of a
+    rejected login, and is empty otherwise."""
     state: BackendState
     reason: str = ''
 
@@ -102,6 +106,25 @@ def probe_backend(kind: str, url: str, timeout: float = PROBE_TIMEOUT) -> Backen
     kind_name = 'ComfyUI' if kind == KIND_COMFYUI else 'WebUI'
     return BackendStatus(BackendState.UNREACHABLE, WRONG_KIND_REASON.format(url=url, status=response.status_code,
                                                                            kind=kind_name))
+
+
+def check_login(url: str, username: str, password: str, timeout: float = DETECT_TIMEOUT) -> BackendStatus:
+    """Returns whether the WebUI at `url` accepts a login: `REACHABLE` if so, or `LOGIN_REQUIRED` or `UNREACHABLE` with
+    the reason."""
+    webservice = A1111Webservice(url, request_timeout=timeout)
+    try:
+        apply_login(webservice, username, password)
+        response = webservice.get(A1111Webservice.Endpoints.OPTIONS, fail_on_auth_error=True, throw_on_failure=False)
+    except SDBackendError as err:
+        return _error_status(url, err)
+    finally:
+        webservice.disconnect()
+    if response.status_code == 401:
+        return BackendStatus(BackendState.LOGIN_REQUIRED, LOGIN_REJECTED_REASON)
+    if response.status_code != 200:
+        return BackendStatus(BackendState.UNREACHABLE,
+                             WRONG_KIND_REASON.format(url=url, status=response.status_code, kind='WebUI'))
+    return BackendStatus(BackendState.REACHABLE)
 
 
 @dataclass(frozen=True)

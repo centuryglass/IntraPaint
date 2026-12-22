@@ -3,13 +3,13 @@ from typing import Any, Callable
 from unittest.mock import patch
 
 import requests
-from sd_backend_client import AuthError
+from sd_backend_client import A1111Webservice, AuthError
 
 from intrapaint.config.saved_backends import KIND_COMFYUI, KIND_WEBUI
-from intrapaint.controller.image_generation.backend_status import BackendState, BackendStatus, detect_backend, \
-    probe_backend
+from intrapaint.controller.image_generation.backend_status import BackendState, BackendStatus, check_login, \
+    detect_backend, probe_backend
 from test.base_test_case import IntraPaintTestCase
-from test.controller.image_generation.fake_sd_backend import FakeResponse
+from test.controller.image_generation.fake_sd_backend import FakeResponse, FakeSdBackend
 
 COMFYUI_STATS = {'system': {'os': 'posix'}, 'devices': []}
 WEBUI_OPTIONS = {'sd_model_checkpoint': 'model.safetensors'}
@@ -54,6 +54,24 @@ class BackendStatusTest(IntraPaintTestCase):
             with self.subTest(kind=kind):
                 status = self._probe(kind, {path: FakeResponse({'detail': 'Not authenticated'}, status_code=401)})
                 self.assertEqual(status.state, BackendState.LOGIN_REQUIRED)
+
+    def test_check_login(self) -> None:
+        """A login counts as accepted when an API request with it succeeds, whatever the login endpoint answers."""
+        cases = ((404, 200, BackendState.REACHABLE, ''),
+                 (200, 200, BackendState.REACHABLE, ''),
+                 (200, 401, BackendState.LOGIN_REQUIRED, 'accept that username and password'),
+                 (200, 500, BackendState.UNREACHABLE, '500'))
+        for login_code, options_code, state, reason in cases:
+            with self.subTest(login=login_code, options=options_code), FakeSdBackend() as backend, \
+                    patch.object(A1111Webservice, 'set_auth', autospec=True) as set_auth:
+                backend.route('POST', A1111Webservice.Endpoints.LOGIN, FakeResponse({}, status_code=login_code))
+                backend.route('GET', A1111Webservice.Endpoints.OPTIONS,
+                              FakeResponse(WEBUI_OPTIONS, status_code=options_code))
+                status = check_login('http://box:1234', 'user', 'secret')
+                self.assertEqual(status.state, state)
+                self.assertIn(reason, status.reason)
+                self.assertEqual(set_auth.call_args.args[1], ('user', 'secret'))
+                self.assertEqual(backend.posts()[0].arguments['body'], {'username': 'user', 'password': 'secret'})
 
     def test_unreachable_reasons(self) -> None:
         """Each way a check fails is unreachable, with a reason naming the server."""

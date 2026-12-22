@@ -276,6 +276,25 @@ def _generator_setup(controller: 'AppController', cache: 'Cache') -> QWidget:
     return window
 
 
+def _generator_setup_login(controller: 'AppController', cache: 'Cache') -> QWidget:
+    """Returns the generator window on a WebUI that rejected a login."""
+    # pylint: disable=import-outside-toplevel,protected-access
+    from intrapaint.config.cache import Cache
+    from intrapaint.config.saved_backends import KIND_WEBUI, SavedBackend
+    from intrapaint.controller.image_generation.backend_status import LOGIN_REJECTED_REASON
+    from intrapaint.ui.window.generator_setup.generator_setup_window import GeneratorSetupWindow
+    generators = controller._generators.generators
+    entry = SavedBackend.create(KIND_WEBUI, 'http://studio:7861')
+    cache.set(Cache.BACKENDS, [entry.to_json()])
+    window = GeneratorSetupWindow(cache, [generators.sd_webui, generators.sd_comfyui], [generators.glid_web], [],
+                                  lambda _work, _done: None)
+    window.mark_active_generator(generators.null)
+    window._row_states[entry.id].login_error = LOGIN_REJECTED_REASON
+    window.show_login_required(entry.id)
+    window.backend_page().login_row().username_field.setText('artist')
+    return window
+
+
 def _generator_setup_launch(controller: 'AppController', cache: 'Cache') -> QWidget:
     """Returns the generator window on a launchable ComfyUI install that IntraPaint runs with older launch settings,
     with its Launch section open."""
@@ -573,6 +592,7 @@ def window_scenes(controller: 'AppController', app_config: 'AppConfig', cache: '
         WindowScene('layout_name', _layout_name),
         WindowScene('manage_layouts', lambda c: _manage_layouts(c, cache), context=lambda: _saved_layouts(cache)),
         WindowScene('generator_setup', lambda c: _generator_setup(c, cache), resizable=True),
+        WindowScene('generator_setup_login', lambda c: _generator_setup_login(c, cache), resizable=True),
         WindowScene('generator_setup_launch', lambda c: _generator_setup_launch(c, cache), resizable=True),
         WindowScene('generator_setup_empty', lambda c: _generator_setup_empty(c, cache), resizable=True),
         *[WindowScene(f'generator_setup_install_{phase}',

@@ -9,4 +9,5 @@ class HelpIds:
     """Help ID constants for the explicit entries in `intrapaint/resources/config/help_definitions.json`."""
 
     WINDOW_IMAGE_GENERATORS_DOWNLOAD_MODEL: Final = 'window.image_generators.download_model'
+    WINDOW_IMAGE_GENERATORS_LOGIN: Final = 'window.image_generators.login'
     WINDOW_IMAGE_GENERATORS_STARTER_MODEL: Final = 'window.image_generators.starter_model'

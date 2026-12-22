@@ -108,20 +108,19 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
 
     def test_strip_states(self) -> None:
         """The strip shows each status a check reports, and Connected for the backend in use."""
-        window = self._window((self.comfyui,))
+        window = self._window((self.webui,))
         cases = ((BackendStatus(BackendState.REACHABLE), ('Reachable', '')),
-                 (BackendStatus(BackendState.LOGIN_REQUIRED), ('Login required',
-                                                               '"Use this image generator" asks for the login.')),
+                 (BackendStatus(BackendState.LOGIN_REQUIRED), ('Login required', 'Log in under Connection to use it.')),
                  (BackendStatus(BackendState.UNREACHABLE, 'Nothing answered.'), ('Not reachable', 'Nothing answered.')))
         for status, expected in cases:
             with self.subTest(state=status.state):
-                self.statuses = {self.comfyui.url: status}
+                self.statuses = {self.webui.url: status}
                 self._poll(window)
                 self.assertEqual(window.backend_page().status_text(), expected)
                 self.assertEqual(window.backend_page().strip_button().text(), 'Use this image generator')
-        self.statuses = {self.comfyui.url: BackendStatus(BackendState.REACHABLE)}
+        self.statuses = {self.webui.url: BackendStatus(BackendState.REACHABLE)}
         self._poll(window)
-        window.mark_active_generator(_sd_generator(BackendTarget.for_entry(self.comfyui)))
+        window.mark_active_generator(_sd_generator(BackendTarget.for_entry(self.webui)))
         self.assertEqual(window.backend_page().status_text(), ('Connected and in use', ''))
         self.assertEqual(window.backend_page().strip_button().text(), 'Disconnect')
 
@@ -165,6 +164,106 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
         window.backend_page().strip_button().click()
         self.assertEqual(disconnects, [True])
         self.assertEqual(len(used), 1)
+
+    def _login_window(self, runner: Callable[[Callable[[], Any], Callable[[Any], None]], None] = run_in_place) \
+            -> tuple[GeneratorSetupWindow, list[tuple[Any, ...]]]:
+        """Returns a window on a WebUI's page that shows its login row, and the list its accepted logins go to."""
+        window = self._window((self.webui, self.comfyui), runner=runner)
+        window.show_login_required(self.webui.id)
+        accepted: list[tuple[Any, ...]] = []
+        window.login_accepted.connect(lambda *args: accepted.append(args))
+        return window, accepted
+
+    def test_login_row_shows_for_webui_that_needs_it(self) -> None:
+        """The login row shows only on the page of a WebUI not in use that answered that it needs a login."""
+        window = self._window((self.webui, self.comfyui))
+        page = window.backend_page()
+        self.assertFalse(page.is_login_row_shown())
+        self.statuses = {backend.url: BackendStatus(BackendState.LOGIN_REQUIRED)
+                         for backend in (self.webui, self.comfyui)}
+        self._poll(window)
+        self.assertTrue(page.is_login_row_shown())
+        window.mark_active_generator(_sd_generator(BackendTarget.for_entry(self.webui)))
+        self.assertFalse(page.is_login_row_shown())
+        window.select_row(self.comfyui.id)
+        self.assertFalse(page.is_login_row_shown())
+
+    def test_check_finding_shows_login_row(self) -> None:
+        """A setup check that finds a login is required shows the login row, even before a status round."""
+        window = self._window((self.webui,))
+        window._apply_check((self.webui.id, self.webui.url,  # pylint: disable=protected-access
+                             CheckResult(True, [Finding(FindingCode.AUTH_REQUIRED)])))
+        self.assertTrue(window.backend_page().is_login_row_shown())
+
+    def test_use_button_focuses_login(self) -> None:
+        """"Use this image generator" on a WebUI that needs a login asks for the login and doesn't connect."""
+        window, accepted = self._login_window()
+        used: list[Any] = []
+        window.use_backend_requested.connect(used.append)
+        row = window.backend_page().login_row()
+        with patch.object(row.username_field, 'setFocus') as focus:
+            window.backend_page().strip_button().click()
+        focus.assert_called_once()
+        self.assertEqual((used, accepted), ([], []))
+
+    def test_rejected_login_keeps_row(self) -> None:
+        """A rejected login shows why, clears the password and keeps the username."""
+        window, accepted = self._login_window()
+        row = window.backend_page().login_row()
+        row.username_field.setText('user')
+        row.login_button.click()
+        self.assertEqual(row.error_label.text(), 'Enter a username and password.')
+        row.password_field.setText('wrong')
+        with patch(f'{WINDOW_MODULE}.check_login',
+                   return_value=BackendStatus(BackendState.LOGIN_REQUIRED, 'rejected')) as check:
+            row.login_button.click()
+        check.assert_called_once_with(self.webui.url, 'user', 'wrong')
+        self.assertTrue(window.backend_page().is_login_row_shown())
+        self.assertEqual((row.error_label.text(), row.username_field.text(), row.password_field.text()),
+                         ('rejected', 'user', ''))
+        self.assertTrue(row.login_button.isEnabled())
+        self.assertEqual(accepted, [])
+
+    def test_accepted_login_requests_backend(self) -> None:
+        """An accepted login asks to use the backend with it, and leaves nothing in the fields or the cache."""
+        window, accepted = self._login_window()
+        row = window.backend_page().login_row()
+        row.username_field.setText('some_user')
+        row.password_field.setText('some_secret')
+        with patch(f'{WINDOW_MODULE}.check_login', return_value=BackendStatus(BackendState.REACHABLE)):
+            row.password_field.returnPressed.emit()
+        self.assertEqual(accepted, [(BackendTarget.for_entry(self.webui), 'some_user', 'some_secret')])
+        self.assertFalse(window.backend_page().is_login_row_shown())
+        self.assertEqual((row.username_field.text(), row.password_field.text()), ('', ''))
+        self.assertNotIn('some_', str(self.cache.get(Cache.BACKENDS)))
+
+    def test_login_result_after_leaving_page_is_dropped(self) -> None:
+        """The row is disabled while a login is checked, and a login accepted after the user selects another backend
+        doesn't connect."""
+        pending: list[tuple[Any, Any]] = []
+        window, accepted = self._login_window(lambda work, done: pending.append((work, done)))
+        row = window.backend_page().login_row()
+        row.username_field.setText('user')
+        row.password_field.setText('secret')
+        row.login_button.click()
+        self.assertFalse(row.login_button.isEnabled())
+        window.select_row(self.comfyui.id)
+        pending.pop()[1](BackendStatus(BackendState.REACHABLE))
+        # The remaining callbacks would keep the window in a reference cycle:
+        pending.clear()
+        self.assertEqual(accepted, [])
+        window.select_row(self.webui.id)
+        self.assertTrue(row.login_button.isEnabled())
+        self.assertEqual(row.password_field.text(), '')
+
+    def test_environment_login_fills_row(self) -> None:
+        """The environment's login fills in the row, and "Use this image generator" then submits it."""
+        with patch.dict('os.environ', {'SD_UNAME': 'env_user', 'SD_PASS': 'env_secret'}):
+            window, accepted = self._login_window(lambda _work, _done: None)
+        row = window.backend_page().login_row()
+        self.assertEqual((row.username_field.text(), row.password_field.text()), ('env_user', 'env_secret'))
+        self.assertFalse(row.login_button.isEnabled())
+        self.assertEqual(accepted, [])
 
     def test_connection_error_shows_in_strip_and_log(self) -> None:
         """A failed "Use this image generator" shows its reason in the strip and the Log."""

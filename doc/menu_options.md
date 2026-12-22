@@ -711,8 +711,8 @@ The window lists the Stable Diffusion servers IntraPaint knows about, and shows 
 - **Image generators list**: Each saved server, with a status dot, its name, its kind (ComfyUI or WebUI), and its address and state. "In use" marks the one IntraPaint is using. A ComfyUI or WebUI running on this computer at its usual port is listed while it answers or is in use, without being saved.
 - **Other**: The legacy GLID-3-XL generators. With `--dev`, the mock generator for testing is listed here too.
 - **+ Add image generator...**: Opens the add page. Enter a server's address under **Connect to a server** and click **Connect**. IntraPaint checks whether a ComfyUI or WebUI answers there, saves it with the kind it found, and shows its page. With no saved servers, the window opens on this page.
-- **Status strip**: The selected server's state: Checking, Connected and in use, Reachable, Login required, or Not reachable with the reason. **Use this image generator** connects to it, and **Disconnect** on the server in use switches to manual editing only. A WebUI that needs a login asks for it when you click **Use this image generator**.
-- **Connection**: The server's address. Editing it updates the saved server, and reconnects if it is in use.
+- **Status strip**: The selected server's state: Checking, Connected and in use, Reachable, Login required, or Not reachable with the reason. **Use this image generator** connects to it, and **Disconnect** on the server in use switches to manual editing only.
+- **Connection**: The server's address. Editing it updates the saved server, and reconnects if it is in use. A WebUI that requires a login also shows **Username** and **Password** here, and connects once **Log in** succeeds. IntraPaint doesn't save the login, so it asks again each time it connects. The `SD_UNAME` and `SD_PASS` environment variables fill in both fields.
 - **Log**: Status messages for this server, newest last.
 - **Remove from list**: Forgets a saved server.
 

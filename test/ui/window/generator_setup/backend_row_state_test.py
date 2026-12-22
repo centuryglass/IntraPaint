@@ -7,7 +7,7 @@ from unittest.mock import MagicMock
 from PySide6.QtGui import QPalette
 from PySide6.QtWidgets import QApplication
 
-from intrapaint.config.saved_backends import KIND_COMFYUI, SavedBackend
+from intrapaint.config.saved_backends import KIND_COMFYUI, KIND_WEBUI, SavedBackend
 from intrapaint.controller.image_generation.backend_install.backend_installer import InstallOutcome, InstallResult
 from intrapaint.controller.image_generation.backend_install.install_engine import Accelerator, InstallProgress, \
     InstallStepId
@@ -120,6 +120,7 @@ class BackendRowStateTest(IntraPaintTestCase):
     def test_strip_view(self) -> None:
         """The strip's detail, main button and Start, Restart and Stop buttons follow the row's state."""
         remote = ListRow('remote', 'Remote', KIND_COMFYUI, 'http://box:8188')
+        webui = ListRow('webui', 'WebUI', KIND_WEBUI, 'http://box:7860')
         entry = launchable_entry('comfyui', 8189)
         launchable = ListRow(entry.id, entry.name, entry.kind, entry.url, entry)
         other = ListRow('other:0', 'Legacy', generator=MagicMock(spec=ImageGenerator))
@@ -137,8 +138,9 @@ class BackendRowStateTest(IntraPaintTestCase):
             ('unreachable', remote, RowState(status=unreachable), False, _view('refused')),
             ('launch failed', remote, RowState(status=unreachable, launch_failure='Exited\ntail'), False,
              _view('Exited\ntail')),
-            ('login', remote, RowState(status=login), False, _view(LOGIN_REQUIRED_DETAIL)),
-            ('login in use', remote, RowState(status=login), True, _view(button=DISCONNECT_BUTTON)),
+            ('login', webui, RowState(status=login), False, _view(LOGIN_REQUIRED_DETAIL)),
+            ('ComfyUI login', remote, RowState(status=login), False, _view()),
+            ('login in use', webui, RowState(status=login), True, _view(button=DISCONNECT_BUTTON)),
             ('stopped install', launchable, RowState(status=unreachable), False, _view('refused', start=True)),
             ('starting', launchable, RowState(starting=True), False,
              _view('Starting ComfyUI at 127.0.0.1:8189', STOP_BUTTON)),
