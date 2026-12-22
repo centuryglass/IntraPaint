@@ -5,8 +5,8 @@ from typing import Any, Optional
 from sd_backend_client.api.comfyui.comfyui_types import SystemStatResponse
 
 from intrapaint.controller.image_generation.backend_install.install_engine import Accelerator
-from intrapaint.controller.image_generation.backend_install.install_manifest import InstallManifest, ModelBase, \
-    load_install_manifest
+from intrapaint.controller.image_generation.backend_install.install_manifest import BaseRequirements, \
+    InstallManifest, ModelBase, load_install_manifest
 from intrapaint.controller.image_generation.backend_install.machine_profile import GpuInfo, GpuVendor, \
     MachineProfile, OperatingSystem
 from intrapaint.controller.image_generation.hardware_fit import GIB, DeviceKind, FitLevel, FitReason, FitVerdict, \
@@ -20,15 +20,17 @@ REPORTED_4_GB = int(3.8 * GIB)
 REPORTED_8_GB = int(7.6 * GIB)
 REPORTED_16_GB = int(15.5 * GIB)
 
-FINE = FitVerdict(FitLevel.FINE, ())
+# Verdicts compare equal whatever thresholds they carry:
+ANY_REQUIREMENTS = BaseRequirements(min_reported_ram_gib=1, fast_reported_vram_gib=1)
+FINE = FitVerdict(FitLevel.FINE, (), ANY_REQUIREMENTS)
 
 
 def _slow(*reasons: FitReason) -> FitVerdict:
-    return FitVerdict(FitLevel.SLOW, reasons)
+    return FitVerdict(FitLevel.SLOW, reasons, ANY_REQUIREMENTS)
 
 
 def _not_enough(*reasons: FitReason) -> FitVerdict:
-    return FitVerdict(FitLevel.NOT_ENOUGH_MEMORY, reasons)
+    return FitVerdict(FitLevel.NOT_ENOUGH_MEMORY, reasons, ANY_REQUIREMENTS)
 
 
 def _linux(ram_bytes: Optional[int], *gpus: GpuInfo) -> MachineProfile:
@@ -89,6 +91,12 @@ class HardwareFitTest(IntraPaintTestCase):
 
     def _assess(self, figures: MemoryFigures, base: ModelBase) -> FitVerdict:
         return assess(figures, self.manifest.model_bases[base])
+
+    def test_verdict_carries_requirements(self) -> None:
+        """Each base's verdict holds the thresholds it was judged against."""
+        verdicts = assess_bases(MemoryFigures(None, None, DeviceKind.CPU), self.manifest)
+        for base, requirements in self.manifest.model_bases.items():
+            self.assertEqual(verdicts[base].requirements, requirements)
 
     def test_verdicts(self) -> None:
         """Each computer gets the expected verdict for each base, and `assess_bases` agrees with `assess`."""

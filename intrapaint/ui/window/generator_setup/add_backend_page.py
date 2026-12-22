@@ -4,7 +4,9 @@ The page saves nothing. It reports a found backend the user chose with `found_ch
 answered at the entered address with `server_detected`, and `GeneratorSetupWindow` saves and selects it, so every
 `Cache.BACKENDS` write stays in the window. "Set up..." on the "Install ComfyUI" card emits `install_setup_requested`,
 which the window answers with its plan page. Detection runs through the window's task runner. A scan of this computer
-starts each time the page is shown, and the window has the page detect the machine profile once per window show.
+starts each time the page is shown, and the window has the page detect the machine profile once per window show. If
+the computer doesn't have enough memory for a local install, "Install ComfyUI" says so and moves below "Connect to a
+server".
 
 When the window opens at startup, `set_startup_footer` adds "Don't show at startup" and "Continue without an image
 generator" to the footer, which report through `skip_at_startup_changed` and `continue_requested`. The window closes
@@ -21,12 +23,16 @@ from PySide6.QtWidgets import QApplication, QCheckBox, QFileDialog, QFrame, QHBo
 
 from intrapaint.controller.image_generation.backend_detection import FoundBackend, find_in_folder, \
     find_local_backends, probe_local_servers
-from intrapaint.controller.image_generation.backend_install.install_engine import InstallEngine, offered_engines
+from intrapaint.controller.image_generation.backend_install.install_engine import InstallEngine, InstallPlan, \
+    offered_engines
+from intrapaint.controller.image_generation.backend_install.install_manifest import ModelBase
 from intrapaint.controller.image_generation.backend_install.machine_profile import MachineProfile, \
     detect_machine_profile
 from intrapaint.controller.image_generation.backend_status import DetectedBackend, detect_backend
 from intrapaint.ui.button_weight import ButtonWeight, set_button_weight
+from intrapaint.ui.widget.status_dot import DOT_SIZE, StatusDot, warning_color
 from intrapaint.ui.window.generator_setup.backend_list_widgets import STRIP_MARGIN, dim_label, guide_link, heading_label
+from intrapaint.ui.window.generator_setup.fit_messages import add_page_message
 from intrapaint.ui.window.generator_setup.found_backends_card import FoundBackendsCard
 from intrapaint.util.layout import add_layout
 from intrapaint.util.result_task import TaskRunner
@@ -90,6 +96,7 @@ class AddBackendPage(QWidget):
         self._profile: Optional[MachineProfile] = None
         self._offered: list[InstallEngine] = []
         layout = QVBoxLayout(self)
+        self._layout = layout
         layout.setContentsMargins(STRIP_MARGIN * 2, STRIP_MARGIN * 2, STRIP_MARGIN * 2, STRIP_MARGIN * 2)
         layout.setSpacing(STRIP_MARGIN + 2)
         layout.addWidget(heading_label(ADD_PAGE_TITLE))
@@ -102,6 +109,9 @@ class AddBackendPage(QWidget):
         self._install_card, install_layout = _card(INSTALL_CARD_TITLE)
         self._install_text = dim_label()
         install_layout.addWidget(self._install_text)
+        self._fit_warning, self._fit_label = _warning_row()
+        self._fit_warning.setVisible(False)
+        install_layout.addWidget(self._fit_warning)
         install_row = QHBoxLayout()
         self.install_button = QPushButton(INSTALL_BUTTON)
         self.install_button.clicked.connect(self.install_setup_requested)
@@ -110,7 +120,7 @@ class AddBackendPage(QWidget):
         add_layout(install_layout, install_row)
         self._install_card.setVisible(False)
         layout.addWidget(self._install_card)
-        card, card_layout = _card(CONNECT_CARD_TITLE)
+        self._connect_card, card_layout = _card(CONNECT_CARD_TITLE)
         url_row = QHBoxLayout()
         self.url_field = QLineEdit()
         self.url_field.setPlaceholderText(ADDRESS_PLACEHOLDER)
@@ -124,7 +134,7 @@ class AddBackendPage(QWidget):
         self._connect_message = dim_label(CONNECT_HINT)
         self._connect_message.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         card_layout.addWidget(self._connect_message)
-        layout.addWidget(card)
+        layout.addWidget(self._connect_card)
         layout.addStretch(1)
         footer = QHBoxLayout()
         footer.addWidget(guide_link())
@@ -158,6 +168,14 @@ class AddBackendPage(QWidget):
     def is_install_card_shown(self) -> bool:
         """Returns whether the page offers "Install ComfyUI"."""
         return self._install_card.isVisibleTo(self)
+
+    def is_install_card_last(self) -> bool:
+        """Returns whether "Install ComfyUI" is below "Connect to a server"."""
+        return self._layout.indexOf(self._install_card) > self._layout.indexOf(self._connect_card)
+
+    def fit_warning(self) -> str:
+        """Returns the "Install ComfyUI" card's warning that this computer lacks the memory, or ''."""
+        return self._fit_label.text() if self._fit_warning.isVisibleTo(self) else ''
 
     @property
     def machine_profile(self) -> Optional[MachineProfile]:
@@ -207,12 +225,31 @@ class AddBackendPage(QWidget):
         super().showEvent(event)
         self.scan_for_backends()
 
-    def _apply_machine(self, result: tuple[MachineProfile, list[InstallEngine], int]) -> None:
+    def _apply_machine(self, result: tuple[MachineProfile, list[InstallEngine], Optional[InstallPlan]]) -> None:
         self._detecting_machine = False
-        self._profile, self._offered, download_bytes = result
+        self._profile, self._offered, plan = result
+        download_bytes = 0 if plan is None else plan.download_bytes
+        self._show_fit_warning('' if plan is None else add_page_message(plan.fit[ModelBase.SD15]))
         self._install_text.setText(INSTALL_CARD_TEXT.format(size=max(1, round(download_bytes / 1000 ** 3))))
         self._install_card.setVisible(len(self._offered) > 0)
         self.machine_detected.emit()
+
+    def _show_fit_warning(self, message: str) -> None:
+        """Shows the install card's memory warning and moves the card last, or with '' restores both.
+
+        Only the install card moves, so the address field keeps its focus while the user types in it.
+        """
+        self._fit_label.setText(message)
+        self._fit_warning.setVisible(message != '')
+        self._layout.removeWidget(self._install_card)
+        connect_index = self._layout.indexOf(self._connect_card)
+        if message != '':
+            self._layout.insertWidget(connect_index + 1, self._install_card)
+            QWidget.setTabOrder(self._connect_button, self.install_button)
+        else:
+            self._layout.insertWidget(connect_index, self._install_card)
+            QWidget.setTabOrder(self.install_button, self.url_field)
+            QWidget.setTabOrder(self.url_field, self._connect_button)
 
     def _apply_quick_scan(self, results: list[FoundBackend]) -> None:
         self._found_card.set_results(results)
@@ -270,16 +307,37 @@ def _card(title_text: str) -> tuple[QFrame, QVBoxLayout]:
     return card, card_layout
 
 
-def _detect_machine(engines: list[InstallEngine]) -> tuple[MachineProfile, list[InstallEngine], int]:
-    """Detects this computer's profile, and returns it with the engines that support it and the default engine's
-    estimated download for the detected accelerator. Runs off the main thread.
+def _warning_row() -> tuple[QWidget, QLabel]:
+    """Returns a warning dot beside a wrapping label, and the label. The dot is centered on the label's first line."""
+    row = QWidget()
+    row_layout = QHBoxLayout(row)
+    row_layout.setContentsMargins(0, 0, 0, 0)
+    row_layout.setSpacing(STRIP_MARGIN)
+    label = QLabel()
+    label.setWordWrap(True)
+    dot = StatusDot()
+    dot.set_color(warning_color())
+    dot_layout = QVBoxLayout()
+    dot_layout.setContentsMargins(0, max(0, (label.fontMetrics().height() - DOT_SIZE) // 2), 0, 0)
+    dot_layout.addWidget(dot)
+    dot_layout.addStretch(1)
+    add_layout(row_layout, dot_layout)
+    row_layout.addWidget(label, stretch=1)
+    return row, label
 
-    The download doesn't depend on the target folder, so the plan's target is the home folder.
+
+def _detect_machine(engines: list[InstallEngine]
+                    ) -> tuple[MachineProfile, list[InstallEngine], Optional[InstallPlan]]:
+    """Detects this computer's profile, and returns it with the engines that support it and the default engine's plan
+    for the detected accelerator, or None without an engine. Runs off the main thread.
+
+    The page reads only the plan's download size and verdicts, which don't depend on the target folder, so the target
+    is the home folder.
     """
     profile = detect_machine_profile()
     offered = offered_engines(engines, profile)
-    download_bytes = 0 if len(offered) == 0 else offered[0].plan(profile, Path.home()).download_bytes
-    return profile, offered, download_bytes
+    plan = None if len(offered) == 0 else offered[0].plan(profile, Path.home())
+    return profile, offered, plan
 
 
 def _find_in_folder(folder: str) -> tuple[str, list[FoundBackend]]:

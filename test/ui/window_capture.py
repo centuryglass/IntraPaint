@@ -324,7 +324,7 @@ def _generator_setup_empty(controller: 'AppController', cache: 'Cache') -> QWidg
 def _generator_setup_install(controller: 'AppController', app_config: 'AppConfig', cache: 'Cache',
                              phase: str) -> QWidget:
     """Returns the generator window during an install of ComfyUI with a fake engine: on the plan page (`phase`
-    'plan'), or on a pending entry's page while it installs ('running'), after it failed ('failed') or after it
+    'plan'), on the plan or add page of a computer without enough memory ('plan_low_memory', 'add_low_memory'), or on a pending entry's page while it installs ('running'), after it failed ('failed') or after it
     stopped ('stopped')."""
     # pylint: disable=import-outside-toplevel,protected-access
     from pathlib import Path
@@ -337,22 +337,28 @@ def _generator_setup_install(controller: 'AppController', app_config: 'AppConfig
         InstallStepId
     from intrapaint.controller.image_generation.backend_install.managed_comfyui import PendingInstall, \
         new_install_dict
+    from intrapaint.controller.image_generation.hardware_fit import FitLevel, FitReason
     from intrapaint.ui.window.generator_setup.generator_setup_window import GeneratorSetupWindow
     from test.controller.image_generation.backend_install.fake_install_engine import NVIDIA_PROFILE, \
-        FakeInstallEngine
+        FakeInstallEngine, fake_fit
     generators = controller._generators.generators
     engine = FakeInstallEngine()
+    if phase.endswith('_low_memory'):
+        engine.fit = fake_fit(FitLevel.NOT_ENOUGH_MEMORY, FitReason.LOW_RAM)
     root = Path('/home/user/.local/share/IntraPaint/backends')
     app_config.set(AppConfig.BACKEND_INSTALL_DIR, str(root))
     entry = SavedBackend.create(KIND_COMFYUI, 'http://127.0.0.1:8188')
     entry.name = 'ComfyUI'
     entry.install = new_install_dict(PendingInstall(engine.engine_id, root / 'comfyui', Accelerator.NVIDIA), 8188)
-    cache.set(Cache.BACKENDS, [] if phase == 'plan' else [entry.to_json()])
+    cache.set(Cache.BACKENDS, [] if phase.startswith(('plan', 'add')) else [entry.to_json()])
     window = GeneratorSetupWindow(cache, [generators.sd_webui, generators.sd_comfyui], [generators.glid_web], [],
                                   lambda _work, _done: None, app_config, [engine])
     window.mark_active_generator(generators.null)
-    window.add_page()._apply_machine((NVIDIA_PROFILE, [engine], engine.download_bytes))
-    if phase == 'plan':
+    window.add_page()._apply_machine((NVIDIA_PROFILE, [engine], engine.plan(NVIDIA_PROFILE, root)))
+    if phase == 'add_low_memory':
+        window.show_add_page()
+        return window
+    if phase.startswith('plan'):
         window.show_plan_page()
         return window
     window.select_row(entry.id)
@@ -569,7 +575,7 @@ def window_scenes(controller: 'AppController', app_config: 'AppConfig', cache: '
         WindowScene('generator_setup_empty', lambda c: _generator_setup_empty(c, cache), resizable=True),
         *[WindowScene(f'generator_setup_install_{phase}',
                       lambda c, p=phase: _generator_setup_install(c, app_config, cache, p), resizable=True)
-          for phase in ('plan', 'running', 'failed', 'stopped')],
+          for phase in ('plan', 'plan_low_memory', 'add_low_memory', 'running', 'failed', 'stopped')],
         WindowScene('lora_models', lambda c: _lora_window(c, cache), resizable=True, full_content=True),
         WindowScene('prompt_styles', lambda c: _prompt_styles(c, cache), resizable=True,
                     context=lambda: _prompt_styles_cache(cache)),

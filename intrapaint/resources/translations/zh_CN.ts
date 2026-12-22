@@ -12166,6 +12166,54 @@ Click to pick, or press Esc to cancel</source>
     </message>
 </context>
 <context>
+    <name>ui.window.generator_setup.fit_messages</name>
+    <message>
+        <location filename="../../ui/window/generator_setup/fit_messages.py"/>
+        <source>Generation will be slow</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/fit_messages.py"/>
+        <source>{size} GB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/fit_messages.py"/>
+        <source>Generation will be very slow</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/fit_messages.py"/>
+        <source>On the CPU, each image can take minutes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/fit_messages.py"/>
+        <source>Integrated graphics are much slower than a separate graphics card.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/fit_messages.py"/>
+        <source>This graphics card has less than {size} of memory, so models may not fit on it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/fit_messages.py"/>
+        <source>This computer may not have enough memory</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/fit_messages.py"/>
+        <source>ComfyUI needs about {size} of RAM. With less, it can fail to load a model or crash.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/fit_messages.py"/>
+        <source>This computer may not have enough memory to run it. ComfyUI needs about {size} of RAM.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>ui.window.generator_setup.found_backends_card</name>
     <message>
         <location filename="../../ui/window/generator_setup/found_backends_card.py"/>
@@ -12346,6 +12394,11 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/generator_setup/install_plan_page.py"/>
         <source>IntraPaint could not plan an install here: {error}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/install_plan_page.py"/>
+        <source>Connect to a server instead</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
