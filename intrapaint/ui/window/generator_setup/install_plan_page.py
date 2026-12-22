@@ -25,6 +25,7 @@ from intrapaint.controller.image_generation.backend_install.install_manifest imp
 from intrapaint.controller.image_generation.backend_install.machine_profile import MachineProfile
 from intrapaint.controller.image_generation.backend_install.managed_comfyui import INSTALL_FOLDER_NAME, \
     INSTALL_PORT_KEY, PendingInstall, new_install_dict, next_install_dir, next_install_port, pending_install
+from intrapaint.help.help_id import set_help_exempt
 from intrapaint.ui.button_weight import ButtonWeight, set_button_weight
 from intrapaint.ui.widget.status_dot import warning_color
 from intrapaint.ui.window.generator_setup.backend_list_widgets import STRIP_MARGIN, StatusStrip, dim_label, \
@@ -177,7 +178,9 @@ class InstallPlanPage(QWidget):
         card_layout.addRow(dim_label(PLAN_NOTE))
         layout.addWidget(card)
         self.fit_strip = StatusStrip()
+        # The strip only shows a message, so its button never appears:
         self.fit_strip.button.setVisible(False)
+        set_help_exempt(self.fit_strip.button)
         self.connect_link = QLabel(f'<a href="#">{CONNECT_LINK}</a>')
         self.connect_link.setTextFormat(Qt.TextFormat.RichText)
         self.connect_link.setTextInteractionFlags(Qt.TextInteractionFlag.LinksAccessibleByMouse
