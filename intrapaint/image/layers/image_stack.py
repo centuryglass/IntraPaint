@@ -24,7 +24,7 @@ from intrapaint.image.layers.non_destructive_layer import NonDestructiveLayer
 from intrapaint.image.layers.text_layer import TextLayer
 from intrapaint.image.ora_foreign_data import OraForeignDocumentData
 from intrapaint.image.text_rect import TextRect
-from intrapaint.image.undo_size import held_bytes
+from intrapaint.image.undo_size import held_buffers
 from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.geometry_utils import adjusted_placement_in_bounds
 from intrapaint.util.visual.image_utils import create_transparent_image
@@ -368,7 +368,7 @@ class ImageStack(LayerStack):
                 self.remove_layer_without_undo(new_layer)
 
         self.undo_stack.commit_action(_create_new, _remove_new, 'ImageStack.create_layer',
-                                      undone_bytes=held_bytes(layer))
+                                      undone_buffers=held_buffers(layer))
         return layer
 
     def create_text_layer(self,
@@ -397,7 +397,7 @@ class ImageStack(LayerStack):
             self.remove_layer_without_undo(group)
 
         self.undo_stack.commit_action(_create_new, _remove_new, 'ImageStack.create_text_layer',
-                                      undone_bytes=held_bytes(layer))
+                                      undone_buffers=held_buffers(layer))
         return layer
 
     def load_layer_stack(self, layer_stack: LayerGroup, new_size: QSize,

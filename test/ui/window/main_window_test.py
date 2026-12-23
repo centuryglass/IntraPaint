@@ -122,7 +122,8 @@ class MainWindowTest(IntraPaintTestCase):
             for _ in range(3):
                 self.undo_stack.commit_action(lambda: None, lambda: None, 'test.small')
             self.assertEqual(shown, [])
-            for _ in range(2):
-                self.undo_stack.commit_action(lambda: None, lambda: None, 'test.large', done_bytes=40 * 1024 * 1024,
-                                              undone_bytes=40 * 1024 * 1024)
+            for key in range(2):
+                buffers = {key: 40 * 1024 * 1024}
+                self.undo_stack.commit_action(lambda: None, lambda: None, 'test.large', done_buffers=buffers,
+                                              undone_buffers=buffers)
         self.assertEqual(shown, [TOAST_UNDO_HISTORY_TRIMMED])

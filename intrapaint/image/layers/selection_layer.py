@@ -11,7 +11,7 @@ from PySide6.QtWidgets import QApplication
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.config import ConfigRef
 from intrapaint.image.layers.image_layer import ImageLayer
-from intrapaint.image.undo_size import held_bytes
+from intrapaint.image.undo_size import held_buffers
 from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.image_utils import NpAnyArray
 from intrapaint.util.visual.selection_mode import SelectionMode
@@ -462,8 +462,8 @@ class SelectionLayer(ImageLayer):
         def _undo(old_mask: TiledMask = previous) -> None:
             self._restore_snapshot(old_mask)
 
-        size = held_bytes(mask, previous)
-        self.undo_stack.commit_action(_apply, _undo, action_name, done_bytes=size, undone_bytes=size)
+        buffers = held_buffers(mask, previous)
+        self.undo_stack.commit_action(_apply, _undo, action_name, done_buffers=buffers, undone_buffers=buffers)
 
     def adjust_local_bounds(self, relative_bounds: QRect, register_to_undo_history: bool = True) -> None:
         """Crops or extends the mask to relative_bounds, as `ImageLayer.adjust_local_bounds` does, copying only the
@@ -484,9 +484,9 @@ class SelectionLayer(ImageLayer):
         def _restore(old_mask: TiledMask = previous, off: QPoint = -offset) -> None:
             self._restore_snapshot(old_mask, off)
 
-        size = held_bytes(resized, previous)
-        self.undo_stack.commit_action(_resize, _restore, 'ImageLayer.adjust_local_bounds', done_bytes=size,
-                                      undone_bytes=size)
+        buffers = held_buffers(resized, previous)
+        self.undo_stack.commit_action(_resize, _restore, 'ImageLayer.adjust_local_bounds', done_buffers=buffers,
+                                      undone_buffers=buffers)
 
     def _transformed_image_is_smooth(self, transform: QTransform) -> bool:
         """Never samples smoothly, so a transformed mask stays binary and whole-number scales are exact."""

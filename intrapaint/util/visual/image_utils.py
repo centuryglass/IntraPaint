@@ -107,7 +107,7 @@ def image_is_fully_transparent(image: QImage | QPixmap | NpAnyArray) -> bool:
             image = image.toImage()
         if image.format() != QImage.Format.Format_ARGB32_Premultiplied:
             image = image.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
-        image = image_data_as_numpy_8bit(image)
+        image = image_data_as_numpy_8bit_readonly(image)
     return image[:, :, ARGB32_ALPHA].max() == 0
 
 
@@ -120,7 +120,7 @@ def image_is_fully_opaque(image: QImage | QPixmap | NpAnyArray) -> bool:
             image = image.toImage()
         if image.format() != QImage.Format.Format_ARGB32_Premultiplied:
             image = image.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
-        image = image_data_as_numpy_8bit(image)
+        image = image_data_as_numpy_8bit_readonly(image)
     return image[:, :, ARGB32_ALPHA].min() == 255
 
 
@@ -133,7 +133,7 @@ def image_has_partial_alpha(image: QImage | QPixmap | NpAnyArray) -> bool:
             image = image.toImage()
         if image.format() != QImage.Format.Format_ARGB32_Premultiplied:
             image = image.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
-        image = image_data_as_numpy_8bit(image)
+        image = image_data_as_numpy_8bit_readonly(image)
     image_alpha = image[:, :, ARGB32_ALPHA]
     return image_alpha.max() > 0 and image_alpha.min() < 255
 
@@ -193,9 +193,7 @@ def image_content_bounds(image: QImage | np.ndarray, search_bounds: Optional[QRe
         Any pixel with an alpha value at or below the alpha_threshold will be considered empty.
     """
     if isinstance(image, QImage):
-        image_ptr = image.bits()
-        assert image_ptr is not None
-        np_image: NpAnyArray = np.ndarray(shape=(image.height(), image.width(), 4), dtype=np.uint8, buffer=image_ptr)
+        np_image: NpAnyArray = image_data_as_numpy_8bit_readonly(image)
     else:
         np_image = image
     if search_bounds is not None:
@@ -311,25 +309,27 @@ def _numpy_8bit_view(image: QImage, image_ptr: Optional[memoryview]) -> NpAnyArr
 
 
 def image_data_as_numpy_8bit(image: QImage) -> NpAnyArray:
-    """Returns a numpy array interface for a QImage's internal data buffer. The array keeps the QImage alive."""
+    """Returns a writable numpy view of a QImage's internal data buffer. The array keeps the QImage alive.
+
+    Hazard: use the view within the operation that takes it, and never store it. `QImage` copies share one buffer until
+    one is written, and layers share theirs with undo history. Taking the view detaches the image from existing copies,
+    but a write through it after the image is copied again changes every copy. To only read, use
+    `image_data_as_numpy_8bit_readonly`, since detaching a shared image copies its whole buffer.
+    """
     assert image.format() in (QImage.Format.Format_ARGB32_Premultiplied, QImage.Format.Format_ARGB32), \
         f'Image must be pre-converted to ARGB32 or ARGB32_premultiplied, format was {image.format()}'
     return _numpy_8bit_view(image, image.bits())
 
 
 def image_data_as_numpy_8bit_readonly(image: QImage) -> NpAnyArray:
-    """Returns a read-only numpy array interface for a QImage's internal data buffer. The array keeps the QImage
-       alive."""
-    assert image.format() == QImage.Format.Format_ARGB32_Premultiplied, \
-        f'Image must be pre-converted to ARGB32_premultiplied, format was {image.format()}'
+    """Returns a read-only numpy view of a QImage's internal data buffer, without detaching it from its copies.
+
+    The array keeps the QImage alive, but not its buffer: writing to the QImage while it shares the buffer moves it to a
+    new one, and the view's memory is freed with the last copy. Use the view before the image is next written.
+    """
+    assert image.format() in (QImage.Format.Format_ARGB32_Premultiplied, QImage.Format.Format_ARGB32), \
+        f'Image must be pre-converted to ARGB32 or ARGB32_premultiplied, format was {image.format()}'
     return _numpy_8bit_view(image, image.constBits())
-
-
-def numpy_8bit_to_qimage(np_image: NpAnyArray) -> QImage:
-    """Create a new QImage from numpy image data."""
-    height, width, channel = np_image.shape
-    assert channel == 4, f'Expected ARGB32 image, but found {channel} channels'
-    return QImage(np_image.data, width, height, QImage.Format.Format_ARGB32_Premultiplied)
 
 
 def numpy_bounds_index(np_image: NpAnyArray, bounds: QRect) -> NpAnyArray:

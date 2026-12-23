@@ -20,7 +20,7 @@ from intrapaint.image.layers.layer import Layer, LayerParent
 from intrapaint.image.layers.layer_group import LayerGroup
 from intrapaint.image.layers.non_destructive_layer import NonDestructiveLayer
 from intrapaint.image.layers.transform_layer import TransformLayer
-from intrapaint.image.undo_size import held_bytes
+from intrapaint.image.undo_size import held_buffers
 from intrapaint.ui.modal.modal_utils import show_error_dialog, show_warning_dialog
 from intrapaint.util.rich_text import escape_rich_text
 from intrapaint.util.visual.image_utils import (create_transparent_image, image_content_bounds,
@@ -404,7 +404,7 @@ def set_generation_area_content(image_stack: ImageStack,
             image_stack.remove_layer_without_undo(removed)
 
         image_stack.undo_stack.commit_action(_insert, _remove, 'ImageStack.set_generation_area_content',
-                                             undone_bytes=held_bytes(new_layer))
+                                             undone_buffers=held_buffers(new_layer))
     else:
         assert isinstance(layer, ImageLayer)
         data_transform = data_transform * layer.transform.inverted()[0]

@@ -268,8 +268,8 @@ class Layer(QObject, metaclass=_LayerMeta):
 
     @property
     def image(self) -> QImage:
-        """Returns a copy of the layer content as a QImage object"""
-        return self.get_qimage().copy()
+        """Returns a copy of the layer content as a QImage object, sharing its data until either image is written."""
+        return QImage(self.get_qimage())
 
     @image.setter
     def image(self, new_image: Any) -> None:

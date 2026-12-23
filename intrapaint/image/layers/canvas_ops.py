@@ -22,7 +22,7 @@ from intrapaint.image.layers.layer_group import LayerGroup
 from intrapaint.image.layers.layer_resize_mode import LayerResizeMode
 from intrapaint.image.layers.non_destructive_layer import NonDestructiveLayer
 from intrapaint.image.layers.transform_layer import TransformLayer
-from intrapaint.image.undo_size import held_bytes
+from intrapaint.image.undo_size import held_buffers
 from intrapaint.ui.modal.modal_utils import show_error_dialog, show_warning_dialog
 from intrapaint.util.rich_text import escape_rich_text
 from intrapaint.util.visual.geometry_utils import map_rect_precise, transform_needs_smooth_sampling
@@ -181,10 +181,10 @@ def resize_canvas(image_stack: ImageStack, new_size: QSize, x_offset: int, y_off
 
         deleted_layers: list[Layer] = []
         _resize(deleted=deleted_layers)
-        state_size = held_bytes(layer_state)
+        state_buffers = held_buffers(layer_state)
         image_stack.undo_stack.commit_action(_resize, _undo_resize, 'ImageStack.resize_canvas', skip_initial_call=True,
-                                             done_bytes=state_size + held_bytes(*deleted_layers),
-                                             undone_bytes=state_size)
+                                             done_buffers=state_buffers | held_buffers(*deleted_layers),
+                                             undone_buffers=state_buffers)
 
 
 def _save_followers(image_stack: ImageStack) -> list[tuple[CanvasFollower, object]]:
