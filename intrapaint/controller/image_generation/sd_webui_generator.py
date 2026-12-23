@@ -3,7 +3,6 @@
 It uses the `sd_backend_client` library's WebUI client.
 """
 import logging
-import os
 from argparse import Namespace
 from typing import Optional, Any, cast, Dict
 
@@ -19,8 +18,8 @@ from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.config import ConfigRef
 from intrapaint.config.key_config import KeyConfig
-from intrapaint.controller.image_generation.sd_adapters.credentials_adapter import (create_webservice,
-                                                                                    login_without_prompt)
+from intrapaint.controller.image_generation.sd_adapters.credentials_adapter import (apply_login, create_webservice,
+                                                                                    environment_login)
 from intrapaint.controller.image_generation.sd_adapters.image_adapter import pil_to_qimage, qimage_to_pil
 from intrapaint.controller.image_generation.sd_adapters.controlnet_adapter import UnitOverride
 from intrapaint.controller.image_generation.sd_adapters.params_adapter import apply_sweep_value, backend_sweep_keys, \
@@ -91,6 +90,8 @@ class SDWebUIGenerator(SDGenerator):
         # `cache_generator_specific_data` connects the generator to this config, so it is held weakly:
         self._a1111_config = ConfigRef(a1111_config)
         self._webservice: Optional[A1111Webservice] = create_webservice(self.server_url)
+        # The login the next availability check applies, then drops:
+        self._next_login: Optional[tuple[str, str]] = None
         self._style_window: Optional[PromptStyleWindow] = None
         # The server's checkpoints, which `Cache.SD_MODEL` names by `model_name` and the server's setting by `title`:
         self._webui_models: list[ModelInfo] = []
@@ -106,6 +107,10 @@ class SDWebUIGenerator(SDGenerator):
     def get_webservice(self) -> Optional[A1111Webservice]:
         """Return the webservice object this module uses to connect to Stable Diffusion, if initialized."""
         return self._webservice
+
+    def set_next_login(self, username: str, password: str) -> None:
+        """Sets the login the next connection uses in place of the environment's. Only that connection keeps it."""
+        self._next_login = (username, password)
 
     def remove_webservice(self) -> None:
         """Destroy and remove any active webservice object."""
@@ -337,14 +342,14 @@ class SDWebUIGenerator(SDGenerator):
         """Returns whether the target server answers as this kind of backend. On failure, `connection_error` says
         why."""
         self._connection_error = ''
+        login = environment_login() if self._next_login is None else self._next_login
+        self._next_login = None
         if self._webservice is None:
             self._webservice = create_webservice(self._server_url)
             assert self._webservice is not None
         try:
-            # Login automatically if username/password are defined as env variables.
-            if 'SD_UNAME' in os.environ and 'SD_PASS' in os.environ:
-                login_without_prompt(self._webservice, os.environ['SD_UNAME'], os.environ['SD_PASS'])
-                self._webservice.set_auth((os.environ['SD_UNAME'], os.environ['SD_PASS']))
+            if login is not None:
+                apply_login(self._webservice, *login)
             # `fail_on_auth_error` keeps a 401 from opening the login prompt: checking availability never asks for
             # credentials. sd-backend-client has no endpoint constant for this path.
             health_check_res = self._webservice.get('/login_check', fail_on_auth_error=True, throw_on_failure=False)

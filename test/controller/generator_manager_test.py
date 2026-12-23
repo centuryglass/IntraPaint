@@ -29,6 +29,7 @@ from intrapaint.controller.image_generation.backend_status import BackendState, 
 from intrapaint.controller.image_generation.image_generator import ImageGenerator
 from intrapaint.controller.image_generation.sd_adapters.controlnet_adapter import SavedControlNetUnit
 from intrapaint.controller.image_generation.sd_generator import SDGenerator
+from intrapaint.controller.image_generation.sd_webui_generator import SDWebUIGenerator
 from intrapaint.config.saved_backends import BackendTarget, DEFAULT_URLS, KIND_COMFYUI, \
     KIND_WEBUI, SavedBackend, load_backends
 from intrapaint.controller.settings_controller import SettingsController
@@ -410,13 +411,39 @@ class GeneratorManagerTest(IntraPaintTestCase):
         for generator, target, active_id in (
                 (generators.sd_webui, BackendTarget.for_entry(saved), saved.id),
                 (generators.sd_comfyui, BackendTarget.local_default(KIND_COMFYUI), 'local:comfyui')):
-            with self.subTest(generator=generator.get_display_name()), self._connect_offline(generator):
+            with self.subTest(generator=generator.get_display_name()), self._connect_offline(generator), \
+                    patch(f'{MANAGER_MODULE}.probe_backend', return_value=BackendStatus(BackendState.REACHABLE)):
                 window.use_backend_requested.emit(target)
                 self.assertIs(self.manager.generator, generator)
                 self.assertEqual(generator.server_url, target.url)
                 self.assertEqual(self.cache.get(Cache.ACTIVE_BACKEND), active_id)
                 self.assertEqual(window.row_key_for_generator(generator), active_id)
                 self.manager.load_image_generator(generators.test)
+
+    def test_window_login_connects(self) -> None:
+        """Using a WebUI that needs a login shows its login row without connecting, and the login the window accepts
+        goes to the generator that connects."""
+        webui = self.manager.generators.sd_webui
+        assert isinstance(webui, SDWebUIGenerator)
+        saved = SavedBackend.create(KIND_WEBUI, 'http://box:7861')
+        self.cache.set(Cache.BACKENDS, [saved.to_json()])
+        self.manager.load_image_generator(self.manager.generators.test)
+        window = self._open_setup_window()
+        window.select_row(saved.id)
+        target = BackendTarget.for_entry(saved)
+        with self._connect_offline(webui), patch.object(webui, 'set_next_login') as set_next_login, \
+                patch(f'{MANAGER_MODULE}.probe_backend', return_value=BackendStatus(BackendState.LOGIN_REQUIRED)):
+            window.use_backend_requested.emit(target)
+            self.assertIs(self.manager.generator, self.manager.generators.test)
+            self.assertTrue(window.backend_page().is_login_row_shown())
+            window.login_accepted.emit(target, 'user', 'secret')
+            set_next_login.assert_called_once_with('user', 'secret')
+            self.assertIs(self.manager.generator, webui)
+            self.assertFalse(window.backend_page().is_login_row_shown())
+            # An address edited to a server that needs a login ends the connection to the old one:
+            window.use_backend_requested.emit(target)
+            self.assertIs(self.manager.generator, self.manager.generators.null)
+            self.assertTrue(window.backend_page().is_login_row_shown())
 
     @patch('intrapaint.controller.generator_manager.show_error_dialog')
     def test_failed_window_connection_shows_reason_in_strip(self, error_dialog) -> None:

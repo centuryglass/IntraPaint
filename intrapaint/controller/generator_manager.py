@@ -437,7 +437,7 @@ class GeneratorManager(QObject):
     def _use_backend_from_window(self, target: BackendTarget) -> None:
         """Loads the Stable Diffusion generator for a server chosen in the setup window, first launching its install
         if it has one and doesn't answer. On failure, the window shows why, and the previous generator loads again, at
-        its previous server."""
+        its previous server. A WebUI that needs a login isn't loaded: the window asks for the login."""
         entry = target.entry
         if entry is not None and self._launcher.is_launchable(entry):
             if self._launcher.is_starting(entry.id):
@@ -446,6 +446,20 @@ class GeneratorManager(QObject):
                 self._launcher.stop_other_launches(entry.id)
                 self._launch_and_connect(entry)
                 return
+        if target.kind == KIND_WEBUI and self._setup_window is not None \
+                and probe_backend(target.kind, target.url).state == BackendState.LOGIN_REQUIRED:
+            # The entry in use moved to this server, so the connection to its old address ends:
+            if entry is not None and entry.id == self._active_entry_id():
+                self.load_image_generator(self._generators.null)
+            self._setup_window.show_login_required(row_key_for_target(target))
+            return
+        self._connect_backend(target)
+
+    def _log_in_from_window(self, target: BackendTarget, username: str, password: str) -> None:
+        """Loads the WebUI generator for a server, with a login the setup window checked."""
+        generator = self._sd_generator(target.kind)
+        assert isinstance(generator, SDWebUIGenerator)
+        generator.set_next_login(username, password)
         self._connect_backend(target)
 
     def _connect_backend(self, target: BackendTarget) -> None:
@@ -681,6 +695,7 @@ class GeneratorManager(QObject):
                                                       dev, self._window_task_runner, self._app_config,
                                                       self._install_engines, starter_models, model_bases)
             self._setup_window.use_backend_requested.connect(self._use_backend_from_window)
+            self._setup_window.login_accepted.connect(self._log_in_from_window)
             self._setup_window.use_generator_requested.connect(self._use_generator_from_window)
             self._setup_window.disconnect_requested.connect(self._disconnect_from_window)
             self._setup_window.stop_requested.connect(self._stop_from_window)

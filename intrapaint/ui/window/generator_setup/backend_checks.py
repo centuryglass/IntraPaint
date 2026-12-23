@@ -130,7 +130,7 @@ FINDING_HINTS: dict[FindingCode, FindingHint] = {
         _tr('IntraPaint needs the API. Make sure the WebUI starts with --api.')),
     FindingCode.AUTH_REQUIRED: FindingHint(
         _tr('The server wants a login'),
-        _tr('"Use this image generator" asks for the login.'))
+        _tr('Log in under Connection to use it.'))
 }
 
 NOT_ANSWERING_TITLE = _tr('Nothing answers at {address}')

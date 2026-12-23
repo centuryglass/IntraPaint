@@ -31,6 +31,7 @@ class HelpIds:
     TOOL_TEXT: Final = 'tool.text'
     TOOL_TRANSFORM: Final = 'tool.transform'
     WINDOW_IMAGE_GENERATORS_DOWNLOAD_MODEL: Final = 'window.image_generators.download_model'
+    WINDOW_IMAGE_GENERATORS_LOGIN: Final = 'window.image_generators.login'
     WINDOW_IMAGE_GENERATORS_STARTER_MODEL: Final = 'window.image_generators.starter_model'
     WINDOW_MAIN_MOVE_ALL_PANELS: Final = 'window.main.move_all_panels'
     WINDOW_MAIN_PANEL_MORE: Final = 'window.main.panel_more'

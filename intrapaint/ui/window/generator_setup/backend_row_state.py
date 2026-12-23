@@ -13,7 +13,7 @@ from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import QApplication
 
 from intrapaint.controller.image_generation.backend_install.backend_installer import InstallOutcome, InstallResult
-from intrapaint.config.saved_backends import SavedBackend
+from intrapaint.config.saved_backends import KIND_WEBUI, SavedBackend
 from intrapaint.controller.image_generation.backend_install.install_engine import InstallProgress, InstallStepId
 from intrapaint.controller.image_generation.backend_install.managed_comfyui import pending_install
 from intrapaint.controller.image_generation.backend_install.model_downloader import DownloadOutcome, \
@@ -57,7 +57,7 @@ DOWNLOAD_SUCCEEDED_LOG = _tr('Downloaded {model}')
 DOWNLOAD_STOPPED_LOG = _tr('Download of {model} stopped')
 DOWNLOAD_FAILED_LOG = _tr('Downloading {model} failed: {message}')
 STARTING_DETAIL = _tr('Starting ComfyUI at {url}')
-LOGIN_REQUIRED_DETAIL = _tr('"Use this image generator" asks for the login.')
+LOGIN_REQUIRED_DETAIL = _tr('Log in under Connection to use it.')
 RESTART_DETAIL = _tr('Restart to apply the new launch settings.')
 USE_BUTTON = _tr('Use this image generator')
 DISCONNECT_BUTTON = _tr('Disconnect')
@@ -98,6 +98,10 @@ class RowState:
     """One Stable Diffusion row's state. Every field starts empty, as for a row the window hasn't checked."""
     status: Optional[BackendStatus] = None
     """The last status round's or check's result, or None while unknown."""
+    logging_in: bool = False
+    """Whether a login the user entered is being checked."""
+    login_error: str = ''
+    """Why the last login failed, or '' after a success or before one."""
     log: list[str] = field(default_factory=list)
     """The Log's lines, each with its time."""
     starting: bool = False
@@ -274,6 +278,15 @@ class StripView:
     show_restart_stop: bool
 
 
+def needs_login(row: ListRow, state: RowState, active: bool) -> bool:
+    """Returns whether a row's page shows the login row: for a WebUI not in use that answered that it requires a login.
+
+    Status checks never log in, so the WebUI in use can report `LOGIN_REQUIRED` while logged in. ComfyUI has no login.
+    """
+    return row.kind == KIND_WEBUI and not active and state.status is not None \
+        and state.status.state == BackendState.LOGIN_REQUIRED
+
+
 def strip_view(row: ListRow, state: RowState, active: bool) -> StripView:
     """Returns what the status strip shows for a row. `active` is whether IntraPaint uses the row's generator.
 
@@ -303,7 +316,7 @@ def _strip_detail(row: ListRow, state: RowState, active: bool) -> str:
         return state.launch_failure if state.launch_failure is not None else status.reason
     if state.restart_needed:
         return RESTART_DETAIL
-    if status is not None and status.state == BackendState.LOGIN_REQUIRED and not active:
+    if needs_login(row, state, active):
         return LOGIN_REQUIRED_DETAIL
     return ''
 
