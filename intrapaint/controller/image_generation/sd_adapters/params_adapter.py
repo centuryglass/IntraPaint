@@ -31,7 +31,8 @@ SCHEDULER_AUTOMATIC = 'Automatic'
 WEBUI_SEAM_FIX_PADDING = 32
 
 # The request field each sweepable `Cache` key sets, by backend. See `apply_sweep_value`. The WebUI applies CLIP skip
-# through a server setting, not the request, so it can't be swept there. Only the WebUI panel shows masked content.
+# through a server setting, not the request, so it can't be swept there, and neither can the model. Only the
+# WebUI panel shows masked content.
 _SHARED_SWEEP_FIELDS = {
     Cache.SAMPLING_STEPS: 'steps',
     Cache.GUIDANCE_SCALE: 'cfg_scale',
@@ -39,7 +40,7 @@ _SHARED_SWEEP_FIELDS = {
     Cache.SAMPLING_METHOD: 'sampler',
     Cache.SCHEDULER: 'scheduler',
 }
-COMFYUI_SWEEP_FIELDS = {**_SHARED_SWEEP_FIELDS, Cache.CLIP_SKIP: 'clip_skip'}
+COMFYUI_SWEEP_FIELDS = {**_SHARED_SWEEP_FIELDS, Cache.CLIP_SKIP: 'clip_skip', Cache.SD_MODEL: 'sd_model_name'}
 WEBUI_SWEEP_FIELDS = {**_SHARED_SWEEP_FIELDS, Cache.MASKED_CONTENT: 'inpainting_fill'}
 
 

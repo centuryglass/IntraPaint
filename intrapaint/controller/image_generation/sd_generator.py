@@ -29,7 +29,7 @@ from intrapaint.controller.image_generation.sd_adapters.image_adapter import pil
 from intrapaint.controller.image_generation.sd_adapters.soft_inpainting_adapter import save_parameter_defs
 from intrapaint.controller.image_generation.sd_adapters.progress_adapter import progress_status_update
 from intrapaint.controller.image_generation.variation_sweep import ControlNetTarget, SweepTarget, SweepValue, \
-    VariationSweep
+    VariationSweep, model_sweep_blocked_reason
 from intrapaint.image.layers.canvas_ops import scale_all_layers
 from intrapaint.image.layers.image_stack_queries import selection_gen_area
 from intrapaint.image.layers.image_stack import ImageStack
@@ -65,8 +65,6 @@ TR_ID = 'controller.image_generation.sd_generator'
 def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
     """Helper to make `QCoreApplication.translate` more concise."""
     return QApplication.translate(TR_ID, key, disambiguation, n)
-
-
 
 
 ERROR_TITLE_PREPROCESSOR_PREVIEW_FAILED = _tr('ControlNet preview failed')
@@ -186,6 +184,7 @@ class SDGenerator(ImageGenerator, ABC):
         panel.model_chosen.connect(self._preset_offers.offer)
         panel.lcm_available_check = self._lcm_mode_available
         panel.variation_hook.available_check = held_weakly(self.can_sweep)
+        panel.variation_hook.blocked_reason = held_weakly(self.sweep_blocked_reason)
         panel.variation_hook.requested.connect(self.show_variation_popup)
         panel.set_advanced_content(advanced_controls)
         return panel
@@ -196,11 +195,19 @@ class SDGenerator(ImageGenerator, ABC):
 
     def can_sweep(self, target: SweepTarget) -> bool:
         """Returns whether a test variations run can start for a config key or ControlNet value now."""
-        if self._session.generating:
+        if self._session.generating or self.sweep_blocked_reason(target) is not None:
             return False
         if isinstance(target, str):
             return target in self.sweep_keys()
         return self._controlnet_sweep_parameter(target) is not None
+
+    def sweep_blocked_reason(self, target: SweepTarget) -> Optional[str]:
+        """Returns why the model can't be swept, for its disabled menu entry, or None for a model that can be and for
+        every other target."""
+        if target != Cache.SD_MODEL:
+            return None
+        return model_sweep_blocked_reason(Cache.SD_MODEL in self.sweep_keys(),
+                                          len(self._cache().get_options(Cache.SD_MODEL)))
 
     def _controlnet_sweep_parameter(self, target: ControlNetTarget) -> Optional[tuple[ParameterDef, SweepValue]]:
         """Returns the definition and current value of a ControlNet value a test variations run can sweep now, or None.

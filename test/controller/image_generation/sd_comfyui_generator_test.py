@@ -18,7 +18,8 @@ from intrapaint.config.cache import Cache
 from intrapaint.controller.image_generation.sd_adapters.soft_inpainting_adapter import save_parameter_defs, save_value
 from intrapaint.controller.image_generation.sd_comfyui_generator import SDComfyUIGenerator
 from intrapaint.controller.image_generation.sd_adapters.controlnet_adapter import SavedControlNetUnit
-from intrapaint.controller.image_generation.variation_sweep import ControlNetTarget, SweepValue, VariationSweep
+from intrapaint.controller.image_generation.variation_sweep import SWEEP_BLOCKED_ONE_MODEL, ControlNetTarget, \
+    SweepValue, VariationSweep
 from intrapaint.util.application_state import APP_STATE_LOADING, APP_STATE_EDITING
 from intrapaint.util.shared_constants import EDIT_MODE_TXT2IMG, EDIT_MODE_IMG2IMG, EDIT_MODE_INPAINT
 from test.controller.image_generation.fake_sd_backend import FakeResponse, image_to_png_bytes
@@ -420,6 +421,42 @@ class SDComfyUIGeneratorTest(SdGeneratorTestCase):
                     node['inputs']['sampler_name'] = sampler
             self.assertEqual(workflow, expected)
         self.assertEqual(self.cache_values(), cache_before)
+
+    def test_variations_sweep_the_model(self) -> None:
+        """A model sweep changes only the workflow's checkpoint and leaves the selected model alone."""
+        cache = self.cache
+        cache.set(Cache.EDIT_MODE, EDIT_MODE_TXT2IMG)
+        cache.set(Cache.BATCH_COUNT, 1)
+        cache.set(Cache.BATCH_SIZE, 1)
+        self.run_generate()
+        normal_workflow = self._queued_workflows()[0]
+        selected = cache.get(Cache.SD_MODEL)
+        cache_before = self.cache_values()
+
+        models = ('first.safetensors', 'second.safetensors')
+        self.run_generate(VariationSweep(Cache.SD_MODEL, 'Model', models, 1, TEST_SEED))
+        sweep_workflows = self._queued_workflows()[1:]
+        self.assertEqual(len(sweep_workflows), 2)
+        for model, workflow in zip(models, sweep_workflows):
+            expected = copy.deepcopy(normal_workflow)
+            loaders = [node for node in expected.values() if 'ckpt_name' in node['inputs']]
+            self.assertEqual([node['inputs']['ckpt_name'] for node in loaders], [selected])
+            loaders[0]['inputs']['ckpt_name'] = model
+            self.assertEqual(workflow, expected)
+        self.assertEqual(self.cache_values(), cache_before)
+
+    def test_model_sweep_needs_more_than_one_model(self) -> None:
+        """The model is swept only with two or more to pick from, and the reason is given otherwise."""
+        assert isinstance(self.generator, SDComfyUIGenerator)
+        with mock.patch.object(SDComfyUIGenerator, '_session', new=SimpleNamespace(generating=False)):
+            for models in ([], ['only.safetensors']):
+                self.cache.update_options(Cache.SD_MODEL, models)
+                self.assertFalse(self.generator.can_sweep(Cache.SD_MODEL))
+                self.assertEqual(self.generator.sweep_blocked_reason(Cache.SD_MODEL), SWEEP_BLOCKED_ONE_MODEL)
+            self.cache.update_options(Cache.SD_MODEL, ['first.safetensors', 'second.safetensors'])
+            self.assertTrue(self.generator.can_sweep(Cache.SD_MODEL))
+            self.assertIsNone(self.generator.sweep_blocked_reason(Cache.SD_MODEL))
+            self.assertIsNone(self.generator.sweep_blocked_reason(Cache.BATCH_SIZE))
 
     def test_variations_give_every_value_the_same_seeds(self) -> None:
         """With several images per value, every value queues one image per seed, from the sweep's seed up."""

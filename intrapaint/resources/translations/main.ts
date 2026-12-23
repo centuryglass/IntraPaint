@@ -4594,6 +4594,16 @@
         <comment>Test variations option caption, such as "CFG scale 7.5"</comment>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <location filename="../../controller/image_generation/variation_sweep.py"/>
+        <source>needs more than one model</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../controller/image_generation/variation_sweep.py"/>
+        <source>ComfyUI only</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>controller.image_io</name>
@@ -8151,6 +8161,11 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     </message>
     <message>
         <location filename="../../ui/modal/variation_sweep_modal.py"/>
+        <source>Each model is loaded separately, so testing several can take a long time.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/modal/variation_sweep_modal.py"/>
         <source>That is more than {limit} images. Test fewer values or fewer images per value.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8809,6 +8824,12 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     <message>
         <location filename="../../ui/panel/generators/variation_hook.py"/>
         <source>Test variations...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/generators/variation_hook.py"/>
+        <source>Test variations... ({reason})</source>
+        <comment>Disabled menu entry, such as "Test variations... (ComfyUI only)"</comment>
         <translation type="unfinished"></translation>
     </message>
 </context>

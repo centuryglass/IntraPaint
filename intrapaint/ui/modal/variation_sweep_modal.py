@@ -13,6 +13,7 @@ from PySide6.QtWidgets import QAbstractSpinBox, QApplication, QCheckBox, QDialog
     QLabel, QScrollArea, QSpinBox, QVBoxLayout, QWidget
 from sd_backend_client import ParameterDef
 
+from intrapaint.config.cache import Cache
 from intrapaint.config.config import Config
 from intrapaint.controller.image_generation.variation_sweep import MAX_SWEEP_IMAGES, ControlNetTarget, SweepTarget, \
     SweepValue, VariationSweep, resolve_seed, step_decimals, sweep_values
@@ -41,6 +42,7 @@ DESCRIPTION_IMAGES_PER_VALUE = _tr('Each value gets the same images: image 1 of 
                                    'uses the next seed, and so on.')
 LABEL_OPTIONS = _tr('Options to test:')
 VALUES_PREVIEW = _tr('Values: {values}')
+DESCRIPTION_MODEL_LOADING = _tr('Each model is loaded separately, so testing several can take a long time.')
 STATUS_TOO_MANY = _tr('That is more than {limit} images. Test fewer values or fewer images per value.')
 OPTION_ON = _tr('On', 'Test variations option for a checkbox setting')
 OPTION_OFF = _tr('Off', 'Test variations option for a checkbox setting')
@@ -265,20 +267,25 @@ class OptionSweepModal(SweepPopup):
     """Asks which options of one dropdown or checkbox setting to test, and how many images each option gets.
 
     `options` pairs each option with its display text. They are listed as checkboxes in that order, with only
-    `current` checked at first. The run tests the checked options in that order.
+    `current` checked at first. The run tests the checked options in that order. `note` is shown above the options.
     """
 
     def __init__(self, target: SweepTarget, label: str, seed: int | str,
                  options: Sequence[tuple[SweepValue, str]], current: SweepValue,
-                 parent: Optional[QWidget] = None) -> None:
+                 parent: Optional[QWidget] = None, note: str = '') -> None:
         super().__init__(target, label, seed, parent)
         self._option_text = tuple(options)
+        if note != '':
+            note_label = QLabel(note, self)
+            note_label.setWordWrap(True)
+            self._layout.addWidget(note_label)
         self._layout.addWidget(QLabel(LABEL_OPTIONS, self))
         option_list = QWidget()
         option_layout = QVBoxLayout(option_list)
         self._option_boxes: list[tuple[SweepValue, QCheckBox]] = []
         for option, text in self._option_text:
-            box = QCheckBox(text, option_list)
+            # A lone & in a model's file name would otherwise mark a mnemonic:
+            box = QCheckBox(text.replace('&', '&&'), option_list)
             box.setChecked(option == current and type(option) is type(current))
             box.toggled.connect(self._update_values)
             option_layout.addWidget(box)
@@ -325,6 +332,8 @@ def variation_popup(config: Config, key: str, label: str, seed: int | str,
                     parent: Optional[QWidget] = None) -> SweepPopup:
     """Returns the test variations popup for config value `key`: checkboxes for a dropdown, a range otherwise.
 
+    The model's popup warns that each model takes time to load.
+
     Raises
     ------
     ValueError
@@ -332,7 +341,8 @@ def variation_popup(config: Config, key: str, label: str, seed: int | str,
     """
     if config.get_data_type(key) == TYPE_STR:
         options = [(str(option), config.get_option_display(key, str(option))) for option in config.get_options(key)]
-        return OptionSweepModal(key, label, seed, options, config.get(key), parent)
+        note = DESCRIPTION_MODEL_LOADING if key == Cache.SD_MODEL else ''
+        return OptionSweepModal(key, label, seed, options, config.get(key), parent, note)
     minimum, maximum, step = config.get_range(key)
     if minimum is None or maximum is None or step is None:
         raise ValueError(f'Config key {key} needs a numeric range')
