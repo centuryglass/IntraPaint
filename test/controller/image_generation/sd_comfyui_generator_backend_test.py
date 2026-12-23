@@ -8,6 +8,7 @@ from sd_backend_client.api.comfyui_webservice import ComfyEndpoints, ComfyModelT
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
+from intrapaint.controller.image_generation import model_presets
 from intrapaint.controller.image_generation.sd_comfyui_generator import SDComfyUIGenerator
 from intrapaint.ui.panel.controlnet_panel import ControlNetPanel
 from intrapaint.util.application_state import APP_STATE_EDITING, APP_STATE_LOADING
@@ -24,6 +25,7 @@ MODEL_CONFIGS = ['v2-inference.yaml', 'v1-inference.yaml']
 HYPERNETWORKS = ['zeta.pt', 'alpha.pt']
 SAMPLERS = ['euler', 'dpmpp_2m']
 SCHEDULERS = ['normal', 'karras']
+PRESET_CHECKPOINT = 'DreamShaper8_LCM.safetensors'
 NEW_CHECKPOINT = 'juggernaut_xl.safetensors'
 NEW_LORA_FILE = 'new_lora.safetensors'
 NEW_MODEL_CONFIG = 'v1-inpainting-inference.yaml'
@@ -275,6 +277,56 @@ class SDComfyUIGeneratorBackendTest(SdGeneratorTestCase):
         generator.refresh_model_lists()
         self.assertEqual(cache.get_options(Cache.SD_MODEL), [CHECKPOINTS[0]])
         self.assertEqual(cache.get(Cache.SD_MODEL), CHECKPOINTS[0])
+
+    def _queued_offer_count(self, generator: SDComfyUIGenerator) -> int:
+        """Makes the generator's queued model preset offer, declining. Returns how many questions it asked."""
+        self.app_state.set_app_state(APP_STATE_EDITING)
+        with mock.patch.object(model_presets, 'request_confirmation', return_value=False) as confirm:
+            generator.preset_offers.start()
+            generator.preset_offers.offer_queued()
+        return confirm.call_count
+
+    def _list_checkpoints(self, checkpoints: list[str]) -> None:
+        self.backend.route('GET', _models_endpoint(ComfyModelType.CHECKPOINT), checkpoints)
+
+    def test_connecting_offers_the_selected_models_preset_once(self) -> None:
+        """Connecting with a preset's checkpoint selected offers the preset, and connecting again doesn't."""
+        self._list_checkpoints([PRESET_CHECKPOINT])
+        generator = self._connect()
+        self.assertEqual(self.cache.get(Cache.SD_MODEL), PRESET_CHECKPOINT)
+        self.assertEqual(self._queued_offer_count(generator), 1)
+        generator.disconnect_or_disable()
+        generator.create_or_get_webservice(generator.server_url)
+        self.assertEqual(self._queued_offer_count(self._connect()), 0)
+
+    def test_disconnecting_drops_a_queued_preset_offer(self) -> None:
+        """A generator that disconnects before its queued offer is made asks nothing."""
+        self._list_checkpoints([PRESET_CHECKPOINT])
+        generator = self._connect()
+        generator.disconnect_or_disable()
+        self.assertEqual(self._queued_offer_count(generator), 0)
+
+    def test_refresh_offers_the_preset_of_a_newly_selected_model(self) -> None:
+        """The first model downloaded into a backend with none becomes the selection when the lists refresh, which
+        offers its preset."""
+        self._list_checkpoints([])
+        generator = self._connect()
+        self.assertEqual(self._queued_offer_count(generator), 0)
+        self._list_checkpoints([PRESET_CHECKPOINT])
+        generator.refresh_model_lists()
+        self.assertEqual(self.cache.get(Cache.SD_MODEL), PRESET_CHECKPOINT)
+        self.assertEqual(self._queued_offer_count(generator), 1)
+
+    def test_refresh_that_keeps_the_selection_offers_nothing(self) -> None:
+        """A refresh offers no preset for a listed but unselected checkpoint, or for a selection it didn't change, such
+        as one applied from an image's metadata."""
+        generator = self._connect()
+        self._list_checkpoints([*CHECKPOINTS, PRESET_CHECKPOINT])
+        generator.refresh_model_lists()
+        self.assertEqual(self._queued_offer_count(generator), 0)
+        self.cache.set(Cache.SD_MODEL, PRESET_CHECKPOINT)
+        generator.refresh_model_lists()
+        self.assertEqual(self._queued_offer_count(generator), 0)
 
     def test_failed_refresh_keeps_lists(self) -> None:
         """A refresh whose request fails logs the error and leaves every list as it was."""

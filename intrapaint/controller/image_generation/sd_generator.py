@@ -21,7 +21,7 @@ from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.image_generation.image_generator import ImageGenerator, GENERATION_BACKDROP_COLOR
 from intrapaint.config.saved_backends import BackendTarget, load_backends
 from intrapaint.controller.image_generation.model_lists import ModelLists, set_backend_options
-from intrapaint.controller.image_generation.model_presets import ModelPreset, load_model_presets, offer_model_preset
+from intrapaint.controller.image_generation.model_presets import ModelPresetOffers, selected_checkpoint
 from intrapaint.controller.image_generation.mask_blur import blur_extent_in_image, blurred_mask_estimate, grow_mask
 from intrapaint.controller.image_generation.sd_adapters.controlnet_adapter import CONTROLNET_REUSE_IMAGE_CODE, \
     SavedControlNetUnit, skip_reason
@@ -133,7 +133,7 @@ class SDGenerator(ImageGenerator, ABC):
         self._task_runner: TaskRunner = self._task_holder.run
         self._refreshing_models = False
         self._refresh_requested = False
-        self._model_presets: Optional[list[ModelPreset]] = None
+        self._preset_offers = ModelPresetOffers(window, app_state, cache, app_config)
 
     @property
     def server_url(self) -> str:
@@ -166,6 +166,11 @@ class SDGenerator(ImageGenerator, ABC):
                 webservice.disconnect()
                 self.remove_webservice()
 
+    @property
+    def preset_offers(self) -> ModelPresetOffers:
+        """Offers the presets of the checkpoints this generator's backend has selected."""
+        return self._preset_offers
+
     def get_controlnet_panel(self) -> Optional[QWidget]:
         """Returns the ControlNet panel, if the connected backend supports ControlNet."""
         return self._controlnet_panel
@@ -178,7 +183,7 @@ class SDGenerator(ImageGenerator, ABC):
         panel.generate_signal.connect(self.start_and_manage_image_generation)
         panel.lora_requested.connect(self.show_lora_window)
         panel.lcm_mode_requested.connect(self.set_lcm_mode)
-        panel.model_chosen.connect(self.offer_model_preset)
+        panel.model_chosen.connect(self._preset_offers.offer)
         panel.lcm_available_check = self._lcm_mode_available
         panel.variation_hook.available_check = held_weakly(self.can_sweep)
         panel.variation_hook.requested.connect(self.show_variation_popup)
@@ -550,6 +555,7 @@ class SDGenerator(ImageGenerator, ABC):
             assert self._window is not None
             self._window.cancel_generation.connect(self.cancel_generation)
             self._connected = True
+            self._preset_offers.queue()
             return True
         except AuthError:
             self._connection_error = AUTH_ERROR.format(url=self._server_url)
@@ -655,17 +661,21 @@ class SDGenerator(ImageGenerator, ABC):
             # Load thumbnails again for the new list the next time the LoRA window opens:
             self._lora_images = None
         self._store_backend_data(model_lists.backend_data)
+        last_checkpoint = selected_checkpoint(cache)
         for cache_key, values in model_lists.options.items():
             set_backend_options(cache, cache_key, values)
         if model_lists.controlnet_types and self._controlnet_panel is not None:
             self._controlnet_panel.set_control_types(model_lists.controlnet_types)
         if model_lists.controlnet_models is not None:
             self._cache_upscaling_options(model_lists.controlnet_models)
+        if selected_checkpoint(cache) != last_checkpoint:
+            self._preset_offers.queue()
 
     def disconnect_or_disable(self) -> None:
         """Closes any connections, unloads models, or otherwise turns off this generator."""
         cache = self._cache()
         self._connected = False
+        self._preset_offers.clear_queue()
         self._controlnet_preprocessors = []
         self._ultimate_upscale_available = False
         webservice = self.get_webservice()
@@ -939,12 +949,6 @@ class SDGenerator(ImageGenerator, ABC):
         cache.set(Cache.GUIDANCE_SCALE, 1.5)
         cache.set(Cache.SAMPLING_STEPS, 8)
         cache.set(Cache.SAMPLING_METHOD, lcm_sampler)
-
-    def offer_model_preset(self, checkpoint: str) -> None:
-        """Offers to apply the preset of a checkpoint the user picked (`model_presets.offer_model_preset`)."""
-        if self._model_presets is None:
-            self._model_presets = load_model_presets()
-        offer_model_preset(self._window, self._model_presets, checkpoint, self._cache(), self._app_config())
 
     @menu_action(MENU_GENERATION, 'refresh_models_shortcut', valid_app_states=[APP_STATE_EDITING])
     def refresh_model_lists_action(self) -> None:

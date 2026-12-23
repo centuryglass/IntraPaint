@@ -1,13 +1,15 @@
 """Per-model generation presets: the settings a checkpoint works best with, and the changes applying one would make.
 
 A preset names its checkpoint by file stem, so it matches ComfyUI's `name.safetensors` and the WebUI's `name` alike,
-in any subfolder. `load_model_presets` builds the install manifest's starter models' presets. `SDGenerator` calls
-`offer_model_preset` when the user picks a checkpoint, and `AppConfig.APPLY_MODEL_PRESETS` remembers the user's answer.
+in any subfolder. `load_model_presets` builds the install manifest's starter models' presets. Each `SDGenerator` has a
+`ModelPresetOffers`, which offers a checkpoint's preset whenever the user picks it, and once when it becomes the
+selected model any other way. `AppConfig.APPLY_MODEL_PRESETS` remembers the user's answer.
 """
 import logging
 from dataclasses import dataclass, field
 from typing import Any, Iterable, Mapping, Optional
 
+from PySide6.QtCore import QObject, QTimer
 from PySide6.QtWidgets import QApplication, QWidget
 from sd_backend_client.api.shared_data.sampler_names import webui_sampler_name, webui_scheduler_name
 
@@ -18,6 +20,7 @@ from intrapaint.config.config_from_key import config_for_key
 from intrapaint.controller.image_generation.backend_install.install_manifest import InstallManifest, \
     InstallManifestError, load_install_manifest
 from intrapaint.ui.modal.modal_utils import request_confirmation
+from intrapaint.util.application_state import APP_STATE_EDITING, APP_STATE_NO_IMAGE, AppStateTracker
 from intrapaint.util.rich_text import rich_text_format, rich_text_list
 
 logger = logging.getLogger(__name__)
@@ -192,3 +195,89 @@ def offer_model_preset(parent: Optional[QWidget], presets: Iterable[ModelPreset]
                             confirm_label=BUTTON_APPLY_MODEL_PRESET):
         for change in changes:
             change.apply()
+
+
+def selected_checkpoint(cache: Cache) -> str:
+    """Returns the selected checkpoint, or '' if the connected backend doesn't list it.
+
+    `Cache.SD_MODEL` keeps its last value while its option list is empty.
+    """
+    checkpoint = cache.get(Cache.SD_MODEL)
+    return checkpoint if checkpoint in cache.get_options(Cache.SD_MODEL) else ''
+
+
+class ModelPresetOffers(QObject):
+    """Decides when a generator offers a checkpoint's preset, and records each one offered.
+
+    `offer` asks about a checkpoint the user picked, every time. `queue` is for one that became the selected model
+    without a pick, which is asked about only if `Cache.OFFERED_MODEL_PRESETS` doesn't hold it yet.
+
+    A queued offer waits for `start`, for the event loop and for an app state in `OFFER_STATES`, so it never opens
+    during startup, while a generator is still loading, or during a generation. The app state alone doesn't show that
+    startup is over: it can be `APP_STATE_EDITING` before the main window shows, and while `AppController.start_app`
+    asks about recovering autosaved work.
+    """
+
+    # Includes the no-image state: an offer held until an image opens would override the settings its metadata restores.
+    OFFER_STATES = (APP_STATE_EDITING, APP_STATE_NO_IMAGE)
+
+    def __init__(self, window: Optional[QWidget], app_state: AppStateTracker, cache: Cache, app_config: AppConfig
+                 ) -> None:
+        super().__init__()
+        self._window = window
+        self._app_state = app_state
+        self._cache = cache
+        self._app_config = app_config
+        self._presets: Optional[list[ModelPreset]] = None
+        self._queued = ''
+        self._started = False
+        app_state.signal().connect(self._schedule_queued)
+
+    def start(self) -> None:
+        """Lets queued offers be made from now on, once startup is over."""
+        self._started = True
+        self._schedule_queued()
+
+    def offer(self, checkpoint: str) -> None:
+        """Offers a checkpoint's preset now, whether or not it was offered before."""
+        if self._find_preset(checkpoint) is None:
+            return
+        stem = checkpoint_stem(checkpoint)
+        offered = self._cache.get(Cache.OFFERED_MODEL_PRESETS)
+        if stem not in offered:
+            self._cache.set(Cache.OFFERED_MODEL_PRESETS, [*offered, stem])
+        offer_model_preset(self._window, self._loaded_presets(), checkpoint, self._cache, self._app_config)
+
+    def queue(self) -> None:
+        """Queues an offer for the selected checkpoint, replacing any queued before."""
+        self._queued = selected_checkpoint(self._cache)
+        self._schedule_queued()
+
+    def clear_queue(self) -> None:
+        """Drops the queued offer."""
+        self._queued = ''
+
+    def offer_queued(self) -> None:
+        """Makes the queued offer if startup is over and the app state allows it, or keeps it queued.
+
+        It is dropped if its checkpoint is no longer selected, has no preset, or was offered before.
+        """
+        if self._queued == '' or not self._started or self._app_state.app_state() not in self.OFFER_STATES:
+            return
+        checkpoint = self._queued
+        self._queued = ''
+        if checkpoint == selected_checkpoint(self._cache) and self._find_preset(checkpoint) is not None \
+                and checkpoint_stem(checkpoint) not in self._cache.get(Cache.OFFERED_MODEL_PRESETS):
+            self.offer(checkpoint)
+
+    def _schedule_queued(self, _app_state: str = '') -> None:
+        if self._queued != '' and self._started:
+            QTimer.singleShot(0, self, self.offer_queued)
+
+    def _loaded_presets(self) -> list[ModelPreset]:
+        if self._presets is None:
+            self._presets = load_model_presets()
+        return self._presets
+
+    def _find_preset(self, checkpoint: str) -> Optional[ModelPreset]:
+        return find_preset(self._loaded_presets(), checkpoint)

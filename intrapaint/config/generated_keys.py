@@ -178,6 +178,7 @@ class CacheKeys:
     NEGATIVE_PROMPT: Final = 'negative_prompt'
     NEW_IMAGE_BACKGROUND_COLOR: Final = 'new_image_background_color'
     NEW_IMAGE_USES_BACKGROUND_COLOR: Final = 'new_image_uses_background_color'
+    OFFERED_MODEL_PRESETS: Final = 'offered_model_presets'
     PAINT_SELECTION_ONLY: Final = 'paint_selection_only'
     PAINT_TOOL_BRUSH_SIZE: Final = 'paint_tool_brush_size'
     PROMPT: Final = 'prompt'
