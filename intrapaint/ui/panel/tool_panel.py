@@ -29,6 +29,9 @@ from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.config import ConfigRef
 from intrapaint.config.key_config import KeyConfig
+from intrapaint.help.generated_help_ids import HelpIds
+from intrapaint.help.help_definitions import help_id_for_config_key
+from intrapaint.help.help_id import set_help_id
 from intrapaint.tools.base_tool import BaseTool
 from intrapaint.ui.layout.dock_panel import DockPanel
 from intrapaint.ui.layout.panel_fit import REQUIRED, FitContent, FitItem, Orientation, fresh_minimum_size
@@ -155,8 +158,11 @@ class ToolPanel(DockPanel):
         more_layout.setContentsMargins(0, 0, 0, 0)
         self._more_layout = more_layout
         self._more_reset_button = self._add_more_button(RESET_TOOLTIP, more_layout)
+        set_help_id(self._more_reset_button, HelpIds.WINDOW_MAIN_PANEL_RESET)
         self._more_keys_button = self._add_more_button(KEY_BINDINGS_LABEL, more_layout)
+        set_help_id(self._more_keys_button, help_id_for_config_key(KeyConfig.KEYBOARD_SHORTCUTS_SHORTCUT))
         self._more_pressure_button = self._add_more_button(PRESSURE_CURVE_LABEL, more_layout)
+        set_help_id(self._more_pressure_button, help_id_for_config_key(AppConfig.TABLET_PRESSURE_CURVE))
 
         self.header.reset_requested.connect(self.reset_active_tool)
         self.header.more_requested.connect(self._refresh_more_content)

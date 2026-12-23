@@ -6,6 +6,8 @@ from PySide6.QtGui import QBrush, Qt, QPixmap, QPainter, QColor, QImage
 from PySide6.QtWidgets import QApplication, QComboBox, QWidget
 
 from intrapaint.config.cache import Cache
+from intrapaint.help.help_definitions import help_id_for_config_key
+from intrapaint.help.help_id import set_help_id
 from intrapaint.util.shared_constants import ICON_SIZE, SMALL_ICON_SIZE
 from intrapaint.util.visual.gradient import Gradient
 
@@ -101,6 +103,7 @@ class FillStyleComboBox(QComboBox):
             assert cache is None and cache_key is None, 'A bound box takes both a cache and a key'
             return
         self.setToolTip(cache.get_tooltip(cache_key))
+        set_help_id(self, help_id_for_config_key(cache_key))
 
         def _update_config(_: int) -> None:
             cache.set(cache_key, self.option())

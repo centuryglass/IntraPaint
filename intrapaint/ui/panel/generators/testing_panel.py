@@ -10,6 +10,8 @@ from PySide6.QtWidgets import QApplication, QSizePolicy
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.config import ConfigRef
+from intrapaint.help.help_definitions import help_id_for_config_key
+from intrapaint.help.help_id import set_help_id
 from intrapaint.ui.input_fields.segmented_control import Segment, SegmentedControl
 from intrapaint.ui.input_fields.size_field import SizeField
 from intrapaint.ui.layout.dock_panel import PanelLayout
@@ -62,6 +64,7 @@ class TestControlPanel(GenerateFooterPanel):
                                                     Segment(EDIT_MODE_IMG2IMG, SEGMENT_IMG2IMG),
                                                     Segment(EDIT_MODE_TXT2IMG, SEGMENT_TXT2IMG)],
                                                    combo_fallback=True)
+        set_help_id(self._edit_mode_control, help_id_for_config_key(Cache.EDIT_MODE), covers_children=True)
         self._edit_mode_control.setToolTip(cache.get_tooltip(Cache.EDIT_MODE))
         self._edit_mode_control.set_value(cache.get(Cache.EDIT_MODE))
         self._edit_mode_control.valueChanged.connect(lambda mode: cache.set(Cache.EDIT_MODE, mode))

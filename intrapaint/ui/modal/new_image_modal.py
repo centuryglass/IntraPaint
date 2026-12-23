@@ -14,6 +14,8 @@ from PySide6.QtWidgets import (QApplication, QButtonGroup, QDialog, QHBoxLayout,
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.controller import color_controller
+from intrapaint.help.generated_help_ids import HelpIds
+from intrapaint.help.help_id import set_help_id
 from intrapaint.ui.ink_style import PLATE_SHADOW_OFFSET, draw_plate_for_state
 from intrapaint.ui.input_fields import geometry_block
 from intrapaint.ui.input_fields.geometry_block import GeometryBlock
@@ -136,6 +138,7 @@ class NewImageModal(QDialog):
                 continue
             seen.append(size)
             button = QPushButton(label.format(width=size.width(), height=size.height()), preset_body)
+            set_help_id(button, HelpIds.WINDOW_NEW_IMAGE_SIZE_PRESET)
             button.setToolTip(tooltip)
             button.setAutoDefault(False)
             button.clicked.connect(lambda _=False, preset=size: self._apply_preset(preset))
@@ -157,6 +160,7 @@ class NewImageModal(QDialog):
                             (BACKGROUND_COLOR_OPTION_BACKGROUND, BACKGROUND_COLOR_OPTION_BACKGROUND),
                             (BACKGROUND_COLOR_OPTION_CUSTOM, BACKGROUND_COLOR_OPTION_CUSTOM)):
             button = _SwatchButton(swatch_body)
+            set_help_id(button, HelpIds.WINDOW_NEW_IMAGE_BACKGROUND)
             button.setToolTip(label)
             button.setIconSize(QSize(SWATCH_SIZE, SWATCH_SIZE))
             self._swatch_group.addButton(button)

@@ -3,12 +3,8 @@
 `HelpCoverage` walks the panel and window capture scenes and the main window's menus. A widget or action needs a help ID
 (`set_help_id`), an ancestor in its window tagged with `covers_children=True`, or an exemption (`set_help_exempt`).
 
-`test/resources/help_coverage_baseline.json` lists the ones that had none when the test was added, and may only shrink:
-
-- Give a new widget a help ID or an exemption. Don't add it to the baseline.
-- When a widget gains one, the snapshot comparison fails until the `*_tested.json` it writes replaces the baseline.
-- Entries are paths built from labels and sibling positions (`widget_path`). When a change moves or renames a widget
-  that is already listed, edit its entry to match.
+`test/resources/help_coverage_baseline.json`, the list of widgets allowed to have none, is empty. Give a new widget a
+help ID or an exemption, and don't add it to the baseline.
 
 Dialogs and panels without a capture scene aren't checked.
 """
@@ -20,8 +16,8 @@ from unittest.mock import patch
 
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import (QAbstractButton, QAbstractItemView, QAbstractSlider, QAbstractSpinBox, QApplication,
-                               QComboBox, QLineEdit, QMainWindow, QMenu, QMenuBar, QPlainTextEdit, QPushButton,
-                               QScrollBar, QTabBar, QTextEdit, QVBoxLayout, QWidget)
+                               QComboBox, QLineEdit, QMainWindow, QMenu, QMenuBar, QMessageBox, QPlainTextEdit,
+                               QPushButton, QScrollBar, QTabBar, QTextEdit, QVBoxLayout, QWidget)
 
 from intrapaint.help.help_definitions import HelpDefinitions, default_definitions
 from intrapaint.help.help_id import (HELP_ID_PROPERTY, get_help_id, help_covers_children, is_help_exempt,
@@ -42,15 +38,19 @@ INTERACTIVE_TYPES = (QAbstractButton, QAbstractSlider, QAbstractSpinBox, QComboB
 TAB_SCROLL_BUTTONS = ('ScrollLeftButton', 'ScrollRightButton')
 # The C++ class of the window Qt shows a combo box's options in:
 COMBO_BOX_POPUP_CLASS = 'QComboBoxPrivateContainer'
+# The C++ class of the box Qt adds to a message box for its detailed text:
+MESSAGE_BOX_DETAILS_CLASS = 'QMessageBoxDetailsText'
 
 
 def _is_built_in_part(widget: QWidget) -> bool:
     """Returns whether Qt built a widget into another control: anything `_is_qt_internal` finds, a tab bar's scroll
-    buttons, a line edit's buttons, and an editable combo box's line edit and popup list."""
+    buttons, a line edit's buttons, an editable combo box's line edit and popup list, and a message box's details."""
     window = widget.window()
     if _is_qt_internal(widget, window) or window.metaObject().className() == COMBO_BOX_POPUP_CLASS:
         return True
     parent = widget.parentWidget()
+    if parent is not None and parent.metaObject().className() == MESSAGE_BOX_DETAILS_CLASS:
+        return True
     return (isinstance(parent, QTabBar) and widget.objectName() in TAB_SCROLL_BUTTONS
             or isinstance(parent, QLineEdit) and isinstance(widget, QAbstractButton)
             or isinstance(parent, QComboBox) and isinstance(widget, QLineEdit))
@@ -147,6 +147,10 @@ class HelpCoverageTest(IntraPaintTestCase):
                 panel = scene.build(controller)
                 if panel is None:
                     continue
+                if isinstance(panel, QMainWindow):
+                    # The window exempts each dock tab bar when Qt polishes it, which happens when the window shows:
+                    for tab_bar in panel.findChildren(QTabBar):
+                        tab_bar.ensurePolished()
                 coverage.add_widgets(panel)
                 if isinstance(panel, QMainWindow):
                     menu_bar = panel.menuBar()
@@ -216,6 +220,8 @@ class HelpCoverageCheckTest(IntraPaintTestCase):
         for widget in (line_edit, combo_box, QTabBar(), QTextEdit()):
             set_help_id(widget, 'tool.brush')
             layout.addWidget(widget)
+        message_box = QMessageBox(self.panel)
+        message_box.setDetailedText('Details')
         self.assertEqual(self._coverage().untagged, set())
 
     def test_tagged_container_covers_children_only_when_told(self) -> None:

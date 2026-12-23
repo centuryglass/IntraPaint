@@ -7,6 +7,7 @@ from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (QDialog, QFormLayout, QLabel, QLineEdit, QApplication, QSizePolicy,
                                QWidget)
 
+from intrapaint.help.help_id import set_help_exempt
 from intrapaint.ui.modal.dialog_footer import DialogFooter
 from intrapaint.ui.modal.modal_parent import modal_parent
 from intrapaint.util.shared_constants import APP_ICON_PATH
@@ -48,9 +49,11 @@ class LoginModal(QDialog):
         self._layout.addRow(self._title)
 
         self._name_input = QLineEdit(parent=self)
+        set_help_exempt(self._name_input)
         self._layout.addRow(USERNAME_LABEL, self._name_input)
 
         self._password_input = QLineEdit()
+        set_help_exempt(self._password_input)
         self._password_input.setEchoMode(QLineEdit.EchoMode.Password)
         self._layout.addRow(PASSWORD_LABEL, self._password_input)
 

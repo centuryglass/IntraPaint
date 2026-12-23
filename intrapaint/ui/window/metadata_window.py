@@ -9,6 +9,8 @@ built by `show_editor_buttons`, so a mode without an editor can hide them.
 `StandaloneMetadataWindow` (`intrapaint/ui/window/standalone_metadata_window.py`) edits a file with no editor open. It
 overrides the class attributes that name the confirm action, and `_file_path_for_saves`.
 """
+# pylint: disable=too-many-lines
+# One window class: every table and field edits the same metadata copy.
 import logging
 import os
 from typing import Any, Callable, NamedTuple, Optional
@@ -22,6 +24,8 @@ from PySide6.QtWidgets import QApplication, QCheckBox, QComboBox, QDialog, QHBox
 
 from intrapaint.config.cache import Cache
 from intrapaint.config.config import ConfigRef
+from intrapaint.help.generated_help_ids import HelpIds
+from intrapaint.help.help_id import set_help_id
 from intrapaint.image.image_metadata import A1111Parameters, ImageMetadata, ExifEntry, XMP_INFO_KEY
 from intrapaint.image.metadata_file import MetadataWriteMethod, format_writes_metadata, metadata_write_method, \
     write_file_metadata
@@ -331,6 +335,7 @@ class MetadataWindow(QDialog):
         layout.addWidget(self._note_label)
         self._footer = DialogFooter(self._confirm_label, self, cancel_text=CLOSE_LABEL)
         self._remove_all_button = self._footer.add_secondary_button(REMOVE_ALL_LABEL, destructive=True)
+        set_help_id(self._remove_all_button, HelpIds.WINDOW_METADATA_REMOVE_ALL)
         self._remove_all_button.setToolTip(REMOVE_ALL_TOOLTIP)
         self._remove_all_button.clicked.connect(self._remove_all)
         self._file_hooks = file_hooks

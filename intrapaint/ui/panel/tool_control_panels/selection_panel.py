@@ -21,6 +21,8 @@ from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.config import ConfigRef
 from intrapaint.config.key_config import KeyConfig
+from intrapaint.help.help_definitions import help_id_for_config_key
+from intrapaint.help.help_id import set_help_id
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.context_pins import ContextPins
 from intrapaint.image.layers.selection_layer import SelectionLayer
@@ -142,15 +144,18 @@ class SelectionPanel(FitToolPanel):
         # Selection section:
         select_all_button = self._action_button(SELECT_ALL_LABEL, ICON_PATH_FILL,
                                                 _with_shortcut(key_config, SELECT_ALL_TOOLTIP,
-                                                               KeyConfig.SELECT_ALL_SHORTCUT))
+                                                               KeyConfig.SELECT_ALL_SHORTCUT),
+                                                KeyConfig.SELECT_ALL_SHORTCUT)
         select_all_button.clicked.connect(lambda: selection_layer.select_all())  # pylint: disable=unnecessary-lambda
         clear_button = self._action_button(CLEAR_LABEL, ICON_PATH_CLEAR,
-                                           _with_shortcut(key_config, CLEAR_TOOLTIP, KeyConfig.SELECT_NONE_SHORTCUT))
+                                           _with_shortcut(key_config, CLEAR_TOOLTIP, KeyConfig.SELECT_NONE_SHORTCUT),
+                                           KeyConfig.SELECT_NONE_SHORTCUT)
         set_button_weight(clear_button, ButtonWeight.DANGER)
         clear_button.clicked.connect(lambda: selection_layer.clear())  # pylint: disable=unnecessary-lambda
         clear_pins_button = self._action_button(CLEAR_PINS_LABEL, ICON_PATH_CLEAR_PINS,
                                                 _with_shortcut(key_config, CLEAR_PINS_TOOLTIP,
-                                                               KeyConfig.CLEAR_CONTEXT_PINS_SHORTCUT))
+                                                               KeyConfig.CLEAR_CONTEXT_PINS_SHORTCUT),
+                                                KeyConfig.CLEAR_CONTEXT_PINS_SHORTCUT)
         set_button_weight(clear_pins_button, ButtonWeight.DANGER)
         clear_pins_button.clicked.connect(lambda: context_pins.clear())  # pylint: disable=unnecessary-lambda
         self._clear_pins_button = clear_pins_button
@@ -239,8 +244,9 @@ class SelectionPanel(FitToolPanel):
             self._update_bounds_width()
 
     @staticmethod
-    def _action_button(label: str, icon_path: str, tooltip: str) -> QPushButton:
+    def _action_button(label: str, icon_path: str, tooltip: str, shortcut_key: str) -> QPushButton:
         button = QPushButton(label)
+        set_help_id(button, help_id_for_config_key(shortcut_key))
         button.setIcon(QIcon(QPixmap(icon_path)))
         button.setIconSize(QSize(SMALL_ICON_SIZE, SMALL_ICON_SIZE))
         button.setToolTip(tooltip)

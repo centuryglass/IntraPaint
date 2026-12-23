@@ -9,6 +9,8 @@ from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.config import ConfigRef
 from intrapaint.config.config_from_key import config_for_key
+from intrapaint.help.help_definitions import help_id_for_config_key
+from intrapaint.help.help_id import set_help_id
 from intrapaint.ui.modal.color_dialog import ColorDialog
 from intrapaint.util.shared_constants import SMALL_ICON_SIZE
 from intrapaint.util.visual.image_utils import get_color_icon
@@ -46,6 +48,7 @@ class ColorButton(QPushButton):
             self.setText(config.get_label(config_key))
             self.setToolTip(config.get_tooltip(config_key))
             self._update_color(config.get(config_key))
+            set_help_id(self, help_id_for_config_key(config_key))
         else:
             self.setText(COLOR_BUTTON_LABEL)
             self.setToolTip(COLOR_BUTTON_TOOLTIP)

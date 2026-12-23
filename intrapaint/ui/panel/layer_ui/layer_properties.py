@@ -23,6 +23,8 @@ from PySide6.QtCore import QRect
 from PySide6.QtGui import QPainter, QPaintEvent
 from PySide6.QtWidgets import QApplication, QGridLayout, QHBoxLayout, QSizePolicy, QVBoxLayout, QWidget
 
+from intrapaint.help.generated_help_ids import HelpIds
+from intrapaint.help.help_id import set_help_id
 from intrapaint.image.composite_mode import CompositeMode
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.image.layers.layer import Layer
@@ -109,11 +111,13 @@ class LayerProperties(QWidget):
         layout.addWidget(name_row_widget)
 
         self._banner = DisabledBanner('', UNLOCK_BUTTON_TEXT)
+        set_help_id(self._banner.fix_button, HelpIds.PANEL_LAYERS_LOCK)
         self._banner.fix_requested.connect(self._unlock_slot)
         self._banner.hide()
         layout.addWidget(self._banner)
 
         self._mode_box = BlendModeComboBox()
+        set_help_id(self._mode_box, HelpIds.PANEL_LAYERS_BLEND_MODE)
         self._mode_box.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self._mode_box.setMinimumContentsLength(MODE_BOX_MIN_CHARS)
         self._mode_box.currentIndexChanged.connect(self._mode_change_slot)

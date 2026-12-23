@@ -4,6 +4,7 @@ from typing import Optional
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication, QDialog, QLabel, QLineEdit, QVBoxLayout, QWidget
 
+from intrapaint.help.help_id import set_help_exempt
 from intrapaint.ui.modal.dialog_footer import DialogFooter
 from intrapaint.ui.modal.modal_utils import request_confirmation
 from intrapaint.util.shared_constants import APP_ICON_PATH
@@ -40,6 +41,7 @@ class LayoutNameModal(QDialog):
         layout = QVBoxLayout(self)
         layout.addWidget(QLabel(LABEL_NAME, self))
         self._name_input = QLineEdit(default_name, self)
+        set_help_exempt(self._name_input)
         self._name_input.selectAll()
         layout.addWidget(self._name_input)
         self._status = QLabel(self)

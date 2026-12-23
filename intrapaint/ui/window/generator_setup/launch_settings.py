@@ -13,6 +13,8 @@ from sd_backend_client import FindingCode
 from intrapaint.controller.image_generation.backend_detection import CheckResult
 from intrapaint.controller.image_generation.backend_install.managed_comfyui import INSTALL_EXTRA_ARGS_KEY, \
     INSTALL_PATH_KEY, INSTALL_START_WITH_APP_KEY, install_extra_args, install_switch
+from intrapaint.help.generated_help_ids import HelpIds
+from intrapaint.help.help_id import set_help_id
 
 # The QCoreApplication.translate context for strings in this file
 TR_ID = 'ui.window.generator_setup.launch_settings'
@@ -68,14 +70,17 @@ class LaunchSettings(QWidget):
     def __init__(self) -> None:
         super().__init__()
         self._install: Mapping[str, Any] = {}
+        set_help_id(self, HelpIds.WINDOW_IMAGE_GENERATORS_LAUNCH_SETTINGS, covers_children=True)
         grid = QGridLayout(self)
         grid.setContentsMargins(0, 4, 0, 4)
         grid.setColumnStretch(1, 1)
         grid.addWidget(QLabel(INSTALL_LABEL), 0, 0)
         folder_row = QHBoxLayout()
         self.install_field = QLineEdit()
+        set_help_id(self.install_field, HelpIds.WINDOW_IMAGE_GENERATORS_INSTALL_LOCATION)
         self.install_field.setReadOnly(True)
         self.open_button = QPushButton(OPEN_FOLDER_BUTTON)
+        set_help_id(self.open_button, HelpIds.WINDOW_IMAGE_GENERATORS_INSTALL_LOCATION)
         self.open_button.clicked.connect(self._open_folder)
         folder_row.addWidget(self.install_field, stretch=1)
         folder_row.addWidget(self.open_button)

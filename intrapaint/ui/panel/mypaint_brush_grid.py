@@ -13,6 +13,9 @@ from PySide6.QtWidgets import (QAbstractButton, QAbstractItemView, QApplication,
                                QListWidgetItem, QSizePolicy, QStyle, QStyledItemDelegate, QStyleOptionViewItem,
                                QWidget)
 
+from intrapaint.help.generated_help_ids import HelpIds
+from intrapaint.help.help_id import set_help_id
+
 # The `QCoreApplication.translate` context for strings in this file
 TR_ID = 'ui.panel.mypaint_brush_grid'
 
@@ -115,6 +118,7 @@ class StarButton(QAbstractButton):
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setToolTip(FAVORITE_TOOLTIP)
         self.setAccessibleName(FAVORITE_TOOLTIP)
+        set_help_id(self, HelpIds.TOOL_BRUSH_FAVORITES)
         self.setFixedSize(STAR_SIZE + 8, STAR_SIZE + 8)
 
     def paintEvent(self, _event) -> None:  # pylint: disable=invalid-name

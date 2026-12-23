@@ -15,6 +15,8 @@ from sd_backend_client import FindingSeverity, InstallOwner
 
 from intrapaint.config.saved_backends import KIND_LABELS, KIND_WEBUI
 from intrapaint.controller.image_generation.backend_detection import FoundBackend
+from intrapaint.help.generated_help_ids import HelpIds
+from intrapaint.help.help_id import set_help_id
 from intrapaint.ui.button_weight import ButtonWeight, set_button_weight
 from intrapaint.ui.layout.panel_fit import held_weakly
 from intrapaint.ui.widget.elided_label import ElidedLabel
@@ -130,6 +132,7 @@ class _ResultRow(QWidget):
         self.subtitle.setForegroundRole(QPalette.ColorRole.PlaceholderText)
         self.subtitle.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self.button = QPushButton(USE_BUTTON if found.is_running else ADD_BUTTON)
+        set_help_id(self.button, HelpIds.WINDOW_IMAGE_GENERATORS_ADD)
         grid.addWidget(self.dot, 0, 0)
         grid.addWidget(self.title, 0, 1)
         grid.addWidget(self.subtitle, 1, 1)
@@ -176,9 +179,11 @@ class FoundBackendsCard(QFrame):
         layout.addWidget(self._message)
         buttons = QHBoxLayout()
         self._folder_button = QPushButton(CHOOSE_FOLDER_BUTTON)
+        set_help_id(self._folder_button, HelpIds.WINDOW_IMAGE_GENERATORS_ADD)
         set_button_weight(self._folder_button, ButtonWeight.FLAT)
         self._folder_button.clicked.connect(self.choose_folder_requested)
         self._scan_button = QPushButton(SCAN_AGAIN_BUTTON)
+        set_help_id(self._scan_button, HelpIds.WINDOW_IMAGE_GENERATORS_ADD)
         set_button_weight(self._scan_button, ButtonWeight.FLAT)
         self._scan_button.clicked.connect(self.scan_requested)
         buttons.addWidget(self._folder_button)

@@ -9,6 +9,8 @@ from PySide6.QtWidgets import QDialog, QHBoxLayout, QListWidget, QListWidgetItem
     QVBoxLayout, QApplication
 
 from intrapaint.config.cache import Cache
+from intrapaint.help.generated_help_ids import HelpIds
+from intrapaint.help.help_id import set_help_id
 from intrapaint.ui.input_fields.line_edit import LineEdit
 from intrapaint.ui.input_fields.plain_text_edit import PlainTextEdit
 from intrapaint.ui.modal.dialog_footer import DialogFooter
@@ -92,6 +94,7 @@ class PromptStyleWindow(QDialog):
                 logger.error(f'Prompt style parse failed: {err}')
 
         self._style_list = QListWidget()
+        set_help_id(self._style_list, HelpIds.WINDOW_PROMPT_STYLES_STYLE)
         self._style_list.setSelectionMode(QListWidget.SelectionMode.SingleSelection)
         self._style_list.itemSelectionChanged.connect(self._update_preview)
         for style in self._style_options:
@@ -104,10 +107,12 @@ class PromptStyleWindow(QDialog):
         action_column = QVBoxLayout()
         add_layout(list_row, action_column)
         self._append_button = QPushButton(ADD_BUTTON_LABEL)
+        set_help_id(self._append_button, HelpIds.WINDOW_PROMPT_STYLES_APPLY)
         self._append_button.clicked.connect(self._append_prompt)
         self._append_button.setEnabled(False)
         action_column.addWidget(self._append_button)
         self._replace_button = QPushButton(REPLACE_BUTTON_LABEL)
+        set_help_id(self._replace_button, HelpIds.WINDOW_PROMPT_STYLES_APPLY)
         self._replace_button.clicked.connect(self._replace_prompt)
         self._replace_button.setEnabled(False)
         action_column.addWidget(self._replace_button)
@@ -117,15 +122,18 @@ class PromptStyleWindow(QDialog):
         add_layout(self._layout, name_row)
         name_row.addWidget(QLabel(NAME_LABEL), stretch=0)
         self._name_box = LineEdit()
+        set_help_id(self._name_box, HelpIds.WINDOW_PROMPT_STYLES_STYLE)
         self._name_box.setReadOnly(not save_enabled)
         name_row.addWidget(self._name_box, stretch=1)
 
         self._layout.addWidget(QLabel(PROMPT_LABEL))
         self._prompt_box = PlainTextEdit()
+        set_help_id(self._prompt_box, HelpIds.WINDOW_PROMPT_STYLES_STYLE)
         self._prompt_box.setReadOnly(not save_enabled)
         self._layout.addWidget(self._prompt_box)
         self._layout.addWidget(QLabel(NEGATIVE_LABEL))
         self._negative_box = PlainTextEdit()
+        set_help_id(self._negative_box, HelpIds.WINDOW_PROMPT_STYLES_STYLE)
         self._negative_box.setReadOnly(not save_enabled)
         self._layout.addWidget(self._negative_box)
 

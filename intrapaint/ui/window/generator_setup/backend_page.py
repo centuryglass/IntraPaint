@@ -11,6 +11,8 @@ from PySide6.QtCore import Signal, SignalInstance
 from PySide6.QtWidgets import QApplication, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget
 
 from intrapaint.controller.image_generation.backend_install.install_manifest import StarterModel
+from intrapaint.help.generated_help_ids import HelpIds
+from intrapaint.help.help_id import set_help_exempt, set_help_id
 from intrapaint.ui.button_weight import ButtonWeight, set_button_weight
 from intrapaint.ui.layout.panel_fit import held_weakly
 from intrapaint.ui.widget.log_view import LogView
@@ -97,6 +99,7 @@ class BackendPage(QWidget):
         header = QHBoxLayout()
         header.setSpacing(STRIP_MARGIN)
         self._name_field = QLineEdit()
+        set_help_exempt(self._name_field)
         self._name_field.setFrame(False)
         self._name_field.setFont(heading_label().font())
         self._name_field.setToolTip(NAME_TOOLTIP)
@@ -121,8 +124,10 @@ class BackendPage(QWidget):
         self._stop_button.clicked.connect(self.stop_clicked)
         for button in (self._start_button, self._restart_button, self._stop_button):
             button.setVisible(False)
+            set_help_id(button, HelpIds.WINDOW_IMAGE_GENERATORS_STATUS)
         self._install_controls = InstallControls(self._strip)
         self._strip_button = self._strip.add_button('')
+        set_help_id(self._strip_button, HelpIds.WINDOW_IMAGE_GENERATORS_STATUS)
         self._strip_button.clicked.connect(self.strip_clicked)
         self._install_controls.cancel_clicked.connect(self.cancel_install_clicked)
         self._install_controls.resume_clicked.connect(self.resume_install_clicked)
@@ -142,6 +147,7 @@ class BackendPage(QWidget):
         connection_layout.setContentsMargins(0, 4, 0, 4)
         connection_layout.addWidget(QLabel(ADDRESS_LABEL))
         self._address_field = QLineEdit()
+        set_help_id(self._address_field, HelpIds.WINDOW_IMAGE_GENERATORS_ADDRESS)
         self._address_field.editingFinished.connect(self._address_editing_finished)
         connection_layout.addWidget(self._address_field, stretch=1)
         self._connection_section = PanelSection(CONNECTION_SECTION_TITLE, connection_body)
@@ -159,6 +165,7 @@ class BackendPage(QWidget):
         layout.addWidget(self._models.section)
 
         self._log_view = LogView()
+        set_help_id(self._log_view, HelpIds.WINDOW_IMAGE_GENERATORS_LOG)
         self._log_view.setMinimumHeight(self._log_view.fontMetrics().lineSpacing() * LOG_MIN_LINES)
         self._log_section = PanelSection(LOG_SECTION_TITLE, self._log_view, expanded=False)
         layout.addWidget(self._log_section)
@@ -168,6 +175,7 @@ class BackendPage(QWidget):
         footer.addWidget(guide_link())
         footer.addStretch(1)
         self._remove_button = QPushButton(REMOVE_BUTTON)
+        set_help_id(self._remove_button, HelpIds.WINDOW_IMAGE_GENERATORS_REMOVE)
         set_button_weight(self._remove_button, ButtonWeight.DANGER)
         self._remove_button.clicked.connect(self.remove_clicked)
         footer.addWidget(self._remove_button)

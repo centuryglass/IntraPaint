@@ -7,6 +7,9 @@ Generate button that the GLID and test panels share.
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QPushButton, QVBoxLayout, QWidget
 
+from intrapaint.config.key_config import KeyConfig
+from intrapaint.help.help_definitions import help_id_for_config_key
+from intrapaint.help.help_id import set_help_id
 from intrapaint.ui.ink_style import set_primary_button
 from intrapaint.ui.layout.bordered_widget import BorderedWidget
 from intrapaint.ui.layout.dock_panel import DockPanel
@@ -34,6 +37,7 @@ class GenerateFooterPanel(DockPanel):
     def __init__(self, name: str) -> None:
         super().__init__(name)
         self._generate_button = QPushButton(BUTTON_TEXT_GENERATE)
+        set_help_id(self._generate_button, help_id_for_config_key(KeyConfig.GENERATE_SHORTCUT))
         self._generate_button.setToolTip(BUTTON_TOOLTIP_GENERATE)
         set_primary_button(self._generate_button)
         self._generate_button.clicked.connect(self.generate_signal)

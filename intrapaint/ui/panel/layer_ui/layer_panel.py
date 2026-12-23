@@ -33,6 +33,8 @@ from PySide6.QtWidgets import (QApplication, QComboBox, QGridLayout, QHBoxLayout
 from intrapaint.config.cache import Cache
 from intrapaint.config.config import ConfigRef
 from intrapaint.config.key_config import KeyConfig
+from intrapaint.help.help_definitions import help_id_for_config_key
+from intrapaint.help.help_id import set_help_id
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.image.layers.layer import Layer
 from intrapaint.image.layers.layer_selection_ops import delete_selected_layers, duplicate_selected_layers, \
@@ -237,6 +239,7 @@ class LayerPanel(DockPanel):
                        tooltip: Union[str, Callable[[], str]], action: Callable[..., Any], shortcut_key: str,
                        signal: bool = False) -> QToolButton:
         button = QToolButton()
+        set_help_id(button, help_id_for_config_key(shortcut_key))
         refresh_tooltip = set_shortcut_tooltip(button, self._key_config, title, shortcut_key, description=tooltip)
         if not isinstance(title, str):
             self._tooltip_refreshers.append((button, title, refresh_tooltip))
@@ -283,6 +286,7 @@ class LayerPanel(DockPanel):
         add_layout(layout, size_row)
         size_row.addWidget(QLabel(THUMBNAIL_SIZE_LABEL))
         self._thumbnail_size_box = QComboBox()
+        set_help_id(self._thumbnail_size_box, help_id_for_config_key(Cache.LAYER_THUMBNAIL_SIZE))
         for option in cache.get_options(Cache.LAYER_THUMBNAIL_SIZE):
             self._thumbnail_size_box.addItem(cache.get_option_display(Cache.LAYER_THUMBNAIL_SIZE, option), option)
         self._thumbnail_size_box.setCurrentIndex(cache.get_option_index(Cache.LAYER_THUMBNAIL_SIZE))
@@ -297,6 +301,7 @@ class LayerPanel(DockPanel):
                          layout: QVBoxLayout) -> QPushButton:
         keys = self._key_config.get(key_config_key)
         button = QPushButton(f'{text} ({key_hint_text(keys)})' if len(keys) > 0 else text)
+        set_help_id(button, help_id_for_config_key(key_config_key))
         button.setFlat(True)
         button.clicked.connect(self.header.popover.hide)
         button.clicked.connect(lambda: action())  # pylint: disable=unnecessary-lambda
