@@ -397,6 +397,12 @@ class GeneratorManager(QObject):
         self._offer_setup = False
         self._open_setup_window(at_startup=True)
 
+    def start_model_preset_offers(self) -> None:
+        """Lets the Stable Diffusion generators offer a model's preset when it is selected without a pick
+        (`ModelPresetOffers.start`). `AppController` calls this once startup is over."""
+        for generator in (self._generators.sd_webui, self._generators.sd_comfyui):
+            generator.preset_offers.start()
+
     def _startup_launch_entry(self, generator: ImageGenerator, backends: list[SavedBackend],
                               active_id: str) -> Optional[SavedBackend]:
         """Returns the saved entry `load_initial_generator` launches in place of loading `generator`, if any."""

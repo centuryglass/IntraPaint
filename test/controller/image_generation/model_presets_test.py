@@ -1,5 +1,5 @@
 """Tests per-model generation presets: matching checkpoints, the starter models' presets, planning their changes, and
-the offer `SDGenerator` makes when the user picks a checkpoint."""
+the offers `ModelPresetOffers` makes when a checkpoint is picked or becomes selected."""
 from unittest import mock
 
 from intrapaint.config.application_config import AppConfig
@@ -7,12 +7,12 @@ from intrapaint.config.cache import Cache
 from intrapaint.controller.image_generation import model_presets
 from intrapaint.controller.image_generation.backend_install.install_manifest import InstallManifestError, \
     load_install_manifest
-from intrapaint.controller.image_generation.model_presets import ModelPreset, checkpoint_stem, find_preset, \
-    planned_changes, starter_model_presets
-from intrapaint.controller.image_generation.sd_comfyui_generator import SDComfyUIGenerator
+from intrapaint.controller.image_generation.model_presets import ModelPreset, ModelPresetOffers, checkpoint_stem, \
+    find_preset, planned_changes, starter_model_presets
 from intrapaint.ui.modal.modal_utils import REMEMBER_OPTION_CANCEL, REMEMBER_OPTION_CONFIRM
+from intrapaint.util.application_state import APP_STATE_EDITING, APP_STATE_INIT, APP_STATE_LOADING, \
+    APP_STATE_NO_IMAGE, APP_STATE_SELECTION
 from test.base_test_case import IntraPaintTestCase
-from test.controller.image_generation.sd_generator_test_case import SdGeneratorTestCase
 
 LCM_FILE = 'DreamShaper8_LCM.safetensors'
 TURBO_FILE = 'DreamShaperXL_Turbo_SFWdpmppSde_half_pruned.safetensors'
@@ -106,8 +106,8 @@ class ModelPresetTest(IntraPaintTestCase):
         self.assertEqual(self.app_config.get(AppConfig.GENERATION_RESOLUTION_MIN_SIDE), 1024)
 
 
-class ModelPresetOfferTest(SdGeneratorTestCase):
-    """Covers the offer a generator makes when the user picks a checkpoint with a preset."""
+class ModelPresetOfferTest(IntraPaintTestCase):
+    """Covers the offers made when the user picks a checkpoint with a preset, or when one is selected without a pick."""
 
     def setUp(self) -> None:
         super().setUp()
@@ -117,12 +117,23 @@ class ModelPresetOfferTest(SdGeneratorTestCase):
         self.cache.set(Cache.SCHEDULER, 'Automatic')
         self.cache.set(Cache.SAMPLING_STEPS, 30)
         self.cache.set(Cache.GUIDANCE_SCALE, 9.0)
-        self.generator = SDComfyUIGenerator(None, self.image_stack, self.app_state,  # type: ignore
-                                            self.cache, self.app_config, self.key_config, self.server_args())
+        self.cache.update_options(Cache.SD_MODEL, [LCM_FILE, TURBO_FILE, OTHER_FILE])
+        self.cache.set(Cache.SD_MODEL, LCM_FILE)
+        self.app_state.set_app_state(APP_STATE_EDITING)
+        self.offers = self._new_offers()
 
-    def _generator(self) -> SDComfyUIGenerator:
-        assert isinstance(self.generator, SDComfyUIGenerator)
-        return self.generator
+    def _new_offers(self) -> ModelPresetOffers:
+        """Returns a new `ModelPresetOffers` after startup, as a later launch creates."""
+        offers = ModelPresetOffers(None, self.app_state, self.cache, self.app_config)
+        offers.start()
+        return offers
+
+    def _offer_queued(self, offers: ModelPresetOffers) -> int:
+        """Queues the selected checkpoint's offer and makes it, declining. Returns how many questions it asked."""
+        with mock.patch.object(model_presets, 'request_confirmation', return_value=False) as confirm:
+            offers.queue()
+            offers.offer_queued()
+        return confirm.call_count
 
     def _lcm_values(self) -> tuple:
         cache = self.cache
@@ -132,7 +143,7 @@ class ModelPresetOfferTest(SdGeneratorTestCase):
     def test_confirming_lists_and_applies_the_changes(self) -> None:
         """The question names the model and each change with its label and values, and confirming applies them."""
         with mock.patch.object(model_presets, 'request_confirmation', return_value=True) as confirm:
-            self._generator().offer_model_preset(LCM_FILE)
+            self.offers.offer(LCM_FILE)
         confirm.assert_called_once()
         message = confirm.call_args.args[2]
         self.assertIn('DreamShaper 8 LCM', message)
@@ -145,7 +156,7 @@ class ModelPresetOfferTest(SdGeneratorTestCase):
     def test_declining_changes_nothing(self) -> None:
         """Declining leaves every setting as it was."""
         with mock.patch.object(model_presets, 'request_confirmation', return_value=False):
-            self._generator().offer_model_preset(LCM_FILE)
+            self.offers.offer(LCM_FILE)
         self.assertEqual(self._lcm_values(), ('euler', 'Automatic', 30, 9.0))
 
     def test_no_question_without_a_preset_or_changes(self) -> None:
@@ -155,17 +166,17 @@ class ModelPresetOfferTest(SdGeneratorTestCase):
         self.cache.set(Cache.SAMPLING_STEPS, 10)
         self.cache.set(Cache.GUIDANCE_SCALE, 2.0)
         with mock.patch.object(model_presets, 'request_confirmation') as confirm:
-            self._generator().offer_model_preset(OTHER_FILE)
-            self._generator().offer_model_preset(LCM_FILE)
+            self.offers.offer(OTHER_FILE)
+            self.offers.offer(LCM_FILE)
         confirm.assert_not_called()
 
     def test_a_remembered_choice_skips_the_question(self) -> None:
         """A remembered confirmation applies the preset without asking, and a remembered refusal skips it."""
         self.app_config.set(AppConfig.APPLY_MODEL_PRESETS, REMEMBER_OPTION_CANCEL)
-        self._generator().offer_model_preset(LCM_FILE)
+        self.offers.offer(LCM_FILE)
         self.assertEqual(self._lcm_values(), ('euler', 'Automatic', 30, 9.0))
         self.app_config.set(AppConfig.APPLY_MODEL_PRESETS, REMEMBER_OPTION_CONFIRM)
-        self._generator().offer_model_preset(LCM_FILE)
+        self.offers.offer(LCM_FILE)
         self.assertEqual(self._lcm_values(), ('lcm', 'normal', 15, 2.0))
 
     def test_a_manifest_that_fails_to_load_gives_no_presets(self) -> None:
@@ -173,3 +184,88 @@ class ModelPresetOfferTest(SdGeneratorTestCase):
         with mock.patch.object(model_presets, 'load_install_manifest', side_effect=InstallManifestError('bad')), \
                 self.assertLogs(model_presets.logger, 'ERROR'):
             self.assertEqual(model_presets.load_model_presets(), [])
+
+    def test_a_selected_checkpoint_is_offered_once(self) -> None:
+        """A checkpoint selected without a pick is offered once, including on later launches, whatever the answer. Each
+        other checkpoint with a preset still gets its own offer, and one without a preset gets none."""
+        self.assertEqual(self._offer_queued(self.offers), 1)
+        self.assertEqual(self.cache.get(Cache.OFFERED_MODEL_PRESETS), [checkpoint_stem(LCM_FILE)])
+        self.assertEqual(self._offer_queued(self.offers), 0)
+        self.assertEqual(self._offer_queued(self._new_offers()), 0)
+        self.cache.set(Cache.SD_MODEL, OTHER_FILE)
+        self.assertEqual(self._offer_queued(self.offers), 0)
+        self.cache.set(Cache.SD_MODEL, TURBO_FILE)
+        self.assertEqual(self._offer_queued(self.offers), 1)
+
+    def test_a_pick_counts_as_the_offer_and_always_asks(self) -> None:
+        """A picked checkpoint isn't offered again when it is selected without a pick, but picking it asks again."""
+        with mock.patch.object(model_presets, 'request_confirmation', return_value=False) as confirm:
+            self.offers.offer(LCM_FILE)
+            self.offers.offer(LCM_FILE)
+        self.assertEqual(confirm.call_count, 2)
+        self.assertEqual(self.cache.get(Cache.OFFERED_MODEL_PRESETS), [checkpoint_stem(LCM_FILE)])
+        self.assertEqual(self._offer_queued(self.offers), 0)
+
+    def test_a_remembered_choice_applies_to_a_queued_offer_once(self) -> None:
+        """A remembered confirmation applies a queued preset without asking, and later launches keep the user's own
+        changes to those settings."""
+        self.app_config.set(AppConfig.APPLY_MODEL_PRESETS, REMEMBER_OPTION_CONFIRM)
+        self.offers.queue()
+        self.offers.offer_queued()
+        self.assertEqual(self._lcm_values(), ('lcm', 'normal', 15, 2.0))
+        self.cache.set(Cache.SAMPLING_STEPS, 30)
+        later_offers = self._new_offers()
+        later_offers.queue()
+        later_offers.offer_queued()
+        self.assertEqual(self.cache.get(Cache.SAMPLING_STEPS), 30)
+
+    def test_a_queued_offer_waits_for_an_idle_app(self) -> None:
+        """A queued offer stays queued during startup, generation and choosing between results, and reaching an idle
+        state schedules it."""
+        with mock.patch.object(model_presets, 'request_confirmation', return_value=False) as confirm, \
+                mock.patch.object(model_presets, 'QTimer') as timer:
+            for busy_state in (APP_STATE_INIT, APP_STATE_LOADING, APP_STATE_SELECTION):
+                self.app_state.set_app_state(busy_state)
+                self.offers.queue()
+                self.offers.offer_queued()
+            confirm.assert_not_called()
+            timer.reset_mock()
+            self.app_state.set_app_state(APP_STATE_NO_IMAGE)
+            timer.singleShot.assert_called_once_with(0, self.offers, self.offers.offer_queued)
+            self.offers.offer_queued()
+            confirm.assert_called_once()
+            timer.reset_mock()
+            self.app_state.set_app_state(APP_STATE_EDITING)
+            timer.singleShot.assert_not_called()
+
+    def test_a_queued_offer_waits_for_startup_to_finish(self) -> None:
+        """An offer queued during startup stays queued in the editing state, until `start` schedules it."""
+        offers = ModelPresetOffers(None, self.app_state, self.cache, self.app_config)
+        with mock.patch.object(model_presets, 'request_confirmation', return_value=False) as confirm, \
+                mock.patch.object(model_presets, 'QTimer') as timer:
+            offers.queue()
+            offers.offer_queued()
+            confirm.assert_not_called()
+            timer.singleShot.assert_not_called()
+            offers.start()
+            timer.singleShot.assert_called_once_with(0, offers, offers.offer_queued)
+            offers.offer_queued()
+            confirm.assert_called_once()
+            timer.reset_mock()  # Its recorded call holds the offers.
+
+    def test_a_queued_offer_is_dropped_when_it_no_longer_applies(self) -> None:
+        """A queued offer is dropped when another checkpoint is selected first, the queue is cleared, or the backend
+        doesn't list the selected checkpoint."""
+        with mock.patch.object(model_presets, 'request_confirmation') as confirm:
+            self.offers.queue()
+            self.cache.set(Cache.SD_MODEL, TURBO_FILE)
+            self.offers.offer_queued()
+            self.offers.queue()
+            self.offers.clear_queue()
+            self.offers.offer_queued()
+            self.cache.update_options(Cache.SD_MODEL, [])
+            self.assertEqual(self.cache.get(Cache.SD_MODEL), TURBO_FILE)
+            self.offers.queue()
+            self.offers.offer_queued()
+        confirm.assert_not_called()
+        self.assertEqual(self.cache.get(Cache.OFFERED_MODEL_PRESETS), [])

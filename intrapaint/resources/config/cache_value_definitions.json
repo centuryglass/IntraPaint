@@ -1449,6 +1449,16 @@
         "saved": true,
         "translate": false
     },
+    "offered_model_presets": {
+        "label": "Offered model presets:",
+        "category": "Cache",
+        "subcategory": "Image generation",
+        "description": "Checkpoints whose recommended settings were already offered, as lower-case names without folders or extensions. Only choosing one of them in the model list offers its settings again.",
+        "type": "list",
+        "default": [],
+        "saved": true,
+        "translate": false
+    },
     "glid_server_url": {
         "label": "GLID-3-XL server URL:",
         "category": "Cache",
