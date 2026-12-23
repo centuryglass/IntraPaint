@@ -8,13 +8,13 @@ those pages report, so every `Cache.BACKENDS` write happens here. What the windo
 status, Log, launch and install state, is kept in a `RowStates` (`backend_row_state`).
 
 The window never loads a generator, starts a process or runs an install itself: it emits `use_backend_requested`,
-`use_generator_requested`, `disconnect_requested`, `start_requested`, `stop_requested`, `restart_requested`,
-`install_requested`, `cancel_install_requested`, `download_model_requested` and `cancel_download_requested`, and
-`GeneratorManager` reports back with `mark_active_generator`, `show_connection_error`, `show_process_state`, and the
-`show_launch_*`, `show_install_*` and `show_download_*` methods. Launch settings
-and model folders save to the entry at once, and `launch_settings_changed` reports each change. An entry an install
-runs for is saved with `INSTALL_PENDING_KEY` and no launch command, and gets its launch command once the install
-succeeds.
+`login_accepted`, `use_generator_requested`, `disconnect_requested`, `start_requested`, `stop_requested`,
+`restart_requested`, `install_requested`, `cancel_install_requested`, `download_model_requested` and
+`cancel_download_requested`, and `GeneratorManager` reports back with `mark_active_generator`,
+`show_connection_error`, `show_login_required`, `show_process_state`, and the `show_launch_*`, `show_install_*` and
+`show_download_*` methods. Launch settings and model folders save to the entry at once, and
+`launch_settings_changed` reports each change. An entry an install runs for is saved with `INSTALL_PENDING_KEY` and no
+launch command, and gets its launch command once the install succeeds.
 
 Network checks and detection run through a task runner, a `ResultTaskHolder` unless the owner passes another. They
 start only while the window is visible: a timer starts a status round whenever none is running, selecting a backend
@@ -28,6 +28,7 @@ from typing import Any, Mapping, Optional, Sequence
 from PySide6.QtCore import QSize, Qt, QTimer, QUrl, Signal, SignalInstance
 from PySide6.QtGui import QDesktopServices, QHideEvent, QIcon, QShowEvent
 from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLayout, QScrollArea, QStackedWidget, QWidget
+from sd_backend_client import FindingCode
 
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
@@ -46,7 +47,8 @@ from intrapaint.controller.image_generation.backend_install.model_downloader imp
     DownloadProgress
 from intrapaint.controller.image_generation.backend_install.model_folders import INSTALL_MODEL_FOLDERS_KEY, \
     delete_model_paths_file, install_model_sources
-from intrapaint.controller.image_generation.backend_status import BackendState, BackendStatus, probe_backend
+from intrapaint.controller.image_generation.backend_status import BackendState, BackendStatus, check_login, \
+    probe_backend
 from intrapaint.controller.image_generation.image_generator import ImageGenerator
 from intrapaint.controller.image_generation.sd_generator import SDGenerator
 from intrapaint.ui.layout.panel_fit import held_weakly
@@ -56,7 +58,7 @@ from intrapaint.ui.window.generator_setup.backend_list import BackendList, LIST_
 from intrapaint.ui.window.generator_setup.backend_page import BackendPage
 from intrapaint.ui.window.generator_setup.backend_rows import ListRow, display_address, list_rows, local_default_rows, \
     row_key_for_target, shown_row_key
-from intrapaint.ui.window.generator_setup.backend_row_state import InstallPhase, RowStates
+from intrapaint.ui.window.generator_setup.backend_row_state import InstallPhase, RowStates, needs_login
 from intrapaint.ui.window.generator_setup.found_backends_card import VARIANT_LABELS, entry_name
 from intrapaint.ui.window.generator_setup.install_plan_page import (InstallPlanPage, engine_for, planned_entry,
                                                                     resume_plan, starter_model_for_id)
@@ -94,6 +96,8 @@ class GeneratorSetupWindow(QWidget):
     """Lists saved backends with their status, and shows a backend's page or the add page."""
 
     use_backend_requested = Signal(object)
+    login_accepted = Signal(object, str, str)
+    """The `BackendTarget` of a WebUI to use, and the username and password it accepted."""
     use_generator_requested = Signal(object)
     disconnect_requested = Signal()
     start_requested = Signal(str)
@@ -217,6 +221,7 @@ class GeneratorSetupWindow(QWidget):
         page = BackendPage(self._run, starter_models)
         page.name_edited.connect(self._rename_selected)
         page.address_edited.connect(self._change_selected_address)
+        page.login_requested.connect(self._log_in_selected)
         page.strip_clicked.connect(self._strip_button_clicked)
         page.remove_clicked.connect(self._remove_selected)
         page.check_action.connect(self._run_check_action)
@@ -282,6 +287,14 @@ class GeneratorSetupWindow(QWidget):
         state.status = BackendStatus(BackendState.UNREACHABLE, reason)
         state.add_log(reason)
         self._refresh()
+
+    def show_login_required(self, key: str) -> None:
+        """Shows that using a row's backend needs a login, and asks for it on the row's page if that shows."""
+        key = shown_row_key(key, load_backends(self._cache))
+        self._row_states[key].status = BackendStatus(BackendState.LOGIN_REQUIRED)
+        self._refresh()
+        if key == self._selected_key and self._backend_page.is_login_row_shown():
+            self._backend_page.focus_login()
 
     def is_starting(self, key: str) -> bool:
         """Returns whether a row's install is shown as starting."""
@@ -382,6 +395,7 @@ class GeneratorSetupWindow(QWidget):
         """Shows a listed row's page."""
         assert key in self._rows, f'No row {key}'
         self._selected_key = key
+        self._row_states[key].login_error = ''
         self._pages.setCurrentWidget(self._backend_page)
         self._list.set_add_checked(False)
         if key.startswith('other:'):
@@ -451,6 +465,8 @@ class GeneratorSetupWindow(QWidget):
         variant = None if check.install is None else check.install.webui_variant
         kind_label = VARIANT_LABELS.get(variant or '', KIND_LABELS[row.kind])
         owner = install.get(INSTALL_OWNER_KEY)
+        if row.kind == KIND_WEBUI and any(finding.code == FindingCode.AUTH_REQUIRED for finding in check.findings):
+            state.status = BackendStatus(BackendState.LOGIN_REQUIRED)
         state.accelerator = accelerator_text(check)
         state.checkpoint_count = check.checkpoint_count
         state.checks = build_checks(check, url, display_address(url), kind_label, install_path,
@@ -458,7 +474,7 @@ class GeneratorSetupWindow(QWidget):
                                          is_webui=row.kind == KIND_WEBUI, owner=owner if isinstance(owner, str) else '',
                                          downloading=state.download is not None)
         if key == self._selected_key:
-            self._refresh_page()
+            self._refresh()
 
     def _choose_found(self, found: FoundBackend) -> None:
         """Saves a backend the add page found and shows its page. "Use" on a running server also asks to use it."""
@@ -516,10 +532,41 @@ class GeneratorSetupWindow(QWidget):
             self.disconnect_requested.emit()
         elif row.generator is not None:
             self.use_generator_requested.emit(row.generator)
+        elif needs_login(row, self._row_states[row.key], False):
+            self._backend_page.focus_login()
         else:
             self._row_states[row.key].status = None
             self._row_states[row.key].launch_failure = None
             self.use_backend_requested.emit(row.target)
+
+    def _log_in_selected(self, username: str, password: str) -> None:
+        """Checks a login for the selected backend, then asks to use the backend with it if the server accepts it."""
+        row = self._rows.get(self._selected_key)
+        if row is None or self._row_states[row.key].logging_in:
+            return
+        state = self._row_states[row.key]
+        state.logging_in = True
+        state.login_error = ''
+        self._refresh()
+        self._run(partial(check_login, row.url, username, password),
+                  partial(self._apply_login, row.target, row.key, username, password))
+
+    def _apply_login(self, target: BackendTarget, key: str, username: str, password: str,
+                     result: BackendStatus) -> None:
+        """Shows a rejected login's reason, or asks to use the backend with an accepted one. The result is dropped if
+        the user has since left the backend's page or changed its address."""
+        state = self._row_states[key]
+        state.logging_in = False
+        row = self._rows.get(key)
+        if row is None or row.url != target.url or key != self._selected_key:
+            return
+        if result.state != BackendState.REACHABLE:
+            state.login_error = result.reason
+            self._refresh()
+            return
+        state.status = None
+        self._refresh()
+        self.login_accepted.emit(target, username, password)
 
     def _rename_selected(self, name: str) -> None:
         row = self._rows.get(self._selected_key)
@@ -537,6 +584,7 @@ class GeneratorSetupWindow(QWidget):
         row.entry.url = url
         save_backend(self._cache, row.entry)
         self._row_states[row.key].status = None
+        self._row_states[row.key].login_error = ''
         self._rebuild_list()
         self._refresh()
         if row.key == self._active_key:

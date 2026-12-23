@@ -23,9 +23,11 @@ from intrapaint.ui.window.generator_setup.backend_list import IN_USE_BADGE
 from intrapaint.ui.window.generator_setup.backend_list_widgets import (Badge, STRIP_MARGIN, StatusStrip, dim_label,
                                                                        guide_link, heading_label)
 from intrapaint.ui.window.generator_setup.backend_rows import ListRow
-from intrapaint.ui.window.generator_setup.backend_row_state import STATE_CONNECTED, STOP_BUTTON, RowState, strip_view
+from intrapaint.ui.window.generator_setup.backend_row_state import STATE_CONNECTED, STOP_BUTTON, RowState, \
+    needs_login, strip_view
 from intrapaint.ui.window.generator_setup.install_progress import InstallControls
 from intrapaint.ui.window.generator_setup.launch_settings import ACCELERATOR_CHECKING, LaunchSettings
+from intrapaint.ui.window.generator_setup.login_row import LoginRow
 from intrapaint.ui.window.generator_setup.model_folders_section import ModelFolders
 from intrapaint.ui.window.generator_setup.models_section import ModelsSection
 from intrapaint.util.layout import add_layout
@@ -65,6 +67,8 @@ class BackendPage(QWidget):
     """A new, non-empty name for the shown row."""
     address_edited = Signal(str)
     """A new, non-empty address for the shown row."""
+    login_requested = Signal(str, str)
+    """The username and password entered for the shown row."""
     strip_clicked = Signal()
     """The status strip's main button: use, disconnect, or stop a starting install."""
     start_clicked = Signal()
@@ -143,13 +147,19 @@ class BackendPage(QWidget):
         layout.addWidget(self._checks_section)
 
         connection_body = QWidget()
-        connection_layout = QHBoxLayout(connection_body)
+        connection_layout = QVBoxLayout(connection_body)
         connection_layout.setContentsMargins(0, 4, 0, 4)
-        connection_layout.addWidget(QLabel(ADDRESS_LABEL))
+        address_layout = QHBoxLayout()
+        address_layout.addWidget(QLabel(ADDRESS_LABEL))
         self._address_field = QLineEdit()
         set_help_id(self._address_field, HelpIds.WINDOW_IMAGE_GENERATORS_ADDRESS)
         self._address_field.editingFinished.connect(self._address_editing_finished)
-        connection_layout.addWidget(self._address_field, stretch=1)
+        address_layout.addWidget(self._address_field, stretch=1)
+        add_layout(connection_layout, address_layout)
+        self._login_row = LoginRow()
+        self._login_row.login_requested.connect(self.login_requested)
+        self._login_row.setVisible(False)
+        connection_layout.addWidget(self._login_row)
         self._connection_section = PanelSection(CONNECTION_SECTION_TITLE, connection_body)
         layout.addWidget(self._connection_section)
         self._launch_settings = LaunchSettings()
@@ -209,6 +219,19 @@ class BackendPage(QWidget):
     def address_field(self) -> QLineEdit:
         """Returns the Connection section's address field."""
         return self._address_field
+
+    def login_row(self) -> LoginRow:
+        """Returns the Connection section's login row."""
+        return self._login_row
+
+    def is_login_row_shown(self) -> bool:
+        """Returns whether the page asks for a login."""
+        return not self._login_row.isHidden()
+
+    def focus_login(self) -> None:
+        """Opens the Connection section, then submits its login row if it is filled in, or focuses it."""
+        self._connection_section.set_expanded(True)
+        self._login_row.submit_or_focus()
 
     def remove_button(self) -> QPushButton:
         """Returns the "Remove from list" button."""
@@ -270,6 +293,12 @@ class BackendPage(QWidget):
             self._address_field.setText(row.url)
             self._address_field.setCursorPosition(0)
         self._address_field.setReadOnly(row.entry is None)
+        show_login = needs_login(row, state, active)
+        self._login_row.setVisible(show_login)
+        if show_login:
+            self._login_row.show_login(f'{row.key} {row.url}', state.logging_in, state.login_error)
+        else:
+            self._login_row.clear_login()
         self._launch_section.setVisible(row.is_launchable)
         if row.is_launchable:
             assert row.entry is not None and row.entry.install is not None

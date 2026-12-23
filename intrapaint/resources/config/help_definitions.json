@@ -193,6 +193,11 @@
     "window.image_generators.log": {
         "title": "Log"
     },
+    "window.image_generators.login": {
+        "title": "Log in",
+        "summary": "The username and password this server was started with, from its --api-auth option.",
+        "body": "IntraPaint doesn't save them, so it asks again each time it connects. The SD_UNAME and SD_PASS environment variables fill them in."
+    },
     "window.image_generators.model_folders": {
         "title": "Model folders"
     },

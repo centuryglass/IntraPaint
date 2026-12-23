@@ -72,6 +72,7 @@ class HelpIds:
     WINDOW_IMAGE_GENERATORS_INSTALL_LOCATION: Final = 'window.image_generators.install_location'
     WINDOW_IMAGE_GENERATORS_LAUNCH_SETTINGS: Final = 'window.image_generators.launch_settings'
     WINDOW_IMAGE_GENERATORS_LOG: Final = 'window.image_generators.log'
+    WINDOW_IMAGE_GENERATORS_LOGIN: Final = 'window.image_generators.login'
     WINDOW_IMAGE_GENERATORS_MODEL_FOLDERS: Final = 'window.image_generators.model_folders'
     WINDOW_IMAGE_GENERATORS_REMOVE: Final = 'window.image_generators.remove'
     WINDOW_IMAGE_GENERATORS_STARTER_MODEL: Final = 'window.image_generators.starter_model'

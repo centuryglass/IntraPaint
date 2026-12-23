@@ -796,6 +796,8 @@ The backend setup window: its backend list, each backend's page, install plannin
   install state and buttons, and the list of install steps.
 - `intrapaint/ui/window/generator_setup/launch_settings.py`: The backend page's Launch section body: how IntraPaint runs
   a saved ComfyUI install it can start.
+- `intrapaint/ui/window/generator_setup/login_row.py`: The backend page's login row: the username and password fields a
+  WebUI that requires a login shows.
 - `intrapaint/ui/window/generator_setup/model_folders_section.py`: The backend page's Models section body: the model
   folders a launchable ComfyUI reads, and its checkpoint count.
 - `intrapaint/ui/window/generator_setup/models_section.py`: The backend page's Models section: model folders, starter
