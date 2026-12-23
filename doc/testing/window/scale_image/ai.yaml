@@ -1,0 +1,9 @@
+area: window.scale_image.ai
+title: AI upscaling
+written_against: dde588a5
+pending:
+  - Generator mode with each kind of upscaler, and the image generator deciding which modes appear
+  - AI upscaling with a tile ControlNet model, and with "Ultimate SD Upscale"
+  - '"Denoising strength", Steps, and the tile model and preprocessor settings'
+  - The largest size allowed, and cancelling during the upscale
+  - The result as a new layer over the scaled layers

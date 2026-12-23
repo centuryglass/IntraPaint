@@ -1,0 +1,10 @@
+area: platform.windows
+title: Windows
+written_against: dde588a5
+pending:
+  - Starting with no console window from intrapaint, and with output from intrapaint-cli
+  - Picking a color from the screen on several monitors with different scales
+  - Paths with spaces, non-English characters and network drives
+  - Scaling at 125% and 150%, with sharp icons and text
+  - Light and dark mode
+  - Ctrl+Alt shortcuts with a keyboard layout that has AltGr

@@ -1,0 +1,8 @@
+area: window.lora
+title: LoRA window
+written_against: dde588a5
+pending:
+  - Opening it from the panel, the Generation menu and the key, and the entries hidden with no LoRA models
+  - Searching by name and alias
+  - Adding and removing a LoRA by its card, with its mark following edits to the prompt
+  - Weight for a LoRA in the prompt

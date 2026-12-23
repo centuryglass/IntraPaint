@@ -1,0 +1,9 @@
+area: menu.filters
+title: Filters menu
+written_against: dde588a5
+pending:
+  - Each filter's controls and result, covering RGBA color balance, Brightness/contrast, Saturation, Posterize,
+    Invert, Blur and Sharpen
+  - Each "Blurring mode", and Radius hidden in Simple mode
+  - Filters on transparent and partly transparent pixels
+  - '"Repeat last filter", with its name, its remembered settings and a changed selection'

@@ -1,0 +1,17 @@
+area: tool.text
+title: Text tool
+written_against: dde588a5
+pending:
+  - Creating a text layer by dragging, typing in it, and moving and resizing it on the canvas
+  - Clicking between text layers, and moving the active one with the arrow keys
+  - Font, size in pixels and points, the size keys, and the style and alignment options
+  - Text color, and the background color with its transparent, solid and gradient choices
+  - Text and background gradients, the "Text | Background" switch, and each layer keeping its own
+  - Free, "Fit font" and "Fit box"
+  - The position and size fields and the ratio lock
+  - The Advanced section, with stretch, overline, fixed-pitch and kerning, in a large and a small panel
+  - Multiple lines, right-to-left text, emoji and characters the font lacks
+  - Text on a rotated or scaled layer
+  - Commands that ask to convert a text layer to an image layer, and declining the question
+  - The "Added font directory" setting
+  - One undo step for a run of typing

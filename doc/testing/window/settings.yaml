@@ -1,0 +1,11 @@
+area: window.settings
+title: Preferences window
+written_against: dde588a5
+pending:
+  - Edit > Preferences and Edit > "Keyboard shortcuts" opening at their categories
+  - Searching for a setting, and a search with no match
+  - Each category showing its settings, with the platform and image generator deciding which appear
+  - A changed setting's mark, its reset button, and "Restore defaults"
+  - Save and Cancel, with changes in several categories
+  - The Files category's locations and its buttons that open them
+  - Turning each warning under Alerts off from its dialog and on again here

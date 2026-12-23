@@ -1,0 +1,16 @@
+area: window.metadata
+title: Image metadata window
+written_against: dde588a5
+pending:
+  - The Generation tab with an image that has parameters and with one that doesn't
+  - Applying one value or all of them to the editor, including a value it can't use
+  - Updating one value or all of them from the editor
+  - Editing the raw text, fields and prompts, and "Apply changes", "Discard changes" and Close
+  - All metadata, covering text entries, EXIF, IPTC and XMP, with adding, renaming, editing and removing
+  - '"Remove location data" and "Remove all metadata"'
+  - The Other tab with ComfyUI, NovelAI and InvokeAI images
+  - '"Save to file" for each format that keeps metadata, with the image data unchanged, and the question before
+    re-encoding a TIFF'
+  - The note on what the file format keeps
+  - The --metadata window with Save and "Save as...", with and without an image, and --metadata with --print
+  - The file manager action that scripts/file_manager_integration.py installs

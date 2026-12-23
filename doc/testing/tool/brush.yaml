@@ -1,0 +1,12 @@
+area: tool.brush
+title: Brush tool
+written_against: dde588a5
+pending:
+  - Painting with a brush from each category, and with smudging, blurring and erasing brushes
+  - The size slider, the color, and "Set brush opacity" keys
+  - Choosing brushes from the category list, and adding and removing favorites
+  - Brush dynamics, covering choosing a setting, changing its value, and the reset when the brush changes
+  - The brush picker in a small panel and in a strip
+  - The "Added MyPaint brush directory" setting
+  - The "libmypaint library directory" setting, and the warning when libmypaint can't load
+  - The brush, size and color remembered after a restart

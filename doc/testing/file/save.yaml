@@ -1,0 +1,14 @@
+area: file.save
+title: Saving images
+written_against: dde588a5
+pending:
+  - File > Save on a file already saved, and on a new image, which asks for a path
+  - File > Save as to a new path, over an existing file, with no extension and with an unsupported one
+  - The "Save will lose data" dialog for layers, transparency, generation metadata, other metadata, color, image size
+    and write-only formats, with "Save as .ora", "Save anyway" and Cancel
+  - '"Don''t warn about this again", and turning each save warning back on under Alerts'
+  - Asking to save or update generation metadata, with each "Always save metadata" and "Always update metadata" choice
+  - The unsaved mark in the window title after edits, undoing back to the save, and saving layers to a flat format
+  - The unsaved changes question from New, Open, Revert, Quit and the window's close button, with Save, a cancelled
+    Save, and discarding
+  - A save that fails, such as to a read-only directory, leaving the document and the old file unchanged

@@ -1,0 +1,7 @@
+area: workflow.text_to_image
+title: From a prompt to a finished image
+written_against: dde588a5
+pending:
+  - Create an image, generate it from a prompt, inpaint its mistakes, then upscale and save it
+  - Extend an image past its edge by resizing the canvas and generating the new area
+  - Guide a generation from a painted sketch with ControlNet

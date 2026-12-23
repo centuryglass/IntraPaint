@@ -1,0 +1,9 @@
+area: window.settings.keybindings
+title: Key bindings
+written_against: dde588a5
+pending:
+  - Changing a tool key, a menu shortcut and a modifier, and each working at once
+  - Several keys for one action, removing one, and an action left with none
+  - A key already in use, an invalid key, and "Warn about keybinding issues" at startup
+  - Hints, tooltips, menus and tool buttons showing the new keys
+  - Tool keys ignored while typing in a field

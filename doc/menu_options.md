@@ -142,7 +142,7 @@ Opens a window where you can create a new image with a single layer, replacing t
 
 ### Open (Ctrl+O)
 
-Open a file picker dialog to select an existing image for editing.  Loading a new image replaces the current image and clears the undo history, without asking about unsaved changes.
+Open a file picker dialog to select an existing image for editing.  Loading a new image replaces the current image and clears the undo history. If the open image has [unsaved changes](#unsaved-changes), IntraPaint first asks whether to save them.
 
 ### Open recent
 
@@ -162,7 +162,7 @@ Open a file picker dialog to select where to save the current image and which fo
 
 #### Unsaved changes
 
-The window title shows the open file's name, marked with `*` while the image has changes that aren't saved. Undoing back to the last save clears the mark. **New**, **Revert** and **Quit** ask before discarding unsaved changes: **Save** saves first, and stops if the save fails or is cancelled.
+The window title shows the open file's name, marked with `*` while the image has changes that aren't saved. Undoing back to the last save clears the mark. **New**, **Open**, **Revert** and **Quit** ask before discarding unsaved changes: **Save** saves first, and stops if the save fails or is cancelled.
 
 Saving an image with more than one layer to a format other than .ora flattens it, unless it is saved as an animation. The file then doesn't hold the layers, so the image keeps counting as unsaved until it is saved as .ora.
 
@@ -281,6 +281,8 @@ Actions that change how the image is shown, without changing the image.
 - **Actual size (100%)** (Ctrl+1 or Ctrl+Alt+0): Show the image at its actual size.
 - **Fit image in window** (Ctrl+0): Fit the whole image in the view and center it.
 - **Zoom to generation area** (Alt+Shift+Z): Center the view on the generation area. Does nothing while the generation area is hidden.
+- **Rotate view left** (Alt+4), **Rotate view right** (Alt+6) and **Reset view rotation** (Alt+5): Turn the view in 15-degree steps, or clear its rotation and flip. The image itself doesn't change.
+- **Flip view horizontally** (Alt+Shift+H): Mirror the view, without changing the image.
 - **Tool control hints** (Ctrl+Alt+Shift+H): A checkable entry that shows or hides the active tool's control hints below the image.
 - **Selection overlay** (Ctrl+Alt+H): A checkable entry that shows or hides the fill over selected content. The selection
   outline stays visible and keeps its animation if outline animation is on.

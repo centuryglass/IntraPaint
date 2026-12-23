@@ -1,0 +1,9 @@
+area: window.settings.interface
+title: Interface settings
+written_against: dde588a5
+pending:
+  - Style and Theme, including the optional themes with and without their packages
+  - '"Font size", "Tab font size" and "Key hint font size" at small and large values, with nothing cut off'
+  - '"Overlay scroll bars" and "Rounded menus and tooltips"'
+  - '"Use a static loading indicator"'
+  - Which settings apply at once, and which need a restart

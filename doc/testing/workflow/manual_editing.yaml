@@ -1,0 +1,8 @@
+area: workflow.manual_editing
+title: Editing with no image generator
+written_against: dde588a5
+pending:
+  - Paint an image from nothing with brushes, shapes, fills and several layers, then save it as .ora and PNG
+  - Combine two images with selections, layer transforms, blend modes and the clone stamp
+  - Correct a photo with filters, on the whole image and on a selection
+  - Add text to an image, reopen the .ora and change it

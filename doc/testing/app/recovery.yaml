@@ -1,0 +1,12 @@
+area: app.recovery
+title: Autosave and crash recovery
+written_against: dde588a5
+pending:
+  - A recovery copy written after the idle delay and during constant editing, with "Autosave a recovery copy",
+    "Autosave after idle seconds" and "Autosave at least every N seconds"
+  - Killing IntraPaint with unsaved work, then choosing Restore, Discard or Later at the next launch
+  - What a restored document keeps, covering layers, groups, text, transforms, selection, file name and the unsaved
+    mark
+  - Several recovery copies left by separate sessions, and a second IntraPaint running at the same time
+  - No recovery offer after quitting normally, saving, or opening another image
+  - A recovery copy that can't be opened

@@ -1,0 +1,14 @@
+area: tool.transform
+title: Transform layers tool
+written_against: dde588a5
+pending:
+  - Moving a layer by dragging and with the arrow keys
+  - Scaling from corners and edges, with and without the ratio kept, and with the keys
+  - Double-clicking into rotation mode, rotating, skewing, and the rotation keys
+  - Moving the origin, its snapping, and rotating and scaling around it
+  - The position, size, scale, angle and skew fields, and the ratio lock
+  - Revert and "Clear transform"
+  - Choosing a layer by clicking outside the active one, and with a right-click
+  - Transforming a group, a nested group, a text layer and the whole image
+  - Image quality kept after scaling a layer down and back up
+  - A locked or hidden layer

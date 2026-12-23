@@ -1,0 +1,8 @@
+area: tool.smudge
+title: Smudge tool
+written_against: dde588a5
+pending:
+  - Smudging at low and full Strength, and with a soft and a hard edge
+  - Smudging across transparent pixels and the layer's edge
+  - '"Sample merged" with an empty layer above the content, and the "Toggle sample merged" key'
+  - Settings remembered after a restart

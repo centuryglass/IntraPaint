@@ -1,0 +1,16 @@
+area: tool.shared.strokes
+title: Controls shared by the brush tools
+written_against: dde588a5
+pending:
+  - The size keys, sideways scrolling, and dragging the size with Alt and the right button, with Escape restoring it
+  - The opacity keys, the number keys and the hardness keys
+  - Straight lines with Shift, and fixed angles with Alt
+  - The quick stroke card on a right-click, covering its fields, favorites, recent colors and each way it closes
+  - '"Only inside selection" with a selection and with nothing selected'
+  - Strokes on a moved, scaled, rotated and skewed layer landing under the cursor
+  - Strokes that start outside the layer or image, and very fast strokes
+  - Painting on a layer with locked transparency
+  - Painting on a locked, hidden, group or text layer, and in a locked or hidden group
+  - One undo step for each stroke
+  - The stroke preview in a large tool panel, following each setting
+  - The reset button and the More menu in the tool's header

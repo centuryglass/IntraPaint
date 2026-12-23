@@ -1,0 +1,12 @@
+area: file.formats
+title: File formats
+written_against: dde588a5
+pending:
+  - An .ora round trip keeping layers, groups, names, transforms, blend modes, opacity, visibility, locks, isolation,
+    text layers and metadata
+  - An .ora opened in another editor, and one another editor wrote
+  - An .ora with a text layer whose font isn't installed, opened with "Convert to image layers" and with the fallback
+    font
+  - PNG, JPEG, WebP, TIFF, BMP and AVIF round trips of color, transparency and size
+  - Greyscale, fixed-size and write-only formats
+  - Images with a color profile, 16-bit color, an EXIF rotation or an unusual color mode

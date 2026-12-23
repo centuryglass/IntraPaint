@@ -1,0 +1,23 @@
+area: panel.generation
+title: Image Generation panel
+written_against: dde588a5
+pending:
+  - Each edit mode, the fields each one shows, and the note above Generate outside Inpaint mode
+  - Generating from the button, the rail, the key and the Generation menu, with the button's count and size
+  - Prompt and Negative prompt, covering long text, folding, and the text tool's undo inside them
+  - '"Batch size" and "Batch count"'
+  - Seed, its reuse and randomize buttons, the last seed line, and the same seed giving the same images
+  - '"Sampling method", Scheduler, Steps and "CFG scale"'
+  - '"Denoising strength" at low and high values'
+  - '"Generation resolution" and each "Resolution rule", with "Label the generation area under the Manual resolution
+    rule"'
+  - The resolution limits, with "Minimum generation resolution", "Maximum generation resolution" and "Minimum upscaled
+    resolution side"
+  - Context on and off, its value, Shift and the wheel, and the bounds on the canvas
+  - '"Mask blur" and "Blend inpainting past the selection", checked at the selection''s edge'
+  - '"Soft inpainting" and its settings, and its hint at a small mask blur'
+  - Generating in Inpaint mode with nothing selected, and with the selection outside the area
+  - Choosing a model, and the recommended settings question with each "Apply model presets" choice
+  - Sections collapsing with their summaries, and the panel at the side, in a strip and small
+  - Generation menu > "LCM mode", and "Refresh model lists" after adding a model
+  - The panel's reset button, and its values remembered after a restart

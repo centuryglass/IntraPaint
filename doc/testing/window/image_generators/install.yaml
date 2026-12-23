@@ -1,0 +1,14 @@
+area: window.image_generators.install
+title: Installing and running ComfyUI
+written_against: dde588a5
+pending:
+  - The install page's location, accelerator, starter model, sizes and warning when the drive is too full, with "Image
+    generator install directory"
+  - Installing from start to finish, then generating a first image
+  - Cancelling, Resume, and Retry after losing the network
+  - Quitting during an install or a download
+  - Downloading a starter model later, cancelling it, and running out of space
+  - Start, Stop and Restart, "Start with IntraPaint", and the server stopping when IntraPaint quits
+  - '"Extra arguments", with a valid and an invalid one'
+  - Adding, accepting a suggestion for, and removing model folders
+  - The warnings for a computer with too little memory or no supported GPU

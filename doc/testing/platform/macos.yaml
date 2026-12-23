@@ -1,0 +1,12 @@
+area: platform.macos
+title: macOS
+written_against: dde588a5
+pending:
+  - Starting from source on Apple silicon, and the MyPaint brush tool loading
+  - Shortcuts, modifiers and menu names as macOS shows them
+  - Trackpad panning and zooming
+  - Picking a color from the screen with and without the Screen Recording permission
+  - A Retina display's canvas, icons and brush cursor
+  - The settings, log and recovery folders
+  - Dragging images in from Finder
+  - Generating with a remote image generator, and with ComfyUI on the same Mac

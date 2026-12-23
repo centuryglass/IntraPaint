@@ -1,0 +1,8 @@
+area: window.filter
+title: Filter window
+written_against: dde588a5
+pending:
+  - The preview following each control, and "Hold to compare" with the button and the key
+  - '"Change selected areas only" and "Change active layer only", alone and together'
+  - Applying to several layers in one undo step, and Cancel changing nothing
+  - Locked, hidden and text layers, and a group

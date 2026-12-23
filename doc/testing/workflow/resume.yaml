@@ -1,0 +1,7 @@
+area: workflow.resume
+title: Coming back to earlier work
+written_against: dde588a5
+pending:
+  - Quit during a project, start again, and continue with the same image, layout, tool and generation settings
+  - Open a generated image from its metadata and generate it again with the same settings
+  - Move from one image generator to another during a project

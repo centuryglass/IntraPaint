@@ -1,0 +1,10 @@
+area: tool.shared.tablet
+title: Drawing tablets
+written_against: dde588a5
+pending:
+  - The pressure buttons appearing the first time a tablet is used
+  - Pressure on size, opacity and hardness, alone and together, for each tool that offers it
+  - Pressure with MyPaint brushes and the selection brush
+  - The "Pen tablet pressure curve" setting, and its shortcut in the tool's More menu
+  - The pen's eraser end and side buttons
+  - Moving between the pen and the mouse during a session

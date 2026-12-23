@@ -452,3 +452,6 @@ cases:
       - Pattern, "Only inside selection", "Sample merged" and "Color threshold" keep the values set before the
         restart.
       - The foreground and background colors are also unchanged.
+
+pending:
+  - Fills on a layer with locked transparency

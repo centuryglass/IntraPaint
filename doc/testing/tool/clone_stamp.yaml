@@ -1,0 +1,10 @@
+area: tool.clone_stamp
+title: Clone stamp tool
+written_against: dde588a5
+pending:
+  - Setting the source with a right-click, its marker, and stamping before a source is set
+  - Each source mode, "Fixed offset", "Dynamic offset" and "Fixed position"
+  - The offset fields
+  - Cloning from an overlapping area, from outside the layer, and from a transformed layer
+  - '"Sample merged", and the "Toggle sample merged" key'
+  - Settings remembered after a restart

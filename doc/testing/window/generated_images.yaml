@@ -1,0 +1,18 @@
+area: window.generated_images
+title: Generated image selection view
+written_against: dde588a5
+pending:
+  - Options appearing while the rest generate, the count and progress, Stop and Cancel
+  - Browsing with the keys, the wheel, the buttons, a number and the thumbnails
+  - Grid and Single, and zooming and panning that stay in place between options
+  - Holding Alt to show the original
+  - '"Show selection", "Zoom to changes" and "Full resolution", and their settings'
+  - Applying an option by click, Enter and the button, in one undo step, and "Keep original"
+  - Applying to a transformed, partly covered or blended layer, which adds a new layer and says why
+  - Applying to a locked, hidden, group or text layer, and "Warn when layer lock or visibility forces new layer
+    creation"
+  - '"Send to new layer" and "Save to file...", from the bar and the right-click menu'
+  - Closing, then Generation > "Reopen last generated options", including after the image has changed
+  - '"Clear context pins after generating"'
+  - The menus that stay available, and saving the image, while the view is open
+  - The view in a narrow window

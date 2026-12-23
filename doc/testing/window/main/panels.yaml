@@ -1,0 +1,15 @@
+area: window.main.panels
+title: Panels, rails and docking
+written_against: dde588a5
+pending:
+  - Showing, hiding and raising each panel from its rail button, its key and the Window menu
+  - Dragging a panel by its rail icon and corner to each edge, onto another panel, and out to float
+  - Dropping a rail icon on, between and within groups
+  - The right-click menu, covering "Tab with", "Split beside", "Move to edge", Float, Dock and "Hide panel"
+  - The Group submenu's moves for a whole group
+  - A floating panel's title bar, resizing it, and docking it back
+  - '"Move all panels to edge"'
+  - Removing a panel, using its key while it is removed, and adding it back, with "Confirm panel removal"
+  - The recent tools strip, and "Maximum recent tool icons"
+  - The rail's Generate button and ControlNet count, and the button for panels that don't fit
+  - Resizing panels, and a very small window

@@ -1,0 +1,7 @@
+area: tool.shape_selection
+title: Rectangle/Ellipse selection tool
+written_against: dde588a5
+pending:
+  - Dragging a rectangle and an ellipse, and switching with the toggle and both keys
+  - '"Fixed 1:1 ratio", and Shift pressed during the drag'
+  - Dragging past the image's edge, and a click with no drag

@@ -1,0 +1,9 @@
+area: platform.linux_wayland
+title: Linux with Wayland
+written_against: dde588a5
+pending:
+  - Dragging, floating and docking panels
+  - Picking a color from the screen through the desktop portal, and declining it
+  - Popups, menus and dialogs opening at the right place on several monitors
+  - Fractional scaling
+  - Images copied to and from other applications

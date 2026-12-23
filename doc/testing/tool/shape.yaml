@@ -1,0 +1,12 @@
+area: tool.shape
+title: Draw shapes tool
+written_against: dde588a5
+pending:
+  - Drawing each shape type, with Shift for a 1:1 ratio
+  - Vertex count for polygons and stars, and the inner radius for stars
+  - Line width, including zero, with each line style, join style and a custom dash pattern
+  - Outline and fill colors from each source
+  - Outline and fill gradients, the "Outline | Fill" switch, and the previews that choose between them
+  - Fill patterns, alone and with a gradient, and Antialiasing
+  - Drawing on transformed, locked and hidden layers
+  - Settings remembered after a restart
