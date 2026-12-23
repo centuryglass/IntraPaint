@@ -11,12 +11,12 @@ from PySide6.QtWidgets import QApplication
 
 from intrapaint.image.composite_mode import CompositeMode
 from intrapaint.image.layers.transform_layer import TransformLayer
-from intrapaint.image.undo_size import held_bytes
+from intrapaint.image.undo_size import held_buffers
 from intrapaint.ui.modal.modal_utils import show_error_dialog
 from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.image_utils import (image_content_bounds, create_transparent_image,
-                                                image_data_as_numpy_8bit, numpy_intersect, numpy_bounds_index,
-                                                numpy_source_over_composition)
+                                                image_data_as_numpy_8bit, image_data_as_numpy_8bit_readonly,
+                                                numpy_intersect, numpy_bounds_index, numpy_source_over_composition)
 
 # The `QCoreApplication.translate` context for strings in this file
 TR_ID = 'image.layers.image_layer'
@@ -95,13 +95,10 @@ class ImageLayer(TransformLayer):
         return self._image
 
     def set_qimage(self, image: QImage) -> None:
-        """Replaces the layer's QImage content."""
+        """Replaces the layer's QImage content, sharing the new image's data until either one is written."""
         assert not self.locked and not self.parent_locked, 'Tried to change image in a locked layer'
         initial_image = self._image
-        if image.format() != QImage.Format.Format_ARGB32_Premultiplied:
-            self._image = image.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
-        else:
-            self._image = image.copy()
+        self._image = image.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
         self._handle_content_change(self._image, initial_image)
         if self.size != image.size():
             self.set_size(image.size())
@@ -110,7 +107,7 @@ class ImageLayer(TransformLayer):
 
     def copy(self) -> 'ImageLayer':
         """Creates a copy of this layer."""
-        layer = ImageLayer(self._image.copy(), self.name + ' copy', self.undo_stack)
+        layer = ImageLayer(self._image, self.name + ' copy', self.undo_stack)
         layer.set_opacity(self.opacity)
         layer.set_visible(self.visible)
         layer.set_composition_mode(self.composition_mode)
@@ -127,6 +124,9 @@ class ImageLayer(TransformLayer):
         else:
             offset = None
             undo_offset = None
+        # Converting first lets redo share its data with the layer. It also gives redo its own QImage, so the caller can
+        # keep editing the one it passed in.
+        new_image = new_image.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
         last_image = self._undo_snapshot()
 
         def _update_image(img=new_image, off=offset) -> None:
@@ -135,8 +135,9 @@ class ImageLayer(TransformLayer):
         def _undo_image(img=last_image, off=undo_offset) -> None:
             self._restore_snapshot(img, off)
 
-        size = held_bytes(last_image, new_image)
-        self.undo_stack.commit_action(_update_image, _undo_image, 'Layer.image', done_bytes=size, undone_bytes=size)
+        buffers = held_buffers(last_image, new_image)
+        self.undo_stack.commit_action(_update_image, _undo_image, 'Layer.image', done_buffers=buffers,
+                                      undone_buffers=buffers)
 
     def set_image(self, new_image: QImage, offset: Optional[QPoint] = None) -> None:
         """Updates the layer image."""
@@ -179,9 +180,9 @@ class ImageLayer(TransformLayer):
                 self._apply_borrowed_content(c, b)
                 self.signal_content_changed(change_bounds)
 
-            size = held_bytes(initial_bounds_content, updated_content)
+            buffers = held_buffers(initial_bounds_content, updated_content)
             self.undo_stack.commit_action(_apply, _undo, 'ImageLayer.borrow_image', skip_initial_call=True,
-                                          done_bytes=size, undone_bytes=size)
+                                          done_buffers=buffers, undone_buffers=buffers)
 
             self.signal_content_changed(change_bounds)
 
@@ -214,7 +215,7 @@ class ImageLayer(TransformLayer):
         """Replaces the layer content within bounds, as done when redoing or undoing a borrowed edit."""
         initial_bounds_content = self._image.copy(bounds)
         np_layer_image = numpy_bounds_index(image_data_as_numpy_8bit(self._image), bounds)
-        np.copyto(np_layer_image, image_data_as_numpy_8bit(content))
+        np.copyto(np_layer_image, image_data_as_numpy_8bit_readonly(content))
         self.invalidate_pixmap()
         self._handle_content_change(self._image, initial_bounds_content, bounds)
         self.signal_content_changed(bounds)
@@ -251,9 +252,9 @@ class ImageLayer(TransformLayer):
             def _restore(img=source_image, off=source_offset):
                 self._restore_snapshot(img, off)
 
-            size = held_bytes(source_image, new_image)
-            self.undo_stack.commit_action(_resize, _restore, 'ImageLayer.adjust_local_bounds', done_bytes=size,
-                                          undone_bytes=size)
+            buffers = held_buffers(source_image, new_image)
+            self.undo_stack.commit_action(_resize, _restore, 'ImageLayer.adjust_local_bounds', done_buffers=buffers,
+                                          undone_buffers=buffers)
         else:
             self.set_image(new_image, offset)
 
@@ -360,7 +361,7 @@ class ImageLayer(TransformLayer):
             return
         # Don't apply the alpha lock on undo, if it was applied initially there should be no need.
         if self.alpha_locked and not self.undo_stack.undo_in_progress:
-            np_source = image_data_as_numpy_8bit(last_bounds_content)
+            np_source = image_data_as_numpy_8bit_readonly(last_bounds_content)
             np_dst = image_data_as_numpy_8bit(image)
             if change_bounds is not None and change_bounds != image.rect():
                 np_dst = numpy_bounds_index(np_dst, change_bounds)
@@ -396,9 +397,9 @@ class ImageLayer(TransformLayer):
                     self._restore_snapshot(img)
                     self.set_transform(matrix)
 
-            size = held_bytes(full_image, cropped_image)
-            self.undo_stack.commit_action(_do_crop, _undo_crop, 'ImageLayer.crop_to_content', done_bytes=size,
-                                          undone_bytes=size)
+            buffers = held_buffers(full_image, cropped_image)
+            self.undo_stack.commit_action(_do_crop, _undo_crop, 'ImageLayer.crop_to_content', done_buffers=buffers,
+                                          undone_buffers=buffers)
 
     def crop_to_content(self, show_warnings: bool = True):
         """Crops the layer to remove transparent areas."""

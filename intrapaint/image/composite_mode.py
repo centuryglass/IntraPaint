@@ -15,9 +15,9 @@ from PySide6.QtWidgets import QApplication
 
 from intrapaint.util.shared_constants import INV_255
 from intrapaint.util.visual.geometry_utils import map_rect_precise
-from intrapaint.util.visual.image_utils import image_data_as_numpy_8bit, create_transparent_image, NpUInt8Array, \
-    numpy_bounds_index, image_is_fully_transparent, ARGB32_ALPHA, ARGB32_COLOR, ARGB32_COLOR_TO_HLS, \
-    ARGB32_HLS_TO_COLOR
+from intrapaint.util.visual.image_utils import image_data_as_numpy_8bit, image_data_as_numpy_8bit_readonly, \
+    create_transparent_image, NpUInt8Array, numpy_bounds_index, image_is_fully_transparent, ARGB32_ALPHA, \
+    ARGB32_COLOR, ARGB32_COLOR_TO_HLS, ARGB32_HLS_TO_COLOR
 
 # The `QCoreApplication.translate` context for strings in this file
 TR_ID = 'image.composite_mode'
@@ -212,7 +212,7 @@ class CompositeMode(StrEnum):
         # np_top and np_base are ARGB uint8 arrays for each of the composited layers, indexed to ensure both have the
         # same bounds.  These arrays directly wrap QImage internal data, to reduce the amount of unnecessary image
         # copying we need to do.
-        np_top = numpy_bounds_index(image_data_as_numpy_8bit(source_image), source_bounds)
+        np_top = numpy_bounds_index(image_data_as_numpy_8bit_readonly(source_image), source_bounds)
         np_base = numpy_bounds_index(image_data_as_numpy_8bit(base_image), base_bounds)
         assert np_top.shape == np_base.shape
 

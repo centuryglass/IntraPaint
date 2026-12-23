@@ -11,7 +11,8 @@ from PySide6.QtGui import QImage, QPainter, QTransform
 from intrapaint.image.layers.image_layer import ImageLayer
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.util.visual.geometry_utils import map_rect_precise
-from intrapaint.util.visual.image_utils import create_transparent_image, image_data_as_numpy_8bit, numpy_bounds_index
+from intrapaint.util.visual.image_utils import (create_transparent_image, image_data_as_numpy_8bit,
+                                                image_data_as_numpy_8bit_readonly, numpy_bounds_index)
 
 
 def copy_with_transparency(image: QImage, rect: QRect) -> QImage:
@@ -23,7 +24,7 @@ def copy_with_transparency(image: QImage, rect: QRect) -> QImage:
     overlap = image_bounds.intersected(rect)
     if not overlap.isEmpty():
         np_result = numpy_bounds_index(image_data_as_numpy_8bit(result), overlap.translated(-rect.topLeft()))
-        np_result[:, :, :] = numpy_bounds_index(image_data_as_numpy_8bit(image), overlap)[:, :, :]
+        np_result[:, :, :] = numpy_bounds_index(image_data_as_numpy_8bit_readonly(image), overlap)[:, :, :]
     return result
 
 

@@ -20,7 +20,7 @@ from intrapaint.image.layers.layer_stack import LayerStack, ERROR_MESSAGE_LOCK_C
     ERROR_MESSAGE_LOCK_CONFLICT_SINGULAR, ERROR_MESSAGE_LOCKED_LAYER, ERROR_TITLE_MERGE_FAILED, layer_name_list
 from intrapaint.image.layers.non_destructive_layer import NonDestructiveLayer
 from intrapaint.image.layers.transform_layer import TransformLayer
-from intrapaint.image.undo_size import held_bytes
+from intrapaint.image.undo_size import held_buffers
 from intrapaint.ui.modal.modal_utils import show_error_dialog, request_confirmation
 from intrapaint.util.rich_text import rich_text_format
 from intrapaint.util.visual.geometry_utils import map_rect_precise, transform_needs_smooth_sampling
@@ -284,7 +284,8 @@ def merge_all_visible(image_stack: ImageStack) -> None:
             image_stack.set_active_layer_without_undo(active_id)
 
     image_stack.undo_stack.commit_action(_do_merge, _undo_merge, 'ImageStack.merge_all_visible',
-                                         done_bytes=held_bytes(*removed_layers), undone_bytes=held_bytes(new_layer))
+                                         done_buffers=held_buffers(*removed_layers),
+                                         undone_buffers=held_buffers(new_layer))
 
 
 def merge_layer_down(image_stack: LayerStack, top_layer: Optional[Layer] = None) -> None:
@@ -426,9 +427,10 @@ def merge_layer_down(image_stack: LayerStack, top_layer: Optional[Layer] = None)
             if restored.shown != base.shown:
                 image_stack.emit_content_changed()
 
-        base_size = held_bytes(base_layer_state, merged_image)
+        base_buffers = held_buffers(base_layer_state, merged_image)
         image_stack.undo_stack.commit_action(_do_merge, _undo_merge, 'ImageStack.merge_layer_down',
-                                             done_bytes=base_size + held_bytes(top_layer), undone_bytes=base_size)
+                                             done_buffers=base_buffers | held_buffers(top_layer),
+                                             undone_buffers=base_buffers)
 
 
 def layer_to_image_size(image_stack: ImageStack, layer: Optional[Layer] = None) -> None:
@@ -489,6 +491,6 @@ def _layer_to_image_size_internal(image_stack: ImageStack, layer: Layer) -> None
         if changed:
             image_stack.emit_content_changed()
 
-    size = held_bytes(base_state, resized_image)
-    image_stack.undo_stack.commit_action(_resize, _undo_resize, 'ImageStack.layer_to_image_size', done_bytes=size,
-                                         undone_bytes=size)
+    buffers = held_buffers(base_state, resized_image)
+    image_stack.undo_stack.commit_action(_resize, _undo_resize, 'ImageStack.layer_to_image_size', done_buffers=buffers,
+                                         undone_buffers=buffers)

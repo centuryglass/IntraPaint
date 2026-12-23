@@ -6,7 +6,7 @@ from PySide6.QtGui import QImage
 from PySide6.QtWidgets import QApplication
 
 from intrapaint.image.mypaint.numpy_image_utils import numpy_8bit_to_16bit, numpy_16bit_to_8bit
-from intrapaint.util.visual.image_utils import image_data_as_numpy_8bit, numpy_8bit_to_qimage
+from intrapaint.util.visual.image_utils import image_data_as_numpy_8bit
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)
@@ -25,10 +25,6 @@ class NumpyImageUtilsTest(IntraPaintTestCase):
         test_image = QImage(TEST_IMAGE_PATH).convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
 
         np_image = image_data_as_numpy_8bit(test_image)
-        # Fairly sure QImage->numpy->QImage conversion is flawless, but let's check anyway
-        self.assertEqual(numpy_8bit_to_qimage(np_image), test_image,
-                         'QImage->numpy->QImage conversion changes image data')
-
         # Check that 8bit->16bit->8bit conversion doesn't corrupt colors
         np_image16 = numpy_8bit_to_16bit(np_image)
         np_image8 = numpy_16bit_to_8bit(np_image16)

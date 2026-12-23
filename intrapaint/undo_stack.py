@@ -1,7 +1,7 @@
 """The document's undo/redo history, as a thin wrapper over a QUndoStack, capped by step count and by memory."""
 import logging
 from contextlib import contextmanager
-from typing import Callable, Optional, Generator
+from typing import Callable, Mapping, Optional, Generator
 from weakref import ref
 
 from PySide6.QtCore import QObject, Signal, SignalInstance, SIGNAL, QCoreApplication, QThread
@@ -12,6 +12,9 @@ from intrapaint.config.application_config import AppConfig
 
 logger = logging.getLogger(__name__)
 
+
+# The size in bytes of each buffer an action holds, by an ID that every action holding the same buffer gives it.
+HeldBuffers = Mapping[int, int]
 
 _merge_ids: dict[str, int] = {}
 
@@ -27,8 +30,8 @@ class _CallableCommand(QUndoCommand):
     PySide6 swallows exceptions raised in virtual overrides, so `redo` and `undo` hand them to `on_error` and the
     owning `UndoStack` re-raises the first one after Qt returns.
 
-    A command carries the memory its callables hold that the document doesn't: `done_bytes` while it is done and
-    `undone_bytes` while it is undone. `release` drops the callables when the history trims the command.
+    A command lists the memory its callables hold that the document doesn't: `done_buffers` while it is done and
+    `undone_buffers` while it is undone. `release` drops the callables when the history trims the command.
 
     A command with a `merge_target` absorbs the next command of the same action type and target that follows it inside
     the same group: it takes over that command's redo and keeps its own undo, so a continuous change undoes back to
@@ -37,12 +40,13 @@ class _CallableCommand(QUndoCommand):
 
     def __init__(self, redo_fn: Callable[[], None], undo_fn: Callable[[], None], action_type: str,
                  merge_target: Optional[object], first_redo_is_noop: bool,
-                 on_error: Callable[[BaseException], None], done_bytes: int = 0, undone_bytes: int = 0) -> None:
+                 on_error: Callable[[BaseException], None], done_buffers: HeldBuffers,
+                 undone_buffers: HeldBuffers) -> None:
         super().__init__(action_type)
         self.redo_fn: Optional[Callable[[], None]] = redo_fn
         self.undo_fn: Optional[Callable[[], None]] = undo_fn
-        self.done_bytes = done_bytes
-        self.undone_bytes = undone_bytes
+        self.done_buffers = done_buffers
+        self.undone_buffers = undone_buffers
         self.released = False
         self.action_type = action_type
         self._merge_target = merge_target
@@ -60,8 +64,8 @@ class _CallableCommand(QUndoCommand):
                 or other._merge_target is not self._merge_target or other.action_type != self.action_type:
             return False
         self.redo_fn = other.redo_fn
-        self.done_bytes = max(self.done_bytes, other.done_bytes)
-        self.undone_bytes = max(self.undone_bytes, other.undone_bytes)
+        self.done_buffers = {**self.done_buffers, **other.done_buffers}
+        self.undone_buffers = {**self.undone_buffers, **other.undone_buffers}
         return True
 
     def release(self) -> None:
@@ -102,10 +106,11 @@ class UndoStack:
     no state clean. Undoing or redoing back to the clean state makes the document clean again.
 
     The history holds at most `AppConfig.MAX_UNDO` entries, and Qt drops the oldest past that. It also holds about
-    `AppConfig.UNDO_MEMORY_LIMIT` megabytes, counted from the sizes passed to `commit_action`: after each commit outside
-    a group, and when the outermost group closes, the oldest entries past that budget are released, except the newest
-    one. Released entries stay at the bottom of the `QUndoStack` with their callables dropped, and undo stops above
-    them. `_released_count` finds them by scanning, so Qt removing entries from the bottom can't leave a stale count.
+    `AppConfig.UNDO_MEMORY_LIMIT` megabytes, counted from the buffers passed to `commit_action`, each one once: after
+    each commit outside a group, and when the outermost group closes, the oldest entries past that budget are released,
+    except the newest one. Released entries stay at the bottom of the `QUndoStack` with their callables dropped, and
+    undo stops above them. `_released_count` finds them by scanning, so Qt removing entries from the bottom can't leave
+    a stale count.
     """
 
     def __init__(self, app_config: AppConfig) -> None:
@@ -202,18 +207,21 @@ class UndoStack:
         return self._stack.index() - self._released_count()
 
     def history_bytes(self) -> int:
-        """Returns the memory the kept history entries hold, from the sizes passed to `commit_action`."""
+        """Returns the memory the kept history entries hold, counting a buffer that several entries hold once."""
         index = self._stack.index()
-        return sum(_entry_bytes(self._stack.command(i), i < index)
-                   for i in range(self._released_count(), self._stack.count()))
+        buffers: dict[int, int] = {}
+        for i in range(self._released_count(), self._stack.count()):
+            buffers |= _entry_buffers(self._stack.command(i), i < index)
+        return sum(buffers.values())
 
     def redo_count(self) -> int:
         """Returns the number of saved actions in the redo stack."""
         return self._stack.count() - self._stack.index()
 
     def commit_action(self, action: Callable[[], None], undo_action: Callable[[], None], action_type: str,
-                      merge_target: Optional[object] = None, skip_initial_call=False, done_bytes: int = 0,
-                      undone_bytes: int = 0) -> bool:
+                      merge_target: Optional[object] = None, skip_initial_call=False,
+                      done_buffers: Optional[HeldBuffers] = None,
+                      undone_buffers: Optional[HeldBuffers] = None) -> bool:
         """Performs an action, then commits it to the undo stack.
 
         Each commit outside `combining_actions` is its own undo entry. The parameter functions must not call
@@ -240,11 +248,11 @@ class UndoStack:
             and undoes back to before the first one. Outside a group, nothing merges.
         skip_initial_call: bool, default=False
             If true, skip the initial action() call.
-        done_bytes: int, default=0
+        done_buffers: HeldBuffers, optional
             Memory the two functions hold that the document doesn't, while the action is done. Counts toward
-            `AppConfig.UNDO_MEMORY_LIMIT`. `intrapaint.image.undo_size.held_bytes` measures image data.
-        undone_bytes: int, default=0
-            The same, while the action is undone. It differs from `done_bytes` when the functions hold a layer, which
+            `AppConfig.UNDO_MEMORY_LIMIT`. `intrapaint.image.undo_size.held_buffers` finds the buffers of image data.
+        undone_buffers: HeldBuffers, optional
+            The same, while the action is undone. It differs from `done_buffers` when the functions hold a layer, which
             costs history memory only while it is out of the document.
         """
         self._assert_idle(action_type)
@@ -261,7 +269,7 @@ class UndoStack:
             if self._open_group_depth == 0:
                 merge_target = None
             self._stack.push(_CallableCommand(action, undo_action, action_type, merge_target, True,
-                                              self._errors.append, done_bytes, undone_bytes))
+                                              self._errors.append, done_buffers or {}, undone_buffers or {}))
             self._history_serial += 1
         finally:
             self._busy_change = ''
@@ -409,18 +417,27 @@ class UndoStack:
     def _enforce_memory_limit(self) -> None:
         """Releases the oldest entries until the history fits `AppConfig.UNDO_MEMORY_LIMIT`, keeping the newest one.
 
+        Counts from the newest entry back, so a buffer stays counted for as long as any kept entry holds it.
         Runs only with no group open, after a commit has discarded the redo entries."""
         limit = self._app_config.get(AppConfig.UNDO_MEMORY_LIMIT) * 1024 * 1024
         first = self._released_count()
         last = self._stack.count() - 1
         index = self._stack.index()
-        sizes = [_entry_bytes(self._stack.command(i), i < index) for i in range(first, last + 1)]
-        total = sum(sizes)
-        released = 0
-        while total > limit and first + released < last:
-            _release(self._stack.command(first + released))
-            total -= sizes[released]
-            released += 1
+        kept: dict[int, int] = {}
+        total = 0
+        first_kept = last + 1
+        while first_kept > first:
+            entry = _entry_buffers(self._stack.command(first_kept - 1), first_kept - 1 < index)
+            added = {key: size for key, size in entry.items() if key not in kept}
+            added_bytes = sum(added.values())
+            if total + added_bytes > limit and first_kept <= last:
+                break
+            kept |= added
+            total += added_bytes
+            first_kept -= 1
+        released = first_kept - first
+        for i in range(first, first_kept):
+            _release(self._stack.command(i))
         if released > 0:
             logger.info(f'Released {released} undo steps to stay under the {limit} byte undo memory limit, history'
                         f' now holds {total} bytes')
@@ -480,10 +497,13 @@ def _release(command: QUndoCommand) -> None:
             child.release()
 
 
-def _entry_bytes(command: QUndoCommand, done: bool) -> int:
-    """Returns the memory a history entry holds while it is done or undone."""
-    return sum((child.done_bytes if done else child.undone_bytes) for child in _children(command)
-               if isinstance(child, _CallableCommand))
+def _entry_buffers(command: QUndoCommand, done: bool) -> dict[int, int]:
+    """Returns the buffers a history entry holds while it is done or undone."""
+    buffers: dict[int, int] = {}
+    for child in _children(command):
+        if isinstance(child, _CallableCommand):
+            buffers |= child.done_buffers if done else child.undone_buffers
+    return buffers
 
 
 class UndoStackRef:

@@ -8,9 +8,10 @@ from PySide6.QtWidgets import QApplication
 from intrapaint.config.application_config import AppConfig
 from intrapaint.image.composite_mode import CompositeMode
 from intrapaint.image.layers.image_layer import ImageLayer
+from intrapaint.image.undo_size import held_buffers
 from intrapaint.util.visual.geometry_utils import map_rect_precise
 from intrapaint.util.visual.image_utils import image_is_fully_transparent, create_transparent_image, \
-    image_data_as_numpy_8bit, ARGB32_ALPHA
+    image_content_bounds, image_data_as_numpy_8bit, ARGB32_ALPHA
 from test.base_test_case import IntraPaintTestCase
 
 IMG_SIZE = QSize(512, 512)
@@ -442,14 +443,103 @@ class ImageLayerUndoSizeTest(IntraPaintTestCase):
         """Repeated whole-layer edits keep history under the memory limit, and undo stops at the oldest kept step."""
         self.app_config.set(AppConfig.UNDO_MEMORY_LIMIT, 64)
         self.undo_stack.clear()
-        size = QSize(2048, 2048)  # 16 MB per image, two images per step.
+        size = QSize(2048, 2048)  # 16 MB per image, shared with the next step.
         layer = ImageLayer(size, LAYER_NAME, self.undo_stack)
-        for value in range(1, 6):
+        for value in range(1, 7):
             image = create_transparent_image(size)
             image.fill(QColor(value, 0, 0))
             layer.image = image
             self.assertLessEqual(self.undo_stack.history_bytes(), 64 * 1024 * 1024)
-        self.assertEqual(self.undo_stack.undo_count(), 2)
+        self.assertEqual(self.undo_stack.undo_count(), 3)
         for _ in range(5):
             self.undo_stack.undo()
         self.assertEqual(layer.get_qimage().pixelColor(0, 0).red(), 3)
+
+    def _solid_image(self, red: int) -> QImage:
+        image = create_transparent_image(IMG_SIZE)
+        image.fill(QColor(red, 0, 0))
+        return image
+
+    def _red(self, layer: ImageLayer) -> int:
+        return layer.get_qimage().pixelColor(0, 0).red()
+
+    def test_consecutive_steps_share_images(self) -> None:
+        """Whole-image steps hold one buffer per distinct image, also after undo, redo and reads of the layer."""
+        layer = ImageLayer(self._solid_image(0), LAYER_NAME, self.undo_stack)
+        self.undo_stack.clear()
+        image_bytes = layer.get_qimage().sizeInBytes()
+        steps = 5
+        for red in range(1, steps + 1):
+            layer.image = self._solid_image(red)
+            image_content_bounds(layer.get_qimage())
+            self.assertFalse(image_is_fully_transparent(layer.get_qimage()))
+        self.assertEqual(self.undo_stack.history_bytes(), (steps + 1) * image_bytes)
+        for red in range(steps - 1, -1, -1):
+            self.undo_stack.undo()
+            self.assertEqual(red, self._red(layer))
+            image_content_bounds(layer.get_qimage())
+        for red in range(1, steps + 1):
+            self.undo_stack.redo()
+            self.assertEqual(red, self._red(layer))
+        # The live layer is back to sharing the last step's image, so the next step adds one buffer:
+        layer.image = self._solid_image(steps + 1)
+        self.assertEqual(self.undo_stack.history_bytes(), (steps + 2) * image_bytes)
+
+    def test_other_whole_image_steps_share_images(self) -> None:
+        """Changing the bounds and cropping share the previous step's image too."""
+        layer = ImageLayer(self._solid_image(0), LAYER_NAME, self.undo_stack)
+        self.undo_stack.clear()
+        layer.image = self._solid_image(1)
+        before = self.undo_stack.history_bytes()
+        layer.adjust_local_bounds(QRect(0, 0, 100, 100))
+        self.assertEqual(self.undo_stack.history_bytes(), before + 100 * 100 * 4)
+        layer.crop_to_bounds(QRect(0, 0, 50, 50))
+        self.assertEqual(self.undo_stack.history_bytes(), before + 100 * 100 * 4 + 50 * 50 * 4)
+
+    def test_painting_leaves_history_unchanged(self) -> None:
+        """Writing to a layer that shares its image with history, by painter or by numpy view, changes only the
+        layer."""
+        layer = ImageLayer(self._solid_image(0), LAYER_NAME, self.undo_stack)
+        layer.image = self._solid_image(1)
+        with layer.borrow_image() as image:
+            assert image is not None
+            painter = QPainter(image)
+            painter.fillRect(image.rect(), QColor(2, 0, 0))
+            painter.end()
+        layer.image = self._solid_image(3)
+        with layer.borrow_image() as image:
+            assert image is not None
+            image_data_as_numpy_8bit(image)[:] = 255
+        for red in (3, 2, 1, 0):
+            self.undo_stack.undo()
+            self.assertEqual(red, self._red(layer))
+        for red in (1, 2, 3, 255):
+            self.undo_stack.redo()
+            self.assertEqual(red, self._red(layer))
+
+    def test_editing_an_assigned_image_changes_nothing(self) -> None:
+        """Writing to an image after assigning it to a layer changes neither the layer nor what redo restores."""
+        layer = ImageLayer(self._solid_image(0), LAYER_NAME, self.undo_stack)
+        image = self._solid_image(1)
+        layer.image = image
+        image.fill(QColor(9, 0, 0))
+        self.assertEqual(1, self._red(layer))
+        self.undo_stack.undo()
+        self.undo_stack.redo()
+        self.assertEqual(1, self._red(layer))
+
+    def test_image_property_is_independent(self) -> None:
+        """The image property shares data with the layer until written, and writing it leaves the layer unchanged."""
+        layer = ImageLayer(self._solid_image(1), LAYER_NAME, self.undo_stack)
+        image = layer.image
+        self.assertEqual(held_buffers(layer), held_buffers(image))
+        image.fill(QColor(9, 0, 0))
+        self.assertEqual(1, self._red(layer))
+
+    def test_converted_image_is_shared_with_redo(self) -> None:
+        """An image in another format is converted once, and the layer and redo share the result."""
+        layer = ImageLayer(self._solid_image(0), LAYER_NAME, self.undo_stack)
+        self.undo_stack.clear()
+        layer.image = self._solid_image(1).convertToFormat(QImage.Format.Format_ARGB32)
+        layer.image = self._solid_image(2)
+        self.assertEqual(self.undo_stack.history_bytes(), 3 * layer.get_qimage().sizeInBytes())

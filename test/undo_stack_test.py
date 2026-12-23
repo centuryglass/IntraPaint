@@ -2,6 +2,7 @@
 import sys
 import unittest
 import weakref
+from itertools import count
 from typing import Optional
 from unittest.mock import MagicMock
 
@@ -20,10 +21,12 @@ class UndoStackTestCase(IntraPaintTestCase):
         super().setUp()
         self.undo_stack.clear()
         self.value = 0
+        self._buffer_keys = count(1)
 
     def commit_value(self, new_value: int, action_type: str = 'test.set_value',
                      merge_target: Optional[object] = None, done_bytes: int = 0, undone_bytes: int = 0) -> None:
-        """Commits an action that changes self.value, standing in for an edit to application state."""
+        """Commits an action that changes self.value, standing in for an edit to application state. It holds a new
+        buffer of done_bytes while done and another of undone_bytes while undone."""
         old_value = self.value
 
         def _apply(value=new_value) -> None:
@@ -32,8 +35,9 @@ class UndoStackTestCase(IntraPaintTestCase):
         def _revert(value=old_value) -> None:
             self.value = value
 
-        self.undo_stack.commit_action(_apply, _revert, action_type, merge_target=merge_target, done_bytes=done_bytes,
-                                      undone_bytes=undone_bytes)
+        self.undo_stack.commit_action(_apply, _revert, action_type, merge_target=merge_target,
+                                      done_buffers={next(self._buffer_keys): done_bytes},
+                                      undone_buffers={next(self._buffer_keys): undone_bytes})
 
 
 class UndoStackTest(UndoStackTestCase):
@@ -477,8 +481,8 @@ class UndoStackMemoryLimitTest(UndoStackTestCase):
             pass
         held = _Held()
         held_ref = weakref.ref(held)
-        self.undo_stack.commit_action(lambda h=held: None, lambda h=held: None, 'test.held', done_bytes=8 * UNIT,
-                                      undone_bytes=8 * UNIT)
+        self.undo_stack.commit_action(lambda h=held: None, lambda h=held: None, 'test.held',
+                                      done_buffers={0: 8 * UNIT}, undone_buffers={0: 8 * UNIT})
         del held
         self.assertIsNotNone(held_ref())
         self.commit_sized(1, 8)
@@ -567,16 +571,35 @@ class UndoStackMemoryLimitTest(UndoStackTestCase):
         self.assertEqual(self.undo_stack.undo_count(), 5)
         self.assertEqual(self.trims, [])
 
-    def test_merged_step_keeps_larger_sizes(self) -> None:
-        """A merged step keeps the larger of each byte count."""
+    def test_buffer_shared_between_steps_counts_once(self) -> None:
+        """A buffer several steps hold counts once, so a chain of steps that share buffers keeps more of them."""
+        for value in range(1, 6):
+            buffers = {-value: 2 * UNIT, -value - 1: 2 * UNIT}
+            self.undo_stack.commit_action(lambda: None, lambda: None, 'test.shared', done_buffers=buffers,
+                                          undone_buffers=buffers)
+            self.assertEqual(self.undo_stack.history_bytes(), min(value + 1, 5) * 2 * UNIT)
+        self.assertEqual(self.undo_stack.undo_count(), 4)
+
+    def test_shared_buffer_counts_until_last_holder_is_released(self) -> None:
+        """Releasing a step frees only the buffers that no kept step still holds."""
+        for buffers in ({-1: 5 * UNIT, -2: 3 * UNIT}, {-1: 5 * UNIT}):
+            self.undo_stack.commit_action(lambda: None, lambda: None, 'test.shared', done_buffers=buffers,
+                                          undone_buffers=buffers)
+        self.assertEqual(self.undo_stack.history_bytes(), 8 * UNIT)
+        self.commit_sized(1, 3)
+        self.assertEqual(self.undo_stack.undo_count(), 2)
+        self.assertEqual(self.undo_stack.history_bytes(), 8 * UNIT)
+
+    def test_merged_step_holds_both_steps_buffers(self) -> None:
+        """A merged step holds the buffers of both steps."""
         target = object()
         with self.undo_stack.combining_actions('test.group'):
             self.commit_value(1, merge_target=target, done_bytes=2 * UNIT, undone_bytes=1 * UNIT)
             self.commit_value(2, merge_target=target, done_bytes=1 * UNIT, undone_bytes=3 * UNIT)
-        self.assertEqual(self.undo_stack.history_bytes(), 2 * UNIT)
+        self.assertEqual(self.undo_stack.history_bytes(), 3 * UNIT)
         self.undo_stack.undo()
         self.assertEqual(self.value, 0)
-        self.assertEqual(self.undo_stack.history_bytes(), 3 * UNIT)
+        self.assertEqual(self.undo_stack.history_bytes(), 4 * UNIT)
 
     def test_trim_signals(self) -> None:
         """history_trimmed fires once per trim with the count, and the count signals reflect the dropped steps."""

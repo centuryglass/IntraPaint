@@ -223,8 +223,8 @@ The edited image model: layers, brushes, filters, MyPaint bindings, composite mo
 - `intrapaint/image/recovery_files.py`: Reads and writes the crash recovery copies that `AutosaveController` keeps of
   the open document.
 - `intrapaint/image/text_rect.py`: Represents exact instructions for rendering text data into an image.
-- `intrapaint/image/undo_size.py`: Measures the image data an undo step holds, for the sizes `UndoStack.commit_action`
-  counts toward its memory limit.
+- `intrapaint/image/undo_size.py`: Finds the image buffers an undo step holds, which `UndoStack.commit_action` counts
+  toward its memory limit.
 - `intrapaint/image/xmp_location.py`: Finds and removes the place properties of an XMP packet.
 
 ## `intrapaint/image/brush`

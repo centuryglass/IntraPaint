@@ -16,7 +16,7 @@ from intrapaint.image.layers.image_layer import ImageLayer
 from intrapaint.image.layers.layer import Layer, LayerParent
 from intrapaint.image.layers.layer_group import LayerGroup
 from intrapaint.image.layers.non_destructive_layer import NonDestructiveLayer
-from intrapaint.image.undo_size import held_bytes
+from intrapaint.image.undo_size import held_buffers
 from intrapaint.ui.modal.modal_utils import show_error_dialog
 from intrapaint.undo_stack import UndoStack, UndoStackRef
 from intrapaint.util.rich_text import rich_text_format
@@ -324,7 +324,7 @@ class LayerStack(QObject):
             self.remove_layer_without_undo(group)
 
         self.undo_stack.commit_action(_create_new, _remove_new, 'LayerStack.create_layer_group',
-                                      undone_bytes=held_bytes(layer))
+                                      undone_buffers=held_buffers(layer))
         return layer
 
     def copy_layer(self, layer: Optional[Layer] = None) -> None:
@@ -352,7 +352,7 @@ class LayerStack(QObject):
             self.remove_layer_without_undo(new_layer)
 
         self.undo_stack.commit_action(_add_copy, _remove_copy, 'LayerStack.copy_layer',
-                                      undone_bytes=held_bytes(layer_copy))
+                                      undone_buffers=held_buffers(layer_copy))
 
     def remove_layer(self, layer: Optional[Layer] = None) -> None:
         """Removes an image layer from somewhere within the stack.
@@ -379,7 +379,8 @@ class LayerStack(QObject):
             if active_id != self.active_layer_id:
                 self.set_active_layer_without_undo(active_id)
 
-        self.undo_stack.commit_action(_remove, _undo_remove, 'LayerStack.remove_layer', done_bytes=held_bytes(layer))
+        self.undo_stack.commit_action(_remove, _undo_remove, 'LayerStack.remove_layer',
+                                      done_buffers=held_buffers(layer))
 
     def replace_layer(self, removed_layer: Layer, replacement_layer: Layer) -> None:
         """Removes a layer from the layer stack, replacing it with another that's not in the layer stack."""
@@ -406,7 +407,8 @@ class LayerStack(QObject):
             _replace(old, new)
 
         self.undo_stack.commit_action(_install_replacement, _revert_replacement, 'LayerStack.replace_layer',
-                                      done_bytes=held_bytes(removed_layer), undone_bytes=held_bytes(replacement_layer))
+                                      done_buffers=held_buffers(removed_layer),
+                                      undone_buffers=held_buffers(replacement_layer))
 
     def replace_layer_with_image(self, layer: NonDestructiveLayer) -> ImageLayer:
         """Convert a non-destructive layer into an image layer, replacing it in the layer stack and returning the new

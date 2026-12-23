@@ -99,9 +99,9 @@ class TiledMask:
         """Returns the number of tiles that hold pixels."""
         return len(self._tiles)
 
-    def byte_count(self) -> int:
-        """Returns the memory the pixel tiles use, counting tiles shared with copies in full."""
-        return sum(tile.sizeInBytes() for tile in self._tiles.values())
+    def buffer_sizes(self) -> dict[int, int]:
+        """Returns the size in bytes of each pixel tile's buffer by its `QImage.cacheKey`, which copies share."""
+        return {tile.cacheKey(): tile.sizeInBytes() for tile in self._tiles.values()}
 
     # Reading:
 
