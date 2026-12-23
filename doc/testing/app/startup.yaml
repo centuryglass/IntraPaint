@@ -1,0 +1,12 @@
+area: app.startup
+title: Starting IntraPaint
+written_against: dde588a5
+pending:
+  - First launch with an empty data directory, showing the default panel layout, tool and image size
+  - Opening an image named by --init_edit_image, and a path that doesn't exist or isn't an image
+  - Each --mode value, and auto with no image generator answering, which leaves every manual tool usable
+  - '--server_url for a Stable Diffusion server'
+  - '--window_size, --verbose, --timelapse_mode and --dev'
+  - An error the global error handler catches, and the "Enable global error handler" setting
+  - Damaged or read-only settings files in the data directory
+  - OpenGL acceleration turned on, with drawing, zooming and layer changes checked against the default

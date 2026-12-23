@@ -1,0 +1,14 @@
+area: panel.color
+title: Color panel and color dialog
+written_against: dde588a5
+pending:
+  - The wheel's ring and square, for the foreground color
+  - The RGB, HSV and OKLCH sliders, their number fields, alpha, and the hatched part of OKLCH tracks
+  - The hex field, with valid and invalid codes
+  - The color pair's swatches, swap and reset
+  - Recent colors, and when one is added
+  - Saved colors, covering Save, Remove, dragging to save and reorder, and the limit
+  - Picking a color from the screen, inside and outside the window, and cancelling it
+  - The color dialog from each kind of color button, comparing with and returning to the starting color
+  - The panel's sections, popups and tabs as it gets smaller, and as a strip
+  - Colors, the slider mode and the open tab remembered after a restart

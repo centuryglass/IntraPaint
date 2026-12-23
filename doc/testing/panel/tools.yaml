@@ -1,0 +1,10 @@
+area: panel.tools
+title: Tools panel
+written_against: dde588a5
+pending:
+  - Choosing each tool from its button, its key and the Tools menu
+  - The active tool's name, key and description in the header
+  - The panel at the side, in a strip, floating, and too small for all of a tool's controls
+  - Collapsing and expanding sections, and opening a collapsed section in a popup
+  - Number fields, by dragging, typing, the arrow keys and the wheel, with values outside the range
+  - The last active tool after a restart

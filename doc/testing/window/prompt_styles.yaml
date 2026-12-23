@@ -1,0 +1,6 @@
+area: window.prompt_styles
+title: Prompt styles window
+written_against: dde588a5
+pending:
+  - Opening it from the panel, the Generation menu and the key, and the entries hidden with no saved styles
+  - '"Add to prompt" and "Replace prompt", for the prompt and the negative prompt'

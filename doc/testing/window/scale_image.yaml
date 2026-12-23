@@ -1,0 +1,9 @@
+area: window.scale_image
+title: Scale image window
+written_against: dde588a5
+pending:
+  - Basic scaling up and down with each algorithm, by pixels and by percent
+  - Scaling with None, which transforms the layers
+  - Scaling with several layers, text layers, groups and locked layers
+  - The "Upscale mode" and "Downscale mode" settings
+  - Undoing a scale, and Cancel

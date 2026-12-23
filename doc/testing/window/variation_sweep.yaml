@@ -1,0 +1,8 @@
+area: window.variation_sweep
+title: Test variations window
+written_against: dde588a5
+pending:
+  - '"Test variations..." on a number field, a dropdown and a checkbox'
+  - The values, images per value, total and limit, with values that aren't allowed
+  - The results labeled by value, each value using the same seeds
+  - Applying a result, and the setting's own value left unchanged

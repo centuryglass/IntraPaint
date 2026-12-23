@@ -1,0 +1,8 @@
+area: tool.eyedropper
+title: Color picker tool
+written_against: dde588a5
+pending:
+  - Picking the foreground color with the left button and the background color with the right
+  - Picking from a transparent, translucent or blended area, and outside the image
+  - The color panel inside the tool panel
+  - Holding Ctrl to pick a color with another tool active

@@ -1,0 +1,9 @@
+area: window.main.layouts
+title: Panel layouts and window placement
+written_against: dde588a5
+pending:
+  - Window > Layouts, saving a layout, applying it, and saving over a name in use
+  - '"Manage layouts", with applying, renaming and deleting'
+  - '"Reset panel layout" on a wide and a tall screen'
+  - The window's size, place and panels after a restart
+  - Starting with a monitor missing, and on a screen with another scale

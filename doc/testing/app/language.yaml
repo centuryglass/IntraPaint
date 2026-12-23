@@ -1,0 +1,9 @@
+area: app.language
+title: Running in another language
+written_against: dde588a5
+pending:
+  - Changing Language in Preferences, and "System language" on a system set to a supported and an unsupported language
+  - Menus, panels, dialogs, tooltips and config-backed labels in Chinese, with nothing cut off or left in English that
+    has a translation
+  - Plural forms and formatted values in messages, such as layer counts
+  - Typing prompts, layer names and text layers with an input method

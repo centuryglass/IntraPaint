@@ -1,0 +1,8 @@
+area: tool.filter
+title: Filter brush tool
+written_against: dde588a5
+pending:
+  - Choosing each filter, its controls and its result
+  - Strength, Hardness and Antialiasing, and a stroke that crosses itself
+  - '"Sample merged" with an empty layer above the content, and the "Toggle sample merged" key'
+  - Settings for each filter remembered after a restart

@@ -1,0 +1,10 @@
+area: menu.image
+title: Image menu
+written_against: dde588a5
+pending:
+  - Transform > flips and rotations moving every layer, the selection, context pins and the generation area, in one
+    undo step
+  - Crop to selection, with moved layers, layers outside the crop, text layers and a locked layer that blocks it
+  - Crop to generation area, and the entry hidden with no image generator
+  - '"Warn when cropping deletes layers", and its "Don''t show this again" choice'
+  - Fit canvas to layers with layers past the image bounds

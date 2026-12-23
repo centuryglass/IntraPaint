@@ -1,0 +1,8 @@
+area: menu.help
+title: Help menu and What's This
+written_against: dde588a5
+pending:
+  - '"IntraPaint help", "Report a bug" and "Release notes" opening their pages in the browser'
+  - What's This on a setting, a panel field, a menu entry, a panel button and a tool button, and leaving the mode with
+    Escape
+  - About IntraPaint's version and links, and About Qt

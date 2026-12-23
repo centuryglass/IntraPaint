@@ -1,0 +1,17 @@
+area: panel.layers
+title: Layers panel
+written_against: dde588a5
+pending:
+  - Selecting layers with a click, Ctrl+click and Shift+click, and which commands act on all of them
+  - Dragging one or several layers to a new place, and into and out of open and closed groups
+  - Opening and closing groups
+  - Renaming in the list and in the header
+  - Visibility, including for a layer in a hidden group
+  - Lock, "Alpha lock" and Isolate, from the header and the row, and the banner that unlocks a layer
+  - Opacity, by drag and by typing
+  - Each blend mode, its preview while the list is open, and groups with and without isolation
+  - The buttons along the bottom, and the More menu
+  - The right-click menus of a layer, several layers, a group, a text layer and the whole image
+  - Thumbnail sizes, and thumbnails following edits
+  - The panel at the side, in a strip and floating
+  - An image with many layers and deep groups

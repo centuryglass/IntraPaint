@@ -1,0 +1,14 @@
+area: tool.generation_area
+title: Generation area tool
+written_against: dde588a5
+pending:
+  - Moving the area by dragging inside and outside it, and with the arrow keys
+  - Resizing from corner and edge handles, with and without the ratio kept, and with the right button
+  - The position and size fields, "Full image", Square, Previous, the recent sizes and the custom size field
+  - The previous size key
+  - The size limits, with "Minimum generation area size", "Maximum generation area size", and an image smaller than
+    the area
+  - '"Generation area follows selection", with each choice and a selection larger than the area'
+  - The generation resolution line and its Edit button
+  - One undo step for each drag
+  - The tool hidden with no image generator

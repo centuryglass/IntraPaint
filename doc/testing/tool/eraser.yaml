@@ -1,0 +1,7 @@
+area: tool.eraser
+title: Eraser tool
+written_against: dde588a5
+pending:
+  - Size, Opacity and Hardness, and Antialiasing
+  - Erasing on the bottom layer, on a layer above others, and with locked transparency
+  - Settings kept apart from the draw tool's, and remembered after a restart

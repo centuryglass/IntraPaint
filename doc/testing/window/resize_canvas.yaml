@@ -1,0 +1,9 @@
+area: window.resize_canvas
+title: Canvas size window
+written_against: dde588a5
+pending:
+  - The size fields, the ratio lock and the anchor grid
+  - The offset fields, and dragging the preview
+  - Each "Layer expand mode", with full-image, smaller and locked layers
+  - '"Crop layers to new image bounds", with the preview''s highlight and a locked layer that blocks it'
+  - The size limits, and undoing the resize

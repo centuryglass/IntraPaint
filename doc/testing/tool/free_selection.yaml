@@ -1,0 +1,7 @@
+area: tool.free_selection
+title: Free selection tool
+written_against: dde588a5
+pending:
+  - Placing points, dragging one, and closing the outline with Return and with the first point
+  - Escape discarding an unfinished outline, and changing tools during one
+  - An outline that crosses itself or leaves the image

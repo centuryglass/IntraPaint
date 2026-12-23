@@ -1,0 +1,8 @@
+area: platform.linux_x11
+title: Linux with X11
+written_against: dde588a5
+pending:
+  - Alt drags that the window manager takes, and changing the modifier
+  - Dragging, floating and docking panels under a tiling and a stacking window manager
+  - Picking a color from the screen on several monitors
+  - Images copied to and from other applications

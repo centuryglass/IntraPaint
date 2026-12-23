@@ -1,0 +1,13 @@
+area: file.open
+title: Opening images
+written_against: dde588a5
+pending:
+  - File > New, covering size, the ratio lock, each size preset, each background and the "Default image size" and
+    "Maximum image size" settings
+  - File > Open replacing the image and its undo history, and starting in the last used folder
+  - File > Open recent, covering order, missing files, reopening and "Clear recent files"
+  - File > Open as layers with one image, several images, and images larger than the canvas
+  - Dropping one or several image files on the window, which adds them as layers, and dropping a file that isn't an
+    image
+  - File > Revert with and without unsaved changes, on a file changed outside IntraPaint, and on an image with no file
+  - Files that are missing, damaged, unsupported, or named with the wrong extension

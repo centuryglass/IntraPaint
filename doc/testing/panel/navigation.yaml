@@ -1,0 +1,10 @@
+area: panel.navigation
+title: Navigation panel
+written_against: dde588a5
+pending:
+  - '"Move view" by dragging, and by drawing a rectangle with Shift'
+  - '"Move gen. area" by dragging, and resizing with the right button'
+  - Context pins with the right button, and the context changed with Shift and the wheel
+  - Zooming and panning the panel's own view, and "Reset view"
+  - The outlines of the view, generation area, context and selection following changes on the canvas
+  - The panel with no image generator, and with a rotated and flipped main view

@@ -1,0 +1,15 @@
+area: panel.controlnet
+title: ControlNet panel
+written_against: dde588a5
+pending:
+  - Turning on one, two and three units, with the tabs' marks and the rail's count
+  - The control image from the generation area, and from a file, including a missing one
+  - Control type limiting the preprocessors and models
+  - The preprocessor's options, and Preview
+  - Weight, Start and End, with a result that shows their effect
+  - '"Pixel perfect" and "Low VRAM" with the WebUI'
+  - A unit that needs the inpainting selection, outside Inpaint mode
+  - A disabled unit's summary and "Edit settings", and the unit's reset button
+  - The note in the Image Generation panel while the ControlNet panel is removed
+  - The panel in a strip, and hidden when the image generator has no ControlNet
+  - Units remembered after a restart, separately for ComfyUI and the WebUI

@@ -1,0 +1,17 @@
+area: menu.edit
+title: Edit menu
+written_against: dde588a5
+pending:
+  - Undo and Redo across painting, layer, selection and image changes, with the entries disabled when there is nothing
+    to undo
+  - Continuous gestures undoing as one step, such as a layer drag, an opacity change or typing in the text tool
+  - Undoing after a tool change, and a new edit clearing the redo history
+  - Cut, Copy, Paste and Clear on an image layer, a group, a transformed layer and a layer with nothing selected
+  - Copy merged with hidden layers, and with nothing selected
+  - Pasting an image copied in another application, and pasting into another application
+  - Cut, Copy, Paste, Clear and Undo while a text field has focus
+  - Fill with foreground and background color, with a translucent color, a locked transparency layer and a text layer
+  - Stroke selection, covering width, color, each position, holes and the remembered values
+  - Swapping and resetting the colors with their keys
+  - The entries that are disabled or refused with no selection, a locked or hidden layer, or a group
+  - The "Maximum undo count" and "Undo memory limit (MB)" settings

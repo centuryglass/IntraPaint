@@ -1,0 +1,15 @@
+area: canvas.view
+title: Moving and zooming the view
+written_against: dde588a5
+pending:
+  - Zooming with the wheel, the keys, View > Zoom in and Zoom out, and the canvas bar's Zoom field and buttons
+  - View > "Actual size (100%)", View > "Fit image in window" and "Reset view"
+  - Panning with the middle button, the pan view key and the pan keys
+  - View > "Zoom to generation area" and the "Toggle zoom" key
+  - Rotating the view with the menu, the canvas bar's Angle field and the step buttons, and "Reset rotation"
+  - Flipping the view, alone and rotated
+  - Painting, selecting, dragging handles and placing guides in a rotated and flipped view, with the results under the
+    cursor
+  - Full screen on and off, keeping the panels and the previous window size
+  - The canvas bar in a narrow window, with controls moving into More
+  - Escape returning keyboard focus from a field to the canvas

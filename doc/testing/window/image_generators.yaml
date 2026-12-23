@@ -1,0 +1,16 @@
+area: window.image_generators
+title: Image Generators window
+written_against: dde588a5
+pending:
+  - Opening at startup with no saved image generator, "Don't show at startup" and "Continue without an image
+    generator"
+  - Adding ComfyUI, Forge and A1111 by address, and an address that is wrong or doesn't answer
+  - '"Found on this computer", covering a running server, an install that isn''t running, "Choose folder..." and "Scan
+    again"'
+  - Each status in the list and on the page, and it following a server that starts or stops
+  - Using, switching between and disconnecting image generators, with panels, menus and tools following
+  - Changing the address of a saved server, renaming it, and removing it, including the one in use
+  - Logging in to a WebUI that needs a password, with a right and a wrong one, and the SD_UNAME and SD_PASS variables
+  - The setup checks and their fixes, such as a server with no models
+  - The Log
+  - Reconnecting to the last image generator after a restart

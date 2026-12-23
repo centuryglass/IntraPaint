@@ -4,7 +4,9 @@ The plan's format is described in doc/testing/README.md. Every scalar in a plan 
 or a step that YAML would read as a number or a boolean stays as written.
 
 Usage:
-    python scripts/test_plan.py check   # print every problem in the plan and exit 1 if there are any
+    python scripts/test_plan.py check            # print every problem in the plan and exit 1 if there are any
+    python scripts/test_plan.py pending          # count each area's cases and the topics with no cases yet
+    python scripts/test_plan.py pending tool     # list those topics, for the areas at or under `tool`
 """
 import argparse
 import os
@@ -20,7 +22,8 @@ PLAN_DIR = os.path.join(PROJECT_DIR, 'doc', 'testing')
 FIXTURES_PATH = os.path.join(PROJECT_DIR, 'test', 'resources', 'test_plan', 'fixtures.yaml')
 RETIRED_FILE_NAME = 'retired.yaml'
 
-AREA_FIELDS_REQUIRED = ('area', 'title', 'written_against', 'cases')
+AREA_FIELDS_REQUIRED = ('area', 'title', 'written_against')
+AREA_FIELDS_OPTIONAL = ('cases', 'pending')  # An area has at least one of them.
 CASE_FIELDS_REQUIRED = ('id', 'title', 'priority', 'backend', 'steps', 'expect')
 CASE_FIELDS_OPTIONAL = ('platforms', 'fixtures', 'manual_only')
 FIXTURE_FIELDS_REQUIRED = ('name', 'description')
@@ -78,6 +81,7 @@ class Area:
     title: str
     written_against: str
     cases: list[Case]
+    pending: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -241,11 +245,11 @@ def _load_case(where: str, data: Any, area: str, problems: list[str]) -> Optiona
 
 
 def load_area(plan_dir: str, path: str, problems: list[str]) -> Optional[Area]:
-    """Loads one area file, recording its problems. Returns None if it has no usable area and case list."""
+    """Loads one area file, recording its problems. Returns None if it can't be read or lacks a required field."""
     data = _load_yaml(path, problems)
     if data is None:
         return None
-    if not _check_fields(path, data, AREA_FIELDS_REQUIRED, (), problems):
+    if not _check_fields(path, data, AREA_FIELDS_REQUIRED, AREA_FIELDS_OPTIONAL, problems):
         return None
     area_name = _string(path, 'area', data['area'], problems)
     expected_area = area_for_path(plan_dir, path)
@@ -256,8 +260,11 @@ def load_area(plan_dir: str, path: str, problems: list[str]) -> Optional[Area]:
     written_against = _string(path, 'written_against', data['written_against'], problems)
     if written_against and not COMMIT_PATTERN.fullmatch(written_against):
         problems.append(f'{path}: "written_against" must be a commit hash')
-    cases_data = data['cases']
-    if not isinstance(cases_data, list) or not cases_data:
+    if 'cases' not in data and 'pending' not in data:
+        problems.append(f'{path}: needs "cases", "pending" or both')
+    pending = _string_list(path, 'pending', data['pending'], problems) if 'pending' in data else []
+    cases_data = data.get('cases', [])
+    if not isinstance(cases_data, list) or ('cases' in data and not cases_data):
         problems.append(f'{path}: "cases" must be a non-empty list')
         cases_data = []
     cases = []
@@ -266,7 +273,7 @@ def load_area(plan_dir: str, path: str, problems: list[str]) -> Optional[Area]:
         if case is not None:
             cases.append(case)
     return Area(path=path, area=area_name, title=_string(path, 'title', data['title'], problems),
-                written_against=written_against, cases=cases)
+                written_against=written_against, cases=cases, pending=pending)
 
 
 def area_paths(plan_dir: str) -> list[str]:
@@ -314,7 +321,50 @@ def _check(_args: argparse.Namespace) -> int:
         print(f'{len(plan.problems)} problem(s) in the test plan.')
         return 1
     case_count = sum(len(area.cases) for area in plan.areas)
-    print(f'Test plan OK: {len(plan.areas)} area(s), {case_count} case(s), {len(plan.fixtures)} fixture(s).')
+    pending_count = sum(len(area.pending) for area in plan.areas)
+    print(f'Test plan OK: {len(plan.areas)} area(s), {case_count} case(s), {pending_count} pending topic(s), '
+          f'{len(plan.fixtures)} fixture(s).')
+    return 0
+
+
+def pending_report(plan: Plan, prefix: str = '') -> list[str]:
+    """Returns the lines that report pending topics: counts for every area, or the topics at or under one area.
+
+    Parameters
+    ----------
+    plan: Plan
+        The loaded test plan.
+    prefix: str
+        An area, such as `tool.fill` or `tool`. Empty for the counts of every area.
+
+    Returns
+    -------
+    list[str]
+        The report's lines, or an empty list if no area matches the prefix.
+    """
+    areas = [area for area in plan.areas if not prefix or area.area == prefix or area.area.startswith(f'{prefix}.')]
+    if not areas:
+        return []
+    if prefix:
+        lines = []
+        for area in areas:
+            lines.append(f'{area.area}: {len(area.cases)} case(s), {len(area.pending)} pending')
+            lines += [f'  - {topic}' for topic in area.pending]
+        return lines
+    width = max(len(area.area) for area in areas)
+    lines = [f'{"area":<{width}}  cases  pending']
+    lines += [f'{area.area:<{width}}  {len(area.cases):>5}  {len(area.pending):>7}' for area in areas]
+    lines.append(f'{"total":<{width}}  {sum(len(area.cases) for area in areas):>5}  '
+                 f'{sum(len(area.pending) for area in areas):>7}')
+    return lines
+
+
+def _pending(args: argparse.Namespace) -> int:
+    lines = pending_report(load_plan(), args.area)
+    if not lines:
+        print(f'No area is at or under "{args.area}".')
+        return 1
+    print('\n'.join(lines))
     return 0
 
 
@@ -324,6 +374,9 @@ def main() -> None:
     subcommands = parser.add_subparsers(dest='command', required=True)
     subcommands.add_parser('check', help='print every problem in the plan, and exit 1 if there are any'
                            ).set_defaults(run=_check)
+    pending_parser = subcommands.add_parser('pending', help='report the topics that have no cases yet')
+    pending_parser.add_argument('area', nargs='?', default='', help='list the topics of this area and those under it')
+    pending_parser.set_defaults(run=_pending)
     args = parser.parse_args()
     sys.exit(args.run(args))
 

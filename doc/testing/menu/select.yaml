@@ -1,0 +1,10 @@
+area: menu.select
+title: Select menu
+written_against: dde588a5
+pending:
+  - Select all, "Deselect all" and "Invert selection"
+  - Select layer content on a transformed layer, a group and an empty layer
+  - Select all layers, which selects layers and leaves the pixel selection alone
+  - Grow and Shrink selection, at the image's edge and on a selection a few pixels wide
+  - Clear context pins, and the entry hidden with no image generator
+  - Undoing each selection change

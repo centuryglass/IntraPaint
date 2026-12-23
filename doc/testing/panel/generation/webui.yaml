@@ -1,0 +1,12 @@
+area: panel.generation.webui
+title: Generation with the WebUI
+written_against: dde588a5
+pending:
+  - Generating in each edit mode with Forge, and with A1111
+  - '"Masked content", with each choice'
+  - '"Variation seed", "Variation strength" and "Resize seed from alternate resolution"'
+  - Tiling, its button above Generate, and the context it ignores
+  - '"Restore faces" and "CLIP skip"'
+  - Describe, and the "Describe model (WebUI only)" setting
+  - The WebUI's own settings in Preferences, sent back when saved
+  - The WebUI stopping during a generation, and one that runs out of memory

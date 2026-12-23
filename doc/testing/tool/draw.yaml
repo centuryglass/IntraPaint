@@ -1,0 +1,8 @@
+area: tool.draw
+title: Draw tool
+written_against: dde588a5
+pending:
+  - Size, Opacity and Hardness, each at both ends of its range
+  - Each pattern, and Antialiasing at full hardness
+  - A translucent color, and a stroke that crosses itself
+  - Settings remembered after a restart

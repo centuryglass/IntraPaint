@@ -1,0 +1,8 @@
+area: tool.magic_wand
+title: Magic wand tool
+written_against: dde588a5
+pending:
+  - Connected, "By color" and Holes
+  - '"Color threshold" from 0 to its maximum'
+  - '"Sample merged" on and off with content on several layers'
+  - Clicking a transparent area, and outside the layer or image

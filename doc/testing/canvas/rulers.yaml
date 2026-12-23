@@ -1,0 +1,11 @@
+area: canvas.rulers
+title: Rulers and guides
+written_against: dde588a5
+pending:
+  - Showing and hiding rulers from the canvas bar, View > Rulers, the key and the ruler's menu
+  - Ruler labels and the cursor arrow while zooming, panning, rotating and flipping the view
+  - The generation area and selection highlights, and the "Highlight generation area and selection on rulers", "Ruler
+    generation area color" and "Ruler font size" settings
+  - Dragging a guide out of each ruler, moving it and deleting it by drag and from its menu
+  - '"Lock guides" and "Clear guides"'
+  - Guides while the rulers are hidden, and after opening another image

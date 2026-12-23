@@ -1,0 +1,8 @@
+area: workflow.inpaint
+title: Inpainting an image piece by piece
+written_against: dde588a5
+pending:
+  - Open an image, select an area, generate, compare, apply, and repeat elsewhere, then save and reopen
+  - Improve one area over several rounds by painting a rough fix, then generating at low denoising strength
+  - Collect parts of several options on new layers, then erase and merge them
+  - Add detail to a large image by moving the generation area across it

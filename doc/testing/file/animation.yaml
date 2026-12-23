@@ -1,0 +1,10 @@
+area: file.animation
+title: Animated images
+written_against: dde588a5
+pending:
+  - Opening an animated GIF, PNG, WebP or AVIF as one layer per frame, with the first frame at the bottom
+  - The "Open every frame?" question for a large animation
+  - The "Save animation" dialog, covering "Save as an animation", frame duration, "Loop forever" and loop count, and
+    its remembered values
+  - Frame order, hidden layers, groups and frame durations in a saved animation
+  - Saving a single frame, and saving several layers as a still image

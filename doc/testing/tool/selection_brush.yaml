@@ -1,0 +1,7 @@
+area: tool.selection_brush
+title: Selection brush tool
+written_against: dde588a5
+pending:
+  - Painting a selection in each mode, and Alt subtracting for one stroke
+  - Straight lines with Shift, and a fixed angle with Alt pressed during the stroke
+  - The size slider, size keys and size drag

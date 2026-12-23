@@ -1,0 +1,10 @@
+area: panel.generation.comfyui
+title: Generation with ComfyUI
+written_against: dde588a5
+pending:
+  - Generating in each edit mode
+  - '"Model config", "Load checkpoint as inpainting model" and "CLIP skip"'
+  - Tiled VAE encoding, and its tile size
+  - '"Clear GPU memory" from the menu and the panel'
+  - Model families other than Stable Diffusion 1.5 and SDXL that ComfyUI offers
+  - ComfyUI stopping during a generation, and one that runs out of memory

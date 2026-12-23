@@ -1,0 +1,14 @@
+area: canvas.markers
+title: Canvas markers and hints
+written_against: dde588a5
+pending:
+  - Canvas extras off, with the markers the active tool needs showing while the cursor is over the image
+  - Canvas extras showing again after a restart
+  - Selection overlay on and off, and the "Selection overlay color" setting
+  - The "Animate selected content outlines", "Animate selected content overlay" and "Animate area outlines and preview
+    lines" settings
+  - The image outline, the veil outside the image and the active layer's outline, including for a moved layer
+  - The tool control hints for each tool, the button that lists them all in a narrow window, and hiding and showing
+    them
+  - The brush cursor's circle and crosshair over a range of sizes and zoom levels, with "Per-tool brush crosshairs" on
+    and off

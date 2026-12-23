@@ -1,0 +1,11 @@
+area: tool.shared.selection
+title: Controls shared by the selection tools
+written_against: dde588a5
+pending:
+  - Replace, Add, Subtract and Intersect with each selection tool
+  - The modifier keys overriding the mode, and the mode buttons highlighting while they are held
+  - '"Cycle selection mode" and the mode shared between the tools'
+  - Select All, Clear and the selection bounds text
+  - Adding, moving and removing context pins with the right button, and "Clear Pins"
+  - Context pins with no image generator, and after disconnecting one
+  - One undo step for each selection change

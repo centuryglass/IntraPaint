@@ -44,6 +44,15 @@ AREA_HEADER = """
     cases:
 """
 
+PENDING_AREA = """
+    area: tool.fill
+    title: Fill tool
+    written_against: 1234567
+    pending:
+      - Straight lines
+      - Tablet pressure
+"""
+
 
 class TestPlanTest(IntraPaintTestCase):
     """`test_plan.load_plan` accepts the committed plan and reports each kind of malformed input."""
@@ -98,6 +107,44 @@ class TestPlanTest(IntraPaintTestCase):
         self.assertEqual(case.platforms, ['linux-x11', 'windows'])
         self.assertEqual(case.fixtures, ['blank', 'photo'])
         self.assertEqual(plan.fixtures, {'blank', 'photo'})
+
+    def test_area_with_only_pending_topics(self) -> None:
+        """An area file may list pending topics and no cases."""
+        self._write_area(header=PENDING_AREA, cases='')
+        plan = test_plan.load_plan(self.plan_dir, self.fixtures_path)
+        self.assertEqual(plan.problems, [])
+        (area,) = plan.areas
+        self.assertEqual(area.cases, [])
+        self.assertEqual(area.pending, ['Straight lines', 'Tablet pressure'])
+
+    def test_area_with_neither_cases_nor_pending(self) -> None:
+        """An area file with no cases and no pending topics is a problem."""
+        self._assert_one_problem('needs "cases", "pending" or both', case='', header=AREA_HEADER.replace('cases:', ''))
+
+    def test_empty_cases(self) -> None:
+        """An empty case list is a problem, since the field should be left out."""
+        self._assert_one_problem('"cases" must be a non-empty list', case='',
+                                 header=PENDING_AREA.replace('pending:', 'cases: []\n    pending:'))
+
+    def test_empty_pending(self) -> None:
+        """An empty pending list is a problem, since the field should be removed with its last topic."""
+        self._assert_one_problem('"pending" must be a non-empty list',
+                                 header=AREA_HEADER.replace('cases:', 'pending: []\n    cases:'))
+
+    def test_pending_report(self) -> None:
+        """The report counts every area without a prefix, and lists the topics at or under one with it."""
+        self._write_area()
+        self._write_area('tool/brush.yaml', PENDING_AREA.replace('tool.fill', 'tool.brush'), '')
+        self._write_area('toolbar.yaml', PENDING_AREA.replace('tool.fill', 'toolbar'), '')
+        plan = test_plan.load_plan(self.plan_dir, self.fixtures_path)
+        self.assertEqual(plan.problems, [])
+        counts = [line.split() for line in test_plan.pending_report(plan)]
+        self.assertEqual(counts, [['area', 'cases', 'pending'], ['tool.brush', '0', '2'], ['tool.fill', '1', '0'],
+                                  ['toolbar', '0', '2'], ['total', '1', '4']])
+        self.assertEqual(test_plan.pending_report(plan, 'tool'),
+                         ['tool.brush: 0 case(s), 2 pending', '  - Straight lines', '  - Tablet pressure',
+                          'tool.fill: 1 case(s), 0 pending'])
+        self.assertEqual(test_plan.pending_report(plan, 'too'), [])
 
     def test_unknown_area_field(self) -> None:
         """An area file with a field the format doesn't define is a problem."""

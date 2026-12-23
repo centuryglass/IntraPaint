@@ -1,0 +1,15 @@
+area: menu.layer
+title: Layer menu
+written_against: dde588a5
+pending:
+  - New layer and New layer group above the active layer, and inside an active group
+  - Duplicate, Delete, Rename and "Group selected layers", with one layer and with several
+  - Selecting the previous and next layer, and extending the selection, through nested groups
+  - Moving a layer up, down, to the top, and in and out of groups
+  - Transform > mirroring and rotating a layer, a group and an already transformed layer
+  - Merge layer down, on one layer and on several selected layers, keeping the image's appearance with opacity and
+    blend modes
+  - Merge group and Merge visible, with hidden and locked layers
+  - Flatten layer on a group, a text layer, and a layer with a transform, opacity or blend mode
+  - Layer to image size, "Crop layer to selection" and "Crop layer to content", including where each has nothing to do
+  - The entries that are disabled or refused for locked and hidden layers, and layers in a locked group

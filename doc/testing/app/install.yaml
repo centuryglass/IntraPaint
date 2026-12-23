@@ -1,0 +1,9 @@
+area: app.install
+title: Installed and packaged builds
+written_against: dde588a5
+pending:
+  - The Linux and Windows release bundles starting on a machine with no Python, with the splash screen
+  - A bundle's brushes, fonts, icons, translations and libmypaint loading, checked by using one of each
+  - pip install in a clean environment, with intrapaint and intrapaint-cli starting
+  - A source checkout building the missing image_fill module on first launch
+  - Updating over an older version's settings, keeping customized values
