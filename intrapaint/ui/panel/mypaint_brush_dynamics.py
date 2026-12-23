@@ -11,6 +11,8 @@ from PySide6.QtCore import QRect, QSize, Qt
 from PySide6.QtGui import QResizeEvent
 from PySide6.QtWidgets import QApplication, QComboBox, QLabel, QSizePolicy, QVBoxLayout, QWidget
 
+from intrapaint.help.generated_help_ids import HelpIds
+from intrapaint.help.help_id import set_help_id
 from intrapaint.image.mypaint.mypaint_brush import BrushSetting, MyPaintBrush
 from intrapaint.ui.input_fields.slider_field import SliderField
 from intrapaint.ui.layout.panel_fit import limit_field_width
@@ -113,6 +115,7 @@ class BrushDynamicsWidget(QWidget):
         super().__init__(parent)
         self._brush = brush
         self._settings = editable_settings()
+        set_help_id(self, HelpIds.TOOL_BRUSH_DYNAMICS, covers_children=True)
         self._setting_combo = QComboBox(self)
         self._setting_combo.setAccessibleName(SETTING_LABEL)
         self._setting_combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)

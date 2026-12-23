@@ -14,6 +14,8 @@ from PySide6.QtCore import QSize, Qt, SignalInstance
 from PySide6.QtGui import QIcon, QPainter, QPaintEvent
 from PySide6.QtWidgets import QApplication, QSizePolicy, QToolButton, QWidget
 
+from intrapaint.help.generated_help_ids import HelpIds
+from intrapaint.help.help_id import set_help_id
 from intrapaint.image.layers.image_layer import ImageLayer
 from intrapaint.image.layers.layer import Layer
 from intrapaint.image.layers.layer_group import LayerGroup
@@ -79,6 +81,7 @@ def _set_locked(layer: Layer, value: bool) -> None:
 class LayerFlag:
     """One boolean layer property shown as a toggle."""
     label: str
+    help_id: str
     icon_path: str
     # Whether the icon loads in the signal color:
     signal_icon: bool
@@ -96,15 +99,16 @@ def _is_child(layer: Layer) -> bool:
     return layer.layer_parent is not None
 
 
-LOCK_FLAG = LayerFlag(LOCK_LABEL, ICON_PATH_LOCK, True, _is_child, lambda layer: layer.locked, _set_locked,
+LOCK_FLAG = LayerFlag(LOCK_LABEL, HelpIds.PANEL_LAYERS_LOCK, ICON_PATH_LOCK, True, _is_child,
+                      lambda layer: layer.locked, _set_locked,
                       lambda layer: [layer.lock_changed], lambda _layer: True, lambda _layer: LOCK_TOOLTIP)
-ALPHA_LOCK_FLAG = LayerFlag(ALPHA_LOCK_LABEL, ICON_PATH_ALPHA_LOCK, False,
+ALPHA_LOCK_FLAG = LayerFlag(ALPHA_LOCK_LABEL, HelpIds.PANEL_LAYERS_ALPHA_LOCK, ICON_PATH_ALPHA_LOCK, False,
                             lambda layer: isinstance(layer, ImageLayer) and _is_child(layer),
                             lambda layer: isinstance(layer, ImageLayer) and layer.alpha_locked, _set_alpha_locked,
                             lambda layer: [layer.alpha_lock_changed, layer.lock_changed]
                             if isinstance(layer, ImageLayer) else [],
                             _editable, lambda _layer: ALPHA_LOCK_TOOLTIP)
-ISOLATE_FLAG = LayerFlag(ISOLATE_LABEL, ICON_PATH_ISOLATE, False,
+ISOLATE_FLAG = LayerFlag(ISOLATE_LABEL, HelpIds.PANEL_LAYERS_ISOLATE, ICON_PATH_ISOLATE, False,
                          lambda layer: isinstance(layer, LayerGroup) and _is_child(layer),
                          lambda layer: isinstance(layer, LayerGroup) and layer.renders_isolated, _set_isolate,
                          lambda layer: [layer.isolate_changed, layer.lock_changed, layer.opacity_changed,
@@ -129,6 +133,7 @@ class LayerFlagButton(QToolButton):
         self.setCheckable(True)
         self.setIcon(_flag_icon(flag))
         self.setText(flag.label)
+        set_help_id(self, flag.help_id)
         self.setAccessibleName(flag.label)
         self.set_labeled(False)
         self.clicked.connect(self._clicked_slot)
@@ -187,6 +192,7 @@ class LayerStateIcon(QToolButton):
         self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.setAccessibleName(flag.label)
+        set_help_id(self, flag.help_id)
         for signal in flag.signals(layer):
             signal.connect(self.refresh)
         self.clicked.connect(self._clicked_slot)

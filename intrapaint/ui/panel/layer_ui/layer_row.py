@@ -22,6 +22,8 @@ from PySide6.QtWidgets import (QApplication, QHBoxLayout, QLineEdit, QMenu, QSiz
                                QVBoxLayout, QWidget)
 
 from intrapaint.config.key_config import KeyConfig
+from intrapaint.help.generated_help_ids import HelpIds
+from intrapaint.help.help_id import set_help_exempt, set_help_id
 from intrapaint.image.composite_mode import CompositeMode
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.image.layers.layer import Layer
@@ -264,6 +266,7 @@ class LayerNameLabel(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         self._label = ElidedLabel(text)
         self._field = QLineEdit(text)
+        set_help_id(self._field, HelpIds.PANEL_LAYERS_NAME)
         self._field.hide()
         self._field.installEventFilter(self)
         self._field.editingFinished.connect(self.apply_changes)
@@ -403,6 +406,7 @@ class LayerRow(QWidget):
         self._disclosure: Optional[QToolButton] = None
         if isinstance(layer, LayerGroup):
             self._disclosure = _DisclosureButton()
+            set_help_exempt(self._disclosure)
             self._disclosure.setArrowType(Qt.ArrowType.DownArrow)
             self._disclosure.setToolTip(EXPAND_TOOLTIP)
             self._disclosure.setAccessibleName(EXPAND_TOOLTIP)

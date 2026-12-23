@@ -21,6 +21,7 @@ from PySide6.QtGui import QFont, QPalette, QShowEvent
 from PySide6.QtWidgets import QApplication, QCheckBox, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit, \
     QPushButton, QVBoxLayout, QWidget
 
+from intrapaint.config.cache import Cache
 from intrapaint.controller.image_generation.backend_detection import FoundBackend, find_in_folder, \
     find_local_backends, probe_local_servers
 from intrapaint.controller.image_generation.backend_install.install_engine import InstallEngine, InstallPlan, \
@@ -29,6 +30,9 @@ from intrapaint.controller.image_generation.backend_install.install_manifest imp
 from intrapaint.controller.image_generation.backend_install.machine_profile import MachineProfile, \
     detect_machine_profile
 from intrapaint.controller.image_generation.backend_status import DetectedBackend, detect_backend
+from intrapaint.help.generated_help_ids import HelpIds
+from intrapaint.help.help_definitions import help_id_for_config_key
+from intrapaint.help.help_id import set_help_exempt, set_help_id
 from intrapaint.ui.button_weight import ButtonWeight, set_button_weight
 from intrapaint.ui.widget.status_dot import DOT_SIZE, StatusDot, warning_color
 from intrapaint.ui.window.generator_setup.backend_list_widgets import STRIP_MARGIN, dim_label, guide_link, heading_label
@@ -114,6 +118,7 @@ class AddBackendPage(QWidget):
         install_layout.addWidget(self._fit_warning)
         install_row = QHBoxLayout()
         self.install_button = QPushButton(INSTALL_BUTTON)
+        set_help_id(self.install_button, HelpIds.WINDOW_IMAGE_GENERATORS_ADD)
         self.install_button.clicked.connect(self.install_setup_requested)
         install_row.addWidget(self.install_button)
         install_row.addStretch(1)
@@ -123,9 +128,11 @@ class AddBackendPage(QWidget):
         self._connect_card, card_layout = _card(CONNECT_CARD_TITLE)
         url_row = QHBoxLayout()
         self.url_field = QLineEdit()
+        set_help_id(self.url_field, HelpIds.WINDOW_IMAGE_GENERATORS_ADDRESS)
         self.url_field.setPlaceholderText(ADDRESS_PLACEHOLDER)
         self.url_field.returnPressed.connect(self.connect_to_url)
         self._connect_button = QPushButton(CONNECT_BUTTON)
+        set_help_id(self._connect_button, HelpIds.WINDOW_IMAGE_GENERATORS_ADDRESS)
         set_button_weight(self._connect_button, ButtonWeight.PRIMARY)
         self._connect_button.clicked.connect(self.connect_to_url)
         url_row.addWidget(self.url_field, stretch=1)
@@ -140,9 +147,11 @@ class AddBackendPage(QWidget):
         footer.addWidget(guide_link())
         footer.addStretch(1)
         self.skip_at_startup_box = QCheckBox(SKIP_AT_STARTUP_LABEL)
+        set_help_id(self.skip_at_startup_box, help_id_for_config_key(Cache.SKIP_GENERATOR_SETUP_AT_STARTUP))
         self.skip_at_startup_box.toggled.connect(self.skip_at_startup_changed)
         footer.addWidget(self.skip_at_startup_box)
         self.continue_button = QPushButton(CONTINUE_BUTTON)
+        set_help_exempt(self.continue_button)
         self.continue_button.clicked.connect(self.continue_requested)
         footer.addWidget(self.continue_button)
         add_layout(layout, footer)

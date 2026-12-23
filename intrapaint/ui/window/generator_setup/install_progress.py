@@ -12,6 +12,8 @@ from PySide6.QtGui import QPalette
 from PySide6.QtWidgets import QApplication, QGridLayout, QLabel, QProgressBar, QPushButton, QWidget
 
 from intrapaint.controller.image_generation.backend_install.install_engine import InstallStepId
+from intrapaint.help.generated_help_ids import HelpIds
+from intrapaint.help.help_id import set_help_exempt, set_help_id
 from intrapaint.ui.button_weight import ButtonWeight, set_button_weight
 from intrapaint.ui.window.generator_setup.backend_list_widgets import GUIDE_LINK, StatusStrip
 from intrapaint.ui.window.generator_setup.backend_row_state import InstallPhase, InstallState, RowState
@@ -129,12 +131,16 @@ class InstallControls(QObject):
         self.steps_view = InstallStepsView()
         self.steps_view.setVisible(False)
         self.cancel_button = strip.add_button(CANCEL_BUTTON)
+        set_help_exempt(self.cancel_button)
         self.cancel_button.clicked.connect(self.cancel_clicked)
         self.change_location_button = strip.add_button(CHANGE_LOCATION_BUTTON)
+        set_help_id(self.change_location_button, HelpIds.WINDOW_IMAGE_GENERATORS_INSTALL_LOCATION)
         self.change_location_button.clicked.connect(self.change_location_clicked)
         self.guide_button = strip.add_button(GUIDE_LINK)
+        set_help_exempt(self.guide_button)
         self.guide_button.clicked.connect(self.guide_clicked)
         self.resume_button = strip.add_button(RESUME_BUTTON)
+        set_help_id(self.resume_button, HelpIds.WINDOW_IMAGE_GENERATORS_STATUS)
         set_button_weight(self.resume_button, ButtonWeight.PRIMARY)
         self.resume_button.clicked.connect(self.resume_clicked)
         self._buttons = (self.cancel_button, self.change_location_button, self.guide_button, self.resume_button)

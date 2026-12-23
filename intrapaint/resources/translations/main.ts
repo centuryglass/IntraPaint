@@ -5003,7 +5003,62 @@ Choose "No" to open only the first frame.</source>
     </message>
     <message>
         <location filename="../config/help_definitions.json"/>
+        <source>Hex color</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>Pick a color from the screen</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>Color sliders</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
         <source>ControlNet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>Control image</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>Control type</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>Enabled</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>Low VRAM</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>Model</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>Pixel perfect</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>Preprocessor</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>ControlNet units</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5013,7 +5068,42 @@ Choose "No" to open only the first frame.</source>
     </message>
     <message>
         <location filename="../config/help_definitions.json"/>
+        <source>Describe</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
         <source>Layers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>Alpha lock</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>Blend mode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>Isolate</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>Lock</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>Layer name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>Layer visibility</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5028,7 +5118,37 @@ Choose "No" to open only the first frame.</source>
     </message>
     <message>
         <location filename="../config/help_definitions.json"/>
+        <source>Gradient</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>Ratio lock</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
         <source>Brush</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>Brushes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>Brush category</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>Brush dynamics</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>Favorite brushes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5073,6 +5193,11 @@ Choose "No" to open only the first frame.</source>
     </message>
     <message>
         <location filename="../config/help_definitions.json"/>
+        <source>Presets</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
         <source>Magic wand</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5103,7 +5228,67 @@ Choose "No" to open only the first frame.</source>
     </message>
     <message>
         <location filename="../config/help_definitions.json"/>
+        <source>Background color</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>Font</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>Font style</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
         <source>Transform layers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>Clear transform</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>Revert</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>Change active layer only</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>Hold to compare</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>Filter settings</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>Change selected areas only</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>Accelerator</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>Add image generator</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>Address</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5123,6 +5308,21 @@ Choose "No" to open only the first frame.</source>
     </message>
     <message>
         <location filename="../config/help_definitions.json"/>
+        <source>Install location</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>Launch settings</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>Log</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
         <source>Log in</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5134,6 +5334,16 @@ Choose "No" to open only the first frame.</source>
     <message>
         <location filename="../config/help_definitions.json"/>
         <source>IntraPaint doesn't save them, so it asks again each time it connects. The SD_UNAME and SD_PASS environment variables fill them in.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>Model folders</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>Remove from list</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5155,6 +5365,11 @@ Choose "None, I'll add model folders" if you already have models. After the inst
     </message>
     <message>
         <location filename="../config/help_definitions.json"/>
+        <source>Image generator status</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
         <source>Move all panels to edge</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5171,6 +5386,51 @@ Choose "None, I'll add model folders" if you already have models. After the inst
     <message>
         <location filename="../config/help_definitions.json"/>
         <source>More panels</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>View rotation</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>Remove all metadata</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>Background</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>Size presets</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>Use a prompt style</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>Prompt style</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>Upscaling method</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>ControlNet tile model</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
+        <source>ControlNet tile preprocessor</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

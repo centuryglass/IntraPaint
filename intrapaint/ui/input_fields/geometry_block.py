@@ -22,6 +22,8 @@ from PySide6.QtCore import QPointF, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import QPainter, QPaintEvent, QPalette, QPen
 from PySide6.QtWidgets import QAbstractButton, QApplication, QGridLayout, QSizePolicy, QWidget
 
+from intrapaint.help.generated_help_ids import HelpIds
+from intrapaint.help.help_id import set_help_id
 from intrapaint.ui.input_fields.number_field import FIELD_HEIGHT, NumberField
 from intrapaint.ui.ink_style import ink_colors
 from intrapaint.util.shared_constants import FLOAT_MAX, FLOAT_MIN
@@ -111,6 +113,7 @@ class RatioLockButton(QAbstractButton):
     def __init__(self, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
         self._temporary = False
+        set_help_id(self, HelpIds.PANEL_TOOLS_RATIO_LOCK)
         self.setCheckable(True)
         self.setFixedSize(LOCK_WIDTH, FIELD_HEIGHT)
         self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)

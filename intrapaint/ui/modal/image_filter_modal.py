@@ -15,6 +15,8 @@ from PySide6.QtWidgets import (QApplication, QBoxLayout, QDialog, QLabel, QSizeP
 
 from intrapaint.config.config import ConfigRef
 from intrapaint.config.key_config import KeyConfig
+from intrapaint.help.generated_help_ids import HelpIds
+from intrapaint.help.help_id import set_help_id
 from intrapaint.ui.input_fields.check_box import CheckBox
 from intrapaint.ui.input_fields.field_factory import create_input_widget
 from intrapaint.ui.input_fields.segmented_control import DisplayMode, MAX_SEGMENTS, Segment, SegmentedControl
@@ -225,10 +227,12 @@ class ImageFilterModal(QDialog):
         for param in parameters:
             control = _build_parameter_control(param)
             self._param_inputs.append(control)
+            set_help_id(control.widget, HelpIds.WINDOW_FILTER_PARAMETERS, covers_children=True)
             controls_layout.addWidget(control.widget)
             control.changed.connect(self._schedule_preview)
 
         self._selected_only_checkbox = CheckBox()
+        set_help_id(self._selected_only_checkbox, HelpIds.WINDOW_FILTER_SELECTED_ONLY)
         set_signal(self._selected_only_checkbox)
         self._selected_only_checkbox.setText(SELECTED_ONLY_LABEL)
         self._selected_only_checkbox.valueChanged.connect(self.filter_selection_only)
@@ -236,6 +240,7 @@ class ImageFilterModal(QDialog):
         self._selected_only_checkbox.stateChanged.connect(self._schedule_preview)
 
         self._active_only_checkbox = CheckBox()
+        set_help_id(self._active_only_checkbox, HelpIds.WINDOW_FILTER_ACTIVE_LAYER_ONLY)
         self._active_only_checkbox.setText(ACTIVE_ONLY_LABEL)
         self._active_only_checkbox.valueChanged.connect(self.filter_active_only)
         self._active_only_checkbox.setChecked(filter_active_layer_only_default)
@@ -257,6 +262,7 @@ class ImageFilterModal(QDialog):
         self._footer.rejected.connect(self.close)
         self._apply_button = self._footer.confirm_button
         self._compare_button = self._footer.add_secondary_button(COMPARE_BUTTON_TEXT)
+        set_help_id(self._compare_button, HelpIds.WINDOW_FILTER_COMPARE)
         self._compare_button.pressed.connect(lambda: self._preview.set_comparing(True))
         self._compare_button.released.connect(lambda: self._preview.set_comparing(False))
         assert self._footer.cancel_button is not None

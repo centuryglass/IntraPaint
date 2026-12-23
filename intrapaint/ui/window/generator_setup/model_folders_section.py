@@ -14,6 +14,8 @@ from sd_backend_client import ModelFolderLayout, ModelSource
 from intrapaint.controller.image_generation.backend_install.managed_comfyui import INSTALL_PATH_KEY
 from intrapaint.controller.image_generation.backend_install.model_folders import contains_source, folder_source, \
     install_model_sources, model_folder_item, own_models_folder
+from intrapaint.help.generated_help_ids import HelpIds
+from intrapaint.help.help_id import set_help_id
 from intrapaint.ui.layout.panel_fit import held_weakly
 from intrapaint.ui.window.generator_setup.backend_list_widgets import Badge, dim_label
 from intrapaint.util.layout import add_layout
@@ -82,6 +84,7 @@ class ModelFolders(QWidget):
         self._install: Mapping[str, Any] = {}
         self._chosen: list[ModelSource] = []
         self._shown: Optional[tuple] = None
+        set_help_id(self, HelpIds.WINDOW_IMAGE_GENERATORS_MODEL_FOLDERS, covers_children=True)
         self._layout = QVBoxLayout(self)
         self._layout.setContentsMargins(0, 4, 0, 4)
         self._layout.setSpacing(4)

@@ -30,6 +30,8 @@ from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.config import ConfigRef
 from intrapaint.controller import color_controller, gradient_controller
+from intrapaint.help.generated_help_ids import HelpIds
+from intrapaint.help.help_id import set_help_id
 from intrapaint.ui.input_fields.geometry_block import DEGREE_SUFFIX
 from intrapaint.ui.input_fields.slider_field import SliderField
 from intrapaint.ui.layout.label_column_layout import normalize_row_label
@@ -550,6 +552,7 @@ class GradientEditor(QWidget):
         self._app_config = app_config
         self._cache = ConfigRef(cache)
         self._key = key
+        set_help_id(self, HelpIds.PANEL_TOOLS_GRADIENT, covers_children=True)
         self._stop_dialog: Optional[ColorDialog] = None
         self._stop_dialog_original = ''
         self._pinned_popover: Optional[PanelPopover] = None

@@ -13,6 +13,7 @@ from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QPushButton, QVBoxLa
 
 from intrapaint.config.cache import Cache
 from intrapaint.config.config import ConfigRef
+from intrapaint.help.help_id import set_help_exempt
 from intrapaint.ui.input_fields.line_edit import LineEdit
 from intrapaint.ui.input_fields.slider_field import SliderField
 from intrapaint.ui.layout.bordered_widget import BorderedWidget
@@ -113,6 +114,7 @@ class ExtraNetworkWindow(QDialog):
         layout = QVBoxLayout(self)
 
         self._search = LineEdit()
+        set_help_exempt(self._search)
         self._search.setPlaceholderText(SEARCH_PLACEHOLDER)
         self._search.setClearButtonEnabled(True)
         self._search.valueChanged.connect(self._apply_filter)
@@ -147,6 +149,7 @@ class ExtraNetworkWindow(QDialog):
         footer.addWidget(self._weight, stretch=1)
         footer.addStretch(1)
         close_button = QPushButton(CLOSE_BUTTON_LABEL)
+        set_help_exempt(close_button)
         close_button.clicked.connect(self.close)
         footer.addWidget(close_button)
         self._refresh_marks()

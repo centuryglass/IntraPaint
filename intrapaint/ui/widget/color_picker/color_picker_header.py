@@ -13,6 +13,8 @@ from PySide6.QtCore import Qt, QPoint, QSize, Signal
 from PySide6.QtGui import QColor, QIcon, QResizeEvent
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QBoxLayout, QLabel, QToolButton, QApplication, QSizePolicy
 
+from intrapaint.help.generated_help_ids import HelpIds
+from intrapaint.help.help_id import set_help_id
 from intrapaint.ui.widget.color_picker.hex_field import HexField
 from intrapaint.ui.widget.color_picker.screen_color import ScreenColorWidget
 from intrapaint.util.layout import add_layout
@@ -80,11 +82,13 @@ class ColorPickerHeader(ScreenColorWidget):
             self._row.addWidget(swatch_widget, alignment=Qt.AlignmentFlag.AlignCenter)
 
         self._hex_field = HexField(self)
+        set_help_id(self._hex_field, HelpIds.PANEL_COLOR_HEX)
         self._hex_field.color_entered.connect(self.color_entered)
         self._row.addWidget(self._hex_field, alignment=Qt.AlignmentFlag.AlignCenter)
         self._row.addStretch(1)
 
         self._pick_button = QToolButton(self)
+        set_help_id(self._pick_button, HelpIds.PANEL_COLOR_PICK_FROM_SCREEN)
         self._pick_button.setIcon(QIcon(ICON_PATH_PICK_SCREEN_COLOR))
         self._pick_button.setIconSize(QSize(PICK_BUTTON_ICON_SIZE, PICK_BUTTON_ICON_SIZE))
         self._pick_button.setToolTip(PICK_SCREEN_COLOR_TOOLTIP)

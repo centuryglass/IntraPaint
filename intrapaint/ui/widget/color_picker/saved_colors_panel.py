@@ -16,6 +16,8 @@ from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.config import ConfigRef
 from intrapaint.controller import color_controller
+from intrapaint.help.help_definitions import help_id_for_config_key
+from intrapaint.help.help_id import set_help_id
 from intrapaint.ui.widget.color_picker.color_swatch_grid import ColorSwatchGrid
 from intrapaint.ui.widget.saved_swatches_panel import SWATCH_ROW, SavedList, SavedSwatchesPanel, SavedSwatchesText
 
@@ -68,6 +70,7 @@ class SavedColorsPanel(SavedSwatchesPanel[QColor]):
         grid = ColorSwatchGrid(accept_drops=True)
         super().__init__(app_config, SAVED_COLORS_LIST, grid, SAVED_COLORS_TEXT, MAX_VISIBLE_ROWS, MIN_VISIBLE_ROWS,
                          parent)
+        set_help_id(self, help_id_for_config_key(AppConfig.SAVED_COLORS), covers_children=True)
         self._color_grid = grid
         grid.color_dropped.connect(self._insert_dropped)
         grid.color_clicked.connect(self.color_clicked)

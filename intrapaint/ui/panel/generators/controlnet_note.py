@@ -7,6 +7,8 @@ from typing import Optional
 
 from PySide6.QtWidgets import QPushButton, QWidget
 
+from intrapaint.help.generated_help_ids import HelpIds
+from intrapaint.help.help_id import set_help_id
 from intrapaint.ui.ink_style import caution_text_palette
 
 
@@ -15,6 +17,7 @@ class ControlNetNote(QPushButton):
 
     def __init__(self, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
+        set_help_id(self, HelpIds.PANEL_CONTROLNET)
         self.setFlat(True)
         self._caution = False
         self.hide()

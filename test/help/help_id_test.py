@@ -3,6 +3,7 @@ controls and menu actions carry their keys' help IDs."""
 import os
 from unittest.mock import patch
 
+from PySide6.QtCore import QSize
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QApplication, QMainWindow, QWidget
 
@@ -11,10 +12,13 @@ from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.menus.help_menu import HelpMenu
 from intrapaint.help.generated_help_ids import HelpIds
-from intrapaint.help.help_definitions import HelpDefinitions
+from intrapaint.help.help_definitions import HelpDefinitions, help_id_for_config_key
 from intrapaint.help.help_id import get_help_id, help_covers_children, set_help_id, whats_this_text
+from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.input_fields.field_factory import create_control_widget
 from intrapaint.ui.modal.settings_controls import create_setting_control
+from intrapaint.ui.panel.layer_ui.layer_flags import ALPHA_LOCK_FLAG, LOCK_FLAG, LayerFlagButton, LayerStateIcon
+from intrapaint.ui.widget.color_button import ColorButton
 from intrapaint.util.rich_text import escape_rich_text
 from intrapaint.util.menu_builder import MenuBuilder
 from test.base_test_case import IntraPaintTestCase, TEST_RESOURCE_DIR
@@ -112,3 +116,20 @@ class SharedHelpIdTest(IntraPaintTestCase):
                     control = create_setting_control(self.key_config, key, self.app_config, self.cache)
                     self.assertEqual(get_help_id(control), help_id)
                     self.assertTrue(help_covers_children(control))
+
+    def test_layer_flag_controls_share_an_id(self) -> None:
+        """A flag's button in the layer properties and its icon in a layer row have the flag's help ID."""
+        size = QSize(8, 8)
+        image_stack = ImageStack(size, size, size, size, self.undo_stack, self.app_config, self.cache)
+        layer = image_stack.create_layer()
+        for flag, help_id in ((LOCK_FLAG, HelpIds.PANEL_LAYERS_LOCK),
+                              (ALPHA_LOCK_FLAG, HelpIds.PANEL_LAYERS_ALPHA_LOCK)):
+            with self.subTest(flag=flag.label):
+                self.assertEqual(get_help_id(LayerFlagButton(flag)), help_id)
+                self.assertEqual(get_help_id(LayerStateIcon(flag, layer)), help_id)
+
+    def test_color_button_has_its_keys_id(self) -> None:
+        """A color button has the help ID of the config key it edits, and none without a key."""
+        button = ColorButton(self.app_config, self.cache, Cache.SHAPE_TOOL_LINE_COLOR)
+        self.assertEqual(get_help_id(button), help_id_for_config_key(Cache.SHAPE_TOOL_LINE_COLOR))
+        self.assertIsNone(get_help_id(ColorButton(self.app_config, self.cache, None)))

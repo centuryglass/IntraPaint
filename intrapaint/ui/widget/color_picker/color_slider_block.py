@@ -18,6 +18,8 @@ from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QWidget, QGridLayout, QLabel, QDoubleSpinBox, QApplication, QSizePolicy
 
 from intrapaint.config.cache import Cache
+from intrapaint.help.generated_help_ids import HelpIds
+from intrapaint.help.help_id import set_help_id
 from intrapaint.ui.input_fields.segmented_control import DisplayMode, Segment, SegmentedControl
 from intrapaint.ui.widget.color_picker.gradient_slider import GradientSlider
 from intrapaint.util.visual import color_math
@@ -131,6 +133,7 @@ class ColorSliderBlock(QWidget):
         """Creates the block, reading and saving its mode in `cache`'s `Cache.COLOR_SLIDER_MODE` if `save_mode` is
         true."""
         super().__init__(parent)
+        set_help_id(self, HelpIds.PANEL_COLOR_SLIDERS, covers_children=True)
         self._cache = cache
         # Cache key attributes exist only once a Cache is constructed, so this can't be a default argument.
         self._mode_key: Optional[str] = Cache.COLOR_SLIDER_MODE if save_mode else None

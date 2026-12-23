@@ -23,6 +23,8 @@ from PySide6.QtWidgets import (QApplication, QBoxLayout, QComboBox, QFrame, QHBo
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.config import ConfigRef
+from intrapaint.help.generated_help_ids import HelpIds
+from intrapaint.help.help_id import set_help_id
 from intrapaint.ui.panel.mypaint_brush_grid import (BRUSH_EXTENSION, BRUSH_PATH_ROLE, FAVORITE_ROLE, BrushList,
                                                     CategoryList, StarButton, brush_category, brush_name)
 from intrapaint.ui.widget.elided_label import ElidedLabel
@@ -138,6 +140,7 @@ class FavoritesRow(QWidget):
     def __init__(self, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
         self._buttons: list[QToolButton] = []
+        set_help_id(self, HelpIds.TOOL_BRUSH_FAVORITES, covers_children=True)
         self._layout = QHBoxLayout(self)
         self._layout.setContentsMargins(0, 0, 0, 0)
         self._layout.setSpacing(THUMBNAIL_SPACING)
@@ -309,6 +312,7 @@ class BrushHeaderBar(QWidget):
         self._star = StarButton(self)
         self._star.clicked.connect(self.favoriteToggled)
         self._combo = QComboBox(self)
+        set_help_id(self._combo, HelpIds.TOOL_BRUSH_CATEGORY)
         self._combo.setToolTip(CATEGORY_TOOLTIP)
         self._combo.setAccessibleName(CATEGORY_TOOLTIP)
         self._combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
@@ -529,8 +533,10 @@ class MypaintBrushPanel(QWidget):
         # The grid row is a widget, since `fresh_minimum_size` doesn't refresh a nested layout's cached minimum size:
         self._grid_row = QWidget(self)
         self._category_list = CategoryList(self._grid_row)
+        set_help_id(self._category_list, HelpIds.TOOL_BRUSH_CATEGORY)
         self._category_list.itemClicked.connect(self._category_list_clicked)
         self._grid = BrushList(self._grid_row)
+        set_help_id(self._grid, HelpIds.TOOL_BRUSH_BRUSH_LIST)
         self._grid.itemSelectionChanged.connect(self._selection_change_slot)
         self._grid.customContextMenuRequested.connect(self._menu)
         self._grid.favoriteToggled.connect(self.toggle_favorite)

@@ -53,6 +53,8 @@ from intrapaint.config.cache import Cache
 from intrapaint.config.config import ConfigRef
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller import color_controller
+from intrapaint.help.generated_help_ids import HelpIds
+from intrapaint.help.help_id import set_help_id
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.text_rect import SCALE_MODE_BOUNDS_TO_TEXT, SCALE_MODE_NONE, SCALE_MODE_TEXT_TO_BOUNDS, TextRect
 from intrapaint.ui.ink_style import signal_color
@@ -289,6 +291,7 @@ class TextToolPanel(FitToolPanel):
 
         # Text box:
         self._text_box = PlainTextEdit(self)
+        set_help_id(self._text_box, HelpIds.TOOL_TEXT_CONTENT)
         self._text_box.setPlaceholderText(TEXT_INPUT_PLACEHOLDER)
         self._text_box.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self._text_box.valueChanged.connect(self._text_changed)
@@ -353,10 +356,12 @@ class TextToolPanel(FitToolPanel):
 
     def _build_font_section(self) -> None:
         self._font_filter = QLineEdit(self)
+        set_help_id(self._font_filter, HelpIds.TOOL_TEXT_FONT)
         self._font_filter.setPlaceholderText(FONT_FILTER_PLACEHOLDER)
         self._font_filter.setClearButtonEnabled(True)
         self._font_filter.textChanged.connect(self._filter_fonts)
         self._font_list = QListWidget(self)
+        set_help_id(self._font_list, HelpIds.TOOL_TEXT_FONT)
         self._font_list.setToolTip(FONT_LIST_TOOLTIP)
         self._font_list.setSelectionMode(QListWidget.SelectionMode.SingleSelection)
         self._font_list.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
@@ -370,6 +375,7 @@ class TextToolPanel(FitToolPanel):
         self._font_list.currentTextChanged.connect(self._font_family_selected)
 
         self._font_combo = QComboBox(self)
+        set_help_id(self._font_combo, HelpIds.TOOL_TEXT_FONT)
         self._font_combo.setToolTip(FONT_LIST_TOOLTIP)
         self._font_combo.setModel(self._font_list.model())
         self._font_combo.setEditable(True)
@@ -429,6 +435,7 @@ class TextToolPanel(FitToolPanel):
         button.setFixedSize(FIELD_HEIGHT, FIELD_HEIGHT)
         button.setToolTip(label)
         button.setAccessibleName(label)
+        set_help_id(button, HelpIds.TOOL_TEXT_FONT_STYLE)
 
         def _toggled(checked: bool) -> None:
             font = self._text_rect.font
@@ -468,10 +475,12 @@ class TextToolPanel(FitToolPanel):
         self._text_paint_control.valueChanged.connect(self._text_paint_chosen)
         self._background_color_label = QLabel(BACKGROUND_COLOR_LABEL, self)
         self._background_color_button = self._swatch(Cache.TEXT_BACKGROUND_COLOR, BACKGROUND_COLOR_TOOLTIP)
+        set_help_id(self._background_color_button, HelpIds.TOOL_TEXT_BACKGROUND_COLOR)
         self._background_color_label.setBuddy(self._background_color_button)
         self._background_gradient_swatch = self._gradient_source_swatch(GRADIENT_TARGET_BACKGROUND)
         # Shows the current background color as its icon, so the button reads as "paste this color in":
         self._use_background_button = QToolButton(self)
+        set_help_id(self._use_background_button, HelpIds.TOOL_TEXT_BACKGROUND_COLOR)
         self._use_background_button.setToolTip(USE_BACKGROUND_COLOR_TOOLTIP)
         self._use_background_button.setAccessibleName(USE_BACKGROUND_COLOR_LABEL)
         self._use_background_button.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)

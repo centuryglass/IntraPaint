@@ -10,6 +10,8 @@ from PySide6.QtCore import Signal
 from PySide6.QtGui import QFont, QPalette
 from PySide6.QtWidgets import QApplication, QFrame, QLabel, QPushButton, QVBoxLayout, QWidget
 
+from intrapaint.help.generated_help_ids import HelpIds
+from intrapaint.help.help_id import set_help_id
 from intrapaint.ui.widget.panel_section import PanelSection
 from intrapaint.ui.widget.status_dot import OK_COLOR
 from intrapaint.ui.window.generator_setup.backend_list_widgets import BackendRow, STRIP_MARGIN, dim_label
@@ -75,6 +77,7 @@ class BackendList(QFrame):
         self._other_section.setVisible(len(other_rows) > 0)
         layout.addWidget(self._other_section)
         self._add_button = QPushButton(ADD_BACKEND_BUTTON)
+        set_help_id(self._add_button, HelpIds.WINDOW_IMAGE_GENERATORS_ADD)
         self._add_button.setCheckable(True)
         self._add_button.clicked.connect(self.add_clicked)
         layout.addWidget(self._add_button)

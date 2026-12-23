@@ -4,6 +4,8 @@ from typing import Optional
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QApplication
 
+from intrapaint.help.generated_help_ids import HelpIds
+from intrapaint.help.help_id import set_help_id
 from intrapaint.image.layers.layer import Layer
 from intrapaint.ui.panel.layer_ui.layer_toggle_button import LayerToggleButton
 from intrapaint.util.shared_constants import RESOURCES_DIR
@@ -36,6 +38,7 @@ class LayerVisibilityButton(LayerToggleButton):
         """Connect to the layer and load the initial icon."""
         super().__init__(connected_layer, ICON_PATH_VISIBLE_LAYER, ICON_PATH_HIDDEN_LAYER, disable_when_locked=False,
                          palette_icons=True)
+        set_help_id(self, HelpIds.PANEL_LAYERS_VISIBILITY)
 
     def _update_icon(self) -> None:
         hidden_parent = self._layer.hidden_parent if self._layer.visible else None

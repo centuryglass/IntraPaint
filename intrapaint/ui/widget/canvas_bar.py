@@ -26,6 +26,9 @@ from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.config import ConfigRef
 from intrapaint.config.key_config import KeyConfig
+from intrapaint.help.generated_help_ids import HelpIds
+from intrapaint.help.help_definitions import help_id_for_config_key
+from intrapaint.help.help_id import set_help_id
 from intrapaint.ui.button_weight import ButtonWeight, set_button_weight
 from intrapaint.ui.image_viewer import ImageViewer
 from intrapaint.ui.input_fields.slider_field import SliderField
@@ -195,6 +198,7 @@ class CanvasBar(QWidget):
         self._hint_labels: list[QLabel] = []
         add_layout(row_layout, self._hint_layout)
         self._hint_button = self._tool_button('?', HINTS_TOOLTIP)
+        set_help_id(self._hint_button, help_id_for_config_key(AppConfig.SHOW_TOOL_CONTROL_HINTS))
         self._hint_button.clicked.connect(self._show_hint_popover)
         row_layout.addWidget(self._hint_button)
         row_layout.addStretch(1)
@@ -203,6 +207,7 @@ class CanvasBar(QWidget):
         self._extras_button: Optional[QPushButton] = None
         if include_toggles:
             self._overlay_button = QPushButton(SELECTION_OVERLAY_LABEL)
+            set_help_id(self._overlay_button, help_id_for_config_key(KeyConfig.TOGGLE_SELECTION_OVERLAY_SHORTCUT))
             self._overlay_button.setCheckable(True)
             self._overlay_button.setChecked(app_config.get(AppConfig.SHOW_SELECTION_OVERLAY))
             set_button_weight(self._overlay_button, ButtonWeight.FLAT)
@@ -214,6 +219,7 @@ class CanvasBar(QWidget):
             row_layout.addWidget(self._overlay_button)
 
             self._extras_button = QPushButton(EXTRAS_LABEL)
+            set_help_id(self._extras_button, help_id_for_config_key(KeyConfig.TOGGLE_CANVAS_EXTRAS_SHORTCUT))
             self._extras_button.setCheckable(True)
             self._extras_button.setChecked(cache.get(Cache.SHOW_CANVAS_EXTRAS))
             set_button_weight(self._extras_button, ButtonWeight.FLAT)
@@ -234,11 +240,13 @@ class CanvasBar(QWidget):
         self._angle_button.setFixedHeight(BUTTON_SIZE)
         self._angle_button.clicked.connect(self._show_rotation_popover)
         for button in (self._rotation_glyph, self._angle_button):
+            set_help_id(button, HelpIds.WINDOW_MAIN_VIEW_ROTATION)
             set_shortcut_tooltip(button, key_config, ROTATION_TOOLTIP, KeyConfig.ROTATE_VIEW_RIGHT_SHORTCUT,
                                  ROTATION_DESCRIPTION)
         row_layout.addWidget(self._angle_button)
 
         self._zoom_out_button = self._tool_button('−', ZOOM_OUT_TOOLTIP, KeyConfig.ZOOM_OUT)
+        set_help_id(self._zoom_out_button, help_id_for_config_key(KeyConfig.ZOOM_OUT_SHORTCUT))
         self._zoom_out_button.setAutoRaise(False)
         self._zoom_out_button.clicked.connect(self._zoom_out)
         row_layout.addWidget(self._zoom_out_button)
@@ -247,6 +255,7 @@ class CanvasBar(QWidget):
         self._zoom_field.valueChanged.connect(self._zoom_field_changed)
         row_layout.addWidget(self._zoom_field)
         self._zoom_in_button = self._tool_button('+', ZOOM_IN_TOOLTIP, KeyConfig.ZOOM_IN)
+        set_help_id(self._zoom_in_button, help_id_for_config_key(KeyConfig.ZOOM_IN_SHORTCUT))
         self._zoom_in_button.setAutoRaise(False)
         self._zoom_in_button.clicked.connect(self._zoom_in)
         row_layout.addWidget(self._zoom_in_button)
@@ -259,9 +268,11 @@ class CanvasBar(QWidget):
         for button in (self._reset_button, self._reset_glyph):
             assert isinstance(button.clicked, SignalInstance)
             button.clicked.connect(self._reset_view)
+            set_help_id(button, help_id_for_config_key(KeyConfig.RESET_VIEW_SHORTCUT))
             row_layout.addWidget(button)
 
         self._more_button = GlyphButton(GlyphButton.MORE, MORE_TOOLTIP)
+        set_help_id(self._more_button, HelpIds.WINDOW_MAIN_PANEL_MORE)
         self._more_button.clicked.connect(self._show_more_popover)
         row_layout.addWidget(self._more_button)
 
@@ -436,6 +447,7 @@ class CanvasBar(QWidget):
                        (RULER_HIGHLIGHTS_LABEL, AppConfig.SHOW_RULER_HIGHLIGHTS), *options]
         if self._extras_button is not None:
             extras_box = QCheckBox(EXTRAS_TOOLTIP, content)
+            set_help_id(extras_box, help_id_for_config_key(KeyConfig.TOGGLE_CANVAS_EXTRAS_SHORTCUT))
             extras_box.setChecked(cache.get(Cache.SHOW_CANVAS_EXTRAS))
             extras_box.toggled.connect(partial(_set_cache, cache, Cache.SHOW_CANVAS_EXTRAS))
             layout.addWidget(extras_box)
@@ -443,6 +455,7 @@ class CanvasBar(QWidget):
             check_box = QCheckBox(label, content)
             check_box.setChecked(app_config.get(key))
             check_box.toggled.connect(partial(_set_app_config, app_config, key))
+            set_help_id(check_box, help_id_for_config_key(key))
             layout.addWidget(check_box)
         return content
 
@@ -531,6 +544,7 @@ class RotationControls(QWidget):
         row = QHBoxLayout()
         row.setContentsMargins(0, 0, 0, 0)
         self.rotate_left_button = QToolButton()
+        set_help_id(self.rotate_left_button, help_id_for_config_key(KeyConfig.ROTATE_VIEW_LEFT_SHORTCUT))
         self.rotate_left_button.setText('\u21b6')
         self.rotate_left_button.setAccessibleName(ROTATE_LEFT_TOOLTIP)
         set_shortcut_tooltip(self.rotate_left_button, key_config, ROTATE_LEFT_TOOLTIP,
@@ -539,9 +553,11 @@ class RotationControls(QWidget):
         row.addWidget(self.rotate_left_button)
         self.angle_field = SliderField(ROTATION_FIELD_LABEL, image_viewer.view_rotation, -180.0, 180.0,
                                        step=VIEW_ROTATION_STEP, suffix='\u00b0', decimals=1)
+        set_help_id(self.angle_field, HelpIds.WINDOW_MAIN_VIEW_ROTATION)
         self.angle_field.valueChanged.connect(self._angle_field_changed)
         row.addWidget(self.angle_field, stretch=1)
         self.rotate_right_button = QToolButton()
+        set_help_id(self.rotate_right_button, help_id_for_config_key(KeyConfig.ROTATE_VIEW_RIGHT_SHORTCUT))
         self.rotate_right_button.setText('\u21b7')
         self.rotate_right_button.setAccessibleName(ROTATE_RIGHT_TOOLTIP)
         set_shortcut_tooltip(self.rotate_right_button, key_config, ROTATE_RIGHT_TOOLTIP,
@@ -551,11 +567,13 @@ class RotationControls(QWidget):
         add_layout(layout, row)
 
         self.flip_box = QCheckBox(FLIP_VIEW_LABEL)
+        set_help_id(self.flip_box, help_id_for_config_key(KeyConfig.FLIP_VIEW_HORIZONTAL_SHORTCUT))
         set_shortcut_tooltip(self.flip_box, key_config, FLIP_VIEW_LABEL, KeyConfig.FLIP_VIEW_HORIZONTAL_SHORTCUT)
         self.flip_box.toggled.connect(self._flip_toggled)
         layout.addWidget(self.flip_box)
 
         self.reset_button = QPushButton(RESET_ROTATION_LABEL)
+        set_help_id(self.reset_button, help_id_for_config_key(KeyConfig.RESET_VIEW_ROTATION_SHORTCUT))
         set_shortcut_tooltip(self.reset_button, key_config, RESET_ROTATION_TOOLTIP,
                              KeyConfig.RESET_VIEW_ROTATION_SHORTCUT)
         assert isinstance(self.reset_button.clicked, SignalInstance)

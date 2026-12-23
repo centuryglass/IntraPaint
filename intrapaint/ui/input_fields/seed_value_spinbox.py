@@ -6,6 +6,8 @@ from PySide6.QtGui import Qt, QIcon
 from PySide6.QtWidgets import QWidget, QApplication, QHBoxLayout, QToolButton, QSizePolicy
 
 from intrapaint.config.cache import Cache
+from intrapaint.help.help_definitions import help_id_for_config_key
+from intrapaint.help.help_id import set_help_id
 from intrapaint.ui.input_fields.big_int_spinbox import BigIntSpinbox
 from intrapaint.util.shared_constants import RESOURCES_DIR, SMALL_ICON_SIZE
 from intrapaint.ui.input_fields.field_factory import create_control_widget
@@ -34,6 +36,7 @@ class SeedValueSpinbox(QWidget):
     def __init__(self, cache: Cache, seed_cache_key: str, last_seed_cache_key: str) -> None:
         super().__init__()
         self.setToolTip(cache.get_tooltip(seed_cache_key))
+        set_help_id(self, help_id_for_config_key(seed_cache_key), covers_children=True)
         self._seed_key = seed_cache_key
         self._last_seed_key = last_seed_cache_key
 

@@ -2,14 +2,68 @@
     "panel.color": {
         "title": "Color"
     },
+    "panel.color.hex": {
+        "title": "Hex color"
+    },
+    "panel.color.pick_from_screen": {
+        "title": "Pick a color from the screen"
+    },
+    "panel.color.sliders": {
+        "title": "Color sliders"
+    },
     "panel.controlnet": {
         "title": "ControlNet"
+    },
+    "panel.controlnet.control_image": {
+        "title": "Control image"
+    },
+    "panel.controlnet.control_type": {
+        "title": "Control type"
+    },
+    "panel.controlnet.enabled": {
+        "title": "Enabled"
+    },
+    "panel.controlnet.low_vram": {
+        "title": "Low VRAM"
+    },
+    "panel.controlnet.model": {
+        "title": "Model"
+    },
+    "panel.controlnet.pixel_perfect": {
+        "title": "Pixel perfect"
+    },
+    "panel.controlnet.preprocessor": {
+        "title": "Preprocessor"
+    },
+    "panel.controlnet.units": {
+        "title": "ControlNet units"
     },
     "panel.generation": {
         "title": "Image Generation"
     },
+    "panel.generation.describe": {
+        "title": "Describe"
+    },
     "panel.layers": {
         "title": "Layers"
+    },
+    "panel.layers.alpha_lock": {
+        "title": "Alpha lock"
+    },
+    "panel.layers.blend_mode": {
+        "title": "Blend mode"
+    },
+    "panel.layers.isolate": {
+        "title": "Isolate"
+    },
+    "panel.layers.lock": {
+        "title": "Lock"
+    },
+    "panel.layers.name": {
+        "title": "Layer name"
+    },
+    "panel.layers.visibility": {
+        "title": "Layer visibility"
     },
     "panel.navigation": {
         "title": "Navigation"
@@ -17,8 +71,26 @@
     "panel.tools": {
         "title": "Tools"
     },
+    "panel.tools.gradient": {
+        "title": "Gradient"
+    },
+    "panel.tools.ratio_lock": {
+        "title": "Ratio lock"
+    },
     "tool.brush": {
         "title": "Brush"
+    },
+    "tool.brush.brush_list": {
+        "title": "Brushes"
+    },
+    "tool.brush.category": {
+        "title": "Brush category"
+    },
+    "tool.brush.dynamics": {
+        "title": "Brush dynamics"
+    },
+    "tool.brush.favorites": {
+        "title": "Favorite brushes"
     },
     "tool.clone_stamp": {
         "title": "Clone stamp"
@@ -44,6 +116,9 @@
     "tool.generation_area": {
         "title": "Generation area"
     },
+    "tool.generation_area.presets": {
+        "title": "Presets"
+    },
     "tool.magic_wand": {
         "title": "Magic wand"
     },
@@ -62,23 +137,80 @@
     "tool.text": {
         "title": "Text"
     },
+    "tool.text.background_color": {
+        "title": "Background color"
+    },
+    "tool.text.content": {
+        "title": "Text"
+    },
+    "tool.text.font": {
+        "title": "Font"
+    },
+    "tool.text.font_style": {
+        "title": "Font style"
+    },
     "tool.transform": {
         "title": "Transform layers"
+    },
+    "tool.transform.clear": {
+        "title": "Clear transform"
+    },
+    "tool.transform.revert": {
+        "title": "Revert"
+    },
+    "window.filter.active_layer_only": {
+        "title": "Change active layer only"
+    },
+    "window.filter.compare": {
+        "title": "Hold to compare"
+    },
+    "window.filter.parameters": {
+        "title": "Filter settings"
+    },
+    "window.filter.selected_only": {
+        "title": "Change selected areas only"
+    },
+    "window.image_generators.accelerator": {
+        "title": "Accelerator"
+    },
+    "window.image_generators.add": {
+        "title": "Add image generator"
+    },
+    "window.image_generators.address": {
+        "title": "Address"
     },
     "window.image_generators.download_model": {
         "title": "Download starter model",
         "summary": "Downloads the model into this install's checkpoints folder. ComfyUI lists it once the download finishes.",
         "body": "Cancel keeps the part already downloaded, and Download continues from there."
     },
+    "window.image_generators.install_location": {
+        "title": "Install location"
+    },
+    "window.image_generators.launch_settings": {
+        "title": "Launch settings"
+    },
+    "window.image_generators.log": {
+        "title": "Log"
+    },
     "window.image_generators.login": {
         "title": "Log in",
         "summary": "The username and password this server was started with, from its --api-auth option.",
         "body": "IntraPaint doesn't save them, so it asks again each time it connects. The SD_UNAME and SD_PASS environment variables fill them in."
     },
+    "window.image_generators.model_folders": {
+        "title": "Model folders"
+    },
+    "window.image_generators.remove": {
+        "title": "Remove from list"
+    },
     "window.image_generators.starter_model": {
         "title": "Starter model",
         "summary": "The model to download once ComfyUI is installed, so you can generate images straight away.",
         "body": "The recommended model is the largest one this computer should run well. A larger model needs more memory, and is slow without it.\n\nChoose \"None, I'll add model folders\" if you already have models. After the install, the Models section can use another program's model folders, or download a starter model."
+    },
+    "window.image_generators.status": {
+        "title": "Image generator status"
     },
     "window.main.move_all_panels": {
         "title": "Move all panels to edge"
@@ -91,6 +223,33 @@
     },
     "window.main.rail_overflow": {
         "title": "More panels"
+    },
+    "window.main.view_rotation": {
+        "title": "View rotation"
+    },
+    "window.metadata.remove_all": {
+        "title": "Remove all metadata"
+    },
+    "window.new_image.background": {
+        "title": "Background"
+    },
+    "window.new_image.size_preset": {
+        "title": "Size presets"
+    },
+    "window.prompt_styles.apply": {
+        "title": "Use a prompt style"
+    },
+    "window.prompt_styles.style": {
+        "title": "Prompt style"
+    },
+    "window.scale_image.method": {
+        "title": "Upscaling method"
+    },
+    "window.scale_image.tile_model": {
+        "title": "ControlNet tile model"
+    },
+    "window.scale_image.tile_preprocessor": {
+        "title": "ControlNet tile preprocessor"
     },
     "window.settings.file_locations": {
         "title": "Settings file locations"

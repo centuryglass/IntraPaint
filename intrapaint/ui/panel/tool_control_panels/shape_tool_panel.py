@@ -47,6 +47,8 @@ from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.config import ConfigRef
 from intrapaint.controller import color_controller
+from intrapaint.help.help_definitions import help_id_for_config_key
+from intrapaint.help.help_id import set_help_id
 from intrapaint.ui.ink_style import signal_color
 from intrapaint.ui.input_fields.fill_style_combo_box import FillStyleComboBox
 from intrapaint.ui.input_fields.number_field import NumberField
@@ -175,6 +177,7 @@ class _ColorSourceControl(QWidget):
         self.gradient_swatch.setParent(self)
         self.combo = QComboBox(self)
         self.combo.setToolTip(cache.get_tooltip(source_key))
+        set_help_id(self.combo, help_id_for_config_key(source_key))
         self.combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         for option in cache.get_options(source_key):
             self.combo.addItem(cache.get_option_display(source_key, option), option)

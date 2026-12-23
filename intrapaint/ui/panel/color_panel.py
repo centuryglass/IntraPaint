@@ -40,6 +40,7 @@ from intrapaint.config.cache import Cache
 from intrapaint.config.config_from_key import config_for_key
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller import color_controller
+from intrapaint.help.help_id import set_help_exempt
 from intrapaint.ui.layout.dock_panel import QWIDGETSIZE_MAX, DockPanel
 from intrapaint.ui.layout.panel_fit import (FitItem, FitPlanner, Orientation, Placement, fresh_minimum_size,
                                      strip_section_max_width)
@@ -124,6 +125,7 @@ class ColorControlPanel(FitToolPanel):
         self._tabs_shown = False
         if standalone:
             self._tab_bar = QTabBar()
+            set_help_exempt(self._tab_bar)
             self._tab_bar.setUsesScrollButtons(False)
             self._tab_bar.setElideMode(Qt.TextElideMode.ElideNone)
             self._tab_bar.setExpanding(False)

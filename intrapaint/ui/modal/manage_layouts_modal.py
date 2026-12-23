@@ -5,6 +5,7 @@ from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (QApplication, QDialog, QListWidget, QListWidgetItem, QVBoxLayout, QWidget)
 
 from intrapaint.config.cache import Cache
+from intrapaint.help.help_id import set_help_exempt
 from intrapaint.ui.modal.dialog_footer import DialogFooter
 from intrapaint.ui.modal.layout_name_modal import TITLE_RENAME, prompt_layout_name
 from intrapaint.ui.modal.modal_utils import request_confirmation
@@ -43,10 +44,13 @@ class ManageLayoutsModal(QDialog):
 
         layout = QVBoxLayout(self)
         self._list = QListWidget(self)
+        set_help_exempt(self._list)
         layout.addWidget(self._list)
         footer = DialogFooter(BUTTON_APPLY, self, cancel_text=BUTTON_CLOSE)
         self._rename_button = footer.add_secondary_button(BUTTON_RENAME)
+        set_help_exempt(self._rename_button)
         self._delete_button = footer.add_secondary_button(BUTTON_DELETE, destructive=True)
+        set_help_exempt(self._delete_button)
         self._apply_button = footer.confirm_button
         layout.addWidget(footer)
 

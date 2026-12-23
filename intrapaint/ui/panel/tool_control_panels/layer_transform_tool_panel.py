@@ -30,6 +30,8 @@ from PySide6.QtWidgets import (QApplication, QBoxLayout, QGridLayout, QHBoxLayou
                                QVBoxLayout, QWidget)
 
 from intrapaint.config.key_config import KeyConfig
+from intrapaint.help.generated_help_ids import HelpIds
+from intrapaint.help.help_id import set_help_exempt, set_help_id
 from intrapaint.hotkey_filter import HotkeyFilter
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.button_weight import ButtonWeight, set_button_weight
@@ -138,13 +140,17 @@ class LayerTransformToolPanel(FitToolPanel):
         self._geometry.temporaryLockToggled.connect(self._lock_changed)
 
         self._revert_button = QPushButton(REVERT_BUTTON_TEXT, self)
+        set_help_id(self._revert_button, HelpIds.TOOL_TRANSFORM_REVERT)
         self._revert_button.setToolTip(REVERT_BUTTON_TOOLTIP)
         self._revert_button.clicked.connect(self.reset_signal)
         self._clear_button = QPushButton(CLEAR_BUTTON_TEXT, self)
+        set_help_id(self._clear_button, HelpIds.TOOL_TRANSFORM_CLEAR)
         self._clear_button.setToolTip(CLEAR_BUTTON_TOOLTIP)
         set_button_weight(self._clear_button, ButtonWeight.DANGER)
         self._clear_button.clicked.connect(self.clear_signal)
         self._banner = DisabledBanner(PERSPECTIVE_MESSAGE, parent=self)
+        # The banner has no fix text, so its button never shows:
+        set_help_exempt(self._banner.fix_button)
         self._banner.hide()
         self._transform_editable = True
         self._actions = QWidget(self)

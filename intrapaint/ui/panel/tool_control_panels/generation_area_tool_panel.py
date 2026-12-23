@@ -38,6 +38,9 @@ from intrapaint.config.cache import Cache
 from intrapaint.config.config import ConfigRef
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.generation_area_controller import apply_generation_area_frame, record_generation_area_size
+from intrapaint.help.generated_help_ids import HelpIds
+from intrapaint.help.help_definitions import help_id_for_config_key
+from intrapaint.help.help_id import set_help_id
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.button_weight import ButtonWeight, set_button_weight
 from intrapaint.ui.ink_style import caution_color, signal_color
@@ -164,6 +167,7 @@ class GenerationAreaToolPanel(FitToolPanel):
         self._recent_layout = self._row_grid(self._recent_row)
         self._custom_label = QLabel(CUSTOM_LABEL, self)
         self._custom_input = QLineEdit(self)
+        set_help_id(self._custom_input, HelpIds.TOOL_GENERATION_AREA_PRESETS)
         self._custom_input.setPlaceholderText(CUSTOM_FRAME_PLACEHOLDER)
         self._custom_input.setToolTip(CUSTOM_FRAME_TOOLTIP)
         self._custom_input.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
@@ -186,6 +190,7 @@ class GenerationAreaToolPanel(FitToolPanel):
         for label in (self._resolution_label, self._rule_label):
             label.setForegroundRole(QPalette.ColorRole.PlaceholderText)
         self._edit_button = QPushButton(EDIT_RESOLUTION_TEXT, self)
+        set_help_id(self._edit_button, help_id_for_config_key(Cache.GENERATION_SIZE))
         self._edit_button.setToolTip(EDIT_RESOLUTION_TOOLTIP)
         set_button_weight(self._edit_button, ButtonWeight.FLAT)
         self._edit_button.clicked.connect(self.edit_resolution_requested)
@@ -220,6 +225,7 @@ class GenerationAreaToolPanel(FitToolPanel):
 
     def _frame_button(self, text: str, tooltip: str) -> QPushButton:
         button = QPushButton(text, self)
+        set_help_id(button, HelpIds.TOOL_GENERATION_AREA_PRESETS)
         button.setToolTip(tooltip)
         button.setSizePolicy(QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Fixed)
         return button

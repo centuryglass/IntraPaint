@@ -41,6 +41,8 @@ from intrapaint.config.config import ConfigRef
 from intrapaint.controller.image_generation.sd_adapters.controlnet_adapter import CONTROLNET_REUSE_IMAGE_CODE, \
     SavedControlNetUnit, needs_inpainting_mask, select_preprocessor
 from intrapaint.controller.image_generation.variation_sweep import ControlNetTarget, SweepValue
+from intrapaint.help.generated_help_ids import HelpIds
+from intrapaint.help.help_id import set_help_exempt, set_help_id
 from intrapaint.ui.ink_style import caution_color
 from intrapaint.ui.input_fields.check_box import CheckBox
 from intrapaint.ui.input_fields.number_field import NumberField
@@ -393,6 +395,7 @@ class ControlNetPanel(DockPanel):
         self._unit_section = section
         section.widget.set_header_visible(False)
         self._tab_bar = QTabBar()
+        set_help_id(self._tab_bar, HelpIds.PANEL_CONTROLNET_UNITS)
         self._tab_bar.setElideMode(Qt.TextElideMode.ElideRight)
         self._tab_bar.setUsesScrollButtons(False)
         self._tab_bar.setExpanding(False)
@@ -401,8 +404,10 @@ class ControlNetPanel(DockPanel):
         for _ in self._units:
             self._tab_bar.addTab('')
         self._unit_list = UnitList(len(self._units))
+        set_help_id(self._unit_list, HelpIds.PANEL_CONTROLNET_UNITS)
         self._unit_list.hide()
         self._enabled_checkbox = CheckBox()
+        set_help_id(self._enabled_checkbox, HelpIds.PANEL_CONTROLNET_ENABLED)
         self._enabled_checkbox.setText(ENABLED_CHECKBOX_LABEL)
         self._enabled_checkbox.setToolTip(ENABLED_CHECKBOX_TOOLTIP)
         self._skipped_note = QLabel(NOTE_SKIPPED)
@@ -420,6 +425,7 @@ class ControlNetPanel(DockPanel):
                 line.setForegroundRole(QPalette.ColorRole.PlaceholderText)
             summary_layout.addWidget(line)
         self._edit_settings_button = QPushButton(BUTTON_TEXT_EDIT_SETTINGS)
+        set_help_id(self._edit_settings_button, HelpIds.PANEL_CONTROLNET_ENABLED)
         self._edit_settings_button.setToolTip(BUTTON_TOOLTIP_EDIT_SETTINGS)
         self._edit_settings_row = _row(self._edit_settings_button, stretch_first=False)
         self._edit_settings_row.layout().addStretch()
@@ -435,12 +441,15 @@ class ControlNetPanel(DockPanel):
             Segment(SOURCE_GENERATION_AREA_VALUE, SOURCE_GENERATION_AREA, tooltip=SOURCE_GENERATION_AREA_TOOLTIP),
             Segment(SOURCE_IMAGE_FILE_VALUE, SOURCE_IMAGE_FILE, tooltip=SOURCE_IMAGE_FILE_TOOLTIP)
         ], DisplayMode.LABEL, combo_fallback=True)
+        set_help_id(self._image_source, HelpIds.PANEL_CONTROLNET_CONTROL_IMAGE, covers_children=True)
         limit_field_width(self._image_source)
         self._image_path_edit = QLineEdit()
+        set_help_id(self._image_path_edit, HelpIds.PANEL_CONTROLNET_CONTROL_IMAGE)
         self._image_path_edit.setPlaceholderText(IMAGE_PATH_PLACEHOLDER)
         self._image_path_edit.setMinimumWidth(self._image_path_edit.fontMetrics().averageCharWidth()
                                               * COMBO_MIN_CHARACTERS)
         self._browse_button = QPushButton(BUTTON_TEXT_BROWSE)
+        set_help_exempt(self._browse_button)
         self._browse_button.setToolTip(BUTTON_TOOLTIP_BROWSE)
         self._browse_button.setAccessibleName(BUTTON_TOOLTIP_BROWSE)
         self._browse_button.setFixedWidth(self._browse_button.minimumSizeHint().height())
@@ -455,10 +464,14 @@ class ControlNetPanel(DockPanel):
         section = ui.section(SECTION_TITLE_PREPROCESSOR, collapsible=True, priority=PREPROCESSOR_PRIORITY)
         self._preprocessor_section = section
         self._control_type_combobox = _shrinking_combo_box()
+        set_help_id(self._control_type_combobox, HelpIds.PANEL_CONTROLNET_CONTROL_TYPE)
         self._add_control_type_items()
         self._preprocessor_combobox = _shrinking_combo_box()
+        set_help_id(self._preprocessor_combobox, HelpIds.PANEL_CONTROLNET_PREPROCESSOR)
         self._model_combobox = _shrinking_combo_box()
+        set_help_id(self._model_combobox, HelpIds.PANEL_CONTROLNET_MODEL)
         self._preview_button = QPushButton(BUTTON_TEXT_PREVIEW)
+        set_help_id(self._preview_button, HelpIds.PANEL_CONTROLNET_PREPROCESSOR)
         self._preview_button.setToolTip(BUTTON_TOOLTIP_PREVIEW)
         preprocessor_row = _row(self._preprocessor_combobox, self._preview_button)
         limit_field_width(preprocessor_row)
@@ -481,8 +494,10 @@ class ControlNetPanel(DockPanel):
         self._px_perfect_checkbox: Optional[CheckBox] = None
         if self._show_webui_options:
             self._px_perfect_checkbox = CheckBox()
+            set_help_id(self._px_perfect_checkbox, HelpIds.PANEL_CONTROLNET_PIXEL_PERFECT)
             self._px_perfect_checkbox.setText(PX_PERFECT_CHECKBOX_LABEL)
             self._vram_checkbox = CheckBox()
+            set_help_id(self._vram_checkbox, HelpIds.PANEL_CONTROLNET_LOW_VRAM)
             self._vram_checkbox.setText(LOW_VRAM_LABEL)
             webui_pair = FieldPair(self._px_perfect_checkbox, self._vram_checkbox)
             for checkbox in (self._px_perfect_checkbox, self._vram_checkbox):

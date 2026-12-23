@@ -13,6 +13,7 @@ from PySide6.QtGui import QImage, QPixmap
 from PySide6.QtWidgets import QMessageBox, QFileDialog, QWidget, QStyle, QApplication
 
 from intrapaint.config.application_config import AppConfig
+from intrapaint.help.help_id import set_help_exempt
 from intrapaint.ui.ink_style import set_signal
 from intrapaint.ui.input_fields.check_box import CheckBox
 from intrapaint.ui.modal.modal_parent import modal_parent
@@ -267,6 +268,7 @@ def show_warning_dialog(parent: Optional[QWidget], title: str, message: str,
     messagebox.setIcon(QMessageBox.Icon.Warning)
     if reminder_config_key is not None:
         checkbox = CheckBox()
+        set_help_exempt(checkbox)
         checkbox.setText(CHECKBOX_MESSAGE_DO_NOT_WARN_AGAIN)
         assert app_config is not None
         checkbox.valueChanged.connect(lambda is_checked: app_config.set(reminder_config_key, not is_checked))
@@ -312,6 +314,7 @@ def request_confirmation(parent: Optional[QWidget], title: str, message: str,
     checkbox: Optional[CheckBox] = None
     if reminder_config_key is not None:
         checkbox = CheckBox()
+        set_help_exempt(checkbox)
         checkbox.setText(CHECKBOX_MESSAGE_DO_NOT_ASK_AGAIN if remember_confirm_only
                          else CHECKBOX_MESSAGE_REMEMBER_CHOICE)
         confirm_box.setCheckBox(checkbox)

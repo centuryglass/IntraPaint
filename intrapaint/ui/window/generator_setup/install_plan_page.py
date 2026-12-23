@@ -32,7 +32,7 @@ from intrapaint.controller.image_generation.backend_install.managed_comfyui impo
     INSTALL_PORT_KEY, PendingInstall, new_install_dict, next_install_dir, next_install_port, pending_install
 from intrapaint.controller.image_generation.hardware_fit import default_starter_model, figures_from_profile
 from intrapaint.help.generated_help_ids import HelpIds
-from intrapaint.help.help_id import set_help_id
+from intrapaint.help.help_id import set_help_exempt, set_help_id
 from intrapaint.ui.button_weight import ButtonWeight, set_button_weight
 from intrapaint.ui.widget.status_dot import warning_color
 from intrapaint.ui.window.generator_setup.backend_list_widgets import STRIP_MARGIN, StatusStrip, dim_label, \
@@ -166,13 +166,16 @@ class InstallPlanPage(QWidget):
         form = QFormLayout()
         location_row = QHBoxLayout()
         self.location_field = QLineEdit()
+        set_help_id(self.location_field, HelpIds.WINDOW_IMAGE_GENERATORS_INSTALL_LOCATION)
         self.location_field.setReadOnly(True)
         self.change_button = QPushButton(CHANGE_BUTTON)
+        set_help_exempt(self.change_button)
         self.change_button.clicked.connect(self._change_root)
         location_row.addWidget(self.location_field, stretch=1)
         location_row.addWidget(self.change_button)
         form.addRow(LOCATION_LABEL, location_row)
         self.accelerator_combo = QComboBox()
+        set_help_id(self.accelerator_combo, HelpIds.WINDOW_IMAGE_GENERATORS_ACCELERATOR)
         for accelerator in Accelerator:
             self.accelerator_combo.addItem(ACCELERATOR_LABELS[accelerator], accelerator)
         self.accelerator_combo.currentIndexChanged.connect(self._replan)
@@ -232,9 +235,11 @@ class InstallPlanPage(QWidget):
         footer = QHBoxLayout()
         footer.addStretch(1)
         self.back_button = QPushButton(BACK_BUTTON)
+        set_help_exempt(self.back_button)
         set_button_weight(self.back_button, ButtonWeight.FLAT)
         self.back_button.clicked.connect(self.back_requested)
         self.install_button = QPushButton(INSTALL_BUTTON)
+        set_help_exempt(self.install_button)
         set_button_weight(self.install_button, ButtonWeight.PRIMARY)
         self.install_button.clicked.connect(self._confirm)
         footer.addWidget(self.back_button)

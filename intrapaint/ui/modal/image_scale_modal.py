@@ -20,6 +20,8 @@ from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.controller.image_generation.sd_adapters.controlnet_adapter import (SavedControlNetUnit,
                                                                                    select_preprocessor)
+from intrapaint.help.generated_help_ids import HelpIds
+from intrapaint.help.help_id import set_help_id
 from intrapaint.ui.input_fields import geometry_block
 from intrapaint.ui.input_fields.check_box import CheckBox
 from intrapaint.ui.input_fields.field_factory import create_control_widget
@@ -197,6 +199,7 @@ class ImageScaleModal(QDialog):
 
         self._upscale_method_label = QLabel(LABEL_TEXT_BASIC_SCALING_DROPDOWN, self)
         self._upscale_method_dropdown = QComboBox(self)
+        set_help_id(self._upscale_method_dropdown, HelpIds.WINDOW_SCALE_IMAGE_METHOD)
         self._upscale_method_dropdown.currentIndexChanged.connect(self._scaling_method_changed)
         method_row = QWidget(self)
         method_layout = QHBoxLayout(method_row)
@@ -454,6 +457,7 @@ class ImageScaleModal(QDialog):
         self._ai_layout.addWidget(_cache_field(cache, Cache.SD_UPSCALING_STEP_COUNT))
         if len(self._tile_model_options) > 0 and len(self._tile_preprocessors) > 0 and self._tile_saved is not None:
             self._tile_model_dropdown = QComboBox(self)
+            set_help_id(self._tile_model_dropdown, HelpIds.WINDOW_SCALE_IMAGE_TILE_MODEL)
             self._tile_model_dropdown.setToolTip(CONTROLNET_TILE_MODEL_TOOLTIP)
             self._tile_model_dropdown.addItems(self._tile_model_options)
             tile_model = self._tile_saved.unit.model
@@ -498,6 +502,7 @@ class ImageScaleModal(QDialog):
             new_preprocessor_name: Optional[str] = None
             if self._tile_preprocessor_dropdown is None:
                 self._tile_preprocessor_dropdown = QComboBox(self)
+                set_help_id(self._tile_preprocessor_dropdown, HelpIds.WINDOW_SCALE_IMAGE_TILE_PREPROCESSOR)
                 preprocessor_names = [preprocessor.name for preprocessor in self._tile_preprocessors]
                 self._tile_preprocessor_dropdown.addItems(preprocessor_names)
                 preprocessor = self._tile_saved.unit.preprocessor

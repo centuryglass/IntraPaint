@@ -34,6 +34,10 @@ from PySide6.QtWidgets import (QApplication, QComboBox, QFormLayout, QLabel, QPl
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.config import Config, ConfigRef
+from intrapaint.config.key_config import KeyConfig
+from intrapaint.help.generated_help_ids import HelpIds
+from intrapaint.help.help_definitions import help_id_for_config_key
+from intrapaint.help.help_id import set_help_id
 from intrapaint.ui.ink_style import caution_color, caution_text_palette, set_primary_button
 from intrapaint.ui.input_fields.number_field import NumberField
 from intrapaint.ui.input_fields.seed_value_spinbox import SeedValueSpinbox
@@ -398,6 +402,7 @@ class StableDiffusionPanel(DockPanel):
         self.lcm_available_check: Optional[Callable[[], bool]] = None
 
         self._banner = DisabledBanner('', BANNER_FIX_TEXT)
+        set_help_id(self._banner.fix_button, help_id_for_config_key(KeyConfig.GENERATOR_SELECT_SHORTCUT))
         self._banner.fix_requested.connect(self.setup_requested)
         self._banner.hide()
         outer = self.layout()
@@ -474,11 +479,13 @@ class StableDiffusionPanel(DockPanel):
 
         # Prompt tools open existing windows. Each hides when it has nothing to show:
         self._lora_button = self._header_tool_button(BUTTON_TEXT_LORA, BUTTON_TOOLTIP_LORA, self.lora_requested)
+        set_help_id(self._lora_button, help_id_for_config_key(KeyConfig.LORA_SHORTCUT))
         self._styles_button: Optional[QPushButton] = None
         section.widget.add_header_widget(self._lora_button)
         if self._webui:
             self._styles_button = self._header_tool_button(BUTTON_TEXT_STYLES, BUTTON_TOOLTIP_STYLES,
                                                            self.styles_requested)
+            set_help_id(self._styles_button, help_id_for_config_key(KeyConfig.PROMPT_STYLE_SHORTCUT))
             section.widget.add_header_widget(self._styles_button)
 
         def _lora_update(models: list) -> None:
@@ -674,6 +681,7 @@ class StableDiffusionPanel(DockPanel):
         self.add_fit_item(FitItem(NOTE_PRIORITY), self._apply_note_form)
         # Tiling carries over between sessions, so the action block shows it while it is on:
         self._tiling_button = QPushButton(BUTTON_TEXT_TILING_ON)
+        set_help_id(self._tiling_button, help_id_for_config_key(Cache.WEBUI_TILING))
         self._tiling_button.setToolTip(BUTTON_TOOLTIP_TILING_ON)
         self._tiling_button.setFlat(True)
         self._tiling_button.clicked.connect(lambda: self._cache().set(Cache.WEBUI_TILING, False))
@@ -685,6 +693,7 @@ class StableDiffusionPanel(DockPanel):
         self._backend_label = QLabel(BACKEND_DESCRIPTION_WEBUI if self._webui else BACKEND_DESCRIPTION_COMFYUI)
         self._backend_label.setForegroundRole(QPalette.ColorRole.PlaceholderText)
         self._generate_button = SummaryButton(BUTTON_TEXT_GENERATE)
+        set_help_id(self._generate_button, help_id_for_config_key(KeyConfig.GENERATE_SHORTCUT))
         # Capped like the fields above it, so its right edge lines up with theirs in a wide side panel:
         limit_field_width(self._generate_button)
         self._generate_button.setToolTip(BUTTON_TOOLTIP_GENERATE)
@@ -782,13 +791,18 @@ class StableDiffusionPanel(DockPanel):
         more_layout.setContentsMargins(0, 0, 0, 0)
         self._describe_menu_button = self._add_more_button(MENU_TEXT_DESCRIBE, more_layout,
                                                               self.describe_signal)
+        set_help_id(self._describe_menu_button, HelpIds.PANEL_GENERATION_DESCRIBE)
         self._describe_menu_button.setToolTip(TOOLTIP_DESCRIBE)
         self._describe_menu_button.setVisible(self._webui)
         self._setup_menu_button = self._add_more_button(MENU_TEXT_SETUP, more_layout, self.setup_requested)
+        set_help_id(self._setup_menu_button, help_id_for_config_key(KeyConfig.GENERATOR_SELECT_SHORTCUT))
         self._settings_menu_button = self._add_more_button(MENU_TEXT_SETTINGS, more_layout, self.settings_requested)
+        set_help_id(self._settings_menu_button, help_id_for_config_key(KeyConfig.SETTINGS_SHORTCUT))
         self._lcm_menu_button = self._add_more_button(MENU_TEXT_LCM_MODE, more_layout, self.lcm_mode_requested)
+        set_help_id(self._lcm_menu_button, help_id_for_config_key(KeyConfig.LCM_MODE_SHORTCUT))
         self._clear_memory_menu_button = self._add_more_button(MENU_TEXT_CLEAR_MEMORY, more_layout,
                                                                self.clear_memory_requested)
+        set_help_id(self._clear_memory_menu_button, help_id_for_config_key(KeyConfig.CLEAR_MEMORY_SHORTCUT))
         self._clear_memory_menu_button.setToolTip(TOOLTIP_CLEAR_MEMORY)
         self._clear_memory_menu_button.setVisible(not self._webui)
         self.header.more_requested.connect(self._refresh_more_menu)

@@ -23,6 +23,8 @@ from intrapaint.config.cache import Cache
 from intrapaint.config.config import ConfigRef
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.tool_controller import ToolController
+from intrapaint.help.help_definitions import help_id_for_config_key
+from intrapaint.help.help_id import set_help_id
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.tools.base_tool import BaseTool
 from intrapaint.tools.context_pin_dragger import ContextPinDragger, context_pins_available
@@ -256,6 +258,7 @@ class NavigationPanel(ImagePanel):
             self._reset_glyph = GlyphButton(GlyphButton.RESET, BUTTON_TEXT_RESET_VIEW)
             self._reset_glyph.setParent(self._controls)
             for button in (self._reset_button, self._reset_glyph):
+                set_help_id(button, help_id_for_config_key(KeyConfig.RESET_VIEW_SHORTCUT))
                 assert isinstance(button.clicked, SignalInstance)
                 button.clicked.connect(self.image_viewer.reset_scale)
         self._body_layout.addWidget(self._controls)

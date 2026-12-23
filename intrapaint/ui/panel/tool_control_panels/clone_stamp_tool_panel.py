@@ -7,6 +7,8 @@ from PySide6.QtWidgets import QApplication, QCheckBox, QGridLayout, QWidget
 from intrapaint.config.application_config import AppConfig
 from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
+from intrapaint.help.help_definitions import help_id_for_config_key
+from intrapaint.help.help_id import set_help_id
 from intrapaint.ui.input_fields.field_factory import create_control_widget
 from intrapaint.ui.input_fields.number_field import NumberField
 from intrapaint.ui.input_fields.segmented_control import DisplayMode, Segment, SegmentedControl
@@ -60,6 +62,8 @@ class CloneStampToolPanel(StrokeToolPanel):
             [Segment(mode, cache.get_option_display(Cache.CLONE_STAMP_TOOL_SOURCE_MODE, mode))
              for mode in (SOURCE_MODE_FIXED_OFFSET, SOURCE_MODE_DYNAMIC_OFFSET, SOURCE_MODE_STATIC)],
             display_mode=DisplayMode.LABEL, combo_fallback=True, parent=self)
+        set_help_id(self._source_mode_control, help_id_for_config_key(Cache.CLONE_STAMP_TOOL_SOURCE_MODE),
+                    covers_children=True)
         self._source_mode_control.set_value(cache.get(Cache.CLONE_STAMP_TOOL_SOURCE_MODE))
 
         def _mode_changed(mode: str) -> None:
