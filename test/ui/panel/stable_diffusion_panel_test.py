@@ -21,7 +21,7 @@ from intrapaint.ui.panel.generators.stable_diffusion_panel import (NOTE_IMG2IMG,
                                                             SECTION_TITLE_PROMPT, SECTION_TITLE_SAMPLING,
                                                             SECTION_TITLE_SIZE, StableDiffusionPanel)
 from intrapaint.ui.panel.generators.field_pair import FieldPair
-from intrapaint.ui.panel.generators.variation_hook import MENU_TEXT_TEST_VARIATIONS
+from intrapaint.ui.panel.generators.variation_hook import MENU_TEXT_TEST_VARIATIONS, MENU_TEXT_TEST_VARIATIONS_BLOCKED
 from intrapaint.ui.panel.generators.webui_advanced_controls import (SUMMARY_RESTORE_FACES, SUMMARY_TILING,
                                                                     VARIATION_OFF, WebUIAdvancedControls)
 from intrapaint.ui.widget.panel_section import PanelSection
@@ -89,11 +89,23 @@ class StableDiffusionPanelTest(IntraPaintTestCase):
 
         # pylint: disable=protected-access
         for field in (self.panel._cfg_scale_field, self.panel._steps_field, self.panel._denoising_field,
-                      self.panel._clip_skip_field, self.panel._sampler_combobox,
+                      self.panel._clip_skip_field, self.panel._sampler_combobox, self.panel._model_combobox,
                       self.panel._masked_content_combobox):
             self.assertEqual(field.contextMenuPolicy(), Qt.ContextMenuPolicy.CustomContextMenu)
-        for field in (self.panel._batch_size_field, self.panel._model_combobox, self.panel._resolution_rule_combobox):
+        for field in (self.panel._batch_size_field, self.panel._resolution_rule_combobox):
             self.assertNotEqual(field.contextMenuPolicy(), Qt.ContextMenuPolicy.CustomContextMenu)
+
+    def test_blocked_sweep_shows_a_disabled_entry(self) -> None:
+        """A target with a blocked reason shows the entry disabled with the reason, and others still show no menu."""
+        hook = self.panel.variation_hook
+        hook.available_check = lambda _key: False
+        hook.blocked_reason = lambda key: 'ComfyUI only' if key == Cache.SD_MODEL else None
+        self.assertIsNone(hook.build_menu(Cache.GUIDANCE_SCALE, 'CFG scale'))
+        menu = hook.build_menu(Cache.SD_MODEL, 'Model')
+        assert menu is not None
+        self.assertEqual([(action.text(), action.isEnabled()) for action in menu.actions()],
+                         [(MENU_TEXT_TEST_VARIATIONS_BLOCKED.format(reason='ComfyUI only'), False)])
+        menu.deleteLater()
 
     def test_rarely_used_sections_start_collapsed(self) -> None:
         """Prompt, Mask and Sampling start open, and Size and batch and Advanced start collapsed."""

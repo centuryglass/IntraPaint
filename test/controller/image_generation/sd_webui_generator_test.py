@@ -4,6 +4,7 @@ See sd_generator_test_case.py for how the snapshots work.
 """
 import json
 import copy
+from types import SimpleNamespace
 from typing import Any
 from unittest import mock
 from unittest.mock import MagicMock
@@ -21,7 +22,8 @@ from intrapaint.config.saved_backends import BackendTarget, KIND_WEBUI, SavedBac
 from intrapaint.controller.image_generation.sd_adapters.controlnet_adapter import SavedControlNetUnit
 from intrapaint.controller.image_generation.sd_adapters.soft_inpainting_adapter import save_parameter_defs, save_value
 from intrapaint.controller.image_generation.sd_webui_generator import SDWebUIGenerator, AUTH_ERROR_MESSAGE
-from intrapaint.controller.image_generation.variation_sweep import ControlNetTarget, SweepValue, VariationSweep
+from intrapaint.controller.image_generation.variation_sweep import SWEEP_BLOCKED_BACKEND, ControlNetTarget, \
+    SweepValue, VariationSweep
 from intrapaint.util.shared_constants import EDIT_MODE_TXT2IMG, EDIT_MODE_IMG2IMG, EDIT_MODE_INPAINT
 from test.controller.image_generation.fake_sd_backend import FakeResponse, image_to_base64_png
 from test.controller.image_generation.sd_generator_test_case import SdGeneratorTestCase, TEST_SEED, \
@@ -419,6 +421,14 @@ class SDWebUIGeneratorTest(SdGeneratorTestCase):
             self.cache.set(Cache.EDIT_MODE, edit_mode)
             self.assertIn(Cache.SAMPLING_METHOD, self.generator.sweep_keys())
             self.assertEqual(Cache.MASKED_CONTENT in self.generator.sweep_keys(), edit_mode == EDIT_MODE_INPAINT)
+
+    def test_model_sweep_is_blocked(self) -> None:
+        """The WebUI switches its model on the server, so the model is never swept, and the reason names ComfyUI."""
+        assert isinstance(self.generator, SDWebUIGenerator)
+        self.cache.update_options(Cache.SD_MODEL, ['first', 'second'])
+        with mock.patch.object(SDWebUIGenerator, '_session', new=SimpleNamespace(generating=False)):
+            self.assertFalse(self.generator.can_sweep(Cache.SD_MODEL))
+        self.assertEqual(self.generator.sweep_blocked_reason(Cache.SD_MODEL), SWEEP_BLOCKED_BACKEND)
 
     def test_variations_give_every_value_the_same_seeds(self) -> None:
         """Several images per value make one batch per value, each starting from the sweep's seed."""

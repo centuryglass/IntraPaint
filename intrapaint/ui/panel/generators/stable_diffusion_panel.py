@@ -182,13 +182,14 @@ def config_slider_field(config: Config, key: str, parent: Optional[QWidget] = No
 
 
 def option_combo_box(config: Config, key: str, parent: Optional[QWidget] = None,
-                     variation_hook: Optional[VariationHook] = None) -> QWidget:
-    """Returns the config value's control widget, with "Test variations..." if `variation_hook` is given. A combo box
-    shrinks below its longest option, so a long model or sampler name can't widen the panel."""
+                     variation_hook: Optional[VariationHook] = None, label: Optional[str] = None) -> QWidget:
+    """Returns the config value's control widget, with "Test variations..." if `variation_hook` is given. `label` names
+    the value in a test variations run, and defaults to the config value's label. A combo box shrinks below its longest
+    option, so a long model or sampler name can't widen the panel."""
     control = create_control_widget(config, key)
     control.setParent(parent)
     if variation_hook is not None:
-        variation_hook.install(control, key, normalize_row_label(config.get_label(key)))
+        variation_hook.install(control, key, normalize_row_label(config.get_label(key)) if label is None else label)
     if isinstance(control, QComboBox):
         control.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         control.setMinimumContentsLength(8)
@@ -457,7 +458,8 @@ class StableDiffusionPanel(DockPanel):
         self._prompt_divider.hide()
         # Model sits here and not in the action block, so a wheel turned over denoising strength can't change it by a
         # near miss:
-        self._model_combobox = option_combo_box(cache, Cache.SD_MODEL)
+        self._model_combobox = option_combo_box(cache, Cache.SD_MODEL, variation_hook=self.variation_hook,
+                                                label=LABEL_MODEL)
         assert isinstance(self._model_combobox, QComboBox)
         self._model_combobox.setPlaceholderText(PLACEHOLDER_NO_MODELS)
         self._model_combobox.activated.connect(self._emit_model_chosen)

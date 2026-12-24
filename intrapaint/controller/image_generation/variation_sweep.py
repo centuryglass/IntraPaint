@@ -29,6 +29,10 @@ def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
 
 OPTION_CAPTION = _tr('{parameter} {value}', 'Test variations option caption, such as "CFG scale 7.5"')
 
+# Why the model dropdown's "Test variations..." entry is disabled, shown in parentheses after its text:
+SWEEP_BLOCKED_ONE_MODEL = _tr('needs more than one model')
+SWEEP_BLOCKED_BACKEND = _tr('ComfyUI only')
+
 # The most images one sweep may generate, counting every value's images:
 MAX_SWEEP_IMAGES = 32
 
@@ -68,6 +72,15 @@ def sweep_values(start: int | float, end: int | float, count: int, step: int | f
         if rounded not in values:
             values.append(rounded)
     return tuple(values)
+
+
+def model_sweep_blocked_reason(backend_sweeps_models: bool, model_count: int) -> Optional[str]:
+    """Returns why a model sweep can't start, given the backend and how many models it lists, or None if it can."""
+    if not backend_sweeps_models:
+        return SWEEP_BLOCKED_BACKEND
+    if model_count < 2:
+        return SWEEP_BLOCKED_ONE_MODEL
+    return None
 
 
 def resolve_seed(seed: int | str) -> int:

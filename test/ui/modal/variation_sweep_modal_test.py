@@ -1,13 +1,13 @@
 """Tests the test variations popups' fields, limit and Enter handling without opening them."""
 from PySide6.QtCore import QEvent, Qt
 from PySide6.QtGui import QKeyEvent
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QLabel
 from sd_backend_client import ControlNetModel, ControlNetPreprocessor, ControlNetUnit, ParameterDef, PreprocessorParams
 
 from intrapaint.config.cache import Cache
 from intrapaint.controller.image_generation.variation_sweep import MAX_SWEEP_IMAGES, ControlNetTarget
-from intrapaint.ui.modal.variation_sweep_modal import DEFAULT_VALUE_COUNT, OPTION_OFF, OPTION_ON, OptionSweepModal, \
-    SweepPopup, VariationSweepModal, parameter_popup, variation_popup
+from intrapaint.ui.modal.variation_sweep_modal import DEFAULT_VALUE_COUNT, DESCRIPTION_MODEL_LOADING, OPTION_OFF, \
+    OPTION_ON, OptionSweepModal, SweepPopup, VariationSweepModal, parameter_popup, variation_popup
 from intrapaint.ui.panel.controlnet_panel import unit_sweep_parameter
 from test.base_test_case import IntraPaintTestCase
 
@@ -149,6 +149,20 @@ class OptionSweepModalTest(IntraPaintTestCase):
         sweep = modal.sweep()
         assert sweep is not None
         self.assertEqual(sweep.values, ('fill', 'latent nothing'))
+
+    def test_model_popup_warns_about_loading(self) -> None:
+        """Only the model's popup has the load time note, and a model name's & is shown as typed."""
+        self.cache.update_options(Cache.SD_MODEL, ['a&b.safetensors', 'c.safetensors'])
+        self.cache.set(Cache.SD_MODEL, 'c.safetensors')
+        modal = self._modal(Cache.SD_MODEL, 'Model')
+        self.assertIn(DESCRIPTION_MODEL_LOADING, [label.text() for label in modal.findChildren(QLabel)])
+        self.assertEqual([box.text() for box in modal.option_boxes()], ['a&&b.safetensors', 'c.safetensors'])
+        modal.set_checked(['a&b.safetensors', 'c.safetensors'])
+        sweep = modal.sweep()
+        assert sweep is not None
+        self.assertEqual(sweep.values, ('a&b.safetensors', 'c.safetensors'))
+        sampler_modal = self._modal()
+        self.assertNotIn(DESCRIPTION_MODEL_LOADING, [label.text() for label in sampler_modal.findChildren(QLabel)])
 
     def test_only_checked_options_run_in_option_order(self) -> None:
         """The run tests the checked options in option order, and Generate names the image count."""
