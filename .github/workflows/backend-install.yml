@@ -29,6 +29,10 @@ jobs:
       matrix:
         # The manifest's uv builds: windows-x86_64, linux-x86_64 and macos-aarch64 (macos-latest is Apple Silicon).
         # linux-aarch64 has no free hosted runner here.
+        # The macos-latest job often never starts: GitHub has few free macOS runners, and cancels a job that gets none
+        # after about 15 minutes. The run then shows as failed, and the job as cancelled with no steps and the
+        # annotation "The job was not acquired by Runner". That says nothing about the install, so it needs no fix or
+        # issue. A macOS job that ran steps and failed is a real failure.
         os: [ubuntu-latest, windows-latest, macos-latest]
     defaults:
       run:
