@@ -107,14 +107,12 @@ def stop() -> None:
     gc.collect()
 
 
-def collect() -> None:
-    """Collects cycles, counts the PySide wrappers they hold, and frees them.
+def _tally_garbage() -> None:
+    """Counts the wrappers and project functions in `gc.garbage`.
 
-    Wrappers in the garbage are still alive until this returns, so code that counts live wrappers runs after it.
+    The loop stays in its own function so its variables are gone before `collect` frees the garbage. A reference to one
+    item keeps that item's whole cycle alive, and the next collection counts any wrapper the cycle holds.
     """
-    debug_flags = gc.get_debug()
-    gc.collect()
-    gc.set_debug(0)
     for obj in gc.garbage:
         # type() rather than isinstance, which a mock with a Qt spec passes:
         if issubclass(type(obj), TRACKED_TYPES):
@@ -123,6 +121,17 @@ def collect() -> None:
             name = _describe_function(obj)
             if name is not None:
                 _tally.functions[name] += 1
+
+
+def collect() -> None:
+    """Collects cycles, counts the PySide wrappers they hold, and frees them.
+
+    Wrappers in the garbage are still alive until this returns, so code that counts live wrappers runs after it.
+    """
+    debug_flags = gc.get_debug()
+    gc.collect()
+    gc.set_debug(0)
+    _tally_garbage()
     if gc.garbage:
         gc.garbage.clear()
         gc.collect()
