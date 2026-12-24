@@ -536,10 +536,10 @@ class TestUnsavedChanges(ImageIOTestCase):
         self.image_stack.create_layer('edit')
         save_path = os.path.join(self.temp_dir.name, 'chosen.ora')
         with patch(self.CHOICE, return_value=UNSAVED_SAVE) as choice, \
-                patch('intrapaint.controller.image_io.open_image_file', return_value=save_path):
+                patch('intrapaint.controller.image_io.open_image_file', return_value=save_path) as open_file:
             self.assertTrue(self.image_io.confirm_unsaved_changes('Quit without saving'))
         self.assertEqual(choice.call_args.args[1], UNTITLED_FILE_NAME)
-        self._forget_calls(choice)
+        self._forget_calls(choice, open_file)
         self.assertTrue(os.path.isfile(save_path))
         self.assertTrue(self.undo_stack.is_clean())
 
