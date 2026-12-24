@@ -37,6 +37,7 @@ from intrapaint.ui.panel.layer_ui.layer_row import (ROW_SPACING, SELECTION_STRIP
                                                     LayerThumbnail, selection_stripe_color)
 from intrapaint.ui.widget.disabled_banner import DisabledBanner
 from intrapaint.ui.widget.elided_label import ElidedLabel
+from intrapaint.undo_actions import UndoAction
 
 # The QCoreApplication.translate context for strings in this file
 TR_ID = 'ui.panel.layer_ui.layer_properties'
@@ -52,8 +53,6 @@ OPACITY_TOOLTIP = _tr('Layer opacity')
 LAYER_LOCKED_MESSAGE = _tr('"{layer_name}" is locked')
 UNLOCK_BUTTON_TEXT = _tr('Unlock')
 
-OPACITY_UNDO_GESTURE = 'LayerProperties.opacity'
-UNLOCK_UNDO_ACTION = 'LayerProperties.unlock_selection'
 # The blend mode box's minimum width in characters, enough to read a short mode name. Mode and opacity share a row only
 # while the box keeps it:
 MODE_BOX_MIN_CHARS = 8
@@ -257,7 +256,7 @@ class LayerProperties(QWidget):
 
     def _unlock_slot(self) -> None:
         lockers, _ = self._selection_lockers()
-        with self._image_stack.undo_stack.combining_actions(UNLOCK_UNDO_ACTION):
+        with self._image_stack.undo_stack.combining_actions(UndoAction.UNLOCK_SELECTED_LAYERS):
             for locker in lockers:
                 locker.locked = False
 
@@ -280,7 +279,7 @@ class LayerProperties(QWidget):
         self._show_opacity(opacity)
 
     def _opacity_drag_started_slot(self) -> None:
-        self._image_stack.undo_stack.begin_gesture(OPACITY_UNDO_GESTURE)
+        self._image_stack.undo_stack.begin_gesture(UndoAction.LAYER_OPACITY_DRAG)
 
     def _opacity_drag_finished_slot(self) -> None:
         self._image_stack.undo_stack.end_gesture()

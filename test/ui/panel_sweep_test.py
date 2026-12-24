@@ -55,6 +55,7 @@ SWEEP_SCENE_NAMES = (
     'layers_panel',
     'color_panel',
     'navigation_panel',
+    'history_panel',
     'sd_webui_panel',
     'sd_comfyui_panel',
     'glid_panel',

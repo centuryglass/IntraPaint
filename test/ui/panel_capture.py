@@ -35,6 +35,7 @@ from intrapaint.ui.layout.panel_fit import (HYSTERESIS, FitContent, Orientation,
                                             has_own_side_width, scroll_extent, side_column_max_width)
 from intrapaint.ui.widget.panel_section import PanelSection
 from intrapaint.ui.dock.dock_registry import DOCK_SPECS, DockID
+from intrapaint.undo_actions import UndoAction
 from intrapaint.util.application_state import AppStateTracker
 
 if TYPE_CHECKING:
@@ -797,9 +798,21 @@ def _add_sample_layers(controller: 'AppController') -> None:
         image_stack.active_layer = shading
 
 
+def _add_sample_history(controller: 'AppController') -> None:
+    """Replaces the undo history with named steps, the last two of them undone."""
+    # pylint: disable=protected-access
+    undo_stack = controller._image_stack.undo_stack
+    undo_stack.clear()
+    for action in (UndoAction.CREATE_LAYER, UndoAction.BRUSH_STROKE, UndoAction.SELECTED_LAYERS_BLEND_MODE,
+                   UndoAction.CHANGE_SELECTION, UndoAction.APPLY_GENERATED_IMAGE, UndoAction.MERGE_LAYER_DOWN):
+        undo_stack.commit_action(lambda: None, lambda: None, action)
+    undo_stack.jump_to(4)
+
+
 # Setup a dock panel scene runs on the controller before the panel is captured:
 _DOCK_SCENE_SETUP: dict[DockID, Callable[['AppController'], None]] = {
     DockID.LAYERS: _add_sample_layers,
+    DockID.HISTORY: _add_sample_history,
 }
 
 

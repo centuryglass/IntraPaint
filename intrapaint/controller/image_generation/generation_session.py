@@ -21,6 +21,7 @@ from intrapaint.controller.image_generation.result_patch import make_exact_resul
 from intrapaint.controller.image_generation.variation_sweep import VariationSweep
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.image.layers.layer import Layer
+from intrapaint.undo_actions import UndoAction
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_LOADING
 from intrapaint.util.async_task import AsyncTask
 from intrapaint.util.visual.image_format_utils import save_image
@@ -403,7 +404,7 @@ class GenerationSession(QObject):
         wouldn't display the option correctly. See `blocking_result`.
         """
         area = self.current.generation_area
-        with self._image_stack.undo_stack.combining_actions('GenerationSession.send_to_new_layer'):
+        with self._image_stack.undo_stack.combining_actions(UndoAction.GENERATED_IMAGE_TO_LAYER):
             new_layer = self._image_stack.create_layer(layer_name=layer_name)
             if blocking_result(new_layer, area) is not ApplyResult.APPLIED:
                 self._image_stack.remove_layer(new_layer)

@@ -21,6 +21,7 @@ from intrapaint.image.layers.layer_group import LayerGroup
 from intrapaint.tools.base_tool import BaseTool
 from intrapaint.ui.input_fields.fill_style_combo_box import FillStyleComboBox
 from intrapaint.ui.panel.tool_control_panels.fill_tool_panel import FillToolPanel
+from intrapaint.undo_actions import UndoAction
 from intrapaint.util.shared_constants import RESOURCES_DIR
 from intrapaint.util.shared_text import COLOR_PICK_HINT
 from intrapaint.util.visual.gradient import Gradient
@@ -142,7 +143,8 @@ class FillTool(BaseTool):
             painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceOver)
             painter.drawImage(0, 0, fill_layer)
             painter.end()
-            layer.image = layer_image
+            with self._image_stack.undo_stack.combining_actions(UndoAction.COLOR_FILL):
+                layer.image = layer_image
             return True
         return False
 

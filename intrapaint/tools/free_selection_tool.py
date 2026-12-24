@@ -17,6 +17,7 @@ from intrapaint.ui.graphics_items.path_creation_item import PathCreationItem
 from intrapaint.ui.graphics_items.temp_dashed_line_item import TempDashedLineItem
 from intrapaint.ui.image_viewer import ImageViewer
 from intrapaint.ui.panel.tool_control_panels.free_selection_panel import FreeSelectionPanel
+from intrapaint.undo_actions import UndoAction
 from intrapaint.util.shared_constants import RESOURCES_DIR
 from intrapaint.util.visual.selection_mode import selection_mode_for_gesture, stored_selection_mode
 from intrapaint.util.visual.key_hint_text import rich_text_key_hints
@@ -114,7 +115,7 @@ class FreeSelectionTool(BaseTool):
         bounds = polygon.boundingRect().toAlignedRect()
         bounds.translate(-layer_pos.x(), -layer_pos.y())
         bounds = bounds.intersected(layer.bounds)
-        with self._image_stack.undo_stack.combining_actions('FreeSelectionTool._close_and_select'):
+        with self._image_stack.undo_stack.combining_actions(UndoAction.FREE_SELECTION):
             self._path_item.clear_points()
             if bounds.isEmpty() and mode.keeps_unrelated_content:
                 return

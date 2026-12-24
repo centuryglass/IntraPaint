@@ -44,6 +44,9 @@
     "panel.generation.describe": {
         "title": "Describe"
     },
+    "panel.history": {
+        "title": "History"
+    },
     "panel.layers": {
         "title": "Layers"
     },

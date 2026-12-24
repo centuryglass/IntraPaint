@@ -12,6 +12,7 @@ from intrapaint.config.application_config import AppConfig
 from intrapaint.config.config import ConfigRef
 from intrapaint.image.layers.image_layer import ImageLayer
 from intrapaint.image.undo_size import held_buffers
+from intrapaint.undo_actions import UndoAction
 from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.image_utils import NpAnyArray
 from intrapaint.util.visual.selection_mode import SelectionMode
@@ -302,13 +303,13 @@ class SelectionLayer(ImageLayer):
         """Selects the entire image."""
         mask = TiledMask(self._mask.size)
         mask.fill(FULL_VALUE)
-        self._commit_mask(mask, 'SelectionLayer.select_all')
+        self._commit_mask(mask, UndoAction.SELECT_ALL)
 
     def invert_selection(self) -> None:
         """Select all unselected areas, and unselect all selected areas."""
         mask = self._mask.copy()
         mask.invert()
-        self._commit_mask(mask, 'SelectionLayer.invert_selection')
+        self._commit_mask(mask, UndoAction.INVERT_SELECTION)
 
     def grow_or_shrink_selection(self, num_pixels: int) -> None:
         """Expand the selection outwards a given amount, or shrink it if num_pixels is negative.
@@ -320,13 +321,13 @@ class SelectionLayer(ImageLayer):
             mask.grow(num_pixels)
         elif num_pixels < 0:
             mask.shrink(-num_pixels)
-        self._commit_mask(mask, 'SelectionLayer.grow_or_shrink_selection')
+        self._commit_mask(mask, UndoAction.RESIZE_SELECTION)
 
     def clear(self, save_to_undo_history: bool = True) -> None:
         """Deselects everything."""
         cleared = TiledMask(self._mask.size)
         if save_to_undo_history:
-            self._commit_mask(cleared, 'SelectionLayer.clear')
+            self._commit_mask(cleared, UndoAction.CLEAR_SELECTION)
         else:
             self._set_mask(cleared)
 
@@ -365,7 +366,7 @@ class SelectionLayer(ImageLayer):
                 else:
                     result = current & shape
             mask.write(clipped, _alpha8_image(result))
-        self._commit_mask(mask, 'SelectionLayer.compose')
+        self._commit_mask(mask, UndoAction.CHANGE_SELECTION)
 
     def compose_path(self, path: QPainterPath, mode: SelectionMode) -> None:
         """Combines a path, in layer coordinates, with the selection as one undo step, as `compose` does."""
@@ -452,7 +453,7 @@ class SelectionLayer(ImageLayer):
         self.invalidate_pixmap()
         self.signal_content_changed(self.bounds)
 
-    def _commit_mask(self, mask: TiledMask, action_name: str) -> None:
+    def _commit_mask(self, mask: TiledMask, action_type: UndoAction) -> None:
         """Replaces the mask with a new one of the same size as one undo step."""
         previous = self._mask.copy()
 
@@ -463,7 +464,7 @@ class SelectionLayer(ImageLayer):
             self._restore_snapshot(old_mask)
 
         buffers = held_buffers(mask, previous)
-        self.undo_stack.commit_action(_apply, _undo, action_name, done_buffers=buffers, undone_buffers=buffers)
+        self.undo_stack.commit_action(_apply, _undo, action_type, done_buffers=buffers, undone_buffers=buffers)
 
     def adjust_local_bounds(self, relative_bounds: QRect, register_to_undo_history: bool = True) -> None:
         """Crops or extends the mask to relative_bounds, as `ImageLayer.adjust_local_bounds` does, copying only the
@@ -485,7 +486,7 @@ class SelectionLayer(ImageLayer):
             self._restore_snapshot(old_mask, off)
 
         buffers = held_buffers(resized, previous)
-        self.undo_stack.commit_action(_resize, _restore, 'ImageLayer.adjust_local_bounds', done_buffers=buffers,
+        self.undo_stack.commit_action(_resize, _restore, UndoAction.LAYER_BOUNDS, done_buffers=buffers,
                                       undone_buffers=buffers)
 
     def _transformed_image_is_smooth(self, transform: QTransform) -> bool:

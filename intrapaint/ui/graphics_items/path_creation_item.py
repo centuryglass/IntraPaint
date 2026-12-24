@@ -8,6 +8,7 @@ from PySide6.QtWidgets import QGraphicsScene, QStyleOptionGraphicsItem, QWidget
 from intrapaint.config.application_config import AppConfig
 from intrapaint.ui.graphics_items.animated_dash_item import AnimatedDashItem
 from intrapaint.ui.graphics_items.transform_handle import TransformHandle
+from intrapaint.undo_actions import UndoAction
 from intrapaint.undo_stack import UndoStack, UndoStackRef
 
 PEN_WIDTH = 4
@@ -81,7 +82,7 @@ class PathCreationItem(AnimatedDashItem):
             if len(self._handles) > 0:
                 idx = self.count - 1
                 self._remove_handle(idx)
-        self._undo_stack().commit_action(_add_handle, _remove_handle, 'PathCreationItem.add_point')
+        self._undo_stack().commit_action(_add_handle, _remove_handle, UndoAction.ADD_PATH_POINT)
 
     def clear_points(self) -> None:
         """Removes all points, saving the change to the undo history."""
@@ -96,7 +97,7 @@ class PathCreationItem(AnimatedDashItem):
         def _restore() -> None:
             for point in point_list:
                 self._add_handle(point)
-        self._undo_stack().commit_action(_clear, _restore, 'PathCreationItem.clear_points')
+        self._undo_stack().commit_action(_clear, _restore, UndoAction.CLEAR_PATH_POINTS)
 
     def last_point(self) -> Optional[QPointF]:
         """Returns the last point in the list"""

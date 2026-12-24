@@ -21,6 +21,7 @@ from intrapaint.image.layers.non_destructive_layer import NonDestructiveLayer
 from intrapaint.image.layers.transform_layer import TransformLayer
 from intrapaint.image.undo_size import held_buffers
 from intrapaint.ui.modal.image_filter_modal import ImageFilterModal
+from intrapaint.undo_actions import UndoAction
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING
 from intrapaint.util.async_task import AsyncTask
 from intrapaint.util.parameter import Parameter
@@ -336,7 +337,8 @@ class ImageFilter:
                         updated_layer.set_image(image)
 
             buffers = held_buffers(*source_images.values(), *updated_layer_images.values())
-            self._image_stack.undo_stack.commit_action(_apply_filters, _undo_filters, 'ImageFilter.apply_filters',
+            self._image_stack.undo_stack.commit_action(_apply_filters, _undo_filters, UndoAction.FILTER,
+                                                       label=self.get_name(),
                                                        done_buffers=buffers, undone_buffers=buffers)
 
         task.finish_signal.connect(_finish)

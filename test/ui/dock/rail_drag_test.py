@@ -249,13 +249,13 @@ class RailDragTest(IntraPaintTestCase):
         self.assertFalse(window.rail_drag.marker.isVisible())
         _send(color_button, QEvent.Type.MouseButtonRelease, start, LEFT, NO_BUTTON)
         self.assertTrue(window.dock(DockID.COLOR).isHidden())
-        self.assertEqual(self._rail_order(1), window.lower_docks)
+        self.assertEqual(self._rail_order(1), [dock for dock in window.lower_docks if not dock.is_removed])
 
     def test_drag_within_its_group_reorders_it_and_opens_the_new_first_dock(self) -> None:
         """Dragging the open first dock's button just past the second one's middle swaps them, and the second dock
         opens in its place, at its size."""
         window = self.window
-        layers, color, navigation = window.lower_docks
+        layers, color, navigation, _history = window.lower_docks
         layers_geometry = layers.geometry()
         layers_button = self._button(layers)
         past_color = self._center(self._button(color)) + QPoint(0, 2)
@@ -274,7 +274,7 @@ class RailDragTest(IntraPaintTestCase):
     def test_drag_to_the_front_of_its_group_opens_the_dock(self) -> None:
         """A closed dock's button dragged before its group's first button moves to the front and opens."""
         window = self.window
-        layers, color, navigation = window.lower_docks
+        layers, color, navigation, _history = window.lower_docks
         navigation_button = self._button(navigation)
         before_layers = self._button(layers).mapToGlobal(QPoint(self._button(layers).width() // 2, 1))
         self._drag(navigation_button, self._center(navigation_button) + QPoint(0, -DRAG_DISTANCE), before_layers)
@@ -285,7 +285,7 @@ class RailDragTest(IntraPaintTestCase):
     def test_clicking_a_closed_dock_moves_its_button_to_the_front_of_its_group(self) -> None:
         """Opening a closed dock from its button puts the button first in its group, ahead of the closed dock."""
         window = self.window
-        layers, color, navigation = window.lower_docks
+        layers, color, navigation, _history = window.lower_docks
         self._button(navigation).click()
         self._activate()
         self.assertEqual(self._rail_order(1), [navigation, layers, color])
@@ -328,7 +328,7 @@ class RailDragTest(IntraPaintTestCase):
         window = self.window
         # Qt animates docks into place on the event loop, which tests don't run:
         window.setAnimated(False)
-        layers, color, navigation = window.lower_docks
+        layers, color, navigation, _history = window.lower_docks
         layers_geometry = layers.geometry()
         outside = window.mapToGlobal(QPoint(300, 300))
         self._hand_off(layers, outside)
@@ -345,7 +345,7 @@ class RailDragTest(IntraPaintTestCase):
         window = self.window
         # Qt animates docks into place on the event loop, which tests don't run:
         window.setAnimated(False)
-        layers, color, _navigation = window.lower_docks
+        layers, color, _navigation, _history = window.lower_docks
         layers_geometry = layers.geometry()
         outside = window.mapToGlobal(QPoint(300, 300))
         self._hand_off(color, outside)

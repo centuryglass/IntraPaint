@@ -48,6 +48,7 @@ from intrapaint.ui.input_fields.geometry_block import HEIGHT, WIDTH, X, Y, Geome
 from intrapaint.ui.layout.panel_fit import REQUIRED, FitItem, FitPlanner, Orientation, Placement
 from intrapaint.ui.panel.tool_control_panels.fit_tool_panel import FitToolPanel
 from intrapaint.ui.widget.panel_section import PanelSection
+from intrapaint.undo_actions import UndoAction
 from intrapaint.util.layout import clear_grid
 from intrapaint.util.generation_area_utils import (RESOLUTION_RULE_MANUAL, full_image_frame, square_frame,
                                                    recent_frames, parse_size, size_to_str, previous_frame)
@@ -85,7 +86,6 @@ RESOLUTION_SUMMARY = _tr('{resolution}, {rule}')
 EDIT_RESOLUTION_TEXT = _tr('Edit')
 EDIT_RESOLUTION_TOOLTIP = _tr('Change the resolution and resolution rule in the Image generation panel.')
 
-UNDO_GESTURE = 'GenerationAreaToolPanel.drag'
 RECENT_FRAME_COUNT = 4
 GRID_COLUMNS = 2
 SECTION_SPACING = 10
@@ -354,7 +354,7 @@ class GenerationAreaToolPanel(FitToolPanel):
             self._applying_area = None
 
     def _drag_started(self) -> None:
-        self._image_stack.undo_stack.begin_gesture(UNDO_GESTURE)
+        self._image_stack.undo_stack.begin_gesture(UndoAction.GENERATION_AREA_PANEL_DRAG)
 
     def _drag_finished(self) -> None:
         self._image_stack.undo_stack.end_gesture()

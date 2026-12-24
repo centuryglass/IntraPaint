@@ -13,6 +13,7 @@ from intrapaint.image.composite_mode import CompositeMode
 from intrapaint.image.layers.transform_layer import TransformLayer
 from intrapaint.image.undo_size import held_buffers
 from intrapaint.ui.modal.modal_utils import show_error_dialog
+from intrapaint.undo_actions import UndoAction
 from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.image_utils import (image_content_bounds, create_transparent_image,
                                                 image_data_as_numpy_8bit, image_data_as_numpy_8bit_readonly,
@@ -80,7 +81,7 @@ class ImageLayer(TransformLayer):
             self._alpha_locked = locked
             self.alpha_lock_changed.emit(self, locked)
 
-        self.undo_stack.commit_action(_update_lock, _undo, 'intrapaint.layers.image_layer.alpha_locked')
+        self.undo_stack.commit_action(_update_lock, _undo, UndoAction.LAYER_ALPHA_LOCKED)
 
     @contextmanager
     def with_alpha_lock_disabled(self) -> Generator[None, None, None]:
@@ -136,7 +137,7 @@ class ImageLayer(TransformLayer):
             self._restore_snapshot(img, off)
 
         buffers = held_buffers(last_image, new_image)
-        self.undo_stack.commit_action(_update_image, _undo_image, 'Layer.image', done_buffers=buffers,
+        self.undo_stack.commit_action(_update_image, _undo_image, UndoAction.LAYER_IMAGE, done_buffers=buffers,
                                       undone_buffers=buffers)
 
     def set_image(self, new_image: QImage, offset: Optional[QPoint] = None) -> None:
@@ -181,7 +182,7 @@ class ImageLayer(TransformLayer):
                 self.signal_content_changed(change_bounds)
 
             buffers = held_buffers(initial_bounds_content, updated_content)
-            self.undo_stack.commit_action(_apply, _undo, 'ImageLayer.borrow_image', skip_initial_call=True,
+            self.undo_stack.commit_action(_apply, _undo, UndoAction.LAYER_IMAGE_REGION, skip_initial_call=True,
                                           done_buffers=buffers, undone_buffers=buffers)
 
             self.signal_content_changed(change_bounds)
@@ -253,7 +254,7 @@ class ImageLayer(TransformLayer):
                 self._restore_snapshot(img, off)
 
             buffers = held_buffers(source_image, new_image)
-            self.undo_stack.commit_action(_resize, _restore, 'ImageLayer.adjust_local_bounds', done_buffers=buffers,
+            self.undo_stack.commit_action(_resize, _restore, UndoAction.LAYER_BOUNDS, done_buffers=buffers,
                                           undone_buffers=buffers)
         else:
             self.set_image(new_image, offset)
@@ -398,7 +399,7 @@ class ImageLayer(TransformLayer):
                     self.set_transform(matrix)
 
             buffers = held_buffers(full_image, cropped_image)
-            self.undo_stack.commit_action(_do_crop, _undo_crop, 'ImageLayer.crop_to_content', done_buffers=buffers,
+            self.undo_stack.commit_action(_do_crop, _undo_crop, UndoAction.CROP_LAYER_TO_CONTENT, done_buffers=buffers,
                                           undone_buffers=buffers)
 
     def crop_to_content(self, show_warnings: bool = True):

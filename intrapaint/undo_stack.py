@@ -9,6 +9,7 @@ from PySide6.QtGui import QUndoStack, QUndoCommand
 from shiboken6 import isValid
 
 from intrapaint.config.application_config import AppConfig
+from intrapaint.undo_actions import undo_action_names
 
 logger = logging.getLogger(__name__)
 
@@ -39,10 +40,10 @@ class _CallableCommand(QUndoCommand):
     """
 
     def __init__(self, redo_fn: Callable[[], None], undo_fn: Callable[[], None], action_type: str,
-                 merge_target: Optional[object], first_redo_is_noop: bool,
+                 label: Optional[str], merge_target: Optional[object], first_redo_is_noop: bool,
                  on_error: Callable[[BaseException], None], done_buffers: HeldBuffers,
                  undone_buffers: HeldBuffers) -> None:
-        super().__init__(action_type)
+        super().__init__(label or action_type)
         self.redo_fn: Optional[Callable[[], None]] = redo_fn
         self.undo_fn: Optional[Callable[[], None]] = undo_fn
         self.done_buffers = done_buffers
@@ -122,7 +123,7 @@ class UndoStack:
         self._gesture_open = False
         self._gesture_type = ''
         self._group_started = False
-        self._group_type = ''
+        self._group_text = ''
         self._busy_change = ''
         self._unrecorded_depth = 0
         self._undo_in_progress = False
@@ -130,6 +131,7 @@ class UndoStack:
         self._errors: list[BaseException] = []
         self._last_undo_count = 0
         self._last_redo_count = 0
+        self._jumping = False
         # Changes on every recorded history change, so a save can tell whether the history moved while it ran:
         self._history_serial = 0
         self._apply_undo_limit()
@@ -139,6 +141,7 @@ class UndoStack:
             redo_count_changed = Signal(int)
             clean_changed = Signal(bool)
             history_trimmed = Signal(int)
+            history_changed = Signal()
         self._signal_manager = _SignalManager()
         self._stack.indexChanged.connect(self._emit_count_changes)
         self._stack.cleanChanged.connect(self._emit_clean_changed)
@@ -174,6 +177,14 @@ class UndoStack:
 
         Steps that `AppConfig.MAX_UNDO` removes don't emit it."""
         return self._signal_manager.history_trimmed
+
+    @property
+    def history_changed(self) -> SignalInstance:
+        """Returns the signal emitted whenever `entry_labels` or `history_position` may have changed.
+
+        Unlike the count signals, it is emitted when a new entry replaces the oldest one in a full history. `jump_to`
+        emits it once."""
+        return self._signal_manager.history_changed
 
     def is_clean(self) -> bool:
         """Returns whether the current history state is the clean one, the state the open file holds."""
@@ -218,10 +229,26 @@ class UndoStack:
         """Returns the number of saved actions in the redo stack."""
         return self._stack.count() - self._stack.index()
 
+    def entry_labels(self) -> list[str]:
+        """Returns the name of each history entry that can be undone or redone, oldest first.
+
+        The first `history_position` entries are done, and the rest are undone. An open group is the last entry, once
+        something is committed in it. An entry's name is the label it was committed
+        with, or its action type's name in `intrapaint.undo_actions`. A type with no name there is shown as it is."""
+        names = undo_action_names()
+        texts = [self._stack.text(i) for i in range(self._released_count(), self._stack.count())]
+        return [names.get(text, text) for text in texts]
+
+    def history_position(self) -> int:
+        """Returns how many of the entries in `entry_labels` are done.
+
+        It is `undo_count`, plus one while an open group has a commit, since Qt counts a group only once it closes."""
+        return self.undo_count() + int(self._group_started)
+
     def commit_action(self, action: Callable[[], None], undo_action: Callable[[], None], action_type: str,
                       merge_target: Optional[object] = None, skip_initial_call=False,
                       done_buffers: Optional[HeldBuffers] = None,
-                      undone_buffers: Optional[HeldBuffers] = None) -> bool:
+                      undone_buffers: Optional[HeldBuffers] = None, label: Optional[str] = None) -> bool:
         """Performs an action, then commits it to the undo stack.
 
         Each commit outside `combining_actions` is its own undo entry. The parameter functions must not call
@@ -241,7 +268,8 @@ class UndoStack:
                 action()
                 undo_action()
         action_type: str
-            An arbitrary label used for logging and as the entry's text, and to match actions when merging.
+            Identifies the kind of action, for logging, for matching actions when merging, and for the entry's name.
+            Code under `intrapaint/` passes an `intrapaint.undo_actions.UndoAction`.
         merge_target: object, optional
             If set and a group is open, this action merges into the group's previous action when that action has the
             same `action_type` and `merge_target` (compared by identity). The merged action runs the latest `action`
@@ -254,6 +282,9 @@ class UndoStack:
         undone_buffers: HeldBuffers, optional
             The same, while the action is undone. It differs from `done_buffers` when the functions hold a layer, which
             costs history memory only while it is out of the document.
+        label: str, optional
+            A translated name for the entry, for when the action type's own name is too general. Inside a group, the
+            group's name is used.
         """
         self._assert_idle(action_type)
         logger.info(f'ADD ACTION:{action_type}, UNDO_COUNT={self.undo_count()}, REDO_COUNT={self.redo_count()}')
@@ -264,11 +295,12 @@ class UndoStack:
             if self._unrecorded_depth > 0:
                 return True
             if self._open_group_depth > 0 and not self._group_started:
-                self._stack.beginMacro(self._group_type)
+                self._stack.beginMacro(self._group_text)
                 self._group_started = True
+                self.history_changed.emit()
             if self._open_group_depth == 0:
                 merge_target = None
-            self._stack.push(_CallableCommand(action, undo_action, action_type, merge_target, True,
+            self._stack.push(_CallableCommand(action, undo_action, action_type, label, merge_target, True,
                                               self._errors.append, done_buffers or {}, undone_buffers or {}))
             self._history_serial += 1
         finally:
@@ -290,37 +322,38 @@ class UndoStack:
             self._unrecorded_depth -= 1
 
     @contextmanager
-    def combining_actions(self, action_type: str) -> Generator[None, None, None]:
+    def combining_actions(self, action_type: str, label: Optional[str] = None) -> Generator[None, None, None]:
         """Combines all actions added with commit_action until the context is exited.
 
         Groups nest: an inner group joins the outer one. If the block raises, the actions it already committed still go
         into the history as one entry, and the group closes so that later actions are recorded normally. A group with
-        no commits adds nothing.
+        no commits adds nothing. The entry is named after the outermost group, by `label` if given and otherwise by
+        `action_type`.
 
         Combine with other context managers as `with A, B:` or nested `with` blocks. `with A and B:` enters only B, so
         the actions are silently left ungrouped."""
         self._assert_idle(action_type)
-        self._open_group(action_type)
+        self._open_group(label or action_type)
         try:
             yield
         finally:
             self._close_group()
 
-    def begin_gesture(self, action_type: str) -> None:
+    def begin_gesture(self, action_type: str, label: Optional[str] = None) -> None:
         """Opens a group that stays open across input events, for a gesture like a drag.
 
         Commits until `end_gesture` form one undo entry, and consecutive commits with the same `merge_target`
         coalesce. Callers must end the gesture on every exit path (release, tool deactivation). `undo`, `redo` and
         `clear` end an open gesture first. Beginning a gesture with a different `action_type` ends the open one;
         beginning one with the same `action_type` continues it, so repeated edits like typing can call this on each
-        change."""
+        change. The entry is named as in `combining_actions`."""
         self._assert_idle(action_type)
         if self._gesture_open and self._gesture_type == action_type:
             return
         self.end_gesture()
         self._gesture_open = True
         self._gesture_type = action_type
-        self._open_group(action_type)
+        self._open_group(label or action_type)
 
     def end_gesture(self) -> None:
         """Closes the group opened by `begin_gesture`. Does nothing if no gesture is open."""
@@ -328,9 +361,9 @@ class UndoStack:
             self._gesture_open = False
             self._close_group()
 
-    def _open_group(self, action_type: str) -> None:
+    def _open_group(self, text: str) -> None:
         if self._open_group_depth == 0:
-            self._group_type = action_type
+            self._group_text = text
             self._group_started = False
         self._open_group_depth += 1
 
@@ -378,6 +411,21 @@ class UndoStack:
             self._busy_change = ''
         self._raise_recorded_error()
 
+    def jump_to(self, undo_count: int) -> None:
+        """Undoes or redoes until `undo_count` returns the given count, or as near to it as the history goes.
+
+        An open gesture ends first, so its entry is one of the steps. If a step raises, the jump stops there."""
+        self.end_gesture()
+        self._jumping = True
+        try:
+            while self.undo_count() > max(undo_count, 0):
+                self.undo()
+            while self.undo_count() < undo_count and self.redo_count() > 0:
+                self.redo()
+        finally:
+            self._jumping = False
+            self.history_changed.emit()
+
     def clear(self) -> None:
         """Clears the entire undo/redo history, making the current state clean.
 
@@ -399,7 +447,8 @@ class UndoStack:
         for signal, signature in ((self.undo_count_changed, 'undo_count_changed(int)'),
                                   (self.redo_count_changed, 'redo_count_changed(int)'),
                                   (self.clean_changed, 'clean_changed(bool)'),
-                                  (self.history_trimmed, 'history_trimmed(int)')):
+                                  (self.history_trimmed, 'history_trimmed(int)'),
+                                  (self.history_changed, 'history_changed()')):
             if self._signal_manager.receivers(SIGNAL(signature)) > 0:
                 signal.disconnect()
 
@@ -459,6 +508,8 @@ class UndoStack:
             self.undo_count_changed.emit(undo_count)
         if redo_changed:
             self.redo_count_changed.emit(redo_count)
+        if not self._jumping:
+            self.history_changed.emit()
 
     def _emit_clean_changed(self, clean: bool) -> None:
         # Qt's destructor emits cleanChanged too, see `_emit_count_changes`.

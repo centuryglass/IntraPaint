@@ -7,6 +7,7 @@ from PySide6.QtGui import QTransform, QImage
 from intrapaint.image.layers.layer import Layer
 from intrapaint.image.layers.layer_group import LayerGroup
 from intrapaint.image.layers.transform_layer import TransformLayer
+from intrapaint.undo_actions import UndoAction
 
 
 class TransformGroup(TransformLayer):
@@ -113,7 +114,7 @@ class TransformGroup(TransformLayer):
         def _undo(layer_transforms=before, group_transform=last_transform) -> None:
             self._write_transforms(layer_transforms, group_transform)
 
-        self.undo_stack.commit_action(_update, _undo, 'TransformGroup.transform', merge_target=self)
+        self.undo_stack.commit_action(_update, _undo, UndoAction.TRANSFORM_LAYER_GROUP, merge_target=self)
 
     def set_transform(self, transform: QTransform) -> None:
         """Propagate the transformation to all associated layers."""

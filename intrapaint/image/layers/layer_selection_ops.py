@@ -23,11 +23,12 @@ from intrapaint.image.layers.merge_ops import ACTION_NAME_MERGE_LAYERS, WARNING_
 from intrapaint.image.layers.non_destructive_layer import NonDestructiveLayer
 from intrapaint.image.layers.transform_layer import TransformLayer
 from intrapaint.ui.modal.modal_utils import request_confirmation
+from intrapaint.undo_actions import UndoAction
 from intrapaint.util.rich_text import rich_text_format
 from intrapaint.util.visual.image_utils import create_transparent_image
 
 
-def _restore_selection_on_undo(image_stack: LayerStack, action_type: str) -> None:
+def _restore_selection_on_undo(image_stack: LayerStack, action_type: UndoAction) -> None:
     """Commits a step whose undo restores the current selection. A bulk command commits it before its first change, so
     its undo runs after every other step's undo, once the selected layers are back in the stack."""
     selected = image_stack.selected_layers_in_order()
@@ -36,7 +37,7 @@ def _restore_selection_on_undo(image_stack: LayerStack, action_type: str) -> Non
                                          action_type)
 
 
-def _apply_selection(image_stack: LayerStack, layers: list[Layer], active: Layer, action_type: str) -> None:
+def _apply_selection(image_stack: LayerStack, layers: list[Layer], active: Layer, action_type: UndoAction) -> None:
     """Commits a step that selects layers, and does nothing on undo. A bulk command commits it after its last change."""
     image_stack.undo_stack.commit_action(lambda: image_stack.select_layers(layers, active), lambda: None,
                                          action_type)
@@ -49,7 +50,7 @@ def duplicate_selected_layers(image_stack: LayerStack) -> None:
     if len(layers) == 1:
         image_stack.copy_layer(layers[0])
         return
-    action_type = 'layer_selection_ops.duplicate_selected_layers'
+    action_type = UndoAction.DUPLICATE_SELECTED_LAYERS
     with image_stack.undo_stack.combining_actions(action_type):
         _restore_selection_on_undo(image_stack, action_type)
         copies: list[Layer] = []
@@ -68,7 +69,7 @@ def set_selected_layers_opacity(image_stack: LayerStack, opacity: float) -> None
     """Sets every selected layer's opacity, leaving their other properties alone. No selected layer may be locked."""
     _set_selected_layers_property(image_stack, opacity, lambda layer: layer.opacity,
                                   lambda layer, value: setattr(layer, 'opacity', value),
-                                  'layer_selection_ops.set_selected_layers_opacity')
+                                  UndoAction.SELECTED_LAYERS_OPACITY)
 
 
 def set_selected_layers_composition_mode(image_stack: LayerStack, mode: CompositeMode) -> None:
@@ -76,11 +77,11 @@ def set_selected_layers_composition_mode(image_stack: LayerStack, mode: Composit
     locked."""
     _set_selected_layers_property(image_stack, mode, lambda layer: layer.composition_mode,
                                   lambda layer, value: setattr(layer, 'composition_mode', value),
-                                  'layer_selection_ops.set_selected_layers_composition_mode')
+                                  UndoAction.SELECTED_LAYERS_BLEND_MODE)
 
 
 def _set_selected_layers_property(image_stack: LayerStack, value: Any, getter: Callable[[Layer], Any],
-                                  setter: Callable[[Layer, Any], None], action_type: str) -> None:
+                                  setter: Callable[[Layer, Any], None], action_type: UndoAction) -> None:
     """Sets one property on every selected layer that doesn't already hold the value, as one undo step."""
     layers = [layer for layer in image_stack.selected_layers_in_order() if getter(layer) != value]
     if len(layers) == 0:
@@ -109,7 +110,7 @@ def group_selected_layers(image_stack: LayerStack) -> Optional[LayerGroup]:
     assert isinstance(parent, LayerGroup)
     index = parent.get_layer_index(layers[0])
     assert index is not None
-    action_type = 'layer_selection_ops.group_selected_layers'
+    action_type = UndoAction.GROUP_SELECTED_LAYERS
     with image_stack.undo_stack.combining_actions(action_type):
         _restore_selection_on_undo(image_stack, action_type)
         group = image_stack.create_layer_group(layer_parent=parent, layer_index=index)
@@ -198,7 +199,7 @@ def merge_selected_layers(image_stack: ImageStack) -> Optional[ImageLayer]:
     assert isinstance(parent, LayerGroup)
     index = parent.get_layer_index(top_layer)
     assert index is not None
-    action_type = 'layer_selection_ops.merge_selected_layers'
+    action_type = UndoAction.MERGE_SELECTED_LAYERS
     with image_stack.undo_stack.combining_actions(action_type):
         _restore_selection_on_undo(image_stack, action_type)
         merged = image_stack.create_layer(top_layer.name, merged_image, parent, index,
@@ -240,7 +241,7 @@ def delete_selected_layers(image_stack: LayerStack) -> None:
         next_active = _next_unselected(image_stack, layers[0], layers, below=False)
     if next_active is None:
         next_active = image_stack.layer_stack
-    action_type = 'layer_selection_ops.delete_selected_layers'
+    action_type = UndoAction.DELETE_SELECTED_LAYERS
     with image_stack.undo_stack.combining_actions(action_type):
         _restore_selection_on_undo(image_stack, action_type)
         for layer in layers:
@@ -301,7 +302,7 @@ def move_layers(image_stack: LayerStack, layers: list[Layer], new_parent: LayerG
             return
     selected = image_stack.selected_layers_in_order()
     active = image_stack.active_layer
-    action_type = 'layer_selection_ops.move_selected_layers'
+    action_type = UndoAction.MOVE_SELECTED_LAYERS
     with image_stack.undo_stack.combining_actions(action_type):
         _restore_selection_on_undo(image_stack, action_type)
         for layer in layers:

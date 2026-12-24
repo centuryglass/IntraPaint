@@ -42,6 +42,7 @@ from intrapaint.ui.panel.generators.stable_diffusion_panel import AdvancedContro
 from intrapaint.ui.window.extra_network_window import ExtraNetworkWindow
 from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.ui.window.raise_window import raise_window
+from intrapaint.undo_actions import UndoAction
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_LOADING, APP_STATE_EDITING
 from intrapaint.util.async_task import AsyncTask
 from intrapaint.util.command import menu_action
@@ -845,7 +846,7 @@ class SDGenerator(ImageGenerator, ABC):
         """Scales the image stack to the upscaled image's size and adds the image as a new layer, as one undo action.
 
         With locked layers present, only the canvas is resized."""
-        with self._image_stack.undo_stack.combining_actions('SDWebUIGenerator.upscale'):
+        with self._image_stack.undo_stack.combining_actions(UndoAction.UPSCALE):
             if self._image_stack.confirm_no_locked_layers():
                 scale_all_layers(self._image_stack, img.width(), img.height())
             else:
@@ -859,7 +860,7 @@ class SDGenerator(ImageGenerator, ABC):
                     self._image_stack.size = size
 
                 self._image_stack.undo_stack.commit_action(_update_size, _revert_size,
-                                                           'SDWebUIGenerator.upscale_resize')
+                                                           UndoAction.UPSCALE_RESIZE)
             new_layer = self._image_stack.create_layer(layer_name=UPSCALED_LAYER_NAME,
                                                        layer_parent=self._image_stack.layer_stack, image_data=img)
             self._image_stack.activate_layer_as_undo_step(new_layer)

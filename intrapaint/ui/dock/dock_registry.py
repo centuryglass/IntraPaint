@@ -19,9 +19,11 @@ from intrapaint.config.cache import Cache
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.help.generated_help_ids import HelpIds
 from intrapaint.ui.panel.color_panel import ColorDockPanel
+from intrapaint.ui.panel.history_panel import HistoryPanel
 from intrapaint.ui.panel.layer_ui.layer_panel import LayerPanel
 from intrapaint.ui.panel.tool_panel import ToolPanel
 from intrapaint.ui.panel.navigation_panel import NavigationPanel
+from intrapaint.util.application_state import AppStateTracker
 from intrapaint.util.shared_constants import RESOURCES_DIR
 
 if TYPE_CHECKING:
@@ -44,6 +46,7 @@ CONTROLNET_DOCK_TITLE = _tr('ControlNet')
 LAYERS_DOCK_TITLE = _tr('Layers')
 COLOR_DOCK_TITLE = _tr('Color')
 NAVIGATION_DOCK_TITLE = _tr('Navigation')
+HISTORY_DOCK_TITLE = _tr('History')
 
 _ICON_DIR = f'{RESOURCES_DIR}/icons/tabs'
 
@@ -56,6 +59,7 @@ class DockID(StrEnum):
     LAYERS = 'layers_dock'
     COLOR = 'color_dock'
     NAVIGATION = 'navigation_dock'
+    HISTORY = 'history_dock'
 
 
 class DockGroup(Enum):
@@ -77,6 +81,7 @@ class PanelContext:
     app_config: AppConfig
     cache: Cache
     key_config: KeyConfig
+    app_state: AppStateTracker
 
 
 @dataclass(frozen=True)
@@ -131,6 +136,10 @@ def _build_navigation_panel(context: PanelContext) -> QWidget:
     return panel
 
 
+def _build_history_panel(context: PanelContext) -> QWidget:
+    return HistoryPanel(context.image_stack.undo_stack, context.app_state)
+
+
 # Every dock, in first-run tab order within each group. `MainWindow.docks` follows this order.
 DOCK_SPECS: tuple[DockSpec, ...] = (
     DockSpec(DockID.TOOLS, TOOLS_DOCK_TITLE, HelpIds.PANEL_TOOLS, f'{_ICON_DIR}/wrench.svg',
@@ -145,4 +154,6 @@ DOCK_SPECS: tuple[DockSpec, ...] = (
              _build_color_panel),
     DockSpec(DockID.NAVIGATION, NAVIGATION_DOCK_TITLE, HelpIds.PANEL_NAVIGATION, f'{_ICON_DIR}/navigation.svg',
              KeyConfig.NAVIGATION_WINDOW_SHORTCUT, DockGroup.LOWER, _build_navigation_panel),
+    DockSpec(DockID.HISTORY, HISTORY_DOCK_TITLE, HelpIds.PANEL_HISTORY, f'{_ICON_DIR}/history.svg', None,
+             DockGroup.LOWER, _build_history_panel, removed_by_default=True),
 )

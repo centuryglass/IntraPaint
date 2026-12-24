@@ -22,6 +22,7 @@ from intrapaint.image.layers.layer import Layer
 from intrapaint.image.layers.layer_content_ops import set_generation_area_content
 from intrapaint.image.layers.layer_group import LayerGroup
 from intrapaint.image.layers.transform_layer import TransformLayer
+from intrapaint.undo_actions import UndoAction
 from intrapaint.util.shared_constants import EDIT_MODE_INPAINT
 from intrapaint.util.visual.pil_image_utils import pil_image_to_qimage
 
@@ -145,7 +146,7 @@ def apply_generated_image(image_stack: ImageStack,
         painter.drawImage(QRect(QPoint(0, 0), image.size()), mask_image)
         painter.end()
     result = blocking_result(layer, generation_area)
-    with image_stack.undo_stack.combining_actions('apply_generated_image'):
+    with image_stack.undo_stack.combining_actions(UndoAction.APPLY_GENERATED_IMAGE):
         if result is not ApplyResult.APPLIED:
             layer = create_top_layer(image_stack, fallback_layer_name)
         image_stack.generation_area = generation_area

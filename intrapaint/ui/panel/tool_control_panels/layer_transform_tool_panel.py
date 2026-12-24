@@ -41,6 +41,7 @@ from intrapaint.ui.input_fields.geometry_block import (ANGLE, HEIGHT, SCALE_X, S
 from intrapaint.ui.layout.panel_fit import REQUIRED, FitItem, FitPlanner, Orientation, Placement
 from intrapaint.ui.panel.tool_control_panels.fit_tool_panel import FitToolPanel
 from intrapaint.ui.widget.disabled_banner import DisabledBanner
+from intrapaint.undo_actions import UndoAction
 from intrapaint.undo_stack import UndoStackRef
 from intrapaint.util.layout import add_layout, clear_grid
 from intrapaint.util.visual.geometry_utils import get_rect_transformation, get_scaled_placement
@@ -72,7 +73,6 @@ LEGEND_SWATCH_SIZE = 10
 IMAGE_BOUNDS_ALPHA = 0.3
 LAYER_OUTLINE_WIDTH = 3
 
-UNDO_GESTURE = 'LayerTransformToolPanel.drag'
 
 # The banner's grid row, above everything else in either orientation:
 BANNER_ROW = 0
@@ -327,7 +327,7 @@ class LayerTransformToolPanel(FitToolPanel):
         self.preserve_aspect_ratio_changed.emit(self._geometry.effective_ratio_locked())
 
     def _drag_started(self) -> None:
-        self._undo_stack().begin_gesture(UNDO_GESTURE)
+        self._undo_stack().begin_gesture(UndoAction.TRANSFORM_PANEL_DRAG)
 
     def _drag_finished(self) -> None:
         self._undo_stack().end_gesture()

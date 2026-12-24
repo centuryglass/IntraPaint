@@ -251,7 +251,8 @@ class AppController:
         self._generators.load_initial_generator()
         # After the generator loads, so panels start with its tools and `Cache.IMAGE_GENERATION_AVAILABLE`:
         self._window.build_panels(PanelContext(self._image_stack, self._image_viewer, self._tool_controller,
-                                               held_weakly(self._settings.show), config, cache, key_config))
+                                               held_weakly(self._settings.show), config, cache, key_config,
+                                               self._app_state))
 
         # Restore previous active tool, save future active tool changes
         last_active_tool_key = cache.get(Cache.LAST_ACTIVE_TOOL)
