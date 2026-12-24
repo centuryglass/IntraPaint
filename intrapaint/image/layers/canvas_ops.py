@@ -25,7 +25,8 @@ from intrapaint.image.layers.transform_layer import TransformLayer
 from intrapaint.image.undo_size import held_buffers
 from intrapaint.ui.modal.modal_utils import show_error_dialog, show_warning_dialog
 from intrapaint.util.rich_text import escape_rich_text
-from intrapaint.util.visual.geometry_utils import map_rect_precise, transform_needs_smooth_sampling
+from intrapaint.util.visual.geometry_utils import map_rect_precise, transform_is_axis_aligned, \
+    transform_needs_smooth_sampling
 from intrapaint.util.visual.pil_image_utils import pil_image_resized
 
 # `image_stack.py` imports `layer_clipboard.py`, which imports this module through `layer_content_ops.py`, so
@@ -52,11 +53,37 @@ WARNING_MESSAGE_CROP_DELETED_LAYERS = _tr('<p>Cropping the image deleted the fol
                                           '{layer_names}</ul>')
 
 
+# How far past a layer pixel's edge a canvas edge may fall, in layer pixels, before `_covering_layer_rect` includes that
+# pixel. It absorbs the float residue of inverting the layer's transform.
+LAYER_PIXEL_TOLERANCE = 1e-6
+
+
+def _covering_layer_rect(layer: TransformLayer, canvas_rect: QRect) -> QRect:
+    """Returns the smallest rect of whole layer pixels that covers canvas_rect under the layer's transform.
+
+    A scaled layer's pixels may not line up with the edges of canvas_rect, so the result can extend past each edge by
+    less than one layer pixel.
+    """
+    inverse, invert_success = layer.transform.inverted()
+    assert invert_success
+    assert isinstance(inverse, QTransform)
+    exact_rect = map_rect_precise(canvas_rect, inverse)
+    left = math.floor(exact_rect.left() + LAYER_PIXEL_TOLERANCE)
+    top = math.floor(exact_rect.top() + LAYER_PIXEL_TOLERANCE)
+    right = math.ceil(exact_rect.right() - LAYER_PIXEL_TOLERANCE)
+    bottom = math.ceil(exact_rect.bottom() - LAYER_PIXEL_TOLERANCE)
+    return QRect(left, top, right - left, bottom - top)
+
+
 def resize_canvas(image_stack: ImageStack, new_size: QSize, x_offset: int, y_offset: int,
                   resize_mode: Optional[LayerResizeMode] = None,
                   crop_layers: Optional[bool] = None) -> None:
     """
     Changes image size, possibly resizing, translating, or cropping layers to match.
+
+    Expanding a layer adds transparent pixels and keeps its transform. At a fractional scale, smooth sampling blends
+    those into the layer's old edge, which softens it. Skewed layers, and layers turned by anything but a right angle,
+    are never expanded.
 
     Parameters
     ----------
@@ -129,38 +156,42 @@ def resize_canvas(image_stack: ImageStack, new_size: QSize, x_offset: int, y_off
                 for layer in image_stack.image_layers:
                     with layer.with_alpha_lock_disabled(), layer.with_lock_disabled():
                         if expand_mode == LayerResizeMode.FULL_IMAGE_LAYERS_ONLY:
-                            transformed_bounds = layer.transformed_bounds
-                            expand_bounds = transformed_bounds.topLeft() == QPoint(0, 0) \
-                                    and transformed_bounds.size() == last_size
+                            last_canvas_bounds = QRect(QPoint(), last_size)
+                            # An expanded layer at a scale matches the covering rect, not the canvas itself.
+                            expand_bounds = layer.transformed_bounds == last_canvas_bounds \
+                                    or layer.bounds == _covering_layer_rect(layer, last_canvas_bounds)
                         else:
                             expand_bounds = expand_mode == LayerResizeMode.RESIZE_ALL
                         layer.set_transform(layer.transform * translate)
                         if layer.locked or layer.parent_locked:
                             continue
-                        if transform_needs_smooth_sampling(layer.transform):
-                            # Expanding a smoothly sampled layer either softens its edge pixels or bakes in its
-                            # transformation, so it keeps its bounds.
-                            expand_bounds = False
-                            # Flatten the transformation when the cropped canvas would cut off part of the layer:
-                            if should_crop_layers:
-                                layer_transform_poly = layer.transform.map(QRectF(layer.bounds))
-                                assert isinstance(layer_transform_poly, QPolygonF)
-                                if not bounds.contains(layer_transform_poly.boundingRect().toAlignedRect()):
-                                    layer.apply_transform()
-                        new_bounds = layer.transformed_bounds
-                        final_bounds = QRect(new_bounds)
-                        if expand_bounds:
-                            final_bounds = final_bounds.united(bounds)
+                        axis_aligned = transform_is_axis_aligned(layer.transform)
+                        # Flatten a smoothly sampled layer when the cropped canvas would cut off part of it. Overhang
+                        # within the covering rect stays, so that expanding doesn't flatten layers that were expanded
+                        # before:
+                        if should_crop_layers and transform_needs_smooth_sampling(layer.transform) \
+                                and not (axis_aligned
+                                         and _covering_layer_rect(layer, bounds).contains(layer.bounds)):
+                            layer_transform_poly = layer.transform.map(QRectF(layer.bounds))
+                            assert isinstance(layer_transform_poly, QPolygonF)
+                            if not bounds.contains(layer_transform_poly.boundingRect().toAlignedRect()):
+                                layer.apply_transform()
+                        # Bounds are compared in layer pixels: rounding out to canvas pixels and back would add a layer
+                        # pixel on every resize.
+                        layer_bounds = layer.bounds
+                        covering_bounds = _covering_layer_rect(layer, bounds)
+                        final_bounds = QRect(layer_bounds)
+                        if expand_bounds and axis_aligned:
+                            final_bounds = final_bounds.united(covering_bounds)
                         if should_crop_layers:
-                            final_bounds = final_bounds.intersected(bounds)
+                            final_bounds = final_bounds.intersected(covering_bounds)
                         if final_bounds.isEmpty():
                             deleted_layer_names.append(layer.name)
                             image_stack.remove_layer_without_undo(layer)
                             if deleted is not None:
                                 deleted.append(layer)
-                        elif final_bounds != new_bounds:
-                            mapped_bounds = layer.map_rect_from_image(final_bounds)
-                            layer.adjust_local_bounds(mapped_bounds, False)
+                        elif final_bounds != layer_bounds:
+                            layer.adjust_local_bounds(final_bounds, False)
                 for layer in image_stack.non_destructive_layers:
                     with layer.with_lock_disabled():
                         layer.set_transform(layer.transform * translate)

@@ -309,9 +309,9 @@ Opens a window that lets you change the image size without scaling image content
 1. **X and Y offset**: Sets the offset applied to existing image content within the new image bounds. You can also drag the preview image to change the offset.
 2. **Width and height controls**: Sets the new image resolution. The chain button between them locks the aspect ratio.
 3. **Anchor grid**: Click a square to place the existing image content at that corner or edge of the new bounds, or at the center. The text beside it shows the new size and how much it changes each dimension.
-4. **Layer expand mode**: Sets which layers, if any, should be resized to fill the updated image bounds. Regardless of which option is chosen, locked layers and layers in locked groups will never be expanded. Available options:
+4. **Layer expand mode**: Sets which layers, if any, should be resized to fill the updated image bounds. Regardless of which option is chosen, locked layers and layers in locked groups will never be expanded, and neither will skewed layers or layers rotated by anything other than a multiple of 90 degrees. Expanding a scaled layer can slightly soften its original edges. Available options:
    - **Expand all unlocked layers**: All unlocked layers are expanded to fill the image bounds.
-   - **Only expand full-image layers**: Layers will only be expanded if their initial bounds exactly matched the previous image bounds.
+   - **Only expand full-image layers**: Layers will only be expanded if their initial bounds matched the previous image bounds. A scaled layer still matches if it extends past the image by less than one of its own pixels.
    - **Do not expand layers**: Layers will not be expanded.
 5. **"Crop layers to new image bounds" checkbox**: If checked, any layer content outside the new image bounds will be cropped. If any locked layers or layers in locked groups are outside the new image bounds, the image will not change.
 6. **Preview image**: Shows a preview of the image with the new size and offset applied. Drag it to move the image content within the new bounds.
