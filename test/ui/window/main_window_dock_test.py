@@ -174,10 +174,12 @@ class MainWindowDockTest(IntraPaintTestCase):
         window = self.window
         window.dock(DockID.NAVIGATION).toggle_from_key()
         self.assertEqual(window.dock(DockID.NAVIGATION).group(),
-                         [window.dock(DockID.NAVIGATION), window.dock(DockID.LAYERS), window.dock(DockID.COLOR)])
+                         [window.dock(DockID.NAVIGATION), window.dock(DockID.LAYERS), window.dock(DockID.COLOR),
+                          window.dock(DockID.HISTORY)])
         window.dock(DockID.LAYERS).set_open(True)
         self.assertEqual(window.dock(DockID.LAYERS).group(),
-                         [window.dock(DockID.LAYERS), window.dock(DockID.NAVIGATION), window.dock(DockID.COLOR)])
+                         [window.dock(DockID.LAYERS), window.dock(DockID.NAVIGATION), window.dock(DockID.COLOR),
+                          window.dock(DockID.HISTORY)])
 
     def test_closed_dock_stays_closed_across_content_changes(self) -> None:
         """Losing and regaining content keeps a closed dock closed, and an open dock open."""
