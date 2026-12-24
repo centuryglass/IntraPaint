@@ -23,6 +23,8 @@ IntraPaint's application source: config, controllers, the image model, editing t
 - `intrapaint/hotkey_filter.py`: Passes ImageViewer input events to an active editing tool.
 - `intrapaint/startup.py`: Starts IntraPaint: parses arguments, sets up logging, Qt and translation, then runs the
   editor or a standalone mode.
+- `intrapaint/undo_actions.py`: The types of action the undo history records, and the translated name that each one
+  shows in the History panel.
 - `intrapaint/undo_stack.py`: The document's undo/redo history, as a thin wrapper over a QUndoStack, capped by step
   count and by memory.
 - `intrapaint/version.py`: IntraPaint's version number, the one place it is written down.
@@ -555,6 +557,8 @@ Dock panels: image, tools, layers, color, brushes, ControlNet and generator cont
   units.
 - `intrapaint/ui/panel/controlnet_widgets.py`: Widgets the ControlNet panel shows in a strip: a unit list in place of
   its tabs, and a preprocessor preview.
+- `intrapaint/ui/panel/history_panel.py`: Lists the undo history's steps by name, and undoes or redoes to the one the
+  user picks.
 - `intrapaint/ui/panel/image_panel.py`: Displays the image panel with rulers, zoom controls and input hints.
 - `intrapaint/ui/panel/mypaint_brush_dynamics.py`: Edits the base value of one libmypaint setting at a time on the
   active MyPaint brush.

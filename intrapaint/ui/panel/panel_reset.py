@@ -6,9 +6,9 @@ visible in the panel, so the reset asks for no confirmation.
 from typing import Any, Optional, Sequence
 
 from intrapaint.config.config import Config
+from intrapaint.undo_actions import UndoAction
 from intrapaint.undo_stack import UndoStack
 
-RESET_ACTION_TYPE = 'reset_panel_defaults'
 
 
 def reset_config_keys(config: Config, keys: Sequence[str], undo_stack: Optional[UndoStack] = None) -> bool:
@@ -43,5 +43,5 @@ def reset_config_keys(config: Config, keys: Sequence[str], undo_stack: Optional[
     if undo_stack is None:
         _apply(1)
     else:
-        undo_stack.commit_action(lambda: _apply(1), lambda: _apply(0), RESET_ACTION_TYPE)
+        undo_stack.commit_action(lambda: _apply(1), lambda: _apply(0), UndoAction.RESET_PANEL_DEFAULTS)
     return True

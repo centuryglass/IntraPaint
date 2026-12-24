@@ -22,6 +22,7 @@ from intrapaint.ui.graphics_items.layer_lock_alert_item import LayerLockAlertIte
 from intrapaint.ui.graphics_items.placement_outline import PlacementOutline
 from intrapaint.ui.image_viewer import ImageViewer
 from intrapaint.ui.panel.tool_control_panels.text_tool_panel import TextToolPanel, frozen_gradient
+from intrapaint.undo_actions import UndoAction
 from intrapaint.util.shared_constants import RESOURCES_DIR
 from intrapaint.util.visual.geometry_utils import panel_position, transform_at_panel_position
 from intrapaint.util.visual.text_drawing_utils import left_button_hint_text
@@ -229,7 +230,7 @@ class TextTool(BaseTool):
         self._placement_outline.placement_changed.connect(self._placement_outline_changed_slot)
 
     def _create_and_activate_text_layer(self, layer_data: Optional[TextRect], offset: QPoint) -> None:
-        with self._image_stack.undo_stack.combining_actions('TextTool._create_and_activate_text_layer'):
+        with self._image_stack.undo_stack.combining_actions(UndoAction.TEXT_TOOL_CREATE_LAYER):
             text_layer = self._image_stack.create_text_layer(layer_data)
             text_layer.transform = QTransform.fromTranslate(offset.x(), offset.y())
             self._image_stack.activate_layer_as_undo_step(text_layer)
@@ -239,7 +240,7 @@ class TextTool(BaseTool):
         if not self.is_active:
             return
         if self._text_layer is not None:
-            self._image_stack.undo_stack.begin_gesture('TextTool.edit_text')
+            self._image_stack.undo_stack.begin_gesture(UndoAction.TEXT_TOOL_EDIT)
             self._disconnect_signals()
             self._text_layer.text_rect = text_data
             self._placement_outline.outline_size = text_data.size

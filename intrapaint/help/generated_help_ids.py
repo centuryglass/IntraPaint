@@ -23,6 +23,7 @@ class HelpIds:
     PANEL_CONTROLNET_UNITS: Final = 'panel.controlnet.units'
     PANEL_GENERATION: Final = 'panel.generation'
     PANEL_GENERATION_DESCRIBE: Final = 'panel.generation.describe'
+    PANEL_HISTORY: Final = 'panel.history'
     PANEL_LAYERS: Final = 'panel.layers'
     PANEL_LAYERS_ALPHA_LOCK: Final = 'panel.layers.alpha_lock'
     PANEL_LAYERS_BLEND_MODE: Final = 'panel.layers.blend_mode'

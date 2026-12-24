@@ -22,6 +22,7 @@ from intrapaint.image.layers.non_destructive_layer import NonDestructiveLayer
 from intrapaint.image.layers.transform_layer import TransformLayer
 from intrapaint.image.undo_size import held_buffers
 from intrapaint.ui.modal.modal_utils import show_error_dialog, show_warning_dialog
+from intrapaint.undo_actions import UndoAction
 from intrapaint.util.rich_text import escape_rich_text
 from intrapaint.util.visual.image_utils import (create_transparent_image, image_content_bounds,
                                                 image_is_fully_transparent)
@@ -158,11 +159,10 @@ def clear_selected(image_stack: ImageStack, layer: Optional[Layer] = None) -> bo
             return True  # Clearing changes nothing, so there is no need to render to an image.
         if not NonDestructiveLayer.confirm_or_cancel_render_to_image([layer.name], ACTION_NAME_CLEAR_SELECTED):
             return False
-        with image_stack.undo_stack.combining_actions('ImageStack.clear_selected'):
+    with image_stack.undo_stack.combining_actions(UndoAction.CLEAR_SELECTED):
+        if isinstance(layer, NonDestructiveLayer):
             layer = image_stack.replace_layer_with_image(layer)
-            layer.cut_masked(transformed_mask)
-        return True
-    layer.cut_masked(transformed_mask)
+        layer.cut_masked(transformed_mask)
     return True
 
 
@@ -204,7 +204,7 @@ def fill_selected(image_stack: ImageStack, color: QColor, layer: Optional[Layer]
         painter.fillRect(fill.rect(), color)
         painter.end()
     _paint_selection_space_content(image_stack, fill, area.topLeft(), layer, ACTION_NAME_FILL_SELECTION,
-                                   'ImageStack.fill_selected')
+                                   UndoAction.FILL_SELECTION)
 
 
 def stroke_selection(image_stack: ImageStack, color: QColor, width: int, position: StrokePosition,
@@ -252,11 +252,11 @@ def stroke_selection(image_stack: ImageStack, color: QColor, width: int, positio
             painter.drawImage(area.topLeft(), selection_layer.cropped_image_content(area))
         painter.end()
     _paint_selection_space_content(image_stack, stroke, area.topLeft(), layer, ACTION_NAME_STROKE_SELECTION,
-                                   'ImageStack.stroke_selection')
+                                   UndoAction.STROKE_SELECTION)
 
 
 def _paint_selection_space_content(image_stack: ImageStack, content: QImage, offset: QPoint, layer: Layer,
-                                   action_name: str, undo_name: str) -> None:
+                                   action_name: str, action_type: UndoAction) -> None:
     """Draws an image in selection layer coordinates over a layer's content as one undo step.
 
     `offset` is the content's top left corner in selection layer coordinates. Null content changes nothing, after the
@@ -274,7 +274,7 @@ def _paint_selection_space_content(image_stack: ImageStack, content: QImage, off
     if isinstance(layer, NonDestructiveLayer) \
             and not NonDestructiveLayer.confirm_or_cancel_render_to_image([layer.name], action_name):
         return
-    with image_stack.undo_stack.combining_actions(undo_name):
+    with image_stack.undo_stack.combining_actions(action_type):
         if isinstance(layer, NonDestructiveLayer):
             layer = image_stack.replace_layer_with_image(layer)
         assert isinstance(layer, ImageLayer)
@@ -305,7 +305,7 @@ def crop_layer_to_selection(image_stack: ImageStack, layer: Optional[Layer] = No
         if not NonDestructiveLayer.confirm_or_cancel_render_to_image(layer_names,
                                                                      ACTION_NAME_CROP_LAYER_TO_SELECTION):
             return
-    with image_stack.undo_stack.combining_actions('layer_content_ops.crop_layer_to_selection'):
+    with image_stack.undo_stack.combining_actions(UndoAction.CROP_LAYER_TO_SELECTION):
         no_overlap_count = 0
         no_content_cropped_count = 0
         crop_success_count = 0
@@ -403,7 +403,7 @@ def set_generation_area_content(image_stack: ImageStack,
         def _remove(removed=new_layer):
             image_stack.remove_layer_without_undo(removed)
 
-        image_stack.undo_stack.commit_action(_insert, _remove, 'ImageStack.set_generation_area_content',
+        image_stack.undo_stack.commit_action(_insert, _remove, UndoAction.GENERATION_AREA_CONTENT,
                                              undone_buffers=held_buffers(new_layer))
     else:
         assert isinstance(layer, ImageLayer)

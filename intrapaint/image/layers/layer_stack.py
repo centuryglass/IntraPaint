@@ -18,6 +18,7 @@ from intrapaint.image.layers.layer_group import LayerGroup
 from intrapaint.image.layers.non_destructive_layer import NonDestructiveLayer
 from intrapaint.image.undo_size import held_buffers
 from intrapaint.ui.modal.modal_utils import show_error_dialog
+from intrapaint.undo_actions import UndoAction
 from intrapaint.undo_stack import UndoStack, UndoStackRef
 from intrapaint.util.rich_text import rich_text_format
 from intrapaint.util.shared_text import join_display_list
@@ -155,7 +156,7 @@ class LayerStack(QObject):
         def _undo_set_active(layer=last_active):
             self.set_active_layer_without_undo(layer)
 
-        self.undo_stack.commit_action(_set_active, _undo_set_active, 'LayerStack.active_layer')
+        self.undo_stack.commit_action(_set_active, _undo_set_active, UndoAction.ACTIVATE_LAYER)
 
     def _assert_in_stack(self, layer: Layer) -> None:
         """Asserts that a layer is the root or one of its descendants."""
@@ -323,7 +324,7 @@ class LayerStack(QObject):
         def _remove_new(group=layer) -> None:
             self.remove_layer_without_undo(group)
 
-        self.undo_stack.commit_action(_create_new, _remove_new, 'LayerStack.create_layer_group',
+        self.undo_stack.commit_action(_create_new, _remove_new, UndoAction.CREATE_LAYER_GROUP,
                                       undone_buffers=held_buffers(layer))
         return layer
 
@@ -351,7 +352,7 @@ class LayerStack(QObject):
         def _remove_copy(new_layer=layer_copy):
             self.remove_layer_without_undo(new_layer)
 
-        self.undo_stack.commit_action(_add_copy, _remove_copy, 'LayerStack.copy_layer',
+        self.undo_stack.commit_action(_add_copy, _remove_copy, UndoAction.DUPLICATE_LAYER,
                                       undone_buffers=held_buffers(layer_copy))
 
     def remove_layer(self, layer: Optional[Layer] = None) -> None:
@@ -379,7 +380,7 @@ class LayerStack(QObject):
             if active_id != self.active_layer_id:
                 self.set_active_layer_without_undo(active_id)
 
-        self.undo_stack.commit_action(_remove, _undo_remove, 'LayerStack.remove_layer',
+        self.undo_stack.commit_action(_remove, _undo_remove, UndoAction.DELETE_LAYER,
                                       done_buffers=held_buffers(layer))
 
     def replace_layer(self, removed_layer: Layer, replacement_layer: Layer) -> None:
@@ -406,7 +407,7 @@ class LayerStack(QObject):
         def _revert_replacement(old: Layer = replacement_layer, new: Layer = removed_layer) -> None:
             _replace(old, new)
 
-        self.undo_stack.commit_action(_install_replacement, _revert_replacement, 'LayerStack.replace_layer',
+        self.undo_stack.commit_action(_install_replacement, _revert_replacement, UndoAction.REPLACE_LAYER,
                                       done_buffers=held_buffers(removed_layer),
                                       undone_buffers=held_buffers(replacement_layer))
 
@@ -480,7 +481,7 @@ class LayerStack(QObject):
                     if is_active:
                         self.set_active_layer_without_undo(moving)
 
-        self.undo_stack.commit_action(_move, _move_back, 'LayerStack.move_layer')
+        self.undo_stack.commit_action(_move, _move_back, UndoAction.MOVE_LAYER)
 
     def move_layer_by_offset(self, offset: int, layer: Optional[Layer] = None) -> None:
         """Moves a layer up or down in the stack.

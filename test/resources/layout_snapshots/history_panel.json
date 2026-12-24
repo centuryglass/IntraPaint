@@ -1,0 +1,48 @@
+{
+  "minimum": {
+    "problems": [],
+    "size": [
+      111,
+      71
+    ]
+  },
+  "narrow": {
+    "problems": [
+      "squeezed: _HistoryList is 37x192, minimum 93x53"
+    ],
+    "size": [
+      55,
+      210
+    ]
+  },
+  "preferred": {
+    "problems": [],
+    "size": [
+      274,
+      210
+    ]
+  },
+  "short": {
+    "problems": [
+      "squeezed: _HistoryList is 256x17, minimum 93x53"
+    ],
+    "size": [
+      274,
+      35
+    ]
+  },
+  "tall": {
+    "problems": [],
+    "size": [
+      274,
+      1200
+    ]
+  },
+  "wide": {
+    "problems": [],
+    "size": [
+      1600,
+      210
+    ]
+  }
+}

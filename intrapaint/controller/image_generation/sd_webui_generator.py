@@ -37,6 +37,7 @@ from intrapaint.ui.panel.generators.webui_advanced_controls import WebUIAdvanced
 from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.ui.window.prompt_style_window import PromptStyleWindow
 from intrapaint.ui.window.raise_window import raise_window
+from intrapaint.undo_actions import UndoAction
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_NO_IMAGE
 from intrapaint.util.async_task import AsyncTask
 from intrapaint.util.command import menu_action
@@ -499,7 +500,7 @@ class SDWebUIGenerator(SDGenerator):
             def _restore_prompt(text=last_prompt) -> None:
                 cache.set(Cache.PROMPT, text)
 
-            self._image_stack.undo_stack.commit_action(_update_prompt, _restore_prompt, 'SDWebUIGenerator._describe')
+            self._image_stack.undo_stack.commit_action(_update_prompt, _restore_prompt, UndoAction.DESCRIBE_IMAGE)
             self._app_state.set_app_state(APP_STATE_EDITING)
 
         task.prompt_ready.connect(set_prompt)

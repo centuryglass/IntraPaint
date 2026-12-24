@@ -10,6 +10,7 @@ from PySide6.QtCore import QObject, Signal, QRect, QPoint, QSize, QRectF
 from PySide6.QtGui import QImage, QPixmap, QPainter, QTransform, QPainterPath, QPolygonF
 
 from intrapaint.image.composite_mode import CompositeMode
+from intrapaint.undo_actions import UndoAction
 from intrapaint.undo_stack import UndoStack, UndoStackRef
 from intrapaint.util.cached_data import CachedData
 from intrapaint.util.visual.geometry_utils import map_rect_precise, transform_needs_smooth_sampling
@@ -84,7 +85,7 @@ class Layer(QObject, metaclass=_LayerMeta):
     @name.setter
     def name(self, new_name: str):
         """Updates the layer's name string."""
-        self._apply_combinable_change(new_name, self._name, self.set_name, 'layer.name')
+        self._apply_combinable_change(new_name, self._name, self.set_name, UndoAction.RENAME_LAYER)
 
     @property
     def layer_parent(self) -> Optional[LayerParent]:
@@ -129,7 +130,7 @@ class Layer(QObject, metaclass=_LayerMeta):
         def _undo(locked=not lock) -> None:
             self.set_locked(locked)
 
-        self.undo_stack.commit_action(_update_lock, _undo, 'intrapaint.layers.layer.locked')
+        self.undo_stack.commit_action(_update_lock, _undo, UndoAction.LAYER_LOCKED)
 
     @property
     def parent_locked(self) -> bool:
@@ -166,7 +167,7 @@ class Layer(QObject, metaclass=_LayerMeta):
     @opacity.setter
     def opacity(self, new_opacity) -> None:
         """Updates the layer opacity."""
-        self._apply_combinable_change(new_opacity, self._opacity, self.set_opacity, 'layer.opacity')
+        self._apply_combinable_change(new_opacity, self._opacity, self.set_opacity, UndoAction.LAYER_OPACITY)
 
     @property
     def composition_mode(self) -> CompositeMode:
@@ -176,7 +177,7 @@ class Layer(QObject, metaclass=_LayerMeta):
     @composition_mode.setter
     def composition_mode(self, new_mode: CompositeMode) -> None:
         assert isinstance(new_mode, CompositeMode)
-        self._apply_combinable_change(new_mode, self._mode, self.set_composition_mode, 'layer.composition_mode')
+        self._apply_combinable_change(new_mode, self._mode, self.set_composition_mode, UndoAction.LAYER_BLEND_MODE)
 
     def _get_local_bounds(self) -> QRect:
         return QRect(QPoint(), self.size)
@@ -223,7 +224,7 @@ class Layer(QObject, metaclass=_LayerMeta):
         def _undo(value=not visible) -> None:
             self.set_visible(value)
 
-        self.undo_stack.commit_action(_update, _undo, 'layer.visible')
+        self.undo_stack.commit_action(_update, _undo, UndoAction.LAYER_VISIBLE)
 
     @property
     def hidden_parent(self) -> Optional[LayerParent]:
@@ -574,7 +575,7 @@ class Layer(QObject, metaclass=_LayerMeta):
                                  new_value: Any,
                                  last_value: Any,
                                  value_setter: Callable[[Any], None],
-                                 change_type: str) -> None:
+                                 change_type: UndoAction) -> None:
         # Visibility changes don't come through here: the `visible` property setter commits its own undo, so showing or
         # hiding a locked layer is always allowed.
         assert not self.locked and not self.parent_locked, f'Tried to change {change_type} in a locked layer'

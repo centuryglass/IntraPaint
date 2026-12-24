@@ -10,6 +10,7 @@ from intrapaint.image.layers.image_layer import ImageLayer, ImageLayerState
 from intrapaint.image.layers.layer import Layer, LayerParent
 from intrapaint.image.layers.text_layer import TextLayer
 from intrapaint.image.layers.transform_layer import TransformLayer
+from intrapaint.undo_actions import UndoAction
 from intrapaint.undo_stack import UndoStack
 from intrapaint.util.signals_blocked import signals_blocked
 from intrapaint.util.validation import assert_valid_index
@@ -56,7 +57,7 @@ class LayerGroup(LayerParent):
 
     @isolate.setter
     def isolate(self, isolate: bool) -> None:
-        self._apply_combinable_change(isolate, self._isolate, self.set_isolate, 'layer_group.isolate')
+        self._apply_combinable_change(isolate, self._isolate, self.set_isolate, UndoAction.LAYER_GROUP_ISOLATE)
 
     @property
     def isolation_forced(self) -> bool:
@@ -115,7 +116,7 @@ class LayerGroup(LayerParent):
         bounds = self.bounds
         right_edge = self.bounds.x() + self.bounds.width()
 
-        with self.undo_stack.combining_actions('LayerGroup.flip_horizontal'), self.all_signals_delayed():
+        with self.undo_stack.combining_actions(UndoAction.FLIP_GROUP_HORIZONTAL), self.all_signals_delayed():
             for layer in self.recursive_child_layers:
                 if isinstance(layer, TransformLayer):
                     initial_bounds = layer.transformed_bounds
@@ -135,7 +136,7 @@ class LayerGroup(LayerParent):
                 raise ValueError(f'Attempted transformation on layer group containing locked layer {layer.name}.')
         bounds = self.bounds
         bottom_edge = self.bounds.y() + self.bounds.height()
-        with self.undo_stack.combining_actions('LayerGroup.flip_vertical'), self.all_signals_delayed():
+        with self.undo_stack.combining_actions(UndoAction.FLIP_GROUP_VERTICAL), self.all_signals_delayed():
             for layer in self.recursive_child_layers:
                 if isinstance(layer, TransformLayer):
                     initial_bounds = layer.transformed_bounds
@@ -187,7 +188,7 @@ class LayerGroup(LayerParent):
     def cut_masked(self, image_mask: QImage) -> None:
         """Clear the contents of an area in the parent image."""
         assert image_mask.size() == self.bounds.size(), 'Mask should be pre-converted to layer group size'
-        with self.undo_stack.combining_actions('image.layers.layer_group.cut_masked'):
+        with self.undo_stack.combining_actions(UndoAction.CUT_GROUP_CONTENT):
             for layer in self.recursive_child_layers:
                 if isinstance(layer, LayerGroup) or layer.locked or layer.parent_locked:
                     continue
@@ -206,7 +207,7 @@ class LayerGroup(LayerParent):
 
     def crop_to_content(self) -> None:
         """Crops the layer to remove transparent areas."""
-        with self.undo_stack.combining_actions('image.layers.layer_group.crop_to_content'):
+        with self.undo_stack.combining_actions(UndoAction.CROP_GROUP_TO_CONTENT):
             for layer in self.recursive_child_layers:
                 if isinstance(layer, (LayerGroup, TextLayer)) or layer.locked or layer.parent_locked:
                     continue

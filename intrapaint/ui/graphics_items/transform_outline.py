@@ -11,6 +11,7 @@ from intrapaint.tools.layer_transform_state import TransformState
 from intrapaint.ui.graphics_items.transform_handle import (TransformHandle, TRANSFORM_MODE_SCALE, TRANSFORM_MODE_ROTATE,
                                                    IMAGE_PATH_CORNER_SCALE_ARROW, IMAGE_PATH_CORNER_ROTATE_ARROW,
                                                    IMAGE_PATH_EDGE_SCALE_ARROW, IMAGE_PATH_EDGE_SKEW_ARROW)
+from intrapaint.undo_actions import UndoAction
 from intrapaint.undo_stack import UndoStack, UndoStackRef
 from intrapaint.util.math_utils import clamp
 from intrapaint.util.visual.graphics_scene_utils import (get_view_bounds_of_scene_item_rect,
@@ -170,7 +171,7 @@ class TransformOutline(QGraphicsObject):
         if event.button() != Qt.MouseButton.LeftButton:
             event.ignore()
             return
-        self._undo_stack().begin_gesture('TransformOutline.drag')
+        self._undo_stack().begin_gesture(UndoAction.TRANSFORM_OUTLINE_DRAG)
         self.drag_started.emit()
         handle = self._handle_near(event)
         if handle is not None:

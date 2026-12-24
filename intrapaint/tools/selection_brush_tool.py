@@ -115,7 +115,7 @@ class SelectionBrushTool(BrushTool):
 
         The brush only adds or removes pixels as it draws. REPLACE clears the selection first, and INTERSECT clears it
         while keeping a copy that `_after_stroke_end` intersects with the stroke. Both join the stroke's undo gesture
-        (`STROKE_UNDO_GESTURE` in `intrapaint.tools.brush_tool`), so the whole stroke is one undo step.
+        (`UndoAction.BRUSH_STROKE`), so the whole stroke is one undo step.
         """
         self._stroke_mode = brush_selection_mode_for_gesture(self.key_config, stored_selection_mode(self.cache))
         self._brush.eraser = self._stroke_mode == SelectionMode.SUBTRACT

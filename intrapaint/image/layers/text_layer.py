@@ -8,6 +8,7 @@ from intrapaint.image.composite_mode import CompositeMode
 from intrapaint.image.layers.non_destructive_layer import NonDestructiveLayer
 from intrapaint.image.ora_extensions import OraWriteContext
 from intrapaint.image.text_rect import TextRect
+from intrapaint.undo_actions import UndoAction
 from intrapaint.undo_stack import UndoStack
 from intrapaint.util.cached_data import CachedData
 
@@ -61,7 +62,7 @@ class TextLayer(NonDestructiveLayer):
         """Updates the layer text content, adding the change to the undo history."""
         if self._text_rect != new_text:
             self._apply_combinable_change(new_text, self._text_rect, self.set_text_rect,
-                                          'text_layer.text_rect')
+                                          UndoAction.TEXT_LAYER_TEXT)
 
     def get_qimage(self) -> QImage:
         """Return layer image data as an ARGB32 formatted QImage."""

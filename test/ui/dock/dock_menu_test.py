@@ -166,7 +166,8 @@ class DockMenuTest(IntraPaintTestCase):
         lower_label = group_label([window.dock(DockID.LAYERS), window.dock(DockID.COLOR), window.dock(DockID.NAVIGATION)])
         self._trigger(window.dock(DockID.LAYERS), MENU_SPLIT_BESIDE, lower_label, side_title(SplitSide.BELOW))
         self.assertGreater(window.dock(DockID.LAYERS).geometry().top(), window.dock(DockID.COLOR).geometry().bottom())
-        self.assertEqual(self._group(window.dock(DockID.COLOR)), {window.dock(DockID.COLOR), window.dock(DockID.NAVIGATION)})
+        self.assertEqual(self._group(window.dock(DockID.COLOR)),
+                         {window.dock(DockID.COLOR), window.dock(DockID.NAVIGATION), window.dock(DockID.HISTORY)})
         self.assertEqual(self._group(window.dock(DockID.LAYERS)), {window.dock(DockID.LAYERS)})
         self.assertFalse(window.dock(DockID.COLOR).isHidden())
 
@@ -309,7 +310,7 @@ class DockMenuTest(IntraPaintTestCase):
             with self.subTest(move=name):
                 window.reset_dock_layout()
                 self._activate()
-                layers, color, navigation = window.lower_docks
+                layers, color, navigation, _history = window.lower_docks
                 layers_geometry = layers.geometry()
                 self._trigger(layers, *path)
                 self.assertNotIn(layers, self._group(color))
@@ -368,6 +369,7 @@ class DockMenuTest(IntraPaintTestCase):
         return [saved.name for group in groups for saved in group.docks]
 
     def _lower(self) -> list[PanelDock]:
+        """Returns the lower group's docks that a group move moves. The removed History dock stays behind."""
         return [self.window.dock(dock_id) for dock_id in (DockID.LAYERS, DockID.COLOR, DockID.NAVIGATION)]
 
     def _upper_label(self) -> str:
@@ -409,14 +411,15 @@ class DockMenuTest(IntraPaintTestCase):
         window = self.window
         window.dock(DockID.LAYERS).hide()
         self._trigger(window.dock(DockID.LAYERS), MENU_GROUP, MENU_TAB_GROUP_WITH, self._upper_label())
-        self.assertEqual(set(window.dock(DockID.TOOLS).group()), set(window.docks))
+        self.assertEqual(set(window.dock(DockID.TOOLS).group()),
+                         {dock for dock in window.docks if not dock.is_removed})
         self.assertEqual(self._open_docks(), {window.dock(DockID.TOOLS)})
 
     def test_split_group_beside_each_side(self) -> None:
         """Split group beside puts the whole group on that side of the target group, keeping its order and open dock,
         and leaves the target group as it was."""
         window = self.window
-        lower_names = self._group_names(window.dock(DockID.LAYERS))
+        lower_names = [dock.objectName() for dock in self._lower()]
         upper_names = self._group_names(window.dock(DockID.TOOLS))
         checks = {
             SplitSide.LEFT: lambda moved, target: moved.geometry().right() < target.geometry().left(),
@@ -531,13 +534,14 @@ class BundledLayoutPlacementTest(IntraPaintTestCase):
         super().tearDown()
 
     def test_tab_with_leaves_no_copy_in_the_old_place(self) -> None:
-        """A dock alone in a column beside the target group ends up only in the target group, open."""
+        """A dock in a column beside the target group, with only the removed History dock, ends up only in the target
+        group, open."""
         window = self.window
         dock = window.dock(DockID.LAYERS)
         target = window.dock(DockID.NAVIGATION)
         groups = read_dock_groups(window.saveState().data())
         assert groups is not None
-        self.assertIn([dock.objectName()], [[saved.name for saved in group.docks] for group in groups])
+        self.assertIn([dock.objectName(), DockID.HISTORY], [[saved.name for saved in group.docks] for group in groups])
         tab_with(window, dock, target)
         groups = read_dock_groups(window.saveState().data())
         assert groups is not None

@@ -16,6 +16,7 @@ from intrapaint.image.layers.layer import Layer
 from intrapaint.image.layers.layer_content_ops import clear_selected, get_layer_selection_mask, masked_layer_content
 from intrapaint.image.layers.layer_group import LayerGroup
 from intrapaint.image.layers.non_destructive_layer import NonDestructiveLayer
+from intrapaint.undo_actions import UndoAction
 from intrapaint.util.visual.image_utils import (create_transparent_image, image_content_bounds,
                                                 image_is_fully_transparent)
 
@@ -136,7 +137,7 @@ class LayerClipboard:
         if self._image is None:
             return
         image_stack = self._image_stack
-        with image_stack.undo_stack.combining_actions('LayerClipboard.paste'):
+        with image_stack.undo_stack.combining_actions(UndoAction.PASTE):
             new_layer = image_stack.create_layer(PASTE_LAYER_NAME, self._image.copy(), transform=self._transform)
             opacity, mode = self._layer_properties
             new_layer.set_opacity(opacity)
@@ -149,7 +150,7 @@ class LayerClipboard:
         The layer keeps the default opacity and composite mode; `transform` decides where the image sits.
         """
         image_stack = self._image_stack
-        with image_stack.undo_stack.combining_actions('LayerClipboard.paste'):
+        with image_stack.undo_stack.combining_actions(UndoAction.PASTE):
             new_layer = image_stack.create_layer(PASTE_LAYER_NAME, image, transform=transform)
             image_stack.activate_layer_as_undo_step(new_layer)
 

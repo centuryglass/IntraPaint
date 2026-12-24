@@ -5,6 +5,7 @@ from PySide6.QtCore import QObject, Signal, QRect, QPoint, QPointF, QRectF
 from PySide6.QtGui import QPainter, QImage, QTransform
 
 from intrapaint.image.layers.layer import Layer
+from intrapaint.undo_actions import UndoAction
 from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.geometry_utils import map_rect_precise, transform_needs_smooth_sampling
 from intrapaint.util.visual.image_utils import create_transparent_image
@@ -34,7 +35,7 @@ class TransformLayer(Layer):
 
     @transform.setter
     def transform(self, new_transform: QTransform) -> None:
-        self._apply_combinable_change(new_transform, self._transform, self.set_transform, 'layer.transform')
+        self._apply_combinable_change(new_transform, self._transform, self.set_transform, UndoAction.TRANSFORM_LAYER)
 
     @property
     def transformed_bounds(self) -> QRect:

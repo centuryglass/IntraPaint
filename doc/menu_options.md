@@ -111,6 +111,7 @@ This guide explains all of IntraPaint's menu options. All menu option shortcuts 
      - [Basic controls](#basic-controls)
      - [Navigation panel controls](#navigation-panel-controls)
    - [Layouts](#layouts)
+   - [History panel](#history-panel)
    - [Reset panel layout (Ctrl+Alt+Shift+P)](#reset-panel-layout-ctrlaltshiftp)
    - [Move all panels to edge](#move-all-panels-to-edge)
 10. [Help menu](#help-menu)
@@ -188,7 +189,7 @@ Reverses the last change made to the image (or active text).  IntraPaint allows 
 - Undo will not affect most changes that affect the UI only, like switching tools or moving tabs.
 - Undo will not affect changes to settings.
 
-Each action is its own undo step, except that a continuous gesture, like dragging a layer, the opacity slider or the generation area, or typing in the text tool, undoes as one step, and a menu option that changes several layers undoes as one step.  The maximum number of previous actions to save for undo is also configurable, under **Editing/Maximum undo count**.
+Each action is its own undo step, except that a continuous gesture, like dragging a layer, the opacity slider or the generation area, or typing in the text tool, undoes as one step, and a menu option that changes several layers undoes as one step.  The maximum number of previous actions to save for undo is also configurable, under **Editing/Maximum undo count**. The [History panel](#history-panel) lists the steps by name.
 
 ### Redo (Ctrl+Shift+Z)
 
@@ -728,7 +729,7 @@ Shows and hides IntraPaint's panels, and manages the panel layout.
 
 ### Panels
 
-The top of the menu lists each panel docked around the image: Tools, Image Generation, ControlNet, Layers, Color, and Navigation. Select one to show or hide it. A panel only appears in the list while it has something to show, so Image Generation needs a configured image generator and ControlNet needs a generator that supports it.
+The top of the menu lists each panel docked around the image: Tools, Image Generation, ControlNet, Layers, Color, Navigation, and [History](#history-panel). Select one to show or hide it. A panel only appears in the list while it has something to show, so Image Generation needs a configured image generator and ControlNet needs a generator that supports it.
 
 The **Panels** submenu lists every panel with a checkbox. Uncheck a panel to remove it from the window: its rail icon goes away, it leaves its group, and it stays removed after IntraPaint restarts. Check it again to add it back, closed, in the group it left. Tools can't be removed. A panel's right-click menu also has **Remove panel...**, and both ask first unless you choose **Don't ask again**. When something needs a removed panel, such as its key or Rename layer for the Layers panel, it opens floating until you close it, or dock it to add it back. Saved layouts and [Reset panel layout](#reset-panel-layout-ctrlaltshiftp) include which panels are removed.
 
@@ -808,6 +809,16 @@ When **"Move gen. area"** is active, mouse controls match the [generation area t
 ### Layouts
 
 Applies a panel layout you saved. **Save current layout...** stores the current arrangement of panels, and which panels are removed, under a name, and **Manage layouts...** opens a window for applying, renaming and deleting saved layouts.
+
+### History panel
+
+Lists the steps that [undo](#undo-ctrlz) and [redo](#redo-ctrlshiftz) go through, with the newest at the bottom. It starts out removed: check **History** in the [Panels](#panels) submenu to add it.
+
+- The image's current state is in bold. Steps below it have been undone, and are dimmed. The next change to the image discards them.
+- Click a step to undo or redo to the state just after it. **Start of history** undoes every step in the list.
+- With the keyboard, the arrow keys move the highlight without changing the image, and Enter goes to the highlighted step.
+
+The list holds as many steps as undo does, so the oldest ones drop off once it reaches the limits under **Editing** in the settings.
 
 ### Reset panel layout (Ctrl+Alt+Shift+P)
 

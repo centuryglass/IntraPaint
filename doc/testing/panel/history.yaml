@@ -1,0 +1,11 @@
+area: panel.history
+title: History panel
+written_against: 82925a43
+pending:
+  - Adding the panel from Window > Panels, and where it opens
+  - The names of steps from each kind of tool, menu and panel, including brush strokes and filters
+  - Clicking earlier and later steps, and "Start of history"
+  - Undone steps dimming, and being discarded by the next change
+  - Arrow keys and Enter
+  - The oldest steps dropping off at the undo count and undo memory limits
+  - The list while images generate

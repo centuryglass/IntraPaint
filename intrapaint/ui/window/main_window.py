@@ -413,8 +413,8 @@ class MainWindow(QMainWindow):
     def _reset_dock_layout_procedural(self) -> None:
         """Builds a first-run layout from scratch, used if a bundled default layout fails to restore.
 
-        The upper docks (Tools, Image generation, ControlNet) are tabified in the right area, or in the bottom area
-        on a screen taller than wide, with Tools open. The lower docks (Layers, Color, Navigation) are tabified in a
+        The upper docks (Tools, Image generation, ControlNet) are tabified in the right area, or in the bottom area on a
+        screen taller than wide, with Tools open. The lower docks (Layers, Color, Navigation, History) are tabified in a
         second group under it, or beside it in the bottom area, with Layers open. The other docks are closed, and a dock
         is removed only if its spec is `removed_by_default`. Any dock can be dragged into either group.
         """

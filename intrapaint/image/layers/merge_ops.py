@@ -22,6 +22,7 @@ from intrapaint.image.layers.non_destructive_layer import NonDestructiveLayer
 from intrapaint.image.layers.transform_layer import TransformLayer
 from intrapaint.image.undo_size import held_buffers
 from intrapaint.ui.modal.modal_utils import show_error_dialog, request_confirmation
+from intrapaint.undo_actions import UndoAction
 from intrapaint.util.rich_text import rich_text_format
 from intrapaint.util.visual.geometry_utils import map_rect_precise, transform_needs_smooth_sampling
 from intrapaint.util.visual.image_utils import create_transparent_image, image_content_bounds, \
@@ -179,7 +180,8 @@ def flatten_layer(image_stack: LayerStack, layer: Optional[Layer] = None) -> Non
     layer_offset = parent.bounds.topLeft()
     replacement_layer = ImageLayer(top_render, layer.name, image_stack.undo_stack)
     replacement_layer.set_transform(QTransform.fromTranslate(layer_offset.x(), layer_offset.y()))
-    image_stack.replace_layer(layer, replacement_layer)
+    with image_stack.undo_stack.combining_actions(UndoAction.FLATTEN_LAYER):
+        image_stack.replace_layer(layer, replacement_layer)
 
 
 def merge_group(image_stack: LayerStack, layer: Optional[Layer] = None) -> None:
@@ -194,7 +196,8 @@ def merge_group(image_stack: LayerStack, layer: Optional[Layer] = None) -> None:
         layer = image_stack.active_layer
     if not isinstance(layer, LayerGroup) or layer == image_stack.layer_stack:
         return
-    flatten_layer(image_stack, layer)
+    with image_stack.undo_stack.combining_actions(UndoAction.MERGE_GROUP):
+        flatten_layer(image_stack, layer)
 
 
 def merge_all_visible(image_stack: ImageStack) -> None:
@@ -283,7 +286,7 @@ def merge_all_visible(image_stack: ImageStack) -> None:
                 image_stack.insert_layer_without_undo(layer, image_stack.layer_stack, cast(int, idx))
             image_stack.set_active_layer_without_undo(active_id)
 
-    image_stack.undo_stack.commit_action(_do_merge, _undo_merge, 'ImageStack.merge_all_visible',
+    image_stack.undo_stack.commit_action(_do_merge, _undo_merge, UndoAction.MERGE_VISIBLE,
                                          done_buffers=held_buffers(*removed_layers),
                                          undone_buffers=held_buffers(new_layer))
 
@@ -332,7 +335,7 @@ def merge_layer_down(image_stack: LayerStack, top_layer: Optional[Layer] = None)
         show_error_dialog(None, ERROR_TITLE_MERGE_FAILED, ERROR_MESSAGE_HIDDEN_LAYER_MERGE)
         return
 
-    with image_stack.undo_stack.combining_actions('ImageStack.merge_layer_down'):
+    with image_stack.undo_stack.combining_actions(UndoAction.MERGE_LAYER_DOWN):
         layer_names = []
         if isinstance(base_layer, NonDestructiveLayer):
             layer_names.append(base_layer.name)
@@ -428,7 +431,7 @@ def merge_layer_down(image_stack: LayerStack, top_layer: Optional[Layer] = None)
                 image_stack.emit_content_changed()
 
         base_buffers = held_buffers(base_layer_state, merged_image)
-        image_stack.undo_stack.commit_action(_do_merge, _undo_merge, 'ImageStack.merge_layer_down',
+        image_stack.undo_stack.commit_action(_do_merge, _undo_merge, UndoAction.MERGE_LAYER_DOWN,
                                              done_buffers=base_buffers | held_buffers(top_layer),
                                              undone_buffers=base_buffers)
 
@@ -447,7 +450,7 @@ def layer_to_image_size(image_stack: ImageStack, layer: Optional[Layer] = None) 
         layer = image_stack.active_layer
     if not image_stack.validate_layer_showing_errors(layer):
         return
-    with image_stack.undo_stack.combining_actions('ImageStack.layer_to_image_size'):
+    with image_stack.undo_stack.combining_actions(UndoAction.LAYER_TO_IMAGE_SIZE):
         if isinstance(layer, LayerGroup):
             for child_layer in layer.recursive_child_layers:
                 if child_layer.locked or child_layer.parent_locked or not isinstance(child_layer, ImageLayer):
@@ -492,5 +495,5 @@ def _layer_to_image_size_internal(image_stack: ImageStack, layer: Layer) -> None
             image_stack.emit_content_changed()
 
     buffers = held_buffers(base_state, resized_image)
-    image_stack.undo_stack.commit_action(_resize, _undo_resize, 'ImageStack.layer_to_image_size', done_buffers=buffers,
+    image_stack.undo_stack.commit_action(_resize, _undo_resize, UndoAction.LAYER_TO_IMAGE_SIZE, done_buffers=buffers,
                                          undone_buffers=buffers)

@@ -17,6 +17,7 @@ from intrapaint.ui.canvas_extras import CanvasExtraCategory
 from intrapaint.ui.graphics_items.area_resize_handle import AreaResizeHandle
 from intrapaint.ui.image_viewer import ImageViewer
 from intrapaint.ui.panel.tool_control_panels.generation_area_tool_panel import GenerationAreaToolPanel
+from intrapaint.undo_actions import UndoAction
 from intrapaint.util.generation_area_utils import area_handle_positions, resize_area_from_handle, CORNER_HANDLES, \
     EDGE_HANDLES, HANDLE_TOP_LEFT, HANDLE_BOTTOM_RIGHT, HANDLE_TOP_RIGHT, HANDLE_BOTTOM_LEFT, HANDLE_LEFT, \
     HANDLE_RIGHT, HANDLE_TOP, HANDLE_BOTTOM
@@ -26,7 +27,6 @@ from intrapaint.util.visual.text_drawing_utils import left_button_hint_text, rig
 
 # The `QCoreApplication.translate` context for strings in this file
 TR_ID = 'tools.generation_area_tool'
-UNDO_GESTURE = 'GenerationAreaTool.drag'
 
 
 def _tr(key: str, disambiguation: Optional[str] = None, n: int = -1) -> str:
@@ -228,7 +228,7 @@ class GenerationAreaTool(BaseTool):
                 handle_id = self._handle_at(event)
             if handle_id is not None:
                 self._image_viewer.follow_generation_area = False
-                self._image_stack.undo_stack.begin_gesture(UNDO_GESTURE)
+                self._image_stack.undo_stack.begin_gesture(UndoAction.GENERATION_AREA_TOOL_DRAG)
                 self._drag_handle = handle_id
                 self._drag_start_area = self._image_stack.generation_area
                 handle_pos = area_handle_positions(self._drag_start_area)[handle_id]
@@ -236,7 +236,7 @@ class GenerationAreaTool(BaseTool):
                 return True
             if modifiers != Qt.KeyboardModifier.NoModifier:
                 return False
-            self._image_stack.undo_stack.begin_gesture(UNDO_GESTURE)
+            self._image_stack.undo_stack.begin_gesture(UndoAction.GENERATION_AREA_TOOL_DRAG)
             area = self._image_stack.generation_area
             if area.contains(image_coordinates):
                 self._move_offset = area.topLeft() - image_coordinates
@@ -244,7 +244,7 @@ class GenerationAreaTool(BaseTool):
                 self._move_offset = QPoint(-(area.width() // 2), -(area.height() // 2))
                 self._move_generation_area(image_coordinates)
         elif event.buttons() == Qt.MouseButton.RightButton:
-            self._image_stack.undo_stack.begin_gesture(UNDO_GESTURE)
+            self._image_stack.undo_stack.begin_gesture(UndoAction.GENERATION_AREA_TOOL_DRAG)
             self._image_viewer.follow_generation_area = False
             self._resizing = True
             self._resize_generation_area(image_coordinates)

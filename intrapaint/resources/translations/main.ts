@@ -5083,6 +5083,11 @@ Choose "No" to open only the first frame.</source>
     </message>
     <message>
         <location filename="../config/help_definitions.json"/>
+        <source>History</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../config/help_definitions.json"/>
         <source>Layers</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6533,6 +6538,11 @@ Choose "None, I'll add model folders" if you already have models. After the inst
     <message>
         <location filename="../../ui/dock/dock_registry.py"/>
         <source>Navigation</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/dock/dock_registry.py"/>
+        <source>History</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -8879,6 +8889,19 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     <message>
         <location filename="../../ui/panel/generators/webui_advanced_controls.py"/>
         <source>seed resize</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ui.panel.history_panel</name>
+    <message>
+        <location filename="../../ui/panel/history_panel.py"/>
+        <source>Undo history</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/history_panel.py"/>
+        <source>Start of history</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -12767,6 +12790,344 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/standalone_metadata_window.py"/>
         <source>IntraPaint can't write metadata into {file_format} files. Save a PNG copy of the image with the metadata instead?</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>undo_actions</name>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Apply generated image</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Generated image to new layer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>AI upscale</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Set prompt from image</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Change context pins</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Filter</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Resize canvas</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Flip image</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Rotate image</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Transform image</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Scale image</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Change generation area</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>New layer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>New text layer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>New layer group</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Duplicate layer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Delete layer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Convert layer to image</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Move layer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Select layer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Duplicate layers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Change opacity of layers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Change blend mode of layers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Group layers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Merge layers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Delete layers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Move layers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Unlock layers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Change layer opacity</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Rename layer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Change layer lock</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Change transparency lock</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Change layer blend mode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Change layer visibility</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Change group isolation</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Transform layer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Transform layers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Move text</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Mirror layer horizontally</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Mirror layer vertically</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Clear selected content</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Crop layer to content</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Crop layer to selection</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Layer to image size</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Merge layer down</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Merge group</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Merge visible</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Flatten layer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Paste</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Fill selection</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Stroke selection</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Insert image in generation area</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Edit layer content</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Resize layer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Select all</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Invert selection</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Grow or shrink selection</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Deselect all</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Change selection</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Brush</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Color fill</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Draw shape</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Free selection</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Add selection point</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Clear selection points</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Edit text</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../undo_actions.py"/>
+        <source>Reset panel to defaults</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

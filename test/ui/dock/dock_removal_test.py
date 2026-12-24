@@ -167,7 +167,7 @@ class DockRemovalTest(IntraPaintTestCase):
         restored = self._new_window()
         self.assertTrue(restored.restore_dock_state(saved, removed))
         self.assertEqual({dock.objectName() for dock in restored.docks if dock.is_removed},
-                         {DockID.COLOR, DockID.NAVIGATION})
+                         {DockID.COLOR, DockID.NAVIGATION, DockID.HISTORY})
         navigation = restored.dock(DockID.NAVIGATION)
         self.assertTrue(navigation.isHidden())
         self.assertFalse(navigation.isFloating())
@@ -189,7 +189,7 @@ class DockRemovalTest(IntraPaintTestCase):
 
     def test_applying_a_layout_applies_its_removed_state(self) -> None:
         """A layout applies its removed state, opening a dock it adds back where the layout has it open. A layout
-        with no removed state adds every dock back."""
+        with no removed state adds back every dock that isn't removed by default."""
         saved = self.window.save_dock_state()
         self.window.set_dock_removed(DockID.LAYERS, True)
         self.assertTrue(self.window.apply_dock_state(saved, {DockID.COLOR: True}))
@@ -197,7 +197,7 @@ class DockRemovalTest(IntraPaintTestCase):
         self.assertFalse(self._dock(DockID.LAYERS).isHidden())
         self.assertTrue(self._dock(DockID.COLOR).is_removed)
         self.assertTrue(self.window.apply_dock_state(saved, None))
-        self.assertFalse(any(dock.is_removed for dock in self.window.docks))
+        self.assertEqual([dock.objectName() for dock in self.window.docks if dock.is_removed], [DockID.HISTORY])
 
     def test_a_rejected_layout_keeps_the_removed_state(self) -> None:
         """A layout that can't be restored leaves the removed docks as they were."""
@@ -263,7 +263,8 @@ class DockRemovalTest(IntraPaintTestCase):
         menus.add_commands(menu)
         actions = {action.text(): action for action in menus.menu_actions(MENU_WINDOW_PANELS)}
         self.assertEqual(list(actions), [spec.title for spec in DOCK_SPECS])
-        self.assertTrue(all(action.isChecked() for action in actions.values()))
+        self.assertEqual([title for title, action in actions.items() if not action.isChecked()],
+                         [spec.title for spec in DOCK_SPECS if spec.removed_by_default])
         tools = actions[self._dock(DockID.TOOLS).windowTitle()]
         self.assertFalse(tools.isEnabled())
         color = actions[self._dock(DockID.COLOR).windowTitle()]

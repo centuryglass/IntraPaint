@@ -24,6 +24,7 @@ from intrapaint.image.layers.non_destructive_layer import NonDestructiveLayer
 from intrapaint.image.layers.transform_layer import TransformLayer
 from intrapaint.image.undo_size import held_buffers
 from intrapaint.ui.modal.modal_utils import show_error_dialog, show_warning_dialog
+from intrapaint.undo_actions import UndoAction
 from intrapaint.util.rich_text import escape_rich_text
 from intrapaint.util.visual.geometry_utils import map_rect_precise, transform_is_axis_aligned, \
     transform_needs_smooth_sampling
@@ -136,7 +137,7 @@ def resize_canvas(image_stack: ImageStack, new_size: QSize, x_offset: int, y_off
             if tested_layer.locked or tested_layer.parent_locked:
                 interfering_locked_layers.append(tested_layer)
             affected_layers.append(tested_layer)
-    with image_stack.undo_stack.combining_actions('ImageStack.resize_canvas'):
+    with image_stack.undo_stack.combining_actions(UndoAction.RESIZE_CANVAS):
         if len(affected_layers) > 0:
             layer_names = [layer.name for layer in affected_layers]
             if not NonDestructiveLayer.confirm_or_cancel_render_to_image(layer_names,
@@ -213,7 +214,7 @@ def resize_canvas(image_stack: ImageStack, new_size: QSize, x_offset: int, y_off
         deleted_layers: list[Layer] = []
         _resize(deleted=deleted_layers)
         state_buffers = held_buffers(layer_state)
-        image_stack.undo_stack.commit_action(_resize, _undo_resize, 'ImageStack.resize_canvas', skip_initial_call=True,
+        image_stack.undo_stack.commit_action(_resize, _undo_resize, UndoAction.RESIZE_CANVAS, skip_initial_call=True,
                                              done_buffers=state_buffers | held_buffers(*deleted_layers),
                                              undone_buffers=state_buffers)
 
@@ -238,9 +239,9 @@ def flip_image(image_stack: ImageStack, horizontal: bool) -> None:
     """Mirrors the whole image horizontally or vertically, as one undo step. See `transform_image`."""
     width, height = image_stack.width, image_stack.height
     if horizontal:
-        transform_image(image_stack, QTransform(-1, 0, 0, 1, width, 0))
+        transform_image(image_stack, QTransform(-1, 0, 0, 1, width, 0), UndoAction.FLIP_IMAGE)
     else:
-        transform_image(image_stack, QTransform(1, 0, 0, -1, 0, height))
+        transform_image(image_stack, QTransform(1, 0, 0, -1, 0, height), UndoAction.FLIP_IMAGE)
 
 
 def rotate_image(image_stack: ImageStack, degrees: int) -> None:
@@ -250,14 +251,15 @@ def rotate_image(image_stack: ImageStack, degrees: int) -> None:
     width, height = image_stack.width, image_stack.height
     degrees %= 360
     if degrees == 90:
-        transform_image(image_stack, QTransform(0, 1, -1, 0, height, 0))
+        transform_image(image_stack, QTransform(0, 1, -1, 0, height, 0), UndoAction.ROTATE_IMAGE)
     elif degrees == 180:
-        transform_image(image_stack, QTransform(-1, 0, 0, -1, width, height))
+        transform_image(image_stack, QTransform(-1, 0, 0, -1, width, height), UndoAction.ROTATE_IMAGE)
     elif degrees == 270:
-        transform_image(image_stack, QTransform(0, -1, 1, 0, 0, width))
+        transform_image(image_stack, QTransform(0, -1, 1, 0, 0, width), UndoAction.ROTATE_IMAGE)
 
 
-def transform_image(image_stack: ImageStack, transform: QTransform) -> None:
+def transform_image(image_stack: ImageStack, transform: QTransform,
+                    action_type: UndoAction = UndoAction.TRANSFORM_IMAGE) -> None:
     """Applies an image-space transformation to every layer, every canvas follower and the generation area, as one
     undo step.
 
@@ -292,7 +294,7 @@ def transform_image(image_stack: ImageStack, transform: QTransform) -> None:
             _restore_followers(follower_states)
             image_stack.set_generation_area_without_undo(last_generation_area)
 
-    image_stack.undo_stack.commit_action(_apply, _undo, 'ImageStack.transform_image')
+    image_stack.undo_stack.commit_action(_apply, _undo, action_type)
 
 
 def resize_image_stack_to_content(image_stack: ImageStack) -> None:
@@ -353,7 +355,7 @@ def scale_all_layers(image_stack: ImageStack, width: int, height: int,
         raise ValueError(f'size must be greater than zero, got {width}x{height}')
     if not image_stack.confirm_no_locked_layers(ERROR_TITLE_IMAGE_SCALE_FAILED):
         return
-    with image_stack.undo_stack.combining_actions('canvas_ops.scale_all_layers'):
+    with image_stack.undo_stack.combining_actions(UndoAction.SCALE_IMAGE):
         initial_size = image_stack.size
         x_scale = width / initial_size.width()
         y_scale = height / initial_size.height()
@@ -384,4 +386,4 @@ def scale_all_layers(image_stack: ImageStack, width: int, height: int,
                 image_stack.size = size
                 _restore_followers(follower_states)
 
-            image_stack.undo_stack.commit_action(_final_size_update, _revert, 'canvas_ops.scale_all_layers')
+            image_stack.undo_stack.commit_action(_final_size_update, _revert, UndoAction.SCALE_IMAGE)

@@ -26,6 +26,7 @@ from intrapaint.ui.graphics_items.temp_dashed_line_item import TempDashedLineIte
 from intrapaint.ui.image_viewer import ImageViewer
 from intrapaint.ui.widget.quick_stroke_card import QuickStrokeCard
 from intrapaint.ui.panel.tool_control_panels.stroke_block import StrokeKeys
+from intrapaint.undo_actions import UndoAction
 from intrapaint.util.visual.geometry_utils import closest_point_keeping_angle, closest_point_at_angle_option
 from intrapaint.util.visual.text_drawing_utils import left_button_hint_text, right_button_hint_text
 
@@ -52,7 +53,6 @@ QUICK_CARD_CLICK_SLOP = 20
 
 # Undo gesture that holds one stroke, from press to release. Every change a stroke makes, including the ones
 # `BrushTool._before_stroke_start` and `BrushTool._after_stroke_end` make, joins it as one undo step:
-STROKE_UNDO_GESTURE = 'BrushTool.stroke'
 
 
 def brush_size_step(size: int) -> int:
@@ -498,7 +498,7 @@ class BrushTool(BaseTool):
         self._fixed_angle_suppressed = self._press_claims_fixed_angle_modifier()
         if self._fixed_angle_active() and not self.key_config.modifier_held(KeyConfig.LINE_MODIFIER):
             self._last_pos = image_coordinates  # Update so previous clicks don't constrain the angle
-        self._image_stack.undo_stack.begin_gesture(STROKE_UNDO_GESTURE)
+        self._image_stack.undo_stack.begin_gesture(UndoAction.BRUSH_STROKE, label=self.get_label_text())
         self._before_stroke_start()
         self._brush.start_stroke()
         self._stroke_to(image_coordinates)

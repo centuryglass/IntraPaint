@@ -9,6 +9,7 @@ from unittest.mock import MagicMock
 from PySide6.QtWidgets import QApplication
 
 from intrapaint.config.application_config import AppConfig
+from intrapaint.undo_actions import UndoAction, undo_action_names
 from test.base_test_case import IntraPaintTestCase
 
 app = QApplication.instance() or QApplication(sys.argv)
@@ -49,6 +50,49 @@ class UndoStackTest(UndoStackTestCase):
         self.assertEqual(self.value, 1)
         self.assertEqual(self.undo_stack.undo_count(), 1)
         self.assertEqual(self.undo_stack.redo_count(), 0)
+
+    def test_entry_labels(self) -> None:
+        """An entry is named by its label, or its type's name. A group's name replaces its commits' names."""
+        names = undo_action_names()
+        self.commit_value(1)
+        self.commit_value(2, UndoAction.CREATE_LAYER)
+        self.undo_stack.commit_action(lambda: None, lambda: None, UndoAction.FILTER, label='Blur')
+        with self.undo_stack.combining_actions(UndoAction.PASTE):
+            self.commit_value(3, UndoAction.CREATE_LAYER)
+        self.undo_stack.begin_gesture(UndoAction.BRUSH_STROKE, label='Eraser')
+        self.commit_value(4)
+        self.undo_stack.end_gesture()
+        expected = ['test.set_value', names[UndoAction.CREATE_LAYER], 'Blur', names[UndoAction.PASTE], 'Eraser']
+        self.assertEqual(self.undo_stack.entry_labels(), expected)
+        self.undo_stack.undo()
+        self.assertEqual(self.undo_stack.entry_labels(), expected)
+        self.assertEqual(self.undo_stack.history_position(), 4)
+
+    def test_history_changed_in_full_history(self) -> None:
+        """history_changed fires when a commit replaces the oldest entry, though the undo count doesn't change."""
+        self.app_config.set(AppConfig.MAX_UNDO, 1)
+        self.undo_stack.clear()
+        self.commit_value(1, 'test.first')
+        count_changed, history_changed = MagicMock(), MagicMock()
+        self.undo_stack.undo_count_changed.connect(count_changed)
+        self.undo_stack.history_changed.connect(history_changed)
+        self.commit_value(2, 'test.second')
+        count_changed.assert_not_called()
+        history_changed.assert_called()
+        self.assertEqual(self.undo_stack.entry_labels(), ['test.second'])
+
+    def test_jump_to(self) -> None:
+        """jump_to undoes and redoes to a count, stops at the ends of the history and emits history_changed once."""
+        for value in range(1, 5):
+            self.commit_value(value)
+        history_changed = MagicMock()
+        self.undo_stack.history_changed.connect(history_changed)
+        for target, expected in ((1, 1), (3, 3), (3, 3), (-1, 0), (10, 4)):
+            with self.subTest(target=target):
+                history_changed.reset_mock()
+                self.undo_stack.jump_to(target)
+                self.assertEqual((self.value, self.undo_stack.undo_count()), (expected, expected))
+                history_changed.assert_called_once()
 
     def test_undo_and_redo(self) -> None:
         """Undo and redo walk the history in order and move entries between the two stacks."""

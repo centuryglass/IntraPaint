@@ -29,6 +29,7 @@ from intrapaint.ui.input_fields.pen_style_combo_box import PenStyleComboBox
 from intrapaint.ui.panel.tool_control_panels.shape_preview import (fitted_shape_brush, fitted_shape_pen,
                                                                    paint_shape, parse_dash_pattern)
 from intrapaint.ui.panel.tool_control_panels.shape_tool_panel import ShapeToolPanel
+from intrapaint.undo_actions import UndoAction
 from intrapaint.util.shared_constants import RESOURCES_DIR
 from intrapaint.util.visual.shape_mode import ShapeMode
 from intrapaint.util.visual.text_drawing_utils import left_button_hint_text, right_button_hint_text
@@ -171,7 +172,8 @@ class ShapeTool(ShapeDragTool):
             bounds = path.boundingRect().toAlignedRect()
         intersect_bounds = bounds.intersected(self._layer.bounds)
         if not intersect_bounds.isEmpty():
-            with self._layer.borrow_image(intersect_bounds) as layer_image:
+            with self._image_stack.undo_stack.combining_actions(UndoAction.DRAW_SHAPE), \
+                    self._layer.borrow_image(intersect_bounds) as layer_image:
                 painter = QPainter(layer_image)
                 painter.setRenderHint(QPainter.RenderHint.Antialiasing, self.cache.get(Cache.SHAPE_TOOL_ANTIALIAS))
                 painter.setTransform(self._layer.transform.inverted()[0])

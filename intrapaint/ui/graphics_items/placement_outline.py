@@ -7,6 +7,7 @@ from PySide6.QtWidgets import QWidget, QGraphicsItem, QStyleOptionGraphicsItem, 
     QGraphicsSceneMouseEvent, QGraphicsTransform, \
     QGraphicsObject
 
+from intrapaint.undo_actions import UndoAction
 from intrapaint.undo_stack import UndoStack, UndoStackRef
 from intrapaint.ui.graphics_items.transform_handle import TransformHandle
 from intrapaint.util.math_utils import clamp, avoiding_zero
@@ -106,7 +107,7 @@ class PlacementOutline(QGraphicsObject):
     def mousePressEvent(self, event: Optional[QGraphicsSceneMouseEvent]) -> None:
         """Start dragging the outline."""
         assert event is not None
-        self._undo_stack().begin_gesture('PlacementOutline.drag')
+        self._undo_stack().begin_gesture(UndoAction.TEXT_PLACEMENT_DRAG)
         for handle in self._handles.values():
             # Ensure handles can still be selected during extreme transformations by passing off input to any handle
             # within approx. 10px of the click event:

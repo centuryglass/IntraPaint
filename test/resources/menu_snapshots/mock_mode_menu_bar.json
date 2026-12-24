@@ -162,7 +162,8 @@
           "ControlNet [checkable]",
           "Layers [checkable]",
           "Color [checkable]",
-          "Navigation [checkable]"
+          "Navigation [checkable]",
+          "History [checkable]"
         ]
       },
       {

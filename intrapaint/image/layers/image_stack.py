@@ -25,6 +25,7 @@ from intrapaint.image.layers.text_layer import TextLayer
 from intrapaint.image.ora_foreign_data import OraForeignDocumentData
 from intrapaint.image.text_rect import TextRect
 from intrapaint.image.undo_size import held_buffers
+from intrapaint.undo_actions import UndoAction
 from intrapaint.undo_stack import UndoStack
 from intrapaint.util.visual.geometry_utils import adjusted_placement_in_bounds
 from intrapaint.util.visual.image_utils import create_transparent_image
@@ -250,7 +251,7 @@ class ImageStack(LayerStack):
                     if next_bounds.size() != self.cache.get(Cache.EDIT_SIZE):
                         self.cache.set(Cache.EDIT_SIZE, QSize(self._generation_area.size()))
 
-            action_type = 'ImageStack.generation_area'
+            action_type = UndoAction.GENERATION_AREA
             self.undo_stack.commit_action(lambda: update_fn(bounds_rect),
                                       lambda: update_fn(last_bounds),
                                       action_type, merge_target=self)
@@ -367,7 +368,7 @@ class ImageStack(LayerStack):
             with self.batching_content_updates():
                 self.remove_layer_without_undo(new_layer)
 
-        self.undo_stack.commit_action(_create_new, _remove_new, 'ImageStack.create_layer',
+        self.undo_stack.commit_action(_create_new, _remove_new, UndoAction.CREATE_LAYER,
                                       undone_buffers=held_buffers(layer))
         return layer
 
@@ -396,7 +397,7 @@ class ImageStack(LayerStack):
         def _remove_new(group=layer) -> None:
             self.remove_layer_without_undo(group)
 
-        self.undo_stack.commit_action(_create_new, _remove_new, 'ImageStack.create_text_layer',
+        self.undo_stack.commit_action(_create_new, _remove_new, UndoAction.CREATE_TEXT_LAYER,
                                       undone_buffers=held_buffers(layer))
         return layer
 
