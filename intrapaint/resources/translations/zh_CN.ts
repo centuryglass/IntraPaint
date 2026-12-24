@@ -10099,6 +10099,11 @@ Convert to image layers to keep the saved appearance, which can no longer be edi
     </message>
     <message>
         <location filename="../../ui/panel/layer_ui/layer_menu.py"/>
+        <source>Ungroup</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/panel/layer_ui/layer_menu.py"/>
         <source>Merge down</source>
         <translation>向下合并</translation>
     </message>

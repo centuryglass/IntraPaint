@@ -119,6 +119,38 @@ def group_selected_layers(image_stack: LayerStack) -> Optional[LayerGroup]:
     return group
 
 
+def ungroup_layer(image_stack: LayerStack, group: LayerGroup) -> None:
+    """Moves a group's layers into its parent, in the group's place and order, and removes the group.
+
+    - The group's opacity, blend mode and isolation are discarded.
+    - Ungrouping a hidden group hides the layers directly inside it, so none of its content appears in the image.
+    - If the group is active, its topmost layer becomes active. Other selected layers stay selected.
+    - Locked layers move too, and stay locked.
+
+    Changes nothing if the group is empty. Shows an error and changes nothing if it is the root, is locked, or is in a
+    locked group.
+    """
+    children = group.child_layers
+    if len(children) == 0 or not image_stack.validate_layer_showing_errors(group):
+        return
+    parent = group.layer_parent
+    assert isinstance(parent, LayerGroup)
+    index = parent.get_layer_index(group)
+    assert index is not None
+    active = children[0] if image_stack.active_layer is group else image_stack.active_layer
+    selected = [layer for layer in image_stack.selected_layers_in_order() if layer is not group]
+    action_type = 'layer_selection_ops.ungroup_layer'
+    with image_stack.batching_content_updates(), image_stack.undo_stack.combining_actions(action_type):
+        _restore_selection_on_undo(image_stack, action_type)
+        if not group.visible:
+            for layer in children:
+                layer.visible = False
+        for offset, layer in enumerate(children):
+            image_stack.move_layer(layer, parent, index + offset)
+        image_stack.remove_layer(group)
+        _apply_selection(image_stack, selected, active, action_type)
+
+
 def _merged_layers_shown(layers: list[Layer]) -> list[Layer]:
     """Returns the layers, and the layers inside them, whose content a merge draws: those that are shown."""
     shown: list[Layer] = []

@@ -18,7 +18,7 @@ from intrapaint.image.layers.layer_content_ops import clear_selected, crop_layer
     select_layers_content
 from intrapaint.image.layers.layer_group import LayerGroup
 from intrapaint.image.layers.layer_selection_ops import (delete_selected_layers, duplicate_selected_layers,
-                                                     group_selected_layers, merge_selected_layers)
+                                                     group_selected_layers, merge_selected_layers, ungroup_layer)
 from intrapaint.image.layers.merge_ops import flatten_layer, layer_is_flat, layer_to_image_size, merge_all_visible, \
     merge_group, merge_layer_down
 from intrapaint.image.layers.transform_layer import TransformLayer
@@ -40,6 +40,7 @@ MENU_OPTION_MOVE_TO_TOP = _tr('Move to top')
 MENU_OPTION_DUPLICATE = _tr('Duplicate')
 MENU_OPTION_DELETE = _tr('Delete')
 MENU_OPTION_GROUP_SELECTED = _tr('Group selected layers')
+MENU_OPTION_UNGROUP = _tr('Ungroup')
 MENU_OPTION_MERGE_DOWN = _tr('Merge down')
 MENU_OPTION_MERGE_GROUP = _tr('Merge group')
 MENU_OPTION_MERGE_ALL_VISIBLE = _tr('Merge all visible')
@@ -144,8 +145,8 @@ def build_selection_menu(image_stack: ImageStack, key_config: KeyConfig) -> QMen
 
 def build_layer_menu(layer: Layer, image_stack: ImageStack, key_config: KeyConfig,
                      rename: Callable[[], None]) -> QMenu:
-    """Returns the context menu for a layer. Its groups, in order, are rename; move; duplicate; merge and flatten;
-    selection commands; the crop and mirror submenus; delete. For the root group it holds only rename, crop to
+    """Returns the context menu for a layer. Its groups, in order, are rename; move; duplicate; ungroup, merge and
+    flatten; selection commands; the crop and mirror submenus; delete. For the root group it holds only rename, crop to
     selection and mirror, which the image strip's menu offers. `rename` starts editing the layer's name."""
     menu = QMenu()
     menu.setTitle(layer.name)
@@ -212,6 +213,8 @@ def build_layer_menu(layer: Layer, image_stack: ImageStack, key_config: KeyConfi
                 icon_path=ICON_PATH_DUPLICATE)
 
     _new_group()
+    if isinstance(layer, LayerGroup) and layer.count > 0:
+        _add_action(MENU_OPTION_UNGROUP, lambda: ungroup_layer(image_stack, layer), True)
     if index is not None:
         merge_option = _add_action(MENU_OPTION_MERGE_DOWN, lambda: merge_layer_down(image_stack, layer), True,
                                    'merge_layer_down_shortcut', ICON_PATH_MERGE)

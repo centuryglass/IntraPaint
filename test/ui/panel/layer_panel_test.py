@@ -32,7 +32,8 @@ from intrapaint.ui.panel.layer_ui.layer_menu import MENU_OPTION_MOVE_UP, MENU_OP
     MENU_OPTION_MIRROR_VERTICAL, MENU_OPTION_DUPLICATE, MENU_OPTION_MOVE_TO_TOP, MENU_OPTION_MERGE_GROUP, \
     MENU_OPTION_MERGE_ALL_VISIBLE, MENU_OPTION_FLATTEN, MENU_OPTION_CLEAR_SELECTED, MENU_OPTION_COPY_SELECTED, \
     MENU_OPTION_SELECT_CONTENT, MENU_OPTION_LAYER_TO_IMAGE_SIZE, MENU_OPTION_CROP_TO_CONTENT, \
-    MENU_OPTION_ROTATE_CW, MENU_OPTION_ROTATE_CCW, SUBMENU_CROP_AND_RESIZE, SUBMENU_MIRROR_AND_ROTATE
+    MENU_OPTION_ROTATE_CW, MENU_OPTION_ROTATE_CCW, MENU_OPTION_UNGROUP, SUBMENU_CROP_AND_RESIZE, \
+    SUBMENU_MIRROR_AND_ROTATE
 from intrapaint.ui.panel.layer_ui.layer_panel import LayerPanel, ADD_BUTTON_TITLE, MERGE_DOWN_BUTTON_TITLE, \
     DELETE_BUTTON_TITLE, DUPLICATE_BUTTON_TITLE, SELECT_NEXT_LABEL, SELECT_PREVIOUS_LABEL
 from intrapaint.ui.panel.layer_ui.layer_row import (EMPTY_GROUP_TOOLTIP, INDENT, LARGE_THUMBNAIL_SIZE,
@@ -1367,6 +1368,24 @@ class LayerPanelTest(IntraPaintTestCase):
         """Merge group is in a group's menu and not in a layer's menu."""
         self.assertIn(MENU_OPTION_MERGE_GROUP, self._menu_actions(self.group))
         self.assertNotIn(MENU_OPTION_MERGE_GROUP, self._menu_actions(self.inner_top))
+
+    def test_menu_ungroup(self) -> None:
+        """Ungroup is only in the menu of a group that holds layers, is disabled while the group or a group it is in
+        is locked, and ungroups the menu's group."""
+        empty = self.image_stack.create_layer_group()
+        flush_layouts()
+        self.assertNotIn(MENU_OPTION_UNGROUP, self._menu_actions(empty))
+        self.assertNotIn(MENU_OPTION_UNGROUP, self._menu_actions(self.inner_top))
+        self.assertTrue(self._menu_actions(self.nested)[MENU_OPTION_UNGROUP])
+        self.group.locked = True
+        self.assertFalse(self._menu_actions(self.group)[MENU_OPTION_UNGROUP])
+        self.assertFalse(self._menu_actions(self.nested)[MENU_OPTION_UNGROUP])
+        self.group.locked = False
+        menu = self.row(self.nested).build_menu()
+        next(action for action in menu.actions() if action.text() == MENU_OPTION_UNGROUP).trigger()
+        self.assertIs(self.group, self.nested_child.layer_parent)
+        self.assertIsNone(self.nested.layer_parent)
+        self.assert_panel_matches_stack()
 
     def test_menu_rotate_needs_a_transform_layer(self) -> None:
         """A group's rotate options are disabled, and rotating a layer from the menu rotates that layer."""

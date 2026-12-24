@@ -9,7 +9,7 @@ from intrapaint.image.layers.image_layer import ImageLayer
 from intrapaint.image.layers.layer_content_ops import select_layers_content
 from intrapaint.image.layers.layer_selection_ops import delete_selected_layers, duplicate_selected_layers, \
     extend_layer_selection, group_selected_layers, merge_selected_layers, move_selected_layers, select_all_layers, \
-    set_selected_layers_composition_mode, set_selected_layers_opacity
+    set_selected_layers_composition_mode, set_selected_layers_opacity, ungroup_layer
 from test.image.layers.image_stack_state import ImageStackOpTestCase
 
 CONFIRMATION = 'intrapaint.image.layers.layer_selection_ops.request_confirmation'
@@ -188,6 +188,88 @@ class LayerSelectionTest(ImageStackOpTestCase):
         group_selected_layers(self.image_stack)
         self.undo_stack.undo()
         self.assert_selection([self.top, self.inner_b, self.bottom], self.inner_b)
+
+    # Ungroup:
+
+    def test_ungroup_active_group(self) -> None:
+        """The group's layers take its place in order, and the topmost one becomes active, in one undo step that
+        restores the group and selection."""
+        self.image_stack.active_layer = self.group
+        self.assert_undo_redo(lambda: ungroup_layer(self.image_stack, self.group))
+        self.assertEqual([self.top, self.inner_a, self.inner_b, self.bottom], self.stack.child_layers)
+        self.assert_selection([self.inner_a], self.inner_a)
+        self.undo_stack.undo()
+        self.assertEqual([self.top, self.group, self.bottom], self.stack.child_layers)
+        self.assertEqual([self.inner_a, self.inner_b], self.group.child_layers)
+        self.assert_selection([self.group], self.group)
+        self.undo_stack.redo()
+        self.assert_selection([self.inner_a], self.inner_a)
+
+    def test_ungroup_keeps_other_selected_layers(self) -> None:
+        """Ungrouping a group that isn't active leaves the selection alone, including selected layers it held."""
+        selected = [self.top, self.inner_a, self.inner_b]
+        self.image_stack.select_layers(selected, self.inner_b)
+        ungroup_layer(self.image_stack, self.group)
+        self.assert_selection(selected, self.inner_b)
+        self.undo_stack.undo()
+        self.assert_selection(selected, self.inner_b)
+
+    def test_ungroup_nested_group(self) -> None:
+        """A nested group's layers move into the group that held it, and nested groups move whole."""
+        self.image_stack.select_layers([self.inner_a], self.inner_a)
+        nested = group_selected_layers(self.image_stack)
+        assert nested is not None
+        ungroup_layer(self.image_stack, nested)
+        self.assertEqual([self.inner_a, self.inner_b], self.group.child_layers)
+        self.undo_stack.undo()
+        ungroup_layer(self.image_stack, self.group)
+        self.assertEqual([self.top, nested, self.inner_b, self.bottom], self.stack.child_layers)
+        self.assertEqual([self.inner_a], nested.child_layers)
+
+    def test_ungroup_discards_group_compositing(self) -> None:
+        """The group's opacity and blend mode aren't applied to its layers."""
+        self.group.opacity = 0.5
+        self.group.composition_mode = CompositeMode.MULTIPLY
+        ungroup_layer(self.image_stack, self.group)
+        for layer in (self.inner_a, self.inner_b):
+            self.assertEqual(1.0, layer.opacity)
+            self.assertEqual(CompositeMode.NORMAL, layer.composition_mode)
+
+    def test_ungroup_hidden_group_hides_its_layers(self) -> None:
+        """Layers from a hidden group stay out of the image, and undo restores each one's own visibility."""
+        self.inner_b.visible = False
+        self.group.visible = False
+        self.image_stack.flush_render()
+        before = self.image_stack.qimage()
+        self.assert_undo_redo(lambda: ungroup_layer(self.image_stack, self.group))
+        self.image_stack.flush_render()
+        self.assertEqual(before, self.image_stack.qimage())
+        self.assertFalse(self.inner_a.visible or self.inner_b.visible)
+        self.undo_stack.undo()
+        self.assertTrue(self.inner_a.visible)
+        self.assertFalse(self.inner_b.visible or self.group.visible)
+
+    def test_ungroup_moves_locked_layers(self) -> None:
+        """A locked layer moves out of the group and stays locked, hidden group or not."""
+        self.inner_a.locked = True
+        self.group.visible = False
+        ungroup_layer(self.image_stack, self.group)
+        self.assertIs(self.stack, self.inner_a.layer_parent)
+        self.assertTrue(self.inner_a.locked)
+        self.assertFalse(self.inner_a.visible)
+
+    def test_ungroup_refuses_locked_and_empty_groups(self) -> None:
+        """A locked group shows the lock error, an empty one does nothing, and neither records an undo step."""
+        empty = self.image_stack.create_layer_group(layer_parent=self.stack, layer_index=0)
+        self.group.locked = True
+        self.undo_stack.clear()
+        with patch('intrapaint.image.layers.layer_stack.show_error_dialog') as error:
+            ungroup_layer(self.image_stack, empty)
+            error.assert_not_called()
+            ungroup_layer(self.image_stack, self.group)
+            error.assert_called_once()
+        self.assertEqual([empty, self.top, self.group, self.bottom], self.stack.child_layers)
+        self.assertEqual(0, self.undo_stack.undo_count())
 
     # Delete:
 
