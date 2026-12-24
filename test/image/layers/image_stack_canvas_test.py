@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 
 from PIL import Image
-from PySide6.QtCore import QPoint, QRect, QSize, Qt
+from PySide6.QtCore import QPoint, QPointF, QRect, QSize, Qt
 from PySide6.QtGui import QColor, QPainter, QTransform
 
 from intrapaint.config.application_config import AppConfig
@@ -16,6 +16,7 @@ from intrapaint.image.layers.merge_ops import layer_to_image_size
 from intrapaint.image.layers.text_layer import TextLayer
 from intrapaint.image.text_rect import TextRect
 from intrapaint.image.undo_size import held_buffers
+from intrapaint.util.visual.geometry_utils import map_rect_precise
 from intrapaint.util.visual.image_utils import create_transparent_image, image_data_as_numpy_8bit
 
 
@@ -193,15 +194,89 @@ class ResizeCanvasTest(ImageStackOpTestCase):
         self.assertEqual(QSize(10, 10), rotated.size)
         self.assertEqual(rotation * QTransform.fromTranslate(EXPAND_OFFSET.x(), EXPAND_OFFSET.y()), rotated.transform)
 
+    def _assert_covers_canvas(self, layer: ImageLayer) -> None:
+        """Checks that a layer covers the canvas, extending past each edge by less than one layer pixel."""
+        inverse, _ = layer.transform.inverted()
+        canvas = map_rect_precise(self.image_stack.bounds, inverse)
+        bounds = layer.bounds
+        for overhang in (canvas.left() - bounds.x(), canvas.top() - bounds.y(),
+                         bounds.x() + bounds.width() - canvas.right(), bounds.y() + bounds.height() - canvas.bottom()):
+            self.assertGreater(overhang, -1e-5)
+            self.assertLess(overhang, 1.0)
+
+    def _assert_same_scale(self, expected: QTransform, layer: ImageLayer) -> None:
+        """Checks that a layer's transform differs from another only by translation."""
+        transform = layer.transform
+        self.assertEqual((expected.m11(), expected.m12(), expected.m21(), expected.m22()),
+                         (transform.m11(), transform.m12(), transform.m21(), transform.m22()))
+
     def test_expand_fractionally_scaled_layer(self) -> None:
-        """RESIZE_ALL leaves a layer at a fractional scale at its size and scale, moving it with the canvas."""
+        """RESIZE_ALL expands a layer at a fractional scale over the canvas, keeping its scale and pixels. Only the
+        composite along the layer's old edge changes."""
+        self.image_stack.remove_layer(self.full)
+        self.image_stack.remove_layer(self.group)
         scaled = self.add_layer('scaled', 3, QSize(10, 10))
         scale = QTransform.fromScale(1.5, 1.5) * QTransform.fromTranslate(5, 3)
         scaled.set_transform(scale)
+        old_image = scaled.image
+        old_composite = full_render(self.image_stack)
+        _, after = self.assert_undo_redo(lambda: resize_canvas(self.image_stack,
+            EXPANDED_SIZE, EXPAND_OFFSET.x(), EXPAND_OFFSET.y(), LayerResizeMode.RESIZE_ALL, False))
+        self._assert_same_scale(scale, scaled)
+        self._assert_covers_canvas(scaled)
+
+        moved_scale = scale * QTransform.fromTranslate(EXPAND_OFFSET.x(), EXPAND_OFFSET.y())
+        old_origin = scaled.transform.inverted()[0].map(moved_scale.map(QPointF()))
+        old_bounds = QRect(QPoint(round(old_origin.x()), round(old_origin.y())), old_image.size())
+        self.assert_images_equal(scaled.image.copy(old_bounds), old_image)
+
+        interior = QRect(5, 3, 15, 15).adjusted(2, 2, -2, -2)
+        self.assert_images_equal(after.composite.copy(interior.translated(EXPAND_OFFSET)),
+                                 old_composite.copy(interior))
+        outside = QRect(5, 3, 15, 15).translated(EXPAND_OFFSET).adjusted(-1, -1, 1, 1)
+        self.assert_images_equal(after.composite, masked_to_rect(after.composite, outside))
+
+    def test_expand_full_image_scaled_layer_repeatedly(self) -> None:
+        """FULL_IMAGE_LAYERS_ONLY keeps expanding a scaled layer whose pixels don't line up with the canvas edges,
+        without flattening it when cropping is on."""
+        self.image_stack.remove_layer(self.full)
+        self.image_stack.remove_layer(self.group)
+        width, height = CANVAS_SIZE.width(), CANVAS_SIZE.height()
+        cases = [
+            ('1.6', QSize(20, 15), QTransform.fromScale(1.6, 1.6)),
+            ('whole number', QSize(16, 12), QTransform.fromScale(2, 2)),
+            ('flipped', QSize(20, 15), QTransform.fromScale(-1.6, 1.6) * QTransform.fromTranslate(width, 0)),
+            ('turned', QSize(15, 20), QTransform.fromScale(1.6, 1.6) * QTransform(0, 1, -1, 0, width, 0)),
+            ('downscaled', QSize(40, 30), QTransform.fromScale(0.8, 0.8)),
+        ]
+        for crop_layers in (False, True):
+            for label, size, transform in cases:
+                with self.subTest(label, crop_layers=crop_layers):
+                    scaled = self.add_layer('scaled', 3, size)
+                    scaled.set_transform(transform)
+                    self.assertEqual(QRect(QPoint(), CANVAS_SIZE), scaled.transformed_bounds)
+                    # Uneven growth, then growth on one side at a time:
+                    for step, (dx, dy, dw, dh) in enumerate(((3, 1, 7, 5), (0, 0, 5, 0), (5, 0, 5, 0), (0, 3, 0, 3))):
+                        new_size = self.image_stack.size + QSize(dw, dh)
+                        resize_canvas(self.image_stack, new_size, dx, dy, LayerResizeMode.FULL_IMAGE_LAYERS_ONLY,
+                                      crop_layers)
+                        with self.subTest(step=step):
+                            self._assert_same_scale(transform, scaled)
+                            self._assert_covers_canvas(scaled)
+                    self.image_stack.remove_layer(scaled)
+                    resize_canvas(self.image_stack, QSize(width, height), 0, 0, LayerResizeMode.RESIZE_NONE, False)
+
+    def test_crop_fractionally_scaled_layer(self) -> None:
+        """Cropping through a layer at a fractional scale bakes its scale into its pixels, leaving the cropped
+        composite unchanged."""
+        scaled = self.add_layer('scaled', 3, QSize(10, 10), min_alpha=60)
+        scaled.set_transform(QTransform.fromScale(1.5, 1.5) * QTransform.fromTranslate(12, 8))
         self.image_stack.move_layer(scaled, self.image_stack.layer_stack, 0)
-        self._expanded(LayerResizeMode.RESIZE_ALL)
-        self.assertEqual(QSize(10, 10), scaled.size)
-        self.assertEqual(scale * QTransform.fromTranslate(EXPAND_OFFSET.x(), EXPAND_OFFSET.y()), scaled.transform)
+        old_composite = full_render(self.image_stack)
+        _, after = self.assert_undo_redo(lambda: resize_canvas(self.image_stack,
+            CROP_RECT.size(), -CROP_RECT.x(), -CROP_RECT.y(), LayerResizeMode.RESIZE_NONE, True))
+        self.assert_images_equal(after.composite, old_composite.copy(CROP_RECT))
+        self._assert_same_scale(QTransform(), scaled)
 
     def _assert_expand_keeps_skewed_layer(self, mode: LayerResizeMode) -> None:
         """Expands the canvas over an unrotated, skewed layer whose bounds fill the canvas, and checks that it keeps

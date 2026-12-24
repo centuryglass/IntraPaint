@@ -11,7 +11,7 @@ from PySide6.QtWidgets import QApplication
 from intrapaint.util.visual.geometry_utils import (extract_transform_parameters, combine_transform_parameters,
                                                    transform_str, transforms_approx_equal, panel_position,
                                                    transform_at_panel_position, transform_needs_smooth_sampling,
-                                                   max_axis_scale, map_pixel)
+                                                   max_axis_scale, map_pixel, transform_is_axis_aligned)
 from intrapaint.util.math_utils import convert_degrees
 
 app = QApplication.instance() or QApplication(sys.argv)
@@ -179,6 +179,24 @@ class TestGeometryUtils(unittest.TestCase):
         for label, transform, expected in cases:
             with self.subTest(label):
                 self.assertEqual(expected, transform_needs_smooth_sampling(transform))
+
+    def test_transform_is_axis_aligned(self):
+        """Scales, flips and right-angle turns are axis-aligned at any scale; skews and other rotations aren't."""
+        cases = [
+            ('identity', QTransform(), True),
+            ('fractional translation', QTransform.fromTranslate(0.5, 3.25), True),
+            ('fractional scale', QTransform.fromScale(1.5, 0.3), True),
+            ('fractional flip', QTransform.fromScale(-1.5, 1), True),
+            ('fractional scale, rotate 90', QTransform.fromScale(1.5, 0.3) * QTransform().rotate(90), True),
+            ('rotate 45 twice', QTransform().rotate(45) * QTransform().rotate(45), True),
+            ('rotate 0.01', QTransform().rotate(0.01), False),
+            ('rotate 45', QTransform().rotate(45), False),
+            ('horizontal shear', QTransform().shear(0.5, 0), False),
+            ('vertical shear', QTransform().shear(0, 1), False),
+        ]
+        for label, transform, expected in cases:
+            with self.subTest(label):
+                self.assertEqual(expected, transform_is_axis_aligned(transform))
 
     def test_max_axis_scale(self):
         """max_axis_scale reads the larger axis stretch, ignoring rotation, flips and translation."""

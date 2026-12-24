@@ -180,10 +180,23 @@ def max_axis_scale(transformation: QTransform) -> float:
                math.hypot(transformation.m21(), transformation.m22()))
 
 
-# How far a linear matrix entry may sit from a whole number and still count as one in
+# How far a linear matrix entry may sit from a whole number and still count as one in transform_is_axis_aligned and
 # transform_needs_smooth_sampling. It absorbs the float residue that composing rotations leaves, while moving no pixel
 # by more than 0.01 px across a 10000 px layer.
 PIXEL_GRID_TOLERANCE = 1e-6
+
+
+def transform_is_axis_aligned(transformation: QTransform) -> bool:
+    """Returns whether a transformation keeps horizontal and vertical lines horizontal or vertical, within
+    PIXEL_GRID_TOLERANCE.
+
+    Scales, flips, right-angle turns and translations do. Skews and other rotations don't.
+    """
+    def _all_zero(*entries: float) -> bool:
+        return all(abs(entry) <= PIXEL_GRID_TOLERANCE for entry in entries)
+
+    return (_all_zero(transformation.m12(), transformation.m21())
+            or _all_zero(transformation.m11(), transformation.m22()))
 
 
 def transform_needs_smooth_sampling(transformation: QTransform) -> bool:
@@ -199,8 +212,7 @@ def transform_needs_smooth_sampling(transformation: QTransform) -> bool:
     if any(abs(entry - round(entry)) > PIXEL_GRID_TOLERANCE for entry in entries):
         return True
     m11, m12, m21, m22 = (round(entry) for entry in entries)
-    axis_aligned = (m12 == 0 and m21 == 0) or (m11 == 0 and m22 == 0)
-    return not axis_aligned or m11 * m22 - m12 * m21 == 0
+    return not transform_is_axis_aligned(transformation) or m11 * m22 - m12 * m21 == 0
 
 
 class TransformParameters(NamedTuple):
