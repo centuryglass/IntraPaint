@@ -8,6 +8,7 @@ from PySide6.QtGui import QPainter, QImage, QTransform, QRegion
 from intrapaint.image.composite_mode import CompositeMode
 from intrapaint.image.layers.image_layer import ImageLayer, ImageLayerState
 from intrapaint.image.layers.layer import Layer, LayerParent
+from intrapaint.image.layers.non_destructive_layer import NonDestructiveLayer
 from intrapaint.image.layers.text_layer import TextLayer
 from intrapaint.image.layers.transform_layer import TransformLayer
 from intrapaint.undo_actions import UndoAction
@@ -186,11 +187,13 @@ class LayerGroup(LayerParent):
         return copy
 
     def cut_masked(self, image_mask: QImage) -> None:
-        """Clear the contents of an area in the parent image."""
+        """Clear the contents of an area in the parent image, in every unlocked image layer in the group.
+
+        Non-destructive layers are left unchanged, so callers convert the ones to clear first."""
         assert image_mask.size() == self.bounds.size(), 'Mask should be pre-converted to layer group size'
         with self.undo_stack.combining_actions(UndoAction.CUT_GROUP_CONTENT):
             for layer in self.recursive_child_layers:
-                if isinstance(layer, LayerGroup) or layer.locked or layer.parent_locked:
+                if isinstance(layer, (LayerGroup, NonDestructiveLayer)) or layer.locked or layer.parent_locked:
                     continue
                 layer_mask = create_transparent_image(layer.size)
                 painter = QPainter(layer_mask)

@@ -145,23 +145,35 @@ def select_layers_content(image_stack: ImageStack, layers: list[Layer]) -> None:
 def clear_selected(image_stack: ImageStack, layer: Optional[Layer] = None) -> bool:
     """Replaces all selected image content in a layer with transparency, as one undo step.
 
-    Uses the active layer if `layer` is None. Returns False when it refuses: the layer is locked or hidden, or a
-    non-destructive layer's render-to-image confirmation was declined. A non-destructive layer with no selected content
-    is left unchanged without asking, and returns True.
+    Uses the active layer if `layer` is None. Non-destructive layers with selected content, including ones inside a
+    group, are rendered to image layers first if the user confirms. A layer group skips its locked layers. Returns
+    False when it refuses: the layer is locked or hidden, or the render-to-image confirmation was declined. A
+    non-destructive layer with no selected content, or a group with no content, is left unchanged and returns True.
     """
     if layer is None:
         layer = image_stack.active_layer
     if not image_stack.validate_layer_showing_errors(layer, allow_layer_stack=True):
         return False
+    if layer.bounds.isEmpty():
+        return True
+    if isinstance(layer, LayerGroup):
+        candidates = [child for child in layer.recursive_child_layers if not child.locked and not child.parent_locked]
+    else:
+        candidates = [layer]
+    converted = [candidate for candidate in candidates if isinstance(candidate, NonDestructiveLayer)
+                 and not image_is_fully_transparent(
+                     masked_layer_content(candidate, get_layer_selection_mask(image_stack, candidate))[0])]
+    if isinstance(layer, NonDestructiveLayer) and len(converted) == 0:
+        return True  # Clearing changes nothing, so there is no need to render to an image.
+    if len(converted) > 0 and not NonDestructiveLayer.confirm_or_cancel_render_to_image(
+            [candidate.name for candidate in converted], ACTION_NAME_CLEAR_SELECTED):
+        return False
     transformed_mask = get_layer_selection_mask(image_stack, layer)
-    if isinstance(layer, NonDestructiveLayer):
-        if image_is_fully_transparent(masked_layer_content(layer, transformed_mask)[0]):
-            return True  # Clearing changes nothing, so there is no need to render to an image.
-        if not NonDestructiveLayer.confirm_or_cancel_render_to_image([layer.name], ACTION_NAME_CLEAR_SELECTED):
-            return False
     with image_stack.undo_stack.combining_actions(UndoAction.CLEAR_SELECTED):
-        if isinstance(layer, NonDestructiveLayer):
-            layer = image_stack.replace_layer_with_image(layer)
+        for candidate in converted:
+            image_layer = image_stack.replace_layer_with_image(candidate)
+            if candidate is layer:
+                layer = image_layer
         layer.cut_masked(transformed_mask)
     return True
 
@@ -170,8 +182,10 @@ def masked_layer_content(layer: Layer, mask: QImage) -> tuple[QImage, QTransform
     """Returns a layer's content within a mask, cropped to its non-transparent bounds, and the content's transform.
 
     `mask` is in the layer's local coordinates. The transform places the cropped content in image coordinates. Content
-    with no opaque pixels is returned uncropped.
+    with no opaque pixels is returned uncropped. A layer with no size, such as an empty group, returns a null image.
     """
+    if layer.bounds.isEmpty():
+        return QImage(), QTransform()
     image = layer.image
     painter = QPainter(image)
     painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationIn)

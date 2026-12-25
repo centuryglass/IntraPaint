@@ -246,8 +246,10 @@ def build_layer_menu(layer: Layer, image_stack: ImageStack, key_config: KeyConfi
     _add_action(MENU_OPTION_CLEAR_SELECTED, lambda: clear_selected(image_stack, layer), True)
 
     def do_copy() -> None:
-        """Make the copy, then add it as a new layer."""
+        """Make the copy, then add it as a new layer, unless the layer is an empty group."""
         masked = image_stack.clipboard.copy_selected(layer)
+        if masked.isNull():
+            return
         image_stack.create_layer(COPIED_LAYER_NAME.format(src_layer_name=layer.name), masked, layer_index=index)
     _add_action(MENU_OPTION_COPY_SELECTED, do_copy)
     _add_action(MENU_OPTION_SELECT_CONTENT, lambda: select_layer_content(image_stack, layer), False,
