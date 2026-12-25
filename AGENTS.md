@@ -381,6 +381,8 @@ PyMarkdown can make itself. It runs on every change, including Markdown-only one
 - **A test failure your changes didn't cause** is not fixed in your PR.
   - A `backend-install` run whose only unsuccessful job is a cancelled `macos-latest` one with no steps got no runner.
     It needs no fix, issue or re-run (`.github/workflows/backend-install.yml`, at its `matrix`).
+  - CI's `test (macos)` job only reports, and is expected to fail or get no runner until #1186 is done. It needs no
+    issue or re-run.
   - When an open issue already tracks it, read the failed job's results. If they show anything the issue doesn't
     already record, add it as a comment on that issue (with the footer in "What an AI agent writes").
   - When no issue covers it, open one with the failing test, the job's output and the commit it failed on.
