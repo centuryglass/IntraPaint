@@ -163,7 +163,9 @@ Config is JSON-backed and typed, with `get()` / `set()` / `connect()` (signal on
 - Match the surrounding code's style, naming, and structure.
 - **Read a layout's contents with `intrapaint.util.layout.layout_contents`, not `itemAt`.** `QLayout.itemAt` and
   `QGridLayout.itemAtPosition` leave PySide wrappers that can corrupt the heap later in a long run.
-  `test/layout_item_calls_test.py` fails on any call to them.
+  Take items out with `take_item` or `take_items` from the same module, not `takeAt`: an item that is taken and not
+  deleted leaks, and leaves its widget's height for width stale in the next layout.
+  `test/layout_item_calls_test.py` fails on any call to these three.
 - **A bug found during unrelated work gets fixed or filed, never just noticed.**
   - Trivial to fix (a wrong assertion, an off-by-one, a stale comment or pointer): fix it in the same pass. A bug in a
     release gets its own PR (see "A released bug's fix gets its own `fix` PR" under "Working with GitHub").

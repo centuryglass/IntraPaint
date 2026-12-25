@@ -29,7 +29,7 @@ from intrapaint.ui.panel.mypaint_brush_grid import brush_name
 from intrapaint.ui.panel.tool_control_panels.stroke_block import StrokeKeys, build_stroke_fields
 from intrapaint.ui.widget.color_pair_widget import ColorPairWidget
 from intrapaint.ui.widget.color_picker.color_swatch_grid import SWATCH_SIZE, ColorSwatchGrid
-from intrapaint.util.layout import add_layout
+from intrapaint.util.layout import add_layout, take_items
 
 # The `QCoreApplication.translate` context for strings in this file
 TR_ID = 'ui.widget.quick_stroke_card'
@@ -255,10 +255,8 @@ class QuickStrokeCard(QFrame):
         assert self._favorites_row is not None and self._library is not None
         row_layout = self._favorites_row.layout()
         assert row_layout is not None
-        while row_layout.count() > 0:
-            item = row_layout.takeAt(0)
-            widget = None if item is None else item.widget()
-            if widget is not None:
+        for widget in take_items(row_layout):
+            if isinstance(widget, QWidget):
                 widget.setParent(None)
                 widget.deleteLater()
         self._favorite_buttons = []
