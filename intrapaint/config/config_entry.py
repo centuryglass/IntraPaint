@@ -47,6 +47,10 @@ class DefinitionKey:
     # Optional dict from each option to its English display label, translated in the definition file's context.
     # IntraPaint's own options are identifiers, and need a label to be shown (`Config.get_option_display`).
     OPTION_LABELS = 'option_labels'
+    # Optional bool. When true, a connected backend adds to the options, so a saved string that isn't one of them loads
+    # as an extra option. Loading the backend's options with `Config.update_options` then checks it. An entry whose
+    # `options` list is empty accepts any saved value without this.
+    OPTIONS_FROM_BACKEND = 'options_from_backend'
     RANGE = 'range_options'
     SAVED = 'saved'
     # Optional bool. When true, a saved entry stays in the config file even when it equals the default, so a later
@@ -99,7 +103,8 @@ class ConfigEntry(Parameter):
                  range_options: Optional[dict[str, int | float]] = None,
                  save_json: bool = True,
                  pinned: bool = False,
-                 control_hint: Optional[str] = None) -> None:
+                 control_hint: Optional[str] = None,
+                 options_from_backend: bool = False) -> None:
         minimum = None
         maximum = None
         step = None
@@ -124,6 +129,7 @@ class ConfigEntry(Parameter):
         self.save_json = save_json
         self.pinned = pinned
         self.control_hint = control_hint
+        self._options_from_backend = options_from_backend
         self._default_options: Optional[ParamTypeList] = None
         if options is not None:
             self._default_options = [*options]
@@ -257,6 +263,8 @@ class ConfigEntry(Parameter):
         json_value = self.normalize(json_value)
         if self.options is not None and len(self.options) == 0:
             self.set_valid_options([json_value])
+        elif self._options_from_backend and isinstance(json_value, str):
+            self.add_option(json_value)
         if not self.validate(json_value):
             logger.error(f'{self.name} skipping invalid saved value {json_value}')
         else:

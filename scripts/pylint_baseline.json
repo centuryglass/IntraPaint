@@ -1,6 +1,6 @@
 {
   "(repository)": {
-    "duplicate-code": 31
+    "duplicate-code": 30
   },
   "intrapaint/controller/image_generation/generation_session.py": {
     "broad-exception-caught": 1
