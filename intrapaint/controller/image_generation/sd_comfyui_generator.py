@@ -1,7 +1,7 @@
 """Generates images through Stable Diffusion and ComfyUI, using the `sd_backend_client` library's ComfyUI client."""
 import logging
 from argparse import Namespace
-from typing import Optional, cast, Any
+from typing import Optional, Any
 
 from PySide6.QtCore import QSize, QRect, QPoint, Qt, SignalInstance
 from PySide6.QtGui import QImage
@@ -23,7 +23,7 @@ from intrapaint.controller.image_generation.sd_adapters.params_adapter import ap
     build_comfy_params, build_upscale_params
 from intrapaint.controller.image_generation.image_generator import GENERATION_BACKDROP_COLOR
 from intrapaint.config.saved_backends import KIND_COMFYUI
-from intrapaint.controller.image_generation.model_lists import ModelLists
+from intrapaint.controller.image_generation.model_lists import ModelLists, set_backend_options
 from intrapaint.controller.image_generation.sd_generator import SDClient, SDGenerator, STABLE_DIFFUSION_CONFIG_CATEGORY
 from intrapaint.controller.menus.generation_menu import MENU_GENERATION
 from intrapaint.image.layers.image_stack import ImageStack
@@ -34,7 +34,7 @@ from intrapaint.ui.window.extra_network_window import LORA_KEY_NAME, LORA_KEY_AL
 from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING
 from intrapaint.util.command import menu_action
-from intrapaint.util.parameter import TYPE_LIST, TYPE_STR
+from intrapaint.util.parameter import TYPE_LIST
 from intrapaint.util.shared_constants import EDIT_MODE_TXT2IMG, EDIT_MODE_INPAINT, EDIT_MODE_IMG2IMG
 from intrapaint.util.shared_text import (AUTH_ERROR, GENERATE_ERROR_MESSAGE_EMPTY_MASK, GENERATE_ERROR_TITLE,
                                   ERROR_MESSAGE_TIMEOUT, MISC_CONNECTION_ERROR)
@@ -217,28 +217,13 @@ class SDComfyUIGenerator(SDGenerator):
 
         for list_models, cache_key in ((_list_model_configs, Cache.COMFYUI_MODEL_CONFIG),
                                        (_list_hypernetworks, Cache.HYPERNETWORK_MODELS)):
-            cache_data_type = cache.get_data_type(cache_key)
             try:
-                model_list = list_models()
-                model_list.sort()
-                if cache_data_type == TYPE_LIST:
-                    cache.set(cache_key, model_list)
-                else:
-                    assert cache_data_type == TYPE_STR
-                    cache.restore_default_options(cache_key)
-                    # Combine default options with dynamic options. This is so we can support having default
-                    # options like "any"/"none"/"auto" when appropriate.
-                    option_list = cast(list[str], cache.get_options(cache_key))
-                    for option in model_list:
-                        if option not in option_list:
-                            option_list.append(option)
-                    cache.update_options(cache_key, option_list)
+                set_backend_options(cache, cache_key, list_models())
             except SDBackendError as err:
                 logger.error(f'Loading {cache_key} model options failed: {err}')
-                if cache_data_type == TYPE_LIST:
+                if cache.get_data_type(cache_key) == TYPE_LIST:
                     cache.set(cache_key, [])
                 else:
-                    assert cache_data_type == TYPE_STR
                     cache.restore_default_options(cache_key)
         try:
             cache.update_options(Cache.SCHEDULER, _option_names(webservice.list_schedulers()))

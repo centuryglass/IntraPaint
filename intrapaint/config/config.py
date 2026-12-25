@@ -244,8 +244,9 @@ class Config:
                         save_json = False
                     pinned = bool(definition.get(DefinitionKey.PINNED, False))
                     control_hint = definition.get(DefinitionKey.CONTROL)
+                    options_from_backend = bool(definition.get(DefinitionKey.OPTIONS_FROM_BACKEND, False))
                     self._add_entry(key, initial_value, label, category, subcategory, tooltip, options, range_options,
-                                    save_json, pinned, control_hint)
+                                    save_json, pinned, control_hint, options_from_backend)
 
         except json.JSONDecodeError as err:
             raise RuntimeError(INVALID_JSON_DEFINITION_ERROR.format(err=err)) from err
@@ -658,7 +659,10 @@ class Config:
 
     def restore_default_options(self, key: str) -> None:
         """
-        Restores the default options list for a given key.
+        Restores the default options list for a given key, keeping its value.
+
+        A value the default options lack stays as an extra option, so a choice survives its backend disconnecting. An
+        empty default list stays empty, since it accepts any value.
 
         Raises
         ------
@@ -669,6 +673,9 @@ class Config:
             raise KeyError(UNKNOWN_KEY_ERROR.format(key=key))
         default_options = self._entries[key].default_options()
         if default_options is not None:
+            value = self.get(key)
+            if len(default_options) > 0 and value not in default_options:
+                default_options.append(value)
             self.update_options(key, default_options)
 
     def add_option(self, key: str, option: ParamType) -> None:
@@ -733,11 +740,12 @@ class Config:
                    range_options: Optional[dict[str, int | float]] = None,
                    save_json: bool = True,
                    pinned: bool = False,
-                   control_hint: Optional[str] = None) -> None:
+                   control_hint: Optional[str] = None,
+                   options_from_backend: bool = False) -> None:
         if key in self._entries:
             raise KeyError(DUPLICATE_KEY_ERROR.format(key=key))
         entry = ConfigEntry(key, initial_value, label, category, subcategory, tooltip, options, range_options,
-                            save_json, pinned, control_hint)
+                            save_json, pinned, control_hint, options_from_backend)
         self._entries[key] = entry
         self._notifiers[key] = _KeyNotifier()
         self._connected[key] = {}

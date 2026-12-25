@@ -129,7 +129,8 @@ class SDComfyUIGeneratorBackendTest(SdGeneratorTestCase):
         self.assertEqual(cache.get_options(Cache.SCHEDULER), SCHEDULERS)
 
     def test_cache_generator_specific_data_failures_restore_defaults(self) -> None:
-        """Failed queries leave each option list at its defaults, and clearing restores the config options."""
+        """Failed queries leave each option list at its defaults and the current value, and clearing restores the config
+        options."""
         generator = self._comfyui_generator()
         generator.cache_generator_specific_data()
         for endpoint in (_models_endpoint(ComfyModelType.CONFIG), _models_endpoint(ComfyModelType.HYPERNETWORKS),
@@ -141,7 +142,7 @@ class SDComfyUIGeneratorBackendTest(SdGeneratorTestCase):
         cache = self.cache
         self.assertEqual(cache.get_options(Cache.COMFYUI_MODEL_CONFIG), ['auto'])
         self.assertEqual(cache.get(Cache.HYPERNETWORK_MODELS), [])
-        self.assertEqual(cache.get_options(Cache.SCHEDULER), ['Automatic'])
+        self.assertEqual(cache.get_options(Cache.SCHEDULER), ['Automatic', SCHEDULERS[0]])
 
         self.backend.route('GET', _models_endpoint(ComfyModelType.CONFIG), MODEL_CONFIGS)
         generator.cache_generator_specific_data()
@@ -267,6 +268,33 @@ class SDComfyUIGeneratorBackendTest(SdGeneratorTestCase):
         controlnet_types = panel._control_types  # pylint: disable=protected-access
         self.assertIn(NEW_CONTROLNET, controlnet_types['All']['model_list'])
         self.assertIn(NEW_CONTROLNET, cache.get(Cache.SD_UPSCALING_CONTROLNET_TILE_MODELS))
+
+    def test_reconnecting_keeps_model_config_and_scheduler(self) -> None:
+        """The selected model config and scheduler survive disconnecting, connecting again and a failed query."""
+        generator = self._connect()
+        cache = self.cache
+        cache.set(Cache.COMFYUI_MODEL_CONFIG, MODEL_CONFIGS[0])
+        cache.set(Cache.SCHEDULER, SCHEDULERS[1])
+        generator.disconnect_or_disable()
+        self.assertEqual(cache.get(Cache.COMFYUI_MODEL_CONFIG), MODEL_CONFIGS[0])
+        self.assertEqual(cache.get(Cache.SCHEDULER), SCHEDULERS[1])
+        generator._webservice = self.webservice  # pylint: disable=protected-access
+        self._connect()
+        self.assertEqual(cache.get(Cache.COMFYUI_MODEL_CONFIG), MODEL_CONFIGS[0])
+        self.assertEqual(cache.get(Cache.SCHEDULER), SCHEDULERS[1])
+        self.assertEqual(cache.get_options(Cache.COMFYUI_MODEL_CONFIG), ['auto', *sorted(MODEL_CONFIGS)])
+
+        self.backend.route('GET', _models_endpoint(ComfyModelType.CONFIG), _server_error)
+        generator.cache_generator_specific_data()
+        self.assertEqual(cache.get(Cache.COMFYUI_MODEL_CONFIG), MODEL_CONFIGS[0])
+
+    def test_connecting_drops_a_model_config_the_server_lacks(self) -> None:
+        """A model config kept from another server resets to auto when the connected server doesn't list it."""
+        cache = self.cache
+        cache.set(Cache.COMFYUI_MODEL_CONFIG, NEW_MODEL_CONFIG, add_missing_options=True)
+        self._comfyui_generator().cache_generator_specific_data()
+        self.assertEqual(cache.get(Cache.COMFYUI_MODEL_CONFIG), 'auto')
+        self.assertEqual(cache.get_options(Cache.COMFYUI_MODEL_CONFIG), ['auto', *sorted(MODEL_CONFIGS)])
 
     def test_refresh_model_lists_drops_removed_selection(self) -> None:
         """A refresh that no longer lists the selected checkpoint selects one it lists."""

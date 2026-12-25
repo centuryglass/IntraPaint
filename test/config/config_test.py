@@ -576,6 +576,64 @@ class ConfigTest(IntraPaintTestCase):
         reloaded.update_options(OPTION_KEY, ['a', 'b', 'c'])
         self.assertEqual(reloaded.get(OPTION_KEY), 'b')
 
+    def test_unknown_saved_option_falls_back_to_default(self) -> None:
+        """A saved value outside a fixed option list loads as the default."""
+        self._write_saved_values({CONFIG_VERSION_KEY: CURRENT_VERSION, OPTION_KEY: 'third'})
+        config = self._config()
+        self.assertEqual(config.get(OPTION_KEY), 'first')
+        self.assertEqual(config.get_options(OPTION_KEY), ['first', 'second'])
+
+    def test_saved_backend_option_loads_before_the_backend_connects(self) -> None:
+        """A saved value of an `options_from_backend` entry loads as an extra option, until loaded options lack it."""
+        self._change_definition(OPTION_KEY, options=['first'], options_from_backend=True)
+        self._write_saved_values({CONFIG_VERSION_KEY: CURRENT_VERSION, OPTION_KEY: 'third'})
+        config = self._config()
+        self.assertEqual(config.get(OPTION_KEY), 'third')
+        self.assertEqual(config.get_options(OPTION_KEY), ['first', 'third'])
+        config._write_to_json()  # pylint: disable=protected-access
+        self.assertEqual(self._read_saved_values()[OPTION_KEY], 'third')
+        config.update_options(OPTION_KEY, ['first', 'second', 'third'])
+        self.assertEqual(config.get(OPTION_KEY), 'third')
+        config.update_options(OPTION_KEY, ['first', 'second'])
+        self.assertEqual(config.get(OPTION_KEY), 'first')
+
+    def test_saved_backend_option_of_the_wrong_type_is_skipped(self) -> None:
+        """An `options_from_backend` entry still rejects a saved value of another type."""
+        self._change_definition(OPTION_KEY, options=['first'], options_from_backend=True)
+        for bad_value in (3, None, ['third']):
+            with self.subTest(value=bad_value):
+                self._write_saved_values({CONFIG_VERSION_KEY: CURRENT_VERSION, OPTION_KEY: bad_value})
+                config = self._config()
+                self.assertEqual(config.get(OPTION_KEY), 'first')
+                self.assertEqual(config.get_options(OPTION_KEY), ['first'])
+
+    def test_cache_keeps_backend_options_between_launches(self) -> None:
+        """The ComfyUI model config and the scheduler load as saved, before a backend lists them."""
+        path = os.path.join(self.temp_dir, 'cache.json')
+        saved = {Cache.COMFYUI_MODEL_CONFIG: 'v1-inference.yaml', Cache.SCHEDULER: 'karras'}
+        cache = Cache(path)
+        self.addCleanup(cache.close)
+        for key, value in saved.items():
+            cache.update_options(key, [*cache.get_options(key), value])
+            cache.set(key, value)
+        cache.save_pending_changes()
+        reloaded = Cache(path)
+        self.addCleanup(reloaded.close)
+        for key, value in saved.items():
+            self.assertEqual(reloaded.get(key), value)
+
+    def test_restore_default_options_keeps_the_value(self) -> None:
+        """Restoring the default options keeps a value they lack as an extra option, and drops the other options."""
+        config = self._config()
+        config.update_options(OPTION_KEY, ['first', 'third', 'fourth'])
+        config.set(OPTION_KEY, 'third')
+        config.restore_default_options(OPTION_KEY)
+        self.assertEqual(config.get(OPTION_KEY), 'third')
+        self.assertEqual(config.get_options(OPTION_KEY), ['first', 'second', 'third'])
+        config.set(OPTION_KEY, 'second')
+        config.restore_default_options(OPTION_KEY)
+        self.assertEqual(config.get_options(OPTION_KEY), ['first', 'second'])
+
     def test_definition_default_option_is_not_saved(self) -> None:
         """An option entry left at its definition's default stays out of the file after other options load."""
         config = self._config()
