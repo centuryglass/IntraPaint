@@ -2,15 +2,16 @@
 from typing import Iterable, Optional
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QBoxLayout, QLayout, QLayoutItem, QSpacerItem, QWidget, QGridLayout
+from PySide6.QtWidgets import QBoxLayout, QGridLayout, QLayout, QWidget
+from shiboken6 import delete
 
 
 def layout_contents(layout: QLayout) -> list[QWidget | QLayout | None]:
     """Returns what a layout holds, indexed by layout position: a widget, a nested layout, or None for a spacer.
 
-    Never call `QLayout.itemAt` or `QGridLayout.itemAtPosition` outside `clear_layout`-style `takeAt` loops. The
-    wrapper they return outlives its item when Qt deletes the item with its widget, and the stale wrapper corrupts the
-    heap. This finds contents with `QLayout.indexOf` instead. `test/layout_item_calls_test.py` fails on new calls.
+    Never call `QLayout.itemAt` or `QGridLayout.itemAtPosition`. The wrapper they return outlives its item when Qt
+    deletes the item with its widget, and the stale wrapper corrupts the heap. This finds contents with
+    `QLayout.indexOf` instead. `test/layout_item_calls_test.py` fails on new calls.
     """
     contents: list[QWidget | QLayout | None] = [None] * layout.count()
     parent = layout.parentWidget()
@@ -35,25 +36,40 @@ def add_layout(parent: QBoxLayout | QGridLayout, child: QLayout, *args, **kwargs
     parent.addLayout(child, *args, **kwargs)
 
 
-def extract_layout_item(item: Optional[QLayoutItem]) -> QWidget | QLayout | QSpacerItem | None:
-    """Return the item stored within a QLayoutItem."""
-    if item is None or item.isEmpty():
+def take_item(layout: QLayout, index: int = 0) -> QWidget | QLayout | None:
+    """Takes an item out of a layout and deletes it, returning the widget or nested layout it held.
+
+    Returns None for a spacer. The widget keeps its parent. A nested layout is its own item, so it is returned intact.
+
+    Never call `QLayout.takeAt` directly. PySide doesn't own the item it returns, so a dropped one leaks. Qt caches a
+    widget's sizes only in the first item made for it. While a taken item is alive, an item made by adding its widget
+    to a layout again measures the widget's size hints on every pass, and keeps a stale height for width.
+    `test/layout_item_calls_test.py` fails on new calls.
+    """
+    item = layout.takeAt(index)
+    if item is None:
         return None
+    nested = item.layout()
+    if nested is not None:
+        return nested
     widget = item.widget()
-    if widget is not None:
-        return widget
-    layout = item.layout()
-    if layout is not None:
-        return layout
-    spacer = item.spacerItem()
-    assert spacer is not None
-    return spacer
+    delete(item)
+    return widget
+
+
+def take_items(layout: QLayout) -> list[QWidget | QLayout]:
+    """Empties a layout with `take_item`, returning the widgets and nested layouts it held, in order."""
+    contents = []
+    while layout.count() > 0:
+        content = take_item(layout)
+        if content is not None:
+            contents.append(content)
+    return contents
 
 
 def clear_layout(layout: QLayout, recursive=True, unparent=True, hide=False, clear_stretch=True):
     """Removes all items in a layout, optionally doing the same for recursive inner items."""
-    while layout.count() > 0:
-        item = extract_layout_item(layout.takeAt(0))
+    for item in take_items(layout):
         if recursive and isinstance(item, QLayout):
             clear_layout(item, recursive, unparent, hide)
         elif isinstance(item, QWidget):

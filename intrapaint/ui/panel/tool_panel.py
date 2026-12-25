@@ -39,6 +39,7 @@ from intrapaint.ui.panel.panel_reset import reset_config_keys
 from intrapaint.ui.widget.panel_header import RESET_TOOLTIP
 from intrapaint.ui.widget.shortcut_tooltip import shortcut_tooltip_text
 from intrapaint.ui.widget.tool_button import ToolButton
+from intrapaint.util.layout import take_items
 
 # The `QCoreApplication.translate` context for strings in this file
 TR_ID = 'ui.panel.tool_panel'
@@ -432,8 +433,7 @@ class ToolPanel(DockPanel):
         layout = self._button_layout
         self._built_layout = layout
         self._button_grid.setFixedSize(button_grid_size(len(self._tool_widgets), layout))
-        while self._button_grid_layout.count() > 0:
-            self._button_grid_layout.takeAt(0)
+        take_items(self._button_grid_layout)
         for index, button in enumerate(self.tool_buttons):
             button.set_edge_length(layout.edge_length, layout.key_hints)
             self._button_grid_layout.addWidget(button, index // layout.columns, index % layout.columns)
