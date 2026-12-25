@@ -103,6 +103,9 @@ pip install -r requirements-dev.txt   # for development: adds the test, lint and
     docstrings).
 - **On-canvas markers register with `ImageViewer.canvas_extras`** (`intrapaint/ui/canvas_extras.py`), which groups them by
   category so each category can be hidden. A tool that adds a marker to the viewer's scene registers it there.
+- **`AppController.commands` lists and invokes menu commands by `KeyConfig` key** (`CommandRegistry`,
+  `intrapaint/util/command_registry.py`). Every command declares its effects (`CommandEffect`), and
+  `test/integration/command_effects_test.py` fails when what a command does differs from them.
 - **`intrapaint/help/` gives widgets help IDs,** whose reference text is in
   `intrapaint/resources/config/help_definitions.json` (`help_definitions.py`'s docstring). A config key's field or
   menu action takes the key's ID without an entry. After editing the file, run `python scripts/generate_config_keys.py`

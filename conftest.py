@@ -69,11 +69,11 @@ if _PROJECT_ROOT not in sys.path:
 import pytest
 from PySide6.QtCore import QTranslator
 from PySide6.QtGui import QTextDocumentFragment
-from PySide6.QtWidgets import (QApplication, QColorDialog, QDialog, QFileDialog, QFontDialog, QInputDialog, QMenu,
-                               QMessageBox, QWidget)
+from PySide6.QtWidgets import QApplication, QDialog, QMenu, QMessageBox, QWidget
 
 from test import qt_cycles
 from test.hang_diagnostics import HangWatchdog
+from test.modal_entry_points import STATIC_MODAL_FUNCTIONS
 
 _hang_watchdog = HangWatchdog()
 # Holds the modal dialog guard from pytest_sessionstart until pytest_sessionfinish:
@@ -168,13 +168,8 @@ def _block_modal_dialogs(patch: pytest.MonkeyPatch) -> None:
         patch.setattr(widget_class, 'exec', _blocked_exec)
         if hasattr(widget_class, 'exec_'):
             patch.setattr(widget_class, 'exec_', _blocked_exec)
-    for widget_class, function_names in (
-            (QMessageBox, ('critical', 'warning', 'information', 'question', 'about')),
-            (QFileDialog, ('getOpenFileName', 'getOpenFileNames', 'getSaveFileName', 'getExistingDirectory')),
-            (QInputDialog, ('getText', 'getInt', 'getDouble', 'getItem', 'getMultiLineText')),
-            (QColorDialog, ('getColor',)),
-            (QFontDialog, ('getFont',))):
-        for function_name in function_names:
+    for widget_class, functions in STATIC_MODAL_FUNCTIONS:
+        for function_name in functions:
             patch.setattr(widget_class, function_name,
                           staticmethod(_blocked_static(f'{widget_class.__name__}.{function_name}')))
 

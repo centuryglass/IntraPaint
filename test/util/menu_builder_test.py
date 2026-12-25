@@ -14,19 +14,19 @@ DOTTED_SUBMENU = DOTTED_MENU.submenu('sub', 'Transf.')
 
 
 class _Commands(CommandSet):
-    @menu_action(MENU, 'undo_shortcut')
+    @menu_action(MENU, 'undo_shortcut', effects=[])
     def first(self) -> None:
         """First group's first item."""
 
-    @menu_action(MENU, 'redo_shortcut')
+    @menu_action(MENU, 'redo_shortcut', effects=[])
     def second(self) -> None:
         """Same group as the first item."""
 
-    @menu_action(MENU, 'cut_shortcut', separator_before=True)
+    @menu_action(MENU, 'cut_shortcut', separator_before=True, effects=[])
     def third(self) -> None:
         """Starts a second group."""
 
-    @menu_action(MENU, 'copy_shortcut')
+    @menu_action(MENU, 'copy_shortcut', effects=[])
     def fourth(self) -> None:
         """Same group as the third item."""
 
@@ -68,7 +68,7 @@ class MenuBuilderTest(IntraPaintTestCase):
     def test_separator_not_first(self) -> None:
         """A separator is never placed at the top of a menu."""
         class _First(CommandSet):
-            @menu_action(MENU, 'undo_shortcut', separator_before=True)
+            @menu_action(MENU, 'undo_shortcut', separator_before=True, effects=[])
             def only(self) -> None:
                 """The only item."""
         self.menus.add_commands(_First(self.app_state, self.key_config))
@@ -80,11 +80,11 @@ class MenuBuilderTest(IntraPaintTestCase):
         Hidden actions leave their separators in place, which Qt collapses when they touch.
         """
         class _Late(CommandSet):
-            @menu_action(MENU, 'paste_shortcut')
+            @menu_action(MENU, 'paste_shortcut', effects=[])
             def late(self) -> None:
                 """Goes before the anchor."""
 
-            @menu_action(MENU, 'select_all_shortcut', separator_before=True)
+            @menu_action(MENU, 'select_all_shortcut', separator_before=True, effects=[])
             def later(self) -> None:
                 """Starts a second group before the anchor."""
         main = _Commands(self.app_state, self.key_config)
@@ -107,16 +107,16 @@ class MenuBuilderTest(IntraPaintTestCase):
         available = {'value': False}
 
         class _Conditional(CommandSet):
-            @menu_action(MENU, 'undo_shortcut')
+            @menu_action(MENU, 'undo_shortcut', effects=[])
             def before(self) -> None:
                 """Always shown."""
 
             @menu_action(MENU, 'redo_shortcut', valid_app_states=[APP_STATE_EDITING],
-                         condition_check=lambda _commands: available['value'])
+                         condition_check=lambda _commands: available['value'], effects=[])
             def conditional(self) -> None:
                 """Shown only while available."""
 
-            @menu_action(MENU, 'cut_shortcut')
+            @menu_action(MENU, 'cut_shortcut', effects=[])
             def after(self) -> None:
                 """Always shown."""
         commands = _Conditional(self.app_state, self.key_config)
@@ -135,7 +135,7 @@ class MenuBuilderTest(IntraPaintTestCase):
         calls: list[str] = []
 
         class _Refined(CommandSet):
-            @menu_action(MENU, 'undo_shortcut')
+            @menu_action(MENU, 'undo_shortcut', effects=[])
             def refined(self) -> None:
                 """Takes its state from the test."""
                 calls.append('refined')
@@ -174,7 +174,7 @@ class MenuBuilderTest(IntraPaintTestCase):
     def test_removed_commands_stay_hidden(self) -> None:
         """Evaluating a set after it is removed doesn't bring its actions back, and removing it again does nothing."""
         class _Editing(CommandSet):
-            @menu_action(MENU, 'undo_shortcut', valid_app_states=[APP_STATE_EDITING])
+            @menu_action(MENU, 'undo_shortcut', valid_app_states=[APP_STATE_EDITING], effects=[])
             def editing(self) -> None:
                 """Changes state with the application."""
         commands = _Editing(self.app_state, self.key_config)
@@ -194,7 +194,7 @@ class MenuBuilderTest(IntraPaintTestCase):
     def test_other_entries_added_once(self) -> None:
         """A `MenuCommandSet` adds its other entries after its commands, and only the first time it is added."""
         class _WithEntries(MenuCommandSet):
-            @menu_action(MENU, 'undo_shortcut')
+            @menu_action(MENU, 'undo_shortcut', effects=[])
             def command(self) -> None:
                 """Goes above the other entry."""
 
@@ -222,14 +222,14 @@ class _SharedBase(CommandSet):
         super().__init__(app_state, key_config)
         self._calls = calls
 
-    @menu_action(MENU, 'paste_shortcut', separator_before=True)
+    @menu_action(MENU, 'paste_shortcut', separator_before=True, effects=[])
     def shared(self) -> None:
         """Records which class ran it."""
         self._calls.append(type(self).__name__)
 
 
 class _SharedFirst(_SharedBase):
-    @menu_action(MENU, 'select_all_shortcut')
+    @menu_action(MENU, 'select_all_shortcut', effects=[])
     def first_only(self) -> None:
         """Only this subclass adds it."""
 
@@ -301,7 +301,7 @@ class SharedKeyTest(IntraPaintTestCase):
 
 
 class _Dotted(CommandSet):
-    @menu_action(DOTTED_SUBMENU, 'undo_shortcut')
+    @menu_action(DOTTED_SUBMENU, 'undo_shortcut', effects=[])
     def nested(self) -> None:
         """Lives in a submenu whose title, and whose parent's title, contain periods."""
 

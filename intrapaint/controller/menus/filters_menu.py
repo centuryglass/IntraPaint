@@ -17,7 +17,7 @@ from intrapaint.image.filter.sharpen import SharpenFilter
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.layout.panel_fit import held_weakly
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING
-from intrapaint.util.command import CommandSet, MenuData, MenuPath, menu_action
+from intrapaint.util.command import CommandEffect, CommandSet, MenuData, MenuPath, menu_action
 
 # The `QCoreApplication.translate` context for strings in this file
 TR_ID = 'controller.menus.filters_menu'
@@ -29,6 +29,7 @@ def _tr(key: str) -> str:
 
 
 MENU_FILTERS = MenuPath('filters', _tr('Fil&ters'))
+FILTER_EFFECTS = frozenset({CommandEffect.OPENS_MODAL, CommandEffect.MAY_PROMPT, CommandEffect.CHANGES_IMAGE})
 REPEAT_FILTER_TITLE = _tr('Repeat {filter_name}')
 
 
@@ -63,7 +64,8 @@ class FiltersMenu(CommandSet):
         self._last_filter: Optional[tuple[ImageFilter, list[Any], bool]] = None
         self._add_filter_commands()
 
-    @menu_action(MENU_FILTERS, 'repeat_filter_shortcut', valid_app_states=[APP_STATE_EDITING])
+    @menu_action(MENU_FILTERS, 'repeat_filter_shortcut', valid_app_states=[APP_STATE_EDITING],
+                 effects=[CommandEffect.MAY_PROMPT, CommandEffect.CHANGES_IMAGE])
     def repeat_last_filter(self) -> None:
         """Applies the last filter applied from the Filters menu again, with the same values and no dialog."""
         if self._last_filter is None:
@@ -93,7 +95,8 @@ class FiltersMenu(CommandSet):
                              SharpenFilter):
             image_filter = filter_class(self._image_stack)
             filter_class_names.append(image_filter.get_name())
-            menu_data = MenuData(MENU_FILTERS, image_filter.get_config_key(), valid_app_states=[APP_STATE_EDITING],
+            menu_data = MenuData(MENU_FILTERS, image_filter.get_config_key(), FILTER_EFFECTS,
+                                 valid_app_states=[APP_STATE_EDITING],
                                  separator_before=filter_class in (RGBColorBalanceFilter, BlurFilter))
             self._add_command(menu_data, held_weakly(partial(self._open_filter_modal, image_filter)))
         self._cache.update_options(Cache.FILTER_TOOL_SELECTED_FILTER, filter_class_names)  # type: ignore

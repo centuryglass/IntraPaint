@@ -17,7 +17,7 @@ from intrapaint.ui.modal.stroke_selection_modal import StrokeSelectionModal
 from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.util.active_text_field_tracker import ActiveTextFieldTracker
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_NO_IMAGE
-from intrapaint.util.command import CommandSet, MenuPath, menu_action
+from intrapaint.util.command import CommandEffect, CommandSet, MenuPath, menu_action
 from intrapaint.util.system_clipboard import clipboard_has_image, clipboard_image_is_own_copy, get_clipboard_image, \
     set_clipboard_image
 
@@ -147,7 +147,7 @@ class EditMenu(CommandSet):
             self.evaluate()
 
     @menu_action(MENU_EDIT, 'undo_shortcut',
-                 valid_app_states=[APP_STATE_EDITING, APP_STATE_NO_IMAGE])
+                 valid_app_states=[APP_STATE_EDITING, APP_STATE_NO_IMAGE], effects=[CommandEffect.CHANGES_IMAGE])
     def undo(self) -> None:
         """Revert the most recent significant change made."""
         if self._active_text_field_tracker.focused_can_undo():
@@ -158,7 +158,7 @@ class EditMenu(CommandSet):
             self._image_stack.undo_stack.undo()
 
     @menu_action(MENU_EDIT, 'redo_shortcut',
-                 valid_app_states=[APP_STATE_EDITING, APP_STATE_NO_IMAGE])
+                 valid_app_states=[APP_STATE_EDITING, APP_STATE_NO_IMAGE], effects=[CommandEffect.CHANGES_IMAGE])
     def redo(self) -> None:
         """Restore the most recent reverted change."""
         if self._active_text_field_tracker.focused_can_redo():
@@ -168,7 +168,8 @@ class EditMenu(CommandSet):
         else:
             self._image_stack.undo_stack.redo()
 
-    @menu_action(MENU_EDIT, 'cut_shortcut', valid_app_states=[APP_STATE_EDITING], separator_before=True)
+    @menu_action(MENU_EDIT, 'cut_shortcut', valid_app_states=[APP_STATE_EDITING], separator_before=True,
+                 effects=[CommandEffect.MAY_PROMPT, CommandEffect.CHANGES_IMAGE])
     def cut(self) -> None:
         """Cut selected content from the active image layer, or selected text in an active text field."""
         if self._active_text_field_tracker.focused_can_cut_or_clear():
@@ -178,7 +179,7 @@ class EditMenu(CommandSet):
         else:
             self._after_copy(self._image_stack.clipboard.cut_selected())
 
-    @menu_action(MENU_EDIT, 'copy_shortcut', valid_app_states=[APP_STATE_EDITING])
+    @menu_action(MENU_EDIT, 'copy_shortcut', valid_app_states=[APP_STATE_EDITING], effects=[])
     def copy(self) -> None:
         """Copy selected content from the active image layer, or selected text in an active text field."""
         if self._active_text_field_tracker.focused_can_copy():
@@ -188,12 +189,13 @@ class EditMenu(CommandSet):
         else:
             self._after_copy(self._image_stack.clipboard.copy_selected())
 
-    @menu_action(MENU_EDIT, 'copy_merged_shortcut', valid_app_states=[APP_STATE_EDITING])
+    @menu_action(MENU_EDIT, 'copy_merged_shortcut', valid_app_states=[APP_STATE_EDITING], effects=[])
     def copy_merged(self) -> None:
         """Copy the selected region of all visible layers combined, as one image."""
         self._after_copy(self._image_stack.clipboard.copy_merged())
 
-    @menu_action(MENU_EDIT, 'paste_shortcut', valid_app_states=[APP_STATE_EDITING])
+    @menu_action(MENU_EDIT, 'paste_shortcut', valid_app_states=[APP_STATE_EDITING],
+                 effects=[CommandEffect.CHANGES_IMAGE])
     def paste(self) -> None:
         """Paste copied image content into a new layer, or copied text in an active text field."""
         if self._active_text_field_tracker.focused_can_paste():
@@ -218,7 +220,8 @@ class EditMenu(CommandSet):
                                           center.y() - (image.height() - 1) // 2)
         self._image_stack.clipboard.paste_image(image, offset)
 
-    @menu_action(MENU_EDIT, 'clear_shortcut', valid_app_states=[APP_STATE_EDITING])
+    @menu_action(MENU_EDIT, 'clear_shortcut', valid_app_states=[APP_STATE_EDITING],
+                 effects=[CommandEffect.MAY_PROMPT, CommandEffect.CHANGES_IMAGE])
     def clear(self) -> None:
         """Clear selected content from the active image layer, or selected text in an active text field."""
         if self._active_text_field_tracker.focused_can_cut_or_clear():
@@ -227,19 +230,22 @@ class EditMenu(CommandSet):
             layer_content_ops.clear_selected(self._image_stack)
 
     @menu_action(MENU_EDIT, 'fill_foreground_shortcut', valid_app_states=[APP_STATE_EDITING],
-                 separator_before=True, requires={SELECTION, UNLOCKED_LAYER, PAINTABLE_LAYER})
+                 separator_before=True, requires={SELECTION, UNLOCKED_LAYER, PAINTABLE_LAYER},
+                 effects=[CommandEffect.MAY_PROMPT, CommandEffect.CHANGES_IMAGE])
     def fill_with_foreground(self) -> None:
         """Fill the selected area of the active layer with the foreground color."""
         layer_content_ops.fill_selected(self._image_stack, color_controller.foreground(self._cache))
 
     @menu_action(MENU_EDIT, 'fill_background_shortcut', valid_app_states=[APP_STATE_EDITING],
-                 requires={SELECTION, UNLOCKED_LAYER, PAINTABLE_LAYER})
+                 requires={SELECTION, UNLOCKED_LAYER, PAINTABLE_LAYER},
+                 effects=[CommandEffect.MAY_PROMPT, CommandEffect.CHANGES_IMAGE])
     def fill_with_background(self) -> None:
         """Fill the selected area of the active layer with the background color."""
         layer_content_ops.fill_selected(self._image_stack, color_controller.background(self._cache))
 
     @menu_action(MENU_EDIT, 'stroke_selection_shortcut', valid_app_states=[APP_STATE_EDITING],
-                 requires={SELECTION, UNLOCKED_LAYER, PAINTABLE_LAYER})
+                 requires={SELECTION, UNLOCKED_LAYER, PAINTABLE_LAYER},
+                 effects=[CommandEffect.OPENS_MODAL, CommandEffect.CHANGES_IMAGE])
     def stroke_selection(self) -> None:
         """Draw a line along the selection outline on the active layer, with options from a popup modal."""
         stroke_modal = StrokeSelectionModal(self._app_config, self._cache, self._window)
@@ -257,12 +263,13 @@ class EditMenu(CommandSet):
         """Set the foreground color to black and the background color to white."""
         color_controller.reset(self._cache)
 
-    @menu_action(MENU_EDIT, 'keyboard_shortcuts_shortcut', separator_before=True)
+    @menu_action(MENU_EDIT, 'keyboard_shortcuts_shortcut', separator_before=True,
+                 effects=[CommandEffect.OPENS_MODAL, CommandEffect.CHANGES_CONFIG])
     def show_keyboard_shortcuts(self) -> None:
         """Show the settings window at the keybinding settings."""
         self._show_settings(KEYBINDINGS_CATEGORY)
 
-    @menu_action(MENU_EDIT, 'settings_shortcut')
+    @menu_action(MENU_EDIT, 'settings_shortcut', effects=[CommandEffect.OPENS_MODAL, CommandEffect.CHANGES_CONFIG])
     def show_settings(self) -> None:
         """Show the settings window."""
         self._show_settings(None)

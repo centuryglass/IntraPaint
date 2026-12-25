@@ -1,5 +1,6 @@
 {
   "active_layer": "layer 1",
+  "context_pins": [],
   "generation_area": [
     0,
     0,
@@ -37,6 +38,9 @@
     "visible": true
   },
   "redo_count": 0,
+  "selected_layers": [
+    "layer 1"
+  ],
   "selection": [
     200,
     120,

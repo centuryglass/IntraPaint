@@ -20,6 +20,7 @@ Image generator management:
 
 Application menu handling:
 - Orders the menu bar, and gives its MenuBuilder one command set per menu (`intrapaint/controller/menus/`).
+- Owns the CommandRegistry (`intrapaint/util/command_registry.py`) that lists and invokes the same commands by key.
 - Evaluates every command set in the menus when the image or app state changes.
 
 Image I/O:
@@ -34,6 +35,7 @@ import logging
 import platform
 import sys
 from argparse import Namespace
+from functools import partial
 from typing import Any, Optional
 
 import PySide6
@@ -80,6 +82,7 @@ from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.ui.window.window_geometry import restore_window
 from intrapaint.undo_stack import UndoStack
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_NO_IMAGE, APP_STATE_EDITING
+from intrapaint.util.command_registry import CommandRegistry
 from intrapaint.util.menu_builder import MenuBuilder
 from intrapaint.util.pyinstaller import is_pyinstaller_bundle
 from intrapaint.util.qtexcepthook import QtExceptHook
@@ -144,10 +147,11 @@ class AppController:
         # Initialize main window:
         self._window = MainWindow(self._image_stack, self._app_state, self._hotkey_filter, config, cache, key_config)
         self._menus = MenuBuilder(self._window, key_config)
+        self._commands = CommandRegistry(partial(met_requirements, self._image_stack))
         self._settings = SettingsController(self._window, config, cache, key_config,
                                             held_weakly(self._set_alt_window_centered_bounds))
         self._generators = GeneratorManager(self._window, self._image_stack, self._app_state, args, self._settings,
-                                            self._menus, config, cache, key_config, a1111_config,
+                                            self._menus, self._commands, config, cache, key_config, a1111_config,
                                             held_weakly(self._set_alt_window_centered_bounds))
         self._image_io = ImageIO(self._window, self._image_stack, self._app_state, config, cache,
                                  held_weakly(self._generators.current_generator))
@@ -212,6 +216,7 @@ class AppController:
                             self._select_menu, self._filters_menu, self._help_menu, self._window_menu,
                             self._generation_menu):
             self._menus.add_commands(command_set)
+            self._commands.add_commands(command_set)
         self._window.files_dropped.connect(self._file_menu.open_dropped_files)
 
         self._last_active = self._image_stack.active_layer
@@ -316,6 +321,11 @@ class AppController:
     def window(self) -> MainWindow:
         """The main window."""
         return self._window
+
+    @property
+    def commands(self) -> CommandRegistry:
+        """Lists and invokes the menus' commands by key."""
+        return self._commands
 
     def start_app(self) -> None:
         """Start the application."""

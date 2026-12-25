@@ -20,7 +20,7 @@ from intrapaint.ui.window.metadata_window import MetadataWindow, EditorFileHooks
 from intrapaint.ui.window.raise_window import raise_window
 from intrapaint.undo_stack import UndoStackRef
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_SELECTION
-from intrapaint.util.command import CommandSet, MenuPath, menu_action
+from intrapaint.util.command import CommandEffect, CommandSet, MenuPath, menu_action
 from intrapaint.util.shared_text import PIL_SCALING_MODES
 
 # The `QCoreApplication.translate` context for strings in this file
@@ -80,7 +80,9 @@ class ImageMenu(CommandSet):
         self.command_for_method(self.crop_image_to_gen_area).visible = self._cache.get(
             Cache.IMAGE_GENERATION_AVAILABLE)
 
-    @menu_action(MENU_IMAGE, 'resize_canvas_shortcut', valid_app_states=[APP_STATE_EDITING])
+    @menu_action(MENU_IMAGE, 'resize_canvas_shortcut', valid_app_states=[APP_STATE_EDITING],
+                 effects=[CommandEffect.OPENS_MODAL, CommandEffect.CHANGES_IMAGE, CommandEffect.CHANGES_VIEW,
+                          CommandEffect.CHANGES_CONFIG])
     def resize_canvas(self) -> None:
         """Crop or extend the edited image without scaling its contents based on user input into a popup modal."""
         resize_modal = ResizeCanvasModal(self._image_stack, self._app_config, self._cache)
@@ -90,7 +92,9 @@ class ImageMenu(CommandSet):
             return
         canvas_ops.resize_canvas(self._image_stack, new_size, offset.x(), offset.y())
 
-    @menu_action(MENU_IMAGE, 'scale_image_shortcut', valid_app_states=[APP_STATE_EDITING])
+    @menu_action(MENU_IMAGE, 'scale_image_shortcut', valid_app_states=[APP_STATE_EDITING],
+                 effects=[CommandEffect.OPENS_MODAL, CommandEffect.CHANGES_IMAGE, CommandEffect.CHANGES_VIEW,
+                          CommandEffect.CHANGES_CONFIG])
     def scale_image(self) -> None:
         """Scale the edited image based on user input into a popup modal."""
         width = self._image_stack.width
@@ -108,53 +112,60 @@ class ImageMenu(CommandSet):
             self._scale(new_size)
 
     @menu_action(MENU_IMAGE_TRANSFORM, 'image_flip_horizontal_shortcut',
-                 valid_app_states=[APP_STATE_EDITING])
+                 valid_app_states=[APP_STATE_EDITING], effects=[CommandEffect.CHANGES_IMAGE])
     def image_flip_horizontal(self) -> None:
         """Flip the whole image horizontally."""
         canvas_ops.flip_image(self._image_stack, True)
 
     @menu_action(MENU_IMAGE_TRANSFORM, 'image_flip_vertical_shortcut',
-                 valid_app_states=[APP_STATE_EDITING])
+                 valid_app_states=[APP_STATE_EDITING], effects=[CommandEffect.CHANGES_IMAGE])
     def image_flip_vertical(self) -> None:
         """Flip the whole image vertically."""
         canvas_ops.flip_image(self._image_stack, False)
 
     @menu_action(MENU_IMAGE_TRANSFORM, 'image_rotate_cw_shortcut',
-                 valid_app_states=[APP_STATE_EDITING])
+                 valid_app_states=[APP_STATE_EDITING],
+                 effects=[CommandEffect.CHANGES_IMAGE, CommandEffect.CHANGES_VIEW, CommandEffect.CHANGES_CONFIG])
     def image_rotate_cw(self) -> None:
         """Rotate the whole image 90 degrees clockwise."""
         canvas_ops.rotate_image(self._image_stack, 90)
 
     @menu_action(MENU_IMAGE_TRANSFORM, 'image_rotate_ccw_shortcut',
-                 valid_app_states=[APP_STATE_EDITING])
+                 valid_app_states=[APP_STATE_EDITING],
+                 effects=[CommandEffect.CHANGES_IMAGE, CommandEffect.CHANGES_VIEW, CommandEffect.CHANGES_CONFIG])
     def image_rotate_ccw(self) -> None:
         """Rotate the whole image 90 degrees counter-clockwise."""
         canvas_ops.rotate_image(self._image_stack, -90)
 
     @menu_action(MENU_IMAGE_TRANSFORM, 'image_rotate_180_shortcut',
-                 valid_app_states=[APP_STATE_EDITING])
+                 valid_app_states=[APP_STATE_EDITING], effects=[CommandEffect.CHANGES_IMAGE])
     def image_rotate_180(self) -> None:
         """Rotate the whole image 180 degrees."""
         canvas_ops.rotate_image(self._image_stack, 180)
 
     @menu_action(MENU_IMAGE, 'crop_image_shortcut', valid_app_states=[APP_STATE_EDITING], separator_before=True,
-                 requires={SELECTION})
+                 requires={SELECTION},
+                 effects=[CommandEffect.MAY_PROMPT, CommandEffect.CHANGES_IMAGE, CommandEffect.CHANGES_VIEW,
+                          CommandEffect.CHANGES_CONFIG])
     def crop_image_to_selection(self) -> None:
         """Crop the image to fit selected content."""
         canvas_ops.crop_image_stack_to_selection(self._image_stack)
 
-    @menu_action(MENU_IMAGE, 'crop_image_to_gen_shortcut', valid_app_states=[APP_STATE_EDITING])
+    @menu_action(MENU_IMAGE, 'crop_image_to_gen_shortcut', valid_app_states=[APP_STATE_EDITING],
+                 effects=[CommandEffect.MAY_PROMPT, CommandEffect.CHANGES_IMAGE, CommandEffect.CHANGES_VIEW])
     def crop_image_to_gen_area(self) -> None:
         """Crop the image to fit the generation area."""
         canvas_ops.crop_image_stack_to_gen_area(self._image_stack)
 
-    @menu_action(MENU_IMAGE, 'image_to_layers_shortcut', valid_app_states=[APP_STATE_EDITING])
+    @menu_action(MENU_IMAGE, 'image_to_layers_shortcut', valid_app_states=[APP_STATE_EDITING],
+                 effects=[CommandEffect.CHANGES_IMAGE])
     def resize_image_to_content(self) -> None:
         """Update the image size to match all layer content."""
         canvas_ops.resize_image_stack_to_content(self._image_stack)
 
     @menu_action(MENU_IMAGE, 'update_metadata_shortcut',
-                 valid_app_states=[APP_STATE_EDITING, APP_STATE_SELECTION], separator_before=True)
+                 valid_app_states=[APP_STATE_EDITING, APP_STATE_SELECTION], separator_before=True,
+                 effects=[CommandEffect.OPENS_WINDOW])
     def show_metadata_window(self) -> None:
         """Opens the window for viewing and editing the image's metadata, or raises it if it is already open."""
         metadata = self._image_io.metadata

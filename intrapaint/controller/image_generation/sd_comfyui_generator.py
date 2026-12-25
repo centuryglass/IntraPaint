@@ -332,7 +332,7 @@ class SDComfyUIGenerator(SDGenerator):
         """Unloads this generator's settings from the settings modal."""
         settings_modal.remove_category(self._app_config(), STABLE_DIFFUSION_CONFIG_CATEGORY)
 
-    @menu_action(MENU_GENERATION, 'clear_memory_shortcut', valid_app_states=[APP_STATE_EDITING])
+    @menu_action(MENU_GENERATION, 'clear_memory_shortcut', valid_app_states=[APP_STATE_EDITING], effects=[])
     def clear_comfyui_memory(self) -> None:
         """Removes cached models from GPU memory within ComfyUI."""
         assert self._webservice is not None
