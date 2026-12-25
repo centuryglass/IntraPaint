@@ -172,6 +172,42 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  # Runs the test suite on Apple Silicon, installed from source with the README's steps plus the test tools. It only
+  # reports: it stays out of the `ci` job's `needs`, so its result never blocks a merge (issue #1186).
+  # It skips pushes because release.yml publishes only when a push's whole run succeeds, and GitHub cancels a macOS
+  # job that gets no runner. timeout-minutes doesn't count that wait, which GitHub ends after 15-20 minutes.
+  test-macos:
+    name: test (macos)
+    needs: changes
+    if: needs.changes.outputs.code == 'true' && github.event_name != 'push'
+    runs-on: macos-26
+    continue-on-error: true
+    timeout-minutes: 40
+    env:
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          # The reference cycle check runs only on 3.13.
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: Build Cython extension
+        run: python setup.py build_ext --inplace
+
+      - name: Run tests
+        # intrapaint/lib/ has no macOS libmypaint, so test files that import the MyPaint brush fail to collect. Without
+        # --continue-on-collection-errors, pytest would then run no tests.
+        run: python -m pytest --continue-on-collection-errors --durations=25
+
   # Runs the panel sweep (test/ui/panel_sweep_test.py), which makes up a large share of the suite's runtime, on its own
   # runners so it stays off the test jobs' critical path. Its tests are split across SHARDS jobs by collection order.
   # Layout depends on Qt, the fonts and the style, not the Python version, so one version covers it. Local runs of
@@ -531,7 +567,7 @@ jobs:
 
   # A single check to require for merging, so branch protection doesn't need updating whenever the matrix or the
   # set of jobs changes. The test, sweep, lint, bundle and pip-install jobs are skipped, not failed, for a docs-only
-  # change; that passes.
+  # change; that passes. The reporting-only test-macos job isn't in `needs`.
   ci:
     name: ci
     if: always()
