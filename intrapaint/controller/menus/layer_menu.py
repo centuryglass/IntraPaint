@@ -18,7 +18,7 @@ from intrapaint.ui.panel.layer_ui.layer_panel import LayerPanel
 from intrapaint.ui.dock.dock_registry import DockID
 from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_SELECTION
-from intrapaint.util.command import CommandSet, MenuPath, menu_action
+from intrapaint.util.command import CommandEffect, CommandSet, MenuPath, menu_action
 
 # The `QCoreApplication.translate` context for strings in this file
 TR_ID = 'controller.menus.layer_menu'
@@ -98,36 +98,38 @@ class LayerMenu(CommandSet):
                                                                     and visible_top_layers[0].count > 0)
 
     @menu_action(MENU_LAYER, 'new_layer_shortcut',
-                 valid_app_states=[APP_STATE_EDITING, APP_STATE_SELECTION])
+                 valid_app_states=[APP_STATE_EDITING, APP_STATE_SELECTION], effects=[CommandEffect.CHANGES_IMAGE])
     def new_layer(self) -> None:
         """Create a new image layer above the active layer."""
         self._image_stack.create_layer()
 
     @menu_action(MENU_LAYER, 'new_layer_group_shortcut',
-                 valid_app_states=[APP_STATE_EDITING, APP_STATE_SELECTION])
+                 valid_app_states=[APP_STATE_EDITING, APP_STATE_SELECTION], effects=[CommandEffect.CHANGES_IMAGE])
     def new_layer_group(self) -> None:
         """Create a new layer group above the active layer."""
         self._image_stack.create_layer_group()
 
     @menu_action(MENU_LAYER, 'copy_layer_shortcut',
-                 valid_app_states=[APP_STATE_EDITING, APP_STATE_SELECTION], requires={NOT_LAYER_STACK})
+                 valid_app_states=[APP_STATE_EDITING, APP_STATE_SELECTION], requires={NOT_LAYER_STACK},
+                 effects=[CommandEffect.CHANGES_IMAGE])
     def copy_layer(self) -> None:
         """Duplicate the selected layers."""
         layer_selection_ops.duplicate_selected_layers(self._image_stack)
 
     @menu_action(MENU_LAYER, 'delete_layer_shortcut', valid_app_states=[APP_STATE_EDITING],
-                 requires={UNLOCKED_LAYER, NOT_LAYER_STACK})
+                 requires={UNLOCKED_LAYER, NOT_LAYER_STACK}, effects=[CommandEffect.CHANGES_IMAGE])
     def delete_layer(self) -> None:
         """Delete the selected layers."""
         layer_selection_ops.delete_selected_layers(self._image_stack)
 
     @menu_action(MENU_LAYER, 'group_layers_shortcut',
-                 valid_app_states=[APP_STATE_EDITING, APP_STATE_SELECTION])
+                 valid_app_states=[APP_STATE_EDITING, APP_STATE_SELECTION], effects=[CommandEffect.CHANGES_IMAGE])
     def group_selected_layers(self) -> None:
         """Move the selected layers into a new layer group."""
         layer_selection_ops.group_selected_layers(self._image_stack)
 
-    @menu_action(MENU_LAYER, 'rename_layer_shortcut', valid_app_states=[APP_STATE_EDITING], separator_before=True)
+    @menu_action(MENU_LAYER, 'rename_layer_shortcut', valid_app_states=[APP_STATE_EDITING], separator_before=True,
+                 effects=[CommandEffect.CHANGES_VIEW])
     def rename_layer(self) -> None:
         """Edit the active layer's name in the layer panel, opening its dock if it is closed."""
         dock = self._window.dock(DockID.LAYERS)
@@ -138,13 +140,14 @@ class LayerMenu(CommandSet):
 
     @menu_action(MENU_LAYER_STACK, 'select_previous_layer_shortcut',
                  valid_app_states=[APP_STATE_EDITING, APP_STATE_SELECTION],
-                 requires={HAS_PREVIOUS_LAYER, NOT_LAYER_STACK})
+                 requires={HAS_PREVIOUS_LAYER, NOT_LAYER_STACK}, effects=[CommandEffect.CHANGES_IMAGE])
     def select_previous_layer(self) -> None:
         """Select the layer above the current active layer."""
         self._image_stack.offset_active_selection(-1)
 
     @menu_action(MENU_LAYER_STACK, 'select_next_layer_shortcut',
-                 valid_app_states=[APP_STATE_EDITING, APP_STATE_SELECTION], requires={HAS_NEXT_LAYER})
+                 valid_app_states=[APP_STATE_EDITING, APP_STATE_SELECTION], requires={HAS_NEXT_LAYER},
+                 effects=[CommandEffect.CHANGES_IMAGE])
     def select_next_layer(self) -> None:
         """Select the layer below the current active layer."""
         self._image_stack.offset_active_selection(1)
@@ -163,99 +166,104 @@ class LayerMenu(CommandSet):
             transform_group.remove_all()
 
     @menu_action(MENU_LAYER_STACK, 'extend_layer_selection_up_shortcut',
-                 valid_app_states=[APP_STATE_EDITING])
+                 valid_app_states=[APP_STATE_EDITING], effects=[CommandEffect.CHANGES_IMAGE])
     def extend_layer_selection_up(self) -> None:
         """Add the layer above the active layer to the selected layers, and make it active."""
         layer_selection_ops.extend_layer_selection(self._image_stack, -1)
 
     @menu_action(MENU_LAYER_STACK, 'extend_layer_selection_down_shortcut',
-                 valid_app_states=[APP_STATE_EDITING])
+                 valid_app_states=[APP_STATE_EDITING], effects=[CommandEffect.CHANGES_IMAGE])
     def extend_layer_selection_down(self) -> None:
         """Add the layer below the active layer to the selected layers, and make it active."""
         layer_selection_ops.extend_layer_selection(self._image_stack, 1)
 
     @menu_action(MENU_LAYER_STACK, 'move_layer_up_shortcut',
                  valid_app_states=[APP_STATE_EDITING], separator_before=True,
-                 requires={HAS_PREVIOUS_LAYER, NOT_LAYER_STACK})
+                 requires={HAS_PREVIOUS_LAYER, NOT_LAYER_STACK}, effects=[CommandEffect.CHANGES_IMAGE])
     def move_layer_up(self) -> None:
         """Move the active layer up in the image."""
         self._image_stack.move_layer_by_offset(-1)
 
     @menu_action(MENU_LAYER_STACK, 'move_layer_down_shortcut',
-                 valid_app_states=[APP_STATE_EDITING], requires={HAS_NEXT_LAYER, NOT_LAYER_STACK})
+                 valid_app_states=[APP_STATE_EDITING], requires={HAS_NEXT_LAYER, NOT_LAYER_STACK},
+                 effects=[CommandEffect.CHANGES_IMAGE])
     def move_layer_down(self) -> None:
         """Move the active layer down in the image."""
         self._image_stack.move_layer_by_offset(1)
 
     @menu_action(MENU_LAYER_STACK, 'move_layer_to_top_shortcut',
-                 valid_app_states=[APP_STATE_EDITING], requires={HAS_PREVIOUS_LAYER, NOT_LAYER_STACK})
+                 valid_app_states=[APP_STATE_EDITING], requires={HAS_PREVIOUS_LAYER, NOT_LAYER_STACK},
+                 effects=[CommandEffect.CHANGES_IMAGE])
     def move_layer_to_top(self) -> None:
         """Move the active layer to the top of the layer stack."""
         self._image_stack.move_layer(self._image_stack.active_layer, self._image_stack.layer_stack, 0)
 
     @menu_action(MENU_LAYER_TRANSFORM, 'layer_mirror_horizontal_shortcut',
-                 valid_app_states=[APP_STATE_EDITING], requires={UNLOCKED_LAYER})
+                 valid_app_states=[APP_STATE_EDITING], requires={UNLOCKED_LAYER}, effects=[CommandEffect.CHANGES_IMAGE])
     def layer_mirror_horizontal(self) -> None:
         """Flip the active layer horizontally."""
         self._transform_active_layer(lambda layer: layer.flip_horizontal())
 
     @menu_action(MENU_LAYER_TRANSFORM, 'layer_mirror_vertical_shortcut',
-                 valid_app_states=[APP_STATE_EDITING], requires={UNLOCKED_LAYER})
+                 valid_app_states=[APP_STATE_EDITING], requires={UNLOCKED_LAYER}, effects=[CommandEffect.CHANGES_IMAGE])
     def layer_mirror_vertical(self) -> None:
         """Flip the active layer vertically."""
         self._transform_active_layer(lambda layer: layer.flip_vertical())
 
     @menu_action(MENU_LAYER_TRANSFORM, 'layer_rotate_cw_shortcut',
-                 valid_app_states=[APP_STATE_EDITING], requires={UNLOCKED_LAYER})
+                 valid_app_states=[APP_STATE_EDITING], requires={UNLOCKED_LAYER}, effects=[CommandEffect.CHANGES_IMAGE])
     def layer_rotate_cw(self) -> None:
         """Rotate the active layer 90 degrees clockwise."""
         self._transform_active_layer(lambda layer: layer.rotate(90))
 
     @menu_action(MENU_LAYER_TRANSFORM, 'layer_rotate_ccw_shortcut',
-                 valid_app_states=[APP_STATE_EDITING], requires={UNLOCKED_LAYER})
+                 valid_app_states=[APP_STATE_EDITING], requires={UNLOCKED_LAYER}, effects=[CommandEffect.CHANGES_IMAGE])
     def layer_rotate_ccw(self) -> None:
         """Rotate the active layer 90 degrees counter-clockwise."""
         self._transform_active_layer(lambda layer: layer.rotate(-90))
 
     @menu_action(MENU_LAYER, 'merge_layer_down_shortcut',
                  valid_app_states=[APP_STATE_EDITING], separator_before=True,
-                 requires={UNLOCKED_LAYER, HAS_NEXT_LAYER, NOT_LAYER_GROUP})
+                 requires={UNLOCKED_LAYER, HAS_NEXT_LAYER, NOT_LAYER_GROUP},
+                 effects=[CommandEffect.MAY_PROMPT, CommandEffect.CHANGES_IMAGE])
     def merge_layer_down(self) -> None:
         """Merge the selected layers, or with one layer selected, merge it with the one beneath it."""
         layer_selection_ops.merge_selected_layers(self._image_stack)
 
     @menu_action(MENU_LAYER, 'merge_group_shortcut', valid_app_states=[APP_STATE_EDITING],
-                 requires={UNLOCKED_LAYER, NOT_LAYER_STACK, LAYER_GROUP})
+                 requires={UNLOCKED_LAYER, NOT_LAYER_STACK, LAYER_GROUP}, effects=[CommandEffect.CHANGES_IMAGE])
     def merge_group(self) -> None:
         """Merge the active layer group into a single image layer."""
         merge_ops.merge_group(self._image_stack)
 
-    @menu_action(MENU_LAYER, 'merge_all_visible_shortcut', valid_app_states=[APP_STATE_EDITING])
+    @menu_action(MENU_LAYER, 'merge_all_visible_shortcut', valid_app_states=[APP_STATE_EDITING],
+                 effects=[CommandEffect.MAY_PROMPT, CommandEffect.CHANGES_IMAGE])
     def merge_all_visible(self) -> None:
         """Merge all visible layers into a single image layer."""
         merge_ops.merge_all_visible(self._image_stack)
 
     @menu_action(MENU_LAYER, 'flatten_layer_shortcut', valid_app_states=[APP_STATE_EDITING],
-                 requires={UNLOCKED_LAYER, NOT_LAYER_STACK, NOT_FLAT})
+                 requires={UNLOCKED_LAYER, NOT_LAYER_STACK, NOT_FLAT}, effects=[CommandEffect.CHANGES_IMAGE])
     def flatten_layer(self) -> None:
         """Simplifies the active layer."""
         merge_ops.flatten_layer(self._image_stack)
 
     @menu_action(MENU_LAYER, 'layer_to_image_size_shortcut',
                  valid_app_states=[APP_STATE_EDITING], separator_before=True,
-                 requires={UNLOCKED_LAYER, NOT_LAYER_GROUP})
+                 requires={UNLOCKED_LAYER, NOT_LAYER_GROUP}, effects=[CommandEffect.CHANGES_IMAGE])
     def layer_to_image_size(self) -> None:
         """Crop or expand the active layer to match the image size."""
         merge_ops.layer_to_image_size(self._image_stack)
 
     @menu_action(MENU_LAYER, 'crop_layer_to_selection_shortcut', valid_app_states=[APP_STATE_EDITING],
-                 requires={SELECTION, UNLOCKED_LAYER})
+                 requires={SELECTION, UNLOCKED_LAYER}, effects=[CommandEffect.MAY_PROMPT, CommandEffect.CHANGES_IMAGE])
     def crop_layer_to_selection(self) -> None:
         """Crop the active layer to fit overlapping selection bounds."""
         layer_content_ops.crop_layer_to_selection(self._image_stack)
 
     @menu_action(MENU_LAYER, 'crop_to_content_shortcut',
-                 valid_app_states=[APP_STATE_EDITING], requires={UNLOCKED_LAYER, NOT_TEXT_LAYER})
+                 valid_app_states=[APP_STATE_EDITING], requires={UNLOCKED_LAYER, NOT_TEXT_LAYER},
+                 effects=[CommandEffect.MAY_PROMPT, CommandEffect.CHANGES_IMAGE])
     def crop_layer_to_content(self) -> None:
         """Crop the active layer to remove fully transparent border pixels."""
         layer = self._image_stack.active_layer

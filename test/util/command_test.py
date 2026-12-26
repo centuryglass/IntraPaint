@@ -12,27 +12,27 @@ class _Rules(CommandSet):
     disable_refined = False
     toggle_on = False
 
-    @menu_action(MENU, 'undo_shortcut')
+    @menu_action(MENU, 'undo_shortcut', effects=[])
     def plain(self) -> None:
         """Declares no rules."""
 
-    @menu_action(MENU, 'redo_shortcut', valid_app_states=[APP_STATE_EDITING])
+    @menu_action(MENU, 'redo_shortcut', valid_app_states=[APP_STATE_EDITING], effects=[])
     def editing_only(self) -> None:
         """Needs the editing state."""
 
-    @menu_action(MENU, 'cut_shortcut', valid_app_states=[APP_STATE_EDITING], requires={'a', 'b'})
+    @menu_action(MENU, 'cut_shortcut', valid_app_states=[APP_STATE_EDITING], requires={'a', 'b'}, effects=[])
     def requiring(self) -> None:
         """Needs both requirements and the editing state."""
 
-    @menu_action(MENU, 'copy_shortcut', condition_check=lambda commands: commands.shown)
+    @menu_action(MENU, 'copy_shortcut', condition_check=lambda commands: commands.shown, effects=[])
     def conditional(self) -> None:
         """Shown only while the set's `shown` is true."""
 
-    @menu_action(MENU, 'paste_shortcut', valid_app_states=[APP_STATE_EDITING])
+    @menu_action(MENU, 'paste_shortcut', valid_app_states=[APP_STATE_EDITING], effects=[])
     def refined(self) -> None:
         """The refine hook can disable and rename it."""
 
-    @menu_action(MENU, 'clear_shortcut')
+    @menu_action(MENU, 'clear_shortcut', effects=[])
     def toggle(self) -> None:
         """Turns `toggle_on` on and off."""
         self.toggle_on = not self.toggle_on
@@ -64,28 +64,28 @@ class CommandSetTest(IntraPaintTestCase):
         calls: list[str] = []
 
         class _Base(CommandSet):
-            @menu_action(MENU, 'undo_shortcut')
+            @menu_action(MENU, 'undo_shortcut', effects=[])
             def zebra(self) -> None:
                 """Declared first."""
 
-            @menu_action(MENU, 'redo_shortcut')
+            @menu_action(MENU, 'redo_shortcut', effects=[])
             def apple(self) -> None:
                 """Declared second."""
                 calls.append('base')
 
         class _Sub(_Base):
-            @menu_action(MENU, 'cut_shortcut')
+            @menu_action(MENU, 'cut_shortcut', effects=[])
             def aardvark(self) -> None:
                 """Declared in the subclass."""
 
-            @menu_action(MENU, 'redo_shortcut')
+            @menu_action(MENU, 'redo_shortcut', effects=[])
             def apple(self) -> None:
                 """Overrides a base-class command, keeping its position."""
                 calls.append('sub')
 
             def add_copy(self) -> None:
                 """Adds a command in code."""
-                self._add_command(MenuData(MENU, 'copy_shortcut'), lambda: calls.append('added'))
+                self._add_command(MenuData(MENU, 'copy_shortcut', frozenset()), lambda: calls.append('added'))
         commands = _Sub(self.app_state, self.key_config)
         commands.add_copy()
         self.assertEqual([command.data.config_key for command in commands.commands],

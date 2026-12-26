@@ -5,7 +5,7 @@ from PySide6.QtWidgets import QApplication, QMainWindow, QMessageBox, QWhatsThis
 
 from intrapaint.config.key_config import KeyConfig
 from intrapaint.util.application_state import AppStateTracker
-from intrapaint.util.command import CommandSet, MenuPath, menu_action
+from intrapaint.util.command import CommandEffect, CommandSet, MenuPath, menu_action
 
 # The `QCoreApplication.translate` context for strings in this file
 TR_ID = 'controller.menus.help_menu'
@@ -47,27 +47,27 @@ class HelpMenu(CommandSet):
         self._window = window
         self._app_version = app_version
 
-    @menu_action(MENU_HELP, 'help_index_shortcut')
+    @menu_action(MENU_HELP, 'help_index_shortcut', effects=[CommandEffect.LEAVES_APP])
     def open_help_index(self) -> None:
         """Open the IntraPaint documentation index in a browser window."""
         webbrowser.open(versioned_link(self._app_version, HELP_INDEX_PATH))
 
-    @menu_action(MENU_HELP, 'whats_this_shortcut')
+    @menu_action(MENU_HELP, 'whats_this_shortcut', effects=[])
     def enter_whats_this_mode(self) -> None:
         """Enter What's This mode, where clicking a control shows its help text."""
         QWhatsThis.enterWhatsThisMode()
 
-    @menu_action(MENU_HELP, 'report_bug_shortcut', separator_before=True)
+    @menu_action(MENU_HELP, 'report_bug_shortcut', separator_before=True, effects=[CommandEffect.LEAVES_APP])
     def open_issue_tracker(self) -> None:
         """Open the GitHub issue tracker in a browser window."""
         webbrowser.open(ISSUES_LINK)
 
-    @menu_action(MENU_HELP, 'release_notes_shortcut')
+    @menu_action(MENU_HELP, 'release_notes_shortcut', effects=[CommandEffect.LEAVES_APP])
     def open_release_notes(self) -> None:
         """Open the GitHub releases page in a browser window."""
         webbrowser.open(RELEASES_LINK)
 
-    @menu_action(MENU_HELP, 'about_shortcut', separator_before=True)
+    @menu_action(MENU_HELP, 'about_shortcut', separator_before=True, effects=[CommandEffect.OPENS_MODAL])
     def show_about(self) -> None:
         """Show IntraPaint's version, license and project links."""
         license_link = versioned_link(self._app_version, LICENSE_PATH)
@@ -75,7 +75,7 @@ class HelpMenu(CommandSet):
                           ABOUT_TEXT.format(version=self._app_version, license_link=license_link,
                                             project_link=PROJECT_LINK, issues_link=ISSUES_LINK))
 
-    @menu_action(MENU_HELP, 'about_qt_shortcut')
+    @menu_action(MENU_HELP, 'about_qt_shortcut', effects=[CommandEffect.OPENS_MODAL])
     def show_about_qt(self) -> None:
         """Show Qt's version and license."""
         QMessageBox.aboutQt(self._window)

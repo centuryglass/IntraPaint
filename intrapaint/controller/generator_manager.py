@@ -68,6 +68,7 @@ from intrapaint.ui.window.generator_setup.generator_setup_window import Generato
 from intrapaint.ui.window.raise_window import raise_window
 from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING
+from intrapaint.util.command_registry import CommandRegistry
 from intrapaint.util.menu_builder import MenuBuilder
 from intrapaint.util.pyinstaller import is_pyinstaller_bundle
 from intrapaint.util.result_task import TaskRunner
@@ -215,14 +216,15 @@ class GeneratorManager(QObject):
     generator_changed = Signal(object)
 
     def __init__(self, window: MainWindow, image_stack: ImageStack, app_state: AppStateTracker, args: Namespace,
-                 settings: SettingsController, menus: MenuBuilder, app_config: AppConfig, cache: Cache,
-                 key_config: KeyConfig, a1111_config: A1111Config, place_window: Callable[[QWidget], None],
+                 settings: SettingsController, menus: MenuBuilder, commands: CommandRegistry,
+                 app_config: AppConfig, cache: Cache, key_config: KeyConfig, a1111_config: A1111Config,
+                 place_window: Callable[[QWidget], None],
                  window_task_runner: Optional[TaskRunner] = None, launcher: Optional[BackendLauncher] = None,
                  installer: Optional[BackendInstaller] = None,
                  install_engines: Optional[Sequence[InstallEngine]] = None,
                  downloader: Optional[ModelDownloader] = None) -> None:
-        """Builds every generator and the Generation menu. The caller adds `generation_menu` to `menus`, and no
-        generator loads until `load_initial_generator`.
+        """Builds every generator and the Generation menu. The caller adds `generation_menu` to `menus` and
+        `commands`, and no generator loads until `load_initial_generator`.
 
         Parameters
         ----------
@@ -239,6 +241,8 @@ class GeneratorManager(QObject):
             Shows each loaded generator's settings.
         menus: MenuBuilder
             Shows the active generator's commands.
+        commands: CommandRegistry
+            Holds the active generator's commands while it is loaded.
         app_config: AppConfig
             Passed to the generators.
         cache: Cache
@@ -313,6 +317,7 @@ class GeneratorManager(QObject):
                                                                              app_config, key_config, args),
             test=TestGenerator(window, image_stack, app_state, cache, app_config, key_config))
         self._menus = menus
+        self._commands = commands
         self._generation_menu = GenerationMenu(app_state, window, key_config,
                                                held_weakly(self.start_and_manage_inpainting),
                                                held_weakly(self.show_generator_window),
@@ -636,6 +641,7 @@ class GeneratorManager(QObject):
             self._window.dock(DockID.CONTROLNET).set_content(None)
             self._settings.detach_generator()
             self._menus.remove_commands(self._generator)
+            self._commands.remove_commands(self._generator)
             self._generator.disconnect_or_disable()
 
         if not generator.configure_or_connect():
@@ -654,6 +660,7 @@ class GeneratorManager(QObject):
         self._launcher.stop_others('' if entry is None else entry.id)
         self._settings.attach_generator(generator)
         self._menus.add_commands(generator, insert_before=self._generation_menu.generator_anchor)
+        self._commands.add_commands(generator)
 
         self._control_panel = generator.get_control_panel()
         if isinstance(self._control_panel, StableDiffusionPanel):

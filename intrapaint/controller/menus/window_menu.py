@@ -17,7 +17,7 @@ from intrapaint.ui.dock.dock_placement import DockEdge
 from intrapaint.ui.dock.dock_registry import DOCK_SPECS, DockID
 from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_NO_IMAGE
-from intrapaint.util.command import MenuPath, menu_action
+from intrapaint.util.command import CommandEffect, MenuPath, menu_action
 from intrapaint.util.menu_builder import MenuBuilder, MenuCommandSet
 from intrapaint.util.rich_text import rich_text_format
 
@@ -109,7 +109,8 @@ class WindowMenu(MenuCommandSet):
             action.setChecked(not self._window.dock(dock_id).is_removed)
 
     @menu_action(MENU_WINDOW_LAYOUTS, 'save_dock_layout_shortcut',
-                 valid_app_states=[APP_STATE_EDITING, APP_STATE_NO_IMAGE])
+                 valid_app_states=[APP_STATE_EDITING, APP_STATE_NO_IMAGE],
+                 effects=[CommandEffect.OPENS_MODAL, CommandEffect.CHANGES_CONFIG])
     def save_panel_layout(self) -> None:
         """Save the current panel arrangement under a name chosen by the user."""
         name = prompt_layout_name(self._window, TITLE_SAVE, saved_layouts.default_layout_name(self._cache),
@@ -119,13 +120,14 @@ class WindowMenu(MenuCommandSet):
                                       self._window.removed_dock_state())
 
     @menu_action(MENU_WINDOW_LAYOUTS, 'manage_dock_layouts_shortcut',
-                 valid_app_states=[APP_STATE_EDITING, APP_STATE_NO_IMAGE])
+                 valid_app_states=[APP_STATE_EDITING, APP_STATE_NO_IMAGE],
+                 effects=[CommandEffect.OPENS_MODAL, CommandEffect.CHANGES_VIEW, CommandEffect.CHANGES_CONFIG])
     def manage_panel_layouts(self) -> None:
         """Open the dialog for applying, renaming and deleting saved panel layouts."""
         ManageLayoutsModal(self._apply_saved_layout, self._cache, self._window).exec()
 
     @menu_action(MENU_WINDOW, 'reset_dock_layout_shortcut',
-                 valid_app_states=[APP_STATE_EDITING, APP_STATE_NO_IMAGE])
+                 valid_app_states=[APP_STATE_EDITING, APP_STATE_NO_IMAGE], effects=[CommandEffect.CHANGES_VIEW])
     def reset_panel_layout(self) -> None:
         """Put every panel back where it starts on first run, adding back removed panels."""
         self._window.reset_dock_layout()

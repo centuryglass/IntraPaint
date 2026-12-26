@@ -1,6 +1,7 @@
 """Tests startup generator selection and `GeneratorManager`'s switching, with a main window and no `AppController`."""
 import tempfile
 from contextlib import contextmanager
+from functools import partial
 from pathlib import Path
 from typing import Any, Iterator, Optional
 from unittest.mock import patch
@@ -32,6 +33,7 @@ from intrapaint.controller.image_generation.sd_generator import SDGenerator
 from intrapaint.controller.image_generation.sd_webui_generator import SDWebUIGenerator
 from intrapaint.config.saved_backends import BackendTarget, DEFAULT_URLS, KIND_COMFYUI, \
     KIND_WEBUI, SavedBackend, load_backends
+from intrapaint.controller.menu_requirements import met_requirements
 from intrapaint.controller.settings_controller import SettingsController
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.panel.generators.stable_diffusion_panel import StableDiffusionPanel
@@ -40,6 +42,7 @@ from intrapaint.ui.window.generator_setup.generator_setup_window import Generato
 from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.util.application_state import APP_STATE_EDITING
 from intrapaint.util.arg_parser import build_arg_parser
+from intrapaint.util.command_registry import CommandRegistry
 from intrapaint.util.shared_constants import EDIT_MODE_TXT2IMG
 from intrapaint.util.menu_builder import MenuBuilder
 from test.base_test_case import IntraPaintTestCase
@@ -225,13 +228,15 @@ class GeneratorManagerTest(IntraPaintTestCase):
         self.install_engine = FakeInstallEngine()
         self.download = FakeDownload()
         self.menus = MenuBuilder(self.window, self.key_config)
+        self.commands = CommandRegistry(partial(met_requirements, image_stack))
         self.manager = GeneratorManager(self.window, image_stack, self.app_state, args, self.settings, self.menus,
-                                        self.app_config, self.cache, self.key_config, self.a1111_config,
+                                        self.commands, self.app_config, self.cache, self.key_config, self.a1111_config,
                                         self.placed.append,
                                         launcher=BackendLauncher(managed_factory=self.processes.factory),
                                         install_engines=[self.install_engine],
                                         downloader=ModelDownloader(download=self.download))
         self.menus.add_commands(self.manager.generation_menu)
+        self.commands.add_commands(self.manager.generation_menu)
         self.loaded: list[Optional[ImageGenerator]] = []
         self.manager.generator_changed.connect(self.loaded.append)
 
