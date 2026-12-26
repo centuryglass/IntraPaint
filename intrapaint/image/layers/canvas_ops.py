@@ -103,6 +103,7 @@ def resize_canvas(image_stack: ImageStack, new_size: QSize, x_offset: int, y_off
     """
     assert isinstance(new_size, QSize)
     last_size = image_stack.size
+    last_generation_area = image_stack.generation_area
     follower_states = _save_followers(image_stack)
     transform = QTransform.fromTranslate(x_offset, y_offset)
     canvas_image_bounds = QRect(QPoint(), new_size)
@@ -210,6 +211,7 @@ def resize_canvas(image_stack: ImageStack, new_size: QSize, x_offset: int, y_off
                 # restore_state reinserts deleted layers without updating z-values.
                 image_stack.update_z_values()
                 _restore_followers(follower_states)
+                image_stack.set_generation_area_without_undo(last_generation_area)
 
         deleted_layers: list[Layer] = []
         _resize(deleted=deleted_layers)
@@ -357,6 +359,7 @@ def scale_all_layers(image_stack: ImageStack, width: int, height: int,
         return
     with image_stack.undo_stack.combining_actions(UndoAction.SCALE_IMAGE):
         initial_size = image_stack.size
+        last_generation_area = image_stack.generation_area
         x_scale = width / initial_size.width()
         y_scale = height / initial_size.height()
         scale_transform = QTransform.fromScale(x_scale, y_scale)
@@ -385,5 +388,6 @@ def scale_all_layers(image_stack: ImageStack, width: int, height: int,
             def _revert(size=initial_size) -> None:
                 image_stack.size = size
                 _restore_followers(follower_states)
+                image_stack.set_generation_area_without_undo(last_generation_area)
 
             image_stack.undo_stack.commit_action(_final_size_update, _revert, UndoAction.SCALE_IMAGE)
