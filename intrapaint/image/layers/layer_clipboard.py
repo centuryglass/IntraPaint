@@ -56,7 +56,8 @@ class LayerClipboard:
         """Returns the image content within a layer that's covered by the mask, saving it in the copy buffer.
 
         The copy buffer also keeps the layer's opacity and composite mode for paste to apply. A layer group's image is
-        its rendered content, so a group copy keeps neither.
+        its rendered content, so a group copy keeps neither. A group with no content leaves the buffer unchanged and
+        returns a null image.
 
         Parameters
         ----------
@@ -71,6 +72,8 @@ class LayerClipboard:
         if mask is None:
             mask = get_layer_selection_mask(self._image_stack, layer)
         image, transform = masked_layer_content(layer, mask)
+        if image.isNull():
+            return image
         self._store_layer_content(layer, image, transform)
         return image
 
@@ -119,12 +122,15 @@ class LayerClipboard:
 
         Uses the active layer if `layer` is None. When `clear_selected` refuses, the copy buffer keeps its earlier
         content and this returns None. A non-destructive layer with no selected content is left unchanged, and this
-        returns None after saving the empty content.
+        returns None after saving the empty content. A group with no content leaves the copy buffer unchanged and
+        returns None.
         """
         if layer is None:
             layer = self._image_stack.active_layer
         image, transform = masked_layer_content(layer, get_layer_selection_mask(self._image_stack, layer))
         if not clear_selected(self._image_stack, layer):
+            return None
+        if image.isNull():
             return None
         self._store_layer_content(layer, image, transform)
         if isinstance(layer, NonDestructiveLayer) and image_is_fully_transparent(image):

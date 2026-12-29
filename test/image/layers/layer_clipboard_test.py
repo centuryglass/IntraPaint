@@ -280,6 +280,68 @@ class CopyPasteTest(ImageStackOpTestCase):
         self.assertEqual(0, self.undo_stack.undo_count())
         confirm.assert_not_called()
 
+    def _add_text_to_group(self) -> TextLayer:
+        """Adds a text layer to the group, where the selection covers its text."""
+        text_layer = self._add_text_layer()
+        self.image_stack.move_layer(text_layer, self.group, 0)
+        return text_layer
+
+    @patch(CONFIRM_RENDER_TEXT, return_value=True)
+    def test_cut_group_holding_text(self, _) -> None:
+        """Cutting from a group converts the text layers it clears, in one undo step, and clears the whole selection."""
+        self._add_text_to_group()
+        self.top.set_visible(False)
+        self.bottom.set_visible(False)
+        expected = self._cleared(full_render(self.image_stack), SELECTED)
+        self.assert_undo_redo(lambda: self.image_stack.clipboard.cut_selected(self.group))
+        self.assertEqual([], self.image_stack.text_layers)
+        self.assert_images_equal(full_render(self.image_stack), expected)
+
+    @patch(CONFIRM_RENDER_TEXT, return_value=False)
+    def test_clear_group_holding_text_declined(self, _) -> None:
+        """Declining to convert a group's text layers leaves the whole group unchanged."""
+        self._add_text_to_group()
+        self.undo_stack.clear()
+        before = self.capture()
+        self.assertFalse(clear_selected(self.image_stack, self.group))
+        self.capture().assert_matches(before, 'declined clear')
+        self.assertEqual(0, self.undo_stack.undo_count())
+
+    @patch(CONFIRM_RENDER_TEXT)
+    def test_clear_group_keeps_unaffected_text(self, confirm) -> None:
+        """Clearing a group keeps a text layer that is locked, or has no text in the selection, without asking."""
+        text_layer = self._add_text_to_group()
+        for name, locked, selection in (('locked', True, SELECTED), ('not selected', False, QRect(28, 20, 4, 4))):
+            with self.subTest(name):
+                text_layer.set_locked(locked)
+                select_rect(self.image_stack, selection)
+                self.assertTrue(clear_selected(self.image_stack, self.group))
+                self.assertEqual([text_layer], self.image_stack.text_layers)
+        confirm.assert_not_called()
+
+    def test_empty_group(self) -> None:
+        """Copying, cutting and clearing an empty group change nothing and keep the earlier copy. So do the same
+        commands with no layers left, when the layer stack is active."""
+        clipboard = self.image_stack.clipboard
+        clipboard.copy_selected(self.top)
+        empty_group = self.image_stack.create_layer_group('empty')
+        self.image_stack.active_layer = empty_group
+        for name in ('empty group', 'no layers'):
+            if name == 'no layers':
+                for layer in list(self.stack.child_layers):
+                    self.image_stack.remove_layer(layer)
+                self.assertIs(self.stack, self.image_stack.active_layer)
+            with self.subTest(name):
+                self.undo_stack.clear()
+                before = self.capture()
+                self.assertTrue(clipboard.copy_selected().isNull())
+                self.assertIsNone(clipboard.cut_selected())
+                self.assertTrue(clear_selected(self.image_stack))
+                self.capture().assert_matches(before, name)
+                self.assertEqual(0, self.undo_stack.undo_count())
+        pasted = self.paste()
+        self.assertEqual(SELECTED.intersected(self.top.transformed_bounds), pasted.transformed_bounds)
+
     @staticmethod
     def _cleared(image: QImage, rect: QRect) -> QImage:
         cleared = image.copy()
