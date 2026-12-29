@@ -468,7 +468,89 @@ class GeneratorManagerTest(IntraPaintTestCase):
             window.use_backend_requested.emit(BackendTarget.for_entry(saved))
         error_dialog.assert_not_called()
         self.assertIs(self.manager.generator, generators.test)
-        self.assertEqual(window.backend_page().status_text(), ('Not reachable', 'Nothing answered'))
+        self.assertEqual(window.backend_page().status_text(), ('Connection failed', 'Nothing answered'))
+
+    def test_visible_window_shows_connecting_first(self) -> None:
+        """With the window visible, using a backend shows it as connecting before the connection is made."""
+        generators = self.manager.generators
+        saved = SavedBackend.create(KIND_COMFYUI, 'http://box:8188')
+        self.cache.set(Cache.BACKENDS, [saved.to_json()])
+        self.manager.load_image_generator(generators.test)
+        window = self._open_setup_window()
+        window.select_row(saved.id)
+        with self._connect_offline(generators.sd_comfyui), patch.object(window, 'isVisible', return_value=True), \
+                patch.object(window, 'check_selected'):
+            window.use_backend_requested.emit(BackendTarget.for_entry(saved))
+            self.assertIs(self.manager.generator, generators.test)
+            self.assertEqual(window.backend_page().status_text()[0], 'Connecting...')
+            self.manager.run_pending_connection()
+            self.assertIs(self.manager.generator, generators.sd_comfyui)
+            self.assertEqual(window.backend_page().status_text()[0], 'Connected and in use')
+            self.manager.load_image_generator(generators.test)
+
+    def test_pending_connection_is_cancelled(self) -> None:
+        """Loading another generator, stopping the backend, removing it or quitting before the connection is made
+        cancels it, and using another backend replaces it."""
+        generators = self.manager.generators
+        first = SavedBackend.create(KIND_COMFYUI, 'http://first:8188')
+        second = SavedBackend.create(KIND_COMFYUI, 'http://second:8188')
+        window = self._open_window_with((first, second))
+        with self._connect_offline(generators.sd_comfyui), patch.object(window, 'isVisible', return_value=True), \
+                patch.object(window, 'check_selected'):
+            for name, cancel in (('load', lambda: self.manager.load_image_generator(generators.null)),
+                                 ('stop', lambda: window.stop_requested.emit(first.id)),
+                                 ('quit', self.manager.shutdown),
+                                 ('remove', window.backend_page().remove_clicked.emit)):
+                with self.subTest(name):
+                    window.select_row(first.id)
+                    window.use_backend_requested.emit(BackendTarget.for_entry(first))
+                    cancel()
+                    self.assertNotEqual(window.backend_page().status_text()[0], 'Connecting...')
+                    self.manager.run_pending_connection()
+                    self.assertIsNot(self.manager.generator, generators.sd_comfyui)
+            window.use_backend_requested.emit(BackendTarget.for_entry(first))
+            window.use_backend_requested.emit(BackendTarget.for_entry(second))
+            self.manager.run_pending_connection()
+            self.assertEqual(generators.sd_comfyui.server_url, second.url)
+            self.manager.load_image_generator(generators.test)
+
+    def _open_window_with(self, backends: tuple[SavedBackend, ...]) -> GeneratorSetupWindow:
+        """Saves backends, loads the test generator and opens the setup window."""
+        self.cache.set(Cache.BACKENDS, [backend.to_json() for backend in backends])
+        self.manager.load_image_generator(self.manager.generators.test)
+        return self._open_setup_window()
+
+    def test_newer_choice_outlives_finished_launch(self) -> None:
+        """An install that finishes starting doesn't replace a connection the user has asked for since."""
+        entry = launchable_entry('managed', 8189, start_with_app=False)
+        other = SavedBackend.create(KIND_COMFYUI, 'http://box:8188')
+        generators = self.manager.generators
+        window = self._open_window_with((entry, other))
+        with self._connect_offline(generators.sd_comfyui), patch.object(window, 'isVisible', return_value=True), \
+                patch.object(window, 'check_selected'), \
+                patch(f'{MANAGER_MODULE}.probe_backend', return_value=BackendStatus(BackendState.UNREACHABLE)):
+            window.use_backend_requested.emit(BackendTarget.for_entry(entry))
+            self.manager.run_pending_connection()
+            self.assertTrue(window.is_starting(entry.id))
+            window.use_backend_requested.emit(BackendTarget.for_entry(other))
+            self.processes.run_tasks()
+            self.manager.run_pending_connection()
+            self.assertEqual(generators.sd_comfyui.server_url, other.url)
+            self.manager.load_image_generator(generators.null)
+            self.processes.run_tasks()
+
+    @patch('intrapaint.controller.generator_manager.show_error_dialog')
+    def test_startup_failure_shows_in_window(self, error_dialog) -> None:
+        """A connection that fails at startup shows its reason in the dialog and in a window opened later."""
+        saved = SavedBackend.create(KIND_COMFYUI, 'http://box:8188')
+        self.cache.set(Cache.ACTIVE_BACKEND, saved.id)
+        self._start_in_mode(GENERATION_MODE_COMFYUI, [saved])
+        error_dialog.assert_called_once()
+        window = self._open_setup_window()
+        window.select_row(saved.id)
+        state, reason = window.backend_page().status_text()
+        self.assertEqual(state, 'Connection failed')
+        self.assertIn('Unable to load', reason)
 
     @patch('intrapaint.controller.generator_manager.show_error_dialog')
     def test_failed_switch_restores_previous_server(self, _error_dialog) -> None:

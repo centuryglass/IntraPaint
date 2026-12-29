@@ -25,7 +25,7 @@ from functools import partial
 from typing import Callable, Optional, Sequence
 from weakref import WeakSet
 
-from PySide6.QtCore import QObject, Signal
+from PySide6.QtCore import QObject, QTimer, Signal
 from PySide6.QtWidgets import QApplication, QWidget
 
 from intrapaint.config.a1111_config import A1111Config
@@ -98,6 +98,21 @@ CONTROLNET_BADGE_SKIPPED = '!'
 
 GENERATOR_LOAD_ERROR_TITLE = _tr('Loading image generator failed')
 GENERATOR_LOAD_ERROR_MESSAGE = _tr('Unable to load the {generator_name} image generator')
+
+
+# Milliseconds between showing that a connection starts and connecting, which blocks the GUI thread. Long enough for the
+# setup window to paint the status, since Qt schedules a paint a few milliseconds after the change:
+CONNECT_DELAY_MS = 50
+
+
+@dataclass(frozen=True)
+class _PendingConnection:
+    """A connection the setup window shows as "Connecting..." and `GeneratorManager` is about to make."""
+    target: BackendTarget
+    login: Optional[tuple[str, str]] = None
+    """The username and password the setup window checked, for a WebUI that needs them."""
+    check_first: bool = False
+    """Whether to launch the target's install, or ask for its login, if it needs that before connecting."""
 
 
 @dataclass(frozen=True)
@@ -303,6 +318,15 @@ class GeneratorManager(QObject):
         self._downloader.download_finished.connect(self._download_finished)
         # Entries whose generator loads once their launch is ready. A launch from the setup window's Start isn't here:
         self._connect_on_ready: set[str] = set()
+        # The connection `_connect_timer` makes when it fires:
+        self._pending_connection: Optional[_PendingConnection] = None
+        self._connect_timer = QTimer(self)
+        self._connect_timer.setSingleShot(True)
+        self._connect_timer.setInterval(CONNECT_DELAY_MS)
+        self._connect_timer.timeout.connect(self.run_pending_connection)
+        # Why each row's last connection failed, by row key, for a setup window opened after it. Only failures an error
+        # dialog reported are here, since the window that asked for any other already shows it:
+        self._connect_failures: dict[str, str] = {}
         # Whether `offer_setup_at_startup` opens the setup window, set by `load_initial_generator`:
         self._offer_setup = False
         # Each entry's last launch failure message and output tail, for a setup window opened after it:
@@ -431,6 +455,7 @@ class GeneratorManager(QObject):
     def shutdown(self) -> None:
         """Cancels running installs and waits for them, and stops the installs IntraPaint started. `AppController`
         calls this on quit."""
+        self._cancel_pending_connection()
         self._installer.shutdown()
         self._downloader.shutdown()
         self._launcher.shutdown()
@@ -446,13 +471,57 @@ class GeneratorManager(QObject):
         return self._generators.sd_comfyui if kind == KIND_COMFYUI else self._generators.sd_webui
 
     def _use_backend_from_window(self, target: BackendTarget) -> None:
-        """Loads the Stable Diffusion generator for a server chosen in the setup window, first launching its install
-        if it has one and doesn't answer. On failure, the window shows why, and the previous generator loads again, at
-        its previous server. A WebUI that needs a login isn't loaded: the window asks for the login."""
+        """Loads the Stable Diffusion generator for a server chosen in the setup window, unless its install is
+        starting."""
+        if target.entry is None or not self._launcher.is_starting(target.entry.id):
+            self._connect_soon(_PendingConnection(target, check_first=True))
+
+    def _connect_soon(self, connection: _PendingConnection) -> None:
+        """Shows in the setup window that a connection is starting, and makes it once the window has painted that. With
+        the window hidden, connects at once. Replaces any connection not made yet."""
+        self._cancel_pending_connection()
+        window = self._setup_window
+        self._pending_connection = connection
+        if window is not None:
+            window.show_connecting(row_key_for_target(connection.target))
+        if window is not None and window.isVisible():
+            self._connect_timer.start()
+        else:
+            self.run_pending_connection()
+
+    def _cancel_pending_connection(self) -> None:
+        """Drops the connection `_connect_soon` hasn't made yet, if any."""
+        if self._pending_connection is None:
+            return
+        self._connect_timer.stop()
+        self._pending_connection = None
+        if self._setup_window is not None:
+            self._setup_window.show_connecting_ended()
+
+    def run_pending_connection(self) -> None:
+        """Makes the connection `_connect_soon` scheduled, if any. `_connect_timer` calls this."""
+        connection = self._pending_connection
+        if connection is None:
+            return
+        self._connect_timer.stop()
+        self._pending_connection = None
+        if connection.login is not None:
+            generator = self._sd_generator(connection.target.kind)
+            assert isinstance(generator, SDWebUIGenerator)
+            generator.set_next_login(*connection.login)
+        if connection.check_first:
+            self._launch_or_connect(connection.target)
+        else:
+            self._connect_backend(connection.target)
+        if self._setup_window is not None:
+            self._setup_window.show_connecting_ended()
+
+    def _launch_or_connect(self, target: BackendTarget) -> None:
+        """Loads the Stable Diffusion generator for a server, first launching its install if it has one and doesn't
+        answer. On failure, the window shows why, and the previous generator loads again, at its previous server. A
+        WebUI that needs a login isn't loaded: the window asks for the login."""
         entry = target.entry
         if entry is not None and self._launcher.is_launchable(entry):
-            if self._launcher.is_starting(entry.id):
-                return
             if not self._launcher.is_running(entry.id) and not _answers(target):
                 self._launcher.stop_other_launches(entry.id)
                 self._launch_and_connect(entry)
@@ -468,10 +537,7 @@ class GeneratorManager(QObject):
 
     def _log_in_from_window(self, target: BackendTarget, username: str, password: str) -> None:
         """Loads the WebUI generator for a server, with a login the setup window checked."""
-        generator = self._sd_generator(target.kind)
-        assert isinstance(generator, SDWebUIGenerator)
-        generator.set_next_login(username, password)
-        self._connect_backend(target)
+        self._connect_soon(_PendingConnection(target, login=(username, password)))
 
     def _connect_backend(self, target: BackendTarget) -> None:
         """Loads the Stable Diffusion generator for a server. On failure, the window shows why, and the previous
@@ -523,6 +589,9 @@ class GeneratorManager(QObject):
     def _stop_from_window(self, entry_id: str) -> None:
         """Stops an install IntraPaint started. Stopping the backend in use disconnects from it, which stops it."""
         self._connect_on_ready.discard(entry_id)
+        pending = self._pending_connection
+        if pending is not None and pending.target.entry is not None and pending.target.entry.id == entry_id:
+            self._cancel_pending_connection()
         if entry_id == self._active_entry_id():
             self.load_image_generator(self._generators.null)
         else:
@@ -545,6 +614,7 @@ class GeneratorManager(QObject):
 
     def _launch_started(self, entry_id: str) -> None:
         self._launch_failures.pop(entry_id, None)
+        self._connect_failures.pop(entry_id, None)
         if self._setup_window is not None:
             self._setup_window.show_launch_started(entry_id)
 
@@ -553,7 +623,8 @@ class GeneratorManager(QObject):
             self._setup_window.show_launch_output(entry_id, line)
 
     def _launch_finished(self, entry_id: str, result: WaitResult, message: str, log_tail: list[str]) -> None:
-        """Connects to an install that started, or shows why it didn't in the setup window."""
+        """Connects to an install that started, unless the user has since chosen another backend, or shows why it didn't
+        start in the setup window."""
         window = self._setup_window
         connect = entry_id in self._connect_on_ready
         self._connect_on_ready.discard(entry_id)
@@ -563,8 +634,8 @@ class GeneratorManager(QObject):
             entry = self._saved_entry(entry_id)
             if entry is None:
                 self._launcher.stop(entry_id)
-            elif connect:
-                self._connect_backend(BackendTarget.for_entry(entry))
+            elif connect and self._pending_connection is None:
+                self._connect_soon(_PendingConnection(BackendTarget.for_entry(entry)))
         elif result == WaitResult.CANCELLED:
             if window is not None:
                 window.show_launch_ended(entry_id, stopped=True)
@@ -633,8 +704,10 @@ class GeneratorManager(QObject):
 
         Loading a Stable Diffusion generator sets `Cache.ACTIVE_BACKEND` to its target's `active_id`, if it has one.
         If `generator` fails to connect, the previous generator loads again. When there was none, or it was
-        `generator` itself, the null generator loads. With `show_errors`, an error dialog explains the failure.
+        `generator` itself, the null generator loads. With `show_errors`, an error dialog explains the failure, and
+        the setup window shows it too.
         """
+        self._cancel_pending_connection()
         null_generator = self._generators.null
         last_generator = null_generator if self._generator is None else self._generator
         if self._generator is not None:
@@ -651,11 +724,16 @@ class GeneratorManager(QObject):
                     message += '<br/><br/>' + escape_rich_text(generator.connection_error)
                 show_error_dialog(self._window, GENERATOR_LOAD_ERROR_TITLE, message)
             assert generator != null_generator
+            reason = self._failure_reason(generator)
             self.load_image_generator(null_generator if last_generator == generator else last_generator, show_errors)
+            if show_errors:
+                self._record_connect_failure(generator, reason)
             return False
         self._generator = generator
         if isinstance(generator, SDGenerator) and generator.backend_target.active_id:
             self._cache.set(Cache.ACTIVE_BACKEND, generator.backend_target.active_id)
+        if isinstance(generator, SDGenerator):
+            self._connect_failures.pop(row_key_for_target(generator.backend_target), None)
         entry = generator.backend_target.entry if isinstance(generator, SDGenerator) else None
         self._launcher.stop_others('' if entry is None else entry.id)
         self._settings.attach_generator(generator)
@@ -678,6 +756,17 @@ class GeneratorManager(QObject):
             self._setup_window.mark_active_generator(generator)
         self.generator_changed.emit(generator)
         return True
+
+    def _record_connect_failure(self, generator: ImageGenerator, reason: str) -> None:
+        """Shows in the setup window why a Stable Diffusion generator failed to connect, or keeps the reason for a
+        window opened later."""
+        key = row_key_for_target(generator.backend_target) if isinstance(generator, SDGenerator) else ''
+        if key == '':
+            return
+        if self._setup_window is None:
+            self._connect_failures[key] = reason
+        else:
+            self._setup_window.show_connection_error(key, reason)
 
     def start_and_manage_inpainting(self) -> None:
         """Starts generating with the active generator, or opens the setup window when no generator is in use."""
@@ -734,8 +823,8 @@ class GeneratorManager(QObject):
         self._cache.set(Cache.SKIP_GENERATOR_SETUP_AT_STARTUP, skip)
 
     def _replay_launches(self, window: GeneratorSetupWindow) -> None:
-        """Shows installs and launches that began before the setup window existed: their output, an install's latest
-        step, and whether a launch is starting or failed."""
+        """Shows installs, launches and failed connections from before the setup window existed: their output, an
+        install's latest step, whether a launch is starting or failed, and why a connection failed."""
         for entry in load_backends(self._cache):
             if self._installer.is_installing(entry.id):
                 window.show_install_started(entry.id)
@@ -754,6 +843,8 @@ class GeneratorManager(QObject):
                 window.show_launch_started(entry.id)
             elif entry.id in self._launch_failures:
                 window.show_launch_failed(entry.id, *self._launch_failures[entry.id])
+        for key, reason in self._connect_failures.items():
+            window.show_connection_error(key, reason)
 
     def edit_generation_resolution(self) -> None:
         """Opens the Image generation dock in its tab group, and focuses its resolution field."""

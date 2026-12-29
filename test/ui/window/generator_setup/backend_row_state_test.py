@@ -19,6 +19,7 @@ from intrapaint.ui.widget.status_dot import OK_COLOR, failure_color, warning_col
 from intrapaint.ui.window.generator_setup.backend_rows import ListRow
 from intrapaint.ui.window.generator_setup.backend_row_state import (DISCONNECT_BUTTON, LOGIN_REQUIRED_DETAIL,
                                                                     RESTART_DETAIL, STATE_CHECKING, STATE_CONNECTED,
+                                                                    STATE_CONNECTING, STATE_CONNECTION_FAILED,
                                                                     STATE_INSTALL_FAILED, STATE_INSTALL_STOPPED,
                                                                     STATE_INSTALLED, STATE_INSTALLING,
                                                                     STATE_LOGIN_REQUIRED, STATE_REACHABLE,
@@ -50,6 +51,10 @@ class BackendRowStateTest(IntraPaintTestCase):
             (RowState(status=unreachable), False, STATE_UNREACHABLE, failure_color()),
             (RowState(status=unreachable), True, STATE_UNREACHABLE, failure_color()),
             (RowState(status=reachable, starting=True), True, STATE_STARTING, highlight),
+            (RowState(status=unreachable, connecting=True), False, STATE_CONNECTING, highlight),
+            (RowState(status=reachable, connecting=True), True, STATE_CONNECTING, highlight),
+            (RowState(connect_failure='refused'), False, STATE_CONNECTION_FAILED, failure_color()),
+            (RowState(status=reachable, connect_failure='refused'), True, STATE_CONNECTION_FAILED, failure_color()),
         ]
         for state, active, text, color in cases:
             with self.subTest(status=state.status, active=active, starting=state.starting):
@@ -81,15 +86,33 @@ class BackendRowStateTest(IntraPaintTestCase):
         self.assertFalse(state.restart_needed)
 
     def test_connecting_replaces_unreachable_status(self) -> None:
-        """Connecting to a backend replaces only an unreachable status, and each status set changes the revision."""
+        """Connecting to a backend replaces only an unreachable status, and always changes the revision."""
         for status, replaced in ((None, False), (BackendStatus(BackendState.LOGIN_REQUIRED), False),
                                  (BackendStatus(BackendState.UNREACHABLE, 'refused'), True)):
             with self.subTest(status=status):
                 state = RowState(status=status)
                 self.assertEqual(state.connected(), replaced)
                 self.assertEqual(state.status, BackendStatus(BackendState.REACHABLE) if replaced else status)
-                self.assertEqual(state.revision, 1 if replaced else 0)
+                self.assertEqual(state.revision, 1)
                 self.assertEqual(state.state_text(True), STATE_CONNECTED)
+
+    def test_connection_transitions(self) -> None:
+        """A failed connection is kept with its reason until another attempt, a launch or a connection."""
+        state = RowState(status=BackendStatus(BackendState.UNREACHABLE, 'old'), launch_failure='old')
+        for name, clear in (('attempt', state.connect_started), ('launch', state.launch_started),
+                            ('connection', state.connected)):
+            with self.subTest(name):
+                state.starting = False
+                state.connect_started()
+                self.assertTrue(state.connecting)
+                self.assertIsNone(state.launch_failure)
+                state.connection_failed('refused')
+                self.assertFalse(state.connecting)
+                self.assertEqual((state.connect_failure, state.status), ('refused', None))
+                self.assertTrue(state.log[-1].endswith('refused'))
+                clear()
+                self.assertIsNone(state.connect_failure)
+        self.assertFalse(state.connecting)
 
     def test_forget(self) -> None:
         """A state is created on first use and dropped by `forget`."""
@@ -144,9 +167,9 @@ class BackendRowStateTest(IntraPaintTestCase):
         login = BackendStatus(BackendState.LOGIN_REQUIRED)
 
         def _view(detail: str = '', button: str = USE_BUTTON, start: bool = False, restart_stop: bool = False,
-                  show_button: bool = True) -> StripView:
+                  show_button: bool = True, enabled: bool = True) -> StripView:
             weight = ButtonWeight.PRIMARY if button == USE_BUTTON else ButtonWeight.STANDARD
-            return StripView(detail, button, weight, show_button, start, restart_stop)
+            return StripView(detail, button, weight, show_button, start, restart_stop, enabled)
         cases = [
             ('unknown', remote, RowState(), False, _view()),
             ('in use', remote, RowState(status=reachable), True, _view(button=DISCONNECT_BUTTON)),
@@ -159,12 +182,17 @@ class BackendRowStateTest(IntraPaintTestCase):
             ('stopped install', launchable, RowState(status=unreachable), False, _view('refused', start=True)),
             ('starting', launchable, RowState(starting=True), False,
              _view('Starting ComfyUI at 127.0.0.1:8189', STOP_BUTTON)),
+            ('connecting', launchable, RowState(status=unreachable, connecting=True, running=True), False,
+             _view('Connecting to 127.0.0.1:8189', enabled=False)),
+            ('connection failed', launchable, RowState(status=reachable, connect_failure='refused', running=True),
+             False, _view('refused', restart_stop=True)),
             ('running', launchable, RowState(status=reachable, running=True), False, _view(restart_stop=True)),
             ('restart needed', launchable, RowState(status=reachable, running=True, restart_needed=True), False,
              _view(RESTART_DETAIL, restart_stop=True)),
             ('installing', launchable, RowState(install=InstallState(InstallPhase.RUNNING)), False,
              _view(show_button=False)),
             ('other', other, RowState(status=unreachable), False, _view()),
+            ('other failed', other, RowState(connect_failure='missing'), False, _view('missing')),
             ('other in use', other, RowState(), True, _view(button=DISCONNECT_BUTTON)),
         ]
         for name, row, state, active, view in cases:
