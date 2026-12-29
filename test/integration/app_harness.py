@@ -12,9 +12,11 @@ from PySide6.QtCore import QRect, QSize
 from PySide6.QtGui import QImage
 
 from intrapaint.config.application_config import AppConfig
+from intrapaint.config.key_config import KeyConfig
 from intrapaint.controller.app_controller import AppController
-from intrapaint.controller.generator_manager import GENERATION_MODE_TEST
+from intrapaint.controller.generator_manager import GENERATION_MODE_TEST, GeneratorSet
 from intrapaint.controller.image_generation.generation_session import GenerationSession
+from intrapaint.controller.image_generation.image_generator import ImageGenerator
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.image.layers.layer import Layer
 from intrapaint.image.layers.layer_group import LayerGroup
@@ -23,6 +25,7 @@ from intrapaint.ui.generated_image_selector import GeneratedImageSelector
 from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.util.arg_parser import build_arg_parser
 from intrapaint.util.async_task import AsyncTask
+from intrapaint.util.command_registry import CommandRegistry
 from intrapaint.util.visual.image_utils import image_content_bounds
 from test.base_test_case import IntraPaintTestCase
 from test.controller.image_generation.fake_sd_backend import FakeSdBackend
@@ -94,6 +97,16 @@ class AppHarness:
         return self._controller
 
     @property
+    def commands(self) -> CommandRegistry:
+        """Every menu command, by config key."""
+        return self._controller.commands
+
+    def run_command(self, key: str) -> None:
+        """Runs a menu command by config key, then settles. Raises `CommandRefusedError` if the registry refuses it."""
+        self.commands.invoke(key)
+        self.settle()
+
+    @property
     def image_stack(self) -> ImageStack:
         """The edited image."""
         return self._controller._image_stack  # pylint: disable=protected-access
@@ -124,16 +137,36 @@ class AppHarness:
         self.settle()
 
     def generate(self) -> None:
-        """Starts generation through the Generation menu's action, then settles, so every result has arrived.
+        """Starts generation with the active generator, then settles, so every result has arrived.
 
-        Raises AssertionError if the action is disabled.
+        Raises `CommandRefusedError` if the command is disabled.
         """
-        controller = self._controller
+        self.run_command(KeyConfig.GENERATE_SHORTCUT)
+
+    def shown_commands(self) -> dict[str, tuple[bool, bool, str, Optional[bool]]]:
+        """Returns the enabled, visible, text and checked state each command's `QAction` shows, by config key.
+
+        It doesn't refresh the actions, so a missing refresh trigger shows as a difference from `commands`.
+        """
+        menus = self._controller._menus  # pylint: disable=protected-access
+        shown: dict[str, tuple[bool, bool, str, Optional[bool]]] = {}
+        for command_set in menus.command_sets:
+            for command in command_set.commands:
+                action = menus.get_action(command)
+                shown[command.data.config_key] = (action.isEnabled(), action.isVisible(), action.text(),
+                                                  action.isChecked() if action.isCheckable() else None)
+        return shown
+
+    @property
+    def generators(self) -> GeneratorSet:
+        """Every generator `load_generator` accepts."""
+        return self._controller._generators.generators  # pylint: disable=protected-access
+
+    def load_generator(self, generator: ImageGenerator) -> None:
+        """Switches to a generator, then settles. Raises AssertionError if it doesn't load."""
         # pylint: disable-next=protected-access
-        action = controller._menus.get_action_for_method(controller._generation_menu.generate)
-        if not action.isEnabled():
-            raise AssertionError('Generate is disabled')
-        action.trigger()
+        if not self._controller._generators.load_image_generator(generator):
+            raise AssertionError(f'{generator.get_display_name()} failed to load')
         self.settle()
 
     @property
@@ -158,8 +191,8 @@ class AppHarness:
     def state_snapshot(self) -> dict[str, Any]:
         """Returns the document's state as JSON-ready data, for `assert_json_matches_snapshot` or comparison.
 
-        It holds the image size, the layer tree, the active layer, the selection's bounds, the generation area and the
-        undo and redo counts.
+        It holds the image size, the layer tree, the active and selected layers, the selection's bounds, the generation
+        area, the context pins, and the undo and redo counts.
         """
         image_stack = self.image_stack
         image_stack.flush_render()
@@ -170,8 +203,10 @@ class AppHarness:
             'size': [image_stack.width, image_stack.height],
             'layers': _layer_data(image_stack.layer_stack),
             'active_layer': image_stack.active_layer.name,
+            'selected_layers': [layer.name for layer in image_stack.selected_layers_in_order()],
             'selection': None if selection_bounds.isEmpty() else _rect_data(selection_bounds),
             'generation_area': _rect_data(image_stack.generation_area),
+            'context_pins': [[pin.x(), pin.y()] for pin in image_stack.context_pins.points],
             'undo_count': undo_stack.undo_count(),
             'redo_count': undo_stack.redo_count(),
         }

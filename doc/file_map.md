@@ -821,6 +821,8 @@ Helpers not tied to one feature: threading, signals, argument parsing, platform 
 - `intrapaint/util/cached_data.py`: Utility class for tracking arbitrary cached data.
 - `intrapaint/util/command.py`: Defines menu commands and their state, with no widgets: the @menu_action decorator,
   Command and CommandSet.
+- `intrapaint/util/command_registry.py`: Lists and invokes menu commands by `KeyConfig` key, with their current state
+  and declared effects.
 - `intrapaint/util/file_replace.py`: Writes a file through a temporary file beside it, so a failed write leaves the
   original unchanged.
 - `intrapaint/util/gc_paused.py`: Pauses Python's cyclic garbage collector around Qt calls that walk every live widget.

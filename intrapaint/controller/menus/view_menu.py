@@ -12,7 +12,7 @@ from intrapaint.ui.image_viewer import ImageViewer
 from intrapaint.ui.widget.image_graphics_view import VIEW_ROTATION_STEP
 from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_NO_IMAGE
-from intrapaint.util.command import CommandSet, MenuPath, menu_action
+from intrapaint.util.command import CommandEffect, CommandSet, MenuPath, menu_action
 
 # The `QCoreApplication.translate` context for strings in this file
 TR_ID = 'controller.menus.view_menu'
@@ -67,72 +67,83 @@ class ViewMenu(CommandSet):
                 (self.toggle_full_screen, self._window.isFullScreen())):
             self.command_for_method(method).checked = checked
 
-    @menu_action(MENU_VIEW, 'zoom_in_shortcut', valid_app_states=[APP_STATE_EDITING])
+    @menu_action(MENU_VIEW, 'zoom_in_shortcut', valid_app_states=[APP_STATE_EDITING],
+                 effects=[CommandEffect.CHANGES_VIEW])
     def zoom_in(self) -> None:
         """Zoom in on the image view by one step."""
         self._image_viewer.zoom_in()
 
-    @menu_action(MENU_VIEW, 'zoom_out_shortcut', valid_app_states=[APP_STATE_EDITING])
+    @menu_action(MENU_VIEW, 'zoom_out_shortcut', valid_app_states=[APP_STATE_EDITING],
+                 effects=[CommandEffect.CHANGES_VIEW])
     def zoom_out(self) -> None:
         """Zoom out from the image view by one step."""
         self._image_viewer.zoom_out()
 
-    @menu_action(MENU_VIEW, 'reset_view_shortcut', valid_app_states=[APP_STATE_EDITING])
+    @menu_action(MENU_VIEW, 'reset_view_shortcut', valid_app_states=[APP_STATE_EDITING],
+                 effects=[CommandEffect.CHANGES_VIEW])
     def reset_view(self) -> None:
         """Fit the whole image in the view."""
         self._image_viewer.follow_generation_area = False
         self._image_viewer.reset_scale()
 
-    @menu_action(MENU_VIEW, 'zoom_actual_size_shortcut', valid_app_states=[APP_STATE_EDITING])
+    @menu_action(MENU_VIEW, 'zoom_actual_size_shortcut', valid_app_states=[APP_STATE_EDITING],
+                 effects=[CommandEffect.CHANGES_VIEW])
     def zoom_to_actual_size(self) -> None:
         """Show the image at 100% scale."""
         self._image_viewer.zoom_to_actual_size()
 
-    @menu_action(MENU_VIEW, 'zoom_to_gen_area_shortcut', valid_app_states=[APP_STATE_EDITING])
+    @menu_action(MENU_VIEW, 'zoom_to_gen_area_shortcut', valid_app_states=[APP_STATE_EDITING],
+                 effects=[CommandEffect.CHANGES_VIEW])
     def zoom_to_generation_area(self) -> None:
         """Center the view on the generation area."""
         self._image_viewer.zoom_to_generation_area()
 
     @menu_action(MENU_VIEW, 'rotate_view_left_shortcut', valid_app_states=[APP_STATE_EDITING],
-                 separator_before=True)
+                 separator_before=True, effects=[CommandEffect.CHANGES_VIEW])
     def rotate_view_left(self) -> None:
         """Turn the view counterclockwise by one step, leaving the image unchanged."""
         self._image_viewer.rotate_view(-VIEW_ROTATION_STEP)
 
-    @menu_action(MENU_VIEW, 'rotate_view_right_shortcut', valid_app_states=[APP_STATE_EDITING])
+    @menu_action(MENU_VIEW, 'rotate_view_right_shortcut', valid_app_states=[APP_STATE_EDITING],
+                 effects=[CommandEffect.CHANGES_VIEW])
     def rotate_view_right(self) -> None:
         """Turn the view clockwise by one step, leaving the image unchanged."""
         self._image_viewer.rotate_view(VIEW_ROTATION_STEP)
 
-    @menu_action(MENU_VIEW, 'reset_view_rotation_shortcut', valid_app_states=[APP_STATE_EDITING])
+    @menu_action(MENU_VIEW, 'reset_view_rotation_shortcut', valid_app_states=[APP_STATE_EDITING],
+                 effects=[CommandEffect.CHANGES_VIEW])
     def reset_view_rotation(self) -> None:
         """Clear the view rotation and flip."""
         self._image_viewer.reset_rotation()
 
-    @menu_action(MENU_VIEW, 'flip_view_horizontal_shortcut', valid_app_states=[APP_STATE_EDITING])
+    @menu_action(MENU_VIEW, 'flip_view_horizontal_shortcut', valid_app_states=[APP_STATE_EDITING],
+                 effects=[CommandEffect.CHANGES_VIEW])
     def flip_view_horizontally(self) -> None:
         """Mirror the view horizontally or restore it, leaving the image unchanged."""
         self._image_viewer.view_flipped = not self._image_viewer.view_flipped
 
-    @menu_action(MENU_VIEW, 'toggle_rulers_shortcut', separator_before=True)
+    @menu_action(MENU_VIEW, 'toggle_rulers_shortcut', separator_before=True, effects=[CommandEffect.CHANGES_CONFIG])
     def toggle_rulers(self) -> None:
         """Show or hide the rulers beside the image."""
         config = self._app_config()
         config.set(AppConfig.SHOW_RULERS, not config.get(AppConfig.SHOW_RULERS))
 
-    @menu_action(MENU_VIEW, 'toggle_control_hints_shortcut', valid_app_states=[APP_STATE_EDITING])
+    @menu_action(MENU_VIEW, 'toggle_control_hints_shortcut', valid_app_states=[APP_STATE_EDITING],
+                 effects=[CommandEffect.CHANGES_CONFIG])
     def toggle_control_hints(self) -> None:
         """Show or hide the active tool's control hints below the image."""
         config = self._app_config()
         config.set(AppConfig.SHOW_TOOL_CONTROL_HINTS, not config.get(AppConfig.SHOW_TOOL_CONTROL_HINTS))
 
-    @menu_action(MENU_VIEW, 'toggle_selection_overlay_shortcut', valid_app_states=[APP_STATE_EDITING])
+    @menu_action(MENU_VIEW, 'toggle_selection_overlay_shortcut', valid_app_states=[APP_STATE_EDITING],
+                 effects=[CommandEffect.CHANGES_CONFIG])
     def toggle_selection_overlay(self) -> None:
         """Show or hide the selection overlay fill, leaving the selection outline in place."""
         config = self._app_config()
         config.set(AppConfig.SHOW_SELECTION_OVERLAY, not config.get(AppConfig.SHOW_SELECTION_OVERLAY))
 
-    @menu_action(MENU_VIEW, 'toggle_canvas_extras_shortcut', valid_app_states=[APP_STATE_EDITING])
+    @menu_action(MENU_VIEW, 'toggle_canvas_extras_shortcut', valid_app_states=[APP_STATE_EDITING],
+                 effects=[CommandEffect.CHANGES_CONFIG])
     def toggle_canvas_extras(self) -> None:
         """Show or hide the markers drawn over the image. While hidden, the active tool's still show while the cursor is
         over the image."""
@@ -140,7 +151,7 @@ class ViewMenu(CommandSet):
         cache.set(Cache.SHOW_CANVAS_EXTRAS, not cache.get(Cache.SHOW_CANVAS_EXTRAS))
 
     @menu_action(MENU_VIEW, 'toggle_full_screen_shortcut',
-                 valid_app_states=[APP_STATE_EDITING, APP_STATE_NO_IMAGE])
+                 valid_app_states=[APP_STATE_EDITING, APP_STATE_NO_IMAGE], effects=[CommandEffect.CHANGES_VIEW])
     def toggle_full_screen(self) -> None:
         """Switch the main window between full screen and its previous size, keeping a maximized state."""
         self._window.setWindowState(self._window.windowState() ^ Qt.WindowState.WindowFullScreen)

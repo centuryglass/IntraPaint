@@ -17,7 +17,7 @@ from intrapaint.ui.modal.new_image_modal import NewImageModal
 from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.util.application_state import (AppStateTracker, APP_STATE_EDITING, APP_STATE_NO_IMAGE,
                                                APP_STATE_SELECTION, APP_STATE_LOADING)
-from intrapaint.util.command import MenuPath, menu_action
+from intrapaint.util.command import CommandEffect, MenuPath, menu_action
 from intrapaint.util.menu_builder import MenuBuilder, MenuCommandSet
 from intrapaint.util.recent_files import recent_files, clear_recent_files
 from intrapaint.util.system_clipboard import get_clipboard_image
@@ -84,7 +84,9 @@ class FileMenu(MenuCommandSet):
         self._recent_files_menu.aboutToShow.connect(self._update_recent_files_menu)
 
     @menu_action(MENU_FILE, 'new_image_shortcut',
-                 valid_app_states=[APP_STATE_EDITING, APP_STATE_NO_IMAGE])
+                 valid_app_states=[APP_STATE_EDITING, APP_STATE_NO_IMAGE],
+                 effects=[CommandEffect.OPENS_MODAL, CommandEffect.CHANGES_IMAGE, CommandEffect.CHANGES_VIEW,
+                          CommandEffect.CHANGES_CONFIG])
     def new_image(self) -> None:
         """Open a new image creation modal."""
         self._image_io.wait_for_pending_save()
@@ -103,35 +105,43 @@ class FileMenu(MenuCommandSet):
             self._app_state.set_app_state(APP_STATE_EDITING)
 
     @menu_action(MENU_FILE, 'load_shortcut',
-                 valid_app_states=[APP_STATE_EDITING, APP_STATE_NO_IMAGE])
+                 valid_app_states=[APP_STATE_EDITING, APP_STATE_NO_IMAGE],
+                 effects=[CommandEffect.OPENS_MODAL, CommandEffect.CHANGES_IMAGE, CommandEffect.CHANGES_VIEW,
+                          CommandEffect.CHANGES_CONFIG])
     def load_image(self, file_path: Optional[str | list[str]] = None) -> None:
         """Open a loading dialog, then load the selected image for editing."""
         self._image_io.load(file_path)
 
     @menu_action(MENU_FILE, 'load_layers_shortcut',
-                 valid_app_states=[APP_STATE_EDITING, APP_STATE_NO_IMAGE])
+                 valid_app_states=[APP_STATE_EDITING, APP_STATE_NO_IMAGE],
+                 effects=[CommandEffect.OPENS_MODAL, CommandEffect.CHANGES_IMAGE])
     def load_image_layers(self) -> None:
         """Open one or more images as layers."""
         self._image_io.load_layers()
 
     @menu_action(MENU_FILE, 'save_shortcut',
-                 valid_app_states=[APP_STATE_EDITING, APP_STATE_SELECTION, APP_STATE_LOADING], separator_before=True)
+                 valid_app_states=[APP_STATE_EDITING, APP_STATE_SELECTION, APP_STATE_LOADING], separator_before=True,
+                 effects=[CommandEffect.OPENS_MODAL, CommandEffect.MAY_PROMPT, CommandEffect.CHANGES_CONFIG])
     def save_image(self) -> None:
         """Saves the edited image, only opening the save dialog if no previous image path is cached."""
         self._image_io.save()
 
     @menu_action(MENU_FILE, 'save_as_shortcut',
-                 valid_app_states=[APP_STATE_EDITING, APP_STATE_SELECTION, APP_STATE_LOADING])
+                 valid_app_states=[APP_STATE_EDITING, APP_STATE_SELECTION, APP_STATE_LOADING],
+                 effects=[CommandEffect.OPENS_MODAL, CommandEffect.MAY_PROMPT, CommandEffect.CHANGES_CONFIG])
     def save_image_as(self, file_path: Optional[str] = None) -> None:
         """Open a save dialog, and save the edited image to disk, preserving any metadata."""
         self._image_io.save_as(file_path)
 
-    @menu_action(MENU_FILE, 'reload_shortcut', valid_app_states=[APP_STATE_EDITING])
+    @menu_action(MENU_FILE, 'reload_shortcut', valid_app_states=[APP_STATE_EDITING],
+                 effects=[CommandEffect.MAY_PROMPT, CommandEffect.CHANGES_IMAGE, CommandEffect.CHANGES_VIEW,
+                          CommandEffect.CHANGES_CONFIG])
     def reload_image(self) -> None:
         """Reload the edited image from disk after getting confirmation from a confirmation dialog."""
         self._image_io.reload()
 
-    @menu_action(MENU_FILE, 'quit_shortcut', separator_before=True)
+    @menu_action(MENU_FILE, 'quit_shortcut', separator_before=True,
+                 effects=[CommandEffect.MAY_PROMPT, CommandEffect.CHANGES_CONFIG, CommandEffect.LEAVES_APP])
     def quit(self, skip_confirmation: bool = False) -> None:
         """Quit the application after getting confirmation from the user."""
         if skip_confirmation:

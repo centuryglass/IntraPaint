@@ -36,6 +36,30 @@ TILE_MODEL = 'control_v11f1e_sd15_tile [a371b31b]'
 UPSCALER_NAMES = ['None', 'Lanczos', 'R-ESRGAN 4x+']
 
 
+def webui_image_response(arguments: dict[str, Any]) -> dict[str, Any]:
+    """Answers a WebUI txt2img or img2img request with solid images of the size and number it asks for."""
+    body = arguments['body']
+    image_count = body['batch_size'] * body['n_iter']
+    size = QSize(body['width'], body['height'])
+    seeds = [body['seed'] + i for i in range(image_count)]
+    info = {
+        'prompt': body['prompt'], 'all_prompts': [body['prompt']] * image_count,
+        'negative_prompt': body['negative_prompt'], 'all_negative_prompts': [body['negative_prompt']] * image_count,
+        'seed': body['seed'], 'all_seeds': seeds, 'subseed': 5678, 'all_subseeds': [5678] * image_count,
+        'subseed_strength': 0.0, 'width': body['width'], 'height': body['height'],
+        'sampler_name': body['sampler_name'], 'cfg_scale': body['cfg_scale'], 'batch_size': body['batch_size'],
+        'restore_faces': False, 'sd_model_name': 'dreamshaper_8', 'sd_model_hash': 'abcdef0123',
+        'sd_vae_name': None, 'sd_vae_hash': None, 'seed_resize_from_w': -1, 'seed_resize_from_h': -1,
+        'denoising_strength': None, 'extra_generation_params': {}, 'index_of_first_image': 0, 'infotexts': [],
+        'styles': [], 'job_timestamp': '20240101000000', 'clip_skip': 1,
+        'is_using_inpainting_conditioning': False, 'version': 'test'
+    }
+    return {
+        'images': [image_to_base64_png(solid_image(size, Qt.GlobalColor.blue)) for _ in range(image_count)],
+        'info': json.dumps(info)
+    }
+
+
 class SDWebUIGeneratorTest(SdGeneratorTestCase):
     """Snapshots WebUI txt2img, img2img, inpainting, ControlNet and upscaling requests."""
 
@@ -59,8 +83,8 @@ class SDWebUIGeneratorTest(SdGeneratorTestCase):
             'progress': 0.0, 'eta_relative': 0.0, 'current_image': None, 'textinfo': None,
             'state': {'skipped': False, 'interrupted': False, 'stopping_generation': False, 'job': '',
                       'job_count': 0, 'job_timestamp': '0', 'job_no': 0, 'sampling_step': 0, 'sampling_steps': 0}})
-        backend.route('POST', Endpoints.TXT2IMG, self._image_response)
-        backend.route('POST', Endpoints.IMG2IMG, self._image_response)
+        backend.route('POST', Endpoints.TXT2IMG, webui_image_response)
+        backend.route('POST', Endpoints.IMG2IMG, webui_image_response)
         backend.route('POST', Endpoints.UPSCALE,
                       lambda _args: {'image': image_to_base64_png(solid_image(UPSCALE_SIZE, Qt.GlobalColor.green))})
         backend.route('GET', Endpoints.CONTROLNET_MODELS, {'model_list': [CANNY_MODEL, TILE_MODEL]})
@@ -72,29 +96,6 @@ class SDWebUIGeneratorTest(SdGeneratorTestCase):
                                           self.cache, self.app_config, self.key_config, self.a1111_config,
                                           self.server_args())
         self.capture_generated_images(self.generator)
-
-    @staticmethod
-    def _image_response(arguments: dict[str, Any]) -> dict[str, Any]:
-        body = arguments['body']
-        image_count = body['batch_size'] * body['n_iter']
-        size = QSize(body['width'], body['height'])
-        seeds = [body['seed'] + i for i in range(image_count)]
-        info = {
-            'prompt': body['prompt'], 'all_prompts': [body['prompt']] * image_count,
-            'negative_prompt': body['negative_prompt'], 'all_negative_prompts': [body['negative_prompt']] * image_count,
-            'seed': body['seed'], 'all_seeds': seeds, 'subseed': 5678, 'all_subseeds': [5678] * image_count,
-            'subseed_strength': 0.0, 'width': body['width'], 'height': body['height'],
-            'sampler_name': body['sampler_name'], 'cfg_scale': body['cfg_scale'], 'batch_size': body['batch_size'],
-            'restore_faces': False, 'sd_model_name': 'dreamshaper_8', 'sd_model_hash': 'abcdef0123',
-            'sd_vae_name': None, 'sd_vae_hash': None, 'seed_resize_from_w': -1, 'seed_resize_from_h': -1,
-            'denoising_strength': None, 'extra_generation_params': {}, 'index_of_first_image': 0, 'infotexts': [],
-            'styles': [], 'job_timestamp': '20240101000000', 'clip_skip': 1,
-            'is_using_inpainting_conditioning': False, 'version': 'test'
-        }
-        return {
-            'images': [image_to_base64_png(solid_image(size, Qt.GlobalColor.blue)) for _ in range(image_count)],
-            'info': json.dumps(info)
-        }
 
     def _set_canny_controlnet_unit(self) -> None:
         canny = get_all_preprocessors(['canny'])[0]
@@ -511,6 +512,6 @@ class SDWebUIGeneratorTest(SdGeneratorTestCase):
 
 def _response_with_extra_image(arguments: dict[str, Any]) -> dict[str, Any]:
     """Returns a txt2img response with one image more than the request asked for, like a ControlNet preview."""
-    response = SDWebUIGeneratorTest._image_response(arguments)  # pylint: disable=protected-access
+    response = webui_image_response(arguments)
     response['images'].append(response['images'][0])
     return response

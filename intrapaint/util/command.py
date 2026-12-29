@@ -1,11 +1,13 @@
 """Defines menu commands and their state, with no widgets: the @menu_action decorator, Command and CommandSet.
 
 A command's state lives only in its `Command`, and `CommandSet.evaluate` is the only code that sets it.
-`intrapaint.util.menu_builder.MenuBuilder` shows command sets as menus.
+`intrapaint.util.menu_builder.MenuBuilder` shows command sets as menus, and
+`intrapaint.util.command_registry.CommandRegistry` lists and invokes their commands by key.
 """
 import inspect
-from collections.abc import Set
+from collections.abc import Iterable, Set
 from dataclasses import dataclass
+from enum import Enum, auto
 from functools import wraps
 from inspect import signature
 from typing import Any, Callable, Optional, TypeVar
@@ -62,14 +64,41 @@ class MenuPath:
         return f'MenuPath({self._keys})'
 
 
+class CommandEffect(Enum):
+    """Something that invoking a command can do, which the command declares.
+
+    `test/integration/command_effects_test.py` invokes every command and compares what happened with its declaration,
+    so each value needs a check there. A command declares an effect that happens only in some states, as Save does for
+    the dialog that asks for a path when the image has none.
+    """
+    OPENS_MODAL = auto()
+    """Blocks on a dialog other than a message box. The command's other effects follow accepting the dialog, and aren't
+    checked."""
+    MAY_PROMPT = auto()
+    """Can interrupt with a message box, to confirm a change or explain why it can't make one. Commands declare the
+    prompts the test's starting states cause, so a command without this can still prompt in a rarer state."""
+    OPENS_WINDOW = auto()
+    """Shows a window that doesn't block the main window."""
+    CHANGES_IMAGE = auto()
+    """Changes the undo history, or the document: its size, layers, active or selected layers, selection, generation
+    area or context pins."""
+    CHANGES_VIEW = auto()
+    """Changes the image view's zoom, position, flip or rotation, or the main window's panels or full screen state."""
+    CHANGES_CONFIG = auto()
+    """Changes an `AppConfig` or `Cache` value."""
+    LEAVES_APP = auto()
+    """Quits, or opens something in another program."""
+
+
 @dataclass(frozen=True)
 class MenuData:
-    """What a command declares: its menu, its `KeyConfig` key, and the shared rules that decide its state.
+    """What a command declares: its menu, its `KeyConfig` key, its effects, and the shared rules that decide its state.
 
     `menu_action` describes each field.
     """
     menu_path: MenuPath
     config_key: str
+    effects: frozenset[CommandEffect]
     valid_app_states: Optional[list[str]] = None
     condition_check: Optional[Callable[[Any], bool]] = None
     separator_before: bool = False
@@ -80,7 +109,8 @@ def menu_action(menu_path: MenuPath, config_key: str,
                 valid_app_states: Optional[list[str]] = None,
                 condition_check: Optional[Callable[[Any], bool]] = None,
                 separator_before: bool = False,
-                requires: Optional[set[str]] = None) -> Callable[[GenericFn], GenericFn]:
+                requires: Optional[set[str]] = None,
+                *, effects: Iterable[CommandEffect]) -> Callable[[GenericFn], GenericFn]:
     """Decorator that makes a `CommandSet` method a menu command.
 
     A set's commands are in the order their methods are declared, base-class commands first, so declaration order is
@@ -103,6 +133,8 @@ def menu_action(menu_path: MenuPath, config_key: str,
     requires: set of str, optional
         Requirement names that must be among those passed to `CommandSet.evaluate` for the command to be enabled. The
         names are opaque here; the caller defines what each one means.
+    effects: iterable of CommandEffect
+        Everything invoking the command can do that `CommandEffect` names, or an empty list.
     """
 
     def _decorator(func):
@@ -117,8 +149,8 @@ def menu_action(menu_path: MenuPath, config_key: str,
                 num_positional_params += 1
             args = args[:num_positional_params]
             return func(*args, **kwargs)
-        menu_data = MenuData(menu_path, config_key, valid_app_states, condition_check, separator_before,
-                             frozenset(requires) if requires is not None else frozenset())
+        menu_data = MenuData(menu_path, config_key, frozenset(effects), valid_app_states, condition_check,
+                             separator_before, frozenset(requires) if requires is not None else frozenset())
         setattr(_wrapper, MENU_DATA_ATTR, menu_data)
         return _wrapper
     return _decorator

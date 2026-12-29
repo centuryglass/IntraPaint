@@ -9,7 +9,7 @@ from intrapaint.controller.image_generation.image_generator import ImageGenerato
 from intrapaint.controller.image_generation.null_generator import NullGenerator
 from intrapaint.ui.window.main_window import MainWindow
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING
-from intrapaint.util.command import MenuPath, menu_action
+from intrapaint.util.command import CommandEffect, MenuPath, menu_action
 from intrapaint.util.menu_builder import MenuBuilder, MenuCommandSet
 
 # The `QCoreApplication.translate` context for strings in this file
@@ -80,18 +80,20 @@ class GenerationMenu(MenuCommandSet):
         if not self._window.can_restore_previous_options():
             self.command_for_method(self.restore_previous_image_choices).enabled = False
 
-    @menu_action(MENU_GENERATION, 'generate_shortcut', valid_app_states=[APP_STATE_EDITING])
+    @menu_action(MENU_GENERATION, 'generate_shortcut', valid_app_states=[APP_STATE_EDITING],
+                 effects=[CommandEffect.MAY_PROMPT, CommandEffect.CHANGES_VIEW, CommandEffect.CHANGES_CONFIG])
     def generate(self) -> None:
         """Start inpainting/image editing based on the current state of the UI."""
         self._generate()
 
-    @menu_action(MENU_GENERATION, 'restore_choices_shortcut', valid_app_states=[APP_STATE_EDITING])
+    @menu_action(MENU_GENERATION, 'restore_choices_shortcut', valid_app_states=[APP_STATE_EDITING],
+                 effects=[CommandEffect.CHANGES_VIEW])
     def restore_previous_image_choices(self) -> None:
         """Re-open the last batch of generated image options."""
         if self._window.can_restore_previous_options():
             self._window.restore_previous_image_selection_options()
 
-    @menu_action(MENU_GENERATION, 'generator_select_shortcut')
+    @menu_action(MENU_GENERATION, 'generator_select_shortcut', effects=[CommandEffect.OPENS_WINDOW])
     def show_generator_window(self) -> None:
         """Show the generator selection window."""
         self._select_generator()

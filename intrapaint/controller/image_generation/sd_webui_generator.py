@@ -40,7 +40,7 @@ from intrapaint.ui.window.raise_window import raise_window
 from intrapaint.undo_actions import UndoAction
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_EDITING, APP_STATE_NO_IMAGE
 from intrapaint.util.async_task import AsyncTask
-from intrapaint.util.command import menu_action
+from intrapaint.util.command import CommandEffect, menu_action
 from intrapaint.util.shared_constants import EDIT_MODE_TXT2IMG, EDIT_MODE_INPAINT, EDIT_MODE_IMG2IMG
 from intrapaint.util.shared_text import (AUTH_ERROR, DESCRIBE_ERROR_TITLE,
                                   DESCRIBE_ERROR_MESSAGE_NO_IMAGE, LOGIN_REQUIRED_STATUS, ERROR_MESSAGE_TIMEOUT,
@@ -654,7 +654,7 @@ class SDWebUIGenerator(SDGenerator):
         return len(self._cache().get(Cache.STYLES)) > 0
 
     @menu_action(MENU_GENERATION, 'prompt_style_shortcut', valid_app_states=[APP_STATE_EDITING],
-                 condition_check=_prompt_styles_available)
+                 condition_check=_prompt_styles_available, effects=[CommandEffect.OPENS_WINDOW])
     def show_style_window(self) -> None:
         """Show the saved prompt style window without blocking the main window, or raise it if it is already open."""
         if self._style_window is not None:

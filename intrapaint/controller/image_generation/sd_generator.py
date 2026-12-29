@@ -45,7 +45,7 @@ from intrapaint.ui.window.raise_window import raise_window
 from intrapaint.undo_actions import UndoAction
 from intrapaint.util.application_state import AppStateTracker, APP_STATE_LOADING, APP_STATE_EDITING
 from intrapaint.util.async_task import AsyncTask
-from intrapaint.util.command import menu_action
+from intrapaint.util.command import CommandEffect, menu_action
 from intrapaint.controller.menus.generation_menu import MENU_GENERATION
 from intrapaint.util.parameter import TYPE_LIST, TYPE_STR, TYPE_FLOAT, TYPE_DICT
 from intrapaint.util.result_task import ResultTaskHolder, TaskRunner
@@ -183,7 +183,7 @@ class SDGenerator(ImageGenerator, ABC):
         panel.lora_requested.connect(self.show_lora_window)
         panel.lcm_mode_requested.connect(self.set_lcm_mode)
         panel.model_chosen.connect(self._preset_offers.offer)
-        panel.lcm_available_check = self._lcm_mode_available
+        panel.lcm_available_check = held_weakly(self._lcm_mode_available)
         panel.variation_hook.available_check = held_weakly(self.can_sweep)
         panel.variation_hook.blocked_reason = held_weakly(self.sweep_blocked_reason)
         panel.variation_hook.requested.connect(self.show_variation_popup)
@@ -678,6 +678,7 @@ class SDGenerator(ImageGenerator, ABC):
             self._cache_upscaling_options(model_lists.controlnet_models)
         if selected_checkpoint(cache) != last_checkpoint:
             self._preset_offers.queue()
+        self.evaluate()  # The LoRA and LCM commands depend on the lists.
 
     def disconnect_or_disable(self) -> None:
         """Closes any connections, unloads models, or otherwise turns off this generator."""
@@ -869,7 +870,7 @@ class SDGenerator(ImageGenerator, ABC):
         return len(self._cache().get(Cache.LORA_MODELS)) > 0
 
     @menu_action(MENU_GENERATION, 'lora_shortcut', valid_app_states=[APP_STATE_EDITING],
-                 condition_check=_lora_available)
+                 condition_check=_lora_available, effects=[CommandEffect.OPENS_WINDOW])
     def show_lora_window(self) -> None:
         """Show the Lora model selection window."""
         cache = self._cache()
@@ -898,10 +899,9 @@ class SDGenerator(ImageGenerator, ABC):
 
             def _resume_and_show() -> None:
                 self._app_state.set_app_state(APP_STATE_EDITING)
-                assert self._lora_images is not None
-                assert self._window is not None
-                task.status.disconnect(self._window.set_loading_message)
-                task.finish_signal.disconnect(_resume_and_show)
+                # Disconnecting by slot would make this closure refer to itself, a cycle that holds the task:
+                task.status.disconnect()
+                task.finish_signal.disconnect()
                 self._open_lora_window(loras)
 
             assert self._window is not None
@@ -931,7 +931,8 @@ class SDGenerator(ImageGenerator, ABC):
         loras = [lora['name'] for lora in cache.get(Cache.LORA_MODELS)]
         return LCM_LORA_1_5 in loras or LCM_LORA_XL in loras
 
-    @menu_action(MENU_GENERATION, 'lcm_mode_shortcut', condition_check=_lcm_mode_available)
+    @menu_action(MENU_GENERATION, 'lcm_mode_shortcut', condition_check=_lcm_mode_available,
+                 effects=[CommandEffect.CHANGES_CONFIG])
     def set_lcm_mode(self) -> None:
         """Apply all settings required for using an LCM LoRA module."""
         cache = self._cache()
@@ -958,7 +959,8 @@ class SDGenerator(ImageGenerator, ABC):
         cache.set(Cache.SAMPLING_STEPS, 8)
         cache.set(Cache.SAMPLING_METHOD, lcm_sampler)
 
-    @menu_action(MENU_GENERATION, 'refresh_models_shortcut', valid_app_states=[APP_STATE_EDITING])
+    @menu_action(MENU_GENERATION, 'refresh_models_shortcut', valid_app_states=[APP_STATE_EDITING],
+                 effects=[CommandEffect.CHANGES_CONFIG])
     def refresh_model_lists_action(self) -> None:
         """Reload the backend's model lists, to show models added since connecting."""
         self.refresh_model_lists()
