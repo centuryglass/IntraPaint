@@ -73,8 +73,23 @@ class BackendRowStateTest(IntraPaintTestCase):
         state.launch_ended(stopped=True)
         self.assertFalse(state.starting)
         self.assertEqual(len(state.log), 2)
+        self.assertIsNone(state.status)
+        state.launch_started()
+        state.launch_ended(stopped=False)
+        self.assertEqual(state.status, BackendStatus(BackendState.REACHABLE))
         state.set_process_state(False, True)
         self.assertFalse(state.restart_needed)
+
+    def test_connecting_replaces_unreachable_status(self) -> None:
+        """Connecting to a backend replaces only an unreachable status, and each status set changes the revision."""
+        for status, replaced in ((None, False), (BackendStatus(BackendState.LOGIN_REQUIRED), False),
+                                 (BackendStatus(BackendState.UNREACHABLE, 'refused'), True)):
+            with self.subTest(status=status):
+                state = RowState(status=status)
+                self.assertEqual(state.connected(), replaced)
+                self.assertEqual(state.status, BackendStatus(BackendState.REACHABLE) if replaced else status)
+                self.assertEqual(state.revision, 1 if replaced else 0)
+                self.assertEqual(state.state_text(True), STATE_CONNECTED)
 
     def test_forget(self) -> None:
         """A state is created on first use and dropped by `forget`."""

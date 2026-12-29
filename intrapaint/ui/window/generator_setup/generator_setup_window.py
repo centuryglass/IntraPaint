@@ -166,6 +166,8 @@ class GeneratorSetupWindow(QWidget):
         self._has_active_generator = False
         self._selected_key = ''
         self._polling = False
+        # Each row's `RowState.revision` when the last status round began:
+        self._poll_revisions: dict[str, int] = {}
         self._rows: dict[str, ListRow] = {}
         self._poll_timer = QTimer(self)
         self._poll_timer.setInterval(POLL_INTERVAL_MS)
@@ -278,20 +280,24 @@ class GeneratorSetupWindow(QWidget):
         none."""
         self._has_active_generator = True
         self._active_target_key = self.row_key_for_generator(generator)
+        was_unreachable = self._active_target_key != '' and self._row_states[
+            shown_row_key(self._active_target_key, load_backends(self._cache))].connected()
         self._rebuild_list()
         self._refresh()
+        if was_unreachable:
+            self._check_if_shown(self._active_key)
 
     def show_connection_error(self, key: str, reason: str) -> None:
         """Shows that using a row's backend failed, with the reason, in its status and Log."""
         state = self._row_states[shown_row_key(key, load_backends(self._cache))]
-        state.status = BackendStatus(BackendState.UNREACHABLE, reason)
+        state.set_status(BackendStatus(BackendState.UNREACHABLE, reason))
         state.add_log(reason)
         self._refresh()
 
     def show_login_required(self, key: str) -> None:
         """Shows that using a row's backend needs a login, and asks for it on the row's page if that shows."""
         key = shown_row_key(key, load_backends(self._cache))
-        self._row_states[key].status = BackendStatus(BackendState.LOGIN_REQUIRED)
+        self._row_states[key].set_status(BackendStatus(BackendState.LOGIN_REQUIRED))
         self._refresh()
         if key == self._selected_key and self._backend_page.is_login_row_shown():
             self._backend_page.focus_login()
@@ -320,6 +326,8 @@ class GeneratorSetupWindow(QWidget):
         """Ends a row's starting state after a launch that succeeded, or was stopped if `stopped` is set."""
         self._row_states[key].launch_ended(stopped)
         self._refresh()
+        if not stopped:
+            self._check_if_shown(key)
 
     def show_process_state(self, key: str, running: bool, restart_needed: bool) -> None:
         """Shows whether a row's install that IntraPaint started runs, and whether it runs with older launch
@@ -423,22 +431,33 @@ class GeneratorSetupWindow(QWidget):
         environments = [] if row.entry is None else entry_environments(row.entry)
         self._run(partial(_check, row.key, row.url, install_path, has_model_folders, environments), self._apply_check)
 
+    def _check_if_shown(self, key: str) -> None:
+        """Checks a row that just became reachable, if it is selected and the window is visible. A status round does
+        this only for a state it changes itself."""
+        if key == self._selected_key and self.isVisible():
+            self.check_selected()
+
     def poll_status(self) -> None:
         """Starts a status check of every saved backend and both local default servers, unless one is running."""
         if self._polling:
             return
         targets = [(key, row.kind, row.url) for key, row in local_default_rows().items()]
         targets += [(entry.id, entry.kind, entry.url) for entry in load_backends(self._cache)]
+        self._poll_revisions = {key: self._row_states[key].revision for key, _, _ in targets}
         self._polling = True
         self._run(partial(_probe_all, targets), self._apply_poll_results)
 
     # Status results:
 
     def _apply_poll_results(self, results: list[tuple[str, BackendStatus]]) -> None:
+        """Shows a status round's results, except for a row that is starting or whose status was set since the round
+        began."""
         self._polling = False
         selected_status = self._row_states[self._selected_key].status
         for key, status in results:
             state = self._row_states[key]
+            if state.starting or state.revision != self._poll_revisions.get(key, state.revision):
+                continue
             changed = state.status != status and state.install is None
             state.status = status
             if changed and (key in self._rows or status.state != BackendState.UNREACHABLE):
@@ -466,7 +485,7 @@ class GeneratorSetupWindow(QWidget):
         kind_label = VARIANT_LABELS.get(variant or '', KIND_LABELS[row.kind])
         owner = install.get(INSTALL_OWNER_KEY)
         if row.kind == KIND_WEBUI and any(finding.code == FindingCode.AUTH_REQUIRED for finding in check.findings):
-            state.status = BackendStatus(BackendState.LOGIN_REQUIRED)
+            state.set_status(BackendStatus(BackendState.LOGIN_REQUIRED))
         state.accelerator = accelerator_text(check)
         state.checkpoint_count = check.checkpoint_count
         state.checks = build_checks(check, url, display_address(url), kind_label, install_path,
@@ -490,7 +509,7 @@ class GeneratorSetupWindow(QWidget):
     def _show_added(self, key: str, running: bool) -> None:
         """Lists a row the add page added, and shows its page."""
         if running:
-            self._row_states[key].status = BackendStatus(BackendState.REACHABLE)
+            self._row_states[key].set_status(BackendStatus(BackendState.REACHABLE))
         self._rebuild_list()
         self.select_row(key)
 
@@ -535,7 +554,7 @@ class GeneratorSetupWindow(QWidget):
         elif needs_login(row, self._row_states[row.key], False):
             self._backend_page.focus_login()
         else:
-            self._row_states[row.key].status = None
+            self._row_states[row.key].set_status(None)
             self._row_states[row.key].launch_failure = None
             self.use_backend_requested.emit(row.target)
 
@@ -564,7 +583,7 @@ class GeneratorSetupWindow(QWidget):
             state.login_error = result.reason
             self._refresh()
             return
-        state.status = None
+        state.set_status(None)
         self._refresh()
         self.login_accepted.emit(target, username, password)
 
@@ -583,7 +602,7 @@ class GeneratorSetupWindow(QWidget):
             return
         row.entry.url = url
         save_backend(self._cache, row.entry)
-        self._row_states[row.key].status = None
+        self._row_states[row.key].set_status(None)
         self._row_states[row.key].login_error = ''
         self._rebuild_list()
         self._refresh()
