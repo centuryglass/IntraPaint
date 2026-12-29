@@ -10,7 +10,7 @@ pytest==9.2.0
 pytest-random-order==1.2.0
 
 # `python scripts/pylint_check.py` is the CI lint gate; `scripts/pylint.sh` shows the full report.
-pylint==4.2.0
+pylint==4.2.1
 
 # `python scripts/markdown_lint.py` is CI's Markdown gate, configured by .pymarkdown.yaml.
 pymarkdownlnt==0.9.43
