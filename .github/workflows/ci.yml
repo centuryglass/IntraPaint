@@ -172,6 +172,74 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  # Runs the test suite on Apple Silicon, installed from source with the README's steps plus the test tools. It only
+  # reports: it stays out of the `ci` job's `needs`, so its result never blocks a merge (issue #1186).
+  # It skips pushes because release.yml publishes only when a push's whole run succeeds, and GitHub cancels a macOS
+  # job that gets no runner. timeout-minutes doesn't count that wait, which GitHub ends after 15-20 minutes.
+  test-macos:
+    name: test (macos)
+    needs: changes
+    if: needs.changes.outputs.code == 'true' && github.event_name != 'push'
+    runs-on: macos-26
+    continue-on-error: true
+    timeout-minutes: 65
+    env:
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          # The reference cycle check runs only on 3.13.
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: Build Cython extension
+        run: python setup.py build_ext --inplace
+
+      - name: Run tests
+        timeout-minutes: 30
+        run: find test -name '*_test.py' | sort | scripts/run_test_files.sh "$RUNNER_TEMP/test-logs/source-install"
+
+      # intrapaint/lib/ has no macOS libmypaint (issue #65), which fails every test that builds the main window. This
+      # repeats the files that failed with one built here, so the failures that remain have another cause.
+      - name: Rerun failures with libmypaint
+        if: failure()
+        timeout-minutes: 25
+        run: |
+          brew install pkgconf
+          scripts/build_libmypaint.sh "$RUNNER_TEMP/native-libs"
+          mkdir intrapaint/lib/macos-arm64
+          cp "$RUNNER_TEMP/native-libs/macos-arm64/libmypaint.dylib" intrapaint/lib/macos-arm64/
+          scripts/run_test_files.sh "$RUNNER_TEMP/test-logs/with-libmypaint" \
+            < "$RUNNER_TEMP/test-logs/source-install/failed.txt"
+
+      - name: Test summaries
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/test-logs"
+          for pass in *; do
+            echo "== $pass"
+            cat "$pass"/*.log | grep -E '^(FAILED|ERROR) ' || echo "No failures logged."
+          done
+
+      # Each file's pytest output, and the images and JSON that failed golden and snapshot comparisons produced.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: test-logs-macos
+          path: |
+            ${{ runner.temp }}/test-logs/
+            test/**/*_tested.*
+          if-no-files-found: ignore
+          retention-days: 14
+
   # Runs the panel sweep (test/ui/panel_sweep_test.py), which makes up a large share of the suite's runtime, on its own
   # runners so it stays off the test jobs' critical path. Its tests are split across SHARDS jobs by collection order.
   # Layout depends on Qt, the fonts and the style, not the Python version, so one version covers it. Local runs of
@@ -531,7 +599,7 @@ jobs:
 
   # A single check to require for merging, so branch protection doesn't need updating whenever the matrix or the
   # set of jobs changes. The test, sweep, lint, bundle and pip-install jobs are skipped, not failed, for a docs-only
-  # change; that passes.
+  # change; that passes. The reporting-only test-macos job isn't in `needs`.
   ci:
     name: ci
     if: always()
