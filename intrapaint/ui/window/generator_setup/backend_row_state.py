@@ -97,7 +97,11 @@ class InstallState:
 class RowState:
     """One Stable Diffusion row's state. Every field starts empty, as for a row the window hasn't checked."""
     status: Optional[BackendStatus] = None
-    """The last status round's or check's result, or None while unknown."""
+    """What a status round, check, launch or connection last found, or None while unknown. Set it with `set_status`,
+    except from a status round."""
+    revision: int = 0
+    """How many times `set_status` ran. A status round drops its result for a row whose revision changed since the
+    round began, since that result may be older than the row's status."""
     logging_in: bool = False
     """Whether a login the user entered is being checked."""
     login_error: str = ''
@@ -131,26 +135,41 @@ class RowState:
         """Adds a line to the Log, with the current time."""
         self.log.append(LOG_LINE.format(time=_time_now(), message=message))
 
+    def set_status(self, status: Optional[BackendStatus]) -> None:
+        """Sets the status from anything but a status round, so a round in progress can't replace it."""
+        self.status = status
+        self.revision += 1
+
     def launch_started(self) -> None:
         """Marks the row's install as starting, dropping its last status and launch failure."""
         self.starting = True
         self.launch_failure = None
-        self.status = None
+        self.set_status(None)
         self.install = None
 
     def launch_failed(self, message: str, log_tail: list[str]) -> None:
         """Ends the starting state with a failure, keeping the message and the output's last lines for the strip."""
         self.starting = False
         self.launch_failure = '\n'.join([message, *log_tail])
-        self.status = BackendStatus(BackendState.UNREACHABLE, message)
+        self.set_status(BackendStatus(BackendState.UNREACHABLE, message))
         self.add_log(LAUNCH_FAILED_LOG.format(message=message))
 
     def launch_ended(self, stopped: bool) -> None:
-        """Ends the starting state after a launch that succeeded, or was stopped if `stopped` is set."""
+        """Ends the starting state after a launch that succeeded, or was stopped if `stopped` is set. A launch succeeds
+        once the server answers, so the row is then reachable."""
         self.starting = False
-        if stopped:
-            self.status = None
-            self.add_log(LAUNCH_STOPPED_LOG)
+        self.set_status(None if stopped else BackendStatus(BackendState.REACHABLE))
+        self.add_log(LAUNCH_STOPPED_LOG if stopped else STATE_REACHABLE)
+
+    def connected(self) -> bool:
+        """Records that IntraPaint connected to the row's backend. Returns whether that replaced an unreachable
+        status."""
+        if self.status is None or self.status.state != BackendState.UNREACHABLE:
+            return False
+        self.launch_failure = None
+        self.set_status(BackendStatus(BackendState.REACHABLE))
+        self.add_log(STATE_CONNECTED)
+        return True
 
     def set_process_state(self, running: bool, restart_needed: bool) -> None:
         """Records whether the install IntraPaint started runs, and whether with older launch settings."""

@@ -291,6 +291,48 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
         self.assertFalse(window.is_starting(self.comfyui.id))
         self.assertEqual(window.backend_page().strip_button().text(), 'Use this image generator')
 
+    def test_successful_launch_drops_failed_polls(self) -> None:
+        """Status rounds that fail while an install starts leave no trace once it serves and is in use. The launch
+        checks the row, since no status round sees its state change."""
+        window = self._window((self.comfyui,))
+        window.show_launch_started(self.comfyui.id)
+        self._poll(window)
+        self.assertNotIn('Nothing answered', window.backend_page().log_section().summary())
+        with patch.object(window, 'isVisible', return_value=True), patch.object(window, 'check_selected') as check:
+            window.show_launch_ended(self.comfyui.id)
+            self.assertEqual(window.backend_page().status_text(), ('Reachable', ''))
+            window.mark_active_generator(_sd_generator(BackendTarget.for_entry(self.comfyui)))
+            check.assert_called_once_with()
+        self.assertEqual(window.backend_page().status_text(), ('Connected and in use', ''))
+        self._poll(window)
+        self.assertEqual(window.backend_page().status_text()[0], 'Not reachable')
+
+    def test_outdated_poll_is_dropped(self) -> None:
+        """A status round that began before a launch succeeded, or before a connection, doesn't replace the status
+        either one set."""
+        pending: list[tuple[Any, Any]] = []
+        window = self._window((self.comfyui,), runner=lambda work, done: pending.append((work, done)))
+        unreachable = BackendStatus(BackendState.UNREACHABLE, 'Nothing answered.')
+
+        def _launch() -> None:
+            window.show_launch_started(self.comfyui.id)
+            window.poll_status()
+            window.show_launch_ended(self.comfyui.id)
+
+        def _connect() -> None:
+            window.show_connection_error(self.comfyui.id, 'refused')
+            window.poll_status()
+            window.mark_active_generator(_sd_generator(BackendTarget.for_entry(self.comfyui)))
+        for name, action, expected in (('launch', _launch, 'Reachable'),
+                                       ('connection', _connect, 'Connected and in use')):
+            with self.subTest(name):
+                pending.clear()
+                action()
+                pending.pop()[1]([(self.comfyui.id, unreachable)])
+                self.assertEqual(window.backend_page().status_text(), (expected, ''))
+        # The remaining callbacks would keep the window in a reference cycle:
+        pending.clear()
+
     def test_launch_failure_shows_message_and_tail(self) -> None:
         """A failed launch shows its message and output tail in the strip until the backend answers."""
         window = self._window((self.comfyui,))
