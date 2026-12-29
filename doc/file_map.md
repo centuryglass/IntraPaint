@@ -926,6 +926,8 @@ Developer tools: builds, CI checks, code generation and UI captures. None of the
   allows.
 - `scripts/render_loading_assets.py`: Renders the starting assets for the asset-backed loading designs, to use as they
   are or as restyle templates.
+- `scripts/run_test_files.sh`: Runs test files in parallel, each in its own pytest process, for CI's reporting-only
+  macOS job.
 - `scripts/selection_benchmark.py`: Times selection layer operations and measures their memory, to compare selection
   performance between commits.
 - `scripts/smoke_test_bundle.py`: Launch test for a packaged IntraPaint build: fail unless the build starts and reaches

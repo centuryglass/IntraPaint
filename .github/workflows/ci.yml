@@ -182,7 +182,7 @@ jobs:
     if: needs.changes.outputs.code == 'true' && github.event_name != 'push'
     runs-on: macos-26
     continue-on-error: true
-    timeout-minutes: 40
+    timeout-minutes: 65
     env:
       QT_QPA_PLATFORM: offscreen
     steps:
@@ -204,9 +204,41 @@ jobs:
         run: python setup.py build_ext --inplace
 
       - name: Run tests
-        # intrapaint/lib/ has no macOS libmypaint, so test files that import the MyPaint brush fail to collect. Without
-        # --continue-on-collection-errors, pytest would then run no tests.
-        run: python -m pytest --continue-on-collection-errors --durations=25
+        timeout-minutes: 30
+        run: find test -name '*_test.py' | sort | scripts/run_test_files.sh "$RUNNER_TEMP/test-logs/source-install"
+
+      # intrapaint/lib/ has no macOS libmypaint (issue #65), which fails every test that builds the main window. This
+      # repeats the files that failed with one built here, so the failures that remain have another cause.
+      - name: Rerun failures with libmypaint
+        if: failure()
+        timeout-minutes: 25
+        run: |
+          brew install pkgconf
+          scripts/build_libmypaint.sh "$RUNNER_TEMP/native-libs"
+          mkdir intrapaint/lib/macos-arm64
+          cp "$RUNNER_TEMP/native-libs/macos-arm64/libmypaint.dylib" intrapaint/lib/macos-arm64/
+          scripts/run_test_files.sh "$RUNNER_TEMP/test-logs/with-libmypaint" \
+            < "$RUNNER_TEMP/test-logs/source-install/failed.txt"
+
+      - name: Test summaries
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/test-logs"
+          for pass in *; do
+            echo "== $pass"
+            cat "$pass"/*.log | grep -E '^(FAILED|ERROR) ' || echo "No failures logged."
+          done
+
+      # Each file's pytest output, and the images and JSON that failed golden and snapshot comparisons produced.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: test-logs-macos
+          path: |
+            ${{ runner.temp }}/test-logs/
+            test/**/*_tested.*
+          if-no-files-found: ignore
+          retention-days: 14
 
   # Runs the panel sweep (test/ui/panel_sweep_test.py), which makes up a large share of the suite's runtime, on its own
   # runners so it stays off the test jobs' critical path. Its tests are split across SHARDS jobs by collection order.
