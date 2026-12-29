@@ -9,6 +9,7 @@ from PySide6.QtCore import QPoint, QPointF, QRect, QSize, Qt
 from PySide6.QtGui import QColor, QPainter, QTransform
 
 from intrapaint.config.application_config import AppConfig
+from intrapaint.config.cache import Cache
 from intrapaint.image.layers.canvas_ops import resize_canvas, scale_all_layers
 from intrapaint.image.layers.image_layer import ImageLayer
 from intrapaint.image.layers.layer_resize_mode import LayerResizeMode
@@ -327,6 +328,27 @@ class ResizeCanvasTest(ImageStackOpTestCase):
 
 class ScaleAllLayersTest(ImageStackOpTestCase):
     """Tests canvas_ops.scale_all_layers."""
+
+    def test_undo_restores_generation_area(self) -> None:
+        """Undoing a crop or a reduced image size brings back a generation area that no longer fit, and redo fits it
+        again."""
+        image_stack = self.image_stack
+        image_stack.generation_area = image_stack.bounds
+        area = image_stack.generation_area
+        half = CANVAS_SIZE / 2
+        for name, action in (('crop', lambda: resize_canvas(image_stack, CROP_RECT.size(), -CROP_RECT.x(),
+                                                            -CROP_RECT.y(), LayerResizeMode.RESIZE_NONE, True)),
+                             ('scale', lambda: scale_all_layers(image_stack, half.width(), half.height()))):
+            with self.subTest(action=name):
+                action()
+                reduced = image_stack.generation_area
+                self.assertNotEqual(reduced.size(), area.size())
+                self.undo_stack.undo()
+                self.assertEqual(image_stack.generation_area, area)
+                self.assertEqual(self.cache.get(Cache.EDIT_SIZE), area.size())
+                self.undo_stack.redo()
+                self.assertEqual(image_stack.generation_area, reduced)
+                self.undo_stack.undo()
 
     def test_scale_all_layers_is_one_undo_step(self) -> None:
         """Scaling the image is undone in one step, restoring the image size and every layer's content."""
