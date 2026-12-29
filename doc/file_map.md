@@ -278,6 +278,8 @@ Layer types, the `LayerStack` that holds a layer tree, and the `ImageStack` buil
   fill, stroke, clear and crop layer content.
 - `intrapaint/image/layers/layer_group.py`: Represents a group of linked image layers that can be manipulated as one in
   limited ways.
+- `intrapaint/image/layers/layer_occlusion.py`: Renders how much of a layer the content above it covers, for previews
+  drawn over the finished composite.
 - `intrapaint/image/layers/layer_resize_mode.py`: Options for resizing image layers when scaling the image canvas.
 - `intrapaint/image/layers/layer_selection_ops.py`: Commands that act on every selected layer: duplicate, delete, group,
   merge, move, opacity, mode and selection.
@@ -423,6 +425,8 @@ QGraphicsItem subclasses drawn on the canvas: outlines, handles, pins, markers a
   indicate that it's locked.
 - `intrapaint/ui/graphics_items/manual_resolution_label.py`: A label on the generation area's top edge that shows the
   resolution while the resolution rule is Manual.
+- `intrapaint/ui/graphics_items/occluded_pixmap_item.py`: A pixmap item that moves beneath a mask fixed in the scene,
+  for previews of a layer with others above it.
 - `intrapaint/ui/graphics_items/outline.py`: Outlines a region in a variable QGraphicsView, adjusting line width based
   on view scale.
 - `intrapaint/ui/graphics_items/path_creation_item.py`: Editable path item used to create a polygon.

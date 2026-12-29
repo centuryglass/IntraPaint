@@ -1,19 +1,25 @@
 """Tests the layer transform tool through mouse input on the canvas and edits in its control panel."""
 import math
 import unittest
+from unittest.mock import patch
 
-from PySide6.QtCore import QPoint, QPointF, QRectF
-from PySide6.QtGui import QImage, QTransform, Qt
+from PySide6.QtCore import QPoint, QPointF, QRect, QRectF
+from PySide6.QtGui import QColor, QImage, QPainter, QTransform, Qt
 from PySide6.QtWidgets import QMenu
 
+from intrapaint.image.composite_mode import CompositeMode
+from intrapaint.image.layers.image_layer import ImageLayer
+from intrapaint.image.layers.layer_group import LayerGroup
 from intrapaint.tools.layer_transform_state import MAX_SKEW
 from intrapaint.tools.layer_transform_tool import LayerTransformTool
+from intrapaint.ui.graphics_items.layer_graphics_item import LayerGraphicsItem
 from intrapaint.ui.graphics_items.transform_outline import (TransformOutline, ORIGIN_HANDLE_ID, BR_HANDLE_ID,
                                                      TRANSFORM_MODE_ROTATE, TL_HANDLE_ID, TOP_HANDLE_ID,
                                                      RIGHT_HANDLE_ID, BOTTOM_HANDLE_ID)
 from intrapaint.ui.input_fields.geometry_block import ANGLE, HEIGHT, SCALE_X, SKEW, WIDTH, X, Y
 from intrapaint.ui.panel.tool_control_panels.layer_transform_tool_panel import LayerTransformToolPanel
 from intrapaint.util.visual.geometry_utils import extract_transform_parameters
+from intrapaint.util.visual.image_utils import create_transparent_image
 from test.render_assertions import full_render
 from test.tools.tool_test_case import ToolTestCase
 
@@ -149,6 +155,153 @@ class LayerTransformToolTest(ToolTestCase):
         self.assertEqual(self.layer.transform, original)
         self.image_stack.flush_render()
         self.assertEqual(full_render(self.image_stack), before)
+
+    def _add_cover(self, rect: QRect, color: QColor | Qt.GlobalColor = Qt.GlobalColor.blue,
+                   parent: LayerGroup | None = None) -> ImageLayer:
+        """Adds a filled layer at the top of a group, or of the whole image, keeping the dragged layer active."""
+        image = QImage(rect.size(), QImage.Format.Format_ARGB32_Premultiplied)
+        image.fill(color)
+        cover = self.image_stack.create_layer(image_data=image, layer_index=0,
+                                              layer_parent=parent or self.image_stack.layer_stack,
+                                              transform=QTransform.fromTranslate(rect.x(), rect.y()))
+        self.image_stack.active_layer = self.layer
+        return cover
+
+    def _add_top_group(self) -> LayerGroup:
+        return self.image_stack.create_layer_group(layer_parent=self.image_stack.layer_stack, layer_index=0)
+
+    def _start_drag(self, offset: QPoint) -> None:
+        """Drags the layer by offset and leaves the button held."""
+        start = LAYER_OFFSET + QPoint(20, 20)
+        self.mouse_press(start)
+        self.mouse_move(start + QPoint(10, 5))
+        self.mouse_move(start + offset)
+        self.assertIsNotNone(self.tool._drag_preview)
+
+    def _drag_view(self, scale: float = 1.0, pixel_ratio: float = 1.0) -> QImage:
+        """Returns the canvas as the view shows it mid-drag, without the background or any marker.
+
+        Markers are made transparent, since hiding the outline would release its mouse grab and strand the drag."""
+        self.image_stack.flush_render()
+        scene = self.image_viewer.scene()
+        marker_opacities = [(item, item.opacity()) for item in scene.items()
+                            if item is not self.tool._drag_preview and not isinstance(item, LayerGraphicsItem)]
+        for item, _ in marker_opacities:
+            item.setOpacity(0.0)
+        size = self.IMAGE_SIZE * scale
+        image = create_transparent_image(size * pixel_ratio)
+        image.setDevicePixelRatio(pixel_ratio)
+        painter = QPainter(image)
+        scene.render(painter, QRectF(QPointF(), size.toSizeF()), QRectF(QPointF(), self.IMAGE_SIZE.toSizeF()))
+        painter.end()
+        for item, opacity in marker_opacities:
+            item.setOpacity(opacity)
+        image.setDevicePixelRatio(1.0)
+        return image
+
+    def _assert_view_matches_release(self, offset: QPoint) -> None:
+        """Asserts that a held drag shows the same image as the composite after its release."""
+        shown = self._drag_view()
+        self.mouse_release(LAYER_OFFSET + QPoint(20, 20) + offset)
+        self.image_stack.flush_render()
+        self.assertEqual(shown, full_render(self.image_stack))
+
+    def test_drag_stays_under_opaque_layer(self) -> None:
+        """During a drag, an opaque layer above stays on top, and the cover stays in place as the layer moves."""
+        self._add_cover(QRect(200, 100, 60, 300))
+        offset = QPoint(30, 40)
+        self._start_drag(offset)
+        view = self._drag_view()
+        self.assertEqual(view.pixelColor(230, 240), QColor(Qt.GlobalColor.blue))
+        self.assertEqual(view.pixelColor(190, 240), QColor(Qt.GlobalColor.red))
+        self.assertEqual(view.pixelColor(270, 240), QColor(Qt.GlobalColor.red))
+        self._assert_view_matches_release(offset)
+
+    def test_drag_stays_under_grouped_and_transformed_layers(self) -> None:
+        """Cover applies from groups above, from transformed layers and from above the dragged layer's own group."""
+        group = self._add_top_group()
+        self.image_stack.move_layer(self.layer, group, 0)
+        self._add_cover(QRect(150, 180, 30, 30), parent=group)
+        upper_group = self._add_top_group()
+        self.assertEqual(self.image_stack.layer_stack.child_layers, [upper_group, group])
+        scaled = self._add_cover(QRect(0, 0, 20, 20), Qt.GlobalColor.green, upper_group)
+        scaled.transform = QTransform.fromScale(3, 2) * QTransform.fromTranslate(220, 200)
+        self._add_cover(QRect(190, 180, 20, 90)).visible = False
+        offset = QPoint(30, 40)
+        self._start_drag(offset)
+        self._assert_view_matches_release(offset)
+
+    def test_drag_under_partly_transparent_layer(self) -> None:
+        """A half transparent layer above lets half of the preview through."""
+        self._add_cover(QRect(200, 100, 60, 300), QColor(0, 0, 255, 128))
+        backdrop = QImage(self.IMAGE_SIZE, QImage.Format.Format_ARGB32_Premultiplied)
+        backdrop.fill(Qt.GlobalColor.white)
+        self.image_stack.create_layer(image_data=backdrop, layer_parent=self.image_stack.layer_stack, layer_index=2)
+        self.image_stack.active_layer = self.layer
+        self._start_drag(QPoint(30, 40))
+        view = self._drag_view()
+        self.assertEqual(view.pixelColor(190, 240), QColor(Qt.GlobalColor.red))
+        # Half red over the composite of half blue on white, (127, 127, 255):
+        covered = view.pixelColor(230, 240)
+        self.assertAlmostEqual(covered.red(), 191, delta=2)
+        self.assertAlmostEqual(covered.green(), 64, delta=2)
+        self.assertAlmostEqual(covered.blue(), 128, delta=2)
+
+    def test_drag_under_blended_layer_stays_visible(self) -> None:
+        """An opaque Multiply layer above doesn't hide the dragged layer."""
+        self._add_cover(QRect(QPoint(), self.IMAGE_SIZE)).composition_mode = CompositeMode.MULTIPLY
+        self._start_drag(QPoint(30, 40))
+        self.assertEqual(self._drag_view().pixelColor(230, 240), QColor(Qt.GlobalColor.red))
+
+    def test_drag_cover_is_aligned_when_scaled(self) -> None:
+        """The cover lines up with the layer above at other zoom levels and pixel ratios, and under a rotated layer."""
+        self.layer.transform = QTransform().rotate(20) * QTransform.fromTranslate(LAYER_OFFSET.x(), LAYER_OFFSET.y())
+        cover = QRect(200, 100, 60, 300)
+        self._add_cover(cover)
+        self._start_drag(QPoint(30, 40))
+        for scale, pixel_ratio in ((2.0, 1.0), (1.0, 2.0), (1.0, 1.5), (0.5, 1.0)):
+            with self.subTest(scale=scale, pixel_ratio=pixel_ratio):
+                view = self._drag_view(scale, pixel_ratio)
+                factor = scale * pixel_ratio
+                row = int(260 * factor)
+                left, right = int(cover.left() * factor), int((cover.right() + 1) * factor)
+                for x in (left, right - 1):
+                    self.assertEqual(view.pixelColor(x, row), QColor(Qt.GlobalColor.blue), x)
+                for x in (left - 1, right):
+                    self.assertEqual(view.pixelColor(x, row), QColor(Qt.GlobalColor.red), x)
+
+    def test_drag_renders_cover_once(self) -> None:
+        """Moving the mouse during a drag never renders the content above again."""
+        cover = self._add_cover(QRect(200, 100, 60, 300))
+        start = LAYER_OFFSET + QPoint(20, 20)
+        with patch.object(cover, 'render', wraps=cover.render) as render:
+            self.mouse_press(start)
+            for step in range(1, 6):
+                self.mouse_move(start + QPoint(10 * step, 5 * step))
+            self.assertEqual(render.call_count, 1)
+
+    def test_drag_preview_uses_group_opacity(self) -> None:
+        """The preview is as faint as the layer is inside its translucent groups."""
+        group = self._add_top_group()
+        self.image_stack.move_layer(self.layer, group, 0)
+        group.opacity = 0.5
+        self.layer.opacity = 0.5
+        self.image_stack.active_layer = self.layer
+        self._start_drag(QPoint(30, 40))
+        self.assertAlmostEqual(self.tool._drag_preview.opacity(), 0.25)
+
+    def test_layer_in_hidden_group_has_no_preview(self) -> None:
+        """Dragging a layer in a hidden group shows no preview, and still moves the layer."""
+        group = self._add_top_group()
+        self.image_stack.move_layer(self.layer, group, 0)
+        self.image_stack.active_layer = self.layer
+        group.visible = False
+        original = self.layer.transform
+        self.tool._drag_start_slot()
+        self.tool._move_slot(30, 40)
+        self.assertIsNone(self.tool._drag_preview)
+        self.assertEqual(self.layer.transform, original * QTransform.fromTranslate(30, 40))
+        self.tool._drag_finish_slot()
 
     def test_non_left_click_does_not_start_drag(self) -> None:
         """A middle or right click on the outline leaves no drag in progress, so activating another layer shows it

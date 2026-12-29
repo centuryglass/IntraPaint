@@ -14,6 +14,7 @@ from intrapaint.image.layers.image_stack_queries import top_layer_at_point, laye
 from intrapaint.image.layers.image_layer import ImageLayer
 from intrapaint.image.layers.layer import Layer
 from intrapaint.image.layers.layer_group import LayerGroup
+from intrapaint.image.layers.layer_occlusion import render_occlusion_above
 from intrapaint.image.layers.non_destructive_layer import NonDestructiveLayer
 from intrapaint.image.layers.transform_group import TransformGroup
 from intrapaint.image.layers.transform_layer import TransformLayer
@@ -21,6 +22,7 @@ from intrapaint.tools.base_tool import BaseTool, ToolGroup
 from intrapaint.tools.layer_transform_state import MAX_SKEW, TransformState
 from intrapaint.ui.canvas_extras import CanvasExtraCategory
 from intrapaint.ui.graphics_items.layer_lock_alert_item import LayerLockAlertItem
+from intrapaint.ui.graphics_items.occluded_pixmap_item import OccludedPixmapItem
 from intrapaint.ui.graphics_items.transform_handle import TRANSFORM_MODE_SCALE
 from intrapaint.ui.graphics_items.transform_outline import TransformOutline, corner_point, edge_point, EDGE_HANDLE_IDS
 from intrapaint.ui.image_viewer import ImageViewer
@@ -61,8 +63,9 @@ class LayerTransformTool(BaseTool):
       disabled, and only Revert and Clear transform change it.
 
     A mouse drag on a single layer moves a Normal-mode preview item instead of the layer, and sets the layer's
-    transform once on release. The preview ignores blend modes and layers above the dragged one. Layer groups and
-    panel edits change the layer transform on every step.
+    transform once on release. The preview ignores the layer's blend mode. Normal-mode content above the layer clips
+    it, through a mask rendered once when the drag starts (`render_occlusion_above`), and content above in other modes
+    is drawn beneath it. Layer groups and panel edits change the layer transform on every step.
     """
 
     TOOL_GROUP = ToolGroup.EDIT
@@ -454,14 +457,26 @@ class LayerTransformTool(BaseTool):
         self._end_drag_preview(apply=True)
 
     def _start_drag_preview(self, layer: TransformLayer) -> None:
-        """Hides the layer and shows a Normal-mode copy of its image in the scene to stand in for it."""
+        """Hides the layer and shows a Normal-mode copy of its image in the scene to stand in for it, clipped by the
+           content above the layer."""
         scene = self._image_viewer.scene()
-        if scene is None or layer.size.isEmpty() or not layer.visible:
+        if scene is None or layer.size.isEmpty() or not layer.shown:
             return
-        preview = QGraphicsPixmapItem(QPixmap.fromImage(layer.get_qimage().copy()))
+        pixmap = QPixmap.fromImage(layer.get_qimage().copy())
+        occlusion = render_occlusion_above(layer)
+        if occlusion is None:
+            preview = QGraphicsPixmapItem(pixmap)
+        else:
+            mask_pos, mask = occlusion
+            preview = OccludedPixmapItem(pixmap, mask, mask_pos)
         preview.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsSelectable, False)
         preview.setAcceptedMouseButtons(Qt.MouseButton.NoButton)
-        preview.setOpacity(layer.opacity)
+        opacity = layer.opacity
+        parent = layer.layer_parent
+        while parent is not None:
+            opacity *= parent.opacity
+            parent = parent.layer_parent
+        preview.setOpacity(opacity)
         preview.setTransform(layer.transform)
         preview.setZValue(self._transform_outline.zValue() - 1)
         scene.addItem(preview)
