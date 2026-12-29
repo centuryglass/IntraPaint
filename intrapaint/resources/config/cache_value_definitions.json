@@ -1177,6 +1177,7 @@
         "type": "string",
         "default": "Automatic",
         "options": ["Automatic"],
+        "options_from_backend": true,
         "saved": true,
         "translate": false
     },
@@ -1571,6 +1572,7 @@
         "type": "string",
         "default": "auto",
         "options" : ["auto"],
+        "options_from_backend": true,
         "saved": true,
         "translate": false
     },
