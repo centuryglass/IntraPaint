@@ -10,7 +10,7 @@ status, Log, launch and install state, is kept in a `RowStates` (`backend_row_st
 The window never loads a generator, starts a process or runs an install itself: it emits `use_backend_requested`,
 `login_accepted`, `use_generator_requested`, `disconnect_requested`, `start_requested`, `stop_requested`,
 `restart_requested`, `install_requested`, `cancel_install_requested`, `download_model_requested` and
-`cancel_download_requested`, and `GeneratorManager` reports back with `mark_active_generator`,
+`cancel_download_requested`, and `GeneratorManager` reports back with `mark_active_generator`, `show_connecting`,
 `show_connection_error`, `show_login_required`, `show_process_state`, and the `show_launch_*`, `show_install_*` and
 `show_download_*` methods. Launch settings and model folders save to the entry at once, and
 `launch_settings_changed` reports each change. An entry an install runs for is saved with `INSTALL_PENDING_KEY` and no
@@ -103,7 +103,8 @@ class GeneratorSetupWindow(QWidget):
     start_requested = Signal(str)
     """The key of a row whose install the user starts without using it."""
     stop_requested = Signal(str)
-    """The key of a row whose install IntraPaint started, starting or running, when the user stops it."""
+    """The key of a row whose install IntraPaint started, starting or running, when the user stops it, or of a row the
+    user removes while IntraPaint is connecting to it."""
     restart_requested = Signal(str)
     """The key of a row whose running install the user restarts."""
     launch_settings_changed = Signal(str)
@@ -287,11 +288,20 @@ class GeneratorSetupWindow(QWidget):
         if was_unreachable:
             self._check_if_shown(self._active_key)
 
+    def show_connecting(self, key: str) -> None:
+        """Shows that IntraPaint is connecting to a row's backend, and to no other, until `show_connecting_ended`."""
+        self._row_states.end_connecting()
+        self._row_states[shown_row_key(key, load_backends(self._cache))].connect_started()
+        self._refresh()
+
+    def show_connecting_ended(self) -> None:
+        """Ends the connecting state, leaving whatever the attempt reported."""
+        self._row_states.end_connecting()
+        self._refresh()
+
     def show_connection_error(self, key: str, reason: str) -> None:
         """Shows that using a row's backend failed, with the reason, in its status and Log."""
-        state = self._row_states[shown_row_key(key, load_backends(self._cache))]
-        state.set_status(BackendStatus(BackendState.UNREACHABLE, reason))
-        state.add_log(reason)
+        self._row_states[shown_row_key(key, load_backends(self._cache))].connection_failed(reason)
         self._refresh()
 
     def show_login_required(self, key: str) -> None:
@@ -450,21 +460,24 @@ class GeneratorSetupWindow(QWidget):
     # Status results:
 
     def _apply_poll_results(self, results: list[tuple[str, BackendStatus]]) -> None:
-        """Shows a status round's results, except for a row that is starting or whose status was set since the round
-        began."""
+        """Shows a status round's results, except for a row that is starting or connecting, or whose status was set
+        since the round began."""
         self._polling = False
         selected_status = self._row_states[self._selected_key].status
         for key, status in results:
             state = self._row_states[key]
-            if state.starting or state.revision != self._poll_revisions.get(key, state.revision):
+            if state.starting or state.connecting \
+                    or state.revision != self._poll_revisions.get(key, state.revision):
                 continue
             changed = state.status != status and state.install is None
             state.status = status
             if changed and (key in self._rows or status.state != BackendState.UNREACHABLE):
-                state.add_log(state.state_text(key == self._active_key)
+                state.add_log(state.status_text(key == self._active_key)
                               + (f': {status.reason}' if status.reason else ''))
             if status.state != BackendState.UNREACHABLE:
                 state.launch_failure = None
+            if status.state != BackendState.REACHABLE:
+                state.connect_failure = None
         self._rebuild_list()
         self._refresh()
         status = self._row_states[self._selected_key].status
@@ -604,6 +617,7 @@ class GeneratorSetupWindow(QWidget):
         save_backend(self._cache, row.entry)
         self._row_states[row.key].set_status(None)
         self._row_states[row.key].login_error = ''
+        self._row_states[row.key].connect_failure = None
         self._rebuild_list()
         self._refresh()
         if row.key == self._active_key:
@@ -620,7 +634,8 @@ class GeneratorSetupWindow(QWidget):
             self.cancel_download_requested.emit(row.key)
         if row.key == self._active_key:
             self.disconnect_requested.emit()
-        elif self._row_states[row.key].starting or self._row_states[row.key].running:
+        elif self._row_states[row.key].starting or self._row_states[row.key].running \
+                or self._row_states[row.key].connecting:
             self.stop_requested.emit(row.key)
         remove_backend(self._cache, row.key)
         delete_model_paths_file(row.key)

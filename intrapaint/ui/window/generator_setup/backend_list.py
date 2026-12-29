@@ -13,7 +13,7 @@ from PySide6.QtWidgets import QApplication, QFrame, QLabel, QPushButton, QVBoxLa
 from intrapaint.help.generated_help_ids import HelpIds
 from intrapaint.help.help_id import set_help_id
 from intrapaint.ui.widget.panel_section import PanelSection
-from intrapaint.ui.widget.status_dot import OK_COLOR
+from intrapaint.ui.widget.status_dot import OK_COLOR, failure_color
 from intrapaint.ui.window.generator_setup.backend_list_widgets import BackendRow, STRIP_MARGIN, dim_label
 from intrapaint.ui.window.generator_setup.backend_rows import ListRow, display_address
 from intrapaint.ui.window.generator_setup.backend_row_state import RowStates
@@ -124,7 +124,8 @@ class BackendList(QFrame):
             widget.set_selected(key == selected_key)
             widget.in_use_badge.set_badge_text(IN_USE_BADGE if active else '')
             if row.generator is not None:
-                widget.dot.set_color(OK_COLOR if active else None)
+                failed = states[key].connect_failure is not None
+                widget.dot.set_color(failure_color() if failed else OK_COLOR if active else None)
                 widget.subtitle.set_full_text(row.generator.get_description())
             else:
                 widget.dot.set_color(states[key].state_color(active, self.palette()))

@@ -39,6 +39,8 @@ STATE_REACHABLE = _tr('Reachable')
 STATE_LOGIN_REQUIRED = _tr('Login required')
 STATE_UNREACHABLE = _tr('Not reachable')
 STATE_STARTING = _tr('Starting...')
+STATE_CONNECTING = _tr('Connecting...')
+STATE_CONNECTION_FAILED = _tr('Connection failed')
 LOG_LINE = _tr('{time}  {message}')
 LAUNCH_FAILED_LOG = _tr('Starting failed: {message}')
 LAUNCH_STOPPED_LOG = _tr('Start stopped')
@@ -57,6 +59,7 @@ DOWNLOAD_SUCCEEDED_LOG = _tr('Downloaded {model}')
 DOWNLOAD_STOPPED_LOG = _tr('Download of {model} stopped')
 DOWNLOAD_FAILED_LOG = _tr('Downloading {model} failed: {message}')
 STARTING_DETAIL = _tr('Starting ComfyUI at {url}')
+CONNECTING_DETAIL = _tr('Connecting to {url}')
 LOGIN_REQUIRED_DETAIL = _tr('Log in under Connection to use it.')
 RESTART_DETAIL = _tr('Restart to apply the new launch settings.')
 USE_BUTTON = _tr('Use this image generator')
@@ -110,6 +113,11 @@ class RowState:
     """The Log's lines, each with its time."""
     starting: bool = False
     """Whether IntraPaint is starting the row's install."""
+    connecting: bool = False
+    """Whether IntraPaint is connecting to the row's backend, or about to."""
+    connect_failure: Optional[str] = None
+    """Why the last attempt to use the row failed, until another attempt, or until a status round finds that the server
+    doesn't answer or needs a login."""
     running: bool = False
     """Whether the row's install runs, started by IntraPaint."""
     restart_needed: bool = False
@@ -141,9 +149,11 @@ class RowState:
         self.revision += 1
 
     def launch_started(self) -> None:
-        """Marks the row's install as starting, dropping its last status and launch failure."""
+        """Marks the row's install as starting, dropping its last status and failures."""
         self.starting = True
+        self.connecting = False
         self.launch_failure = None
+        self.connect_failure = None
         self.set_status(None)
         self.install = None
 
@@ -161,10 +171,26 @@ class RowState:
         self.set_status(None if stopped else BackendStatus(BackendState.REACHABLE))
         self.add_log(LAUNCH_STOPPED_LOG if stopped else STATE_REACHABLE)
 
+    def connect_started(self) -> None:
+        """Marks the row as connecting, dropping its last failures."""
+        self.connecting = True
+        self.launch_failure = None
+        self.connect_failure = None
+
+    def connection_failed(self, reason: str) -> None:
+        """Records why using the row failed. The status is then unknown until the next status round."""
+        self.connecting = False
+        self.connect_failure = reason
+        self.set_status(None)
+        self.add_log(reason)
+
     def connected(self) -> bool:
         """Records that IntraPaint connected to the row's backend. Returns whether that replaced an unreachable
         status."""
+        self.connecting = False
+        self.connect_failure = None
         if self.status is None or self.status.state != BackendState.UNREACHABLE:
+            self.set_status(self.status)
             return False
         self.launch_failure = None
         self.set_status(BackendStatus(BackendState.REACHABLE))
@@ -248,6 +274,14 @@ class RowState:
             return {InstallPhase.RUNNING: STATE_INSTALLING, InstallPhase.FAILED: STATE_INSTALL_FAILED,
                     InstallPhase.STOPPED: STATE_INSTALL_STOPPED, InstallPhase.INSTALLED: STATE_INSTALLED}[
                 self.install.phase]
+        if self.connecting:
+            return STATE_CONNECTING
+        if self.connect_failure is not None:
+            return STATE_CONNECTION_FAILED
+        return self.status_text(active)
+
+    def status_text(self, active: bool) -> str:
+        """Returns what `status` alone says of the row. `active` is whether IntraPaint uses the row's backend."""
         if active:
             if self.status is not None and self.status.state == BackendState.UNREACHABLE:
                 return STATE_UNREACHABLE
@@ -258,13 +292,17 @@ class RowState:
                 BackendState.UNREACHABLE: STATE_UNREACHABLE}[self.status.state]
 
     def state_color(self, active: bool, palette: QPalette) -> QColor:
-        """Returns the row's status dot color: the highlight while starting, installing or unknown, the install's
-        color after an install, else the status's color."""
+        """Returns the row's status dot color: the highlight while starting, installing, connecting or unknown, the
+        install's color after an install, else the connection failure's or status's color."""
         if self.starting or (self.install is not None and self.install.phase == InstallPhase.RUNNING):
             return palette.color(QPalette.ColorRole.Highlight)
         if self.install is not None:
             return {InstallPhase.FAILED: failure_color(), InstallPhase.INSTALLED: OK_COLOR}.get(
                 self.install.phase, palette.color(QPalette.ColorRole.Mid))
+        if self.connecting:
+            return palette.color(QPalette.ColorRole.Highlight)
+        if self.connect_failure is not None:
+            return failure_color()
         if active and (self.status is None or self.status.state != BackendState.UNREACHABLE):
             return OK_COLOR
         if self.status is None:
@@ -288,13 +326,15 @@ class StripView:
     """What the backend page's status strip shows for a row, apart from the state text and color an install's controls
     set."""
     detail: str
-    """The status detail of a Stable Diffusion row. An Other row's is always ''."""
+    """The status detail of a row. An Other row has one only after it failed to load."""
     button_text: str
     button_weight: ButtonWeight
     show_button: bool
     """Whether the main button shows. It hides while an install shows its own buttons."""
     show_start: bool
     show_restart_stop: bool
+    button_enabled: bool = True
+    """Whether the main button takes clicks. It doesn't while connecting."""
 
 
 def needs_login(row: ListRow, state: RowState, active: bool) -> bool:
@@ -314,6 +354,7 @@ def strip_view(row: ListRow, state: RowState, active: bool) -> StripView:
     """
     status = state.status
     starting = state.starting
+    connecting = state.connecting
     installing = state.install is not None and not starting
     running = state.running and not starting
     answering = status is not None and status.state != BackendState.UNREACHABLE
@@ -321,16 +362,22 @@ def strip_view(row: ListRow, state: RowState, active: bool) -> StripView:
                      button_text=STOP_BUTTON if starting else DISCONNECT_BUTTON if active else USE_BUTTON,
                      button_weight=ButtonWeight.STANDARD if active or starting else ButtonWeight.PRIMARY,
                      show_button=not installing,
-                     show_start=row.is_launchable and not (starting or running or active or answering or installing),
-                     show_restart_stop=running and not installing)
+                     show_start=row.is_launchable and not (starting or connecting or running or active or answering
+                                                           or installing),
+                     show_restart_stop=running and not (installing or connecting),
+                     button_enabled=not connecting)
 
 
 def _strip_detail(row: ListRow, state: RowState, active: bool) -> str:
     status = state.status
     if row.generator is not None:
-        return ''
+        return state.connect_failure or ''
     if state.starting:
         return STARTING_DETAIL.format(url=display_address(row.url))
+    if state.connecting:
+        return CONNECTING_DETAIL.format(url=display_address(row.url))
+    if state.connect_failure is not None:
+        return state.connect_failure
     if status is not None and status.state == BackendState.UNREACHABLE:
         return state.launch_failure if state.launch_failure is not None else status.reason
     if state.restart_needed:
@@ -353,6 +400,11 @@ class RowStates:
             state = RowState()
             self._states[key] = state
         return state
+
+    def end_connecting(self) -> None:
+        """Ends every row's connecting state."""
+        for state in self._states.values():
+            state.connecting = False
 
     def mark_pending_installs(self, backends: list[SavedBackend]) -> None:
         """Shows each saved entry's unfinished install as stopped, unless IntraPaint is installing or starting it."""

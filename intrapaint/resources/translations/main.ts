@@ -11464,6 +11464,16 @@ Click to pick, or press Esc to cancel</source>
     </message>
     <message>
         <location filename="../../ui/window/generator_setup/backend_row_state.py"/>
+        <source>Connecting...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_row_state.py"/>
+        <source>Connection failed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_row_state.py"/>
         <source>{time}  {message}</source>
         <translation type="unfinished"></translation>
     </message>
@@ -11545,6 +11555,11 @@ Click to pick, or press Esc to cancel</source>
     <message>
         <location filename="../../ui/window/generator_setup/backend_row_state.py"/>
         <source>Starting ComfyUI at {url}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../ui/window/generator_setup/backend_row_state.py"/>
+        <source>Connecting to {url}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

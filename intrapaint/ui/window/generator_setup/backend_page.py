@@ -17,14 +17,14 @@ from intrapaint.ui.button_weight import ButtonWeight, set_button_weight
 from intrapaint.ui.layout.panel_fit import held_weakly
 from intrapaint.ui.widget.log_view import LogView
 from intrapaint.ui.widget.panel_section import PanelSection
-from intrapaint.ui.widget.status_dot import OK_COLOR
+from intrapaint.ui.widget.status_dot import OK_COLOR, failure_color
 from intrapaint.ui.window.generator_setup.backend_checks import SETUP_GUIDE_URL, Check, CheckAction, ChecksView
 from intrapaint.ui.window.generator_setup.backend_list import IN_USE_BADGE
 from intrapaint.ui.window.generator_setup.backend_list_widgets import (Badge, STRIP_MARGIN, StatusStrip, dim_label,
                                                                        guide_link, heading_label)
 from intrapaint.ui.window.generator_setup.backend_rows import ListRow
-from intrapaint.ui.window.generator_setup.backend_row_state import STATE_CONNECTED, STOP_BUTTON, RowState, \
-    needs_login, strip_view
+from intrapaint.ui.window.generator_setup.backend_row_state import STATE_CONNECTED, \
+    STATE_CONNECTION_FAILED, STOP_BUTTON, RowState, needs_login, strip_view
 from intrapaint.ui.window.generator_setup.install_progress import InstallControls
 from intrapaint.ui.window.generator_setup.launch_settings import ACCELERATOR_CHECKING, LaunchSettings
 from intrapaint.ui.window.generator_setup.login_row import LoginRow
@@ -309,7 +309,11 @@ class BackendPage(QWidget):
         self._description.setVisible(row.generator is not None)
         if row.generator is not None:
             self._description.setText(row.generator.get_description())
-            self._strip.set_state(STATE_CONNECTED if active else STATE_NOT_IN_USE, '', OK_COLOR if active else None)
+            if state.connect_failure is not None:
+                self._strip.set_state(STATE_CONNECTION_FAILED, view.detail, failure_color())
+            else:
+                self._strip.set_state(STATE_CONNECTED if active else STATE_NOT_IN_USE, '',
+                                      OK_COLOR if active else None)
         else:
             self._strip.set_state(state.state_text(active), view.detail, state.state_color(active, self.palette()))
         checks = [] if row.generator is not None or state.starting or row.is_pending else state.checks
@@ -319,6 +323,7 @@ class BackendPage(QWidget):
         set_button_weight(self._strip_button, view.button_weight)
         self._install_controls.show_row(state, can_resume, self.palette())
         self._strip_button.setVisible(view.show_button)
+        self._strip_button.setEnabled(view.button_enabled)
         self._start_button.setVisible(view.show_start)
         self._restart_button.setVisible(view.show_restart_stop)
         self._stop_button.setVisible(view.show_restart_stop)

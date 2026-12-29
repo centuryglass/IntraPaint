@@ -269,8 +269,53 @@ class GeneratorSetupWindowTest(IntraPaintTestCase):
         """A failed "Use this image generator" shows its reason in the strip and the Log."""
         window = self._window((self.comfyui,))
         window.show_connection_error(self.comfyui.id, 'Failed to connect: refused')
-        self.assertEqual(window.backend_page().status_text(), ('Not reachable', 'Failed to connect: refused'))
+        self.assertEqual(window.backend_page().status_text(), ('Connection failed', 'Failed to connect: refused'))
         self.assertTrue(window.backend_page().log_section().summary().endswith('Failed to connect: refused'))
+
+    def test_connection_failure_follows_polls(self) -> None:
+        """A failed connection stays shown while the server answers, and gives way to a status round that finds it
+        down or in need of a login."""
+        window = self._window((self.webui,))
+        for status, expected in ((BackendStatus(BackendState.REACHABLE), ('Connection failed', 'refused')),
+                                 (BackendStatus(BackendState.UNREACHABLE, 'No answer'), ('Not reachable', 'No answer')),
+                                 (BackendStatus(BackendState.LOGIN_REQUIRED),
+                                  ('Login required', 'Log in under Connection to use it.'))):
+            with self.subTest(state=status.state):
+                window.show_connection_error(self.webui.id, 'refused')
+                self.statuses = {self.webui.url: status}
+                self._poll(window)
+                self.assertEqual(window.backend_page().status_text(), expected)
+        self.statuses = {self.webui.url: BackendStatus(BackendState.REACHABLE)}
+        self._poll(window)
+        self.assertEqual(window.backend_page().status_text(), ('Reachable', ''))
+
+    def test_connecting_shows_for_one_row(self) -> None:
+        """Connecting shows for the last row it started for, survives polls, and disables the strip's button. Removing
+        the row asks to stop."""
+        window = self._window((self.comfyui, self.webui))
+        window.show_connecting(self.webui.id)
+        window.show_connecting(self.comfyui.id)
+        self._poll(window)
+        self.assertEqual(window.backend_page().status_text(), ('Connecting...', 'Connecting to box:8188'))
+        self.assertFalse(window.backend_page().strip_button().isEnabled())
+        self.assertIn('not reachable', window.backend_list().row_widget(self.webui.id).subtitle.full_text)
+        window.show_connecting_ended()
+        self.assertTrue(window.backend_page().strip_button().isEnabled())
+        window.show_connecting(self.comfyui.id)
+        stops: list[str] = []
+        window.stop_requested.connect(stops.append)
+        window.backend_page().remove_clicked.emit()
+        self.assertEqual(stops, [self.comfyui.id])
+
+    def test_failed_other_generator_shows_reason(self) -> None:
+        """A generator under Other that fails to load shows why until it loads."""
+        window = self._window(dev=True)
+        key = window.row_key_for_generator(self.test_generator)
+        window.select_row(key)
+        window.show_connection_error(key, 'missing')
+        self.assertEqual(window.backend_page().status_text(), ('Connection failed', 'missing'))
+        window.mark_active_generator(self.test_generator)
+        self.assertEqual(window.backend_page().status_text(), ('Connected and in use', ''))
 
     def test_launch_states(self) -> None:
         """A starting install shows in the row and strip, and survives polls. Its button stops it, and its output goes
