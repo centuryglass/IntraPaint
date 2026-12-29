@@ -58,6 +58,7 @@ from intrapaint.ui.panel.generators.variation_hook import VariationHook
 from intrapaint.ui.widget.elided_label import ElidedLabel
 from intrapaint.ui.widget.parameter_def_widget import create_parameter_field, create_parameter_widget, \
     is_numeric_field_parameter, is_sweepable_parameter
+from intrapaint.util.layout import take_items
 from intrapaint.util.parameter_def_labels import parameter_label, parameter_tooltip
 from intrapaint.util.shared_constants import EDIT_MODE_INPAINT
 from intrapaint.util.signals_blocked import signals_blocked
@@ -1032,10 +1033,8 @@ class ControlNetPanel(DockPanel):
         self._preprocessor_section.widget.set_summary(self._preprocessor_summary())
 
     def _clear_parameter_controls(self) -> None:
-        while self._parameter_layout.count() > 0:
-            item = self._parameter_layout.takeAt(0)
-            widget = item.widget() if item is not None else None
-            if widget is not None:
+        for widget in take_items(self._parameter_layout):
+            if isinstance(widget, QWidget):
                 widget.hide()
                 widget.setParent(None)
                 widget.deleteLater()

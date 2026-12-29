@@ -43,7 +43,7 @@ from intrapaint.ui.panel.tool_control_panels.fit_tool_panel import FitToolPanel
 from intrapaint.ui.widget.disabled_banner import DisabledBanner
 from intrapaint.undo_actions import UndoAction
 from intrapaint.undo_stack import UndoStackRef
-from intrapaint.util.layout import add_layout, clear_grid
+from intrapaint.util.layout import add_layout, clear_grid, take_items
 from intrapaint.util.visual.geometry_utils import get_rect_transformation, get_scaled_placement
 from intrapaint.util.visual.image_utils import get_transparency_tile_pixmap
 
@@ -388,8 +388,7 @@ class LayerTransformToolPanel(FitToolPanel):
     def _arrange_actions(self, column: bool) -> None:
         """Puts Revert and Clear transform in a row, or a column, with spare room between them."""
         layout = self._actions_layout
-        while layout.count() > 0:
-            layout.takeAt(0)
+        take_items(layout)
         layout.setDirection(QBoxLayout.Direction.TopToBottom if column else QBoxLayout.Direction.LeftToRight)
         layout.addWidget(self._revert_button)
         layout.addStretch(1)

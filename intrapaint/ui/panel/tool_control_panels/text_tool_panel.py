@@ -73,7 +73,7 @@ from intrapaint.ui.widget.gradient_editor import GradientEditor
 from intrapaint.ui.widget.gradient_source_swatch import GradientSourceSwatch
 from intrapaint.ui.widget.panel_section import PanelSection
 from intrapaint.undo_stack import UndoStack, UndoStackRef
-from intrapaint.util.layout import add_layout, clear_grid
+from intrapaint.util.layout import add_layout, clear_grid, take_items
 from intrapaint.util.shared_constants import RESOURCES_DIR, SMALL_ICON_SIZE
 from intrapaint.util.shared_text import join_display_list, keys_tooltip
 from intrapaint.util.signals_blocked import signals_blocked
@@ -1062,8 +1062,7 @@ class TextToolPanel(FitToolPanel):
                    self._overflow_badge)
         clear_grid(layout, widgets)
         for row_layout in self._row_layouts:
-            while row_layout.count() > 0:
-                row_layout.takeAt(0)
+            take_items(row_layout)
             layout.removeItem(row_layout)
         self._box_fit_control.set_display_mode(DisplayMode.ICON if compact else DisplayMode.LABEL)
         self._box_fit_control.setSizePolicy(QSizePolicy.Policy.Fixed if compact else QSizePolicy.Policy.Expanding,

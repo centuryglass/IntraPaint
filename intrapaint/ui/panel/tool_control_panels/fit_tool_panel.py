@@ -20,7 +20,6 @@ from typing import Collection, Optional, Sequence
 
 from PySide6.QtCore import QEvent, QMargins, QSize, Qt
 from PySide6.QtWidgets import QBoxLayout, QGridLayout, QVBoxLayout, QWidget
-from shiboken6 import delete
 
 from intrapaint.ui.layout.column_packing import PackedColumns, SectionPacker
 from intrapaint.ui.layout.dock_panel import host_dock_panel
@@ -28,6 +27,7 @@ from intrapaint.ui.layout.panel_fit import (QWIDGETSIZE_MAX, strip_section_max_w
                                             cap_side_column, fresh_minimum_size, orientation_for_size)
 from intrapaint.ui.widget.panel_section import PanelSection
 from intrapaint.ui.widget.section_popover import SectionPopover
+from intrapaint.util.layout import take_items
 
 
 class FitToolPanel(QWidget):
@@ -152,11 +152,11 @@ class FitToolPanel(QWidget):
         if orientation == Orientation.STRIP:
             layout.setDirection(QBoxLayout.Direction.LeftToRight)
             if not self._packer.packing:
-                self._take_items(layout)
+                take_items(layout)
             for section in sections:
                 self._cap_width(section, True)
             spacing = max(layout.spacing(), 0)
-            if self._packer.pack(sections, spacing, layout.addWidget, lambda: self._take_items(layout)):
+            if self._packer.pack(sections, spacing, layout.addWidget, lambda: take_items(layout)):
                 layout.addStretch(1)
             return
         layout.setDirection(QBoxLayout.Direction.TopToBottom)
@@ -166,23 +166,11 @@ class FitToolPanel(QWidget):
         if not self._packer.packing:
             return
         self._packer.release()
-        self._take_items(layout)
+        take_items(layout)
         for section in sections:
             PackedColumns.detach(section)
             layout.addWidget(section)
         layout.addStretch(1)
-
-    @staticmethod
-    def _take_items(layout: QBoxLayout) -> None:
-        """Takes every item out of a layout and deletes it, leaving its widgets where they are.
-
-        A taken item stays alive unless deleted, and a widget reports size changes only to the first item made for it.
-        Adding the widget to a layout again would leave the new item's cached sizes stale.
-        """
-        while layout.count() > 0:
-            item = layout.takeAt(0)
-            if item is not None:
-                delete(item)
 
     def _pack_grid_columns(self, grid: QGridLayout, sections: Sequence[QWidget], first_column: int = 0,
                            row_span: int = 1, alone: Collection[QWidget] = ()) -> int:

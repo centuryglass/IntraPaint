@@ -27,7 +27,7 @@ from intrapaint.ui.widget.elided_label import ElidedLabel
 from intrapaint.ui.widget.keycap_badge import KeycapBadge
 from intrapaint.ui.widget.shortcut_tooltip import shortcut_tooltip_text
 from intrapaint.ui.dock.floating_edge import draw_dock_frame
-from intrapaint.util.layout import add_layout
+from intrapaint.util.layout import add_layout, take_item
 from intrapaint.util.visual.key_hint_text import KeyHintSource, key_hint_labels
 
 # The `QCoreApplication.translate` context for strings in this file
@@ -523,9 +523,7 @@ class PanelHeader(QWidget):
             self._first_line.insertStretch(2, 1)
         else:
             self._second_line.removeWidget(self._details)
-            stretch = self._first_line.takeAt(2)
-            if stretch is not None and stretch.spacerItem() is None:
-                self._first_line.insertItem(2, stretch)
+            take_item(self._first_line, 2)  # The stretch that stood in for the details.
             self._first_line.insertWidget(2, self._details, stretch=1)
         self._description_label.setWordWrap(wrap)
         self._details.show()

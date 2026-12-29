@@ -22,6 +22,7 @@ from intrapaint.ui.layout.panel_fit import limit_field_width
 from intrapaint.ui.widget.panel_section import PanelSection
 from intrapaint.ui.widget.parameter_def_widget import create_parameter_field, create_parameter_widget, \
     is_numeric_field_parameter
+from intrapaint.util.layout import take_items
 from intrapaint.util.parameter_def_labels import parameter_label, parameter_tooltip
 from intrapaint.ui.input_fields.field_factory import create_control_widget
 
@@ -106,10 +107,8 @@ class SoftInpaintingControls(QWidget):
 
     def _rebuild_parameters(self) -> None:
         """Replaces the settings' fields with ones for the backend's current settings."""
-        while self._parameter_layout.count() > 0:
-            item = self._parameter_layout.takeAt(0)
-            widget = item.widget()
-            if widget is not None:
+        for widget in take_items(self._parameter_layout):
+            if isinstance(widget, QWidget):
                 widget.setParent(None)
                 widget.deleteLater()
         cache = self._cache()

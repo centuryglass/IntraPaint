@@ -37,7 +37,7 @@ from intrapaint.ui.panel.controlnet_panel import CONTROL_END_PARAM, CONTROL_END_
 from intrapaint.ui.widget.panel_section import PanelSection
 from intrapaint.ui.widget.parameter_def_widget import create_parameter_field, create_parameter_widget, \
     is_numeric_field_parameter
-from intrapaint.util.layout import add_layout
+from intrapaint.util.layout import add_layout, take_items
 from intrapaint.util.parameter_def_labels import parameter_label, parameter_tooltip
 from intrapaint.util.shared_constants import APP_ICON_PATH
 from intrapaint.util.shared_text import PIL_SCALING_MODES, UPSCALE_OPTION_NONE, scaling_mode_display
@@ -140,10 +140,8 @@ def _clamp_combo_boxes(parent: QWidget) -> None:
 
 def _clear_layout(layout: QVBoxLayout) -> None:
     """Deletes every widget in a layout."""
-    while layout.count() > 0:
-        item = layout.takeAt(0)
-        widget = item.widget() if item is not None else None
-        if widget is not None:
+    for widget in take_items(layout):
+        if isinstance(widget, QWidget):
             widget.setParent(None)
             widget.deleteLater()
 

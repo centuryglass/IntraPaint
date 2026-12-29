@@ -26,6 +26,7 @@ from intrapaint.help.generated_help_ids import HelpIds
 from intrapaint.help.help_id import set_help_id
 from intrapaint.ui.input_fields.number_field import FIELD_HEIGHT, NumberField
 from intrapaint.ui.ink_style import ink_colors
+from intrapaint.util.layout import take_items
 from intrapaint.util.shared_constants import FLOAT_MAX, FLOAT_MIN
 from intrapaint.util.shared_text import keys_tooltip
 
@@ -458,8 +459,7 @@ class GeometryBlock(QWidget):
         self._arrange()
 
     def _arrange(self) -> None:
-        while self._grid.count() > 0:
-            self._grid.takeAt(0)
+        take_items(self._grid)
         for column in range(self._grid.columnCount() + 1):
             self._grid.setColumnStretch(column, 0)
         grid = self._grid

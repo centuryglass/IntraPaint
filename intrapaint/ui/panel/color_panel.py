@@ -51,6 +51,7 @@ from intrapaint.ui.widget.color_picker.color_picker_parts import ColorPickerPart
 from intrapaint.ui.widget.color_picker.okhsv_ring_square import MIN_SIZE as RING_MIN_SIZE
 from intrapaint.ui.widget.panel_section import PanelSection
 from intrapaint.ui.widget.section_popover import SectionPopover
+from intrapaint.util.layout import take_items
 
 # The `QCoreApplication.translate` context for strings in this file
 TR_ID = 'ui.panel.color_panel'
@@ -314,7 +315,7 @@ class ColorControlPanel(FitToolPanel):
             for page in self._tab_pages:
                 page.setMinimumSize(0, 0)
                 page.show()
-        self._take_items(self._section_layout)
+        take_items(self._section_layout)
         order = (self._wheel_section, self._sliders_section, self._saved_section, self._recent_section) if shown \
             else self._sections
         for section in order:
