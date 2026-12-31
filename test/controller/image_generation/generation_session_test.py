@@ -130,6 +130,19 @@ class GenerationSessionTest(IntraPaintTestCase):
         self.assertEqual(len(batch.option_images), count)
         self.assertEqual(batch.current_image, self.image_stack.qimage_generation_area_content())
 
+    def test_restore_reads_current_content_from_the_batch_area(self) -> None:
+        """Moving the generation area before re-opening doesn't change which content the batch compares with."""
+        image = _solid(QColor(200, 10, 10))
+        image.setPixelColor(0, 0, QColor(1, 2, 3))
+        self.image_stack.active_layer.image = image
+        self.image_stack.generation_area = QRect(0, 0, 32, 32)
+        self.image_stack.flush_render()
+        self._begin_with_results()
+        self.session.archive_current()
+        self.session.begin()
+        self.image_stack.generation_area = QRect(32, 32, 32, 32)
+        self.assertIsNone(self.session.restore_previous().current_image)
+
     def test_restore_of_unchanged_canvas_adds_no_slot(self) -> None:
         """When the canvas still matches the original, the batch re-opens as a fresh one looks."""
         self._begin_with_results()
