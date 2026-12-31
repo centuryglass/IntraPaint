@@ -1,18 +1,682 @@
 area: window.generated_images
 title: Generated image selection view
-written_against: dde588a5
-pending:
-  - Options appearing while the rest generate, the count and progress, Stop and Cancel
-  - Browsing with the keys, the wheel, the buttons, a number and the thumbnails
-  - Grid and Single, and zooming and panning that stay in place between options
-  - Holding Alt to show the original
-  - '"Show selection", "Zoom to changes" and "Full resolution", and their settings'
-  - Applying an option by click, Enter and the button, in one undo step, and "Keep original"
-  - Applying to a transformed, partly covered or blended layer, which adds a new layer and says why
-  - Applying to a locked, hidden, group or text layer, and "Warn when layer lock or visibility forces new layer
-    creation"
-  - '"Send to new layer" and "Save to file...", from the bar and the right-click menu'
-  - Closing, then Generation > "Reopen last generated options", including after the image has changed
-  - '"Clear context pins after generating"'
-  - The menus that stay available, and saving the image, while the view is open
-  - The view in a narrow window
+written_against: db6567d3
+cases:
+  - id: window.generated_images:001
+    title: Generating opens the view with the original first and every option after it
+    priority: core
+    backend: mock
+    fixtures: [gen_disc_selected]
+    steps:
+      - Press F4.
+    expect:
+      - The view replaces the image and the panels, under the title "Choose a result".
+      - A grid shows the original content first, labeled Original with key 0, then "Option 1" to "Option 5" with keys 1
+        to 5.
+      - The status beside the title reads "Inpaint, 512 x 512, 5 options".
+      - Each option shows the whole generation area. It differs from the original only inside the selection, which has
+        a dashed outline.
+      - The buttons along the bottom include Close, "Send to new layer", "Save to file..." and a highlighted button
+        that applies the focused option.
+
+  - id: window.generated_images:002
+    title: Clicking an option in the grid applies it to the selected area, in one undo step
+    priority: core
+    backend: mock
+    fixtures: [gen_disc_options]
+    steps:
+      - In the grid, move the cursor over option 2, then left-click it.
+      - Choose Edit > Undo, then Edit > Redo.
+    expect:
+      - While the cursor is over it, the option shows "Click to use".
+      - The click closes the view, and the disc's area in the image is white, matching option 2.
+      - Nothing outside the selection changed, and no layer was added.
+      - The panels that were open before generating are back.
+      - One Undo restores the disc completely, and one Redo applies the option again.
+
+  - id: window.generated_images:003
+    title: Enter and the "Use option" button apply the focused option
+    priority: core
+    backend: mock
+    fixtures: [gen_disc_options]
+    steps:
+      - Press 3, then press Enter.
+      - Choose Edit > Undo, then Generation > "Reopen last generated options".
+      - Press 4, then click "Use option 4".
+    expect:
+      - The highlighted button reads "Use option 3", then "Use option 4", following the focused option.
+      - Enter applies option 3 and closes the view. The button applies option 4 and closes the view.
+      - Each is one undo step.
+
+  - id: window.generated_images:004
+    title: '"Keep original" closes the view without changing the image'
+    priority: core
+    backend: mock
+    fixtures: [gen_disc_options]
+    steps:
+      - Press 0, then click "Keep original".
+      - Generate again. In the grid, left-click the original.
+    expect:
+      - Both times the view closes and the image is unchanged.
+      - Neither adds an undo step.
+      - The selection is still there.
+
+  - id: window.generated_images:005
+    title: The arrow keys, Previous and Next step through the options and wrap around
+    priority: core
+    backend: mock
+    fixtures: [gen_disc_options]
+    steps:
+      - In the grid, press 1. Press Right until the focus has gone all the way around.
+      - Press Left twice.
+      - Click "Next ›", then "‹ Previous".
+    expect:
+      - Pressing 1 opens option 1 in the single view.
+      - Right moves one option at a time. After option 5 comes the original, then option 1.
+      - Left goes the other way and also wraps.
+      - Next and Previous do the same as Right and Left.
+      - The caption reads "Option 2 of 5" and so on, and the thumbnail strip and the highlighted button follow the
+        focused option.
+
+  - id: window.generated_images:006
+    title: A number key or a thumbnail opens that option
+    priority: core
+    backend: mock
+    fixtures: [gen_disc_options]
+    steps:
+      - In the grid, press 4.
+      - Press 0, then 2.
+      - Click option 5's thumbnail, then the original's thumbnail.
+      - Press 9.
+    expect:
+      - Each key opens the option with that number in the single view, and 0 opens the original.
+      - Clicking a thumbnail shows that option and does not apply it.
+      - Pressing 9 does nothing, since there is no option 9.
+
+  - id: window.generated_images:007
+    title: Two digits typed quickly open options from 10 up
+    priority: standard
+    backend: any
+    fixtures: [gen_disc_selected]
+    steps:
+      - Set "Batch size" and "Batch count" so that 12 options are generated, and generate.
+      - Press 1 then 2 quickly.
+      - Press 1, wait two seconds, then press 2.
+    expect:
+      - Typed quickly, 1 and 2 open option 12.
+      - Typed slowly, they open option 1, then option 2.
+
+  - id: window.generated_images:008
+    title: Horizontal scrolling steps through options, and vertical scrolling zooms
+    priority: standard
+    backend: mock
+    fixtures: [gen_disc_options]
+    steps:
+      - Press 1. Scroll sideways one step right, then one step left.
+      - Scroll up, then down, with the cursor over the option.
+    expect:
+      - Each sideways step moves one option, in the direction of the scroll.
+      - Scrolling up zooms in around the cursor and scrolling down zooms out. The focused option doesn't change.
+
+  - id: window.generated_images:009
+    title: The Grid / Single control, Shift+Z, Up, Down and Esc switch views
+    priority: core
+    backend: mock
+    fixtures: [gen_disc_options]
+    steps:
+      - In the grid, click Single, then Grid.
+      - Press Shift+Z twice.
+      - Press Up, then Down.
+      - Press 3, then Esc, then Esc again.
+    expect:
+      - Single shows the focused option up close, with the strip of thumbnails below it. Grid shows every option.
+      - Shift+Z switches each time. Up opens the single view and Down returns to the grid.
+      - The option focused in the single view is still focused, with its outline, back in the grid.
+      - The first Esc returns to the grid, and the second closes the view without changing the image.
+
+  - id: window.generated_images:010
+    title: Zoom and pan stay in place while stepping between options
+    priority: core
+    backend: mock
+    fixtures: [gen_disc_options]
+    steps:
+      - Press 1, then press Right and Left a few times.
+      - Scroll up to zoom in on the disc's left edge, then drag with the middle mouse button to pan.
+      - Press Right five times, then 0, then 3.
+      - Press Down to return to the grid, then press 3.
+    expect:
+      - Without any zooming, every option appears at the same size and position, including on the first step after
+        opening the single view.
+      - After zooming and panning, every option shows the same part of the image at the same zoom, so only the
+        generated content changes.
+      - Returning to the grid resets the zoom, and option 3 opens fitted to the view again.
+
+  - id: window.generated_images:011
+    title: Panning and zooming use the same controls as the image view
+    priority: standard
+    backend: mock
+    fixtures: [gen_disc_options]
+    steps:
+      - Press 2.
+      - Hold Space and drag with the left mouse button. Then drag with the middle mouse button.
+      - Hold Ctrl and press the arrow keys.
+      - Press + twice, then -.
+    expect:
+      - Both drags pan the view and leave the options unapplied. The cursor is a hand while Space is held.
+      - Ctrl with the arrow keys pans, and doesn't step between options.
+      - '+ zooms in and - zooms out.'
+
+  - id: window.generated_images:012
+    title: Clicks that miss an option, and middle clicks, apply nothing
+    priority: edge
+    backend: mock
+    fixtures: [gen_disc_options]
+    steps:
+      - In the grid, left-click the empty space between options.
+      - Middle-click option 2.
+      - Press 2, zoom out until there is empty space around the option, and left-click the empty space.
+    expect:
+      - The view stays open every time, and the image is unchanged.
+
+  - id: window.generated_images:013
+    title: Holding Alt shows the original in place of the option
+    priority: core
+    backend: mock
+    fixtures: [gen_disc_options]
+    steps:
+      - Press 3. Hold Alt, then release it.
+      - Zoom in on the disc and hold Alt again.
+      - Press Down for the grid, and hold Alt.
+    expect:
+      - While Alt is held, the original content shows at the same size and position, with a red Original tag. Releasing
+        Alt shows the option again.
+      - Zoom and pan don't change while comparing.
+      - In the grid, holding Alt shows the original in place of the focused option.
+      - The menu bar doesn't take keyboard focus when Alt is released.
+
+  - id: window.generated_images:014
+    title: '"Show selection" shows and hides the outline in every option'
+    priority: standard
+    backend: mock
+    fixtures: [gen_disc_options]
+    steps:
+      - In the grid, uncheck "Show selection".
+      - Press 2, then check it again.
+    expect:
+      - Unchecked, no option has an outline around the disc. Checked, every option has one.
+      - The outline follows the selection's edge.
+
+  - id: window.generated_images:015
+    title: '"Zoom to changes" fits the single view to the selected area'
+    priority: standard
+    backend: mock
+    fixtures: [gen_disc_options]
+    steps:
+      - With "Zoom to changes" checked, press 2.
+      - Uncheck "Zoom to changes".
+      - Press Down for the grid, then check "Zoom to changes".
+    expect:
+      - Checked, the single view is zoomed in on the disc, with some of the surrounding image visible.
+      - Unchecked, it shows the whole generation area.
+      - Checking it from the grid switches to the single view, zoomed in on the disc.
+
+  - id: window.generated_images:016
+    title: Resizing the window keeps the single view's zoom
+    priority: standard
+    backend: mock
+    fixtures: [gen_disc_options]
+    steps:
+      - With "Zoom to changes" checked, press 2. Make the window smaller, then larger.
+      - Zoom in further, resize the window again, then press Right.
+    expect:
+      - After each resize, option 2 still fills the view, zoomed in on the disc. The other options don't show around
+        it.
+      - The closer zoom also scales with the window, and pressing Right keeps it.
+
+  - id: window.generated_images:017
+    title: Options from other edit modes have no selection to outline or zoom to
+    priority: standard
+    backend: mock
+    fixtures: [gen_disc_selected]
+    steps:
+      - In the Image Generation panel, choose "Img2img" and generate.
+      - Hover over "Show selection".
+      - Press 2, then Enter. Undo.
+      - Choose "Txt2img" and generate.
+    expect:
+      - The status names the mode, "Image to Image" and then "Text to Image".
+      - '"Show selection" is disabled, and its tooltip says "Only inpainted options have a selection."'
+      - '"Zoom to changes" isn''t shown.'
+      - Applying an option replaces the whole generation area, and leaves the image outside it unchanged.
+
+  - id: window.generated_images:018
+    title: '"Full resolution" shows options at the resolution they were generated at'
+    priority: standard
+    backend: any
+    fixtures: [gen_target]
+    steps:
+      - Set the generation area to 256x256 around the disc and the generation resolution to 1024x1024. Choose "Image to
+        Image" and generate.
+      - Press 1 and zoom in until single pixels are visible.
+      - Check "Full resolution", then uncheck it.
+      - Use the option.
+    expect:
+      - Unchecked, the option shows the pixels it would insert into the image.
+      - Checked, it shows finer detail, at the same size and position on screen.
+      - 'The applied result is the same whether or not the box was checked: the option scaled to 256x256.'
+
+  - id: window.generated_images:019
+    title: Applying to a layer that covers only part of the area
+    priority: standard
+    backend: mock
+    fixtures: [gen_disc_selected]
+    steps:
+      - Load the gen_disc_selected fixture. Choose Layer > New layer, draw one short brush stroke inside the disc, and
+        keep that layer active.
+      - Choose Layer > "Crop layer to content".
+      - Generate, and use option 2.
+      - Undo.
+    expect:
+      - The option goes into the small layer, which grows to hold it. The whole selected area is white.
+      - No layer is added and no warning shows.
+      - One Undo restores the layer's size and content.
+
+  - id: window.generated_images:020
+    title: Applying to a moved, scaled or rotated layer
+    priority: standard
+    backend: mock
+    fixtures: [gen_disc_selected]
+    steps:
+      - Select the Transform layers tool. Scale the image's layer to about 80%, rotate it by about 15 degrees and move
+        it a little, keeping the selection covered.
+      - Generate, and use option 2.
+      - Undo.
+    expect:
+      - The white area lines up with the selection, not with the rotated layer.
+      - No layer is added, and the layer keeps its transform.
+      - The rest of the layer looks the same as before.
+      - One Undo restores the layer.
+
+  - id: window.generated_images:021
+    title: Applying to a locked or hidden layer adds a new layer and says why
+    priority: core
+    backend: mock
+    fixtures: [gen_disc_selected]
+    steps:
+      - Lock the image's layer in the Layers panel. Generate and use option 2.
+      - Close the warning, then undo.
+      - Unlock the layer. Choose Layer > New layer, hide the new layer, and keep it active. Generate and use option 2.
+    expect:
+      - Each time, option 2 goes into a new layer named "Option 2" at the top of the layer stack, and the locked
+        or hidden layer is unchanged.
+      - A warning titled "Failed to insert into layer" names the layer. It says the layer is locked, or hidden, and
+        that the content was added as a new layer.
+      - One Undo removes the new layer.
+
+  - id: window.generated_images:022
+    title: Applying with a group or text layer active adds a new layer and says why
+    priority: standard
+    backend: mock
+    fixtures: [gen_disc_selected]
+    steps:
+      - Choose Layer > New layer group, and make the group active. Generate and use option 2. Close the warning and
+        undo.
+      - Add a text layer with the Text tool and make it active. Generate and use option 3.
+    expect:
+      - Each time, the option goes into a new layer at the top of the layer stack.
+      - The warning says the active layer is not an image layer.
+      - The group and the text layer are unchanged, and the text can still be edited.
+
+  - id: window.generated_images:023
+    title: Applying to a layer whose blending would change the result adds a new layer
+    priority: standard
+    backend: mock
+    fixtures: [gen_disc_selected]
+    steps:
+      - Set the image layer's opacity to 50%. Generate and use option 2. Close the warning, undo, and restore the
+        opacity.
+      - Set the layer's blend mode to Multiply. Generate and use option 2. Close the warning, undo, and restore the
+        mode.
+      - Put the layer in a layer group, set the group's opacity to 50%, make the layer active, and generate and use
+        option 2.
+    expect:
+      - Each time, the option goes into a new layer at the top of the layer stack, outside the group.
+      - The image then looks the way option 2 did in the view.
+      - The warning says that the layer or a group around it uses a blend mode, opacity or isolation that would change
+        how the result looks.
+
+  - id: window.generated_images:024
+    title: Applying to a layer that another layer covers adds a new layer
+    priority: standard
+    backend: mock
+    fixtures: [gen_disc_selected]
+    steps:
+      - Choose Layer > New layer and paint a stroke across the disc on it. Make the image's layer active.
+      - Generate, and use option 2. Close the warning and undo.
+      - Hide the painted layer. Generate, and use option 2.
+    expect:
+      - With the stroke visible, the option goes into a new layer at the top, and the warning says a layer above draws
+        over the edited area.
+      - With the painted layer hidden, the option goes into the image's layer, with no warning.
+
+  - id: window.generated_images:025
+    title: A layer with locked transparency takes the option directly
+    priority: edge
+    backend: mock
+    fixtures: [gen_disc_selected]
+    steps:
+      - Lock the image layer's transparency in the Layers panel.
+      - Generate, and use option 2.
+    expect:
+      - The option goes into the layer, with no warning and no new layer.
+
+  - id: window.generated_images:026
+    title: '"Warn when layer lock or visibility forces new layer creation" turns the warning off'
+    priority: standard
+    backend: mock
+    fixtures: [gen_disc_selected]
+    steps:
+      - Lock the image's layer. Generate and use option 2.
+      - In the warning, check the box to stop showing it, and close it. Undo.
+      - Generate, and use option 2 again. Undo.
+      - Choose Edit > "Preferences..." and open Alerts. Check "Warn when layer lock or visibility forces new layer
+        creation" and save. Generate, and use option 2.
+    expect:
+      - After the box is checked, the option still goes into a new layer, but no warning shows.
+      - The setting in Alerts is unchecked when the settings open.
+      - Checking the setting brings the warning back.
+
+  - id: window.generated_images:027
+    title: '"Send to new layer" adds a layer and keeps the view open'
+    priority: core
+    backend: mock
+    fixtures: [gen_disc_options]
+    steps:
+      - Press 2 and click "Send to new layer".
+      - Press 3 and click "Send to new layer".
+      - Press 0, then Enter.
+      - Look at the Layers panel, then choose Edit > Undo twice.
+    expect:
+      - Each click shows a message that a layer named "Option 2", then "Option 3", was created, and the view stays
+        open.
+      - After the view closes, both layers are above the original one, with "Option 3" on top. Each holds its option's
+        content for the selected area.
+      - The original layer is unchanged.
+      - Each Undo removes one layer.
+
+  - id: window.generated_images:028
+    title: Using an option after "Send to new layer" keeps the sent layer
+    priority: core
+    backend: mock
+    fixtures: [gen_disc_options]
+    steps:
+      - Press 2 and click "Send to new layer".
+      - Press 4, then Enter.
+      - Hide layers one at a time in the Layers panel.
+    expect:
+      - The "Option 2" layer still holds option 2.
+      - Option 4 is in the image, in another layer.
+
+  - id: window.generated_images:029
+    title: '"Save to file..." saves an option at its full resolution and keeps the view open'
+    priority: core
+    backend: mock
+    fixtures: [gen_disc_selected]
+    steps:
+      - Set the generation resolution to 768x768, choose "Img2img", and generate.
+      - Press 4 and click "Save to file...". Save it as a PNG file in an empty folder.
+      - Click "Save to file..." again and cancel the dialog.
+      - Close the view and open the saved file.
+    expect:
+      - After saving, a message gives the saved file's path. After canceling, a message says saving was canceled, and
+        no file is written.
+      - The view stays open both times, on option 4.
+      - The saved image is 768x768 and matches option 4.
+      - The edited image is unchanged, and its own file name hasn't changed.
+
+  - id: window.generated_images:030
+    title: The right-click menu acts on the option under the cursor
+    priority: standard
+    backend: mock
+    fixtures: [gen_disc_options]
+    steps:
+      - Press 1, then Down for the grid. Right-click option 3 and choose "Send to new layer".
+      - Right-click option 4 and choose "Save to new file". Save it.
+      - Right-click option 5 and choose "Select this option".
+    expect:
+      - The new layer is named "Option 3" and holds option 3, although option 1 had the focus.
+      - The file holds option 4.
+      - '"Select this option" applies option 5 and closes the view.'
+
+  - id: window.generated_images:031
+    title: Closing keeps the options, and "Reopen last generated options" shows them again
+    priority: core
+    backend: mock
+    fixtures: [gen_disc_options]
+    steps:
+      - Click Close.
+      - Choose Generation > "Reopen last generated options".
+      - Press 2, then Enter.
+    expect:
+      - Closing leaves the image unchanged, with no undo step.
+      - The view reopens with the same options in the same order.
+      - Option 2 is applied to the area it was generated for, in one undo step.
+
+  - id: window.generated_images:032
+    title: Reopening after an option was used compares the current and original content
+    priority: standard
+    backend: mock
+    fixtures: [gen_disc_options]
+    steps:
+      - Press 2, then Enter.
+      - Choose Generation > "Reopen last generated options".
+      - Press 0, then hold Alt on option 1.
+      - Focus Original and click "Use original".
+    expect:
+      - The first two items are Current, which shows option 2's result, and Original, which shows the disc. "Option 1"
+        to "Option 5" follow.
+      - The status still says 5 options.
+      - The highlighted button reads "Keep current" on Current and "Use original" on Original.
+      - Holding Alt shows the current content, with a red Current tag.
+      - '"Use original" puts the disc back, in one undo step.'
+
+  - id: window.generated_images:033
+    title: Reopened options go back to the area they were generated for
+    priority: standard
+    backend: mock
+    fixtures: [gen_disc_options]
+    steps:
+      - Click Close. Move the generation area to the image's top left corner, and clear the selection.
+      - Choose Generation > "Reopen last generated options", and use option 2.
+    expect:
+      - The options are still the ones around the disc. The first item is Original, not Current, since the image hasn't
+        changed.
+      - Option 2 changes only the area that was selected when it was generated.
+      - The generation area moves back to where the options were generated.
+
+  - id: window.generated_images:034
+    title: '"Reopen last generated options" is disabled when there is nothing to reopen'
+    priority: standard
+    backend: mock
+    fixtures: [gen_disc_selected]
+    steps:
+      - Start IntraPaint, load the gen_disc_selected fixture, and open the Generation menu.
+      - Generate, close the view, and open the menu.
+      - Use Image > "Canvas size..." to cut the image down until the generation area's old position is outside it. Open
+        the menu, then undo and open it again.
+      - Open another image, and open the menu.
+    expect:
+      - It is disabled before anything has been generated, and enabled after.
+      - It is disabled while the image no longer contains the area the options were generated for, and enabled again
+        after the undo.
+      - It is disabled after another image is opened.
+
+  - id: window.generated_images:035
+    title: '"Clear context pins after generating" removes the pins when an option is used'
+    priority: standard
+    backend: any
+    fixtures: [gen_disc_selected]
+    steps:
+      - In the settings, under "Stable Diffusion", check "Clear context pins after generating" and save.
+      - Select the Selection brush tool and right-click square B to add a context pin.
+      - Generate, and click Close. Reopen the options, send one to a new layer, and choose "Keep original".
+      - Reopen the options and use option 1.
+      - Undo.
+      - Uncheck the setting, generate, and use option 1.
+    expect:
+      - Closing, sending to a layer and keeping the original all leave the pin in place.
+      - Using option 1 removes the pin, and the Undo that reverts the option also restores the pin.
+      - With the setting off, using an option leaves the pin.
+
+  - id: window.generated_images:036
+    title: Commands that would change the image are unavailable while the view is open
+    priority: standard
+    backend: mock
+    fixtures: [gen_disc_selected]
+    steps:
+      - Before generating, paint a brush stroke outside the generation area.
+      - Generate. Open each menu in the menu bar.
+      - Press Ctrl+Z, Ctrl+X and Delete. Press B, F4 and F7.
+      - Click Close.
+    expect:
+      - Undo, Cut, Paste and Clear are disabled, along with the Image, Select, Tools and Filters commands that edit the
+        image.
+      - Saving, "New layer", "New layer group", the settings and the Help menu stay enabled.
+      - None of the keys does anything.
+      - After closing, the brush stroke and the selected content are unchanged, and the same tool is active.
+
+  - id: window.generated_images:037
+    title: Saving the image and adding a layer work while the view is open
+    priority: standard
+    backend: mock
+    fixtures: [gen_disc_options]
+    steps:
+      - Choose File > "Save as..." and save the image as a PNG file in an empty folder. Choose No if asked to save image
+        generation metadata.
+      - Choose Layer > New layer.
+      - Press 0, then Enter. Look at the Layers panel, then open the saved file.
+    expect:
+      - The saved file holds the image as it was before generating, without any option.
+      - The view stays open after each command.
+      - The new layer is in the Layers panel after the view closes.
+
+  - id: window.generated_images:038
+    title: Panels stay hidden while the view is open and come back after
+    priority: standard
+    backend: mock
+    fixtures: [gen_disc_selected]
+    steps:
+      - Before generating, open the Layers and Color panels.
+      - Generate, and open the Window menu.
+      - Click Close.
+    expect:
+      - Every panel hides when the view opens.
+      - The Window menu's entries that open or move panels are disabled.
+      - Closing brings back the panels that were open, in the same places.
+
+  - id: window.generated_images:039
+    title: A narrow window folds the buttons and view options into menus
+    priority: standard
+    backend: mock
+    fixtures: [gen_disc_options]
+    steps:
+      - Narrow the window slowly from full width to about 500 pixels.
+      - Open the More menu and choose "Send to new layer".
+      - Open the View menu button at the top and uncheck "Show selection".
+      - Press 2, then Enter.
+    expect:
+      - As the window narrows, "Send to new layer" and "Save to file..." move into a More menu. Then the control hints
+        shrink to a "?" button, and the view options move into a View button.
+      - No button overlaps another, and no button's text is cut off.
+      - The commands in both menus work as they do at full width.
+      - Hovering the "?" button shows the hints.
+
+  - id: window.generated_images:040
+    title: Options appear as they finish, with a count and progress
+    priority: core
+    backend: any
+    fixtures: [gen_disc_selected]
+    steps:
+      - Set "Batch size" to 1 and "Batch count" to 4, and generate.
+      - While images are generating, watch the grid and the status.
+      - When option 1 is ready, press 1, then Right.
+      - Press Enter, and click the unfinished option.
+    expect:
+      - The view opens at once, with the original and four placeholders. The placeholders say Generating or Waiting.
+      - The status counts finished options and shows the current one's progress, such as "1 of 4 ready".
+      - Each option replaces its placeholder as it finishes, without moving the view or changing the focused option.
+      - An unfinished option can be focused but not applied. The highlighted button is disabled, and its tooltip says
+        "This option is still generating."
+      - When all four are done, the status shows the mode, resolution and option count.
+
+  - id: window.generated_images:041
+    title: Cancel before the first option stops generating and closes the view
+    priority: core
+    backend: any
+    fixtures: [gen_disc_selected]
+    steps:
+      - Set "Batch count" to 4 and generate. Before the first option finishes, click Cancel.
+      - Generate again.
+    expect:
+      - The leftmost button reads Cancel until an option arrives.
+      - The view closes, the image is unchanged, and no error shows.
+      - The image generator stops working on the canceled images.
+      - Generating again works normally, and none of the canceled options appear.
+
+  - id: window.generated_images:042
+    title: Stop keeps the options that finished
+    priority: core
+    backend: any
+    fixtures: [gen_disc_selected]
+    steps:
+      - Set "Batch size" to 1 and "Batch count" to 4, and generate.
+      - When option 2 is ready, click Stop.
+      - Use option 2.
+    expect:
+      - Stop appears once the first option is ready, and Cancel becomes Close.
+      - After the click, the button reads "Stopping..." until generation ends, then goes away.
+      - The view stays open with the finished options, and the unfinished placeholders are removed.
+      - Option 2 can be applied as usual.
+
+  - id: window.generated_images:043
+    title: An option can be used, or the view closed, while others are still generating
+    priority: standard
+    backend: any
+    fixtures: [gen_disc_selected]
+    steps:
+      - Set "Batch size" to 1 and "Batch count" to 4, and generate.
+      - When option 1 is ready, use it.
+      - Undo and generate again. When option 1 is ready, click Close.
+      - Choose Generation > "Reopen last generated options".
+    expect:
+      - Using option 1 applies it, closes the view and stops the rest of the generation.
+      - Close also stops the generation, and leaves the image unchanged.
+      - Reopening shows the options that had finished, with no placeholders.
+
+  - id: window.generated_images:044
+    title: '"Use a static loading indicator" stops the placeholder animation'
+    priority: edge
+    backend: any
+    fixtures: [gen_disc_selected]
+    steps:
+      - Choose Edit > "Preferences..." and open Interface. Check "Use a static loading indicator" and save.
+      - Generate, and watch the placeholders.
+    expect:
+      - The placeholders show a still image for the whole wait.
+      - The count and progress still update.
+
+  - id: window.generated_images:045
+    title: The view options are saved, and match their settings
+    priority: standard
+    backend: mock
+    fixtures: [gen_disc_options]
+    steps:
+      - Uncheck "Show selection" and "Zoom to changes", check "Full resolution", and click Close.
+      - Choose Edit > "Preferences..." and open Interface.
+      - Quit IntraPaint, start it again, load the gen_disc_selected fixture, and generate.
+      - Close the view. In the settings, check the first two and uncheck the third, and save. Generate.
+    expect:
+      - In the settings, "Show selections in generated image options" and "Show generated images zoomed to changes" are
+        unchecked, and "Show generated image options at original size" is checked.
+      - After the restart, the three boxes in the view are as they were left.
+      - After the settings change, the boxes in the view match the settings.

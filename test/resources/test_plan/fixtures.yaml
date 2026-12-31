@@ -27,3 +27,33 @@ fixtures:
       - Load the fill_regions fixture.
       - Select the Rectangle/Ellipse selection tool, with its shape set to rectangle, and drag from the image's top left corner to the middle of square A's
         bottom edge.
+
+  - name: gen_target
+    description: >-
+      gen_target.png, a 1024x768 image on one layer. A blue to green gradient, with a red and cream ringed disc, 192
+      pixels wide, at the center; square B, green, near the disc's top left; and square C, yellow, near the image's top
+      left corner.
+    file: gen_target.png
+    setup:
+      - Choose File > Open and open gen_target.png from test/resources/test_plan/.
+
+  - name: gen_disc_selected
+    description: >-
+      The gen_target image, ready to inpaint its disc. The generation area is 512x512 around the center, with the disc
+      and square B inside it and square C outside. The selection is a rectangle just around the disc.
+    file: gen_target.png
+    setup:
+      - Load the gen_target fixture.
+      - Select the Rectangle/Ellipse selection tool, with its shape set to rectangle, and drag a box just around the
+        disc.
+      - Select the Generation area tool. Under "Position and size", set the size to 512x512 and the position to 256, 128.
+      - In the Image Generation panel, choose Inpaint and set the generation resolution to 512x512.
+
+  - name: gen_disc_options
+    description: >-
+      The gen_disc_selected fixture with five generated options showing in the generated image selection view. In mock
+      mode, option 1 is blurred, 2 brightened until the disc is white, 3 posterized, 4 tinted red and 5 sharpened.
+    file: gen_target.png
+    setup:
+      - Load the gen_disc_selected fixture.
+      - Choose Generation > Generate, and wait for every option to finish.
