@@ -1,14 +1,16 @@
 """Tests the Edit menu's actions and enable checks, with an image stack and no `AppController`."""
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
-from PySide6.QtCore import QSize
-from PySide6.QtGui import QColor, QImage
+from PySide6.QtCore import QEvent, QSize, Qt
+from PySide6.QtGui import QColor, QImage, QKeyEvent
+from PySide6.QtWidgets import QApplication
 
 from intrapaint.controller.menu_requirements import met_requirements
 from intrapaint.controller.menus.edit_menu import EditMenu, MENU_EDIT, KEYBINDINGS_CATEGORY
 from intrapaint.image.layers.image_stack import ImageStack
 from intrapaint.ui.window.main_window import MainWindow
-from intrapaint.util.application_state import APP_STATE_EDITING
+from intrapaint.util.application_state import APP_STATE_EDITING, APP_STATE_LOADING, APP_STATE_NO_IMAGE, \
+    APP_STATE_SELECTION
 from intrapaint.util.menu_builder import MenuBuilder
 from test.base_test_case import IntraPaintTestCase
 
@@ -81,3 +83,58 @@ class EditMenuTest(IntraPaintTestCase):
         self.menu.undo()
         self._refresh()
         self.assertFalse(undo_action.isEnabled())
+
+    def test_image_edits_need_the_editing_state(self) -> None:
+        """While images generate or their options show, only a focused text field enables undo, cut, copy and clear."""
+        self.image_stack.selection_layer.select_all()
+        self.menu.clear()
+        methods = (self.menu.undo, self.menu.cut, self.menu.copy, self.menu.clear)
+        actions = [self.menus.get_action_for_method(method) for method in methods]
+        self._refresh()
+        self.assertEqual([True] * 4, [action.isEnabled() for action in actions])
+        tracker = self.menu.active_text_field_tracker
+        for state in (APP_STATE_LOADING, APP_STATE_SELECTION):
+            with self.subTest(state=state):
+                self.app_state.set_app_state(state)
+                self._refresh()
+                self.assertEqual([False] * 4, [action.isEnabled() for action in actions])
+                with (patch.object(tracker, 'focused_can_undo', return_value=True),
+                      patch.object(tracker, 'focused_can_copy', return_value=True),
+                      patch.object(tracker, 'focused_can_cut_or_clear', return_value=True)):
+                    self._refresh()
+                    self.assertEqual([True] * 4, [action.isEnabled() for action in actions])
+
+    def test_shortcuts_leave_the_image_alone_while_options_show(self) -> None:
+        """The undo and cut keys reach the image only while editing, since the hotkey filter runs them directly."""
+        self.image_stack.selection_layer.select_all()
+        self._refresh()
+        undo_count = self.undo_stack.undo_count()
+        self.app_state.set_app_state(APP_STATE_SELECTION)
+        self._refresh()
+        for key in (Qt.Key.Key_X, Qt.Key.Key_Z):
+            self.assertFalse(self._press_ctrl(key))
+        self.assertEqual(self.undo_stack.undo_count(), undo_count)
+        self.app_state.set_app_state(APP_STATE_EDITING)
+        self._refresh()
+        self.assertTrue(self._press_ctrl(Qt.Key.Key_X))
+        self.assertEqual(self.undo_stack.undo_count(), undo_count + 1)
+        self.assertTrue(self._press_ctrl(Qt.Key.Key_Z))
+        self.assertEqual(self.undo_stack.undo_count(), undo_count)
+
+    def test_paste_works_with_no_image_open(self) -> None:
+        """Paste stays enabled with no image open, where it starts a layer, and not while options show."""
+        paste_action = self.menus.get_action_for_method(self.menu.paste)
+        self.image_stack.selection_layer.select_all()
+        self.menu.copy()
+        for state, enabled in ((APP_STATE_NO_IMAGE, True), (APP_STATE_SELECTION, False)):
+            with self.subTest(state=state):
+                self.app_state.set_app_state(state)
+                self._refresh()
+                self.assertEqual(paste_action.isEnabled(), enabled)
+
+    def _press_ctrl(self, key: Qt.Key) -> bool:
+        """Sends a Ctrl key press to the hotkey filter, and returns whether a binding used it."""
+        event = QKeyEvent(QEvent.Type.KeyPress, key, Qt.KeyboardModifier.ControlModifier)
+        # The filter reads the held modifiers from the application, not the event:
+        with patch.object(QApplication, 'keyboardModifiers', return_value=Qt.KeyboardModifier.ControlModifier):
+            return self.hotkey_filter.eventFilter(self.window, event)
