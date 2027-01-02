@@ -362,7 +362,8 @@ class GenerationSession(QObject):
     def restore_previous(self) -> GeneratedImageBatch:
         """Makes the stored batch current again, offering the current canvas content as its first option.
 
-        The batch keeps its generation-time original. See `GeneratedImageBatch.set_current_image`.
+        The content comes from the batch's own generation area, wherever the generation area is. The batch keeps
+        its generation-time original. See `GeneratedImageBatch.set_current_image`.
         """
         if not self.can_restore_previous():
             raise RuntimeError('No previous options found!')
@@ -370,7 +371,7 @@ class GenerationSession(QObject):
         assert batch is not None
         self._accepting_results = False
         self._current_archived = False
-        batch.set_current_image(self._image_stack.qimage_generation_area_content())
+        batch.set_current_image(self._image_stack.qimage_area(batch.generation_area))
         self._current = batch
         return batch
 
