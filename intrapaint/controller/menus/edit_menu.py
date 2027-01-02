@@ -1,4 +1,5 @@
 """The Edit menu: undo, redo, clipboard actions, fills, stroking, settings, and the text-field-aware enable checks."""
+from functools import partial
 from typing import Callable, Optional
 
 from PySide6.QtGui import QImage, QTransform
@@ -83,15 +84,17 @@ class EditMenu(CommandSet):
         self._center_alt_window = center_alt_window
         self._can_paste_image = clipboard_has_image()
 
+        for binding_key, method in ((KeyConfig.UNDO_SHORTCUT, self.undo),
+                                    (KeyConfig.REDO_SHORTCUT, self.redo),
+                                    (KeyConfig.CUT_SHORTCUT, self.cut),
+                                    (KeyConfig.COPY_SHORTCUT, self.copy),
+                                    (KeyConfig.COPY_MERGED_SHORTCUT, self.copy_merged),
+                                    (KeyConfig.PASTE_SHORTCUT, self.paste),
+                                    (KeyConfig.CLEAR_SHORTCUT, self.clear)):
+            hotkey_filter.register_config_keybinding(f'EditMenu_{binding_key}', partial(self._run_shortcut, method),
+                                                     binding_key)
         # Swap and reset colors have no menu entries, so this is their only binding:
-        for binding_key, handler in ((KeyConfig.UNDO_SHORTCUT, self.undo),
-                                     (KeyConfig.REDO_SHORTCUT, self.redo),
-                                     (KeyConfig.CUT_SHORTCUT, self.cut),
-                                     (KeyConfig.COPY_SHORTCUT, self.copy),
-                                     (KeyConfig.COPY_MERGED_SHORTCUT, self.copy_merged),
-                                     (KeyConfig.PASTE_SHORTCUT, self.paste),
-                                     (KeyConfig.CLEAR_SHORTCUT, self.clear),
-                                     (KeyConfig.SWAP_COLORS_SHORTCUT, self.swap_colors),
+        for binding_key, handler in ((KeyConfig.SWAP_COLORS_SHORTCUT, self.swap_colors),
                                      (KeyConfig.RESET_COLORS_SHORTCUT, self.reset_colors)):
             hotkey_filter.register_config_keybinding(f'EditMenu_{binding_key}', handler, binding_key)
 
@@ -108,10 +111,23 @@ class EditMenu(CommandSet):
         """The tracker for the text field that has focus."""
         return self._active_text_field_tracker
 
-    def refine_commands(self) -> None:
-        """Sets the undo, redo, cut, copy, paste and clear commands' enabled state, whatever the application state.
+    def _run_shortcut(self, method: Callable[[], None]) -> bool:
+        """Runs a command from its key binding, and returns whether it used the key.
 
-        Each is enabled when it applies to the image, or when the focused text field can take it.
+        The hotkey filter doesn't check a command's state, so this leaves the key unused when the application state
+        rules the command out and the focused text field can't take it.
+        """
+        command = self.command_for_method(method)
+        if not self.app_state_allows(command) and not command.enabled:
+            return False
+        method()
+        return True
+
+    def refine_commands(self) -> None:
+        """Sets the undo, redo, cut, copy, paste and clear commands' enabled state.
+
+        Each is enabled when it applies to the image in the current application state, or in any state when the focused
+        text field can take it.
         """
         selection_is_empty = self._image_stack.selection_layer.empty
         active_layer = self._image_stack.active_layer
@@ -126,7 +142,8 @@ class EditMenu(CommandSet):
                 (self.paste, self._can_paste_image, tracker.focused_can_paste()),
                 (self.cut, can_clear_or_cut_image, tracker.focused_can_cut_or_clear()),
                 (self.clear, can_clear_or_cut_image, tracker.focused_can_cut_or_clear())):
-            self.command_for_method(method).enabled = valid_for_image or valid_for_text
+            command = self.command_for_method(method)
+            command.enabled = (valid_for_image and self.app_state_allows(command)) or valid_for_text
 
     def _update_clipboard_paste_availability(self) -> None:
         """Marks image paste available when the system clipboard gains image content, from any program.
@@ -194,7 +211,7 @@ class EditMenu(CommandSet):
         """Copy the selected region of all visible layers combined, as one image."""
         self._after_copy(self._image_stack.clipboard.copy_merged())
 
-    @menu_action(MENU_EDIT, 'paste_shortcut', valid_app_states=[APP_STATE_EDITING],
+    @menu_action(MENU_EDIT, 'paste_shortcut', valid_app_states=[APP_STATE_EDITING, APP_STATE_NO_IMAGE],
                  effects=[CommandEffect.CHANGES_IMAGE])
     def paste(self) -> None:
         """Paste copied image content into a new layer, or copied text in an active text field."""
